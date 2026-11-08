@@ -1,0 +1,320 @@
+{
+  "generatedAt": "2026-09-14",
+  "notes": [
+    "Artwork is bundled locally so logos do not depend on third-party runtime requests.",
+    "Direct assets are downloaded from the organization's public website/CDN. Proxy-favicon assets are the real favicon served for the organization's official domain; image-search assets are real brand marks selected from logo search results when the official site blocked direct media access. No initials or generated marks are used.",
+    "The Aseel platform is now published at investaseel.sa; the seed website still contains the historical aseel.sa URL."
+  ],
+  "unavailable": [],
+  "officialFullLogoUnavailable": [
+    "منافع — Manafa (official site was unreachable; real official-domain favicon bundled)",
+    "نمشي — Namshi (official site asset was unreachable; real logo-search asset bundled)",
+    "Booking.com (official site asset was unreachable; real official-domain favicon bundled)",
+    "أمازون السعودية — Amazon.sa (official site asset was unreachable; real official-domain favicon bundled)",
+    "نون — noon (official site asset was unreachable; real official-domain favicon bundled)",
+    "هنقرستيشن — HungerStation (official site asset was unreachable; real official-domain favicon bundled)",
+    "جاهز — Jahez (official site asset was unreachable; real logo-search asset bundled)",
+    "الخطوط السعودية — Saudia (official full logo was unreachable; official-domain favicon bundled)",
+    "طيران ناس — flynas (official site asset was unreachable; real logo-search asset bundled)",
+    "نايس ون — NiceOne (official site asset was unreachable; real official-domain favicon bundled)",
+    "فوكس سينما — VOX Cinemas (official full logo was unreachable; real official-domain favicon bundled)"
+  ],
+  "brands": [
+    {
+      "key": "derayah",
+      "nameAr": "دراية المالية",
+      "nameEn": "Derayah Financial",
+      "file": "derayah.png",
+      "source": "https://web.derayah.com/wp-content/uploads/2026/08/cropped-New_Logo_Derayah.png",
+      "officialSite": "https://web.derayah.com/ar/",
+      "sourceType": "official-logo"
+    },
+    {
+      "key": "sahm",
+      "nameAr": "سهم كابيتال",
+      "nameEn": "Sahm Capital",
+      "file": "sahm.png",
+      "source": "https://r.sahmcapital.com/fe/hs-sa-web-nuxt-www-alsahm/img/logo.456360b.png",
+      "officialSite": "https://www.sahmcapital.com/",
+      "sourceType": "official-logo"
+    },
+    {
+      "key": "lendo",
+      "nameAr": "لندو",
+      "nameEn": "Lendo",
+      "file": "lendo.svg",
+      "source": "https://www.lendo.sa/",
+      "officialSite": "https://www.lendo.sa/",
+      "sourceType": "official-inline-svg"
+    },
+    {
+      "key": "raqamyah",
+      "nameAr": "رقمية",
+      "nameEn": "Raqamyah",
+      "file": "raqamyah.png",
+      "source": "https://d1rfd0ppcouvna.cloudfront.net/assets/images/Raqamyah_logo.png",
+      "officialSite": "https://www.raqamyah.com/",
+      "sourceType": "official-logo"
+    },
+    {
+      "key": "manafa",
+      "nameAr": "منافع",
+      "nameEn": "Manafa",
+      "file": "manafa.png",
+      "source": "https://www.google.com/s2/favicons?domain=manafa.co&sz=128",
+      "officialSite": "https://www.manafa.co/",
+      "sourceType": "official-favicon-proxy"
+    },
+    {
+      "key": "aseel",
+      "nameAr": "أصيل",
+      "nameEn": "Aseel",
+      "file": "aseel.png",
+      "source": "https://investaseel.sa/images/logo-symbol-dark.png",
+      "officialSite": "https://investaseel.sa/en",
+      "sourceType": "official-logo"
+    },
+    {
+      "key": "abyan",
+      "nameAr": "أبيان كابيتال",
+      "nameEn": "Abyan Capital",
+      "file": "abyan.svg",
+      "source": "https://www.abyancapital.sa/assets/images/Logo-Abyan-Black.svg",
+      "officialSite": "https://www.abyancapital.sa/",
+      "sourceType": "official-logo"
+    },
+    {
+      "key": "alrajhi-capital",
+      "nameAr": "صناديق الراجحي المالية",
+      "nameEn": "Al Rajhi Capital Funds",
+      "file": "alrajhi-capital.png",
+      "source": "https://www.alrajhi-capital.com/-/media/Project/AlRajhiCapital/Shared/arc-logo.png?h=987&w=2832&la=en&hash=D27BB64770364ADB95701D4099A8FE4F",
+      "officialSite": "https://www.alrajhi-capital.com/",
+      "sourceType": "official-logo"
+    },
+    {
+      "key": "namshi",
+      "nameAr": "نمشي",
+      "nameEn": "Namshi",
+      "file": "namshi.png",
+      "source": "https://images.seeklogo.com/logo-png/35/1/namshi-logo-png_seeklogo-356844.png",
+      "officialSite": "https://www.namshi.com/",
+      "sourceType": "image-search"
+    },
+    {
+      "key": "almosafer",
+      "nameAr": "المسافر",
+      "nameEn": "Almosafer",
+      "file": "almosafer.svg",
+      "source": "https://static.almosafer.com/cms/assets/logo/alm/logo-ltr.svg",
+      "officialSite": "https://www.almosafer.com/",
+      "sourceType": "official-logo-symbol-crop"
+    },
+    {
+      "key": "booking",
+      "nameAr": "Booking.com",
+      "nameEn": "Booking.com",
+      "file": "booking.png",
+      "source": "https://www.google.com/s2/favicons?domain=booking.com&sz=128",
+      "officialSite": "https://www.booking.com/",
+      "sourceType": "official-favicon-proxy"
+    },
+    {
+      "key": "amazon",
+      "nameAr": "أمازون السعودية",
+      "nameEn": "Amazon.sa",
+      "file": "amazon.png",
+      "source": "https://www.google.com/s2/favicons?domain=amazon.sa&sz=128",
+      "officialSite": "https://www.amazon.sa/",
+      "sourceType": "official-favicon-proxy"
+    },
+    {
+      "key": "noon",
+      "nameAr": "نون",
+      "nameEn": "noon",
+      "file": "noon.png",
+      "source": "https://www.google.com/s2/favicons?domain=noon.com&sz=128",
+      "officialSite": "https://www.noon.com/",
+      "sourceType": "official-favicon-proxy"
+    },
+    {
+      "key": "hungerstation",
+      "nameAr": "هنقرستيشن",
+      "nameEn": "HungerStation",
+      "file": "hungerstation.png",
+      "source": "https://www.google.com/s2/favicons?domain=hungerstation.com&sz=128",
+      "officialSite": "https://hungerstation.com/",
+      "sourceType": "official-favicon-proxy"
+    },
+    {
+      "key": "jahez",
+      "nameAr": "جاهز",
+      "nameEn": "Jahez",
+      "file": "jahez.png",
+      "source": "https://images.seeklogo.com/logo-png/40/2/jahez-logo-png_seeklogo-400436.png",
+      "officialSite": "https://www.jahez.net/",
+      "sourceType": "image-search"
+    },
+    {
+      "key": "jarir",
+      "nameAr": "مكتبة جرير",
+      "nameEn": "Jarir Bookstore",
+      "file": "jarir.svg",
+      "source": "https://www.jarir.com/assets/images/logo/jarir.svg",
+      "officialSite": "https://www.jarir.com/",
+      "sourceType": "official-logo"
+    },
+    {
+      "key": "extra",
+      "nameAr": "إكسترا",
+      "nameEn": "eXtra",
+      "file": "extra.png",
+      "source": "https://www.extra.com/_ui/responsive/theme-extra/images/logo-extra.png",
+      "officialSite": "https://www.extra.com/",
+      "sourceType": "official-logo"
+    },
+    {
+      "key": "saudia",
+      "nameAr": "الخطوط السعودية",
+      "nameEn": "Saudia",
+      "file": "saudia.png",
+      "source": "https://saudia.com/favicon.ico",
+      "officialSite": "https://www.saudia.com/",
+      "sourceType": "official-favicon"
+    },
+    {
+      "key": "flynas",
+      "nameAr": "طيران ناس",
+      "nameEn": "flynas",
+      "file": "flynas.png",
+      "source": "https://companieslogo.com/img/orig/4264.SR_BIG-3c7cf25a.png?t=1757121883",
+      "officialSite": "https://www.flynas.com/",
+      "sourceType": "image-search"
+    },
+    {
+      "key": "careem",
+      "nameAr": "كريم",
+      "nameEn": "Careem",
+      "file": "careem.png",
+      "source": "https://careem-public-web-media.media.careem.com/careem_logo_new_d94ce334cf_00d335976f.webp",
+      "officialSite": "https://www.careem.com/",
+      "sourceType": "official-logo"
+    },
+    {
+      "key": "starbucks",
+      "nameAr": "ستاربكس",
+      "nameEn": "Starbucks",
+      "file": "starbucks.svg",
+      "source": "https://www.starbucks.sa/assets/app/icons/favicon.svg",
+      "officialSite": "https://www.starbucks.sa/",
+      "sourceType": "official-logo"
+    },
+    {
+      "key": "niceone",
+      "nameAr": "نايس ون",
+      "nameEn": "NiceOne",
+      "file": "niceone.png",
+      "source": "https://www.google.com/s2/favicons?domain=www.niceonesa.com&sz=128",
+      "officialSite": "https://niceonesa.com/",
+      "sourceType": "official-favicon-proxy"
+    },
+    {
+      "key": "vox",
+      "nameAr": "فوكس سينما",
+      "nameEn": "VOX Cinemas",
+      "file": "vox.png",
+      "source": "https://www.google.com/s2/favicons?domain=voxcinemas.com&sz=128",
+      "officialSite": "https://ksa.voxcinemas.com/",
+      "sourceType": "official-favicon-proxy"
+    },
+    {
+      "key": "yelo",
+      "nameAr": "يلو لتأجير السيارات",
+      "nameEn": "Yelo",
+      "file": "yelo.svg",
+      "source": "https://www.iyelo.com/Tenants/Yelo/Content/Images/logo.svg",
+      "officialSite": "https://www.iyelo.com/",
+      "sourceType": "official-logo"
+    },
+    {
+      "key": "alrajhi",
+      "nameAr": "مصرف الراجحي",
+      "nameEn": "Al Rajhi Bank",
+      "file": "institutions/alrajhi.svg",
+      "source": "https://commons.wikimedia.org/wiki/File:Al_Rajhi_Bank_Logo.svg",
+      "officialSite": "https://www.alrajhibank.com.sa",
+      "sourceType": "wikimedia-commons",
+      "fetchedAt": "2026-10-20"
+    },
+    {
+      "key": "snb",
+      "nameAr": "البنك الأهلي السعودي",
+      "nameEn": "Saudi National Bank",
+      "file": "institutions/snb.svg",
+      "source": "https://commons.wikimedia.org/wiki/File:Saudi_National_Bank_Logo.svg",
+      "officialSite": "https://www.alahli.com",
+      "sourceType": "wikimedia-commons",
+      "fetchedAt": "2026-10-20"
+    },
+    {
+      "key": "riyad",
+      "nameAr": "بنك الرياض",
+      "nameEn": "Riyad Bank",
+      "file": "institutions/riyad.svg",
+      "source": "https://commons.wikimedia.org/wiki/File:Riyad_Bank_logo.svg",
+      "officialSite": "https://www.riyadbank.com",
+      "sourceType": "wikimedia-commons",
+      "fetchedAt": "2026-10-20"
+    },
+    {
+      "key": "sab",
+      "nameAr": "البنك السعودي الأول",
+      "nameEn": "Saudi Awwal Bank (SAB)",
+      "file": "institutions/sab.svg",
+      "source": "https://www.sab.com/content/dam/sabpws/common/icons/sab-new-logo.svg",
+      "officialSite": "https://www.sab.com",
+      "sourceType": "official-logo",
+      "fetchedAt": "2026-10-20"
+    },
+    {
+      "key": "albilad",
+      "nameAr": "بنك البلاد",
+      "nameEn": "Bank Albilad",
+      "file": "institutions/albilad.svg",
+      "source": "https://commons.wikimedia.org/wiki/File:Bank_Albilad_logo.svg",
+      "officialSite": "https://www.bankalbilad.com",
+      "sourceType": "wikimedia-commons",
+      "fetchedAt": "2026-10-20"
+    },
+    {
+      "key": "alinma",
+      "nameAr": "مصرف الإنماء",
+      "nameEn": "Alinma Bank",
+      "file": "institutions/alinma.png",
+      "source": "https://commons.wikimedia.org/wiki/File:Alinma_bank_new_logo.png",
+      "officialSite": "https://www.alinma.com",
+      "sourceType": "wikimedia-commons (trimmed)",
+      "fetchedAt": "2026-10-20"
+    },
+    {
+      "key": "anb",
+      "nameAr": "البنك العربي الوطني",
+      "nameEn": "Arab National Bank",
+      "file": "institutions/anb.png",
+      "source": "https://www.anb.com.sa/image/layout_set_logo?img_id=1212212",
+      "officialSite": "https://www.anb.com.sa",
+      "sourceType": "official-logo (trimmed, resized)",
+      "fetchedAt": "2026-10-20"
+    },
+    {
+      "key": "bsf",
+      "nameAr": "البنك السعودي الفرنسي",
+      "nameEn": "Banque Saudi Fransi",
+      "file": "institutions/bsf.svg",
+      "source": "https://commons.wikimedia.org/wiki/File:Banque_Saudi_Fransi_Logo.svg",
+      "officialSite": "https://www.alfransi.com.sa",
+      "sourceType": "wikimedia-commons",
+      "fetchedAt": "2026-10-20"
+    }
+  ]
+}

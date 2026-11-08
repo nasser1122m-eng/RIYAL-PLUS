@@ -1,0 +1,44 @@
+/* «مؤشر ريال+» public report. Reuses the «السوق اليوم» tiles from value.css. */
+.rp-mi { display: flex; flex-direction: column; gap: var(--rp-sp-10); padding-block: var(--rp-sp-10) var(--rp-section); }
+.rp-mi-meta { display: flex; flex-wrap: wrap; gap: var(--rp-sp-2) var(--rp-sp-6); color: var(--rp-ink-500); font-size: var(--rp-fs-small); }
+.rp-mi-intro { max-width: 72ch; font-size: var(--rp-fs-lead); line-height: 1.9; color: var(--rp-ink-700); white-space: pre-line; border-inline-start: 3px solid var(--rp-green-700); padding-inline-start: var(--rp-sp-4); }
+.rp-mi-note { color: var(--rp-ink-500); font-size: var(--rp-fs-body); }
+.rp-mi-group { display: flex; flex-direction: column; gap: var(--rp-sp-6); }
+@media (min-width: 768px) { .rp-mi .rp-market-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.rp-mi-share { border: 1px solid var(--rp-line); border-radius: var(--rp-r-2); background: var(--rp-surface-2); padding: var(--rp-sp-6); display: flex; flex-direction: column; gap: var(--rp-sp-4); }
+.rp-mi-share-head { display: flex; justify-content: space-between; align-items: center; gap: var(--rp-sp-4); }
+.rp-mi-share h2 { font-size: var(--rp-fs-h3); font-weight: 700; }
+.rp-mi-share ul { display: flex; flex-direction: column; gap: var(--rp-sp-2); list-style: disc; padding-inline-start: var(--rp-sp-5); line-height: 1.8; color: var(--rp-ink-900); }
+.rp-mi-cite { font-weight: 600; color: var(--rp-green-700); }
+.rp-mi-copy { display: inline-flex; align-items: center; gap: var(--rp-sp-2); min-height: 44px; padding: 0 var(--rp-sp-4); border: 1px solid var(--rp-green-700); border-radius: var(--rp-r-pill); color: var(--rp-green-700); font-weight: 600; background: var(--rp-surface); }
+.rp-mi-copy:hover { background: var(--rp-mint); }
+.rp-mi-copy:focus-visible, .rp-mi a:focus-visible, .rp-mi-profile summary:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+
+.rp-mi-changes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rp-sp-6) var(--rp-sp-10); }
+.rp-mi-change h3 { font-size: var(--rp-fs-h4); font-weight: 700; margin-bottom: var(--rp-sp-2); }
+.rp-mi-change h3 span { color: var(--rp-ink-500); font-weight: 400; }
+.rp-mi-change > ul { display: flex; flex-direction: column; gap: var(--rp-sp-2); }
+.rp-mi-change a { color: var(--rp-link); font-weight: 600; }
+.rp-mi-change small { color: var(--rp-ink-500); font-weight: 400; }
+.rp-mi-fields { margin-top: var(--rp-sp-1); padding-inline-start: var(--rp-sp-4); color: var(--rp-ink-700); font-size: var(--rp-fs-small); }
+
+.rp-mi-profile { border-top: 1px solid var(--rp-line); border-bottom: 1px solid var(--rp-line); padding-block: var(--rp-sp-4); color: var(--rp-ink-700); line-height: 1.9; }
+.rp-mi-profile summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.rp-mi-profile ul { display: flex; flex-wrap: wrap; gap: var(--rp-sp-1) var(--rp-sp-6); margin-block: var(--rp-sp-2); }
+.rp-mi-profile a { color: var(--rp-link); }
+
+.rp-mi-archive { display: flex; flex-direction: column; }
+.rp-mi-archive li { display: flex; justify-content: space-between; gap: var(--rp-sp-4); padding-block: var(--rp-sp-3); border-bottom: 1px solid var(--rp-line); }
+.rp-mi-archive a { color: var(--rp-link); font-weight: 600; }
+.rp-mi-archive [aria-current] { font-weight: 700; }
+.rp-mi-archive small { color: var(--rp-ink-500); font-size: var(--rp-fs-small); }
+
+
+@media (max-width: 767px) {
+  .rp-mi { gap: var(--rp-sp-8); padding-block: var(--rp-sp-8) var(--rp-section); }
+  .rp-mi-changes { grid-template-columns: minmax(0, 1fr); }
+  .rp-mi-share { padding: var(--rp-sp-5); }
+  .rp-mi-share-head { flex-direction: column; align-items: stretch; }
+  .rp-mi-copy { justify-content: center; }
+}

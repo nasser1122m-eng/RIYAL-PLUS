@@ -1,0 +1,279 @@
+import { useMemo, type CSSProperties } from "react";
+import { INSURANCE_ENABLED, isComingSoon } from "@/lib/features";
+import { SoonRibbon } from "@/components/rp/soon";
+import { ArrowLeft } from "lucide-react";
+import { Link } from "wouter";
+import { useGetHome, useListCards, type CreditCard, type Offer } from "@workspace/api-client-react";
+import { ARTICLES } from "@/lib/articles";
+import { getBrandLogo } from "@/lib/brand-assets";
+import { CardRender } from "@/components/rp/primitives";
+import { BrandMarquee } from "@/components/rp/brand-marquee";
+import { BandArt } from "@/components/rp/band-art";
+import { usePageMeta } from "@/lib/page-meta";
+import { weeklyFigures } from "@/lib/home-figures";
+import { HeroSearch, HomeTrio } from "@/components/rp/home-merge";
+
+/**
+ * Home page (design approved 2 Nov 2026; calm edition 5 Nov 2026). Same layout: photo hero, three decisions,
+ * this week's offers as a marquee, a photo trust band with the bank logos, three photo articles. The calm
+ * edition keeps one button in the hero and adds the proof line, five decisions, the four
+ * figures of the week (computed, never typed), how it works and the questions people ask. One button in
+ * the hero; no scroll-reveal; few words.
+ */
+
+const art = (name: string) => `${import.meta.env.BASE_URL}images/riyal-crafted/${name}.webp`;
+const illus = (name: string) => `${import.meta.env.BASE_URL}images/riyal-illus/${name}.webp`;
+const premium = (name: string) => `${import.meta.env.BASE_URL}images/riyal-premium/${name}`;
+
+/** The three articles on the home page, each with its own photo. */
+const homeArticles = [
+  { slug: "choose-cashback-card", image: premium("finish-editorial-2.jpg") },
+  { slug: "car-insurance-basics", image: premium("finish-editorial-3.jpg") },
+  { slug: "travel-card-guide", image: premium("finish-editorial-4.jpg") },
+]
+  .map(({ slug, image }) => {
+    const article = ARTICLES.find((a) => a.slug === slug) ?? ARTICLES.find((a) => a.title.includes("تأمين السيارة"));
+    return article ? { ...article, image } : null;
+  })
+  .filter((a): a is NonNullable<typeof a> & { image: string } => !!a);
+
+const HERO_FAN_SLUGS = ["sab-cashback-visa", "alrajhi-signature-cashback-plus", "riyad-alhilal-platinum-cashback"];
+const BAND_CARD_SLUGS = ["riyad-alfursan-visa-infinite", "alrajhi-signature-cashback-plus"];
+
+/** The three products after the cards: the product's own illustration on a tinted panel, one promise, one button each. No figures until their data is real. */
+const PRODUCT_BANDS = [
+  { key: "loans", image: illus("loans"), tint: "#d8efe3", title: "حصّلت البيت أو السيارة؟ خلّ التمويل علينا.", text: "قل لنا السعر والمدة، ونقارن لك عروض كل البنوك ونطلع لك أذكى خطة تمويل — أقل تكلفة كاملة، مو أقل قسط — ونوديك للبنك مباشرة.", sub: "بدون تسجيل ولا بياناتك.", cta: "قارن عروض التمويل", href: "/loans" },
+  { key: "investments", image: illus("growth"), tint: "#dff0f7", title: "عندك مبلغ ومحتار وين تحطه؟ نرتّب لك الطريق.", text: "كل منصات الاستثمار المرخّصة في السعودية بمكان واحد: تداول أسهم، استثمار تلقائي، تمويل جماعي، عقار، وصكوك — بالحد الأدنى والرسوم والترخيص كما تنشرها كل منصة.", sub: "بدون تسجيل. والرقم اللي ما تنشره المنصة نكتبه «غير معلن».", cta: "قارن منصات الاستثمار", href: "/investments" },
+  { key: "insurance", image: illus("insurance"), tint: "#fbeed6", title: "الأنسب مو الأرخص.", text: "نقارن تأمين السيارات بالتغطية والتحمّل وسرعة التعويض قبل السعر — عشان ما تكتشف الفرق يوم الحادث.", sub: "التغطية أول، والسعر بعدها.", cta: "قارن التأمين", href: "/insurance" },
+] as const;
+
+const FAQ: { q: string; a: string }[] = [
+  { q: "هل ريال+ مجاني؟", a: "نعم، كل شي مجاني وبدون تسجيل. إذا قدّمت على بطاقة من رابطنا قد يدفع لنا البنك عمولة — وهذا ما يغيّر الترتيب ولا الأرقام." },
+  { q: "من وين تجيبون الأرقام؟", a: "من صفحة البنك نفسها: النسبة والسقف والرسوم والشروط. عند كل رقم رابط المصدر وتاريخ التحقق، وإذا ما نشر البنك رقماً نكتب «غير معلن» بدل ما نخمّن." },
+  { q: "هل تقدّمون نصيحة مالية؟", a: "لا. نحسب لك كم ترجّع كل بطاقة حسب صرفك ونرتّب بمعيار مكتوب — والقرار لك. راجع شروط البنك قبل التقديم." },
+  { q: "ليش ما فيه تقييمات ونجوم؟", a: "لأن التقييمات تنشرى وتنكتب. نرتّب بالأرقام المنشورة فقط، وكل «أفضل» عندنا لها معيار تشوفه قبل القائمة." },
+];
+
+/** White text on dark brands, ink on bright ones (yellow, orange). */
+function isLightColor(hex: string): boolean {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62;
+}
+
+function OfferTile({ offer, hidden = false }: { offer: Offer; hidden?: boolean }) {
+  const color = offer.company.brandColor || "#0b3b2d";
+  const logo = offer.company.logoUrl || getBrandLogo(offer.company.nameAr);
+  const urgent = offer.daysLeft != null && offer.daysLeft >= 0 && offer.daysLeft <= 7;
+  const urgency = offer.daysLeft === 0 ? "ينتهي اليوم" : offer.daysLeft === 1 ? "ينتهي غداً" : offer.daysLeft != null ? `${offer.daysLeft} أيام` : null;
+  const headline = offer.discountPercent != null ? `${offer.discountPercent}%` : offer.discountValueAr || offer.titleAr;
+  const sub = offer.discountPercent != null && offer.discountValueAr && offer.discountValueAr !== headline ? offer.discountValueAr : offer.eligibilityAr || offer.titleAr;
+  return <Link href={`/offers/${offer.id}`} className={`dh-of${isLightColor(color) ? " dh-of--dark" : ""}`} style={{ "--brand": color } as CSSProperties} aria-hidden={hidden || undefined} tabIndex={hidden ? -1 : undefined}>
+    <span className="dh-of-top">
+      {logo ? <span className="dh-of-logo"><img src={logo} alt={hidden ? "" : offer.company.nameAr} loading="lazy" /></span> : <span className="dh-of-name">{offer.company.nameAr}</span>}
+      {urgent && urgency && <em>{urgency}</em>}
+    </span>
+    <strong dir="ltr">{headline}</strong>
+    <span className="dh-of-sub">{sub}</span>
+  </Link>;
+}
+
+export default function DecisionHome() {
+  usePageMeta({});
+  const { data: home } = useGetHome();
+  const { data: cards = [] } = useListCards({ limit: 250 });
+
+  const activeCards = useMemo(() => cards.filter((card) => card.status === "active"), [cards]);
+  const figures = useMemo(() => weeklyFigures(cards), [cards]);
+  const face = (card: CreditCard, size?: "sm") => <CardRender size={size} color={card.cardArtColor} bankName={card.bank.nameAr} bank={card.bank} cardName={card.nameAr} imageUrl={card.imageUrl} network={card.network} tier={card.tier} />;
+  // The hero fan: three fixed cards chosen for their art (teal, mosaic, royal blue), the catalogue's first three otherwise.
+  const fanCards = HERO_FAN_SLUGS.map((slug) => activeCards.find((c) => c.slug === slug)).filter((c): c is CreditCard => !!c);
+  const heroFan = (fanCards.length === 3 ? fanCards : activeCards.slice(0, 3)).map((card) => ({ key: card.id, node: face(card, "sm") }));
+  // The cards band: two cards chosen for their art — the Al Fursan black and the teal cashback — the first two otherwise.
+  const bandPick = BAND_CARD_SLUGS.map((slug) => activeCards.find((c) => c.slug === slug)).filter((c): c is CreditCard => !!c);
+  const bandCards = bandPick.length === 2 ? bandPick : activeCards.slice(0, 2);
+  const topCard = home?.topCashbackCard && home.topCashbackCard.status === "active" ? home.topCashbackCard : activeCards[0];
+
+  const offers = home
+    ? [...home.endingSoon, home.bestOffer, home.mostViewedOffer, ...home.trending, ...home.newestOffers]
+      .filter((item, index, all) => item && item.status === "active" && all.findIndex((candidate) => candidate?.id === item.id) === index)
+      .slice(0, 8)
+    : [];
+  const marqueeStyle = { "--dh-mq-duration": `${Math.max(24, offers.length * 6)}s` } as CSSProperties;
+  const newest = activeCards.reduce<string | null>((m, c) => (!m || c.updatedAt > m ? c.updatedAt : m), null);
+  const updated = newest ? new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", { day: "numeric", month: "long", year: "numeric" }).format(new Date(newest)) : null;
+
+  return <div className="rp-home hf dh" dir="rtl">
+    {/* ---------- HERO: one message, one search ---------- */}
+    <section className="hf-hero">
+      <img className="hf-hero-photo" src={art("home")} alt="صورة توضيحية: رجل سعودي يتصفح هاتفه في منزله، في ضوء النهار" fetchPriority="high" />
+      <div className="hf-hero-shade" aria-hidden />
+      <div className="hf-wrap hf-hero-inner">
+        <div className="hf-hero-copy">
+          <h1>ريالك ريالنا،<br /><em>ومكسبك مكسبنا.</em></h1>
+          <p>وفّر في كل قرار مالي — بطاقتك، تمويلك، تأمينك، واستثمارك. نقارن عنك ونقول لك الأنسب بالأرقام.</p>
+          <HeroSearch />
+          <p className="dh-quiet">بدون تسجيل.<br className="dh-br-phone" /> أو <Link href="/cards?design=1" data-testid="link-hero-design-wallet">صمّم محفظتك</Link></p>
+        </div>
+        {heroFan.length >= 2 && <div className="hf-hero-fan" aria-hidden><BandArt fan={heroFan} /></div>}
+      </div>
+    </section>
+
+
+    {/* ---------- START HERE: lowest rates, top cashback cards, the wallet designer (merged from the /v2 twin) ---------- */}
+    <HomeTrio cards={activeCards} />
+
+    {/* ---------- THE BANKS WE COMPARE ---------- */}
+    <div className="hf-wrap dh-banks"><BrandMarquee quiet /></div>
+
+    {/* ---------- FIVE DECISIONS ---------- */}
+    <section className="hf-wrap dh-decide" aria-labelledby="dh-decide-title">
+      <p className="dh-flash" id="dh-decide-title">قرارك <b>الجاي</b> في:</p>
+      <div className="dh-decisions dh-decisions--5">
+        <Link href="/cards" className="dh-dec" data-testid="link-decision-cards">
+          <span className="dh-dec-art" aria-hidden>{topCard ? face(topCard) : <img src={illus("wallet")} alt="" width={76} height={76} />}</span>
+          <b>البطاقات</b>
+        </Link>
+        <Link href="/offers" className="dh-dec" data-testid="link-decision-offers">
+          <span className="dh-dec-art dh-dec-art--illus" aria-hidden><img src={illus("tag")} alt="" width={76} height={76} loading="lazy" /></span>
+          <b>العروض</b>
+        </Link>
+        <Link href="/investments" className="dh-dec" data-testid="link-decision-investments">
+          <span className="dh-dec-art dh-dec-art--illus" aria-hidden><img src={illus("growth")} alt="" width={76} height={76} loading="lazy" /></span>
+          <b>الاستثمار</b>
+        </Link>
+        {INSURANCE_ENABLED ? (
+          <Link href="/insurance" className="dh-dec" data-testid="link-decision-insurance">
+            <span className="dh-dec-art dh-dec-art--illus" aria-hidden><img src={illus("insurance")} alt="" width={76} height={76} loading="lazy" /></span>
+            <b>التأمين</b>
+          </Link>
+        ) : (
+          <div className="dh-dec dh-dec--soon" data-testid="link-decision-insurance" aria-disabled="true">
+            <SoonRibbon corner />
+            <span className="dh-dec-art dh-dec-art--illus" aria-hidden><img src={illus("insurance")} alt="" width={76} height={76} loading="lazy" /></span>
+            <b>التأمين</b>
+          </div>
+        )}
+        <Link href="/loans" className="dh-dec" data-testid="link-decision-loans">
+          <span className="dh-dec-art dh-dec-art--illus" aria-hidden><img src={illus("loans")} alt="" width={76} height={76} loading="lazy" /></span>
+          <b>التمويل</b>
+        </Link>
+      </div>
+    </section>
+
+    {/* ---------- FOUR FIGURES OF THE WEEK (computed) ---------- */}
+    {figures.length > 0 && <section className="dh-nums" aria-labelledby="dh-nums-title" data-testid="home-figures">
+      <div className="hf-wrap">
+        <div className="hf-heading dh-heading">
+          <div><h2 id="dh-nums-title">أرقام هذا الأسبوع</h2><p>من بياناتنا، وكل رقم بمعياره المكتوب.</p></div>
+          <Link className="hf-link dh-link-light" href="/cards">كل البطاقات ←</Link>
+        </div>
+        <div className="dh-nums-grid">
+          {figures.map((f) => (
+            <Link key={f.key} href={`/cards/${f.slug}`} className="dh-num" data-testid={`link-home-figure-${f.key}`}>
+              <strong><bdi>{f.value}</bdi><small>{f.unit}</small></strong>
+              <span>{f.criterion}</span>
+              <small>{f.who}</small>
+            </Link>
+          ))}
+        </div>
+        {updated && <p className="dh-nums-src">آخر تحديث للبيانات {updated} · <Link href="/how-we-compare">كيف نرتّب؟</Link></p>}
+      </div>
+    </section>}
+
+    {/* ---------- THREE PRODUCT BANDS: loans, investments, insurance (photo + promise + the way in) ---------- */}
+    <section className="hf-wrap dh-bands" aria-label="البطاقات والتمويل والاستثمار والتأمين">
+      <div className="dh-bands-row rp-swipe">
+      <article className="dh-pb" data-testid="band-cards">
+        <div className="dh-pb-art dh-pb-art--cards" style={{ "--tint": "#d8efe3" } as CSSProperties} aria-hidden>
+          {bandCards.map((card, i) => <div key={card.id} className={`dh-pb-card dh-pb-card--${i + 1}`}>{face(card)}</div>)}
+        </div>
+        <div className="dh-pb-copy">
+          <h2>بطاقتك ترجّع لك فلوس — لو اخترتها صح.</h2>
+          <p>كاش باك أو أميال؟ نحسب لك كم ترجّع كل بطاقة بالريال في السنة بعد الرسوم، حسب صرفك أنت — ونقول لك ليش هذي قبل تلك.</p>
+          <p className="dh-pb-sub">بدون تسجيل.</p>
+          <Link className="dh-pb-cta" href="/cards?design=1" data-testid="link-band-cards">صمّم محفظتك <ArrowLeft size={18} aria-hidden /></Link>
+        </div>
+      </article>
+      {PRODUCT_BANDS.map((b) => (
+        <article key={b.key} className="dh-pb" data-testid={`band-${b.key}`}>
+          <div className="dh-pb-art" style={{ "--tint": b.tint } as CSSProperties} aria-hidden><img src={b.image} alt="" loading="lazy" /></div>
+          <div className="dh-pb-copy">
+            <h2>{b.title}</h2>
+            <p>{b.text}</p>
+            <p className="dh-pb-sub">{b.sub}</p>
+            {isComingSoon(b.href)
+              ? <span className="dh-pb-cta dh-pb-cta--soon" aria-disabled="true" data-testid={`link-band-${b.key}`}>{b.cta}<SoonRibbon /></span>
+              : <Link className="dh-pb-cta" href={b.href} data-testid={`link-band-${b.key}`}>{b.cta} <ArrowLeft size={18} aria-hidden /></Link>}
+          </div>
+        </article>
+      ))}
+      </div>
+    </section>
+
+    {/* ---------- OFFERS MARQUEE ---------- */}
+    {offers.length > 0 && <section className="dh-offers" aria-labelledby="dh-offers-title">
+      <div className="hf-wrap hf-heading dh-heading">
+        <div><h2 id="dh-offers-title">عروض على بطاقاتك</h2></div>
+        <Link className="hf-link" href="/offers">كل العروض ←</Link>
+      </div>
+      <div className="dh-mq" style={marqueeStyle}>
+        <div className="dh-mq-track">
+          {offers.map((offer) => <OfferTile key={offer.id} offer={offer} />)}
+          {offers.map((offer) => <OfferTile key={`dup-${offer.id}`} offer={offer} hidden />)}
+        </div>
+      </div>
+    </section>}
+
+    {/* ---------- TRUST: photo + three reasons, then the banks ---------- */}
+    <section className="dh-trust" aria-labelledby="dh-trust-title">
+      <img src={premium("finish-trust.jpg")} alt="" loading="lazy" />
+      <div className="dh-trust-copy">
+        <h2 id="dh-trust-title">ليش تثق بالرقم؟</h2>
+        <p><b>لأنه من موقع البنك</b>النسبة والسقف والرسوم من صفحة البنك نفسها، وعند كل رقم رابط المصدر وتاريخ التحقق.</p>
+        <p><b>لأن المعيار مكتوب</b>«الأفضل» عندنا لها معيار واضح تشوفه قبل القائمة: صافي القيمة بعد الرسوم.</p>
+        <p><b>لأن ما أحد يدفع يطلع فوق</b>إذا قدّمت من عندنا قد نأخذ عمولة من البنك — وما تغيّر الترتيب ولا الرقم.</p>
+        <Link className="hf-link" href="/how-we-compare" data-testid="link-home-methodology">منهجيتنا كاملة ←</Link>
+      </div>
+    </section>
+
+    {/* ---------- ARTICLES ---------- */}
+    {homeArticles.length > 0 && <section className="hf-wrap dh-articles" aria-labelledby="dh-articles-title">
+      <div className="hf-heading dh-heading">
+        <div><h2 id="dh-articles-title">اقرأ قبل ما تقرر</h2></div>
+        <Link className="hf-link" href="/learn">كل المقالات ←</Link>
+      </div>
+      <div className="dh-agrid rp-swipe">
+        {homeArticles.map((a) => <Link key={a.slug} href={`/learn/${a.slug}`} className="dh-ac">
+          <img src={a.image} alt="" loading="lazy" />
+          <span className="dh-ac-txt"><span className="dh-ac-cat">{a.category}</span><h3>{a.title}</h3></span>
+        </Link>)}
+      </div>
+    </section>}
+
+    {/* ---------- HOW IT WORKS + QUESTIONS (text only) ---------- */}
+    <section className="hf-wrap dh-howfaq">
+      <div className="dh-how" aria-labelledby="dh-how-title">
+        <h2 id="dh-how-title">كيف يشتغل ريال+؟</h2>
+        <ol>
+          <li><b>جاوب عن صرفك</b><span>كم تصرف، على وش، وكم بطاقة تبي. بدون تسجيل.</span></li>
+          <li><b>شوف الرقم والسبب</b><span>كم ترجّع لك كل بطاقة بالسنة بعد الرسوم، وليش هذي قبل تلك.</span></li>
+          <li><b>قدّم عند البنك مباشرة</b><span>الزر يوديك لصفحة البنك نفسها. ما نطلب بياناتك.</span></li>
+        </ol>
+      </div>
+      <div className="dh-faq" aria-labelledby="dh-faq-title">
+        <h2 id="dh-faq-title">أسئلة تتكرر</h2>
+        {FAQ.map((f, i) => (
+          <details key={f.q} open={i === 0} data-testid={`faq-home-${i + 1}`}>
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <p className="hf-wrap hf-fine dh-fine">الأرقام والشروط قد تتغير. راجع المصدر الرسمي قبل التقديم. المعلومات للمقارنة فقط وليست نصيحة مالية.</p>
+  </div>;
+}

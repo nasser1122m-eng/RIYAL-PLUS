@@ -1,0 +1,61 @@
+/* Offer row («سطر العرض», offers page Nov 2026): logo pill · merchant + title + chips · discount + «استفد». Phone-first; tokens only. */
+
+.ol { position: relative; display: flex; gap: 10px; min-height: 104px; padding: 12px; background: var(--rp-surface); border: 1px solid var(--rp-line); border-radius: 16px; box-shadow: var(--rp-shadow-1); color: var(--rp-ink-900); cursor: pointer; transition: border-color .15s; }
+.ol.is-mine { border-color: var(--rp-green-300); }
+@media (hover: hover) {
+  .ol:hover { border-color: var(--rp-line-strong); }
+  .ol.is-mine:hover { border-color: var(--rp-green-500); }
+}
+
+/* the logo pill — the only place a merchant colour shows; `--ob-brand` is set inline per merchant */
+.ol-logo { --ob-brand: var(--rp-green-900); display: flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; border: 1px solid color-mix(in oklab, var(--ob-brand) 25%, var(--rp-surface)); border-radius: 10px; background: color-mix(in oklab, var(--ob-brand) 12%, var(--rp-surface)); overflow: hidden; }
+.ol-logo img { width: 28px; height: 28px; object-fit: contain; }
+.ol-logo b { font-size: 16px; font-weight: 700; line-height: 1; }
+.ol-logo.is-letter { border-color: var(--ob-brand); background: var(--ob-brand); color: var(--rp-surface); }
+.ol-logo.is-letter.is-light { color: var(--rp-ink-900); }
+.ol-logo--lg { width: 44px; height: 44px; border-radius: 12px; }
+.ol-logo--lg img { width: 34px; height: 34px; }
+.ol-logo--lg b { font-size: 20px; }
+
+/* middle column */
+.ol-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ol-merchant { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.3; }
+.ol-title { margin: 0; font-size: 13.5px; font-weight: 500; line-height: 1.4; color: var(--rp-ink-700); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ol-title a { color: inherit; text-decoration: none; }
+.ol-title a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ol-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
+.ol-chip { position: relative; display: inline-flex; align-items: center; flex: none; min-height: 24px; padding: 2px 8px; border: 0; border-radius: var(--rp-r-pill); background: var(--rp-surface-2); color: var(--rp-ink-700); font: inherit; font-size: 13px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.ol-chip--ok { background: var(--rp-green-100); color: var(--rp-green-900); }
+.ol-chip--soon { background: var(--rp-amber-100); color: var(--rp-amber-700); }
+.ol-chip--btn { cursor: pointer; }
+.ol-chip--btn:hover { background: var(--rp-mint); color: var(--rp-green-900); }
+/* phones: the minimum-spend chip lives in the sheet so a row stays two lines */
+@media (max-width: 767px) { .ol-chip--min { display: none; } }
+/* a 24px chip stays a 44px target */
+.ol-chip--btn::after { content: ""; position: absolute; inset: -10px 0; }
+
+/* end column: discount, cap or expiry, the one action */
+.ol-end { flex: none; width: 100px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 6px; }
+.ol-disc { display: flex; align-items: baseline; gap: 4px; max-width: 100%; }
+.ol-disc b { font-size: 22px; font-weight: 700; line-height: 1; color: var(--rp-green-900); font-variant-numeric: tabular-nums; }
+.ol-disc small { font-size: 13px; font-weight: 600; color: var(--rp-ink-500); white-space: nowrap; }
+.ol-disc.is-words b { font-size: 14px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ol-cap { font-size: 13px; line-height: 1.4; color: var(--rp-ink-500); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ol-go { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 14px; border-radius: var(--rp-r-pill); background: var(--rp-green-100); color: var(--rp-green-900); font-size: 13px; font-weight: 700; white-space: nowrap; text-decoration: none; transition: background .15s; }
+.ol-go:hover { background: var(--rp-green-300); color: var(--rp-green-900); }
+.ol-go::after { content: ""; position: absolute; inset: -4px 0; }
+.ol-exp { display: none; }
+
+.ol :is(a, button):focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+
+@media (min-width: 1024px) {
+  .ol { min-height: 120px; padding: 14px 16px; gap: 14px; }
+  .ol-title { display: block; overflow: visible; font-size: 14px; }
+  .ol-end { width: 124px; }
+  .ol-cap--exp { display: none; }
+  .ol-exp { display: block; font-size: 13px; line-height: 1.4; color: var(--rp-ink-500); font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ol, .ol-go { transition: none; }
+}

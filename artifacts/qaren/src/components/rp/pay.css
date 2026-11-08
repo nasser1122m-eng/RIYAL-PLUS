@@ -1,0 +1,78 @@
+/* «وين أدفع اليوم؟» — phone-first tool. Same tokens as the other tools. */
+.rp-pay-inputs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--rp-sp-6); }
+.rp-pay-step { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--rp-sp-3); }
+.rp-pay-step legend { display: flex; align-items: center; gap: var(--rp-sp-2); font-weight: 700; font-size: 17px; color: var(--rp-ink-900); margin-block-end: var(--rp-sp-3); padding: 0; }
+.rp-pay-num { display: inline-grid; place-items: center; inline-size: 26px; block-size: 26px; border-radius: 50%; background: var(--rp-green-700); color: #fff; font-size: 14px; font-weight: 700; }
+.rp-pay-hint { color: var(--rp-ink-500); font-size: 15px; line-height: 1.7; margin: 0; }
+.rp-pay-hint a { font-weight: 600; }
+.rp-pay-error { color: var(--rp-red-600); font-size: 15px; font-weight: 600; margin: 0; }
+
+.rp-pay-chosen { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--rp-sp-2); }
+.rp-pay-chosen li { display: inline-flex; align-items: center; gap: var(--rp-sp-1); min-block-size: 40px; padding-inline: var(--rp-sp-3) var(--rp-sp-1); border: 1px solid var(--rp-green-300); background: var(--rp-green-50); border-radius: var(--rp-r-pill); font-weight: 600; font-size: 15px; color: var(--rp-green-800); max-inline-size: 100%; }
+.rp-pay-chosen li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-pay-chosen button { display: inline-grid; place-items: center; inline-size: 32px; block-size: 32px; border-radius: 50%; color: var(--rp-ink-700); flex-shrink: 0; }
+.rp-pay-chosen button:hover { background: var(--rp-green-100); }
+
+.rp-pay-search { display: flex; align-items: center; gap: var(--rp-sp-2); min-block-size: 48px; padding-inline: var(--rp-sp-3); border: 1px solid var(--rp-line-strong); border-radius: var(--rp-radius-control); background: var(--rp-surface, #fff); color: var(--rp-ink-500); }
+.rp-pay-search:focus-within { outline: 2px solid var(--rp-focus); outline-offset: 1px; }
+.rp-pay-search input { flex: 1; min-inline-size: 0; border: 0; background: transparent; font-size: 16px; color: var(--rp-ink-900); outline: none; block-size: 46px; }
+
+.rp-pay-options { list-style: none; margin: 0; padding: 0; border: 1px solid var(--rp-line); border-radius: var(--rp-radius-control); overflow: hidden; }
+.rp-pay-options li + li { border-block-start: 1px solid var(--rp-line); }
+.rp-pay-options button { display: flex; inline-size: 100%; justify-content: space-between; align-items: center; gap: var(--rp-sp-3); min-block-size: 48px; padding-inline: var(--rp-sp-3); text-align: start; font-weight: 600; font-size: 15px; background: var(--rp-surface, #fff); }
+.rp-pay-options button:hover { background: var(--rp-green-50); }
+.rp-pay-options small { color: var(--rp-ink-500); font-weight: 500; font-size: 14px; }
+
+.rp-pay-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--rp-paper, #f4f6f5); border-radius: var(--rp-r-pill); }
+.rp-pay-tabs button { min-block-size: 40px; border-radius: var(--rp-r-pill); font-weight: 600; font-size: 15px; color: var(--rp-ink-700); }
+.rp-pay-tabs button[aria-selected="true"] { background: #fff; color: var(--rp-green-800); box-shadow: var(--rp-shadow-1); }
+
+.rp-pay-stores { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rp-sp-2); }
+.rp-pay-stores button { display: flex; align-items: center; gap: var(--rp-sp-2); inline-size: 100%; min-block-size: 52px; padding: var(--rp-sp-2); border: 1px solid var(--rp-line); border-radius: var(--rp-radius-control); background: var(--rp-surface, #fff); font-weight: 600; font-size: 15px; text-align: start; }
+.rp-pay-stores button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-inline-size: 0; }
+.rp-pay-stores button:hover { border-color: var(--rp-green-600); }
+
+.rp-pay-picked { display: flex; align-items: center; gap: var(--rp-sp-3); padding: var(--rp-sp-3); border: 1px solid var(--rp-green-300); background: var(--rp-green-50); border-radius: var(--rp-radius-control); }
+.rp-pay-picked-text { flex: 1; display: grid; min-inline-size: 0; }
+.rp-pay-picked-text b { font-size: 16px; }
+.rp-pay-picked-text small { color: var(--rp-ink-500); font-size: 14px; font-weight: 600; }
+.rp-pay-picked button { display: inline-grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 50%; }
+.rp-pay-picked button:hover { background: var(--rp-green-100); }
+
+.rp-pay-check { display: flex; align-items: center; gap: var(--rp-sp-2); min-block-size: 44px; font-weight: 600; font-size: 15px; }
+.rp-pay-check input { inline-size: 20px; block-size: 20px; accent-color: var(--rp-green-700); }
+
+.rp-pay-cats, .rp-pay-presets { display: flex; flex-wrap: wrap; gap: var(--rp-sp-2); }
+.rp-pay-cats button, .rp-pay-presets button { min-block-size: 44px; padding-inline: var(--rp-sp-4); border: 1px solid var(--rp-line-strong); border-radius: var(--rp-r-pill); background: var(--rp-surface, #fff); font-weight: 600; font-size: 15px; color: var(--rp-ink-900); }
+.rp-pay-cats button[aria-pressed="true"], .rp-pay-presets button[aria-pressed="true"] { border-color: var(--rp-green-700); background: var(--rp-green-50); color: var(--rp-green-800); }
+.rp-pay-presets button { font-variant-numeric: tabular-nums; }
+
+.rp-pay-amount { display: flex; align-items: center; gap: var(--rp-sp-2); min-block-size: 56px; padding-inline: var(--rp-sp-4); border: 1px solid var(--rp-line-strong); border-radius: var(--rp-radius-control); background: var(--rp-surface, #fff); }
+.rp-pay-amount:focus-within { outline: 2px solid var(--rp-focus); outline-offset: 1px; }
+.rp-pay-amount input { flex: 1; min-inline-size: 0; border: 0; background: transparent; outline: none; font-size: 24px; font-weight: 700; direction: ltr; text-align: end; font-variant-numeric: tabular-nums; }
+.rp-pay-amount span { color: var(--rp-ink-500); font-weight: 600; }
+
+.rp-pay-result { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--rp-sp-4); }
+.rp-pay-criterion { margin: 0; color: var(--rp-ink-700); font-size: 15px; line-height: 1.7; }
+.rp-pay-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--rp-sp-2); }
+.rp-pay-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: start; gap: var(--rp-sp-3); padding: var(--rp-sp-3); background: #fff; border: 1px solid var(--rp-line); border-radius: var(--rp-radius-control); }
+.rp-pay-rank { display: inline-grid; place-items: center; inline-size: 32px; block-size: 32px; border-radius: 50%; background: var(--rp-green-50); color: var(--rp-green-800); font-weight: 700; }
+.rp-pay-row:first-child.is-valued .rp-pay-rank { background: var(--rp-green-700); color: #fff; }
+.rp-pay-row.is-miles .rp-pay-rank, .rp-pay-row.is-unknown .rp-pay-rank { background: var(--rp-paper, #f4f6f5); color: var(--rp-ink-500); }
+.rp-pay-row-main { display: grid; gap: 2px; min-inline-size: 0; }
+.rp-pay-row-main p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--rp-ink-700); }
+.rp-pay-row-name { font-weight: 700; font-size: 16px; color: var(--rp-ink-900); text-decoration: none; }
+.rp-pay-row-name:hover { text-decoration: underline; }
+.rp-pay-row-main .rp-pay-row-offer { color: var(--rp-green-800); font-weight: 600; }
+.rp-pay-row-main .rp-pay-note { color: var(--rp-ink-500); font-size: 14px; font-weight: 600; }
+.rp-pay-row-value { text-align: end; white-space: nowrap; font-size: 16px; }
+.rp-pay-row-value b { color: var(--rp-ink-900); }
+.rp-pay-row-value span { color: var(--rp-ink-500); font-weight: 600; font-size: 14px; }
+
+/* The answer card's art is small on this tool so the answer stays above the fold on phones. */
+.rp-pay .rp-answer-media { max-inline-size: 180px; }
+
+@media (max-width: 767px) {
+  .rp-pay .rp-template-inputs, .rp-pay .rp-template-result { padding: var(--rp-sp-4); }
+  .rp-pay .rp-answer-media { display: none; }
+}

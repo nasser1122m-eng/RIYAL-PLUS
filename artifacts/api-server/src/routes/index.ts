@@ -1,0 +1,40 @@
+import { Router, type IRouter } from "express";
+import healthRouter from "./health";
+import homeRouter from "./home";
+import cardsRouter from "./cards";
+import walletRouter from "./wallet";
+import offersRouter from "./offers";
+import platformsRouter from "./platforms";
+import insuranceLoansRouter from "./insurance-loans";
+import meRouter from "./me";
+import adminRouter from "./admin";
+import adminDataRouter from "./admin-data";
+import adminAiRouter from "./admin-ai";
+import adminContentRouter from "./admin-content";
+import storageRouter from "./storage";
+import adminImportsRouter from "./admin-imports";
+import marketIndexRouter from "./market-index";
+import emailDigestRouter from "./email-digest";
+import loyaltyRouter from "./loyalty";
+
+const router: IRouter = Router();
+
+router.use(healthRouter);
+router.use(homeRouter);
+router.use(marketIndexRouter);
+router.use(cardsRouter);
+router.use(walletRouter);
+router.use(offersRouter);
+router.use(platformsRouter);
+router.use(emailDigestRouter);
+router.use(loyaltyRouter);
+router.use(meRouter);
+router.use(adminRouter);
+router.use(insuranceLoansRouter);
+router.use(adminDataRouter);
+router.use(adminAiRouter);
+router.use(adminContentRouter);
+router.use(storageRouter);
+router.use(adminImportsRouter);
+
+export default router;

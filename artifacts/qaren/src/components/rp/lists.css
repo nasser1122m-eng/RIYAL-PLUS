@@ -1,0 +1,73 @@
+.rp-lists .rp-list-row-main { display: grid; grid-template-columns: 160px minmax(0, 1fr) 184px; gap: var(--rp-sp-6); align-items: center; }
+.rp-lists .rp-list-row-media { inline-size: 160px; }
+.rp-lists .rp-list-row-media > a { inline-size: 100%; }
+.rp-lists .rp-list-row-name h3 { font-size: var(--rp-fs-h4); font-weight: 700; line-height: 1.5; }
+.rp-lists .rp-list-row-sub { color: var(--rp-ink-500); font-size: var(--rp-fs-small); margin-block-start: var(--rp-sp-2); }
+.rp-lists .rp-list-row-facts { grid-column: 1 / 3; grid-row: 2; min-inline-size: 0; }
+.rp-lists .rp-list-row-actions { grid-column: 3; grid-row: 1 / 3; display: flex; flex-direction: column; gap: var(--rp-sp-3); min-inline-size: 0; }
+.rp-lists .rp-list-row-actions .btn-primary { order: -1; }
+.rp-lists .rp-list-row-actions .rp-ct-toggles { display: flex; flex-wrap: wrap; gap: var(--rp-sp-2); align-items: center; }
+.rp-lists .rp-product-row, .rp-lists .rp-offer-row, .rp-lists .rp-platform-row { border-radius: var(--rp-r-2); box-shadow: none; }
+.rp-lists .rp-list-rows { margin-block: var(--rp-sp-8); }
+.rp-lists .rp-list-row-facts .rp-value-chip { white-space: normal; block-size: auto; min-block-size: 44px; }
+.rp-lists .rp-list-row-facts small { color: var(--rp-ink-500); }
+.rp-lists .rp-template-section { margin-block: var(--rp-section); }
+.rp-lists .rp-template-section:first-child { margin-block-start: var(--rp-sp-4); }
+.rp-lists select { max-inline-size: 100%; min-inline-size: 0; border-radius: var(--rp-r-1); }
+.rp-lists .rp-shell-band .rp-value-chip { color: var(--rp-green-900); background: var(--rp-mint); }
+.rp-lists :is(.rp-product-row, .rp-offer-row, .rp-platform-row)[data-layout="table"] { display: flex; flex-direction: column; }
+.rp-lists [data-layout="table"] > .rp-row-secondary { order: 3; }
+.rp-lists .rp-list-row-main a, .rp-lists .rp-list-row-main span { overflow-wrap: anywhere; }
+.rp-lists :is(button, a, input, select, summary):focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+@media (max-width: 767px) {
+  .rp-lists .rp-list-row-main { grid-template-columns: 96px minmax(0, 1fr); gap: var(--rp-sp-4); }
+  .rp-lists .rp-list-row-media { inline-size: 96px; }
+  .rp-lists .rp-list-row-facts { grid-column: 1 / -1; grid-row: auto; }
+  .rp-lists .rp-list-row-actions { grid-column: 1 / -1; grid-row: auto; }
+  .rp-lists .rp-list-row-name h3 { font-size: 20px; }
+  .rp-lists .rp-list-row-actions label { min-block-size: 44px; }
+}
+
+/* v2 list page (cards first; offers and investments share the toolbar). */
+.rp-lists .rp-list-page { max-width: calc(var(--rp-container) + 2 * var(--rp-gutter)); }
+.rp-lists .rp-list-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 16px; }
+.rp-lists .rp-list-count { margin: 0; font-size: 16px; color: var(--rp-ink-700); }
+.rp-lists .rp-list-count b { color: var(--rp-ink-900); font-weight: 700; }
+.rp-lists .rp-list-count a { color: var(--rp-link); font-weight: 700; }
+.rp-lists .rp-list-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rp-lists .rp-list-tool { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: var(--rp-r-1); border: 1px solid var(--rp-line-strong); background: var(--rp-surface); font-size: 15px; font-weight: 600; color: var(--rp-ink-900); cursor: pointer; }
+.rp-lists .rp-list-tool:hover { border-color: var(--rp-ink-500); }
+.rp-lists .rp-list-tool.is-active { border-color: var(--rp-green-700); background: var(--rp-mint); color: var(--rp-green-900); }
+.rp-lists .rp-list-sort { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding-inline: 12px 8px; border: 1px solid var(--rp-line-strong); border-radius: var(--rp-r-1); background: var(--rp-surface); font-size: 15px; font-weight: 600; }
+.rp-lists .rp-list-sort span { color: var(--rp-ink-500); }
+.rp-lists .rp-list-sort select { appearance: none; -webkit-appearance: none; min-height: 40px; border: 0; background: transparent; font: inherit; font-weight: 700; color: var(--rp-ink-900); padding-inline: 0 22px; cursor: pointer; }
+.rp-lists .rp-list-sort svg { position: absolute; inset-inline-end: 8px; pointer-events: none; color: var(--rp-ink-700); }
+.rp-lists .rp-list-sort:focus-within { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp-lists .rp-list-sort select:focus-visible { outline: none; }
+.rp-lists .rp-list-rows2 { display: grid; gap: 20px; }
+.rp-lists .rp-list-divider { margin: 4px 0 20px; padding-top: 24px; border-top: 1px solid var(--rp-line-strong); }
+.rp-lists .rp-list-divider h2 { margin: 0; font-size: 22px; font-weight: 700; color: var(--rp-ink-900); }
+.rp-lists .rp-list-divider p { margin: 4px 0 0; font-size: 16px; line-height: 1.7; color: var(--rp-ink-700); }
+@media (min-width: 900px) {
+  .rp-lists .rp-list-toolbar { padding-block: 20px; }
+  .rp-lists .rp-list-rows2 { gap: 24px; }
+}
+
+/* v2 rollout: offer and platform rows share the card product-row anatomy (DESIGN §3.3) —
+   strong outline, larger dark name, labelled facts with dark values, one solid action. */
+.rp-lists :is(.rp-offer-row, .rp-platform-row)[data-layout="table"] { border-color: var(--rp-line-strong); border-radius: var(--rp-r-2); box-shadow: none; }
+.rp-lists :is(.rp-offer-row, .rp-platform-row)[data-layout="table"]:hover { border-color: var(--rp-ink-300); }
+.rp-lists .rp-list-row-name h3, .rp-lists .rp-list-row-name .rp-ct-title { font-size: 20px; line-height: 1.4; }
+.rp-lists .rp-list-row-sub { font-size: 15px; color: var(--rp-ink-700); }
+.rp-lists .rp-list-row-facts > div { border-color: var(--rp-line); }
+.rp-lists .rp-list-row-facts > div > div > p:first-child { font-size: 14px; color: var(--rp-ink-500); }
+.rp-lists .rp-list-row-facts > div > div > p:nth-child(2) { color: var(--rp-ink-900); }
+.rp-lists .rp-list-row-facts small { font-size: 14px; color: var(--rp-ink-500); }
+.rp-lists .rp-list-row-actions .btn-primary { min-height: 48px; }
+@media (min-width: 768px) {
+  .rp-lists .rp-list-row-name h3, .rp-lists .rp-list-row-name .rp-ct-title { font-size: 22px; }
+}
+/* Long option names (company list) must shrink instead of widening the page. */
+.rp-lists .rp-list-toolbar-actions { min-width: 0; max-width: 100%; }
+.rp-lists .rp-list-sort { min-width: 0; max-width: 100%; }
+.rp-lists .rp-list-sort select { min-width: 0; max-width: min(240px, 100%); text-overflow: ellipsis; }

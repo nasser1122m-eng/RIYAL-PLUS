@@ -1,0 +1,214 @@
+/*
+ * Finish layer (DESIGN.md §4.2, §3 rows, §9 AnswerCard) — depth and texture
+ * inside the v2 palette: title-band glow + art disc, soft lift on rows,
+ * a richer answer panel and a lively card-art hover. Tokens only; alpha
+ * variants come from color-mix on existing tokens. Selectors carry
+ * `.rp-public` so they outrank the older unlayered component files and never
+ * reach admin.
+ */
+
+/* ---------- Title band: glow on every band, art disc on hubs and tools ---------- */
+.rp-public .rp-shell-band { position: relative; overflow: clip; isolation: isolate; }
+.rp-public .rp-shell-band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(56rem 26rem at 0% 130%, color-mix(in srgb, var(--rp-green-500) 30%, transparent), transparent 70%),
+    radial-gradient(30rem 18rem at 100% -40%, color-mix(in srgb, var(--rp-green-300) 12%, transparent), transparent 70%);
+}
+
+/* Brand texture: a quiet field of «+» marks (the wordmark's plus) on the end side of dark bands and the footer,
+   fading towards the text. Lime at 14% inside the SVG — the same value as --rp-lime. */
+.rp-public .rp-shell-band::after,
+.rp-public .rp-shell-footer::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: min(46%, 640px);
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 10.5v7M10.5 14h7' stroke='%23d8ec74' stroke-width='1.4' stroke-linecap='round' opacity='.16'/%3E%3C/svg%3E");
+  background-size: 28px 28px;
+  -webkit-mask-image: linear-gradient(to left, #000 0%, transparent 100%);
+          mask-image: linear-gradient(to left, #000 0%, transparent 100%);
+}
+.rp-public .rp-shell-footer { position: relative; isolation: isolate; }
+.rp-public .rp-shell-footer::before { inset-block-end: auto; block-size: 320px; -webkit-mask-image: radial-gradient(farthest-side at 0 0, #000, transparent); mask-image: radial-gradient(farthest-side at 0 0, #000, transparent); }
+.rp-public ::selection { background: var(--rp-lime); color: var(--rp-ink-900); }
+
+.rp-public .rp-shell-band.has-art .rp-shell-band-inner {
+  --rp-band-art: 76px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--rp-band-art);
+  column-gap: var(--rp-sp-4);
+  align-items: start;
+}
+.rp-public .rp-shell-band.has-art .rp-shell-band-text { display: contents; }
+.rp-public .rp-shell-band.has-art .rp-shell-band-text > * { grid-column: 1 / -1; }
+.rp-public .rp-shell-band.has-art .rp-shell-band-text > :is(nav, h1) { grid-column: 1; }
+.rp-public .rp-shell-band.has-art .rp-shell-band-art { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+
+.rp-shell-band-art {
+  position: relative;
+  inline-size: var(--rp-band-art);
+  block-size: var(--rp-band-art);
+}
+.rp-shell-band-art::before,
+.rp-shell-band-art::after {
+  content: "";
+  position: absolute;
+  border-radius: var(--rp-r-pill);
+  pointer-events: none;
+}
+.rp-shell-band-art::before { inset: -9%; border: 1px solid color-mix(in srgb, var(--rp-lime) 40%, transparent); }
+.rp-shell-band-art::after { inset: -26%; border: 1px dashed color-mix(in srgb, var(--rp-surface) 18%, transparent); display: none; }
+
+.rp-band-disc {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  display: grid;
+  place-items: center;
+  border-radius: var(--rp-r-pill);
+  background: var(--rp-mint);
+  box-shadow: inset 0 -10px 24px -12px color-mix(in srgb, var(--rp-green-500) 35%, transparent), 0 24px 40px -22px color-mix(in srgb, var(--rp-ink-900) 85%, transparent);
+}
+.rp-band-disc > img { inline-size: 80%; block-size: 80%; object-fit: contain; }
+
+/* Card fan: the top-ranked card in front, the next two tucked behind (rotation ≤8°). */
+.rp-band-fan-card {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: 86%;
+  translate: 50% -50%;
+  filter: drop-shadow(0 10px 14px color-mix(in srgb, var(--rp-ink-900) 40%, transparent));
+}
+.rp-band-fan-card .rp-art { box-shadow: none; }
+.rp-band-fan-card.is-1-of-3, .rp-band-fan-card.is-1-of-2 { z-index: 3; transform: translateY(8%); }
+.rp-band-fan-card.is-2-of-3, .rp-band-fan-card.is-2-of-2 { z-index: 2; transform: translate(-14%, -10%) rotate(-8deg); }
+.rp-band-fan-card.is-3-of-3 { z-index: 1; transform: translate(14%, -10%) rotate(8deg); }
+[dir="ltr"] .rp-band-fan-card { translate: -50% -50%; }
+
+@media (min-width: 768px) {
+  .rp-public .rp-shell-band.has-art .rp-shell-band-inner { --rp-band-art: 168px; column-gap: var(--rp-sp-12); }
+  .rp-public .rp-shell-band.has-art .rp-shell-band-text { display: block; }
+  .rp-public .rp-shell-band.has-art .rp-shell-band-art { grid-row: 1; }
+  .rp-shell-band-art::after { display: block; }
+}
+@media (min-width: 1024px) {
+  .rp-public .rp-shell-band.has-art { padding-block: var(--rp-sp-10) var(--rp-sp-12); }
+  .rp-public .rp-shell-band.has-art .rp-shell-band-inner { --rp-band-art: 200px; column-gap: var(--rp-sp-16); }
+}
+
+/* ---------- Rows: soft lift, rounder frame, livelier art ---------- */
+.rp-public :is(.rp-product-row, .rp-offer-row, .rp-platform-row)[class],
+.rp-public .rp-lists :is(.rp-offer-row, .rp-platform-row)[data-layout="table"] {
+  border: 1px solid var(--rp-line);
+  border-radius: var(--rp-r-3);
+  box-shadow: var(--rp-shadow-1), 0 16px 32px -26px color-mix(in srgb, var(--rp-ink-900) 50%, transparent);
+  transition: box-shadow var(--rp-dur-2) var(--rp-ease), border-color var(--rp-dur-1) var(--rp-ease);
+}
+.rp-public :is(.rp-product-row, .rp-offer-row, .rp-platform-row)[class]:hover,
+.rp-public .rp-lists :is(.rp-offer-row, .rp-platform-row)[data-layout="table"]:hover {
+  border-color: var(--rp-green-300);
+  box-shadow: var(--rp-shadow-2);
+}
+.rp-public .pr.is-featured[class] {
+  border: 2px solid var(--rp-green-700);
+  background: linear-gradient(180deg, var(--rp-mint) 0, var(--rp-surface) 220px);
+}
+.rp-public .pr.is-featured[class]:hover { border-color: var(--rp-green-700); }
+.rp-public .pr.is-featured .pr-pick { background: var(--rp-green-900); color: var(--rp-surface); }
+.rp-public .pr.is-featured .pr-pick svg { color: var(--rp-lime); }
+.rp-public .pr .pr-fold:last-child:not([open]) summary { border-end-start-radius: var(--rp-r-3); border-end-end-radius: var(--rp-r-3); }
+
+/* Key figures sit on a quiet tile so the numbers read as one block. */
+.rp-public .pr .pr-facts { border-top: 0; border-radius: var(--rp-r-2); background: var(--rp-surface-2); padding-inline: var(--rp-sp-4); }
+.rp-public .pr .pr-facts :is(.pr-facts-r2, .pr-fact) { border-color: var(--rp-line-strong); }
+.rp-public .pr .pr-facts-r2 { border-top-color: color-mix(in srgb, var(--rp-line-strong) 60%, transparent); }
+.rp-public .pr .pr-fact dd { font-size: 18px; }
+@container (min-width: 820px) {
+  .rp-public .pr .pr-facts { padding-inline: var(--rp-sp-5); }
+  .rp-public .pr .pr-fact dd { font-size: 19px; }
+}
+
+.rp-public .pr-art > :not(.rp-art) { filter: drop-shadow(0 12px 14px color-mix(in srgb, var(--rp-ink-900) 28%, transparent)); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .rp-public .pr-art > * { transition: rotate var(--rp-dur-2) var(--rp-ease), translate var(--rp-dur-2) var(--rp-ease); }
+  .rp-public .pr:hover .pr-art > * { rotate: -3deg; translate: 0 -3px; }
+}
+
+/* Logo tiles on offer and platform rows get the same lift as card art. */
+.rp-public :is(.rp-offer-row, .rp-platform-row) .rp-list-row-media > a > div { border-radius: var(--rp-r-2); box-shadow: var(--rp-shadow-1), 0 10px 18px -14px color-mix(in srgb, var(--rp-ink-900) 45%, transparent); }
+
+/* Rows arrive with a short staggered rise on list pages (rows never contain the fixed tray). */
+@media (prefers-reduced-motion: no-preference) {
+  .rp-public .rp-list-rows2 > :nth-child(-n+4) { animation: rp-finish-rise var(--rp-dur-3) var(--rp-ease) both; }
+  .rp-public .rp-list-rows2 > :nth-child(2) { animation-delay: 60ms; }
+  .rp-public .rp-list-rows2 > :nth-child(3) { animation-delay: 120ms; }
+  .rp-public .rp-list-rows2 > :nth-child(4) { animation-delay: 180ms; }
+}
+@keyframes rp-finish-rise { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+
+/* ---------- AnswerCard: mint panel with ringed media and fact tiles ---------- */
+.rp-public .rp-answer.rp-answer-light { position: relative; overflow: clip; isolation: isolate; box-shadow: var(--rp-shadow-1); }
+.rp-public .rp-answer.rp-answer-light::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: -140px;
+  inset-block-start: 50%;
+  inline-size: 440px;
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  border-radius: var(--rp-r-pill);
+  border: 1px solid color-mix(in srgb, var(--rp-green-500) 28%, transparent);
+  background: radial-gradient(closest-side, var(--rp-surface) 0, color-mix(in srgb, var(--rp-surface) 55%, transparent) 55%, transparent 100%);
+  pointer-events: none;
+}
+.rp-public .rp-answer-q { display: inline-flex; align-items: center; gap: var(--rp-sp-2); }
+.rp-public .rp-answer-q::before { content: ""; inline-size: 20px; block-size: 2px; border-radius: var(--rp-r-pill); background: var(--rp-green-500); }
+.rp-public .rp-answer-dark .rp-answer-q::before { background: var(--rp-lime); }
+.rp-public .rp-answer-facts { gap: var(--rp-sp-3); }
+.rp-public .rp-answer-light .rp-answer-facts > div {
+  padding: var(--rp-sp-2) var(--rp-sp-4);
+  border: 1px solid var(--rp-line);
+  border-radius: var(--rp-r-2);
+  background: var(--rp-surface);
+  box-shadow: var(--rp-shadow-1);
+}
+.rp-public .rp-answer-light .rp-answer-media > * { box-shadow: var(--rp-shadow-2); border-radius: var(--rp-r-2); }
+.rp-public .rp-answer-light .rp-answer-media > .rp-art,
+.rp-public .rp-answer-light .rp-answer-media > :has(.rp-art) { box-shadow: none; filter: drop-shadow(0 16px 18px color-mix(in srgb, var(--rp-ink-900) 30%, transparent)); }
+@media (max-width: 767px) {
+  .rp-public .rp-answer-light .rp-answer-facts { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 768px) {
+  .rp-public .rp-answer { padding: var(--rp-sp-8) var(--rp-sp-10); }
+  .rp-public .rp-answer-title { font-size: 32px; }
+}
+
+/* ---------- Review summary box: art on a mint stage ---------- */
+.rp-public .rp-template-verdict--product .rp-template-verdict-media > :first-child:not(.rp-template-verdict-primary) {
+  display: grid;
+  place-items: center;
+  padding: var(--rp-sp-6) var(--rp-sp-5);
+  border-radius: var(--rp-r-3);
+  background: radial-gradient(closest-side, var(--rp-surface) 0, var(--rp-mint) 100%);
+  box-shadow: inset 0 0 0 1px var(--rp-green-100);
+}
+.rp-public .rp-template-verdict--product .rp-template-verdict-media > :first-child :is(.rp-art, .rp-public-card-face) { filter: drop-shadow(0 14px 16px color-mix(in srgb, var(--rp-ink-900) 30%, transparent)); }
+.rp-public .rp-template-verdict { border-radius: var(--rp-r-3); box-shadow: var(--rp-shadow-1), 0 18px 36px -28px color-mix(in srgb, var(--rp-ink-900) 50%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-public .rp-list-rows2 > * { animation: none !important; }
+  .rp-public .pr-art > * { transition: none !important; }
+}
+
+/* Homepage wallet card float (DESIGN §5.1); kept here because home.css only holds `.rp-home` selectors. */
+@keyframes rp-home-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }

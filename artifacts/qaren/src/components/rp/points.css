@@ -1,0 +1,164 @@
+/* «نجوم ريال+» — coin, chip, header pill, approval moment and vault.
+   Only the existing lime and green tokens; every motion has a reduced-motion fallback. */
+
+/* Coin */
+.rp-coin { display: inline-flex; flex-shrink: 0; perspective: 120px; }
+.rp-coin svg { display: block; transition: transform 1.4s cubic-bezier(.3, .7, .3, 1); transform-style: preserve-3d; }
+.rp-coin-disc { fill: var(--rp-green-700); }
+.rp-coin-rim { fill: none; stroke: var(--rp-lime); stroke-width: 1.2; opacity: .85; }
+.rp-coin-star { fill: var(--rp-lime); }
+
+/* Chip */
+.rp-points-chip {
+  display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 2px;
+  max-width: 100%; padding: 3px 10px 3px 6px; border-radius: 999px;
+  background: color-mix(in srgb, var(--rp-lime) 55%, var(--rp-surface));
+  border: 1px solid color-mix(in srgb, var(--rp-lime) 70%, var(--rp-green-300));
+  color: var(--rp-green-900); text-decoration: none; line-height: 1.35;
+  transition: background-color .2s ease, border-color .2s ease;
+}
+.rp-points-chip:hover { background: var(--rp-lime); border-color: var(--rp-green-500); }
+.rp-points-chip:hover .rp-coin svg, .rp-points-chip:focus-visible .rp-coin svg { transform: rotateY(360deg); }
+.rp-points-chip:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp-points-chip-num { font-weight: 700; font-size: 14px; white-space: nowrap; }
+.rp-points-chip-note { font-size: 13px; font-weight: 600; color: var(--rp-green-700); }
+.rp-points-chip--md { padding: 6px 14px 6px 8px; column-gap: 8px; }
+.rp-points-chip--md .rp-points-chip-num { font-size: 16px; }
+.rp-points-chip--md .rp-points-chip-note { font-size: 14px; }
+.rp-points-slot { margin-top: 6px; }
+.rp-points-slot:empty { display: none; }
+
+/* Header pill */
+.rp-points-pill {
+  display: inline-flex; align-items: center; gap: 6px; height: 40px; padding-inline: 4px 12px; border-radius: 999px;
+  background: var(--rp-green-900); color: var(--rp-lime); text-decoration: none; font-weight: 700; font-size: 15px;
+  transition: transform .25s ease;
+}
+.rp-points-pill:hover .rp-coin svg, .rp-points-pill:focus-visible .rp-coin svg { transform: rotateY(360deg); }
+.rp-points-pill:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp-points-pill.is-bump { animation: rp-pill-bump .5s ease 2; }
+.rp-points-pill-num { min-width: 2ch; }
+@keyframes rp-pill-bump { 50% { transform: scale(1.08); } }
+
+/* Level ring */
+.rp-level-ring { position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.rp-level-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.rp-level-ring-track { fill: none; stroke: color-mix(in srgb, var(--rp-lime) 25%, transparent); stroke-width: 2.5; }
+.rp-level-ring-fill { fill: none; stroke: var(--rp-lime); stroke-width: 2.5; stroke-linecap: round; }
+.rp-level-ring-inner { position: relative; display: inline-flex; }
+.rp-level-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--rp-lime); }
+
+/* Flying coins (appended to body) */
+.rp-flying-coin { position: fixed; z-index: 120; width: 18px; height: 18px; pointer-events: none; will-change: transform, opacity; }
+.rp-flying-coin svg { display: block; }
+
+/* Approval moment */
+.rp-celebrate { position: fixed; inset-inline: 0; bottom: 24px; z-index: 110; display: flex; justify-content: center; padding-inline: 16px; pointer-events: none; }
+.rp-celebrate-card {
+  pointer-events: auto; display: flex; gap: 16px; align-items: flex-start; width: min(520px, 100%);
+  padding: 20px; border-radius: var(--rp-r-3); background: var(--rp-green-900); color: var(--rp-on-dark);
+  box-shadow: var(--rp-shadow-2); animation: rp-celebrate-in .45s cubic-bezier(.2, .8, .2, 1);
+}
+.rp-celebrate-coin { display: inline-flex; animation: rp-coin-turn 1.6s ease .2s; }
+.rp-celebrate-body { flex: 1; min-width: 0; }
+.rp-celebrate h2 { font-size: 19px; font-weight: 700; color: var(--rp-lime); margin: 0; }
+.rp-celebrate ul { margin: 8px 0 0; padding: 0; list-style: none; font-size: 15px; color: var(--rp-on-dark-2); }
+.rp-celebrate li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid rgb(255 255 255 / .12); }
+.rp-celebrate li b { color: var(--rp-lime); }
+.rp-celebrate p { margin: 10px 0 0; font-size: 15px; color: var(--rp-on-dark-2); }
+.rp-celebrate-level { display: flex; align-items: center; gap: 10px; }
+.rp-celebrate-level > span:last-child { flex: 1; min-width: 0; }
+/* The portal class paints sheets white; this fixed strip must stay see-through. */
+.rp-public-portal.rp-celebrate { background: transparent; box-shadow: none; border: 0; }
+.rp-celebrate-level b { color: var(--rp-lime); }
+.rp-celebrate-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.rp-celebrate-actions .btn-primary { background: var(--rp-lime); border-color: var(--rp-lime); color: var(--rp-green-900); }
+.rp-celebrate-actions .btn-outline { background: transparent; color: var(--rp-on-dark); border-color: rgb(255 255 255 / .4); }
+.rp-celebrate-actions :is(a, button) { min-height: 44px; padding-inline: 18px; display: inline-flex; align-items: center; text-decoration: none; }
+@keyframes rp-celebrate-in { from { transform: translateY(24px); opacity: 0; } }
+@keyframes rp-coin-turn { to { transform: rotateY(720deg); } }
+
+/* Vault */
+.rp-vault-hero { background: var(--rp-green-900); color: var(--rp-on-dark); }
+.rp-vault-balance { font-size: 44px; font-weight: 700; color: var(--rp-lime); line-height: 1.1; }
+.rp-vault-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.rp-vault-tile {
+  display: flex; flex-direction: column; border: 1px solid var(--rp-line); border-radius: var(--rp-r-3); background: var(--rp-surface);
+  overflow: hidden; transition: transform .25s ease, box-shadow .25s ease;
+}
+.rp-vault-tile:hover, .rp-vault-tile:focus-within { transform: translateY(-3px); box-shadow: var(--rp-shadow-2); }
+.rp-vault-tile-media {
+  position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(closest-side, var(--rp-surface) 0, color-mix(in srgb, var(--rp-surface) 40%, var(--rp-mint)) 60%, var(--rp-mint) 100%);
+}
+/* Two thin rings behind the voucher, the same device as the title-band discs. */
+.rp-vault-tile-media::before, .rp-vault-tile-media::after {
+  content: ""; position: absolute; z-index: -1; inset-block-start: 50%; inset-inline-start: 50%; aspect-ratio: 1; border-radius: 50%;
+  translate: 50% -50%; border: 1px solid color-mix(in srgb, var(--rp-green-500) 22%, transparent);
+}
+.rp-vault-tile-media::before { inline-size: 78%; }
+.rp-vault-tile-media::after { inline-size: 104%; border-style: dashed; opacity: .7; }
+.rp-vault-tile-media .rp-voucher { inline-size: 68%; rotate: -4deg; transition: rotate .35s var(--rp-ease, ease), translate .35s var(--rp-ease, ease); }
+.rp-vault-tile:hover .rp-vault-tile-media .rp-voucher, .rp-vault-tile:focus-within .rp-vault-tile-media .rp-voucher { rotate: 0deg; translate: 0 -3px; }
+.rp-vault-tile-media img { width: 100%; height: 100%; object-fit: cover; }
+.rp-vault-tile-body { display: flex; flex-direction: column; gap: 8px; padding: 16px; flex: 1; }
+.rp-vault-tile h3 { font-size: 17px; font-weight: 700; margin: 0; }
+.rp-vault-cost { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--rp-green-900); }
+.rp-vault-bar { height: 8px; border-radius: 999px; background: var(--rp-surface-2); overflow: hidden; }
+.rp-vault-bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--rp-green-500), var(--rp-lime)); border-radius: inherit; transition: width .9s cubic-bezier(.3, .7, .3, 1); }
+.rp-vault-tile.is-draining .rp-vault-bar > span { animation: rp-vault-fill 1s ease forwards; }
+.rp-vault-drain { position: relative; }
+.rp-vault-drain.is-draining { animation: rp-vault-pulse 1s ease; }
+@keyframes rp-vault-fill { to { width: 100%; } }
+@keyframes rp-vault-pulse { 30% { color: var(--rp-green-300); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-coin svg, .rp-points-pill, .rp-vault-tile, .rp-vault-bar > span { transition: none !important; }
+  .rp-points-chip:hover .rp-coin svg, .rp-points-chip:focus-visible .rp-coin svg,
+  .rp-points-pill:hover .rp-coin svg, .rp-points-pill:focus-visible .rp-coin svg { transform: none; }
+  .rp-points-pill.is-bump, .rp-celebrate-card, .rp-celebrate-coin, .rp-vault-tile.is-draining .rp-vault-bar > span, .rp-vault-drain.is-draining { animation: none !important; }
+  .rp-vault-tile:hover, .rp-vault-tile:focus-within { transform: none; }
+  .rp-vault-tile-media .rp-voucher { transition: none; }
+}
+
+/* Placement helpers (after the chip so they win). */
+.pr-points { margin-top: 6px; }
+.rp-ct-points { align-self: stretch; justify-content: center; text-align: center; border-radius: 12px; padding: 6px 10px; }
+.rp-ct-points .rp-points-chip-note { flex-basis: 100%; }
+.rp-points-inline { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--rp-green-800, var(--rp-green-700)); }
+
+/* Voucher face (rewards without an uploaded image). Site greens only; lime for the value. */
+.rp-voucher {
+  --v-bg: var(--rp-green-800); --v-ink: var(--rp-surface); --v-accent: var(--rp-lime);
+  position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+  aspect-ratio: 1.75; padding: 12px 14px; border-radius: 12px; color: var(--v-ink);
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--rp-surface) 14%, transparent) 0, transparent 55%),
+    var(--v-bg);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--rp-surface) 18%, transparent) inset, 0 14px 24px -12px color-mix(in srgb, var(--rp-ink-900) 55%, transparent);
+  /* Punched notches halfway down both edges. */
+  -webkit-mask: radial-gradient(circle 9px at 0 58%, transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 58%, transparent 98%, #000) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle 9px at 0 58%, transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 58%, transparent 98%, #000) right / 51% 100% no-repeat;
+}
+.rp-voucher--dining { --v-bg: var(--rp-green-700); }
+.rp-voucher--travel { --v-bg: var(--rp-green-900); }
+.rp-voucher--telecom { --v-bg: var(--rp-green-600); }
+.rp-voucher--fuel { --v-bg: var(--rp-ink-900); }
+/* Perforation between the notches. */
+.rp-voucher::after {
+  content: ""; position: absolute; inset-inline: 16px; inset-block-start: 58%; border-block-start: 1.5px dashed color-mix(in srgb, var(--rp-surface) 35%, transparent);
+}
+.rp-voucher-watermark { position: absolute; inset-inline-start: -6%; inset-block-start: -18%; inline-size: 62%; block-size: auto; aspect-ratio: 1; color: var(--rp-surface); opacity: .09; pointer-events: none; }
+.rp-voucher-top, .rp-voucher-bottom { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rp-voucher-bottom { align-items: flex-end; }
+.rp-voucher-brand { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; letter-spacing: 0; color: color-mix(in srgb, var(--rp-surface) 88%, transparent); }
+.rp-voucher-brand .rp-coin-disc { fill: var(--rp-lime); }
+.rp-voucher-brand .rp-coin-star { fill: var(--rp-green-900); }
+.rp-voucher-brand .rp-coin-rim { stroke: var(--rp-green-900); opacity: .35; }
+.rp-voucher-icon { display: inline-flex; align-items: center; justify-content: center; inline-size: 30px; block-size: 30px; border-radius: 50%; background: color-mix(in srgb, var(--rp-surface) 14%, transparent); color: var(--v-accent); }
+.rp-voucher-kind { font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--rp-surface) 82%, transparent); }
+.rp-voucher-value { display: inline-flex; align-items: baseline; gap: 4px; font-size: 30px; font-weight: 800; line-height: 1; color: var(--v-accent); font-variant-numeric: tabular-nums; }
+.rp-voucher-value small { font-size: 13px; font-weight: 700; color: color-mix(in srgb, var(--rp-surface) 85%, transparent); }
+.rp-voucher--sm { padding: 10px 12px; border-radius: 10px; }
+.rp-voucher--sm .rp-voucher-value { font-size: 24px; }
+.rp-voucher--sm .rp-voucher-icon { inline-size: 26px; block-size: 26px; }

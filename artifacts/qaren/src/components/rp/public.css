@@ -1,0 +1,52 @@
+/* Shared public components. Tokens are owned by index.css. */
+.rp-public {
+  background: var(--rp-canvas);
+  color: var(--rp-ink-900);
+}
+.rp-public .rp-container { max-width: calc(var(--rp-container) + 2 * var(--rp-gutter)); padding-inline: var(--rp-gutter); }
+.rp-public .btn-primary { background: var(--rp-green-700); color: var(--rp-surface); border-color: var(--rp-green-700); border-radius: var(--rp-r-1); box-shadow: none; }
+.rp-public .btn-primary:hover { background: var(--rp-green-900); }
+/* On deep-green bands the primary action inverts so it stays distinct from the band. */
+.rp-public .rp-green-band .btn-primary { background: var(--rp-surface); color: var(--rp-green-900); border-color: var(--rp-surface); }
+.rp-public .rp-green-band .btn-primary:hover { background: var(--rp-mint); border-color: var(--rp-mint); }
+.rp-public .btn-outline { border-radius: var(--rp-r-1); border-color: var(--rp-line-strong); color: var(--rp-ink-900); background: var(--rp-surface); }
+.rp-public .rp-card { border-radius: var(--rp-r-2); border-color: var(--rp-line); box-shadow: none; background: var(--rp-surface); }
+.rp-public :is(.rp-product-row,.rp-offer-row,.rp-platform-row) { border-radius: var(--rp-r-2); box-shadow: none; transition: border-color 160ms ease; }
+.rp-public :is(.rp-product-row,.rp-offer-row,.rp-platform-row):hover { border-color: var(--rp-line-strong); box-shadow: none; transform: none; }
+.rp-public .rp-public-card-face { border-radius: var(--rp-r-2); }
+.rp-icon-strip { background: var(--rp-surface); border-bottom: 1px solid var(--rp-line); }
+.rp-icon-strip-list { display: flex; gap: 4px; overflow-x: auto; padding: 0; margin: 0; list-style: none; scrollbar-width: none; }
+.rp-icon-strip-list::-webkit-scrollbar { display: none; }
+.rp-icon-strip-list > li { flex: 0 0 auto; }
+.rp-icon-strip-item { display: flex; min-width: 76px; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px 10px; border: 0; background: none; color: var(--rp-ink-900); text-decoration: none; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+.rp-icon-strip-disc { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--rp-r-pill); background: var(--rp-mint); color: var(--rp-green-700); transition: background-color .15s, color .15s; }
+.rp-icon-strip-label { font-size: 14px; font-weight: 600; line-height: 1.35; text-align: center; }
+.rp-icon-strip-item:hover { border-bottom-color: var(--rp-line-strong); }
+.rp-icon-strip-item:hover .rp-icon-strip-disc { background: var(--rp-green-100); }
+.rp-icon-strip-item[aria-current="page"] { border-bottom-color: var(--rp-green-700); }
+.rp-icon-strip-item[aria-current="page"] .rp-icon-strip-disc { background: var(--rp-green-700); color: var(--rp-surface); }
+.rp-icon-strip-item[aria-current="page"] .rp-icon-strip-label { color: var(--rp-green-700); font-weight: 700; }
+.rp-icon-strip-item:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: var(--rp-r-2); }
+.rp-icon-strip-more { display: none; }
+@media (min-width: 1024px) {
+.rp-icon-strip-list { flex-wrap: wrap; justify-content: space-between; overflow: visible; }
+.rp-icon-strip-more { display: block; }
+.rp-icon-strip[data-expanded="false"] .rp-icon-strip-extra { display: none; }
+}
+.rp-title-band { background: var(--rp-green-900); color: var(--rp-surface); padding: 40px 0 44px; }
+.rp-title-band nav a, .rp-title-band nav { color: var(--rp-on-dark-2); }
+.rp-title-band-h1, .rp-public .rp-title-band-h1 { margin-top: 14px; max-width: 900px; font-size: var(--rp-fs-h1); line-height: 1.2; font-weight: 700; color: var(--rp-surface); }
+.rp-title-band-date { margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--rp-on-dark-2); }
+.rp-title-band-extra { margin-top: 16px; color: var(--rp-on-dark-2); }
+.rp-title-band-extra a { color: var(--rp-surface); }
+.rp-title-band-extra .btn-outline { color: var(--rp-ink-900); }
+.rp-travel-band { background: var(--rp-green-900); }
+@media (max-width: 767px) {
+.rp-title-band { padding: 28px 0 30px; }
+.rp-title-band-h1, .rp-public .rp-title-band-h1 { font-size: var(--rp-fs-h1); }
+}
+.rp-ct-title { display: block; font-size: 18px; font-weight: 700; line-height: 1.4; color: var(--rp-ink-900); text-decoration: none; }
+.rp-ct-title:hover { color: var(--rp-green-700); text-decoration: underline; }
+.rp-ct-link { text-align: center; font-size: 15px; font-weight: 700; color: var(--rp-green-700); }
+.rp-ct-toggles { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+

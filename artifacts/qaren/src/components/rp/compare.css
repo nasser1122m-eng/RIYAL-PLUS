@@ -1,0 +1,26 @@
+.rp-compare .rp-compare-grid { min-width: 0; max-width: 100%; }
+.rp-compare .rp-compare-art { max-width: 180px; }
+.rp-compare .rp-compare-table { table-layout: fixed; }
+.rp-compare .rp-compare-table thead th:first-child { width: 140px; }
+.rp-compare .rp-compare-grid > div { max-height: 80vh; overflow: auto; border-radius: var(--rp-r-2); }
+.rp-compare .rp-compare-table thead th { position: sticky; top: 0; z-index: 20; background: var(--rp-surface); box-shadow: var(--rp-shadow-1); }
+.rp-compare .rp-compare-table thead th:first-child { z-index: 30; }
+.rp-compare .rp-compare-table th[scope="rowgroup"] { padding-block: var(--rp-sp-4); color: var(--rp-green-900); background: var(--rp-mint); }
+.rp-compare .rp-compare-table th[scope="row"] { min-width: 140px; max-width: 200px; }
+.rp-compare .rp-template-section { margin-block: var(--rp-section); }
+.rp-compare :is(button,a):focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+@media (max-width: 767px) {
+  /* Fixed 236px item columns sized to the item count, so the first item (and its remove button) fits a 320–390px screen. */
+  .rp-compare .rp-compare-table { min-width: 0; width: calc(100px + 2 * 236px); }
+  .rp-compare .rp-compare-table:has(thead th:nth-child(4)) { width: calc(100px + 3 * 236px); }
+  .rp-compare .rp-compare-table:has(thead th:nth-child(5)) { width: calc(100px + 4 * 236px); }
+  .rp-compare .rp-compare-table th[scope="row"] { min-width: 100px; width: 100px; }
+  .rp-compare .rp-compare-table thead th:first-child { width: 100px; }
+}
+/* Desktop with up to three items: the table (≤905px) fits the container from 1024px, so the page scrolls
+   (no nested vertical scroll box) and the column headers stick under the 72px site header. Four items need
+   ~1,150px, so they — and phones — keep the scroll box, which also gives horizontal scrolling. */
+@media (min-width: 1024px) {
+  .rp-compare .rp-compare-grid > div:not(:has(thead th:nth-child(5))) { max-height: none; overflow: clip; }
+  .rp-compare .rp-compare-grid > div:not(:has(thead th:nth-child(5))) .rp-compare-table thead th { top: 72px; }
+}

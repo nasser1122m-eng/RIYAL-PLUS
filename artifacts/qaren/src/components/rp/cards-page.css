@@ -1,0 +1,54 @@
+/* Cards page layout (Nov 2026 redesign): compact band, designer + groups, full-list view. Tokens only. */
+
+/* compact band (~110px on phones): title, one line, «آخر تحديث · كيف نرتّب؟» */
+.rp-cards-page .rp-shell-band { padding-block: 14px 12px; }
+.rp-cards-page .rp-shell-band h1 { margin-block: 4px 0; font-size: 22px; line-height: 1.3; }
+.rp-cards-page .rp-shell-dek { margin-top: 6px; font-size: 13px; line-height: 1.5; }
+.rp-cards-page .rp-shell-meta { margin-top: 2px; font-size: 13px; font-weight: 500; gap: 4px 10px; }
+.rp-cards-page .rp-shell-meta button { min-height: 36px; font-size: 13px; }
+
+.rp-cards-page .rp-list-page { max-width: calc(var(--rp-container) + 2 * var(--rp-gutter)); }
+
+/* eligibility as one line under the wallet result */
+.rp-cards-strip { margin: 14px 0 4px; }
+.rp-cards-strip .rp-qualify { margin-bottom: 0; padding: 10px 12px; gap: 8px 10px; align-items: center; border-radius: 14px; }
+.rp-cards-strip .rp-qualify-title { font-size: 14px; }
+.rp-cards-strip .rp-qualify-text { font-size: 13px; line-height: 1.5; }
+.rp-cards-strip .rp-qualify-note { display: none; }
+.rp-cards-strip .rp-qualify-cta { min-height: 40px; }
+
+/* grouped catalogue */
+.rp-cards-groups-head { margin-top: 18px; }
+.rp-lists.rp-cards-page .cl-table-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.rp-lists.rp-cards-page .cl-table-head p { margin: 4px 0 10px; font-size: 13px; line-height: 1.5; color: var(--rp-ink-500); }
+.rp-cards-groups-skeleton { display: flex; flex-direction: column; gap: 18px; }
+.rp-cards-groups-skeleton > div { height: 220px; border-radius: 14px; background: var(--rp-surface-2); animation: rp-cards-pulse 1.4s ease-in-out infinite; }
+@keyframes rp-cards-pulse { 50% { opacity: .55; } }
+
+/* full-list view */
+.rp-cards-back { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: 14px; font-weight: 700; color: var(--rp-green-700); }
+.rp-cards-back:hover { text-decoration: underline; text-underline-offset: 4px; }
+.rp-cards-page .rp-list-toolbar { padding-block: 8px 12px; }
+.rp-cards-more { display: flex; width: 100%; align-items: center; justify-content: center; min-height: 46px; margin-top: 14px; border: 1px solid var(--rp-green-700); border-radius: 12px; background: var(--rp-surface); color: var(--rp-green-700); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.rp-cards-more:hover { background: var(--rp-green-100); }
+.rp-cards-more:focus-visible, .rp-cards-back:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+
+/* closing line */
+.rp-cards-foot { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--rp-line); font-size: 13px; line-height: 1.7; color: var(--rp-ink-500); }
+.rp-cards-foot a { font-weight: 600; color: var(--rp-green-700); }
+
+@media (min-width: 768px) {
+  .rp-cards-page .rp-shell-band { padding-block: 20px 16px; }
+  .rp-cards-page .rp-shell-band h1 { font-size: 26px; }
+  .rp-cards-page .rp-shell-dek { font-size: 15px; }
+  .rp-cards-page .rp-shell-meta { font-size: 13px; }
+  .rp-lists.rp-cards-page .cl-table-head h2 { font-size: 22px; }
+  .rp-lists.rp-cards-page .cl-table-head p { font-size: 14px; }
+}
+@media (min-width: 1024px) {
+  .rp-cards-strip { margin-top: 20px; }
+  .rp-cards-groups-head { margin-top: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-cards-groups-skeleton > div { animation: none; }
+}

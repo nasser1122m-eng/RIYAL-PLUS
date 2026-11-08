@@ -1,0 +1,145 @@
+import { PointsPill } from "./points";
+import { POINTS_ENABLED, isComingSoon } from "@/lib/features";
+import { SoonRibbon } from "./soon";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "wouter";
+import * as Navigation from "@radix-ui/react-navigation-menu";
+import { useAuth, useClerk } from "@clerk/react";
+import { ChevronDown, Heart, Menu, Search, User, X } from "lucide-react";
+import { useGetMarketSnapshot, useListCards } from "@workspace/api-client-react";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ARTICLES } from "@/lib/articles";
+import { CARD_CATEGORY_LABELS, OFFER_CATEGORY_LABELS, INVESTMENT_TYPE_LABELS, INSURANCE_TYPE_LABELS, LOAN_TYPE_LABELS } from "@/lib/labels";
+import { formatPercent, formatSAR } from "@/lib/format";
+import { useMySpending } from "@/hooks/use-my-spending";
+import { useCardValues, useTypicalCardValues } from "@/hooks/use-card-values";
+import { BrandMark, CardRender } from "./primitives";
+import { openProfileSheet } from "./profile-sheet";
+import { SearchSuggest } from "./search-suggest";
+
+type MenuLink = [string, string];
+export const calculatorLinks: MenuLink[] = [["الكاش باك", "/calculators#cashback"], ["النقاط", "/calculators#points"], ["الأميال", "/calculators#miles"], ["العائد الاستثماري", "/calculators#investment-return"], ["الفائدة المركبة", "/calculators#compound-interest"]];
+const categoryLinks = (labels: Record<string, string>, hub: string, param: string): MenuLink[] => Object.entries(labels).map(([key, label]) => [label, `${hub}?${param}=${key}`]);
+const guides = (category?: string): MenuLink[] => ARTICLES.filter(a => !category || a.category === category).map(a => [a.title, `/learn/${a.slug}`]);
+const toolLinks: MenuLink[] = [["وين أدفع اليوم؟", "/where-to-pay"], ["أفضل بطاقة لإنفاقك", "/best-card"], ["هل بطاقتك تخسّرك؟", "/current-card"], ["صمّم محفظتك", "/wallet"], ["قارن البطاقات", "/compare"], ["كل الحاسبات", "/calculators"]];
+export const publicMenus: { id: string; label: string; href: string; links: MenuLink[]; tools: MenuLink[]; guides: MenuLink[] }[] = [
+  { id: "cards", label: "البطاقات", href: "/cards", links: categoryLinks(CARD_CATEGORY_LABELS, "/cards", "category").map(([label, href]) => [`أفضل بطاقات ${label}`, href]), tools: toolLinks, guides: guides("البطاقات") },
+  { id: "offers", label: "العروض", href: "/offers", links: categoryLinks(OFFER_CATEGORY_LABELS, "/offers", "category"), tools: [["وين أدفع اليوم؟", "/where-to-pay"], ["عروض بطاقاتي", "/account/offers"], ["دليل الشركات", "/companies"], ["ابحث في العروض", "/search"]], guides: guides("العروض") },
+  { id: "investments", label: "الاستثمار", href: "/investments", links: categoryLinks(INVESTMENT_TYPE_LABELS, "/investments", "type"), tools: [["قارن المنصات", "/investments/compare"], ["حاسبة العائد", "/calculators#investment-return"]], guides: guides("الاستثمار") },
+  { id: "insurance", label: "التأمين", href: "/insurance", links: categoryLinks(INSURANCE_TYPE_LABELS, "/insurance", "type"), tools: [["قدّر تكلفة تأمين سيارتك", "/insurance?type=motor_comprehensive"], ["قارن خطط التأمين", "/insurance/compare"]], guides: guides("التأمين") },
+  { id: "loans", label: "التمويل", href: "/loans", links: categoryLinks(LOAN_TYPE_LABELS, "/loans", "type"), tools: [["احسب قسط التمويل", "/loans?type=personal"], ["قارن منتجات التمويل", "/loans/compare"]], guides: guides("التمويل") },
+  { id: "business", label: "ريال+ الأعمال", href: "/business", links: [["تمويل سيارات", "/business?type=auto"], ["تمويل عقاري", "/business?type=home"]], tools: [], guides: [] },
+];
+const accountLinks: MenuLink[] = ([["حسابي", "/account"], ["نقاطي", "/account/points"], ["بطاقاتي", "/account/cards"], ["وين أدفع اليوم؟", "/where-to-pay"], ["عروض بطاقاتي", "/account/offers"], ["المفضلة", "/favorites"], ["التنبيهات", "/account/alerts"], ["الإعدادات", "/account/settings"]] as MenuLink[]).filter(([, href]) => POINTS_ENABLED || href !== "/account/points");
+
+function FeaturedPick({ id, close }: { id: string; close: () => void }) {
+  if (id === "business") return null;
+  const isCard = ["cards", "tools", "learn", "travel"].includes(id);
+  // The pick follows the visitor's saved spending profile once it exists; until then the engine's value for the stated typical profile.
+  const mine = useMySpending();
+  const personal = useCardValues();
+  const typical = useTypicalCardValues();
+  const values = mine.isSet ? personal : typical;
+  const cards = useListCards(undefined, { query: { queryKey: ["/api/cards"], enabled: isCard, staleTime: 30 * 60 * 1000 } });
+  const market = useGetMarketSnapshot({ query: { queryKey: ["/api/market/snapshot"], enabled: !isCard, staleTime: 30 * 60 * 1000 } });
+  if (isCard ? values.isLoading || cards.isLoading : market.isLoading) return <div className="rp-mega-pick rp-mega-skeleton" aria-label="جارٍ تحميل الاختيار" />;
+  if (isCard) {
+    if (values.isError || cards.isError) return null;
+    const ranked = values.results.filter(v => v.status === "valued" && v.netValue !== null && v.rank !== null).sort((a, b) => a.rank! - b.rank!);
+    const best = ranked.find(v => cards.data?.some(c => c.id === v.cardId && (id !== "travel" || c.categories.includes("travel"))));
+    const card = cards.data?.find(c => c.id === best?.cardId);
+    if (!card || !best) return null;
+    return <aside className="rp-mega-pick">
+      <p className="rp-mega-criterion">{mine.isSet ? "الأعلى صافي قيمة لإنفاقك" : "الأعلى صافي قيمة لإنفاق نموذجي"}{id === "travel" ? " بين بطاقات السفر" : ""}</p>
+      <CardRender color={card.cardArtColor} bankName={card.bank.nameAr} bank={card.bank} cardName={card.nameAr} imageUrl={card.imageUrl} network={card.network} tier={card.tier} size="sm" />
+      <h3>{card.nameAr}</h3><p>{card.bank.nameAr}</p>
+      <strong>{formatSAR(best.netValue)} صافي سنوياً</strong>
+      <p>{mine.isSet ? `لإنفاقك ${formatSAR(mine.monthlyTotal)} شهرياً` : typical.labelAr}</p>
+      <Link href={`/cards/${card.slug}`}>التفاصيل ←</Link>
+      <button type="button" className="rp-mega-value" data-testid={`button-mega-value-${id}`} onClick={() => {
+        // Close the panel and hand focus to its trigger first, so the sheet returns focus somewhere that still exists.
+        const trigger = document.querySelector<HTMLElement>(`[data-testid="button-mega-${id}"]`);
+        close(); trigger?.focus(); openProfileSheet();
+      }}>{mine.isSet ? "عدّل إنفاقك" : "احسبها لإنفاقك"}</button>
+    </aside>;
+  }
+  if (market.isError) return null;
+  const tile = market.data?.groups.find(g => g.key === (id === "investments" ? "investments" : "offers"))?.tiles.find(t => t.key === (id === "investments" ? "minimum_investment" : "discount_percent"));
+  if (!tile) return null;
+  return <aside className="rp-mega-pick"><p className="rp-mega-criterion">{tile.labelAr}</p>
+    <BrandMark name={tile.best.item.nameAr} color="var(--rp-green-700)" src={tile.best.item.imageUrl} size={64} />
+    <h3>{tile.best.item.nameAr}</h3><p>{tile.best.item.subtitleAr}</p>
+    <strong>{id === "investments" ? `أقل حد أدنى معلن: ${formatSAR(tile.best.value)}` : `خصم ${formatPercent(tile.best.value)}`}</strong>
+    <Link href={tile.best.item.href}>التفاصيل ←</Link>
+  </aside>;
+}
+
+function MenuLists({ item, close }: { item: typeof publicMenus[number]; close?: () => void }) {
+  if (item.id === "business") return <>
+    <section className="rp-mega-list"><h3>التمويل</h3><ul>{item.links.map(([label, href]) => <li key={href}><Link href={href} onClick={close}>{label}</Link></li>)}</ul></section>
+    <section className="rp-mega-list"><h3>التأمين</h3><ul><li><span className="rp-mega-soon" aria-disabled="true">التأمين<SoonRibbon /></span></li></ul></section>
+  </>;
+  return <>{[["الأفضل في…", item.links], ["أدوات وحاسبات", item.tools], ["أدلة", item.guides]].map(([title, links]) => <section className="rp-mega-list" key={title as string}>
+    <h3>{title as string}</h3><ul>{(links as MenuLink[]).map(([label, href]) => <li key={href}><Link href={href} onClick={close}>{label}</Link></li>)}</ul>
+  </section>)}</>;
+}
+
+function MobileMenuSection({ item, close }: { item: typeof publicMenus[number]; close: () => void }) {
+  const [expanded, setExpanded] = useState(false);
+  if (isComingSoon(item.href)) return <div className="rp-shell-accordion rp-shell-accordion--soon" data-testid={`button-mobile-${item.id}`} aria-disabled="true"><span>{item.label}<SoonRibbon /></span></div>;
+  return <details className="rp-shell-accordion" onToggle={event => setExpanded(event.currentTarget.open)}>
+    <summary data-testid={`button-mobile-${item.id}`}>{item.label}<ChevronDown size={18} aria-hidden /></summary>
+    {expanded && <><Link href={item.href} onClick={close}>كل {item.label} ←</Link><MenuLists item={item} close={close} /></>}
+  </details>;
+}
+
+export function PublicHeader() {
+  const [loc, setLoc] = useLocation();
+  const [menu, setMenu] = useState("");
+  const [sheet, setSheet] = useState(false);
+  const [search, setSearch] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const closeSearch = () => { setSearch(false); searchButton.current?.focus(); };
+  const { isSignedIn } = useAuth();
+  const { signOut } = useClerk();
+  const redirect = `?redirect_url=${encodeURIComponent(typeof window === "undefined" ? loc : window.location.pathname + window.location.search)}`;
+  useEffect(() => { setMenu(""); setSheet(false); setSearch(false); }, [loc]);
+  const actions = <>{isSignedIn ? <><PointsPill /><DropdownMenu dir="rtl"><DropdownMenuTrigger asChild><button className="rp-shell-icon" data-testid="button-account-menu" aria-label="حسابي"><User size={21} /></button></DropdownMenuTrigger>
+    <DropdownMenuContent className="rp-public-portal rp-shell-account">{accountLinks.map(([label, href]) => <DropdownMenuItem asChild key={href}><Link href={href}>{label}</Link></DropdownMenuItem>)}<DropdownMenuItem asChild><button data-testid="button-sign-out" onClick={() => signOut({ redirectUrl: "/" })}>تسجيل الخروج</button></DropdownMenuItem></DropdownMenuContent></DropdownMenu></> :
+    <><Link className="rp-shell-signin" data-testid="button-sign-in" href={`/sign-in${redirect}`}>تسجيل الدخول</Link><Link className="rp-shell-signup" data-testid="link-sign-up" href={`/sign-up${redirect}`}>أنشئ حسابك</Link></>}</>;
+  return <header className="rp-shell-header">
+    <div className="rp-shell-header-inner">
+      <Link href="/" className="rp-shell-logo" aria-label="ريال+">ريال<span>+</span></Link>
+      <Navigation.Root dir="rtl" delayDuration={180} skipDelayDuration={300} value={menu} onValueChange={setMenu} className="rp-mega-nav" aria-label="التنقل الرئيسي">
+        <Navigation.List className="rp-mega-triggers">{publicMenus.map(item => isComingSoon(item.href) ? <Navigation.Item value={item.id} key={item.id}>
+          <span className="rp-mega-trigger rp-mega-trigger--soon" data-testid={`button-mega-${item.id}`} aria-disabled="true">{item.label}<SoonRibbon /></span>
+        </Navigation.Item> : <Navigation.Item value={item.id} key={item.id}>
+          <Navigation.Trigger data-testid={`button-mega-${item.id}`} className="rp-mega-trigger" aria-current={loc.startsWith(item.href) ? "page" : undefined}>{item.label}<ChevronDown size={13} aria-hidden /></Navigation.Trigger>
+          <Navigation.Content className="rp-mega-panel"><div className="rp-mega-inner">
+            <Link className="rp-mega-hub" href={item.href} onClick={() => setMenu("")}>كل {item.label} ←</Link>
+            <div className="rp-mega-grid"><MenuLists item={item} close={() => setMenu("")} /><FeaturedPick id={item.id} close={() => setMenu("")} /></div>
+          </div></Navigation.Content>
+        </Navigation.Item>)}</Navigation.List>
+        <Navigation.Viewport className="rp-mega-viewport" />
+      </Navigation.Root>
+      <div className="rp-shell-actions">
+        <button ref={searchButton} data-testid="button-search" className="rp-shell-icon" aria-label="بحث" aria-expanded={search} aria-controls="rp-shell-searchbar" onClick={() => window.matchMedia("(max-width: 767px)").matches ? setLoc("/search") : setSearch(!search)}><Search size={21} /></button>
+        <Link href="/favorites" className="rp-shell-favorites rp-shell-icon" data-testid="button-favorites" aria-label="المفضلة"><Heart size={20} /></Link>
+        {actions}
+        <DropdownMenu dir="rtl"><DropdownMenuTrigger asChild><button className="rp-shell-more" data-testid="button-more-menu" aria-label="المزيد"><ChevronDown size={18} /></button></DropdownMenuTrigger><DropdownMenuContent className="rp-public-portal"><DropdownMenuItem asChild><Link href="/how-we-compare">كيف نقارن؟</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/wallet">صمّم محفظتك</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/compare">أداة المقارنة</Link></DropdownMenuItem>{POINTS_ENABLED && <><DropdownMenuItem asChild><Link href="/points">خزنة النقاط</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/points/market" data-testid="link-menu-points-market">سوق النقاط</Link></DropdownMenuItem></>}</DropdownMenuContent></DropdownMenu>
+        <button ref={opener} className="rp-shell-burger rp-shell-icon" data-testid="button-mobile-menu" aria-label="القائمة" onClick={() => setSheet(true)}><Menu size={22} /></button>
+      </div>
+    </div>
+    {search && <div className="rp-shell-searchbar" id="rp-shell-searchbar" onKeyDown={e => { if (e.key === "Escape") closeSearch(); }}>
+      <div><SearchSuggest variant="header" autoFocus onNavigate={() => setSearch(false)} /><button type="button" className="rp-shell-icon" aria-label="إغلاق البحث" onClick={closeSearch}><X size={20} /></button></div>
+    </div>}
+    <Sheet open={sheet} onOpenChange={setSheet}><SheetContent className="rp-public-portal rp-shell-sheet" side="right" onCloseAutoFocus={e => { e.preventDefault(); opener.current?.focus(); }} aria-describedby={undefined}>
+      <SheetTitle className="rp-shell-logo">ريال<span>+</span></SheetTitle>
+      <Link href="/" onClick={() => setSheet(false)}>الرئيسية</Link>
+      {publicMenus.map(item => <MobileMenuSection key={item.id} item={item} close={() => setSheet(false)} />)}
+      <div className="rp-shell-sheet-account">{isSignedIn ? <>{accountLinks.map(([label, href]) => <Link key={href} href={href} onClick={() => setSheet(false)}>{label}</Link>)}<button onClick={() => signOut({ redirectUrl: "/" })}>تسجيل الخروج</button></> : <><Link href={`/sign-in${redirect}`} onClick={() => setSheet(false)}>تسجيل الدخول</Link><Link data-testid="button-sign-up" href={`/sign-up${redirect}`} onClick={() => setSheet(false)}>إنشاء حساب</Link></>}{POINTS_ENABLED && <><Link href="/points" onClick={() => setSheet(false)}>خزنة النقاط</Link><Link href="/points/market" onClick={() => setSheet(false)}>سوق النقاط</Link></>}<Link href="/how-we-compare" onClick={() => setSheet(false)}>كيف نقارن؟</Link></div>
+    </SheetContent></Sheet>
+  </header>;
+}

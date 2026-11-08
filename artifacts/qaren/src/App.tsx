@@ -1,0 +1,421 @@
+import { type ReactNode } from "react";
+import {
+  MutationCache,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+import { ErrorBoundary } from "@/components/error-boundary";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import NotFound from "@/pages/not-found";
+import { Link, Route, Switch, useLocation, Router as WouterRouter } from "wouter";
+
+import { ClerkProvider, SignIn, SignUp } from "@clerk/react";
+import { publishableKeyFromHost } from "@clerk/react/internal";
+import { arSA } from "@clerk/localizations";
+import { Shell } from "@/components/layout/shell";
+import { CompareProvider } from "@/hooks/use-compare";
+import { AdminRedirect } from "@/components/admin/shell";
+import LearnArticle from "@/pages/learn-article";
+import TwinHome from "@/pages/twin/home";
+import TwinCards from "@/pages/twin/cards";
+
+// Every successful mutation (favorites, my cards, admin CRUD, AI-queue reviews)
+// invalidates all cached queries so lists and detail views refresh immediately.
+const queryClient: QueryClient = new QueryClient({
+  defaultOptions: {
+    queries: { staleTime: 30_000, retry: 1 },
+  },
+  mutationCache: new MutationCache({
+    onSuccess: () => {
+      void queryClient.invalidateQueries();
+    },
+  }),
+});
+
+// Dynamic imports for pages (or static, we will do static for simplicity in small apps but Vite handles it fine)
+import {
+  Home,
+  CardsPage,
+  CardDetail,
+  CompareCardsPage,
+  InvestmentsPage,
+  PlatformDetail,
+  ComparePlatformsPage,
+  InsurancePage,
+  ComingSoon,
+  BusinessPage,
+  InsuranceDetail,
+  CompareInsurancePage,
+  LoansPage,
+  LoanDetail,
+  CompareLoansPage,
+  CompareHub,
+  OffersPage,
+  OfferDetail,
+  CompaniesPage,
+  CompanyDetail,
+  SearchPage,
+  CalculatorsHub,
+  BestCardCalculator,
+  WalletPlanner,
+  WhereToPay,
+  CurrentCardCheckPage,
+  TravelPage,
+  FavoritesPage,
+  AccountOverview,
+  AccountCards,
+  AccountOffers,
+  AccountAlerts,
+  AccountSettings,
+  AdminOverview,
+  AdminBanks,
+  AdminCards,
+  AdminCompanies,
+  AdminOffers,
+  AdminPlatforms,
+  AdminInvestmentProducts,
+  AdminInsurance,
+  AdminLoans,
+  AdminDashboard,
+  AdminContentAssistant,
+  AdminSmartImport,
+  AdminAiTeam,
+  AdminAiAgent,
+  AdminAiTasks,
+  AdminAiTask,
+  AdminChangeRequests,
+  AdminChangeRequest,
+  AdminRecord,
+  AdminSources,
+  AdminPublishBlockers,
+  AdminSeoDrafts,
+  AdminSeoDraft,
+  AdminComparisonRules,
+  AdminLogs,
+  AdminAdmins,
+  Methodology,
+  Learn,
+  BanksPage,
+  MarketIndexPage,
+  AdminMarketIndex,
+  AdminEmailDigest,
+  AdminPointsClaims,
+  AdminPointsSettings,
+  AdminPointsRewards,
+  AccountPoints,
+  PointsVault,
+  PointsMarket,
+  EmailUnsubscribePage,
+  AboutPage,
+  ContactPage,
+  PrivacyPage,
+  TermsPage,
+} from "@/pages/index";
+import { usePrivatePathRobots } from "@/lib/page-meta";
+import { PointsHost } from "@/components/rp/points";
+import { BUSINESS_ENABLED, INSURANCE_ENABLED, POINTS_ENABLED, isFriendsPreview } from "@/lib/features";
+/** On the friends' link sign-in is not set up yet: account pages show the «قريباً» page instead of an empty screen. */
+const ACCOUNTS_SOON = isFriendsPreview();
+
+const clerkPubKey = publishableKeyFromHost(
+  window.location.hostname,
+  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
+);
+const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+function stripBase(path: string): string {
+  return basePath && path.startsWith(basePath)
+    ? path.slice(basePath.length) || "/"
+    : path;
+}
+
+const clerkAppearance = {
+  cssLayerName: "clerk",
+  options: {
+    logoPlacement: "inside" as const,
+    logoLinkUrl: basePath || "/",
+    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
+  },
+  variables: {
+    colorPrimary: "#0a3d2c",
+    colorForeground: "#141f1a",
+    colorMutedForeground: "#69736d",
+    colorDanger: "#c0392b",
+    colorBackground: "#ffffff",
+    colorInput: "#ffffff",
+    colorInputForeground: "#141f1a",
+    colorNeutral: "#141f1a",
+    fontFamily: "'IBM Plex Sans Arabic', system-ui, sans-serif",
+    borderRadius: "10px",
+  },
+  elements: {
+    rootBox: "w-full flex justify-center",
+    cardBox:
+       "rp-clerk-card bg-white rounded-[12px] w-[440px] max-w-full overflow-hidden !shadow-none border border-[#e1e5de]",
+    card: "!shadow-none !border-0 !bg-transparent !rounded-none",
+    footer: "!shadow-none !border-0 !bg-transparent !rounded-none pb-8",
+    headerTitle: "text-[22px] font-bold text-[#141f1a]",
+    headerSubtitle: "text-[#6b6b6b]",
+    socialButtonsBlockButtonText: "font-semibold",
+    formFieldLabel: "text-sm font-semibold text-[#141f1a]",
+    footerActionLink: "text-[#0f5a3f] hover:underline font-semibold",
+    footerActionText: "text-[#6b6b6b]",
+    dividerText: "text-[#6b6b6b] text-xs",
+    identityPreviewEditButton: "text-[#0f5a3f]",
+    formFieldSuccessText: "text-[#0d6a48]",
+    alertText: "text-[#c0392b]",
+    logoBox: "h-10 w-auto mb-5",
+    logoImage: "h-full w-auto object-contain",
+    socialButtonsBlockButton:
+      "!border !border-[#c9cfc6] hover:bg-[#eef0ea] rounded-[10px]",
+    formButtonPrimary:
+      "bg-[#0a3d2c] hover:bg-[#0f5a3f] text-white rounded-[10px] h-11 text-base font-semibold !shadow-none",
+    formFieldInput:
+      "rounded-[10px] !border !border-[#c9cfc6] focus:!border-[#1f9a6a]",
+    footerAction: "mt-4",
+    dividerLine: "bg-[#e1e5de]",
+    alert: "bg-[#fef3e2] border-[#e1e5de] rounded-[10px]",
+    otpCodeFieldInput: "rounded-[10px] border-[#c9cfc6]",
+    formFieldRow: "space-y-4",
+    main: "space-y-6",
+  },
+};
+
+// A signed-out /admin entry is redirected here by auth; keep its frozen Clerk
+// appearance. Direct public auth entries use the public palette below.
+const adminAuthEntry = stripBase(window.location.pathname).startsWith("/admin");
+
+/** PDPL: the privacy policy must be reachable before an account (and its saved data) is created. */
+function AuthPrivacyNote() {
+  const link = "font-semibold text-[var(--rp-green-700)] underline underline-offset-4";
+  return (
+    <p className="max-w-[440px] text-center text-[15px] leading-7 text-[var(--rp-ink-700)]" data-testid="text-auth-privacy">
+      بإنشاء حساب أو تسجيل الدخول فإنك توافق على <Link href="/terms" className={link}>شروط الاستخدام</Link>، وتقرّ بأنك قرأت{" "}
+      <Link href="/privacy" className={link}>سياسة الخصوصية</Link> التي تشرح ما نحفظه عنك وكيف تحذفه.
+    </p>
+  );
+}
+function SignInPage() {
+  return (
+    <div
+      dir="rtl"
+      className="rp-public flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-[var(--rp-surface-2)] px-4 py-12"
+    >
+      <SignIn
+        appearance={adminAuthEntry ? undefined : { variables: { colorPrimary: "#0c6a4c", colorForeground: "#15302a", colorMutedForeground: "#56675f", colorDanger: "#b3261e", colorBackground: "#ffffff", colorInput: "#ffffff", colorInputForeground: "#15302a", colorNeutral: "#15302a", borderRadius: "8px" } }}
+        routing="path"
+        path={`${basePath}/sign-in`}
+        signUpUrl={`${basePath}/sign-up`}
+      />
+      {!adminAuthEntry && <AuthPrivacyNote />}
+    </div>
+  );
+}
+
+function SignUpPage() {
+  return (
+    <div
+      dir="rtl"
+      className="rp-public flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-[var(--rp-surface-2)] px-4 py-12"
+    >
+      <SignUp
+        appearance={adminAuthEntry ? undefined : { variables: { colorPrimary: "#0c6a4c", colorForeground: "#15302a", colorMutedForeground: "#56675f", colorDanger: "#b3261e", colorBackground: "#ffffff", colorInput: "#ffffff", colorInputForeground: "#15302a", colorNeutral: "#15302a", borderRadius: "8px" } }}
+        routing="path"
+        path={`${basePath}/sign-up`}
+        signInUrl={`${basePath}/sign-in`}
+      />
+      <AuthPrivacyNote />
+    </div>
+  );
+}
+
+function Router() {
+  return (
+    <RoutedErrorBoundary>
+      <Shell>
+        <Switch>
+          <Route path="/" component={Home} />
+          <Route path="/cards" component={CardsPage} />
+          <Route path="/banks" component={BanksPage} />
+          <Route path="/cards/compare" component={CompareCardsPage} />
+          <Route path="/cards/:slug" component={CardDetail} />
+          <Route path="/investments" component={InvestmentsPage} />
+          <Route path="/investments/compare" component={ComparePlatformsPage} />
+          <Route path="/investments/:slug" component={PlatformDetail} />
+          <Route path="/business" component={BUSINESS_ENABLED ? BusinessPage : ComingSoon} />
+          <Route path="/insurance" component={INSURANCE_ENABLED ? InsurancePage : ComingSoon} />
+          <Route path="/insurance/compare" component={INSURANCE_ENABLED ? CompareInsurancePage : ComingSoon} />
+          <Route path="/insurance/:slug" component={INSURANCE_ENABLED ? InsuranceDetail : ComingSoon} />
+          <Route path="/loans" component={LoansPage} />
+          <Route path="/loans/compare" component={CompareLoansPage} />
+          <Route path="/loans/:slug" component={LoanDetail} />
+          <Route path="/offers" component={OffersPage} />
+          <Route path="/offers/:id" component={OfferDetail} />
+          <Route path="/companies" component={CompaniesPage} />
+          <Route path="/companies/:slug" component={CompanyDetail} />
+          <Route path="/search" component={SearchPage} />
+          <Route path="/calculators" component={CalculatorsHub} />
+          <Route path="/best-card" component={BestCardCalculator} />
+          <Route path="/wallet" component={WalletPlanner} />
+          <Route path="/where-to-pay" component={WhereToPay} />
+          <Route path="/current-card" component={CurrentCardCheckPage} />
+          <Route path="/travel" component={TravelPage} />
+          <Route path="/how-we-compare" component={Methodology} />
+          <Route path="/market-index" component={MarketIndexPage} />
+          <Route path="/market-index/:month" component={MarketIndexPage} />
+          <Route path="/about" component={AboutPage} />
+          <Route path="/contact" component={ContactPage} />
+          <Route path="/privacy" component={PrivacyPage} />
+          <Route path="/email/unsubscribe" component={EmailUnsubscribePage} />
+          <Route path="/terms" component={TermsPage} />
+          <Route path="/learn/:slug" component={LearnArticle} />
+          <Route path="/learn" component={Learn} />
+
+          <Route path="/favorites" component={ACCOUNTS_SOON ? ComingSoon : FavoritesPage} />
+          <Route path="/account" component={ACCOUNTS_SOON ? ComingSoon : AccountOverview} />
+          <Route path="/account/cards" component={ACCOUNTS_SOON ? ComingSoon : AccountCards} />
+          <Route path="/account/offers" component={ACCOUNTS_SOON ? ComingSoon : AccountOffers} />
+          <Route path="/account/alerts" component={ACCOUNTS_SOON ? ComingSoon : AccountAlerts} />
+          <Route path="/account/settings" component={ACCOUNTS_SOON ? ComingSoon : AccountSettings} />
+          {ACCOUNTS_SOON && <Route path="/sign-in/*?" component={ComingSoon} />}
+          {ACCOUNTS_SOON && <Route path="/sign-up/*?" component={ComingSoon} />}
+          {POINTS_ENABLED && <Route path="/account/points" component={AccountPoints} />}
+          {POINTS_ENABLED && <Route path="/points" component={PointsVault} />}
+          {POINTS_ENABLED && <Route path="/points/market" component={PointsMarket} />}
+
+          <Route path="/admin" component={AdminOverview} />
+          <Route path="/admin/dashboard" component={AdminDashboard} />
+          <Route path="/admin/content-assistant" component={AdminContentAssistant} />
+          <Route path="/admin/smart-import" component={AdminSmartImport} />
+          <Route path="/admin/ai-team" component={AdminAiTeam} />
+          <Route path="/admin/ai-team/:slug" component={AdminAiAgent} />
+          <Route path="/admin/ai-tasks" component={AdminAiTasks} />
+          <Route path="/admin/ai-tasks/:id" component={AdminAiTask} />
+          <Route
+            path="/admin/change-requests"
+            component={AdminChangeRequests}
+          />
+          <Route
+            path="/admin/change-requests/:id"
+            component={AdminChangeRequest}
+          />
+          <Route path="/admin/ai-updates">
+            <AdminRedirect to="/admin/change-requests" />
+          </Route>
+          <Route path="/admin/banks" component={AdminBanks} />
+          <Route path="/admin/cards" component={AdminCards} />
+          <Route path="/admin/companies" component={AdminCompanies} />
+          <Route path="/admin/offers" component={AdminOffers} />
+          <Route
+            path="/admin/investment-platforms"
+            component={AdminPlatforms}
+          />
+          <Route
+            path="/admin/investment-products"
+            component={AdminInvestmentProducts}
+          />
+          <Route path="/admin/insurance" component={AdminInsurance} />
+          <Route path="/admin/loans" component={AdminLoans} />
+          <Route path="/admin/platforms">
+            <AdminRedirect to="/admin/investment-platforms" />
+          </Route>
+          <Route
+            path="/admin/records/:entityType/:id"
+            component={AdminRecord}
+          />
+          <Route path="/admin/sources" component={AdminSources} />
+          <Route
+            path="/admin/publish-blockers"
+            component={AdminPublishBlockers}
+          />
+          <Route path="/admin/seo-drafts" component={AdminSeoDrafts} />
+          <Route path="/admin/market-index" component={AdminMarketIndex} />
+          <Route path="/admin/email-digest" component={AdminEmailDigest} />
+          <Route path="/admin/points" component={AdminPointsClaims} />
+          <Route path="/admin/points/settings" component={AdminPointsSettings} />
+          <Route path="/admin/points/rewards" component={AdminPointsRewards} />
+          <Route path="/admin/seo-drafts/:id" component={AdminSeoDraft} />
+          <Route
+            path="/admin/comparison-rules"
+            component={AdminComparisonRules}
+          />
+          <Route path="/admin/logs" component={AdminLogs} />
+          <Route path="/admin/admins" component={AdminAdmins} />
+
+          <Route path="/compare" component={CompareHub} />
+
+          <Route component={NotFound} />
+        </Switch>
+      </Shell>
+    </RoutedErrorBoundary>
+  );
+}
+
+/** Top level, so Clerk's sign-in/up screens (outside Shell) are covered too. */
+function PrivatePathRobots() {
+  const [location] = useLocation();
+  usePrivatePathRobots(location);
+  return null;
+}
+
+function RoutedErrorBoundary({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>;
+}
+
+function App() {
+  const [, setLocation] = useLocation();
+  return (
+    <ClerkProvider
+      publishableKey={clerkPubKey}
+      proxyUrl={clerkProxyUrl}
+      appearance={clerkAppearance}
+      signInUrl={`${basePath}/sign-in`}
+      signUpUrl={`${basePath}/sign-up`}
+      localization={{
+        ...arSA,
+        signIn: {
+          ...arSA.signIn,
+          start: {
+            ...arSA.signIn?.start,
+            title: "مرحباً بعودتك",
+            subtitle: "سجّل الدخول للوصول إلى بطاقاتك ومفضلتك",
+          },
+        },
+        signUp: {
+          ...arSA.signUp,
+          start: {
+            ...arSA.signUp?.start,
+            title: "أنشئ حسابك في ريال بلس",
+            subtitle: "احفظ بطاقاتك واحصل على عروض مخصصة لك",
+          },
+        },
+      }}
+      routerPush={(to) => setLocation(stripBase(to))}
+      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
+    >
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <CompareProvider>
+            <WouterRouter base={basePath}>
+              <Switch>
+                <Route path="/v2" component={TwinHome} />
+                <Route path="/v2/cards" component={TwinCards} />
+                {!ACCOUNTS_SOON && <Route path="/sign-in/*?" component={SignInPage} />}
+                {!ACCOUNTS_SOON && <Route path="/sign-up/*?" component={SignUpPage} />}
+                <Route path="*" component={Router} />
+              </Switch>
+              <PrivatePathRobots />
+              <PointsHost />
+            </WouterRouter>
+          </CompareProvider>
+          <Toaster />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ClerkProvider>
+  );
+}
+
+export default App;

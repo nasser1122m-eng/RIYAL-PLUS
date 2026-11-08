@@ -1,0 +1,29 @@
+.rp-hub { min-inline-size: 0; overflow-wrap: anywhere; }
+.rp-hub .rp-hub-content { padding-block: var(--rp-sp-10) var(--rp-section); }
+.rp-hub .rp-hub-content > .rp-market,
+.rp-hub .rp-hub-content > .rp-template-tools { margin-block-end: var(--rp-section); }
+.rp-hub .grid > *,
+.rp-hub .rp-template-grid > *,
+.rp-hub .rp-template-tool > div { min-inline-size: 0; }
+.rp-hub .rp-category-tabs { min-inline-size: 0; max-inline-size: 100%; }
+.rp-hub .rp-category-tabs > div { max-inline-size: var(--rp-container); inline-size: 100%; }
+.rp-hub .rp-hub-directory { margin-block: var(--rp-section); }
+.rp-hub .rp-hub-featured { margin-block-end: var(--rp-section); }
+.rp-hub .rp-hub-topic-list > section + section { margin-block-start: var(--rp-section); }
+.rp-hub .rp-hub-featured .rp-card { padding: var(--rp-sp-10); background: var(--rp-mint); }
+.rp-hub .rp-hub-featured h3 { font-size: var(--rp-fs-h2); line-height: 1.4; }
+.rp-hub .rp-hub-featured p { max-inline-size: var(--rp-measure); }
+.rp-hub .rp-hub-prose { max-inline-size: 68ch; font-size: 18px; line-height: 1.9; color: var(--rp-ink-700); }
+.rp-hub .rp-hub-prose section { margin-block-end: var(--rp-sp-10); scroll-margin-block-start: var(--rp-sp-24); }
+.rp-hub .rp-hub-prose h2 { font-size: var(--rp-fs-h3); font-weight: 700; color: var(--rp-ink-900); margin-block-end: var(--rp-sp-4); }
+.rp-hub .rp-hub-logo { inline-size: 72px; block-size: 72px; object-fit: contain; background: var(--rp-surface); border-radius: var(--rp-r-2); padding: var(--rp-sp-2); }
+.rp-hub .rp-template-pick-media img { max-inline-size: 100%; max-block-size: 120px; object-fit: contain; }
+.rp-hub .rp-template-pick-media:empty { display: none; }
+.rp-hub .rp-card:hover { transform: none; }
+.rp-hub :is(a, button, input, summary):focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp-hub .rp-shell-band :is(a, button):focus-visible { outline-color: var(--rp-focus-on-dark); }
+@media (max-width: 639px) {
+  .rp-hub .rp-hub-featured .rp-card { padding: var(--rp-sp-6); }
+  .rp-hub .rp-hub-bank-card { flex-wrap: wrap; }
+  .rp-hub .rp-hub-institution-top { flex-wrap: wrap; }
+}

@@ -1,0 +1,46 @@
+/* Card art — photo or neutral fallback face. Width comes from the parent; type scales with the card (container units). */
+.rp-v2 .v2-art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.586;
+  container-type: inline-size;
+  border-radius: var(--rp-r-2);
+  overflow: hidden;
+}
+.rp-v2 .v2-art--sm { border-radius: var(--rp-r-1); }
+.rp-v2 .v2-art--lg { border-radius: var(--rp-r-3); }
+.rp-v2 .v2-art--photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+.rp-v2 .v2-art--plain {
+  color: var(--rp-on-dark);
+  background: color-mix(in oklab, var(--bank) 34%, #14241f);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08), 0 1px 2px rgb(21 48 42 / .12), 0 10px 24px -14px rgb(21 48 42 / .45);
+  user-select: none;
+}
+.rp-v2 .v2-art-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 7cqi 7.5cqi 6.5cqi;
+}
+.rp-v2 .v2-art-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rp-v2 .v2-art-lines circle { fill: none; stroke: rgb(255 255 255 / .07); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.rp-v2 .v2-art-top, .rp-v2 .v2-art-bottom { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 4cqi; }
+.rp-v2 .v2-art-bottom { align-items: flex-end; }
+.rp-v2 .v2-art-bank { font-size: max(10px, 8.2cqi); font-weight: 700; line-height: 1.2; }
+.rp-v2 .v2-art-logo { display: inline-flex; height: 14cqi; padding: 1.6cqi 3cqi; background: var(--rp-surface); border-radius: var(--rp-r-1); }
+.rp-v2 .v2-art-logo img { height: 100%; width: auto; object-fit: contain; }
+.rp-v2 .v2-art-tag { font-size: max(11px, 4.2cqi); font-weight: 600; line-height: 1; padding: 1.6cqi 2.6cqi; border-radius: var(--rp-r-pill); background: rgb(255 255 255 / .14); color: var(--rp-on-dark-2); }
+.rp-v2 .v2-art-chip { position: relative; width: 14cqi; height: auto; margin-block: 1cqi; }
+.rp-v2 .v2-art-chip rect { fill: #cfd8d3; stroke: #9fb0a7; stroke-width: 1; }
+.rp-v2 .v2-art-chip path { fill: none; stroke: #9fb0a7; stroke-width: 1; }
+.rp-v2 .v2-art-name { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.rp-v2 .v2-art-name b { font-size: max(10px, 6.2cqi); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-v2 .v2-art-name small { font-size: max(10px, 4.6cqi); font-weight: 500; color: var(--rp-on-dark-2); }
+.rp-v2 .v2-art-network { font-family: system-ui, sans-serif; font-size: max(10px, 7cqi); font-weight: 700; font-style: italic; line-height: 1; white-space: nowrap; }
+.rp-v2 .v2-art--sm .v2-art-chip { width: 16cqi; }
+.rp-v2 .v2-art--sm .v2-art-bank { font-size: max(9px, 11cqi); }
+.rp-v2 .v2-art--sm .v2-art-network { font-size: max(9px, 9cqi); }
+.rp-v2 .v2-art--lg .v2-art-name b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

@@ -1,0 +1,99 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap");
+
+/*
+ * Riyal+ v2 preview — the public token block from artifacts/qaren/src/index.css
+ * (DESIGN.md §1), scoped to the preview root `.rp-v2`. Page CSS consumes these
+ * tokens only; no other file declares colours, radii or shadows.
+ */
+.rp-v2 {
+  --rp-green-900: #0b3b2d;
+  --rp-green-700: #0c6a4c;
+  --rp-green-500: #1f936a;
+  --rp-green-300: #93d5b4;
+  --rp-green-100: #d8efe3;
+  --rp-ink-900: #15302a;
+  --rp-ink-700: #3b4f48;
+  --rp-ink-500: #56675f;
+  --rp-ink-300: #a8b6ae;
+  --rp-line: #dde6e0;
+  --rp-line-strong: #b6c7bd;
+  --rp-canvas: #fbfcfa;
+  --rp-surface: #ffffff;
+  --rp-surface-2: #f1f6f2;
+  --rp-mint: #e9f5ee;
+  --rp-lime: #d8ec74;
+  --rp-paper: #fffdf6;
+  --rp-amber-700: #96560b;
+  --rp-amber-100: #fbeed6;
+  --rp-red-600: #b3261e;
+  --rp-red-100: #fbe5e2;
+  --rp-link: var(--rp-green-700);
+  --rp-focus: var(--rp-green-500);
+  --rp-focus-on-dark: var(--rp-lime);
+  --rp-on-dark: #ffffff;
+  --rp-on-dark-2: rgb(255 255 255 / .86);
+  --rp-scrim: rgb(11 59 45 / .92);
+  --rp-scrim-soft: rgb(11 59 45 / .45);
+  --rp-r-1: 4px;
+  --rp-r-2: 8px;
+  --rp-r-3: 12px;
+  --rp-r-pill: 999px;
+  --rp-shadow-1: 0 1px 2px rgb(21 48 42 / .06);
+  --rp-shadow-2: 0 12px 32px -10px rgb(21 48 42 / .24), 0 2px 6px rgb(21 48 42 / .05);
+  --rp-shadow-paper: 0 1px 0 rgb(21 48 42 / .05), 0 18px 32px -18px rgb(21 48 42 / .38);
+  --rp-ease: cubic-bezier(.2, .7, .2, 1);
+  --rp-dur-1: 150ms;
+  --rp-dur-2: 250ms;
+  --rp-dur-3: 450ms;
+
+  /* v2 layout + type targets (reference audit, DESIGN.md §10) */
+  --v2-container: 1200px;
+  --v2-gutter: 16px;
+  --v2-section: 64px;
+  --v2-fs-display: 34px;
+  --v2-fs-h2: 28px;
+  --v2-fs-h3: 22px;
+  --v2-fs-h4: 18px;
+  --v2-fs-body: 16px;
+  --v2-fs-small: 14px;
+
+  font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  font-size: var(--v2-fs-body);
+  line-height: 1.7;
+  color: var(--rp-ink-900);
+  background: var(--rp-surface);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+@media (min-width: 768px) {
+  .rp-v2 {
+    --v2-gutter: 24px;
+    --v2-section: 96px;
+    --v2-fs-display: 52px;
+    --v2-fs-h2: 40px;
+    --v2-fs-h3: 28px;
+    --v2-fs-h4: 20px;
+  }
+}
+.rp-v2 *, .rp-v2 *::before, .rp-v2 *::after { letter-spacing: 0; }
+.rp-v2 a { color: inherit; }
+.rp-v2 :focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp-v2 .on-dark :focus-visible, .rp-v2 .on-dark:focus-visible { outline-color: var(--rp-focus-on-dark); }
+.rp-v2 .v2-container { width: 100%; max-width: calc(var(--v2-container) + 2 * var(--v2-gutter)); margin-inline: auto; padding-inline: var(--v2-gutter); }
+
+/* Buttons (DESIGN §3) */
+.rp-v2 .v2-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: var(--rp-r-1); font-size: 16px; font-weight: 700; text-decoration: none; border: 1px solid transparent; cursor: pointer; transition: background-color var(--rp-dur-1) var(--rp-ease), border-color var(--rp-dur-1) var(--rp-ease); white-space: nowrap; }
+.rp-v2 .v2-btn-primary { background: var(--rp-green-700); color: var(--rp-on-dark); }
+.rp-v2 .v2-btn-primary:hover { background: var(--rp-green-900); }
+.rp-v2 .v2-btn-secondary { background: var(--rp-mint); color: var(--rp-green-900); }
+.rp-v2 .v2-btn-secondary:hover { background: var(--rp-green-100); }
+.rp-v2 .v2-btn-outline { background: var(--rp-surface); color: var(--rp-ink-900); border-color: var(--rp-line-strong); }
+.rp-v2 .v2-btn-outline:hover { border-color: var(--rp-ink-700); }
+.rp-v2 .v2-btn-on-dark { background: var(--rp-surface); color: var(--rp-green-900); }
+.rp-v2 .v2-btn-sm { min-height: 40px; padding: 0 16px; font-size: 15px; }
+.rp-v2 .v2-link { color: var(--rp-link); font-weight: 600; text-decoration: none; text-underline-offset: 4px; }
+.rp-v2 .v2-link:hover { text-decoration: underline; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-v2 *, .rp-v2 *::before, .rp-v2 *::after { animation: none !important; transition: none !important; }
+}

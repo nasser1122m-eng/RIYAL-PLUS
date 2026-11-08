@@ -1,0 +1,801 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap");
+@layer theme, base, clerk, components, utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
+@plugin "@tailwindcss/typography";
+@custom-variant dark (&:is(.dark *));
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-card-border: hsl(var(--card-border));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-popover-border: hsl(var(--popover-border));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-primary-border: var(--primary-border);
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-secondary-border: var(--secondary-border);
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-muted-border: var(--muted-border);
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-accent-border: var(--accent-border);
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-destructive-border: var(--destructive-border);
+  --font-sans: var(--app-font-sans);
+  --font-serif: var(--app-font-serif);
+  --font-mono: var(--app-font-mono);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+:root {
+  --rp-green-900: #073b2b;
+  --rp-green-800: #0a4d37;
+  --rp-green-700: #0d6a48;
+  --rp-green-600: #12805a;
+  --rp-green-500: #1a9a6c;
+  --rp-green-100: #e4f3eb;
+  --rp-green-50: #f1f9f4;
+  --rp-ink-900: #1a1a1a;
+  --rp-ink-700: #3d3d3d;
+  --rp-ink-500: #6b6b6b;
+  --rp-ink-300: #bdbdbd;
+  --rp-line: #e3e3e3;
+  --rp-line-strong: #cfcfcf;
+  --rp-surface: #fff;
+  --rp-surface-2: #f5f5f5;
+  --rp-link: #0b5cad;
+  --rp-amber-700: #b45309;
+  --rp-amber-50: #fef3e2;
+  --rp-red-600: #c0392b;
+  --background: 0 0% 100%;
+  --foreground: 0 0% 10%;
+  --border: 0 0% 89%;
+  --input: 0 0% 89%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 10%;
+  --card-border: 0 0% 89%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 10%;
+  --popover-border: 0 0% 89%;
+  --primary: 153 75% 29%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 0% 96%;
+  --secondary-foreground: 153 78% 23%;
+  --muted: 0 0% 96%;
+  --muted-foreground: 0 0% 42%;
+  --accent: 145 44% 97%;
+  --accent-foreground: 153 78% 23%;
+  --destructive: 5 59% 46%;
+  --destructive-foreground: 0 0% 100%;
+  --ring: 153 70% 35%;
+  --radius: 0.5rem;
+  --app-font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --app-font-serif: "IBM Plex Sans Arabic", serif;
+  --app-font-mono: ui-monospace, monospace;
+  --primary-border: #0d6a48;
+  --secondary-border: #e3e3e3;
+  --muted-border: #e3e3e3;
+  --accent-border: #e3e3e3;
+  --destructive-border: #c0392b;
+}
+.dark {
+  --background: 0 0% 100%;
+  --foreground: 0 0% 10%;
+  --border: 0 0% 89%;
+  --input: 0 0% 89%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 10%;
+  --card-border: 0 0% 89%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 10%;
+  --popover-border: 0 0% 89%;
+  --primary: 153 75% 29%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 0% 96%;
+  --secondary-foreground: 153 78% 23%;
+  --muted: 0 0% 96%;
+  --muted-foreground: 0 0% 42%;
+  --accent: 145 44% 97%;
+  --accent-foreground: 153 78% 23%;
+  --destructive: 5 59% 46%;
+  --destructive-foreground: 0 0% 100%;
+  --ring: 153 70% 35%;
+}
+
+/*
+ * ════ Riyal+ public design tokens — the ONLY token block for public pages ════
+ * Spec: artifacts/qaren/DESIGN.md §1. `:root` above is the frozen admin palette;
+ * public pages (shell root .rp-public) and their Radix portals (.rp-public-portal)
+ * read everything from here. Component CSS consumes these tokens only.
+ * Unlayered on purpose so no layered rule can override a token.
+ */
+.rp-public,
+.rp-public-portal {
+  /* Greens — one 5-step family in our own hues */
+  --rp-green-900: #0b3b2d;
+  --rp-green-700: #0c6a4c;
+  --rp-green-500: #1f936a;
+  --rp-green-300: #93d5b4;
+  --rp-green-100: #d8efe3;
+  /* Ink */
+  --rp-ink-900: #15302a;
+  --rp-ink-700: #3b4f48;
+  /* Nov 2026 review: the light grey text is gone from the public site — «muted» reads in the secondary ink. */
+  --rp-ink-500: #3b4f48;
+  --rp-ink-300: #a8b6ae;
+  /* Lines */
+  --rp-line: #dde6e0;
+  --rp-line-strong: #b6c7bd;
+  /* Surfaces, mint, lime, paper */
+  --rp-canvas: #fbfcfa;
+  --rp-surface: #ffffff;
+  --rp-surface-2: #f1f6f2;
+  --rp-mint: #e9f5ee;
+  --rp-lime: #d8ec74;
+  --rp-paper: #fffdf6;
+  /* Two more hues for the card groups (points, miles) — same lightness family as the greens */
+  --rp-indigo-700: #4a46b5;
+  --rp-indigo-100: #e7e6f8;
+  --rp-sky-700: #0f6a8a;
+  --rp-sky-100: #dff0f7;
+  /* Semantic */
+  --rp-amber-700: #96560b;
+  --rp-amber-100: #fbeed6;
+  --rp-red-600: #b3261e;
+  --rp-red-100: #fbe5e2;
+  --rp-link: var(--rp-green-700);
+  --rp-focus: var(--rp-green-500);
+  --rp-focus-on-dark: var(--rp-lime);
+  --rp-on-dark: #ffffff;
+  --rp-on-dark-2: rgb(255 255 255 / .86);
+  --rp-scrim: rgb(11 59 45 / .92);
+  --rp-scrim-soft: rgb(11 59 45 / .45);
+  --rp-overlay: rgb(21 48 42 / .45);
+  /* Radius: 4 / 8 / 12, pills for chips only */
+  --rp-r-1: 4px;
+  --rp-r-2: 8px;
+  --rp-r-3: 12px;
+  --rp-r-pill: 999px;
+  /* Spacing — 4px grid */
+  --rp-sp-1: 4px;
+  --rp-sp-2: 8px;
+  --rp-sp-3: 12px;
+  --rp-sp-4: 16px;
+  --rp-sp-5: 20px;
+  --rp-sp-6: 24px;
+  --rp-sp-8: 32px;
+  --rp-sp-10: 40px;
+  --rp-sp-12: 48px;
+  --rp-sp-14: 56px;
+  --rp-sp-16: 64px;
+  --rp-sp-20: 80px;
+  --rp-sp-24: 96px;
+  --rp-section: 56px;
+  --rp-gutter: 16px;
+  --rp-container: 1200px;
+  --rp-container-wide: 1320px;
+  --rp-measure: 68ch;
+  /* Type scale (phone values; desktop below) */
+  --rp-fs-display: 34px;
+  --rp-fs-h1: 30px;
+  --rp-fs-h2: 28px;
+  --rp-fs-h3: 22px;
+  --rp-fs-h4: 18px;
+  --rp-fs-figure: 28px;
+  --rp-fs-lead: 16px;
+  --rp-fs-body: 16px;
+  --rp-fs-small: 14px;
+  --rp-fs-micro: 13px;
+  /* Elevation */
+  --rp-shadow-1: 0 1px 2px rgb(21 48 42 / .06);
+  --rp-shadow-2: 0 12px 32px -10px rgb(21 48 42 / .24), 0 2px 6px rgb(21 48 42 / .05);
+  --rp-shadow-paper: 0 1px 0 rgb(21 48 42 / .05), 0 18px 32px -18px rgb(21 48 42 / .38);
+  /* Motion */
+  --rp-ease: cubic-bezier(.2, .7, .2, 1);
+  --rp-dur-1: 150ms;
+  --rp-dur-2: 250ms;
+  --rp-dur-3: 450ms;
+  /* shadcn variables re-mapped to the public palette (HSL triplets) */
+  --background: 90 20% 98%;
+  --foreground: 167 39% 14%;
+  --card: 0 0% 100%;
+  --card-foreground: 167 39% 14%;
+  --card-border: 140 15% 88%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 167 39% 14%;
+  --popover-border: 140 15% 88%;
+  --primary: 161 80% 23%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 132 22% 95%;
+  --secondary-foreground: 163 69% 14%;
+  --muted: 132 22% 95%;
+  --muted-foreground: 159 14% 27%;
+  --accent: 145 38% 94%;
+  --accent-foreground: 163 69% 14%;
+  --destructive: 3 71% 41%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 140 15% 88%;
+  --input: 146 15% 75%;
+  --ring: 159 65% 35%;
+  --radius: 0.5rem;
+  --primary-border: var(--rp-green-700);
+  --secondary-border: var(--rp-line);
+  --muted-border: var(--rp-line);
+  --accent-border: var(--rp-line);
+  --destructive-border: var(--rp-red-600);
+  /* Legacy aliases — resolve to the family above; do not use in new code */
+  --rp-green-800: var(--rp-green-700);
+  --rp-green-600: var(--rp-green-700);
+  --rp-green-50: var(--rp-mint);
+  --rp-accent: var(--rp-green-300);
+  --rp-amber-50: var(--rp-amber-100);
+  --rp-surface-3: var(--rp-surface-2);
+  --rp-radius-card: var(--rp-r-3);
+  --rp-radius-control: var(--rp-r-1);
+  --rp-shadow-card: var(--rp-shadow-1);
+  --rp-shadow-hover: var(--rp-shadow-2);
+  --rp-shadow-panel: var(--rp-shadow-2);
+}
+@media (min-width: 768px) {
+  .rp-public,
+  .rp-public-portal {
+    --rp-section: 96px;
+    --rp-gutter: 24px;
+    --rp-fs-display: 52px;
+    --rp-fs-h1: 44px;
+    --rp-fs-h2: 40px;
+    --rp-fs-h3: 28px;
+    --rp-fs-h4: 20px;
+    --rp-fs-figure: 36px;
+    --rp-fs-lead: 18px;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    font-size: 16px;
+  }
+  body {
+    @apply font-sans bg-background text-foreground antialiased;
+    direction: rtl;
+    line-height: 1.7;
+  }
+  button,
+  a,
+  input,
+  select {
+    outline-offset: 2px;
+  }
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--rp-green-500);
+  }
+  a {
+    color: var(--rp-link);
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  /* Public buttons centre their label. Zero specificity in the base layer, so any
+     utility (`hidden`, `flex`, `w-full`, `gap-*`) or component rule still wins;
+     without it a link button laid out as a flex item showed its label at the top. */
+  :where(.rp-public) :where(.btn-primary, .btn-secondary, .btn-outline) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+}
+@layer utilities {
+  .rp-container {
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+  .tabular-nums {
+    font-feature-settings: "tnum";
+  }
+  :where(.rp-admin-shell) .btn-primary {
+    height: 44px;
+    padding-inline: 20px;
+    background: var(--rp-green-600);
+    color: white;
+    border-radius: 4px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  :where(.rp-admin-shell) .btn-primary:hover {
+    background: var(--rp-green-700);
+    text-decoration: none;
+  }
+  :where(.rp-admin-shell) .btn-outline {
+    height: 44px;
+    padding-inline: 20px;
+    background: white;
+    color: var(--rp-ink-900);
+    border: 1px solid var(--rp-line-strong);
+    border-radius: 4px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  :where(.rp-admin-shell) .btn-secondary {
+    height: 44px;
+    padding-inline: 20px;
+    background: var(--rp-surface-2);
+    color: var(--rp-green-700);
+    border-radius: 4px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+
+/* Shared header navigation (also used by the admin shell and the portalled mobile sheet). */
+@layer utilities {
+  :where(.rp-admin-shell) .rp-nav-link {
+    display: inline-flex; align-items: center;
+    min-height: 40px;
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: var(--rp-ink-700);
+    transition: color .15s ease, background-color .15s ease;
+  }
+  :where(.rp-admin-shell) .rp-nav-link:hover { color: var(--rp-ink-900); background: var(--rp-surface-2); text-decoration: none; }
+  :where(.rp-admin-shell) .rp-nav-link[aria-current="page"] { color: var(--rp-green-700); box-shadow: inset 0 -2px 0 var(--rp-green-700); border-radius: 0; }
+}
+
+/*
+ * Public experience — "Ivory Ledger"
+ * A light, paper-like canvas with one deep green, white cards, hairline
+ * structure and an editorial type scale. Scoped under .rp-public so the
+ * admin console and shared shadcn controls keep their own presentation.
+ */
+@layer utilities {
+  .rp-public {
+    background: var(--rp-canvas);
+    color: var(--rp-ink-900);
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
+  }
+  /* Type floor: nothing on the public site renders below 13px, and small
+     text is never lighter than 600 so Arabic glyphs keep their strokes. */
+  .rp-public :is(.text-xs, .text-\[12px\], .text-\[12\.5px\]) { font-size: 13px; }
+  .rp-public :is(.text-\[13px\], .text-\[13\.5px\]) { font-size: 14px; }
+  .rp-public .text-\[14px\] { font-size: 15px; }
+  .rp-public :is(.text-xs, .text-\[12px\], .text-\[12\.5px\], .text-\[13px\], .text-\[13\.5px\]):not(.font-bold) { font-weight: 600; }
+  .rp-public .font-medium { font-weight: 600; }
+  .rp-public a.btn-primary { color: var(--rp-surface); }
+  .rp-public a.btn-secondary { color: var(--rp-green-900); }
+  .rp-public a.btn-outline { color: var(--rp-ink-900); }
+  .rp-public .text-\[var\(--rp-amber-700\)\] { color: var(--rp-amber-700); }
+
+  /* ---- type scale ---- */
+  .rp-public .rp-eyebrow {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--rp-green-800);
+  }
+  .rp-public .rp-eyebrow::before { content: ""; width: 22px; height: 3px; border-radius: var(--rp-r-1); background: var(--rp-green-800); }
+  .rp-public .rp-section-desc { margin-top: 8px; max-width: 42rem; font-size: 16px; line-height: 1.75; color: var(--rp-ink-700); }
+
+  /* ---- buttons ---- */
+  .rp-public .btn-primary,
+  .rp-public .btn-secondary,
+  .rp-public .btn-outline {
+    height: 48px;
+    padding-inline: 20px;
+    font-size: 16px;
+    font-weight: 700;
+    border-radius: var(--rp-r-1);
+    white-space: nowrap;
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease;
+  }
+  .rp-public .btn-primary {
+    background: var(--rp-green-800);
+    color: var(--rp-surface);
+  }
+  .rp-public .btn-primary:hover { background: var(--rp-green-900); }
+  .rp-public .btn-sm { height: 40px; padding-inline: 16px; font-size: 15px; }
+  .rp-public .btn-secondary {
+    background: var(--rp-green-50);
+    color: var(--rp-green-900);
+    border: 1px solid var(--rp-green-100);
+  }
+  .rp-public .btn-secondary:hover { background: var(--rp-green-100); }
+  .rp-public .btn-outline {
+    background: var(--rp-surface);
+    color: var(--rp-ink-900);
+    border: 1px solid var(--rp-line-strong);
+  }
+  .rp-public .btn-outline:hover { border-color: var(--rp-ink-700); background: var(--rp-surface); }
+  .rp-public button:not(:disabled):active,
+  .rp-public .btn-primary:active { transform: translateY(1px); }
+
+  /* ---- controls ---- */
+  .rp-public input,
+  .rp-public select,
+  .rp-public textarea {
+    background: var(--rp-surface);
+    border-color: var(--rp-line-strong);
+    color: var(--rp-ink-900);
+    border-radius: var(--rp-radius-control);
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .rp-public input[type="checkbox"],
+  .rp-public input[type="radio"],
+  .rp-public input[type="range"] { border-radius: var(--rp-r-1); }
+  .rp-public input::placeholder { color: var(--rp-ink-500); }
+  .rp-public :is(input, textarea, select):focus-visible {
+    outline: 2px solid var(--rp-green-500);
+    outline-offset: 2px;
+    border-color: var(--rp-green-500);
+  }
+  .rp-public [role="slider"] { transition: transform .15s ease-out, box-shadow .15s ease-out; }
+  @media (hover: hover) { .rp-public [role="slider"]:hover { transform: scale(1.12); } }
+  .rp-public [role="alert"] {
+    background: var(--rp-red-100);
+    border-color: var(--rp-red-600);
+    color: var(--rp-red-600);
+    border-radius: var(--rp-radius-card);
+  }
+
+  /* ---- header / footer ---- */
+  .rp-public header {
+    background: var(--rp-surface);
+    border-color: var(--rp-line);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .rp-public header .rp-container { min-height: 72px; }
+  .rp-public .rp-site-header { transition: box-shadow .25s ease-out, background-color .25s ease-out; }
+  .rp-public .rp-site-header-scrolled { background: var(--rp-surface); box-shadow: var(--rp-shadow-1); }
+  .rp-public .rp-site-wordmark { transform-origin: right center; transition: transform .25s ease-out; }
+  .rp-public .rp-site-header-scrolled .rp-site-wordmark { transform: scale(.9); }
+  .rp-public .rp-nav-link {
+    position: relative;
+    border-radius: var(--rp-r-3);
+    padding: 8px 14px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--rp-ink-900);
+    box-shadow: none;
+    transition: color .15s ease, background-color .15s ease;
+  }
+  .rp-public .rp-nav-link:hover { color: var(--rp-ink-900); background: var(--rp-surface-2); text-decoration: none; }
+  .rp-public .rp-nav-link[aria-current="page"] { color: var(--rp-green-800); background: var(--rp-green-50); box-shadow: none; border-radius: var(--rp-r-3); }
+  .rp-public .rp-icon-btn {
+    display: grid; place-items: center;
+    height: 40px; width: 40px;
+    border-radius: var(--rp-r-pill);
+    color: var(--rp-ink-700);
+    transition: background-color .15s ease, color .15s ease;
+  }
+  .rp-public .rp-icon-btn:hover { background: var(--rp-surface-2); color: var(--rp-ink-900); }
+  .rp-public footer { background: var(--rp-green-900); color: var(--rp-on-dark-2); }
+  .rp-public footer a { color: var(--rp-on-dark-2); }
+  .rp-public footer a:hover { color: var(--rp-on-dark-2); }
+  .rp-public .rp-mobile-nav,
+  .rp-public .fixed.bottom-0 { background: var(--rp-surface); backdrop-filter: blur(14px); border-color: var(--rp-line); }
+
+  /* ---- bordered containers share the card radius ---- */
+  .rp-public :is(div, aside, section, ol, ul, dl).border.border-\[var\(--rp-line\)\], .rp-public :is(div, aside, section).border.border-\[var\(--rp-line-strong\)\] { border-radius: var(--rp-radius-card); }
+  .rp-public :is(div, aside, section).border.border-\[var\(--rp-line\)\] > .divide-y > *:first-child, .rp-public :is(div, aside, section).border.border-\[var\(--rp-line\)\].overflow-hidden { border-radius: inherit; }
+  .rp-public label.border { border-radius: var(--rp-radius-control); }
+
+  /* ---- cards / rows ---- */
+  .rp-public article,
+  .rp-public .rp-card {
+    background: var(--rp-surface);
+    border-color: var(--rp-line);
+    border-radius: var(--rp-r-2);
+    box-shadow: none;
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+  .rp-public article:hover,
+  .rp-public .rp-card-hover:hover { border-color: var(--rp-line-strong); box-shadow: none; }
+  .rp-public .rp-product-row:hover,
+  .rp-public .rp-offer-row:hover,
+  .rp-public .rp-platform-row:hover { }
+  .rp-public .rp-tile {
+    background: var(--rp-surface);
+    border-radius: var(--rp-r-2);
+    box-shadow: none;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .rp-public .rp-tile:hover { box-shadow: none; border-color: var(--rp-line-strong); }
+  /* Deep-green colour block used for the calculator promise and page bands. */
+  .rp-public .rp-green-band {
+    background: var(--rp-green-900);
+    color: var(--rp-surface);
+    border-radius: var(--rp-r-3);
+  }
+  .rp-public .rp-green-band .rp-h2, .rp-public .rp-green-band h2, .rp-public .rp-green-band h3 { color: var(--rp-surface); }
+  .rp-public .rp-green-band .rp-eyebrow { color: var(--rp-accent); }
+  .rp-public .rp-green-band .rp-eyebrow::before { background: var(--rp-accent); }
+  .rp-public .rp-green-band .btn-primary { background: var(--rp-surface); color: var(--rp-green-900); box-shadow: none; }
+  .rp-public .rp-green-band .btn-primary:hover { background: var(--rp-mint); }
+  .rp-public .rp-green-band .rp-band-muted { color: var(--rp-on-dark-2); }
+
+  /* Listing pages read as one centred column; filters live in the drawer. */
+  .rp-public .rp-list-page { max-width: 1040px; }
+  .rp-public .rp-chip.rp-chip-active:hover { background: var(--rp-green-900); border-color: var(--rp-green-900); color: var(--rp-surface); }
+
+  /* ---- progressive disclosure ---- */
+  .rp-public .rp-expander > summary {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 44px; padding-inline: 4px;
+    cursor: pointer; list-style: none;
+    font-size: 15px; font-weight: 700; color: var(--rp-green-800);
+  }
+  .rp-public .rp-expander > summary::-webkit-details-marker { display: none; }
+  .rp-public .rp-expander > summary::after {
+    content: ""; width: 8px; height: 8px;
+    border-inline-end: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(45deg); transition: transform .18s ease;
+  }
+  .rp-public .rp-expander[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+  .rp-public .rp-expander > summary:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .rp-public .rp-keyfacts dd { word-break: break-word; }
+  /* Row lead: the one number that decides, then the one cost line under it. */
+  .rp-public .rp-row-lead { margin-top: 14px; }
+  .rp-public .rp-row-benefit {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+    font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: 0;
+    color: var(--rp-green-800); font-variant-numeric: tabular-nums;
+  }
+  .rp-public .rp-row-benefit small { font-size: 15px; font-weight: 600; color: var(--rp-ink-500); letter-spacing: 0; }
+  .rp-public .rp-row-fee { margin-top: 4px; font-size: 15px; line-height: 1.6; color: var(--rp-ink-700); }
+  .rp-public .rp-row-title:hover { text-decoration: none; }
+  @media (min-width: 768px) { }
+  .rp-public .rp-card-art { filter: none; }
+  .rp-public .rp-account-header { background: var(--rp-surface); border: 1px solid var(--rp-line); border-radius: var(--rp-radius-card); padding: 1.5rem; }
+  .rp-public .rp-public-card-face { width: 100%; aspect-ratio: 1.586; }
+  .rp-public .rp-public-card-face img { width: 100%; height: 100%; object-fit: contain; }
+  .rp-public .rp-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 36px; padding-inline: 14px;
+    border: 1px solid var(--rp-line-strong);
+    border-radius: var(--rp-r-pill);
+    background: var(--rp-surface);
+    font-size: 14px; font-weight: 600;
+    color: var(--rp-ink-700);
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .rp-public .rp-chip:hover { border-color: var(--rp-ink-700); color: var(--rp-ink-900); text-decoration: none; }
+  .rp-public .rp-chip[aria-pressed="true"],
+  .rp-public .rp-chip-active { background: var(--rp-green-800); border-color: var(--rp-green-800); color: var(--rp-surface); }
+
+  /* ---- hero ---- */
+  .rp-public .rp-hero {
+    background: var(--rp-green-900);
+    color: var(--rp-surface);
+    border-bottom: 0;
+    overflow: hidden;
+  }
+  .rp-public .rp-hero .rp-eyebrow { color: var(--rp-accent); }
+  .rp-public .rp-hero .rp-eyebrow::before { background: var(--rp-accent); }
+  .rp-public .rp-hero h1 { color: var(--rp-surface); }
+  .rp-public .rp-hero .rp-hero-dek { color: var(--rp-on-dark-2); }
+  .rp-public .rp-hero .btn-primary { background: var(--rp-surface); color: var(--rp-green-900); box-shadow: none; }
+  .rp-public .rp-hero .btn-primary:hover { background: var(--rp-mint); box-shadow: var(--rp-shadow-2); }
+  .rp-public .rp-hero .btn-outline { background: transparent; color: var(--rp-surface); border-color: var(--rp-surface); }
+  .rp-public .rp-hero .btn-outline:hover { background: var(--rp-surface); border-color: var(--rp-surface); }
+  .rp-public .rp-hero form .btn-primary { background: var(--rp-green-800); color: var(--rp-surface); }
+  .rp-public .rp-hero form .btn-primary:hover { background: var(--rp-green-900); }
+  .rp-public .rp-hero .rp-card-art { filter: none; }
+  /* Soft accent glow behind the card fan; breathes slowly, frozen under reduced motion. */
+  @keyframes rp-hero-glow-breathe {
+    0%, 100% { transform: scale(1); opacity: .75; }
+    50% { transform: scale(1.07); opacity: 1; }
+  }
+  /* Pointer glare on the front card (desktop tilt only). */
+  /* ---- Decision layer: answer card, details ---- */
+  .rp-public .rp-answer {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px;
+    padding: 26px 28px; border-radius: var(--rp-r-3);
+  }
+  .rp-public .rp-answer-light { background: var(--rp-green-50); border: 1px solid var(--rp-green-100); color: var(--rp-ink-900); }
+  .rp-public .rp-answer-dark { background: var(--rp-green-800); color: var(--rp-surface); }
+  .rp-public .rp-answer-q { font-size: 14px; font-weight: 700; color: var(--rp-green-700); }
+  .rp-public .rp-answer-dark .rp-answer-q { color: var(--rp-accent); }
+  .rp-public .rp-answer-title { margin-top: 6px; font-size: 28px; font-weight: 700; line-height: 1.25; letter-spacing: 0; }
+  .rp-public .rp-answer-title a { color: inherit; }
+  .rp-public .rp-answer-reason { margin-top: 8px; max-width: 36rem; font-size: 17px; line-height: 1.7; color: var(--rp-ink-700); }
+  .rp-public .rp-answer-dark .rp-answer-reason { color: var(--rp-on-dark-2); }
+  .rp-public .rp-answer-facts { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 16px 0 0; }
+  .rp-public .rp-answer-facts dt { font-size: 13px; font-weight: 600; color: var(--rp-ink-500); }
+  .rp-public .rp-answer-dark .rp-answer-facts dt { color: var(--rp-on-dark-2); }
+  .rp-public .rp-answer-facts dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .rp-public .rp-answer-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .rp-public .rp-answer-media { display: flex; justify-content: center; }
+  .rp-public .rp-details { border-top: 1px solid var(--rp-line); }
+  .rp-public .rp-details-summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer;
+    padding: 16px 0; font-size: 16px; font-weight: 700; color: var(--rp-green-700);
+  }
+  .rp-public .rp-details-summary::-webkit-details-marker { display: none; }
+  .rp-public .rp-details-chevron { transition: transform .18s ease; }
+  .rp-public .rp-details[open] > .rp-details-summary .rp-details-chevron { transform: rotate(180deg); }
+  .rp-public .rp-details-body { padding-bottom: 20px; }
+  .rp-public .rp-list-kicker { margin: 6px 0 -6px; font-size: 15px; font-weight: 700; color: var(--rp-ink-500); }
+  /* Three documented promises under the buttons. */
+  .rp-public .rp-hero .animate-pulse { background: var(--rp-surface); border-radius: var(--rp-r-3); }
+  /* Hero CTAs: two bright accent buttons and one ghost button on the green band. */
+  @media (prefers-reduced-motion: reduce) {
+  }
+
+  /* ---- tables ---- */
+  .rp-public table { color: var(--rp-ink-900); }
+  .rp-public thead tr, .rp-public tr.bg-\[var\(--rp-surface-2\)\] { background: var(--rp-surface-2); }
+  .rp-public .rp-compare-table th, .rp-public .rp-compare-table td { min-width: 245px; }
+  .rp-public .rp-compare-table th:first-child, .rp-public .rp-compare-table td:first-child { min-width: 170px; }
+
+  /* ---- Clerk stays a bright island; tokens already match ---- */
+  .rp-public .rp-clerk-card {
+    background: var(--rp-surface);
+    color: var(--rp-ink-900);
+    border-color: var(--rp-line);
+    box-shadow: var(--rp-shadow-1);
+    border-radius: var(--rp-radius-card);
+  }
+  /*
+   * SheetContent is rendered by Radix in a portal. This class is attached only
+   * by public callsites so admin sheets keep their default styling.
+   */
+  .rp-public-portal {
+    background: var(--rp-surface);
+    color: var(--rp-ink-900);
+    border-color: var(--rp-line);
+    box-shadow: var(--rp-shadow-2);
+  }
+  .rp-public-portal .rp-nav-link { color: var(--rp-ink-700); }
+  .rp-public-portal .rp-nav-link:hover { color: var(--rp-ink-900); background: var(--rp-mint); text-decoration: none; }
+  .rp-public-portal .rp-nav-link[aria-current="page"] { color: var(--rp-green-900); background: var(--rp-mint); }
+  .rp-public-portal .bg-\[var\(--rp-surface-2\)\] { background-color: var(--rp-mint); }
+  .rp-public-portal .text-\[var\(--rp-green-700\)\] { color: var(--rp-green-700); }
+  .rp-public-portal .btn-outline { border-radius: var(--rp-r-1); }
+  .rp-public-portal .btn-primary { background: var(--rp-green-700); color: var(--rp-surface); border-radius: var(--rp-r-1); }
+  .rp-public-portal .btn-primary:hover { background: var(--rp-green-900); }
+  .rp-public-portal .btn-secondary:hover { background: var(--rp-green-100); }
+  .rp-public-portal .btn-outline:hover { border-color: var(--rp-ink-700); }
+  .rp-public-portal.rp-menu {
+    border: 1px solid var(--rp-line);
+    border-radius: var(--rp-r-2);
+    box-shadow: var(--rp-shadow-2);
+  }
+  .rp-public-portal.rp-menu [role="menuitem"] {
+    border-radius: var(--rp-r-1); min-height: 44px; padding-inline: 12px;
+    font-size: 15px; font-weight: 600; color: var(--rp-ink-900); cursor: pointer;
+  }
+  .rp-public-portal.rp-menu [role="menuitem"]:focus,
+  .rp-public-portal.rp-menu [role="menuitem"][data-highlighted] { background: var(--rp-mint); color: var(--rp-green-900); outline: none; }
+  .rp-public-portal.rp-menu [role="menuitem"] a { color: inherit; text-decoration: none; display: flex; width: 100%; align-items: center; gap: 10px; }
+  .rp-public-portal.rp-menu [role="separator"] { background: var(--rp-line); margin-block: 6px; }
+
+  /*
+   * Travel hub («جاهز للسفر»). The trip result is a boarding pass: the card on
+   * the main leaf, the trip summary on a stub behind a perforated edge. The
+   * notches are the page canvas showing through, not decoration layered on.
+   */
+  .rp-public .rp-pass-stub::before,
+  .rp-public .rp-pass-stub::after {
+    content: ""; position: absolute; height: 22px; width: 22px; border-radius: var(--rp-r-pill);
+    background: var(--rp-canvas); border: 1px solid var(--rp-line);
+  }
+  .rp-public .rp-pass-stub::before { top: -11px; inset-inline-start: -11px; }
+  .rp-public .rp-pass-stub::after { top: -11px; inset-inline-end: -11px; }
+  @media (min-width: 768px) {
+    .rp-public .rp-pass-stub::before { top: -11px; inset-inline-start: -11px; inset-inline-end: auto; }
+    .rp-public .rp-pass-stub::after { top: auto; bottom: -11px; inset-inline-start: -11px; inset-inline-end: auto; }
+  }
+  .rp-public .rp-travel .rp-trip-form .rp-expander > summary { font-size: 15px; }
+
+  @media (max-width: 767px) {
+    .rp-public .rp-answer { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 20px 18px; border-radius: var(--rp-r-3); }
+    .rp-public .rp-answer-media { order: -1; }
+    .rp-public .rp-answer-media > * { max-width: 200px; }
+    .rp-public .rp-row-benefit { font-size: 22px; }
+    .rp-public .rp-answer-title { font-size: 23px; }
+    .rp-public .rp-answer-reason { font-size: 16px; }
+    .rp-public .rp-answer-facts { gap: 8px 20px; }
+    .rp-public .rp-answer-actions .btn-primary, .rp-public .rp-answer-actions .btn-outline { flex: 1 1 auto; justify-content: center; }
+    .rp-container { padding-inline: 1rem; }
+    .rp-public { }
+    .rp-public .rp-product-row { padding: 1rem; }
+    .rp-public .rp-green-band { border-radius: var(--rp-r-3); }
+
+    /*
+     * Phone home page (.rp-home). Desktop markup is untouched; these rules only
+     * re-set type, spacing and row behaviour below 768px so the same six
+     * sections read like a native app screen instead of a shrunken desktop page.
+     */
+
+    /* Hero on phones: 13px promises, smaller glow. */
+
+    /* Hero: full-width primary action, search beneath it, the catalogue link as quiet text. */
+
+    /* Edge-to-edge horizontal rows: picks / offers / articles, the brand strip. */
+
+    /*
+     * Supporting copy at 14px/400. The site-wide type floor maps the text-[14px]
+     * utility to 15px, so phone sizes for desktop-400 text are set here instead
+     * of through a 13px utility (which would also force weight 600 everywhere).
+     */
+
+    /* Travel hub on phones: tighter pass type and edge-to-edge partner strip. */
+    .rp-public .rp-travel .rp-display { font-size: 34px; }
+    .rp-public .rp-travel .rp-section-title { font-size: 24px; line-height: 1.2; }
+    .rp-public .rp-travel .rp-pass-facts dd { font-size: 16px; }
+    .rp-public .rp-travel .rp-partner-strip ul { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; width: calc(100% + 2rem); }
+    .rp-public .rp-travel .rp-partner-strip ul::-webkit-scrollbar { display: none; }
+    .rp-public .rp-travel .rp-partner-strip li { flex: 0 0 auto; }
+
+    /* Bands: smaller display type and a lighter stat scale. */
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rp-public *, .rp-public *::before, .rp-public *::after { transition-duration: .01ms; animation-duration: .01ms; }
+    .rp-admin-shell *, .rp-admin-shell *::before, .rp-admin-shell *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    /* Portalled menus and toast notices live outside either shell. */
+    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  }
+}
+@layer utilities {
+  .rp-public .rp-container { max-width: var(--rp-container); padding-inline: var(--rp-gutter); }
+  .rp-public .rp-display { font-size: var(--rp-fs-display); line-height: 1.3; font-weight: 600; }
+  .rp-public .rp-h1 { font-size: var(--rp-fs-h1); line-height: 1.3; font-weight: 700; }
+  .rp-public .rp-h2, .rp-public .rp-section-title--major { font-size: var(--rp-fs-h2); line-height: 1.3; font-weight: 700; }
+  .rp-public .rp-h3, .rp-public .rp-section-title { font-size: var(--rp-fs-h3); line-height: 1.4; font-weight: 700; }
+  .rp-public .rp-h4 { font-size: var(--rp-fs-h4); line-height: 1.5; font-weight: 700; }
+  .rp-public .rp-figure { font-size: var(--rp-fs-figure); line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .rp-public .rp-dek { font-size: var(--rp-fs-lead); line-height: 1.75; font-weight: 400; color: var(--rp-ink-700); }
+  .rp-public .rp-card { border: 1px solid var(--rp-line); }
+  .rp-public-portal :is(.btn-primary,.btn-secondary,.btn-outline,.btn-ghost) { height: 48px; padding-inline: 20px; border-radius: var(--rp-r-1); font-size: 16px; font-weight: 700; }
+  .rp-public-portal .btn-sm { height: 40px; padding-inline: 16px; font-size: 15px; }
+  .rp-public-portal .btn-secondary { background: var(--rp-mint); color: var(--rp-green-900); }
+  .rp-public-portal .btn-outline { background: var(--rp-surface); border: 1px solid var(--rp-line-strong); color: var(--rp-ink-900); }
+  .rp-public :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible,.rp-public-portal :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+  .rp-public :is(.rp-hero,.rp-green-band,.rp-title-band,footer) :focus-visible { outline-color: var(--rp-focus-on-dark); }
+}@keyframes hf-shimmer { to { background-position: -150% 0; } }@keyframes hf-fade { from { opacity: 0; } }@keyframes nr-load { to { opacity: .5; } }@layer utilities {
+  .rp-public .rp-section-title--major { font-size: var(--rp-fs-h2); line-height: 1.3; }
+  .rp-public .btn-ghost { height: 48px; padding-inline: 20px; font-size: 16px; font-weight: 700; border-radius: var(--rp-r-1); background: transparent; color: var(--rp-green-700); }
+  .rp-public .btn-ghost.btn-sm { height: 40px; padding-inline: 16px; font-size: 15px; }
+}
+
+/* Preserve the original shared status/error colours in admin only. */
+@layer utilities {
+  .rp-admin-shell .bg-\[var\(--rp-red-100\)\] { background-color: #FDECEA; }
+  .rp-admin-shell .border-\[var\(--rp-red-600\)\].bg-\[var\(--rp-red-100\)\] { border-color: #F1C2BD; }
+}
+
+/* ---- Phone swipe row (Nov 2026) ----
+   On a phone, a group that would pile up (platforms of one kind, loan offers, cards an offer works with, tips…) sits
+   in one row the finger drags sideways, like the cards page groups. The next item peeks so it is clear there is more.
+   Tablet and desktop keep each block's own layout. Width of an item: --swipe-w (default 84%). */
+@media (max-width: 767px) {
+  .rp-public .rp-swipe {
+    display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: stretch; gap: 10px;
+    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+    margin-inline: calc(-1 * var(--swipe-bleed, var(--rp-gutter))); padding: 2px var(--swipe-bleed, var(--rp-gutter)) 8px;
+    scroll-padding-inline: var(--swipe-bleed, var(--rp-gutter)); scrollbar-width: none;
+  }
+  .rp-public .rp-swipe::-webkit-scrollbar { display: none; }
+  .rp-public .rp-swipe > * { flex: 0 0 var(--swipe-w, 84%); width: var(--swipe-w, 84%); max-width: none; min-width: 0; margin-block: 0; scroll-snap-align: start; }
+}

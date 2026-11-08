@@ -1,0 +1,26 @@
+import { existsSync, unlinkSync } from "node:fs";
+import { resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+
+const root = resolve(process.cwd(), "../..");
+const entry = resolve(root, "artifacts/api-server/test/offersAgentMechanics.test.ts");
+const bundled = resolve("/tmp", `offersAgentMechanics-${process.pid}.test.cjs`);
+const build = spawnSync("pnpm", [
+  "exec", "esbuild", entry, "--bundle", "--platform=node", "--format=cjs",
+  "--external:pino", "--external:pino-pretty", "--external:pino-http",
+  "--external:pg", "--external:drizzle-orm", "--external:@google-cloud/storage",
+  `--outfile=${bundled}`,
+], { cwd: root, stdio: "inherit" });
+if (build.status !== 0) process.exit(build.status ?? 1);
+const run = spawnSync("node", ["--test", "--test-concurrency=1", bundled], {
+  cwd: root,
+  stdio: "inherit",
+  env: { ...process.env, NODE_PATH: [
+    resolve(root, "artifacts/api-server/node_modules"),
+    resolve(root, "lib/db/node_modules"),
+    resolve(root, "node_modules"),
+    process.env.NODE_PATH ?? "",
+  ].filter(Boolean).join(":") },
+});
+if (existsSync(bundled)) unlinkSync(bundled);
+process.exit(run.status ?? 1);

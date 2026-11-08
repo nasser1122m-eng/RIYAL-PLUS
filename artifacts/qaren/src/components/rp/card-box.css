@@ -1,0 +1,109 @@
+/* Product card («صف البطاقة», Nov 2026 direction). Phone-first; tokens only. */
+
+.cb-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 14px; }
+
+.cb { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 14px; background: var(--rp-surface); border: 1px solid var(--rp-line); border-radius: 22px; box-shadow: var(--rp-shadow-1), var(--rp-shadow-2); color: var(--rp-ink-900); transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
+.cb.is-featured { border-color: var(--rp-green-700); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cb:hover { transform: translateY(-2px); border-color: var(--rp-line-strong); }
+}
+
+/* top row: award / bank badge + favourite */
+.cb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
+.cb-badge { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border-radius: var(--rp-r-pill); background: var(--rp-green-100); color: var(--rp-green-900); font-size: 13px; font-weight: 700; line-height: 1.2; }
+.cb-badge--bank { background: var(--rp-mint); color: var(--rp-ink-700); font-weight: 600; }
+.cb-fav { margin-inline-start: auto; }
+
+/* framed product image */
+.cb-art { display: block; padding: 18px 28px; border-radius: 16px; background: var(--rp-canvas); border: 1px solid var(--rp-line); }
+.cb-art .rp-art, .cb-art .rp-public-card-face { filter: drop-shadow(0 16px 24px rgb(21 48 42 / .28)); }
+.cb-art > div { max-width: 260px; margin-inline: auto; }
+
+/* identity */
+.cb-id { display: flex; flex-direction: column; gap: 4px; }
+.cb-name { margin: 0; font-size: 19px; line-height: 1.35; font-weight: 700; }
+.cb-name a { color: inherit; }
+.cb-name a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.cb-bank { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 14px; color: var(--rp-ink-500); }
+.cb-bestfor { display: inline-flex; align-items: center; gap: 4px; color: var(--rp-green-700); font-weight: 600; }
+.cb-lead { margin: 2px 0 0; font-size: 14px; line-height: 1.6; color: var(--rp-ink-700); }
+.cb-points { margin-top: 4px; }
+
+/* four facts */
+.cb-facts { margin: 0; display: grid; grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--rp-line); }
+.cb-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--rp-line); font-size: 14px; }
+.cb-facts dt { color: var(--rp-ink-500); font-weight: 500; }
+.cb-facts dd { margin: 0; font-weight: 700; text-align: start; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; align-items: flex-end; }
+.cb-facts dd small { font-size: 13px; font-weight: 500; color: var(--rp-ink-500); }
+
+/* the money line */
+.cb-value { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--rp-green-100); }
+.cb-value-label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; font-weight: 700; color: var(--rp-green-900); }
+.cb-value-label small { font-size: 13px; font-weight: 500; color: var(--rp-green-700); }
+.cb-value-num { flex: none; display: flex; align-items: center; }
+.cb-value-num .rp-card-value { flex-direction: row; align-items: baseline; gap: 6px; color: var(--rp-green-900); }
+.cb-value-num .rp-card-value strong { font-size: 24px; line-height: 1; white-space: nowrap; }
+.cb-value-num .rp-card-value small { display: none; }
+.cb-value-num .rp-value-chip { min-height: 40px; background: var(--rp-surface); }
+.cb-value-num em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--rp-green-900); }
+
+/* call to action */
+.cb-cta { display: flex; flex-direction: column; gap: 8px; }
+.cb-apply { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: 14px; background: var(--rp-green-700); color: var(--rp-surface); font-size: 16px; font-weight: 700; box-shadow: 0 10px 22px -10px rgb(12 106 76 / .7); transition: background .2s, transform .2s; }
+.cb-apply:hover { background: var(--rp-green-900); color: var(--rp-surface); }
+.cb-apply.is-off { pointer-events: none; opacity: .5; }
+.cb-note { margin: 0; text-align: center; font-size: 13px; color: var(--rp-ink-500); }
+.cb-note a { color: var(--rp-green-700); font-weight: 600; }
+.cb-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
+.cb-compare, .cb-more { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; border: 1px solid var(--rp-line-strong); border-radius: 12px; background: var(--rp-surface); color: var(--rp-ink-900); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.cb-compare input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cb-compare.is-on { background: var(--rp-green-100); border-color: var(--rp-green-700); color: var(--rp-green-900); }
+.cb-compare:has(input:focus-visible), .cb-more:focus-visible, .cb-apply:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.cb-chev { transition: transform .2s; }
+.cb.is-open .cb-chev { transform: rotate(180deg); }
+
+/* details panel reuses the product-row folds */
+.cb-panel { border-top: 1px solid var(--rp-line); padding-top: 4px; }
+
+.cb-trust { padding-top: 2px; }
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Compact box (cards page full-list view, Nov 2026): pill · 96×60 identity row · 3 facts · apply.   */
+/* ---------------------------------------------------------------------------------------------- */
+.cb-cgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 12px; }
+.cb--compact { min-width: 0; gap: 8px; padding: 12px; border-radius: 18px; box-shadow: var(--rp-shadow-1), 0 8px 20px rgb(21 48 42 / .06); }
+.cb--compact.is-tappable { cursor: pointer; }
+.cb--compact .cb-badge { align-self: flex-start; min-height: 26px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.cb-cid { display: flex; align-items: center; gap: 10px; }
+.cb-cart { display: block; flex: none; width: 96px; }
+.cb-cart .rp-art, .cb-cart .rp-public-card-face { border-radius: 6px; }
+.cb-cnm { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.cb-cname { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cb-cname a { color: inherit; }
+.cb-cname a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.cb-cbank { margin: 0; font-size: 13px; color: var(--rp-ink-500); }
+.cb-cfacts { margin: 0; padding: 0; list-style: none; display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.cb-cfacts::-webkit-scrollbar { display: none; }
+.cb-cfacts li { flex: none; font-size: 13px; font-weight: 600; color: var(--rp-ink-900); background: var(--rp-surface-2); border-radius: 8px; padding: 5px 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cb-cfacts li small { font-size: 13px; font-weight: 500; color: var(--rp-ink-500); }
+.cb-apply--sm { min-height: 44px; font-size: 15px; border-radius: 12px; }
+.cb--compact .cb-note { font-size: 13px; }
+
+/* tablets and up */
+@media (min-width: 768px) {
+  .cb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+  .cb { padding: 16px 18px 16px; }
+  .cb--compact { padding: 12px; }
+  .cb-cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+}
+@media (min-width: 1024px) {
+  .cb-cgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+}
+@media (min-width: 1200px) {
+  .cb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cb-name { font-size: 20px; }
+  .cb-value-num .rp-card-value strong { font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cb, .cb-apply, .cb-chev { transition: none; }
+}

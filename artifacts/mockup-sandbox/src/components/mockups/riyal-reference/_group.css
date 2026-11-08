@@ -1,0 +1,794 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap");
+@import "./home-finish.css";
+@import "./nerd-riyal.css";
+@import "./public-product.css";
+
+/* Copied from qaren/src/index.css. Build-wide Tailwind directives are omitted:
+   the sandbox already provides Tailwind. Only this extraction receives tokens
+   and app rules; no sandbox-global stylesheet or HTML has been modified. */
+@scope (.riyal-reference) {
+:scope {
+  --rp-green-900: #073b2b;
+  --rp-green-800: #0a4d37;
+  --rp-green-700: #0d6a48;
+  --rp-green-600: #12805a;
+  --rp-green-500: #1a9a6c;
+  --rp-green-100: #e4f3eb;
+  --rp-green-50: #f1f9f4;
+  --rp-ink-900: #1a1a1a;
+  --rp-ink-700: #3d3d3d;
+  --rp-ink-500: #6b6b6b;
+  --rp-ink-300: #bdbdbd;
+  --rp-line: #e3e3e3;
+  --rp-line-strong: #cfcfcf;
+  --rp-surface: #fff;
+  --rp-surface-2: #f5f5f5;
+  --rp-link: #0b5cad;
+  --rp-amber-700: #b45309;
+  --rp-amber-50: #fef3e2;
+  --rp-red-600: #c0392b;
+  --background: 0 0% 100%;
+  --foreground: 0 0% 10%;
+  --border: 0 0% 89%;
+  --input: 0 0% 89%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 10%;
+  --card-border: 0 0% 89%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 10%;
+  --popover-border: 0 0% 89%;
+  --primary: 153 75% 29%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 0% 96%;
+  --secondary-foreground: 153 78% 23%;
+  --muted: 0 0% 96%;
+  --muted-foreground: 0 0% 42%;
+  --accent: 145 44% 97%;
+  --accent-foreground: 153 78% 23%;
+  --destructive: 5 59% 46%;
+  --destructive-foreground: 0 0% 100%;
+  --ring: 153 70% 35%;
+  --radius: 0.5rem;
+  --app-font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --app-font-serif: "IBM Plex Sans Arabic", serif;
+  --app-font-mono: ui-monospace, monospace;
+  --primary-border: #0d6a48;
+  --secondary-border: #e3e3e3;
+  --muted-border: #e3e3e3;
+  --accent-border: #e3e3e3;
+  --destructive-border: #c0392b;
+}
+.dark {
+  --background: 0 0% 100%;
+  --foreground: 0 0% 10%;
+  --border: 0 0% 89%;
+  --input: 0 0% 89%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 10%;
+  --card-border: 0 0% 89%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 10%;
+  --popover-border: 0 0% 89%;
+  --primary: 153 75% 29%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 0% 96%;
+  --secondary-foreground: 153 78% 23%;
+  --muted: 0 0% 96%;
+  --muted-foreground: 0 0% 42%;
+  --accent: 145 44% 97%;
+  --accent-foreground: 153 78% 23%;
+  --destructive: 5 59% 46%;
+  --destructive-foreground: 0 0% 100%;
+  --ring: 153 70% 35%;
+}
+@layer base {
+  * {
+    border-color: hsl(var(--border));
+  }
+  :scope {
+    font-size: 16px;
+  }
+  :scope {
+    font-family: var(--app-font-sans);
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    direction: rtl;
+    line-height: 1.7;
+  }
+  button,
+  a,
+  input,
+  select {
+    outline-offset: 2px;
+  }
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--rp-green-500);
+  }
+  a {
+    color: var(--rp-link);
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+}
+@layer utilities {
+  .rp-container {
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+  .tabular-nums {
+    font-feature-settings: "tnum";
+  }
+  .btn-primary {
+    height: 44px;
+    padding-inline: 20px;
+    background: var(--rp-green-600);
+    color: white;
+    border-radius: 4px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .btn-primary:hover {
+    background: var(--rp-green-700);
+    text-decoration: none;
+  }
+  .btn-outline {
+    height: 44px;
+    padding-inline: 20px;
+    background: white;
+    color: var(--rp-ink-900);
+    border: 1px solid var(--rp-line-strong);
+    border-radius: 4px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .btn-secondary {
+    height: 44px;
+    padding-inline: 20px;
+    background: var(--rp-surface-2);
+    color: var(--rp-green-700);
+    border-radius: 4px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+
+/* Shared header navigation (also used by the admin shell and the portalled mobile sheet). */
+@layer utilities {
+  .rp-nav-link {
+    display: inline-flex; align-items: center;
+    min-height: 40px;
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: var(--rp-ink-700);
+    transition: color .15s ease, background-color .15s ease;
+  }
+  .rp-nav-link:hover { color: var(--rp-ink-900); background: var(--rp-surface-2); text-decoration: none; }
+  .rp-nav-link[aria-current="page"] { color: var(--rp-green-700); box-shadow: inset 0 -2px 0 var(--rp-green-700); border-radius: 0; }
+}
+
+/*
+ * Public experience — "Ivory Ledger"
+ * A light, paper-like canvas with one deep green, white cards, hairline
+ * structure and an editorial type scale. Scoped under .rp-public so the
+ * admin console and shared shadcn controls keep their own presentation.
+ */
+@layer utilities {
+  .rp-public {
+    /* canvas + surfaces */
+    --rp-canvas: #f6f7f3;
+    --rp-surface: #ffffff;
+    --rp-surface-2: #eef0ea;
+    --rp-surface-3: #e6e9e2;
+    /* ink */
+    --rp-ink-900: #0f1a14;
+    --rp-ink-700: #2a342f;
+    --rp-ink-500: #4b5650;
+    --rp-ink-300: #a9b1ab;
+    /* lines */
+    --rp-line: #d9ded5;
+    --rp-line-strong: #b9c1b8;
+    /* brand green (single primary) */
+    --rp-green-900: #052a1e;
+    --rp-green-800: #0a3d2c;
+    --rp-green-700: #0b4f36;
+    --rp-green-600: #127049;
+    --rp-green-500: #1f9a6a;
+    --rp-green-100: #d7ecdf;
+    --rp-green-50: #ecf5ef;
+    --rp-accent: #5fd99a;
+    --rp-link: #0b4f36;
+    /* radii + elevation */
+    --rp-radius-card: 24px;
+    --rp-radius-control: 14px;
+    --rp-shadow-card: 0 1px 2px rgba(20, 31, 26, .04), 0 1px 1px rgba(20, 31, 26, .02);
+    --rp-shadow-hover: 0 10px 28px rgba(20, 31, 26, .08), 0 2px 6px rgba(20, 31, 26, .04);
+    --rp-shadow-panel: 0 18px 44px rgba(20, 31, 26, .10), 0 2px 6px rgba(20, 31, 26, .04);
+    background: var(--rp-canvas);
+    color: var(--rp-ink-900);
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
+  }
+  /* Type floor: nothing on the public site renders below 13px, and small
+     text is never lighter than 600 so Arabic glyphs keep their strokes. */
+  .rp-public :is(.text-xs, .text-\[12px\], .text-\[12\.5px\]) { font-size: 13px; }
+  .rp-public :is(.text-\[13px\], .text-\[13\.5px\]) { font-size: 14px; }
+  .rp-public .text-\[14px\] { font-size: 15px; }
+  .rp-public :is(.text-xs, .text-\[12px\], .text-\[12\.5px\], .text-\[13px\], .text-\[13\.5px\]):not(.font-bold) { font-weight: 600; }
+  .rp-public .font-medium { font-weight: 600; }
+  .rp-public a:not([class*="text-"], [class*="btn-"], .rp-chip, .rp-nav-link, .rp-quick-link, .rp-icon-btn) { color: var(--rp-link); }
+  .rp-public a:not([class*="text-"], [class*="btn-"], .rp-chip, .rp-nav-link, .rp-quick-link, .rp-icon-btn):hover { color: var(--rp-green-800); }
+  .rp-public a.btn-primary { color: #fff; }
+  .rp-public a.btn-secondary { color: var(--rp-green-900); }
+  .rp-public a.btn-outline { color: var(--rp-ink-900); }
+  .rp-public .text-\[var\(--rp-amber-700\)\] { color: #a1480a; }
+
+  /* ---- type scale ---- */
+  .rp-public .rp-eyebrow {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--rp-green-800);
+  }
+  .rp-public .rp-eyebrow::before { content: ""; width: 22px; height: 3px; border-radius: 2px; background: var(--rp-green-800); }
+  .rp-public .rp-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--rp-ink-700);
+  }
+  .rp-public .rp-display { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.02em; }
+  .rp-public .rp-h1 { font-size: 36px; line-height: 1.12; font-weight: 700; letter-spacing: -.015em; }
+  .rp-public .rp-h2 { font-size: 30px; line-height: 1.2; font-weight: 700; letter-spacing: -.012em; }
+  .rp-public .rp-h3 { font-size: 20px; line-height: 1.35; font-weight: 700; }
+  .rp-public .rp-dek { font-size: 17px; line-height: 1.7; color: var(--rp-ink-700); }
+  .rp-public .rp-metric { font-size: 24px; line-height: 1.15; font-weight: 700; font-feature-settings: "tnum"; }
+  .rp-public .rp-section-title { font-size: 28px; line-height: 1.15; letter-spacing: -.012em; }
+  .rp-public .rp-section-desc { margin-top: 8px; max-width: 42rem; font-size: 16px; line-height: 1.75; color: var(--rp-ink-700); }
+  @media (min-width: 768px) {
+    .rp-public .rp-display { font-size: 64px; }
+    .rp-public .rp-h1 { font-size: 56px; }
+    .rp-public .rp-h2 { font-size: 40px; }
+    .rp-public .rp-dek { font-size: 19px; }
+    .rp-public .rp-metric { font-size: 32px; }
+    .rp-public .rp-section-title { font-size: 38px; }
+  }
+  @media (min-width: 1280px) {
+    .rp-public .rp-display { font-size: 72px; }
+  }
+
+  /* ---- buttons ---- */
+  .rp-public .btn-primary,
+  .rp-public .btn-secondary,
+  .rp-public .btn-outline {
+    height: 52px;
+    padding-inline: 28px;
+    font-size: 16px;
+    font-weight: 700;
+    border-radius: 999px;
+    white-space: nowrap;
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease;
+  }
+  .rp-public .btn-primary {
+    background: var(--rp-green-800);
+    color: #fff;
+    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .12);
+  }
+  .rp-public .btn-primary:hover { background: var(--rp-green-900); transform: translateY(-1px); box-shadow: 0 10px 22px rgba(10, 61, 44, .24); }
+  .rp-public .btn-sm { height: 44px; padding-inline: 20px; font-size: 15px; }
+  .rp-public .btn-secondary {
+    background: var(--rp-green-50);
+    color: var(--rp-green-900);
+    border: 1px solid var(--rp-green-100);
+  }
+  .rp-public .btn-secondary:hover { background: var(--rp-green-100); }
+  .rp-public .btn-outline {
+    background: #fff;
+    color: var(--rp-ink-900);
+    border-color: var(--rp-line-strong);
+  }
+  .rp-public .btn-outline:hover { border-color: var(--rp-ink-700); background: #fff; }
+  .rp-public button:not(:disabled):active,
+  .rp-public .btn-primary:active { transform: translateY(1px); }
+
+  /* ---- controls ---- */
+  .rp-public input,
+  .rp-public select,
+  .rp-public textarea {
+    background: #fff;
+    border-color: var(--rp-line-strong);
+    color: var(--rp-ink-900);
+    border-radius: var(--rp-radius-control);
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .rp-public input[type="checkbox"],
+  .rp-public input[type="radio"],
+  .rp-public input[type="range"] { border-radius: 4px; }
+  .rp-public input::placeholder { color: var(--rp-ink-500); }
+  .rp-public :is(input, textarea, select):focus-visible {
+    outline: 2px solid var(--rp-green-500);
+    outline-offset: 1px;
+    border-color: var(--rp-green-500);
+  }
+  .rp-public [role="slider"] { transition: transform .15s ease-out, box-shadow .15s ease-out; }
+  @media (hover: hover) { .rp-public [role="slider"]:hover { transform: scale(1.12); } }
+  .rp-public [role="alert"] {
+    background: #fdf1ef;
+    border-color: #efc4bd;
+    color: #7a241a;
+    border-radius: var(--rp-radius-card);
+  }
+
+  /* ---- header / footer ---- */
+  .rp-public header {
+    background: rgba(255, 255, 255, .92);
+    border-color: var(--rp-line);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .rp-public header .rp-container { min-height: 72px; }
+  .rp-public .rp-site-header { transition: box-shadow .25s ease-out, background-color .25s ease-out; }
+  .rp-public .rp-site-header-scrolled { background: rgba(255, 255, 255, .98); box-shadow: 0 1px 0 var(--rp-line), 0 8px 24px rgba(20, 31, 26, .06); }
+  .rp-public .rp-site-wordmark { transform-origin: right center; transition: transform .25s ease-out; }
+  .rp-public .rp-site-header-scrolled .rp-site-wordmark { transform: scale(.9); }
+  .rp-public .rp-nav-link {
+    position: relative;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--rp-ink-900);
+    box-shadow: none;
+    transition: color .15s ease, background-color .15s ease;
+  }
+  .rp-public .rp-nav-link:hover { color: var(--rp-ink-900); background: var(--rp-surface-2); text-decoration: none; }
+  .rp-public .rp-nav-link[aria-current="page"] { color: var(--rp-green-800); background: var(--rp-green-50); box-shadow: none; border-radius: 999px; }
+  .rp-public .rp-icon-btn {
+    display: grid; place-items: center;
+    height: 40px; width: 40px;
+    border-radius: 999px;
+    color: var(--rp-ink-700);
+    transition: background-color .15s ease, color .15s ease;
+  }
+  .rp-public .rp-icon-btn:hover { background: var(--rp-surface-2); color: var(--rp-ink-900); }
+  .rp-public footer { background: var(--rp-green-900); color: #e6efe9; }
+  .rp-public footer a { color: #d9e8de; }
+  .rp-public footer a:hover { color: #fff; }
+  .rp-public .rp-mobile-nav,
+  .rp-public .fixed.bottom-0 { background: rgba(255, 255, 255, .96); backdrop-filter: blur(14px); border-color: var(--rp-line); }
+
+  /* ---- bordered containers share the card radius ---- */
+  .rp-public :is(div, aside, section, ol, ul, dl).border.border-\[var\(--rp-line\)\],
+  .rp-public :is(div, aside, section).border.border-\[var\(--rp-line-strong\)\] { border-radius: var(--rp-radius-card); }
+  .rp-public :is(div, aside, section).border.border-\[var\(--rp-line\)\] > .divide-y > *:first-child,
+  .rp-public :is(div, aside, section).border.border-\[var\(--rp-line\)\].overflow-hidden { border-radius: inherit; }
+  .rp-public label.border,
+  .rp-public .rp-fact-cell { border-radius: var(--rp-radius-control); }
+
+  /* ---- cards / rows ---- */
+  .rp-public article,
+  .rp-public .rp-card {
+    background: #fff;
+    border-color: var(--rp-line);
+    border-radius: var(--rp-radius-card);
+    box-shadow: var(--rp-shadow-card);
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+  .rp-public article:hover,
+  .rp-public .rp-card-hover:hover { border-color: var(--rp-line-strong); box-shadow: var(--rp-shadow-hover); }
+  .rp-public .rp-product-row:hover,
+  .rp-public .rp-offer-row:hover,
+  .rp-public .rp-platform-row:hover { transform: translateY(-2px); }
+  .rp-public .rp-tile {
+    background: #fff;
+    border-radius: var(--rp-radius-card);
+    box-shadow: var(--rp-shadow-card);
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .rp-public .rp-tile:hover { transform: translateY(-2px); box-shadow: var(--rp-shadow-hover); border-color: var(--rp-line-strong); }
+  .rp-public .rp-tile-icon {
+    display: grid; place-items: center;
+    height: 44px; width: 44px; flex-shrink: 0;
+    border-radius: 10px;
+    background: var(--rp-green-50);
+    color: var(--rp-green-700);
+  }
+  .rp-public .rp-feature-panel {
+    background: #fff;
+    border-color: var(--rp-line);
+    border-radius: 16px;
+    box-shadow: var(--rp-shadow-panel);
+  }
+  .rp-public .rp-section-band {
+    background: var(--rp-surface-2);
+    border-radius: 28px;
+  }
+  /* Deep-green colour block used for the calculator promise and page bands. */
+  .rp-public .rp-green-band {
+    background:
+      radial-gradient(720px 360px at 90% -10%, rgba(95, 217, 154, .22), transparent 62%),
+      linear-gradient(180deg, #06281d 0%, #0a3d2c 100%);
+    color: #fff;
+    border-radius: 28px;
+  }
+  .rp-public .rp-green-band .rp-h2, .rp-public .rp-green-band h2, .rp-public .rp-green-band h3 { color: #fff; }
+  .rp-public .rp-green-band .rp-eyebrow { color: var(--rp-accent); }
+  .rp-public .rp-green-band .rp-eyebrow::before { background: var(--rp-accent); }
+  .rp-public .rp-green-band .btn-primary { background: #fff; color: var(--rp-green-900); box-shadow: none; }
+  .rp-public .rp-green-band .btn-primary:hover { background: #e6f3ea; }
+  .rp-public .rp-green-band .rp-band-muted { color: rgba(255, 255, 255, .78); }
+  .rp-public .rp-green-band .rp-band-step { background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); border-radius: 20px; }
+  .rp-public .rp-green-band .rp-band-step b { color: #fff; }
+  .rp-public .rp-green-band .rp-band-step span { color: rgba(255, 255, 255, .74); }
+  .rp-public .rp-green-band .rp-band-num { background: var(--rp-accent); color: var(--rp-green-900); }
+
+  /* Listing pages read as one centred column; filters live in the drawer. */
+  .rp-public .rp-list-page { max-width: 1040px; }
+  .rp-public .rp-chip.rp-chip-active:hover { background: var(--rp-green-900); border-color: var(--rp-green-900); color: #fff; }
+
+  /* ---- progressive disclosure ---- */
+  .rp-public .rp-expander > summary {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 44px; padding-inline: 4px;
+    cursor: pointer; list-style: none;
+    font-size: 15px; font-weight: 700; color: var(--rp-green-800);
+  }
+  .rp-public .rp-expander > summary::-webkit-details-marker { display: none; }
+  .rp-public .rp-expander > summary::after {
+    content: ""; width: 8px; height: 8px;
+    border-inline-end: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(45deg); transition: transform .18s ease;
+  }
+  .rp-public .rp-expander[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+  .rp-public .rp-expander > summary:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .rp-public .rp-keyfacts dd { word-break: break-word; }
+  /* Row lead: the one number that decides, then the one cost line under it. */
+  .rp-public .rp-row-lead { margin-top: 14px; }
+  .rp-public .rp-row-benefit {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+    font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -0.01em;
+    color: var(--rp-green-800); font-variant-numeric: tabular-nums;
+  }
+  .rp-public .rp-row-benefit small { font-size: 15px; font-weight: 600; color: var(--rp-ink-500); letter-spacing: 0; }
+  .rp-public .rp-row-fee { margin-top: 4px; font-size: 15px; line-height: 1.6; color: var(--rp-ink-700); }
+  .rp-public .rp-row-title:hover { text-decoration: none; }
+  .rp-public .rp-stat { font-size: 40px; line-height: 1; font-weight: 700; letter-spacing: -.02em; font-feature-settings: "tnum"; color: var(--rp-green-900); }
+  @media (min-width: 768px) { .rp-public .rp-stat { font-size: 52px; } }
+  .rp-public .rp-card-art { filter: drop-shadow(0 16px 20px rgba(20, 31, 26, .16)); }
+  .rp-public .rp-account-header { background: #fff; border: 1px solid var(--rp-line); border-radius: var(--rp-radius-card); padding: 1.5rem; }
+  .rp-public .rp-public-card-face { width: 100%; aspect-ratio: 1.586; }
+  .rp-public .rp-public-card-face img { width: 100%; height: 100%; object-fit: contain; }
+  .rp-public .rp-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 36px; padding-inline: 14px;
+    border: 1px solid var(--rp-line-strong);
+    border-radius: 999px;
+    background: #fff;
+    font-size: 14px; font-weight: 600;
+    color: var(--rp-ink-700);
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .rp-public .rp-chip:hover { border-color: var(--rp-ink-700); color: var(--rp-ink-900); text-decoration: none; }
+  .rp-public .rp-chip[aria-pressed="true"],
+  .rp-public .rp-chip-active { background: var(--rp-green-800); border-color: var(--rp-green-800); color: #fff; }
+
+  /* ---- hero ---- */
+  .rp-public .rp-hero {
+    background:
+      radial-gradient(900px 480px at 88% -20%, rgba(95, 217, 154, .22), transparent 62%),
+      radial-gradient(700px 400px at 0% 110%, rgba(95, 217, 154, .08), transparent 60%),
+      linear-gradient(180deg, #06281d 0%, #0a3d2c 100%);
+    color: #fff;
+    border-bottom: 0;
+    overflow: hidden;
+  }
+  .rp-public .rp-hero .rp-eyebrow { color: var(--rp-accent); }
+  .rp-public .rp-hero .rp-eyebrow::before { background: var(--rp-accent); }
+  .rp-public .rp-hero h1 { color: #fff; }
+  .rp-public .rp-hero .rp-hero-dek { color: rgba(255, 255, 255, .80); }
+  .rp-public .rp-hero .btn-primary { background: #fff; color: var(--rp-green-900); box-shadow: none; }
+  .rp-public .rp-hero .btn-primary:hover { background: #e6f3ea; box-shadow: 0 10px 24px rgba(0, 0, 0, .25); }
+  .rp-public .rp-hero .btn-outline { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .38); }
+  .rp-public .rp-hero .btn-outline:hover { background: rgba(255, 255, 255, .08); border-color: #fff; }
+  .rp-public .rp-hero form .btn-primary { background: var(--rp-green-800); color: #fff; }
+  .rp-public .rp-hero form .btn-primary:hover { background: var(--rp-green-900); }
+  .rp-public .rp-hero .rp-quick-label { color: rgba(255, 255, 255, .62); }
+  .rp-public .rp-hero .rp-quick-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    min-height: 34px; padding: 4px 12px;
+    border: 1px solid rgba(255, 255, 255, .24);
+    border-radius: 999px;
+    color: #fff;
+    font-weight: 600;
+    transition: background-color .15s ease, border-color .15s ease;
+  }
+  .rp-public .rp-hero .rp-quick-link:hover { background: rgba(255, 255, 255, .10); border-color: rgba(255, 255, 255, .5); color: #fff; text-decoration: none; }
+  .rp-public .rp-hero .rp-card-art { filter: drop-shadow(0 30px 40px rgba(0, 0, 0, .45)); }
+  /* Soft accent glow behind the card fan; breathes slowly, frozen under reduced motion. */
+  .rp-public .rp-hero-glow {
+    position: absolute; z-index: 0; pointer-events: none;
+    inset: 4% -4% -4% -2%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(95, 217, 154, .50), rgba(95, 217, 154, .16) 48%, transparent 100%);
+    filter: blur(26px);
+    opacity: .85;
+    animation: rp-hero-glow-breathe 7s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+  @keyframes rp-hero-glow-breathe {
+    0%, 100% { transform: scale(1); opacity: .75; }
+    50% { transform: scale(1.07); opacity: 1; }
+  }
+  /* Pointer glare on the front card (desktop tilt only). */
+  .rp-public .rp-hero-glare {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    border-radius: 14px;
+    mix-blend-mode: soft-light;
+  }
+  /* ---- Decision layer: answer card, details ---- */
+  .rp-public .rp-answer {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px;
+    padding: 26px 28px; border-radius: 24px;
+  }
+  .rp-public .rp-answer-light { background: var(--rp-green-50); border: 1px solid var(--rp-green-100); color: var(--rp-ink-900); }
+  .rp-public .rp-answer-dark { background: var(--rp-green-800); color: #fff; }
+  .rp-public .rp-answer-q { font-size: 14px; font-weight: 700; color: var(--rp-green-700); }
+  .rp-public .rp-answer-dark .rp-answer-q { color: var(--rp-accent); }
+  .rp-public .rp-answer-title { margin-top: 6px; font-size: 28px; font-weight: 800; line-height: 1.25; letter-spacing: -.01em; }
+  .rp-public .rp-answer-title a { color: inherit; }
+  .rp-public .rp-answer-reason { margin-top: 8px; max-width: 36rem; font-size: 17px; line-height: 1.7; color: var(--rp-ink-700); }
+  .rp-public .rp-answer-dark .rp-answer-reason { color: rgba(255, 255, 255, .82); }
+  .rp-public .rp-answer-facts { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 16px 0 0; }
+  .rp-public .rp-answer-facts dt { font-size: 13px; font-weight: 600; color: var(--rp-ink-500); }
+  .rp-public .rp-answer-dark .rp-answer-facts dt { color: rgba(255, 255, 255, .68); }
+  .rp-public .rp-answer-facts dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .rp-public .rp-answer-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .rp-public .rp-answer-media { display: flex; justify-content: center; }
+  .rp-public .rp-details { border-top: 1px solid var(--rp-line); }
+  .rp-public .rp-details-summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer;
+    padding: 16px 0; font-size: 16px; font-weight: 700; color: var(--rp-green-700);
+  }
+  .rp-public .rp-details-summary::-webkit-details-marker { display: none; }
+  .rp-public .rp-details-chevron { transition: transform .18s ease; }
+  .rp-public .rp-details[open] > .rp-details-summary .rp-details-chevron { transform: rotate(180deg); }
+  .rp-public .rp-details-body { padding-bottom: 20px; }
+  .rp-public .rp-list-kicker { margin: 6px 0 -6px; font-size: 15px; font-weight: 700; color: var(--rp-ink-500); }
+  /* Three documented promises under the buttons. */
+  .rp-public .rp-hero-trust {
+    display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 18px 0 0; padding: 0; list-style: none; max-width: 36rem;
+  }
+  .rp-public .rp-hero-trust li {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 14px; font-weight: 600; line-height: 1.4; color: rgba(255, 255, 255, .84);
+  }
+  .rp-public .rp-hero-trust li svg { color: var(--rp-accent); }
+  .rp-public .rp-hero .animate-pulse { background: rgba(255, 255, 255, .07); border-radius: 12px; }
+  /* Hero CTAs: two bright accent buttons and one ghost button on the green band. */
+  .rp-public .rp-hero-cta {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 64px;
+    padding: 12px 18px;
+    border-radius: 6px;
+    background: var(--rp-accent);
+    color: var(--rp-green-900);
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.25;
+    box-shadow: 0 10px 28px rgba(95, 217, 154, .35), inset 0 -2px 0 rgba(0, 0, 0, .12);
+    transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease;
+  }
+  .rp-public .rp-hero-cta small {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: .78;
+  }
+  .rp-public .rp-hero-cta:hover {
+    background: #7be6ac;
+    transform: translateY(-2px);
+    box-shadow: 0 16px 34px rgba(95, 217, 154, .45), inset 0 -2px 0 rgba(0, 0, 0, .12);
+    text-decoration: none;
+  }
+  .rp-public .rp-hero-cta:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .rp-public .rp-hero a.rp-hero-cta { color: var(--rp-green-900); }
+  .rp-public .rp-hero a.rp-hero-cta-ghost,
+  .rp-public .rp-hero-cta-ghost {
+    min-height: 52px;
+    justify-content: center;
+    background: transparent;
+    color: #fff;
+    border: 2px solid rgba(255, 255, 255, .75);
+    font-size: 16px;
+    box-shadow: none;
+  }
+  .rp-public .rp-hero a.rp-hero-cta-ghost { color: #fff; }
+  .rp-public .rp-hero-cta-ghost:hover {
+    background: rgba(255, 255, 255, .12);
+    box-shadow: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rp-public .rp-hero-cta, .rp-public .rp-hero-cta:hover { transform: none; transition: none; }
+    .rp-public .rp-hero-glow { animation: none; opacity: .85; }
+  }
+  .rp-public .rp-hero-search {
+    background: #fff;
+    color: var(--rp-ink-900);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .30);
+  }
+  .rp-public input.rp-hero-search { background: #fff; color: var(--rp-ink-900); }
+  .rp-public input.rp-hero-search::placeholder { color: var(--rp-ink-500); }
+  .rp-public .rp-hero-search:focus-visible { outline-offset: 2px; }
+
+  /* ---- tables ---- */
+  .rp-public table { color: var(--rp-ink-900); }
+  .rp-public thead tr, .rp-public tr.bg-\[var\(--rp-surface-2\)\] { background: var(--rp-surface-2); }
+  .rp-public .rp-compare-table th, .rp-public .rp-compare-table td { min-width: 245px; }
+  .rp-public .rp-compare-table th:first-child, .rp-public .rp-compare-table td:first-child { min-width: 170px; }
+
+  /* ---- Clerk stays a bright island; tokens already match ---- */
+  .rp-public .rp-clerk-card {
+    background: #fff;
+    color: var(--rp-ink-900);
+    border-color: var(--rp-line);
+    box-shadow: var(--rp-shadow-panel);
+    border-radius: var(--rp-radius-card);
+  }
+  /*
+   * SheetContent is rendered by Radix in a portal. This class is attached only
+   * by public callsites so admin sheets keep their default styling.
+   */
+  .rp-public-portal {
+    background: #fff;
+    color: #141f1a;
+    border-color: #e1e5de;
+    box-shadow: 0 -18px 50px rgba(20, 31, 26, .12);
+  }
+  .rp-public-portal .rp-nav-link { color: #3a4640; }
+  .rp-public-portal .rp-nav-link:hover { color: #141f1a; background: #eef0ea; text-decoration: none; }
+  .rp-public-portal .rp-nav-link[aria-current="page"] { color: #0a3d2c; background: #eef6f1; }
+  .rp-public-portal .bg-\[var\(--rp-surface-2\)\] { background-color: #eef0ea; }
+  .rp-public-portal .text-\[var\(--rp-green-700\)\] { color: #0f5a3f; }
+  .rp-public-portal .btn-outline { border-radius: 999px; }
+  .rp-public-portal .btn-primary { background: #0a3d2c; color: #fff; border-radius: 999px; }
+  .rp-public-portal.rp-menu {
+    border: 1px solid #e1e5de;
+    border-radius: 18px;
+    box-shadow: 0 18px 44px rgba(20, 31, 26, .14), 0 2px 6px rgba(20, 31, 26, .05);
+  }
+  .rp-public-portal.rp-menu [role="menuitem"] {
+    border-radius: 12px; min-height: 44px; padding-inline: 12px;
+    font-size: 15px; font-weight: 600; color: #141f1a; cursor: pointer;
+  }
+  .rp-public-portal.rp-menu [role="menuitem"]:focus,
+  .rp-public-portal.rp-menu [role="menuitem"][data-highlighted] { background: #eef0ea; color: #0a3d2c; outline: none; }
+  .rp-public-portal.rp-menu [role="menuitem"] a { color: inherit; text-decoration: none; display: flex; width: 100%; align-items: center; gap: 10px; }
+  .rp-public-portal.rp-menu [role="separator"] { background: #e1e5de; margin-block: 6px; }
+
+  /*
+   * Travel hub («جاهز للسفر»). The trip result is a boarding pass: the card on
+   * the main leaf, the trip summary on a stub behind a perforated edge. The
+   * notches are the page canvas showing through, not decoration layered on.
+   */
+  .rp-public .rp-pass-stub::before,
+  .rp-public .rp-pass-stub::after {
+    content: ""; position: absolute; height: 22px; width: 22px; border-radius: 999px;
+    background: var(--rp-canvas); border: 1px solid var(--rp-line);
+  }
+  .rp-public .rp-pass-stub::before { top: -11px; inset-inline-start: -11px; }
+  .rp-public .rp-pass-stub::after { top: -11px; inset-inline-end: -11px; }
+  @media (min-width: 768px) {
+    .rp-public .rp-pass-stub::before { top: -11px; inset-inline-start: -11px; inset-inline-end: auto; }
+    .rp-public .rp-pass-stub::after { top: auto; bottom: -11px; inset-inline-start: -11px; inset-inline-end: auto; }
+  }
+  .rp-public .rp-travel .rp-trip-form .rp-expander > summary { font-size: 15px; }
+
+  @media (max-width: 767px) {
+    .rp-public .rp-answer { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 20px 18px; border-radius: 20px; }
+    .rp-public .rp-answer-media { order: -1; }
+    .rp-public .rp-answer-media > * { max-width: 200px; }
+    .rp-public .rp-row-benefit { font-size: 22px; }
+    .rp-public .rp-answer-title { font-size: 23px; }
+    .rp-public .rp-answer-reason { font-size: 16px; }
+    .rp-public .rp-answer-facts { gap: 8px 20px; }
+    .rp-public .rp-answer-actions .btn-primary, .rp-public .rp-answer-actions .btn-outline { flex: 1 1 auto; justify-content: center; }
+    .rp-container { padding-inline: 1rem; }
+    .rp-public { --rp-radius-card: 20px; }
+    .rp-public .rp-product-row { padding: 1rem; }
+    .rp-public .rp-section-band, .rp-public .rp-green-band { border-radius: 22px; }
+
+    /*
+     * Phone home page (.rp-home). Desktop markup is untouched; these rules only
+     * re-set type, spacing and row behaviour below 768px so the same six
+     * sections read like a native app screen instead of a shrunken desktop page.
+     */
+    .rp-public .rp-home .rp-section-title { font-size: 24px; line-height: 1.2; }
+    .rp-public .rp-home .rp-section-heading > div {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px;
+    }
+    .rp-public .rp-home .rp-section-heading > div > div { display: contents; }
+    .rp-public .rp-home .rp-section-heading .rp-section-title { grid-column: 1; grid-row: 1; }
+    .rp-public .rp-home .rp-section-heading .rp-chip { grid-column: 2; grid-row: 1; height: 32px; padding-inline: 10px; font-size: 13px; }
+    .rp-public .rp-home .rp-section-heading .rp-section-desc { grid-column: 1 / -1; grid-row: 2; margin-top: 4px; font-size: 14px; line-height: 1.6; }
+
+    /* Hero on phones: 13px promises, smaller glow. */
+    .rp-public .rp-home .rp-hero-trust {
+      flex-wrap: nowrap; gap: 14px; margin-top: 14px; max-width: none;
+      margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+    }
+    .rp-public .rp-home .rp-hero-trust::-webkit-scrollbar { display: none; }
+    .rp-public .rp-home .rp-hero-trust li { flex: 0 0 auto; gap: 5px; font-size: 13px; white-space: nowrap; }
+    .rp-public .rp-home .rp-hero-trust li svg { height: 14px; width: 14px; }
+    .rp-public .rp-home .rp-hero-glow { inset: -10% 6% -14% 6%; filter: blur(20px); }
+
+    /* Hero: full-width primary action, search beneath it, the catalogue link as quiet text. */
+    .rp-public .rp-home .rp-hero .rp-hero-text-link { border: 0; padding: 0; min-height: 0; font-size: 14px; color: rgba(255, 255, 255, .78); }
+    .rp-public .rp-home .rp-hero .rp-hero-text-link:hover { background: transparent; color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+    .rp-public .rp-home .rp-hero-search { box-shadow: 0 16px 36px rgba(0, 0, 0, .28); }
+
+    /* Edge-to-edge horizontal rows: picks / offers / articles, the brand strip. */
+    .rp-public .rp-home .rp-brand-strip,
+    .rp-public .rp-home .rp-snap-row {
+      flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+    }
+    .rp-public .rp-home .rp-brand-strip::-webkit-scrollbar,
+    .rp-public .rp-home .rp-snap-row::-webkit-scrollbar { display: none; }
+    .rp-public .rp-home .rp-brand-strip,
+    .rp-public .rp-home .rp-snap-row { margin-inline: -1rem; padding-inline: 1rem; }
+    .rp-public .rp-home .rp-brand-strip { gap: 12px; }
+    .rp-public .rp-home .rp-brand-strip > * { flex: 0 0 auto; }
+    .rp-public .rp-home .rp-brand-strip ul { flex-wrap: nowrap; gap: 12px; }
+    .rp-public .rp-home .rp-brand-strip li a { white-space: nowrap; font-size: 14px; }
+    .rp-public .rp-home .rp-brand-strip > a { margin-inline-start: 0; font-size: 14px; }
+    .rp-public .rp-home .rp-snap-row {
+      display: flex; gap: 12px; padding-block: 2px 10px;
+      scroll-snap-type: x mandatory; scroll-padding-inline: 1rem;
+    }
+    .rp-public .rp-home .rp-snap-row > * { flex: 0 0 84%; max-width: 320px; min-width: 0; scroll-snap-align: start; }
+    .rp-public .rp-home .rp-snap-row > :only-child { flex-basis: 100%; max-width: none; }
+    .rp-public .rp-home .rp-snap-row .rp-card { padding: 16px; }
+    .rp-public .rp-home .rp-snap-row .rp-card:hover { transform: none; }
+
+    /*
+     * Supporting copy at 14px/400. The site-wide type floor maps the text-[14px]
+     * utility to 15px, so phone sizes for desktop-400 text are set here instead
+     * of through a 13px utility (which would also force weight 600 everywhere).
+     */
+    .rp-public .rp-home .rp-band-step > span > span { font-size: 14px; line-height: 20px; }
+    .rp-public .rp-home .rp-home-note { font-size: 14px; }
+    .rp-public .rp-home .rp-home-trust li p { font-size: 14px; line-height: 22px; }
+    .rp-public .rp-home .rp-home-trust dt { font-size: 14px; }
+
+    /* Travel hub on phones: tighter pass type and edge-to-edge partner strip. */
+    .rp-public .rp-travel .rp-display { font-size: 34px; }
+    .rp-public .rp-travel .rp-section-title { font-size: 24px; line-height: 1.2; }
+    .rp-public .rp-travel .rp-pass-facts dd { font-size: 16px; }
+    .rp-public .rp-travel .rp-partner-strip ul { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; width: calc(100% + 2rem); }
+    .rp-public .rp-travel .rp-partner-strip ul::-webkit-scrollbar { display: none; }
+    .rp-public .rp-travel .rp-partner-strip li { flex: 0 0 auto; }
+
+    /* Bands: smaller display type and a lighter stat scale. */
+    .rp-public .rp-home .rp-home-band .rp-h2,
+    .rp-public .rp-home .rp-home-trust .rp-h2 { font-size: 26px; }
+    .rp-public .rp-home .rp-home-trust .rp-stat { font-size: 32px; }
+    .rp-public .rp-home .rp-home-trust .rp-tile-icon { height: 36px; width: 36px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rp-public *, .rp-public *::before, .rp-public *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    .rp-admin-shell *, .rp-admin-shell *::before, .rp-admin-shell *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    /* Portalled menus and toast notices live outside either shell. */
+    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  }
+}
+}

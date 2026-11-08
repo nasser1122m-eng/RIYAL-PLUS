@@ -1,0 +1,17 @@
+{
+  "name": "ريال بلس — وين أدفع اليوم؟",
+  "short_name": "ريال+",
+  "description": "اختر المتجر، ونقول لك أي بطاقة من بطاقاتك تستخدم.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./where-to-pay",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0a4d37",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

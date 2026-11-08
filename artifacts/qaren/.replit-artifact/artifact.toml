@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "ريال بلس — Riyal Plus"
+description = "An Arabic-first, RTL financial comparison and offers platform for users in Saudi Arabia. Users discover and compare credit cards, investment platforms, merchant offers, and credit-card-linked discounts, run financial calculators, get personalized card recommendations, save favorites, and manage their own cards. Includes an admin dashboard with an AI update approval queue so future AI-gathered data is reviewed before publishing."
+version = "1.0.0"
+id = "artifacts/qaren"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20325
+
+[services.development]
+run = "pnpm --filter @workspace/qaren run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/qaren", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/qaren/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20325"
+BASE_PATH = "/"
