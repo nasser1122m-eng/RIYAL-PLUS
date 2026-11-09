@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { ArrowLeft, RotateCcw, Send } from "lucide-react";
 import { usePageMeta } from "@/lib/page-meta";
@@ -110,17 +110,31 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** Rayyan's face: dark on light pages, lime on the dark header. */
-function RayyanFace({ size = 40, onDark = false }: { size?: number; onDark?: boolean }) {
-  const bg = onDark ? "var(--rp-lime)" : "var(--rp-green-900)";
-  const fg = onDark ? "var(--rp-green-900)" : "#fff";
-  const smile = onDark ? "var(--rp-green-900)" : "var(--rp-lime)";
+/**
+ * Rayyan: a Riyal+ coin with a face — green coin, lime rim, the brand «+» as his spark, two soft
+ * pill eyes that blink now and then (not under reduced motion). `thinking` makes the eyes look up.
+ */
+function RayyanFace({ size = 40, thinking = false }: { size?: number; thinking?: boolean }) {
+  const uid = useId().replace(/:/g, "");
   return (
-    <svg className="ry-face" width={size} height={size} viewBox="0 0 40 40" aria-hidden>
-      <circle cx="20" cy="20" r="20" fill={bg} />
-      <circle cx="14" cy="17" r="2.6" fill={fg} />
-      <circle cx="26" cy="17" r="2.6" fill={fg} />
-      <path d="M12.5 24.5c2.2 3.2 12.8 3.2 15 0" stroke={smile} strokeWidth="2.6" strokeLinecap="round" fill="none" />
+    <svg className={`ry-face${thinking ? " is-thinking" : ""}`} width={size} height={size} viewBox="0 0 48 48" aria-hidden>
+      <defs>
+        <linearGradient id={`ryg${uid}`} x1="8" y1="6" x2="40" y2="44" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#14805c" />
+          <stop offset="1" stopColor="#073b2b" />
+        </linearGradient>
+      </defs>
+      <circle cx="24" cy="25" r="20" fill={`url(#ryg${uid})`} />
+      <circle cx="24" cy="25" r="17.2" fill="none" stroke="#d8ec74" strokeWidth="2" opacity=".9" />
+      <g className="ry-eyes">
+        <rect x="16.4" y="19" width="4.4" height="8.6" rx="2.2" fill="#fff" />
+        <rect x="27.2" y="19" width="4.4" height="8.6" rx="2.2" fill="#fff" />
+      </g>
+      <path d="M18.5 31.2c3 2.6 8 2.6 11 0" stroke="#d8ec74" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+      <g className="ry-spark">
+        <circle cx="38.5" cy="8.5" r="6.5" fill="#d8ec74" />
+        <path d="M38.5 5.2v6.6M35.2 8.5h6.6" stroke="#073b2b" strokeWidth="2.2" strokeLinecap="round" />
+      </g>
     </svg>
   );
 }
@@ -130,6 +144,7 @@ function ResultCard({ card, r, rank }: { card: CardFace; r: Rewards; rank: numbe
     r.welcomeUnits > 0 || r.welcomeCashSar > 0
       ? [r.welcomeUnits > 0 ? `${fmt(r.welcomeUnits)} ${r.unitAr} ترحيبية` : null, r.welcomeCashSar > 0 ? `${sar(r.welcomeCashSar)} كاش باك ترحيبي` : null].filter(Boolean).join(" و")
       : null;
+  const fee = r.annualFee == null ? "رسومها غير معلنة" : r.annualFee === 0 ? "بدون رسوم سنوية" : r.firstYearFee === 0 ? `أول سنة مجانية، بعدها ${sar(r.annualFee)}` : `رسومها ${sar(r.annualFee)} بالسنة`;
   return (
     <article className="ry-card" data-testid={`rayyan-pick-${rank}`}>
       <header className="ry-card-head">
@@ -137,81 +152,75 @@ function ResultCard({ card, r, rank }: { card: CardFace; r: Rewards; rank: numbe
           {card.imageUrl ? <img src={card.imageUrl} alt={card.imageAltAr ?? card.nameAr} loading="lazy" /> : null}
         </div>
         <div className="ry-card-name">
-          {rank === 1 ? <span className="ry-badge">الأفضل لك حسب صافي أول سنة</span> : <span className="ry-rank">الخيار {rank === 2 ? "الثاني" : "الثالث"}</span>}
+          <span className={rank === 1 ? "ry-badge" : "ry-rank"}>{rank === 1 ? "الأفضل لك بعد الرسوم" : rank === 2 ? "الخيار الثاني" : "الخيار الثالث"}</span>
           <h3>{card.nameAr}</h3>
           {card.bankNameAr ? <p>{card.bankNameAr}</p> : null}
         </div>
       </header>
 
       <div className="ry-figure">
-        {r.kind === "cash" ? (
-          <>
-            <b>{sar(r.yearlyUnits)}</b>
-            <span>كاش باك بالسنة</span>
-          </>
-        ) : (
-          <>
-            <b>
-              {fmt(r.firstYearUnits)} {r.unitAr}
-            </b>
-            <span>أول سنة{r.welcomeUnits > 0 ? ` (منها ${fmt(r.welcomeUnits)} ترحيبية)` : ""}</span>
-          </>
-        )}
+        <b>{r.kind === "cash" ? sar(r.yearlyUnits + r.welcomeCashSar) : `${fmt(r.firstYearUnits)} ${r.unitAr}`}</b>
+        <span>{r.kind === "cash" ? "كاش باك أول سنة" : r.welcomeUnits > 0 ? `أول سنة، منها ${fmt(r.welcomeUnits)} ترحيبية` : "أول سنة"}</span>
       </div>
 
-      {r.kind !== "cash" && r.firstYearSar != null ? (
-        <p className="ry-worth">
-          تعادل تقريباً <b>{sar(r.firstYearSar)}</b>
-          {r.kind === "miles" ? " لو استخدمتها للسفر" : ""}
-          {r.valueBasisAr ? <span className="ry-basis">{r.valueBasisAr}</span> : null}
-        </p>
-      ) : null}
-      {r.missingAr ? <p className="ry-worth ry-missing">{r.missingAr}</p> : null}
-
-      <dl className="ry-facts">
-        {r.kind !== "cash" ? (
-          <div>
-            <dt>من صرفك بالسنة</dt>
-            <dd>
-              {fmt(r.yearlyUnits)} {r.unitAr}
-            </dd>
-          </div>
+      <ul className="ry-lines">
+        {r.kind !== "cash" && r.firstYearSar != null ? (
+          <li>
+            تعادل تقريباً <b>{sar(r.firstYearSar)}</b>
+            {r.kind === "miles" ? " للسفر" : ""}
+          </li>
         ) : null}
-        {welcomeLine ? (
-          <div>
-            <dt>العرض الترحيبي</dt>
-            <dd>{welcomeLine}</dd>
-          </div>
-        ) : r.welcomeAr && r.welcomeReached === false ? (
-          <div>
-            <dt>العرض الترحيبي</dt>
-            <dd>صرفك ما يوصل شرطه، فما حسبناه</dd>
-          </div>
-        ) : null}
-        <div>
-          <dt>الرسوم السنوية</dt>
-          <dd>{r.annualFee == null ? "غير معلنة" : r.annualFee === 0 ? "بدون رسوم" : `${sar(r.annualFee)}${r.firstYearFee === 0 ? "، السنة الأولى مجانية" : ""}`}</dd>
-        </div>
+        {r.missingAr ? <li className="ry-missing">{r.missingAr}</li> : null}
         {r.netFirstYear != null ? (
-          <div className="ry-net">
-            <dt>يبقى لك أول سنة بعد الرسوم</dt>
-            <dd>{sar(r.netFirstYear)}</dd>
-          </div>
+          <li>
+            يبقى لك <b>{sar(r.netFirstYear)}</b> بعد الرسوم
+          </li>
         ) : null}
-        {r.topCategoryAr ? (
-          <div>
-            <dt>أكثر شي يكسبك منه</dt>
-            <dd>{r.topCategoryAr}</dd>
-          </div>
-        ) : null}
-      </dl>
+        <li>{fee}</li>
+      </ul>
 
-      {r.bestUseAr ? (
-        <p className="ry-use">
-          <b>أفضل طريقة تستفيد منها: </b>
-          {r.bestUseAr}
-        </p>
-      ) : null}
+      <details className="ry-more-box">
+        <summary>التفاصيل وأفضل استخدام</summary>
+        <dl className="ry-facts">
+          {r.kind !== "cash" ? (
+            <div>
+              <dt>من صرفك بالسنة</dt>
+              <dd>
+                {fmt(r.yearlyUnits)} {r.unitAr}
+              </dd>
+            </div>
+          ) : null}
+          {welcomeLine ? (
+            <div>
+              <dt>العرض الترحيبي</dt>
+              <dd>{welcomeLine}</dd>
+            </div>
+          ) : r.welcomeAr && r.welcomeReached === false ? (
+            <div>
+              <dt>العرض الترحيبي</dt>
+              <dd>صرفك ما يوصل شرطه</dd>
+            </div>
+          ) : null}
+          {r.topCategoryAr ? (
+            <div>
+              <dt>أكثر شي يكسبك منه</dt>
+              <dd>{r.topCategoryAr}</dd>
+            </div>
+          ) : null}
+          {r.valueBasisAr && r.kind !== "cash" ? (
+            <div>
+              <dt>كيف حسبنا القيمة</dt>
+              <dd>{r.valueBasisAr}</dd>
+            </div>
+          ) : null}
+        </dl>
+        {r.bestUseAr ? (
+          <p className="ry-use">
+            <b>أفضل استخدام: </b>
+            {r.bestUseAr}
+          </p>
+        ) : null}
+      </details>
 
       <div className="ry-actions">
         {card.applyUrl ? (
@@ -220,7 +229,7 @@ function ResultCard({ card, r, rank }: { card: CardFace; r: Rewards; rank: numbe
           </a>
         ) : null}
         <Link className="ry-more" href={`/cards/${card.slug}`}>
-          التفاصيل <ArrowLeft size={16} aria-hidden />
+          صفحة البطاقة <ArrowLeft size={16} aria-hidden />
         </Link>
       </div>
     </article>
@@ -247,7 +256,7 @@ export default function RayyanAdvisor() {
   const [busy, setBusy] = useState(false);
   const [aiOn, setAiOn] = useState(false);
   const nextId = useRef(1);
-  const bottom = useRef<HTMLDivElement>(null);
+  const chatRef = useRef<HTMLDivElement>(null);
   const started = useRef(false);
 
   const say = useCallback((from: Msg["from"], body: string) => {
@@ -279,8 +288,13 @@ export default function RayyanAdvisor() {
   }, [botSay]);
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [msgs, typing, step]);
+    const el = chatRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    // The result cards (and the dock shrinking under them) settle a moment later.
+    const t = window.setTimeout(() => el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }), 450);
+    return () => window.clearTimeout(t);
+  }, [msgs, typing, step, plan]);
 
   const named = useMemo(() => Object.values(amounts).reduce((s, v) => s + (v ?? 0), 0), [amounts]);
   const remaining = Math.max(0, total - named);
@@ -492,12 +506,15 @@ export default function RayyanAdvisor() {
 
   return (
     <div className="ry-page rp-public" dir="rtl">
-      <div className="ry-shell">
+      <div className="ry-app">
         <header className="ry-top">
-          <RayyanFace size={48} onDark />
+          <RayyanFace size={40} thinking={typing} />
           <div>
             <h1>ريّان</h1>
-            <p>يصمّم محفظتك ويحسب لك بالريال، بدون راتب وبدون تسجيل</p>
+            <p>
+              <i className="ry-online" aria-hidden />
+              {typing ? "يكتب…" : "يصمّم محفظتك بالريال، بدون راتب"}
+            </p>
           </div>
           {msgs.length > 2 ? (
             <button type="button" className="ry-restart" onClick={() => void restart()} disabled={inputDisabled} aria-label="ابدأ من جديد">
@@ -506,16 +523,20 @@ export default function RayyanAdvisor() {
           ) : null}
         </header>
 
-        <section className="ry-chat" aria-live="polite">
-          {msgs.map((m) => (
-            <div key={m.id} className={`ry-row ry-${m.from}`}>
-              {m.from === "bot" ? <RayyanFace size={30} /> : null}
-              <p className="ry-bubble">{m.text}</p>
-            </div>
-          ))}
+        <section className="ry-chat" aria-live="polite" ref={chatRef}>
+          {msgs.map((m, i) => {
+            // Rayyan's face sits beside the last line of each run of his messages, like a messenger.
+            const lastOfRun = m.from === "bot" && (msgs[i + 1]?.from !== "bot" || (i === msgs.length - 1 && typing));
+            return (
+              <div key={m.id} className={`ry-row ry-${m.from}`}>
+                {m.from === "bot" ? lastOfRun && !typing ? <RayyanFace size={28} /> : <span className="ry-face-gap" /> : null}
+                <p className="ry-bubble">{m.text}</p>
+              </div>
+            );
+          })}
           {typing ? (
             <div className="ry-row ry-bot">
-              <RayyanFace size={30} />
+              <RayyanFace size={28} thinking />
               <p className="ry-bubble ry-typing" aria-label="ريّان يكتب">
                 <i />
                 <i />
@@ -533,8 +554,8 @@ export default function RayyanAdvisor() {
           ) : null}
         </section>
 
-        {!typing ? (
-          <section className="ry-dock" aria-label="جاوب ريّان">
+        {step !== "loading" ? (
+          <section className={`ry-dock${typing ? " is-waiting" : ""}`} aria-label="جاوب ريّان">
             {step === "total" ? (
               <>
                 <div className="ry-chips">
@@ -559,7 +580,7 @@ export default function RayyanAdvisor() {
 
             {step === "cats" ? (
               <>
-                <div className="ry-chips">
+                <div className="ry-chips ry-wrap">
                   {CATS.map((c) => {
                     const on = picked.includes(c.key);
                     return (
@@ -644,7 +665,7 @@ export default function RayyanAdvisor() {
               </div>
             ) : null}
 
-            {step !== "loading" ? (
+            {(
               <form
                 className="ry-input"
                 onSubmit={(e) => {
@@ -657,10 +678,9 @@ export default function RayyanAdvisor() {
                   <Send size={18} aria-hidden />
                 </button>
               </form>
-            ) : null}
+            )}
           </section>
         ) : null}
-        <div ref={bottom} />
       </div>
     </div>
   );
