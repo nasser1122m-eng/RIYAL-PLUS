@@ -225,7 +225,7 @@ function ResultCard({ card, r, rank }: { card: CardFace; r: Rewards; rank: numbe
 export default function RayyanAdvisor() {
   usePageMeta({
     title: "صمّم محفظتك مع ريّان",
-    description: "ريّان يسألك عن صرفك الشهري ويحسب لك كم ترجع لك كل بطاقة بالريال، مع الأميال والنقاط الترحيبية. بدون راتب وبدون تسجيل.",
+    description: "ريّان يسألك عن صرفك الشهري ويحسب لك كم ترجع لك كل بطاقة بالريال، مع الأميال والنقاط الترحيبية. بدون تسجيل.",
   });
 
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -275,7 +275,7 @@ export default function RayyanAdvisor() {
       .then((r) => (r.ok ? r.json() : { ai: false }))
       .then((s: { ai?: boolean }) => setAiOn(Boolean(s.ai)))
       .catch(() => setAiOn(false));
-    void botSay("هلا! أنا ريّان. أحسب لك كم ترجع لك كل بطاقة بالريال، بدون ما أسألك عن راتبك.", "أول سؤال: كم مجموع اللي تصرفه على البطاقة بالشهر تقريباً؟");
+    void botSay("هلا والله! أنا ريّان. تعال نسولف شوي، وأقول لك أي بطاقة ترجع لك أكثر بالريال.", "قل لي، كم تصرف على البطاقة بالشهر تقريباً؟");
     trackEvent("rayyan_start", {});
   }, [botSay]);
 
@@ -533,7 +533,7 @@ export default function RayyanAdvisor() {
             <h1>ريّان</h1>
             <p>
               <i className="ry-online" aria-hidden />
-              {typing ? "يكتب…" : "يصمّم محفظتك بالريال، بدون راتب"}
+              {typing ? "يكتب…" : "متصل، يحسب لك بالريال"}
             </p>
           </div>
           {msgs.length > 2 ? (

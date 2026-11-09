@@ -1,41 +1,24 @@
 /* «ريّان» on the cards pages. */
 .ryp {
-  display: flex; gap: 12px; align-items: flex-start;
-  background: var(--rp-surface); border: 1.5px solid var(--rp-green-900); border-radius: 18px;
-  padding: 14px; margin: 0 0 20px;
-  box-shadow: 0 8px 24px rgba(11, 59, 45, .08);
+  display: flex; gap: 10px; align-items: flex-end;
+  margin: 4px 0 22px; text-decoration: none; color: var(--rp-ink-900);
+  max-width: 560px;
 }
-.ryp-face { flex: none; padding-top: 2px; }
-.ryp-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.ryp > .ry-face { margin-bottom: 2px; }
 .ryp-bubble {
-  margin: 0; background: var(--rp-mint); color: var(--rp-ink-900);
-  border-radius: 16px; border-top-right-radius: 6px; padding: 10px 14px;
-  font-size: 15px; font-weight: 600; line-height: 1.7;
+  position: relative; display: flex; flex-direction: column; gap: 4px;
+  background: var(--rp-surface); border: 1px solid var(--rp-line);
+  border-radius: 20px; border-bottom-right-radius: 6px;
+  padding: 12px 16px; box-shadow: 0 6px 18px rgba(11, 59, 45, .07);
+  font-size: 15px; font-weight: 500; line-height: 1.75;
+  transition: border-color .15s, box-shadow .15s;
 }
-.ryp-starts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.ryp-starts > span { font-size: 14px; font-weight: 700; color: var(--rp-ink-700); margin-inline-end: 2px; }
-.ryp-chip {
-  min-height: 38px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center;
-  border: 1.5px solid var(--rp-line-strong, #c9d6cf); background: var(--rp-surface);
-  font-size: 14px; font-weight: 800; color: var(--rp-ink-900); text-decoration: none;
-}
-.ryp-chip:hover { border-color: var(--rp-green-900); }
-.ryp-go {
-  min-height: 38px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px;
-  background: var(--rp-green-900); color: #fff; font-size: 14px; font-weight: 800; text-decoration: none;
-  margin-inline-start: auto;
-}
-@media (max-width: 560px) {
-  .ryp-face svg { width: 44px; height: 44px; }
-  .ryp-go { margin-inline-start: 0; flex: 1 1 100%; justify-content: center; }
-}
+.ryp-bubble b { font-size: 16px; font-weight: 800; color: var(--rp-green-900); }
+.ryp-go { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 14px; font-weight: 800; color: var(--rp-green-800, #0f5a42); }
+.ryp:hover .ryp-bubble { border-color: var(--rp-green-900); box-shadow: 0 8px 22px rgba(11, 59, 45, .12); }
 
-.ryp-compact {
-  align-items: center; padding: 10px 14px; margin: 0 0 14px; text-decoration: none; color: var(--rp-ink-900);
-  border-width: 1px; box-shadow: none; background: var(--rp-mint); border-color: transparent;
-}
-.ryp-compact > span { flex: 1; font-size: 14px; font-weight: 600; line-height: 1.6; }
-.ryp-compact b { font-weight: 800; color: var(--rp-green-900); }
+.ryp-compact { margin: 0 0 14px; align-items: center; }
+.ryp-compact .ryp-bubble { flex-direction: row; align-items: center; gap: 6px; padding: 8px 14px; font-size: 14px; font-weight: 600; box-shadow: none; }
 
 /* Floating bubble, above the phone tab bar. */
 .ryp-fab {
