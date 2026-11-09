@@ -76,7 +76,7 @@
 .ry-chip-quiet { border-style: dashed; }
 .ry-chip-ask { background: var(--rp-mint); border-color: transparent; color: var(--rp-green-900); font-weight: 700; }
 /* categories wrap so all seven are visible at once */
-.ry-dock .ry-chips:has(.is-on), .ry-dock .ry-chips.ry-wrap { flex-wrap: wrap; overflow: visible; }
+.ry-dock .ry-chips.ry-wrap { flex-wrap: wrap; overflow: visible; }
 .ry-chips-big { flex-wrap: wrap; overflow: visible; }
 .ry-chips-big .ry-chip { flex: 1 1 calc(50% - 6px); min-height: 44px; font-size: 15px; }
 

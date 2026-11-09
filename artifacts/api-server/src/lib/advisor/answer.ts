@@ -3,7 +3,7 @@
  * results, from the facts of the cards on screen only. Every number comes from the engine.
  * Returns an optional `action` the page carries out itself (switch reward type, change the monthly total).
  */
-import { readAmount, readPreference } from "./ai";
+import { readAmount, readConstraints, readPreference } from "./ai";
 import type { CardRewards } from "./rewards";
 
 export interface AnswerCard {
@@ -15,7 +15,13 @@ export interface AnswerCard {
 
 export interface RuleAnswer {
   answerAr: string;
-  action?: { preference?: "cash" | "miles" | "points" | "best"; monthlyTotal?: number };
+  action?: {
+    preference?: "cash" | "miles" | "points" | "best";
+    monthlyTotal?: number;
+    /** New conditions on the cards; `false` lifts one. */
+    noFee?: boolean;
+    islamicOnly?: boolean;
+  };
 }
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
@@ -54,9 +60,36 @@ function namedCards(q: string, cards: AnswerCard[]): AnswerCard[] {
   });
 }
 
-export function ruleAnswer(question: string, cards: AnswerCard[], monthlyTotal: number): RuleAnswer {
+export function ruleAnswer(
+  question: string,
+  cards: AnswerCard[],
+  monthlyTotal: number,
+  filters: { noFee?: boolean; islamicOnly?: boolean } = {},
+): RuleAnswer {
   const q = norm(question);
   const has = (re: RegExp) => re.test(q);
+
+  // Lift a condition: «عادي فيها رسوم», «مو لازم إسلامية».
+  if (filters.noFee && has(/عادي فيها رسوم|عادي رسوم|مو لازم مجانيه|ما يهم الرسوم|ما تفرق الرسوم|ولو فيها رسوم/)) {
+    return { answerAr: "تمام، أرجّع لك كل البطاقات حتى اللي فيها رسوم.", action: { noFee: false } };
+  }
+  if (filters.islamicOnly && has(/مو لازم اسلامي|ما يهم اسلامي|عادي مو اسلامي|اي بطاقه/)) {
+    return { answerAr: "تمام، أرجّع لك كل البطاقات.", action: { islamicOnly: false } };
+  }
+  // A condition on the card: «أبغى وحدة مجانية», «بدون رسوم», «إسلامية بس».
+  const wants = readConstraints(question);
+  // «هل هي إسلامية؟» / «كم رسومها؟» ask about the cards on screen; anything else with a condition is a request.
+  const asksList = has(/هل |كم /) && !has(/ابي|ابغي|ابغى|اريد|ودي|عطني|طلع|ورني|بس|فقط|ابيها|ابغاها/);
+  const newNoFee = wants.noFee && !filters.noFee && !asksList;
+  const newIslamic = wants.islamicOnly && !filters.islamicOnly && !asksList;
+  if (newNoFee || newIslamic) {
+    const what = [newNoFee ? "بدون رسوم سنوية" : null, newIslamic ? "متوافقة مع الشريعة" : null].filter(Boolean).join(" و");
+    return {
+      answerAr: `أبشر، أطلع لك بس البطاقات اللي ${what}.`,
+      action: { ...(newNoFee ? { noFee: true } : {}), ...(newIslamic ? { islamicOnly: true } : {}) },
+    };
+  }
+
   if (cards.length === 0) return { answerAr: "ما عندي بطاقات على الشاشة الحين. جرّب نوع مكافأة ثاني من الأزرار." };
 
   const focus = namedCards(q, cards);

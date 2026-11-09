@@ -103,10 +103,19 @@ interface Parsed {
   categories?: CatKey[];
   amounts?: Partial<Record<CatKey, number>>;
   preference?: Pref | null;
+  noFee?: boolean;
+  islamicOnly?: boolean;
   clarifyAr?: string | null;
 }
 
-const QUICK_QUESTIONS = ["كم الرسوم؟", "وش الفرق بينها؟", "كيف أستفيد من المكافأة؟", "وش العرض الترحيبي؟", "لو صرفي ضعف؟"];
+interface Filters {
+  noFee?: boolean;
+  islamicOnly?: boolean;
+}
+
+const filterLabel = (f: Filters) => [f.noFee ? "بدون رسوم سنوية" : null, f.islamicOnly ? "متوافقة مع الشريعة" : null].filter(Boolean).join(" و");
+
+const QUICK_QUESTIONS = ["أبغى وحدة بدون رسوم", "وش الفرق بينها؟", "كيف أستفيد من المكافأة؟", "وش العرض الترحيبي؟", "لو صرفي ضعف؟"];
 
 async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`/api/advisor/${path}`, {
@@ -237,6 +246,13 @@ export default function RayyanAdvisor() {
   const [amounts, setAmounts] = useState<Partial<Record<CatKey, number>>>({});
   const [amountDraft, setAmountDraft] = useState(0);
   const [pref, setPref] = useState<Pref>("best");
+  // Conditions the visitor typed («أبغى وحدة بدون رسوم», «إسلامية بس»); a ref so a plan run right after sees them.
+  const [filters, setFiltersState] = useState<Filters>({});
+  const filtersRef = useRef<Filters>({});
+  const setFilters = useCallback((f: Filters) => {
+    filtersRef.current = f;
+    setFiltersState(f);
+  }, []);
   const [plan, setPlan] = useState<PlanResponse | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -392,6 +408,7 @@ export default function RayyanAdvisor() {
       try {
         const body = {
           preference: p,
+          filters: filtersRef.current,
           spend: {
             monthlyTotal: monthly,
             ...Object.fromEntries(CATS.map((c) => [c.key, spendAmounts[c.key] ?? 0])),
@@ -429,13 +446,14 @@ export default function RayyanAdvisor() {
 
   const restart = useCallback(async () => {
     setPlan(null);
+    setFilters({});
     setAmounts({});
     setPicked([]);
     setQueue([]);
     setStep("total");
     say("me", "ابدأ من جديد");
     await botSay("يلا نبدأ. كم مجموع اللي تصرفه على البطاقة بالشهر تقريباً؟");
-  }, [botSay, say]);
+  }, [botSay, say, setFilters]);
 
   // -------------------------------------------------- typed answers
 
@@ -445,15 +463,22 @@ export default function RayyanAdvisor() {
       say("me", value);
       setTyping(true);
       try {
-        const res = await post<{ answerAr: string | null; action?: { preference?: Pref; monthlyTotal?: number } }>("ask", {
+        const res = await post<{ answerAr: string | null; action?: { preference?: Pref; monthlyTotal?: number; noFee?: boolean; islamicOnly?: boolean } }>("ask", {
           question: value,
           preference: pref,
+          filters: filtersRef.current,
           spend: { monthlyTotal: total, ...Object.fromEntries(CATS.map((c) => [c.key, amounts[c.key] ?? 0])) },
         });
         setTyping(false);
         say("bot", res.answerAr ?? "ما أقدر أجاوب هذا بدقة، تأكد من البنك مباشرة.");
         trackEvent("rayyan_ask", { action: res.action ? Object.keys(res.action).join(",") : "answer" });
-        if (res.action?.preference) {
+        if (res.action && (res.action.noFee !== undefined || res.action.islamicOnly !== undefined)) {
+          const next: Filters = { ...filtersRef.current };
+          if (res.action.noFee !== undefined) next.noFee = res.action.noFee || undefined;
+          if (res.action.islamicOnly !== undefined) next.islamicOnly = res.action.islamicOnly || undefined;
+          setFilters(next);
+          await runPlan(res.action.preference ?? pref, amounts, total);
+        } else if (res.action?.preference) {
           await runPlan(res.action.preference, amounts, total);
         } else if (res.action?.monthlyTotal) {
           // Scale the category amounts with the new total so the mix stays the same.
@@ -469,7 +494,7 @@ export default function RayyanAdvisor() {
         say("bot", "صار خلل بسيط، جرّب تسأل مرة ثانية.");
       }
     },
-    [amounts, pref, runPlan, say, total],
+    [amounts, pref, runPlan, say, setFilters, total],
   );
 
   const sendText = useCallback(async () => {
@@ -489,6 +514,11 @@ export default function RayyanAdvisor() {
         context: { monthlyTotal: total, category: queue[0] ?? null, picked },
       });
       const a = res.answer ?? {};
+      const wanted: Filters = { ...filtersRef.current };
+      if (a.noFee) wanted.noFee = true;
+      if (a.islamicOnly) wanted.islamicOnly = true;
+      const addedFilter = (a.noFee && !filtersRef.current.noFee) || (a.islamicOnly && !filtersRef.current.islamicOnly);
+      if (addedFilter) setFilters(wanted);
       if (step === "total" && a.monthlyTotal) {
         await confirmTotal(a.monthlyTotal);
       } else if (step === "cats" && a.categories && a.categories.length > 0) {
@@ -497,6 +527,10 @@ export default function RayyanAdvisor() {
         await confirmAmount(a.amounts[queue[0]]!);
       } else if (step === "pref" && a.preference) {
         await choosePref(a.preference);
+      } else if (addedFilter) {
+        say("me", value);
+        const next = step === "total" ? "بس قل لي أول، كم تصرف بالشهر تقريباً؟" : step === "cats" ? "ووين يروح أغلب صرفك؟" : step === "pref" ? "وش تحب ترجع لك؟ كاش باك ولا أميال ولا نقاط؟" : "كمّل معي.";
+        await botSay(`أبشر، بطلع لك بس البطاقات اللي ${filterLabel(wanted)}. ${next}`);
       } else {
         say("me", value);
         await botSay(a.clarifyAr || (step === "cats" ? "ما فهمت عليك، اختر من الأزرار تحت." : "ما فهمت الرقم، اكتبه مثل: 5000، أو اختر من الأزرار."));
@@ -508,7 +542,7 @@ export default function RayyanAdvisor() {
       setBusy(false);
       setTyping(false);
     }
-  }, [amounts, askFree, botSay, busy, choosePref, confirmAmount, confirmCats, confirmTotal, picked, queue, say, step, text, total]);
+  }, [amounts, askFree, botSay, busy, choosePref, confirmAmount, confirmCats, confirmTotal, picked, queue, say, setFilters, step, text, total]);
 
   // -------------------------------------------------- render
 
@@ -667,7 +701,37 @@ export default function RayyanAdvisor() {
 
             {step === "result" ? (
               <div className="ry-chips">
-                {QUICK_QUESTIONS.map((qq) => (
+                {filters.noFee ? (
+                  <button
+                    type="button"
+                    className="ry-chip is-on"
+                    aria-label="شيل شرط بدون رسوم"
+                    onClick={() => {
+                      setFilters({ ...filtersRef.current, noFee: undefined });
+                      say("me", "عادي فيها رسوم");
+                      void runPlan(pref, amounts, total);
+                    }}
+                    disabled={inputDisabled}
+                  >
+                    بدون رسوم ✕
+                  </button>
+                ) : null}
+                {filters.islamicOnly ? (
+                  <button
+                    type="button"
+                    className="ry-chip is-on"
+                    aria-label="شيل شرط الإسلامية"
+                    onClick={() => {
+                      setFilters({ ...filtersRef.current, islamicOnly: undefined });
+                      say("me", "مو لازم إسلامية");
+                      void runPlan(pref, amounts, total);
+                    }}
+                    disabled={inputDisabled}
+                  >
+                    إسلامية ✕
+                  </button>
+                ) : null}
+                {QUICK_QUESTIONS.filter((qq) => !(filters.noFee && qq.includes("بدون رسوم"))).map((qq) => (
                   <button type="button" key={qq} className="ry-chip ry-chip-ask" onClick={() => void askFree(qq)} disabled={inputDisabled}>
                     {qq}
                   </button>

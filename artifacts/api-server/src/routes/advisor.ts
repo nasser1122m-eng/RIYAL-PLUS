@@ -13,6 +13,7 @@ import {
   allowedNumbers,
   readAmount,
   readCategories,
+  readConstraints,
   readPreference,
   type ParsedAnswer,
 } from "../lib/advisor/ai";
@@ -81,6 +82,7 @@ router.post("/advisor/parse", async (req, res, next) => {
     }
     const amount = readAmount(body.text);
     const answer: ParsedAnswer = {
+      ...readConstraints(body.text),
       monthlyTotal: body.step === "total" ? amount : null,
       categories: body.step === "categories" || body.step === "free" ? readCategories(body.text) : undefined,
       preference: body.step === "preference" || body.step === "free" ? readPreference(body.text) : null,
@@ -164,11 +166,15 @@ function templateSummary(result: AdvisorResult, top: { name: string; r: CardRewa
   return line + fee;
 }
 
-const PlanBody = z.object({ spend: SpendBody, preference: Preference });
+const Filters = z.object({ noFee: z.boolean().optional(), islamicOnly: z.boolean().optional() }).default({});
+const PlanBody = z.object({ spend: SpendBody, preference: Preference, filters: Filters });
 
-async function computePlan(spend: AdvisorSpend, preference: z.infer<typeof Preference>) {
+async function computePlan(spend: AdvisorSpend, preference: z.infer<typeof Preference>, filters: z.infer<typeof Filters> = {}) {
   const catalog = await loadCatalog();
-  const pool = catalog.cards.filter(isPersonalCreditCard);
+  const pool = catalog.cards
+    .filter(isPersonalCreditCard)
+    .filter((c) => !filters.noFee || c.annualFee === 0)
+    .filter((c) => !filters.islamicOnly || c.isIslamic === true);
   const result = advise(pool.map(toScorable), spend, preference, 3);
   const picks = result.picks.map((r) => ({ card: face(catalog.cardById.get(r.cardId)!), rewards: r }));
   const facts = picks.map((p) => factsLine(p.card.nameAr, p.rewards)).join("\n");
@@ -178,14 +184,21 @@ async function computePlan(spend: AdvisorSpend, preference: z.infer<typeof Prefe
 router.post("/advisor/plan", async (req, res, next) => {
   try {
     const body = PlanBody.parse(req.body);
-    const { result, picks, facts } = await computePlan(body.spend, body.preference);
+    const { result, picks, facts } = await computePlan(body.spend, body.preference, body.filters);
     const top = picks[0] ? { name: picks[0].card.nameAr, r: picks[0].rewards } : null;
     let summaryAr = templateSummary(result, top);
+    const f = body.filters;
+    const filterAr = [f.noFee ? "بدون رسوم سنوية" : null, f.islamicOnly ? "متوافقة مع الشريعة" : null].filter(Boolean).join(" و");
+    if (filterAr && !top) {
+      summaryAr = `ما لقيت بطاقة ${filterAr} لهذا النوع من المكافأة. جرّب نوع ثاني، أو قل لي «عادي فيها رسوم».`;
+    } else if (filterAr) {
+      summaryAr = `من البطاقات اللي ${filterAr}: ${summaryAr}`;
+    }
     let aiUsed = false;
     if (top && advisorAiProvider && aiAllowed(req)) {
       const kindAr = { cash: "كاش باك", miles: "أميال", points: "نقاط", best: "الأعلى قيمة" }[body.preference];
       const phrased = await aiPhrase(
-        `الزائر يصرف ${fmt(body.spend.monthlyTotal)} ريال بالشهر ويبي ${kindAr}. النتائج مرتبة من الأفضل:\n${facts}\nلخّص له أفضل بطاقة وليش، بسطرين.`,
+        `الزائر يصرف ${fmt(body.spend.monthlyTotal)} ريال بالشهر ويبي ${kindAr}${filterAr ? ` وبطاقة ${filterAr}` : ""}. النتائج مرتبة من الأفضل:\n${facts}\nلخّص له أفضل بطاقة وليش، بسطرين.`,
         allowedNumbers([facts, body.spend.monthlyTotal]),
       );
       if (phrased) {
@@ -199,14 +212,14 @@ router.post("/advisor/plan", async (req, res, next) => {
   }
 });
 
-const AskBody = z.object({ question: z.string().trim().min(2).max(400), spend: SpendBody, preference: Preference });
+const AskBody = z.object({ question: z.string().trim().min(2).max(400), spend: SpendBody, preference: Preference, filters: Filters });
 
 router.post("/advisor/ask", async (req, res, next) => {
   try {
     const body = AskBody.parse(req.body);
-    const { picks, facts } = await computePlan(body.spend, body.preference);
+    const { picks, facts } = await computePlan(body.spend, body.preference, body.filters);
     const cards = picks.map((p) => ({ nameAr: p.card.nameAr, bankNameAr: p.card.bankNameAr, isIslamic: p.card.isIslamic, rewards: p.rewards }));
-    const rule = ruleAnswer(body.question, cards, body.spend.monthlyTotal);
+    const rule = ruleAnswer(body.question, cards, body.spend.monthlyTotal, body.filters);
     // Actions (switch reward type, new monthly total) are carried out by the page, no model needed.
     if (rule.action) {
       res.json({ answerAr: rule.answerAr, action: rule.action, source: "reader" });

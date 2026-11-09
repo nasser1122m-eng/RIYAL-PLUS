@@ -93,6 +93,9 @@ export const ParsedAnswer = z.object({
   categories: z.array(z.enum(CATEGORY_KEYS)).optional(),
   amounts: z.record(z.enum(CATEGORY_KEYS), z.number().nonnegative().max(1_000_000)).optional(),
   preference: z.enum(["cash", "miles", "points", "best"]).nullable().optional(),
+  /** Conditions the visitor puts on the card: no annual fee, Sharia-compliant only. */
+  noFee: z.boolean().optional(),
+  islamicOnly: z.boolean().optional(),
   /** One short line when the answer was unclear. */
   clarifyAr: z.string().max(200).nullable().optional(),
 });
@@ -104,6 +107,8 @@ const PARSE_GUIDE = [
   `categories: مصاريفه الرئيسية من: ${CATEGORY_KEYS.join(", ")} (مطاعم وكافيهات=dining، بقالة/سوبرماركت=groceries، بنزين=fuel، أونلاين/تطبيقات توصيل/أمازون=online، ملابس/مولات=shopping، طيران/فنادق/حجوزات=travel، صرف برا السعودية/سفر بالخارج=international).`,
   "amounts: مبلغ شهري بالريال لكل فئة ذكر رقمها.",
   "preference: cash للكاش باك، miles للأميال والسفر، points للنقاط، best لو قال الأفضل أو ما يفرق.",
+  "noFee: true لو طلب بطاقة بدون رسوم سنوية (مجانية).",
+  "islamicOnly: true لو طلب بطاقة إسلامية أو متوافقة مع الشريعة.",
   "clarifyAr: سطر قصير يطلب توضيح لو ما فهمت الرقم.",
   "الأرقام بالكلام السعودي: ألف=1000، ألفين=2000، ثلاث آلاف=3000، عشرة آلاف=10000، خمسمية=500، ألف ونص=1500. لو قال «بالسنة» اقسم على 12.",
 ].join("\n");
@@ -165,6 +170,15 @@ export function readCategories(text: string): (typeof CATEGORY_KEYS)[number][] {
   const out = new Set<(typeof CATEGORY_KEYS)[number]>();
   for (const [re, key] of CATEGORY_WORDS) if (re.test(text)) out.add(key);
   return [...out];
+}
+
+/** Conditions on the card itself, read from a free sentence. */
+export function readConstraints(text: string): { noFee?: true; islamicOnly?: true } {
+  const t = text.replace(/[إأآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+  const out: { noFee?: true; islamicOnly?: true } = {};
+  if (/مجاني|ببلاش|بلاش رسوم|بدون رسوم|بلا رسوم|ما فيها رسوم|مافيها رسوم|ما عليها رسوم|ماعليها رسوم|رسومها صفر|رسوم صفر|بدون اشتراك/.test(t)) out.noFee = true;
+  if (/اسلاميه|اسلامي|شرعيه|شرعي|متوافقه مع الشريعه|حلال/.test(t)) out.islamicOnly = true;
+  return out;
 }
 
 export function readPreference(text: string): "cash" | "miles" | "points" | "best" | null {
