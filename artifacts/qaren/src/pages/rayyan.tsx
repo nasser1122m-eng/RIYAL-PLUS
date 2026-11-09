@@ -389,6 +389,9 @@ export default function RayyanAdvisor() {
         setTyping(false);
         setPlan(res);
         say("bot", res.summaryAr);
+        if (p === "points" && res.unvaluedCount > 0) {
+          say("bot", `وفيه ${fmt(res.unvaluedCount)} بطاقة نقاط ثانية بنوكها ما تنشر كم تساوي النقطة بالريال، فما رتّبتها عشان ما أعطيك رقم مو أكيد.`);
+        }
         if (res.picks.length > 0) say("bot", "الأرقام تقديرية من بيانات البنوك المنشورة، تأكد من البنك قبل ما تقدّم.");
         setStep("result");
         trackEvent("rayyan_result", { preference: p, picks: res.picks.length, ai: res.aiUsed });

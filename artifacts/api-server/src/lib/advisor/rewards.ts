@@ -187,7 +187,8 @@ function unitsPerCategory(card: ScorableCard, spend: AdvisorSpend, headline: num
       top = cat;
     }
   }
-  return { total: Math.round(total), known, top };
+  // Miles and points read better rounded to tens («32,000», not «31,997»): rates like 0.3333 are thirds.
+  return { total: total >= 1000 ? roundTo(total, 10) : Math.round(total), known, top };
 }
 
 function welcomeReach(w: WelcomeBonus, monthlyTotal: number): boolean | null {
