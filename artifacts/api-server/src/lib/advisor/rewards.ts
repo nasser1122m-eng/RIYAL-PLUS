@@ -133,7 +133,7 @@ export function parseWelcome(text: string | null | undefined): WelcomeBonus | nu
   };
 }
 
-const CATEGORY_AR: Record<SpendCategory, string> = {
+export const CATEGORY_AR: Record<SpendCategory, string> = {
   dining: "المطاعم",
   groceries: "البقالة",
   fuel: "البنزين",
@@ -159,7 +159,7 @@ export function toProfile(spend: AdvisorSpend): SpendingProfileInput {
   };
 }
 
-function monthlyByCategory(spend: AdvisorSpend): [SpendCategory, number][] {
+export function monthlyByCategory(spend: AdvisorSpend): [SpendCategory, number][] {
   const named = ADVISOR_CATEGORIES.map((c) => [c, Math.max(0, spend[c])] as [SpendCategory, number]);
   const namedTotal = named.reduce((s, [, v]) => s + v, 0);
   return [...named, ["other", Math.max(0, spend.monthlyTotal - namedTotal)]];
@@ -320,12 +320,15 @@ export function cardRewards(card: ScorableCard, spend: AdvisorSpend): CardReward
 
 export interface AdvisorResult {
   preference: AdvisorPreference;
-  /** Best cards first, by what they leave you in the first year after fees. */
+  /** Best cards first, by what they leave you over two years after fees (`twoYearNet`). */
   picks: CardRewards[];
   /** Cards of the asked kind left out because their riyal value cannot be stated (points without a published value). */
   unvaluedCount: number;
   monthlyTotal: number;
 }
+
+/** What a card leaves over its first two years after fees: the first year (welcome bonus included) plus a normal year. */
+export const twoYearNet = (r: CardRewards): number => (r.netFirstYear ?? 0) + (r.netYearly ?? r.netFirstYear ?? 0);
 
 /** Rank the catalogue for a profile and a preference. Only cards whose first-year net is known are ranked. */
 export function advise(cards: ScorableCard[], spend: AdvisorSpend, preference: AdvisorPreference, limit = 3): AdvisorResult {
@@ -333,7 +336,7 @@ export function advise(cards: ScorableCard[], spend: AdvisorSpend, preference: A
   const ofKind = preference === "best" ? rows : rows.filter((r) => r.kind === preference);
   const valued = ofKind.filter((r) => r.netFirstYear != null);
   const unvaluedCount = ofKind.length - valued.length;
-  valued.sort((a, b) => b.netFirstYear! - a.netFirstYear! || (b.netYearly ?? 0) - (a.netYearly ?? 0));
+  valued.sort((a, b) => twoYearNet(b) - twoYearNet(a) || b.netFirstYear! - a.netFirstYear!);
   return { preference, picks: valued.slice(0, limit), unvaluedCount, monthlyTotal: spend.monthlyTotal };
 }
 

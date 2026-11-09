@@ -167,3 +167,27 @@
   .ry-app { height: calc(100dvh - 120px); }
   .ry-card { flex-basis: 300px; }
 }
+
+/* ---- «محفظتك المقترحة»: two cards, each with its job ---- */
+.ry-wallet {
+  background: var(--rp-surface); border: 2px solid var(--rp-green-900); border-radius: 16px;
+  padding: 12px; margin: 4px 0; display: flex; flex-direction: column; gap: 10px;
+}
+.ry-wallet-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.ry-wallet-gain { font-size: 13px; font-weight: 800; color: var(--rp-green-900); background: var(--rp-mint); padding: 2px 8px; border-radius: 999px; }
+.ry-wallet-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ry-wallet-card { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border-radius: 12px; background: var(--rp-canvas); }
+.ry-wallet-card .ry-card-art { width: 60px; }
+.ry-wallet-body { min-width: 0; flex: 1; display: grid; gap: 2px; }
+.ry-wallet-body h3 { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.4; color: var(--rp-ink-900); display: flex; gap: 6px; align-items: baseline; }
+.ry-wallet-n {
+  flex: none; width: 20px; height: 20px; border-radius: 999px; display: inline-grid; place-items: center;
+  background: var(--rp-green-900); color: var(--rp-lime); font-size: 13px; font-weight: 800;
+}
+.ry-wallet-job { margin: 0; font-size: 14px; line-height: 1.6; color: var(--rp-ink-900); }
+.ry-wallet-job b { font-weight: 800; color: var(--rp-green-900); }
+.ry-wallet-value { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.6; color: var(--rp-ink-700); }
+.ry-wallet-actions { display: flex; gap: 12px; margin-top: 2px; }
+.ry-wallet-actions a { font-size: 14px; font-weight: 800; color: var(--rp-green-800, #0f5a42); text-decoration: underline; text-underline-offset: 3px; }
+.ry-wallet-total { margin: 0; font-size: 14px; line-height: 1.7; color: var(--rp-ink-900); border-top: 1px solid var(--rp-line); padding-top: 8px; }
+.ry-wallet-total b { font-weight: 800; color: var(--rp-green-900); }

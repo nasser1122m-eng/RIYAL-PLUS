@@ -18,6 +18,7 @@ import {
   type ParsedAnswer,
 } from "../lib/advisor/ai";
 import { ruleAnswer } from "../lib/advisor/answer";
+import { adviseWallet, walletSummary } from "../lib/advisor/wallet";
 
 /**
  * «ريّان» — the conversational wallet designer.
@@ -166,7 +167,14 @@ function templateSummary(result: AdvisorResult, top: { name: string; r: CardRewa
   return line + fee;
 }
 
-const Filters = z.object({ noFee: z.boolean().optional(), islamicOnly: z.boolean().optional() }).default({});
+const Filters = z
+  .object({
+    noFee: z.boolean().optional(),
+    islamicOnly: z.boolean().optional(),
+    /** One card or two, when the visitor asked; otherwise Rayyan decides. */
+    walletSize: z.union([z.literal(1), z.literal(2)]).optional(),
+  })
+  .default({});
 const PlanBody = z.object({ spend: SpendBody, preference: Preference, filters: Filters });
 
 async function computePlan(spend: AdvisorSpend, preference: z.infer<typeof Preference>, filters: z.infer<typeof Filters> = {}) {
@@ -175,17 +183,38 @@ async function computePlan(spend: AdvisorSpend, preference: z.infer<typeof Prefe
     .filter(isPersonalCreditCard)
     .filter((c) => !filters.noFee || c.annualFee === 0)
     .filter((c) => !filters.islamicOnly || c.isIslamic === true);
-  const result = advise(pool.map(toScorable), spend, preference, 3);
+  const scorable = pool.map(toScorable);
+  const result = advise(scorable, spend, preference, 3);
   const picks = result.picks.map((r) => ({ card: face(catalog.cardById.get(r.cardId)!), rewards: r }));
+  const advice = adviseWallet(scorable, spend, preference, filters.walletSize);
+  const wallet = advice
+    ? {
+        verdict: advice.verdict,
+        askedFor: advice.askedFor,
+        gainTwoYears: advice.gainTwoYears,
+        netFirstYear: advice.recommended.netFirstYear,
+        netYearly: advice.recommended.netYearly,
+        twoYear: advice.recommended.twoYear,
+        singleTwoYear: advice.single.twoYear,
+        singleName: catalog.cardById.get(advice.single.cards[0].rewards.cardId)!.nameAr,
+        cards: advice.recommended.cards.map((c) => ({
+          card: face(catalog.cardById.get(c.rewards.cardId)!),
+          rewards: c.rewards,
+          categoriesAr: c.categoriesAr,
+          monthlySpend: c.monthlySpend,
+        })),
+      }
+    : null;
   const facts = picks.map((p) => factsLine(p.card.nameAr, p.rewards)).join("\n");
-  return { result, picks, facts };
+  return { result, picks, facts, wallet, advice };
 }
 
 router.post("/advisor/plan", async (req, res, next) => {
   try {
     const body = PlanBody.parse(req.body);
-    const { result, picks, facts } = await computePlan(body.spend, body.preference, body.filters);
+    const { result, picks, facts, wallet, advice } = await computePlan(body.spend, body.preference, body.filters);
     const top = picks[0] ? { name: picks[0].card.nameAr, r: picks[0].rewards } : null;
+    const walletAr = wallet && advice ? walletSummary(wallet, advice.pair != null) : null;
     let summaryAr = templateSummary(result, top);
     const f = body.filters;
     const filterAr = [f.noFee ? "بدون رسوم سنوية" : null, f.islamicOnly ? "متوافقة مع الشريعة" : null].filter(Boolean).join(" و");
@@ -206,7 +235,7 @@ router.post("/advisor/plan", async (req, res, next) => {
         aiUsed = true;
       }
     }
-    res.json({ picks, unvaluedCount: result.unvaluedCount, summaryAr, aiUsed, disclaimerAr: DISCLAIMER_AR });
+    res.json({ picks, wallet, walletAr, unvaluedCount: result.unvaluedCount, summaryAr, aiUsed, disclaimerAr: DISCLAIMER_AR });
   } catch (err) {
     next(err);
   }
@@ -217,9 +246,9 @@ const AskBody = z.object({ question: z.string().trim().min(2).max(400), spend: S
 router.post("/advisor/ask", async (req, res, next) => {
   try {
     const body = AskBody.parse(req.body);
-    const { picks, facts } = await computePlan(body.spend, body.preference, body.filters);
+    const { picks, facts, wallet } = await computePlan(body.spend, body.preference, body.filters);
     const cards = picks.map((p) => ({ nameAr: p.card.nameAr, bankNameAr: p.card.bankNameAr, isIslamic: p.card.isIslamic, rewards: p.rewards }));
-    const rule = ruleAnswer(body.question, cards, body.spend.monthlyTotal, body.filters);
+    const rule = ruleAnswer(body.question, cards, body.spend.monthlyTotal, body.filters, wallet);
     // Actions (switch reward type, new monthly total) are carried out by the page, no model needed.
     if (rule.action) {
       res.json({ answerAr: rule.answerAr, action: rule.action, source: "reader" });

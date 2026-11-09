@@ -47,8 +47,9 @@ const roundTo = (n: number, step: number) => Math.round(n / step) * step;
 
 interface Msg {
   id: number;
-  from: "bot" | "me" | "cards";
+  from: "bot" | "me" | "cards" | "wallet";
   text: string;
+  wallet?: WalletPlan;
   /** For `cards`: the picks shown at this point of the conversation. */
   picks?: PlanResponse["picks"];
 }
@@ -90,8 +91,22 @@ interface Rewards {
   missingAr: string | null;
 }
 
+interface WalletPlan {
+  verdict: "one" | "two";
+  askedFor: boolean;
+  gainTwoYears: number | null;
+  netFirstYear: number;
+  netYearly: number;
+  twoYear: number;
+  singleTwoYear: number;
+  singleName: string;
+  cards: { card: CardFace; rewards: Rewards; categoriesAr: string[]; monthlySpend: number }[];
+}
+
 interface PlanResponse {
   picks: { card: CardFace; rewards: Rewards }[];
+  wallet: WalletPlan | null;
+  walletAr: string | null;
   unvaluedCount: number;
   summaryAr: string;
   aiUsed: boolean;
@@ -105,12 +120,14 @@ interface Parsed {
   preference?: Pref | null;
   noFee?: boolean;
   islamicOnly?: boolean;
+  walletSize?: 1 | 2;
   clarifyAr?: string | null;
 }
 
 interface Filters {
   noFee?: boolean;
   islamicOnly?: boolean;
+  walletSize?: 1 | 2;
 }
 
 const filterLabel = (f: Filters) => [f.noFee ? "بدون رسوم سنوية" : null, f.islamicOnly ? "متوافقة مع الشريعة" : null].filter(Boolean).join(" و");
@@ -140,7 +157,7 @@ function ResultCard({ card, r, rank }: { card: CardFace; r: Rewards; rank: numbe
           {card.imageUrl ? <img src={card.imageUrl} alt={card.imageAltAr ?? card.nameAr} loading="lazy" /> : null}
         </div>
         <div className="ry-card-name">
-          <span className={rank === 1 ? "ry-badge" : "ry-rank"}>{rank === 1 ? "الأفضل لك بعد الرسوم" : rank === 2 ? "الخيار الثاني" : "الخيار الثالث"}</span>
+          <span className={rank === 1 ? "ry-badge" : "ry-rank"}>{rank === 1 ? "الأفضل على سنتين بعد الرسوم" : rank === 2 ? "الخيار الثاني" : "الخيار الثالث"}</span>
           <h3>{card.nameAr}</h3>
           {card.bankNameAr ? <p>{card.bankNameAr}</p> : null}
         </div>
@@ -228,6 +245,60 @@ function ResultCard({ card, r, rank }: { card: CardFace; r: Rewards; rank: numbe
         </Link>
       </div>
     </article>
+  );
+}
+
+/** «محفظتك»: two cards, each with its job, and what they leave together. */
+function WalletBlock({ w }: { w: WalletPlan }) {
+  const gain = w.gainTwoYears;
+  return (
+    <section className="ry-wallet" data-testid="rayyan-wallet" aria-label="محفظتك المقترحة">
+      <header className="ry-wallet-head">
+        <span className="ry-badge">محفظتك المقترحة: {w.cards.length === 2 ? "بطاقتين" : "بطاقة وحدة"}</span>
+        {gain != null && gain > 0 ? <span className="ry-wallet-gain">+{sar(gain)} على سنتين مقارنة ببطاقة وحدة</span> : null}
+      </header>
+      <ol className="ry-wallet-list">
+        {w.cards.map((c, i) => {
+          const r = c.rewards;
+          const value =
+            r.kind === "cash"
+              ? `${sar(r.yearlyUnits + r.welcomeCashSar)} كاش باك أول سنة`
+              : `${fmt(r.firstYearUnits)} ${r.unitAr} أول سنة${r.firstYearSar != null ? ` (≈ ${sar(r.firstYearSar)}${r.firstYearSarHigh != null ? ` إلى ${sar(r.firstYearSarHigh)}` : ""})` : ""}`;
+          const fee = r.annualFee == null ? null : r.annualFee === 0 ? "بدون رسوم" : r.firstYearFee === 0 ? `أول سنة مجانية، بعدها ${sar(r.annualFee)}` : `رسومها ${sar(r.annualFee)}`;
+          return (
+            <li key={c.card.id} className="ry-wallet-card">
+              <div className="ry-card-art" style={{ background: c.card.cardArtColor }}>
+                {c.card.imageUrl ? <img src={c.card.imageUrl} alt={c.card.imageAltAr ?? c.card.nameAr} loading="lazy" /> : null}
+              </div>
+              <div className="ry-wallet-body">
+                <h3>
+                  <span className="ry-wallet-n">{i + 1}</span>
+                  {c.card.nameAr}
+                </h3>
+                <p className="ry-wallet-job">
+                  استخدمها في <b>{c.categoriesAr.join("، ")}</b> ({sar(c.monthlySpend)} بالشهر)
+                </p>
+                <p className="ry-wallet-value">
+                  {value}
+                  {fee ? ` · ${fee}` : ""}
+                </p>
+                <div className="ry-wallet-actions">
+                  {c.card.applyUrl ? (
+                    <a href={c.card.applyUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("rayyan_apply_click", { card: c.card.slug, wallet: true })}>
+                      قدّم الآن
+                    </a>
+                  ) : null}
+                  <Link href={`/cards/${c.card.slug}`}>صفحة البطاقة</Link>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="ry-wallet-total">
+        مع بعض يبقى لك <b>{sar(w.netFirstYear)}</b> أول سنة، و<b>{sar(w.netYearly)}</b> كل سنة بعدها، بعد الرسوم{w.cards.some((c) => c.rewards.kind !== "cash") ? " وبأقل تقدير للأميال والنقاط" : ""}.
+      </p>
+    </section>
   );
 }
 
@@ -417,7 +488,15 @@ export default function RayyanAdvisor() {
         const res = await post<PlanResponse>("plan", body);
         setTyping(false);
         setPlan(res);
-        say("bot", res.summaryAr);
+        const two = res.wallet?.verdict === "two" && res.walletAr;
+        if (two) {
+          say("bot", res.walletAr!);
+          setMsgs((m) => [...m, { id: nextId.current++, from: "wallet", text: "", wallet: res.wallet! }]);
+          if (res.picks.length > 0) say("bot", "ولو تبي بطاقة وحدة بس، هذي أفضلها:");
+        } else {
+          say("bot", res.summaryAr);
+          if (res.walletAr) say("bot", res.walletAr);
+        }
         if (p === "points" && res.unvaluedCount > 0) {
           say("bot", `وفيه ${fmt(res.unvaluedCount)} بطاقة نقاط ثانية بنوكها ما تنشر كم تساوي النقطة بالريال، فما رتّبتها عشان ما أعطيك رقم مو أكيد.`);
         }
@@ -463,7 +542,7 @@ export default function RayyanAdvisor() {
       say("me", value);
       setTyping(true);
       try {
-        const res = await post<{ answerAr: string | null; action?: { preference?: Pref; monthlyTotal?: number; noFee?: boolean; islamicOnly?: boolean } }>("ask", {
+        const res = await post<{ answerAr: string | null; action?: { preference?: Pref; monthlyTotal?: number; noFee?: boolean; islamicOnly?: boolean; walletSize?: 1 | 2 } }>("ask", {
           question: value,
           preference: pref,
           filters: filtersRef.current,
@@ -472,10 +551,11 @@ export default function RayyanAdvisor() {
         setTyping(false);
         say("bot", res.answerAr ?? "ما أقدر أجاوب هذا بدقة، تأكد من البنك مباشرة.");
         trackEvent("rayyan_ask", { action: res.action ? Object.keys(res.action).join(",") : "answer" });
-        if (res.action && (res.action.noFee !== undefined || res.action.islamicOnly !== undefined)) {
+        if (res.action && (res.action.noFee !== undefined || res.action.islamicOnly !== undefined || res.action.walletSize !== undefined)) {
           const next: Filters = { ...filtersRef.current };
           if (res.action.noFee !== undefined) next.noFee = res.action.noFee || undefined;
           if (res.action.islamicOnly !== undefined) next.islamicOnly = res.action.islamicOnly || undefined;
+          if (res.action.walletSize !== undefined) next.walletSize = res.action.walletSize;
           setFilters(next);
           await runPlan(res.action.preference ?? pref, amounts, total);
         } else if (res.action?.preference) {
@@ -517,7 +597,11 @@ export default function RayyanAdvisor() {
       const wanted: Filters = { ...filtersRef.current };
       if (a.noFee) wanted.noFee = true;
       if (a.islamicOnly) wanted.islamicOnly = true;
-      const addedFilter = (a.noFee && !filtersRef.current.noFee) || (a.islamicOnly && !filtersRef.current.islamicOnly);
+      if (a.walletSize) wanted.walletSize = a.walletSize;
+      const addedFilter =
+        (a.noFee && !filtersRef.current.noFee) ||
+        (a.islamicOnly && !filtersRef.current.islamicOnly) ||
+        (a.walletSize != null && a.walletSize !== filtersRef.current.walletSize);
       if (addedFilter) setFilters(wanted);
       if (step === "total" && a.monthlyTotal) {
         await confirmTotal(a.monthlyTotal);
@@ -530,7 +614,15 @@ export default function RayyanAdvisor() {
       } else if (addedFilter) {
         say("me", value);
         const next = step === "total" ? "بس قل لي أول، كم تصرف بالشهر تقريباً؟" : step === "cats" ? "ووين يروح أغلب صرفك؟" : step === "pref" ? "وش تحب ترجع لك؟ كاش باك ولا أميال ولا نقاط؟" : "كمّل معي.";
-        await botSay(`أبشر، بطلع لك بس البطاقات اللي ${filterLabel(wanted)}. ${next}`);
+        const label = filterLabel(wanted);
+        const ack = [
+          label ? `بطلع لك بس البطاقات اللي ${label}` : null,
+          wanted.walletSize === 2 ? "وبشوف لك أفضل بطاقتين مع بعض" : wanted.walletSize === 1 ? "وبعطيك أفضل بطاقة وحدة بس" : null,
+        ]
+          .filter(Boolean)
+          .join("، ")
+          .replace(/^و/, "");
+        await botSay(`أبشر، ${ack}. ${next}`);
       } else {
         say("me", value);
         await botSay(a.clarifyAr || (step === "cats" ? "ما فهمت عليك، اختر من الأزرار تحت." : "ما فهمت الرقم، اكتبه مثل: 5000، أو اختر من الأزرار."));
@@ -579,6 +671,7 @@ export default function RayyanAdvisor() {
 
         <section className="ry-chat" aria-live="polite" ref={chatRef}>
           {msgs.map((m, i) => {
+            if (m.from === "wallet" && m.wallet) return <WalletBlock key={m.id} w={m.wallet} />;
             if (m.from === "cards" && m.picks) {
               return (
                 <div key={m.id} className="ry-results">
@@ -731,7 +824,12 @@ export default function RayyanAdvisor() {
                     إسلامية ✕
                   </button>
                 ) : null}
-                {QUICK_QUESTIONS.filter((qq) => !(filters.noFee && qq.includes("بدون رسوم"))).map((qq) => (
+                {[
+                  ...(plan?.wallet?.verdict === "two" ? ["ليش بطاقتين؟", "أبغى بطاقة وحدة بس"] : plan?.wallet ? ["أبغى بطاقتين"] : []),
+                  ...QUICK_QUESTIONS,
+                ]
+                  .filter((qq) => !(filters.noFee && qq.includes("بدون رسوم")))
+                  .map((qq) => (
                   <button type="button" key={qq} className="ry-chip ry-chip-ask" onClick={() => void askFree(qq)} disabled={inputDisabled}>
                     {qq}
                   </button>
