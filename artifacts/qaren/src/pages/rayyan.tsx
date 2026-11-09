@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { ArrowLeft, RotateCcw, Send } from "lucide-react";
 import { usePageMeta } from "@/lib/page-meta";
 import { trackEvent } from "@/lib/analytics";
 import "@/components/rp/rayyan.css";
+import { RayyanFace } from "@/components/rp/rayyan-face";
 
 /**
  * «صمّم محفظتك مع ريّان» — the wallet designer as a conversation (owner, 9 Nov 2026).
@@ -46,8 +47,10 @@ const roundTo = (n: number, step: number) => Math.round(n / step) * step;
 
 interface Msg {
   id: number;
-  from: "bot" | "me";
+  from: "bot" | "me" | "cards";
   text: string;
+  /** For `cards`: the picks shown at this point of the conversation. */
+  picks?: PlanResponse["picks"];
 }
 
 interface CardFace {
@@ -103,6 +106,8 @@ interface Parsed {
   clarifyAr?: string | null;
 }
 
+const QUICK_QUESTIONS = ["كم الرسوم؟", "وش الفرق بينها؟", "كيف أستفيد من المكافأة؟", "وش العرض الترحيبي؟", "لو صرفي ضعف؟"];
+
 async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`/api/advisor/${path}`, {
     method: "POST",
@@ -111,35 +116,6 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   });
   if (!res.ok) throw new Error(String(res.status));
   return (await res.json()) as T;
-}
-
-/**
- * Rayyan: a Riyal+ coin with a face — green coin, lime rim, the brand «+» as his spark, two soft
- * pill eyes that blink now and then (not under reduced motion). `thinking` makes the eyes look up.
- */
-function RayyanFace({ size = 40, thinking = false }: { size?: number; thinking?: boolean }) {
-  const uid = useId().replace(/:/g, "");
-  return (
-    <svg className={`ry-face${thinking ? " is-thinking" : ""}`} width={size} height={size} viewBox="0 0 48 48" aria-hidden>
-      <defs>
-        <linearGradient id={`ryg${uid}`} x1="8" y1="6" x2="40" y2="44" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#14805c" />
-          <stop offset="1" stopColor="#073b2b" />
-        </linearGradient>
-      </defs>
-      <circle cx="24" cy="25" r="20" fill={`url(#ryg${uid})`} />
-      <circle cx="24" cy="25" r="17.2" fill="none" stroke="#d8ec74" strokeWidth="2" opacity=".9" />
-      <g className="ry-eyes">
-        <rect x="16.4" y="19" width="4.4" height="8.6" rx="2.2" fill="#fff" />
-        <rect x="27.2" y="19" width="4.4" height="8.6" rx="2.2" fill="#fff" />
-      </g>
-      <path d="M18.5 31.2c3 2.6 8 2.6 11 0" stroke="#d8ec74" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-      <g className="ry-spark">
-        <circle cx="38.5" cy="8.5" r="6.5" fill="#d8ec74" />
-        <path d="M38.5 5.2v6.6M35.2 8.5h6.6" stroke="#073b2b" strokeWidth="2.2" strokeLinecap="round" />
-      </g>
-    </svg>
-  );
 }
 
 function ResultCard({ card, r, rank }: { card: CardFace; r: Rewards; rank: number }) {
@@ -264,7 +240,13 @@ export default function RayyanAdvisor() {
   const [plan, setPlan] = useState<PlanResponse | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [aiOn, setAiOn] = useState(false);
+  const [, setAiOn] = useState(false);
+  // «/rayyan?total=8000» from the cards page: answer the first question for the visitor.
+  const [pendingTotal, setPendingTotal] = useState<number | null>(() => {
+    if (typeof window === "undefined") return null;
+    const v = Number(new URLSearchParams(window.location.search).get("total"));
+    return Number.isFinite(v) && v >= TOTAL_MIN && v <= TOTAL_MAX * 10 ? v : null;
+  });
   const nextId = useRef(1);
   const chatRef = useRef<HTMLDivElement>(null);
   const started = useRef(false);
@@ -352,6 +334,12 @@ export default function RayyanAdvisor() {
     [botSay, say],
   );
 
+  useEffect(() => {
+    if (pendingTotal == null || typing || step !== "total" || msgs.length < 2) return;
+    setPendingTotal(null);
+    void confirmTotal(pendingTotal);
+  }, [confirmTotal, msgs.length, pendingTotal, step, typing]);
+
   const confirmCats = useCallback(
     async (keys: CatKey[], preset: Partial<Record<CatKey, number>> = {}) => {
       if (keys.length === 0) {
@@ -416,7 +404,10 @@ export default function RayyanAdvisor() {
         if (p === "points" && res.unvaluedCount > 0) {
           say("bot", `وفيه ${fmt(res.unvaluedCount)} بطاقة نقاط ثانية بنوكها ما تنشر كم تساوي النقطة بالريال، فما رتّبتها عشان ما أعطيك رقم مو أكيد.`);
         }
-        if (res.picks.length > 0) say("bot", "الأرقام تقديرية من بيانات البنوك المنشورة، تأكد من البنك قبل ما تقدّم.");
+        if (res.picks.length > 0) {
+          say("bot", "الأرقام تقديرية من بيانات البنوك المنشورة، تأكد من البنك قبل ما تقدّم.");
+          setMsgs((m) => [...m, { id: nextId.current++, from: "cards", text: "", picks: res.picks }]);
+        }
         setStep("result");
         trackEvent("rayyan_result", { preference: p, picks: res.picks.length, ai: res.aiUsed });
       } catch {
@@ -448,6 +439,39 @@ export default function RayyanAdvisor() {
 
   // -------------------------------------------------- typed answers
 
+  /** A free question after the results; the server answers from the cards on screen. */
+  const askFree = useCallback(
+    async (value: string) => {
+      say("me", value);
+      setTyping(true);
+      try {
+        const res = await post<{ answerAr: string | null; action?: { preference?: Pref; monthlyTotal?: number } }>("ask", {
+          question: value,
+          preference: pref,
+          spend: { monthlyTotal: total, ...Object.fromEntries(CATS.map((c) => [c.key, amounts[c.key] ?? 0])) },
+        });
+        setTyping(false);
+        say("bot", res.answerAr ?? "ما أقدر أجاوب هذا بدقة، تأكد من البنك مباشرة.");
+        trackEvent("rayyan_ask", { action: res.action ? Object.keys(res.action).join(",") : "answer" });
+        if (res.action?.preference) {
+          await runPlan(res.action.preference, amounts, total);
+        } else if (res.action?.monthlyTotal) {
+          // Scale the category amounts with the new total so the mix stays the same.
+          const next = res.action.monthlyTotal;
+          const k = total > 0 ? next / total : 1;
+          const scaled = Object.fromEntries(Object.entries(amounts).map(([key, v]) => [key, roundTo((v ?? 0) * k, 10)])) as Partial<Record<CatKey, number>>;
+          setTotal(next);
+          setAmounts(scaled);
+          await runPlan(pref, scaled, next);
+        }
+      } catch {
+        setTyping(false);
+        say("bot", "صار خلل بسيط، جرّب تسأل مرة ثانية.");
+      }
+    },
+    [amounts, pref, runPlan, say, total],
+  );
+
   const sendText = useCallback(async () => {
     const value = text.trim();
     if (!value || busy) return;
@@ -455,19 +479,7 @@ export default function RayyanAdvisor() {
     setBusy(true);
     try {
       if (step === "result") {
-        say("me", value);
-        if (!aiOn) {
-          await botSay("الأسئلة الحرّة تشتغل قريب. الحين تقدر تغيّر نوع المكافأة أو تبدأ من جديد من الأزرار.");
-          return;
-        }
-        setTyping(true);
-        const res = await post<{ answerAr: string | null }>("ask", {
-          question: value,
-          preference: pref,
-          spend: { monthlyTotal: total, ...Object.fromEntries(CATS.map((c) => [c.key, amounts[c.key] ?? 0])) },
-        });
-        setTyping(false);
-        say("bot", res.answerAr ?? "ما أقدر أجاوب هذا بدقة، تأكد من البنك مباشرة.");
+        await askFree(value);
         return;
       }
       const apiStep = step === "cats" ? "categories" : step === "amount" ? "amount" : step === "pref" ? "preference" : "total";
@@ -496,16 +508,14 @@ export default function RayyanAdvisor() {
       setBusy(false);
       setTyping(false);
     }
-  }, [aiOn, amounts, botSay, busy, choosePref, confirmAmount, confirmCats, confirmTotal, picked, pref, queue, say, step, text, total]);
+  }, [amounts, askFree, botSay, busy, choosePref, confirmAmount, confirmCats, confirmTotal, picked, queue, say, step, text, total]);
 
   // -------------------------------------------------- render
 
   const inputDisabled = typing || busy || step === "loading";
   const placeholder =
     step === "result"
-      ? aiOn
-        ? "اسأل ريّان عن هالبطاقات…"
-        : "اكتب لريّان…"
+      ? "اسأل ريّان: كم الرسوم؟ وش الفرق بينها؟"
       : step === "total"
         ? "أو اكتب بكلامك: تقريباً 7 آلاف"
         : step === "cats"
@@ -535,6 +545,15 @@ export default function RayyanAdvisor() {
 
         <section className="ry-chat" aria-live="polite" ref={chatRef}>
           {msgs.map((m, i) => {
+            if (m.from === "cards" && m.picks) {
+              return (
+                <div key={m.id} className="ry-results">
+                  {m.picks.map((p, k) => (
+                    <ResultCard key={p.card.id} card={p.card} r={p.rewards} rank={k + 1} />
+                  ))}
+                </div>
+              );
+            }
             // Rayyan's face sits beside the last line of each run of his messages, like a messenger.
             const lastOfRun = m.from === "bot" && (msgs[i + 1]?.from !== "bot" || (i === msgs.length - 1 && typing));
             return (
@@ -555,13 +574,6 @@ export default function RayyanAdvisor() {
             </div>
           ) : null}
 
-          {step === "result" && plan ? (
-            <div className="ry-results">
-              {plan.picks.map((p, i) => (
-                <ResultCard key={p.card.id} card={p.card} r={p.rewards} rank={i + 1} />
-              ))}
-            </div>
-          ) : null}
         </section>
 
         {step !== "loading" ? (
@@ -648,6 +660,16 @@ export default function RayyanAdvisor() {
                 {PREFS.map((p) => (
                   <button type="button" key={p.key} className="ry-chip" onClick={() => void choosePref(p.key)} disabled={inputDisabled}>
                     {p.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            {step === "result" ? (
+              <div className="ry-chips">
+                {QUICK_QUESTIONS.map((qq) => (
+                  <button type="button" key={qq} className="ry-chip ry-chip-ask" onClick={() => void askFree(qq)} disabled={inputDisabled}>
+                    {qq}
                   </button>
                 ))}
               </div>

@@ -23,7 +23,7 @@ import { PageBand } from "@/components/rp/shell";
 import { CardGroups } from "@/components/rp/card-groups";
 import { CardSheet, useCardOpener } from "@/components/rp/card-sheet";
 import { CardTile } from "@/components/rp/card-tile";
-import { WalletDesigner } from "@/components/rp/wallet-designer";
+import { RayyanPromo } from "@/components/rp/rayyan-promo";
 import { useCompare } from "@/hooks/use-compare";
 import { trackEvent } from "@/lib/analytics";
 import { useCardValues } from "@/hooks/use-card-values";
@@ -223,11 +223,19 @@ export default function CardsPage() {
         <div className="min-w-0">
           {mode === "home" ? (
             <>
-              <WalletDesigner islamicOnly={islamicOnly} onIslamicOnlyChange={setIslamicOnly} />
+              <RayyanPromo where="cards" />
 
               <div className="cl-table-head rp-cards-groups-head" id="all-cards">
                 <h2 data-testid="text-table-title">كل البطاقات</h2>
-                {islamicOnly && <p>الفلتر: المتوافقة مع الشريعة فقط.</p>}
+                <button
+                  type="button"
+                  className={`rp-islamic-toggle${islamicOnly ? " is-on" : ""}`}
+                  aria-pressed={islamicOnly}
+                  onClick={() => setIslamicOnly(!islamicOnly)}
+                  data-testid="button-islamic-only"
+                >
+                  المتوافقة مع الشريعة فقط
+                </button>
               </div>
 
               {catalogue.isLoading ? (
@@ -250,6 +258,7 @@ export default function CardsPage() {
           ) : (
             <>
               <Link href="/cards" className="rp-cards-back" data-testid="link-all-groups">← كل المجموعات</Link>
+              <RayyanPromo compact where="cards-list" />
 
               {/* Toolbar: count · filters · sort. Everything else waits behind «تصفية». */}
               <div className="rp-list-toolbar">

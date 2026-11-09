@@ -29,14 +29,6 @@
 }
 .ry-restart:disabled { opacity: .5; cursor: default; }
 
-/* ---- Rayyan's face ---- */
-.ry-face { flex: none; display: block; overflow: visible; }
-.ry-face .ry-eyes { transform-origin: 24px 23px; animation: ry-blink 5s infinite; }
-.ry-face.is-thinking .ry-eyes { transform: translateY(-2.5px); animation: none; }
-.ry-face.is-thinking .ry-spark { animation: ry-spark 1.2s infinite ease-in-out; transform-origin: 38.5px 8.5px; }
-@keyframes ry-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.15); } }
-@keyframes ry-spark { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
-@media (prefers-reduced-motion: reduce) { .ry-face .ry-eyes, .ry-face .ry-spark { animation: none !important; } }
 .ry-face-gap { width: 28px; flex: none; }
 
 /* ---- messages ---- */
@@ -82,6 +74,7 @@
 .ry-chip.is-on { background: var(--rp-lime); border-color: var(--rp-green-900); color: var(--rp-green-900); }
 .ry-chip:disabled { opacity: .55; cursor: default; }
 .ry-chip-quiet { border-style: dashed; }
+.ry-chip-ask { background: var(--rp-mint); border-color: transparent; color: var(--rp-green-900); font-weight: 700; }
 /* categories wrap so all seven are visible at once */
 .ry-dock .ry-chips:has(.is-on), .ry-dock .ry-chips.ry-wrap { flex-wrap: wrap; overflow: visible; }
 .ry-chips-big { flex-wrap: wrap; overflow: visible; }

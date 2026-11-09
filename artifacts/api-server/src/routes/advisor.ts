@@ -16,6 +16,7 @@ import {
   readPreference,
   type ParsedAnswer,
 } from "../lib/advisor/ai";
+import { ruleAnswer } from "../lib/advisor/answer";
 
 /**
  * «ريّان» — the conversational wallet designer.
@@ -203,21 +204,26 @@ const AskBody = z.object({ question: z.string().trim().min(2).max(400), spend: S
 router.post("/advisor/ask", async (req, res, next) => {
   try {
     const body = AskBody.parse(req.body);
-    if (!advisorAiProvider) {
-      res.json({ answerAr: null, reason: "no-ai" });
-      return;
-    }
-    if (!aiAllowed(req)) {
-      res.json({ answerAr: "سألتني كثير الحين، ارجع لي بعد شوي.", reason: "limit" });
-      return;
-    }
     const { picks, facts } = await computePlan(body.spend, body.preference);
-    const extra = picks
-      .map((p) => `«${p.card.nameAr}»: ${p.rewards.welcomeAr ? `العرض الترحيبي: ${p.rewards.welcomeAr}. ` : ""}${p.rewards.bestUseAr ? `أفضل استخدام: ${p.rewards.bestUseAr}` : ""}`)
-      .join("\n");
-    const all = `${facts}\n${extra}`;
-    const answerAr = await aiAnswer(body.question, all, allowedNumbers([all, body.spend.monthlyTotal]));
-    res.json({ answerAr: answerAr ?? "ما أقدر أجاوب هذا بدقة من المعلومات اللي عندي، تأكد من البنك مباشرة.", reason: answerAr ? "ok" : "unsure" });
+    const cards = picks.map((p) => ({ nameAr: p.card.nameAr, bankNameAr: p.card.bankNameAr, isIslamic: p.card.isIslamic, rewards: p.rewards }));
+    const rule = ruleAnswer(body.question, cards, body.spend.monthlyTotal);
+    // Actions (switch reward type, new monthly total) are carried out by the page, no model needed.
+    if (rule.action) {
+      res.json({ answerAr: rule.answerAr, action: rule.action, source: "reader" });
+      return;
+    }
+    if (advisorAiProvider && aiAllowed(req)) {
+      const extra = picks
+        .map((p) => `«${p.card.nameAr}»: ${p.rewards.welcomeAr ? `العرض الترحيبي: ${p.rewards.welcomeAr}. ` : ""}${p.rewards.bestUseAr ? `أفضل استخدام: ${p.rewards.bestUseAr}` : ""}`)
+        .join("\n");
+      const all = `${facts}\n${extra}`;
+      const answerAr = await aiAnswer(body.question, all, allowedNumbers([all, body.spend.monthlyTotal]));
+      if (answerAr) {
+        res.json({ answerAr, source: "ai" });
+        return;
+      }
+    }
+    res.json({ answerAr: rule.answerAr, source: "reader" });
   } catch (err) {
     next(err);
   }

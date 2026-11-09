@@ -1,6 +1,7 @@
 import * as React from "react";
 import { MobileBottomNav, SiteFooter, SiteHeader } from "@/components/rp/shell";
 import { CompareBar } from "@/components/rp/compare-bar";
+import { RayyanFab } from "@/components/rp/rayyan-promo";
 import { MySpendingSync } from "@/hooks/use-my-spending";
 import { SituationSync } from "@/hooks/use-situation";
 import { ProfileSheetHost } from "@/components/rp/profile-sheet";
@@ -45,6 +46,7 @@ export function Shell({ children }: ShellProps) {
       {!isAdmin && isCardBrowsing && (
         <CompareBar ids={cardIds} onClear={clearCards} onRemove={(id) => toggleCard(id, false)} />
       )}
+      {!isAdmin && isCardBrowsing && cardIds.length === 0 && <RayyanFab where={location} />}
       <MobileBottomNav />
       {!isAdmin && (
         <>

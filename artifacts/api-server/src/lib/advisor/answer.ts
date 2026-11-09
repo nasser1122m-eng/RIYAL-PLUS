@@ -1,0 +1,145 @@
+/**
+ * «ريّان» without a language model: answers the follow-up questions people actually type after the
+ * results, from the facts of the cards on screen only. Every number comes from the engine.
+ * Returns an optional `action` the page carries out itself (switch reward type, change the monthly total).
+ */
+import { readAmount, readPreference } from "./ai";
+import type { CardRewards } from "./rewards";
+
+export interface AnswerCard {
+  nameAr: string;
+  bankNameAr: string | null;
+  isIslamic: boolean | null;
+  rewards: CardRewards;
+}
+
+export interface RuleAnswer {
+  answerAr: string;
+  action?: { preference?: "cash" | "miles" | "points" | "best"; monthlyTotal?: number };
+}
+
+const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
+const sar = (n: number) => `${fmt(n)} ريال`;
+const norm = (t: string) =>
+  t
+    .replace(/[إأآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/[ً-ْ]/g, "")
+    .toLowerCase();
+
+function feeAr(r: CardRewards): string {
+  if (r.annualFee == null) return "رسومها السنوية ما هي معلنة";
+  if (r.annualFee === 0) return "بدون رسوم سنوية";
+  if (r.firstYearFee === 0) return `أول سنة مجانية، بعدها ${sar(r.annualFee)} بالسنة`;
+  return `رسومها ${sar(r.annualFee)} بالسنة`;
+}
+
+function valueAr(r: CardRewards): string {
+  if (r.kind === "cash") return `ترجع لك حوالي ${sar(r.yearlyUnits + r.welcomeCashSar)} أول سنة`;
+  const units = `${fmt(r.firstYearUnits)} ${r.unitAr} أول سنة`;
+  if (r.firstYearSar == null) return `تجمع ${units}، والبنك ما ينشر قيمتها بالريال`;
+  if (r.firstYearSarHigh != null) return `تجمع ${units}، تعادل من ${sar(r.firstYearSar)} (${r.rangeLowAr}) إلى ${sar(r.firstYearSarHigh)} (${r.rangeHighAr})`;
+  return `تجمع ${units}، تعادل حوالي ${sar(r.firstYearSar)}`;
+}
+
+/** Which of the cards the question names, by a distinctive word of its name or its bank. */
+function namedCards(q: string, cards: AnswerCard[]): AnswerCard[] {
+  const stop = new Set(["بطاقه", "البطاقه", "الائتمانيه", "ائتمانيه", "فيزا", "ماستركارد", "بنك", "البنك", "مصرف", "من"]);
+  return cards.filter((c) => {
+    const words = norm(`${c.nameAr} ${c.bankNameAr ?? ""}`)
+      .split(/[\s()«»\-–,،]+/)
+      .filter((w) => w.length >= 3 && !stop.has(w));
+    return words.some((w) => q.includes(w));
+  });
+}
+
+export function ruleAnswer(question: string, cards: AnswerCard[], monthlyTotal: number): RuleAnswer {
+  const q = norm(question);
+  const has = (re: RegExp) => re.test(q);
+  if (cards.length === 0) return { answerAr: "ما عندي بطاقات على الشاشة الحين. جرّب نوع مكافأة ثاني من الأزرار." };
+
+  const focus = namedCards(q, cards);
+  const subject = focus.length > 0 ? focus : cards;
+  const top = cards[0];
+
+  // Change the monthly total: «لو صرفي 10 آلاف؟»
+  if (has(/صرفي|اصرف|مصروفي|بالشهر|لو صار|لو كان/) && !has(/رسوم|ترحيب/)) {
+    const amount = has(/ضعف/) ? monthlyTotal * 2 : has(/نص صرفي|نصف/) ? Math.round(monthlyTotal / 2) : readAmount(question);
+    if (amount != null && amount >= 500 && amount <= 500_000 && Math.abs(amount - monthlyTotal) >= 100) {
+      return { answerAr: `تمام، أعيد الحسبة على ${sar(amount)} بالشهر.`, action: { monthlyTotal: amount } };
+    }
+  }
+
+  // Switch reward type: «وش لو كاش باك؟»
+  const pref = readPreference(question);
+  const switchPref = pref && (pref !== "best" || has(/اعلي قيمه|ما يفرق|مايفرق/));
+  if (switchPref && has(/لو|بدل|ابي|ابغي|ابغى|ودي|طيب|وش|غير|حول/) && !has(/استخدم|استبدل|كيف/)) {
+    const label = { cash: "الكاش باك", miles: "الأميال", points: "النقاط", best: "الأعلى قيمة" }[pref];
+    return { answerAr: `أبشر، أوريك أفضل بطاقات ${label}.`, action: { preference: pref } };
+  }
+
+  if (has(/رسوم|سنويه|مجاني|ببلاش|كم تكلف/)) {
+    return { answerAr: subject.map((c) => `«${c.nameAr}»: ${feeAr(c.rewards)}.`).join("\n") };
+  }
+
+  if (has(/ترحيب|عرض|بونص|bonus|اول ما اطلع/)) {
+    return {
+      answerAr: subject
+        .map((c) => {
+          const r = c.rewards;
+          if (!r.welcomeAr) return `«${c.nameAr}»: ما عليها عرض ترحيبي معلن الحين.`;
+          if (r.welcomeReached === false) return `«${c.nameAr}»: عرضها «${r.welcomeAr}»، بس صرفك ما يوصل شرطه فما حسبته.`;
+          return `«${c.nameAr}»: ${r.welcomeAr}`;
+        })
+        .join("\n"),
+    };
+  }
+
+  if (has(/استخدم|استبدل|استفيد|اصرف النقاط|اصرف الاميال|وش اسوي|كاش ولا|قسايم|قسائم|افضل استخدام/)) {
+    return { answerAr: subject.map((c) => `«${c.nameAr}»: ${c.rewards.bestUseAr ?? "استبدلها من تطبيق البنك."}`).join("\n") };
+  }
+
+  if (has(/اسلامي|شرعي|متوافق|حلال|ربا|مرابحه|تورق/)) {
+    return {
+      answerAr: subject
+        .map((c) => `«${c.nameAr}»: ${c.isIslamic ? "البنك يصنّفها متوافقة مع الشريعة" : c.isIslamic === false ? "البنك ما يصنّفها إسلامية" : "ما عندنا تصنيفها"}.`)
+        .join("\n"),
+    };
+  }
+
+  if (has(/راتب|شروط|يقبلني|اهليه|تحويل راتب|ينطبق علي/)) {
+    return { answerAr: "أنا ما أسأل عن الراتب. شروط القبول (الراتب الأدنى وتحويل الراتب) مكتوبة في «صفحة البطاقة» تحت كل بطاقة، والقرار النهائي للبنك." };
+  }
+
+  if (has(/قدم|اطلع|اطلب|كيف احصل|وين اقدم|تقديم/)) {
+    return { answerAr: "اضغط «قدّم الآن» تحت البطاقة، يوديك لصفحة التقديم الرسمية في البنك. ونصيحتي تقرأ الرسوم والشروط قبل." };
+  }
+
+  if (has(/كيف حسبت|من وين|ليش هالرقم|كيف عرفت|مصدر|دقيق|متاكد/)) {
+    return {
+      answerAr: `حسبتها من نسب الكسب اللي ينشرها كل بنك على صرفك اللي قلته (${sar(monthlyTotal)} بالشهر)، وضفت العرض الترحيبي لو صرفك يوصل شرطه، وطرحت الرسوم. ${
+        top.rewards.valueBasisAr && top.rewards.kind !== "cash" ? `قيمة ال${top.rewards.unitAr}: ${top.rewards.valueBasisAr.replace(/[.。]\s*$/, "")}.` : ""
+      } الأرقام تقديرية، تأكد من البنك.`.trim(),
+    };
+  }
+
+  if (has(/فرق|مقارن|قارن|ايهم|اي وحده|احسن|افضل|ليش الاولي|ليش هذي/) || focus.length >= 2) {
+    const list = (focus.length >= 2 ? focus : cards).slice(0, 3);
+    const lines = list.map((c) => {
+      const net = c.rewards.netFirstYear;
+      return `«${c.nameAr}»: ${valueAr(c.rewards)}${net != null ? `، يبقى لك ${sar(net)} بعد الرسوم` : ""}.`;
+    });
+    return { answerAr: `رتّبتها على اللي يبقى لك بعد الرسوم أول سنة:\n${lines.join("\n")}` };
+  }
+
+  if (focus.length === 1) {
+    const c = focus[0];
+    return { answerAr: `«${c.nameAr}»: ${valueAr(c.rewards)}. ${feeAr(c.rewards)}.${c.rewards.bestUseAr ? ` ${c.rewards.bestUseAr}` : ""}` };
+  }
+
+  return {
+    answerAr:
+      "أقدر أجاوبك عن: الرسوم، العرض الترحيبي، أفضل طريقة تستخدم فيها المكافأة، الفرق بين البطاقات، أو أعيد الحسبة لو قلت «لو صرفي 10 آلاف» أو «وش لو كاش باك».",
+  };
+}

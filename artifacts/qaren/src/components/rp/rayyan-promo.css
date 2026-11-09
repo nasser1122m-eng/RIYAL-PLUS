@@ -1,0 +1,58 @@
+/* «ريّان» on the cards pages. */
+.ryp {
+  display: flex; gap: 12px; align-items: flex-start;
+  background: var(--rp-surface); border: 1.5px solid var(--rp-green-900); border-radius: 18px;
+  padding: 14px; margin: 0 0 20px;
+  box-shadow: 0 8px 24px rgba(11, 59, 45, .08);
+}
+.ryp-face { flex: none; padding-top: 2px; }
+.ryp-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.ryp-bubble {
+  margin: 0; background: var(--rp-mint); color: var(--rp-ink-900);
+  border-radius: 16px; border-top-right-radius: 6px; padding: 10px 14px;
+  font-size: 15px; font-weight: 600; line-height: 1.7;
+}
+.ryp-starts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ryp-starts > span { font-size: 14px; font-weight: 700; color: var(--rp-ink-700); margin-inline-end: 2px; }
+.ryp-chip {
+  min-height: 38px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center;
+  border: 1.5px solid var(--rp-line-strong, #c9d6cf); background: var(--rp-surface);
+  font-size: 14px; font-weight: 800; color: var(--rp-ink-900); text-decoration: none;
+}
+.ryp-chip:hover { border-color: var(--rp-green-900); }
+.ryp-go {
+  min-height: 38px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px;
+  background: var(--rp-green-900); color: #fff; font-size: 14px; font-weight: 800; text-decoration: none;
+  margin-inline-start: auto;
+}
+@media (max-width: 560px) {
+  .ryp-face svg { width: 44px; height: 44px; }
+  .ryp-go { margin-inline-start: 0; flex: 1 1 100%; justify-content: center; }
+}
+
+.ryp-compact {
+  align-items: center; padding: 10px 14px; margin: 0 0 14px; text-decoration: none; color: var(--rp-ink-900);
+  border-width: 1px; box-shadow: none; background: var(--rp-mint); border-color: transparent;
+}
+.ryp-compact > span { flex: 1; font-size: 14px; font-weight: 600; line-height: 1.6; }
+.ryp-compact b { font-weight: 800; color: var(--rp-green-900); }
+
+/* Floating bubble, above the phone tab bar. */
+.ryp-fab {
+  position: fixed; z-index: 40; inset-inline-end: 16px; bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 6px 6px 16px; border-radius: 999px;
+  background: var(--rp-green-900); color: #fff; text-decoration: none;
+  font-size: 14px; font-weight: 800; box-shadow: 0 10px 28px rgba(7, 59, 43, .28);
+}
+.ryp-fab:hover { filter: brightness(1.08); }
+@media (min-width: 1024px) { .ryp-fab { bottom: 24px; } }
+@media print { .ryp-fab { display: none; } }
+
+/* Islamic-only filter on the cards page (it used to live inside the old wallet designer). */
+.rp-islamic-toggle {
+  min-height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  border: 1.5px solid var(--rp-line-strong, #c9d6cf); background: var(--rp-surface);
+  font-size: 13px; font-weight: 700; color: var(--rp-ink-900);
+}
+.rp-islamic-toggle.is-on { background: var(--rp-lime); border-color: var(--rp-green-900); color: var(--rp-green-900); }
