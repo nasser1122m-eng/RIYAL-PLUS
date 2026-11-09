@@ -88,20 +88,42 @@ const normalize = (t: string): string => t.replace(/[٠-٩]/g, (d) => DIGITS[d] 
 /** Read a bank's welcome line into numbers. Nothing is guessed: a missing figure stays null. */
 export function parseWelcome(text: string | null | undefined): WelcomeBonus | null {
   if (!text) return null;
-  const t = normalize(text);
-  const miles = /(\d+)\s*(?:ميل|أميال)/.exec(t);
-  const points = /(\d+)\s*(?:نقطة|نقاط)/.exec(t);
-  const cash = /(\d+)\s*(?:ريال|ر\.?\s?س)\s*(?:كاش\s*باك|استرداد\s*نقدي)/.exec(t);
+  const t = normalize(text).trim();
+  // Lines the bank itself leaves open («حسب الشريك», «مثل …», conflicting figures) are never counted.
+  if (/متعارض|حسب الشريك|\(مثل|مثل\s+\d/.test(t)) return null;
+  // «حتى 45,000 ميل: 15,000 عند إنفاق …» → count the first tier only, in the unit named before the colon.
+  let body = t;
+  let tierUnit: "miles" | "points" | null = null;
+  const tier = /^(?:حتى|تصل إلى|يصل إلى|ما يصل إلى)\s*\d+\s*(ميل|أميال|نقطة|نقاط)[^:]*:\s*(.+)$/.exec(t);
+  if (tier) {
+    tierUnit = /ميل|أميال/.test(tier[1]) ? "miles" : "points";
+    body = tier[2];
+  } else if (/^(?:حتى|تصل إلى|يصل إلى|ما يصل إلى)/.test(t)) {
+    return null; // an «up to» figure without tiers is a ceiling, not a bonus
+  }
+  // Only the first clause: later clauses are extra tiers with their own, usually larger, conditions.
+  const clause = body.split(/[،؛]/)[0];
+  // «حتى 100,000 نقطة … عند إنفاق حتى …» inside a clause is a ceiling too.
+  if (/حتى\s*\d/.test(clause)) return null;
+  let miles = /(\d+)\s*(?:ميل|أميال)/.exec(clause)?.[1] ?? null;
+  let points = /(\d+)\s*(?:نقطة|نقاط)/.exec(clause)?.[1] ?? null;
+  const cash = /(\d+)\s*(?:ريال|ر\.?\s?س)\s*(?:كاش\s*باك|استرداد\s*نقدي)/.exec(clause)?.[1] ?? null;
+  if (tierUnit && !miles && !points) {
+    const first = /(\d+)/.exec(clause)?.[1] ?? null;
+    if (tierUnit === "miles") miles = first;
+    else points = first;
+  }
   if (!miles && !points && !cash) return null;
-  const target = /إنفاق\s*(\d+)\s*(?:ر\.?\s?س|ريال)/.exec(t);
-  const days = /(?:أول|خلال)\s*(\d+)\s*(?:يوم|أيام)/.exec(t);
-  const months = /(?:أول|خلال)\s*(\d+)\s*(?:شهر|أشهر|شهور)/.exec(t);
+  const target = /إنفاق\s*(\d+)\s*(?:ر\.?\s?س|ريال)/.exec(clause);
+  const days = /(?:أول|خلال)\s*(\d+)\s*(?:يوم|أيام)/.exec(clause);
+  const months = /(?:أول|خلال)\s*(\d+)\s*(?:شهر|أشهر|شهور)/.exec(clause);
+  const firstYear = /خلال\s*(?:ال)?سنة\s*(?:ال)?أولى/.test(clause);
   return {
-    miles: miles ? Number(miles[1]) : null,
-    points: points ? Number(points[1]) : null,
-    cashSar: cash ? Number(cash[1]) : null,
+    miles: miles ? Number(miles) : null,
+    points: points ? Number(points) : null,
+    cashSar: cash ? Number(cash) : null,
     spendTarget: target ? Number(target[1]) : null,
-    windowDays: days ? Number(days[1]) : months ? Number(months[1]) * 30 : null,
+    windowDays: days ? Number(days[1]) : months ? Number(months[1]) * 30 : firstYear ? 365 : null,
   };
 }
 
@@ -214,7 +236,8 @@ export function cardRewards(card: ScorableCard, spend: AdvisorSpend): CardReward
     if (!r.known) return null;
     yearlyUnits = r.total;
     topCategory = r.top;
-    welcomeUnits = welcome && counts ? (welcome.miles ?? 0) : 0;
+    // Airline «points» (Avios) are the miles unit of that card.
+    welcomeUnits = welcome && counts ? (welcome.miles ?? welcome.points ?? 0) : 0;
     unitValueSar = MILE_VALUE_SAR;
     valueBasisAr = `تقدير ريال+ المتحفظ: الميل بـ${Math.round(MILE_VALUE_SAR * 100)} هللات لما تستخدمه للسفر`;
     bestUseAr = MILE_BEST_USE_AR;
