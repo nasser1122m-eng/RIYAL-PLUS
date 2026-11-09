@@ -157,6 +157,8 @@
 .ry-facts > div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--rp-line); }
 .ry-facts dt { font-size: 13px; font-weight: 600; color: var(--rp-ink-700); }
 .ry-facts dd { margin: 0; font-size: 13px; font-weight: 700; color: var(--rp-ink-900); text-align: left; }
+.ry-facts > .ry-fact-long { flex-direction: column; gap: 2px; }
+.ry-fact-long dd { text-align: right; font-weight: 600; line-height: 1.7; }
 .ry-use { margin: 6px 0 0; font-size: 14px; line-height: 1.6; color: var(--rp-ink-900); }
 
 .ry-actions { display: flex; gap: 6px; margin-top: auto; }

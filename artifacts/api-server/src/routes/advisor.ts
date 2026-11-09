@@ -127,7 +127,9 @@ function factsLine(name: string, r: CardRewards): string {
     if (r.welcomeUnits > 0) parts.push(`و${fmt(r.welcomeUnits)} ${r.unitAr} ترحيبية`);
     if (r.welcomeCashSar > 0) parts.push(`و${fmt(r.welcomeCashSar)} ريال كاش باك ترحيبي`);
     parts.push(`يعني ${fmt(r.firstYearUnits)} ${r.unitAr} أول سنة`);
-    if (r.firstYearSar != null) parts.push(`تعادل تقريباً ${fmt(r.firstYearSar)} ريال`);
+    if (r.kind === "miles" && r.firstYearSar != null && r.firstYearSarHigh != null)
+      parts.push(`تعادل من ${fmt(r.firstYearSar)} إلى ${fmt(r.firstYearSarHigh)} ريال لو حجزت فيها تذاكر (الأقل بالسياحي، والأعلى بدرجة الأعمال)`);
+    else if (r.firstYearSar != null) parts.push(`تعادل تقريباً ${fmt(r.firstYearSar)} ريال`);
   }
   if (r.annualFee != null) parts.push(r.annualFee === 0 ? "بدون رسوم سنوية" : `رسومها ${fmt(r.annualFee)} ريال بالسنة${r.firstYearFee === 0 ? " والسنة الأولى مجانية" : ""}`);
   if (r.netFirstYear != null) parts.push(`الصافي أول سنة ${fmt(r.netFirstYear)} ريال`);
@@ -148,7 +150,9 @@ function templateSummary(result: AdvisorResult, top: { name: string; r: CardRewa
   } else {
     const welcome = r.welcomeUnits > 0 ? ` (منها ${fmt(r.welcomeUnits)} ترحيبية)` : "";
     line = `أنسب بطاقة لك «${name}»: تجمع لك ${fmt(r.firstYearUnits)} ${r.unitAr} أول سنة${welcome}`;
-    if (r.firstYearSar != null) line += r.kind === "miles" ? `، تعادل تقريباً ${fmt(r.firstYearSar)} ريال لو استخدمتها للسفر` : `، قيمتها تقريباً ${fmt(r.firstYearSar)} ريال`;
+    if (r.kind === "miles" && r.firstYearSar != null && r.firstYearSarHigh != null)
+      line += `، تعادل من ${fmt(r.firstYearSar)} إلى ${fmt(r.firstYearSarHigh)} ريال لو حجزت فيها تذاكر`;
+    else if (r.firstYearSar != null) line += `، قيمتها تقريباً ${fmt(r.firstYearSar)} ريال`;
   }
   line += r.topCategoryAr ? `، وأكثرها من ${r.topCategoryAr}.` : ".";
   const fee = r.annualFee == null ? "" : r.annualFee === 0 ? " وما عليها رسوم سنوية." : r.firstYearFee === 0 ? ` والسنة الأولى بدون رسوم، بعدها ${fmt(r.annualFee)} ريال.` : ` ورسومها ${fmt(r.annualFee)} ريال بالسنة.`;

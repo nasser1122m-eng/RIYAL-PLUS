@@ -216,11 +216,20 @@ export function pointsProgramFor(program: string | null | undefined, cardName?: 
 }
 
 /**
- * Riyal+ estimate of one airline mile when used for travel. Saudia sells AlFursan miles at about
- * 0.11 SAR each; award value varies by route and seat, so 0.04 SAR is a deliberately conservative
- * figure (same as the site's miles calculator) and is always labelled as an estimate.
+ * What one airline mile is worth when it is spent on tickets — a range, not one number.
+ * Worked from Saudia AlFursan's award chart (one-way, chart effective 28 Jul 2026, cardcurator.ai /
+ * 10xtravel.com) against typical cash fares (kayak.com, Nov 2026):
+ *   - domestic economy: 9,000 miles for a ticket of about SAR 350–450   → about 0.04 SAR a mile
+ *   - Europe economy:  24,000 miles for about SAR 1,500–2,500           → about 0.06–0.10
+ *   - Europe business: 88,000 miles for a Saudia fare of about SAR 10,000 → about 0.11
+ * Taxes and fees on award tickets are paid in cash on top. The low end ranks the cards (so a card
+ * never wins on the hopeful figure); both ends are shown. Other airlines' miles use the same range.
  */
 export const MILE_VALUE_SAR = 0.04;
+export const MILE_VALUE_HIGH_SAR = 0.1;
+
+export const MILE_VALUE_BASIS_AR =
+  "حسبناها من جدول الفرسان: رحلة داخلية سياحي بـ9,000 ميل وسعرها حوالي 400 ريال (4 هللات للميل)، ودرجة أعمال لأوروبا بـ88,000 ميل وسعرها حوالي 10,000 ريال (10 هللات للميل تقريباً). الضرائب والرسوم تندفع كاش فوقها.";
 
 export const MILE_BEST_USE_AR =
-  "أعلى قيمة للأميال في تذاكر الطيران (خصوصاً درجة الأعمال)، مو في المشتريات أو ترقية الدرجة بالمطار.";
+  "أعلى قيمة للأميال في تذاكر درجة الأعمال للرحلات الطويلة، وأقلها في الرحلات الداخلية القصيرة أو المشتريات. احجز بدري لأن المقاعد بالأميال محدودة.";

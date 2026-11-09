@@ -75,6 +75,7 @@ interface Rewards {
   valueBasisAr: string | null;
   yearlySar: number | null;
   firstYearSar: number | null;
+  firstYearSarHigh?: number | null;
   annualFee: number | null;
   firstYearFee: number | null;
   netFirstYear: number | null;
@@ -164,16 +165,19 @@ function ResultCard({ card, r, rank }: { card: CardFace; r: Rewards; rank: numbe
       </div>
 
       <ul className="ry-lines">
-        {r.kind !== "cash" && r.firstYearSar != null ? (
+        {r.kind === "miles" && r.firstYearSar != null && r.firstYearSarHigh != null ? (
+          <li>
+            لو حجزت فيها تذاكر تعادل من <b>{sar(r.firstYearSar)}</b> إلى <b>{sar(r.firstYearSarHigh)}</b>
+          </li>
+        ) : r.kind !== "cash" && r.firstYearSar != null ? (
           <li>
             تعادل تقريباً <b>{sar(r.firstYearSar)}</b>
-            {r.kind === "miles" ? " للسفر" : ""}
           </li>
         ) : null}
         {r.missingAr ? <li className="ry-missing">{r.missingAr}</li> : null}
         {r.netFirstYear != null ? (
           <li>
-            يبقى لك <b>{sar(r.netFirstYear)}</b> بعد الرسوم
+            يبقى لك <b>{sar(r.netFirstYear)}</b> بعد الرسوم{r.kind === "miles" ? " بأقل تقدير" : ""}
           </li>
         ) : null}
         <li>{fee}</li>
@@ -208,7 +212,7 @@ function ResultCard({ card, r, rank }: { card: CardFace; r: Rewards; rank: numbe
             </div>
           ) : null}
           {r.valueBasisAr && r.kind !== "cash" ? (
-            <div>
+            <div className="ry-fact-long">
               <dt>كيف حسبنا القيمة</dt>
               <dd>{r.valueBasisAr}</dd>
             </div>

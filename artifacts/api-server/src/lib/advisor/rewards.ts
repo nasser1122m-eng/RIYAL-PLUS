@@ -9,7 +9,7 @@
  * value cannot be stated, the riyal fields are null and the card says why.
  */
 import { estimateCard, isCashbackCard, hasPointsRewardFacts, type ScorableCard, type SpendCategory, type SpendingProfileInput } from "../scoring";
-import { MILE_BEST_USE_AR, MILE_VALUE_SAR, pointsProgramFor } from "./programs";
+import { MILE_BEST_USE_AR, MILE_VALUE_BASIS_AR, MILE_VALUE_HIGH_SAR, MILE_VALUE_SAR, pointsProgramFor } from "./programs";
 
 export type RewardKind = "cash" | "miles" | "points";
 export type AdvisorPreference = RewardKind | "best";
@@ -68,6 +68,8 @@ export interface CardRewards {
   /** Riyal value of the rewards, before fees; null when the unit has no stated value. */
   yearlySar: number | null;
   firstYearSar: number | null;
+  /** Miles only: first-year value at the top of the ticket range (business class); null otherwise. */
+  firstYearSarHigh: number | null;
   annualFee: number | null;
   firstYearFee: number | null;
   /** Expected yearly foreign-transaction fees for the profile; null when the bank does not publish its rate. */
@@ -240,7 +242,7 @@ export function cardRewards(card: ScorableCard, spend: AdvisorSpend): CardReward
     // Airline «points» (Avios) are the miles unit of that card.
     welcomeUnits = welcome && counts ? (welcome.miles ?? welcome.points ?? 0) : 0;
     unitValueSar = MILE_VALUE_SAR;
-    valueBasisAr = `تقدير ريال+ المتحفظ: الميل بـ${Math.round(MILE_VALUE_SAR * 100)} هللات لما تستخدمه للسفر`;
+    valueBasisAr = MILE_VALUE_BASIS_AR;
     bestUseAr = MILE_BEST_USE_AR;
   } else {
     unitAr = "نقطة";
@@ -267,6 +269,7 @@ export function cardRewards(card: ScorableCard, spend: AdvisorSpend): CardReward
   const firstYearUnits = yearlyUnits + welcomeUnits;
   const yearlySar = unitValueSar == null ? null : Math.round(yearlyUnits * unitValueSar);
   const firstYearSar = unitValueSar == null ? null : Math.round(firstYearUnits * unitValueSar) + welcomeCashSar;
+  const firstYearSarHigh = kind === "miles" ? Math.round(firstYearUnits * MILE_VALUE_HIGH_SAR) + welcomeCashSar : null;
   const net = (sar: number | null, fee: number | null) =>
     sar == null || fee == null || fxCost == null ? null : Math.round(sar - fee - fxCost);
 
@@ -285,6 +288,7 @@ export function cardRewards(card: ScorableCard, spend: AdvisorSpend): CardReward
     valueBasisAr,
     yearlySar,
     firstYearSar,
+    firstYearSarHigh,
     annualFee,
     firstYearFee,
     fxCost,
