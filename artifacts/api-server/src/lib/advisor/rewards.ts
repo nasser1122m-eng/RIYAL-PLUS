@@ -9,7 +9,7 @@
  * value cannot be stated, the riyal fields are null and the card says why.
  */
 import { estimateCard, isCashbackCard, hasPointsRewardFacts, type ScorableCard, type SpendCategory, type SpendingProfileInput } from "../scoring";
-import { MILE_BEST_USE_AR, MILE_VALUE_BASIS_AR, MILE_VALUE_HIGH_SAR, MILE_VALUE_SAR, pointsProgramFor } from "./programs";
+import { MILE_BEST_USE_AR, MILE_VALUE_BASIS_AR, MILE_VALUE_HIGH_SAR, MILE_VALUE_SAR, pointsProgramFor, pointsValue } from "./programs";
 
 export type RewardKind = "cash" | "miles" | "points";
 export type AdvisorPreference = RewardKind | "best";
@@ -68,8 +68,12 @@ export interface CardRewards {
   /** Riyal value of the rewards, before fees; null when the unit has no stated value. */
   yearlySar: number | null;
   firstYearSar: number | null;
-  /** Miles only: first-year value at the top of the ticket range (business class); null otherwise. */
+  /** First-year value at the top of the range (miles: business class; points: the better of cash or
+   *  vouchers); null when there is no range. `firstYearSar` is always the low end. */
   firstYearSarHigh: number | null;
+  /** What each end of the range is, e.g. «كاش» / «قسائم», «سياحي» / «أعمال». */
+  rangeLowAr: string | null;
+  rangeHighAr: string | null;
   annualFee: number | null;
   firstYearFee: number | null;
   /** Expected yearly foreign-transaction fees for the profile; null when the bank does not publish its rate. */
@@ -223,6 +227,9 @@ export function cardRewards(card: ScorableCard, spend: AdvisorSpend): CardReward
   let missingAr: string | null = null;
   let topCategory: SpendCategory | null = null;
   let unitAr = "ريال";
+  let highValueSar: number | null = null;
+  let rangeLowAr: string | null = null;
+  let rangeHighAr: string | null = null;
 
   if (kind === "cash") {
     if (est.yearlyRewards == null) return null;
@@ -242,6 +249,9 @@ export function cardRewards(card: ScorableCard, spend: AdvisorSpend): CardReward
     // Airline «points» (Avios) are the miles unit of that card.
     welcomeUnits = welcome && counts ? (welcome.miles ?? welcome.points ?? 0) : 0;
     unitValueSar = MILE_VALUE_SAR;
+    highValueSar = MILE_VALUE_HIGH_SAR;
+    rangeLowAr = "سياحي";
+    rangeHighAr = "درجة أعمال";
     valueBasisAr = MILE_VALUE_BASIS_AR;
     bestUseAr = MILE_BEST_USE_AR;
   } else {
@@ -254,9 +264,15 @@ export function cardRewards(card: ScorableCard, spend: AdvisorSpend): CardReward
     topCategory = r.top;
     welcomeUnits = welcome && counts ? (welcome.points ?? 0) : 0;
     const cardValue = finiteRate(card.pointValueSar);
-    if (facts?.valueSar != null) {
-      unitValueSar = facts.valueSar;
-      valueBasisAr = facts.valueBasisAr;
+    const value = pointsValue(facts);
+    if (value) {
+      unitValueSar = value.lowSar;
+      valueBasisAr = value.basisAr;
+      if (value.highSar > value.lowSar * 1.02) {
+        highValueSar = value.highSar;
+        rangeLowAr = value.lowLabelAr;
+        rangeHighAr = value.highLabelAr;
+      }
     } else if (cardValue != null && cardValue > 0) {
       unitValueSar = cardValue;
       valueBasisAr = "قيمة النقطة المعلنة من البنك";
@@ -269,7 +285,7 @@ export function cardRewards(card: ScorableCard, spend: AdvisorSpend): CardReward
   const firstYearUnits = yearlyUnits + welcomeUnits;
   const yearlySar = unitValueSar == null ? null : Math.round(yearlyUnits * unitValueSar);
   const firstYearSar = unitValueSar == null ? null : Math.round(firstYearUnits * unitValueSar) + welcomeCashSar;
-  const firstYearSarHigh = kind === "miles" ? Math.round(firstYearUnits * MILE_VALUE_HIGH_SAR) + welcomeCashSar : null;
+  const firstYearSarHigh = highValueSar == null ? null : Math.round(firstYearUnits * highValueSar) + welcomeCashSar;
   const net = (sar: number | null, fee: number | null) =>
     sar == null || fee == null || fxCost == null ? null : Math.round(sar - fee - fxCost);
 
@@ -289,6 +305,8 @@ export function cardRewards(card: ScorableCard, spend: AdvisorSpend): CardReward
     yearlySar,
     firstYearSar,
     firstYearSarHigh,
+    rangeLowAr,
+    rangeHighAr,
     annualFee,
     firstYearFee,
     fxCost,

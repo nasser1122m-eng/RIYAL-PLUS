@@ -76,6 +76,8 @@ interface Rewards {
   yearlySar: number | null;
   firstYearSar: number | null;
   firstYearSarHigh?: number | null;
+  rangeLowAr?: string | null;
+  rangeHighAr?: string | null;
   annualFee: number | null;
   firstYearFee: number | null;
   netFirstYear: number | null;
@@ -169,6 +171,10 @@ function ResultCard({ card, r, rank }: { card: CardFace; r: Rewards; rank: numbe
           <li>
             لو حجزت فيها تذاكر تعادل من <b>{sar(r.firstYearSar)}</b> إلى <b>{sar(r.firstYearSarHigh)}</b>
           </li>
+        ) : r.kind === "points" && r.firstYearSar != null && r.firstYearSarHigh != null ? (
+          <li>
+            تعادل <b>{sar(r.firstYearSar)}</b> لو أخذتها {r.rangeLowAr}، و<b>{sar(r.firstYearSarHigh)}</b> لو أخذتها {r.rangeHighAr}
+          </li>
         ) : r.kind !== "cash" && r.firstYearSar != null ? (
           <li>
             تعادل تقريباً <b>{sar(r.firstYearSar)}</b>
@@ -177,7 +183,7 @@ function ResultCard({ card, r, rank }: { card: CardFace; r: Rewards; rank: numbe
         {r.missingAr ? <li className="ry-missing">{r.missingAr}</li> : null}
         {r.netFirstYear != null ? (
           <li>
-            يبقى لك <b>{sar(r.netFirstYear)}</b> بعد الرسوم{r.kind === "miles" ? " بأقل تقدير" : ""}
+            يبقى لك <b>{sar(r.netFirstYear)}</b> بعد الرسوم{r.firstYearSarHigh != null ? " بأقل تقدير" : ""}
           </li>
         ) : null}
         <li>{fee}</li>

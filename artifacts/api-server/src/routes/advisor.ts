@@ -127,8 +127,10 @@ function factsLine(name: string, r: CardRewards): string {
     if (r.welcomeUnits > 0) parts.push(`و${fmt(r.welcomeUnits)} ${r.unitAr} ترحيبية`);
     if (r.welcomeCashSar > 0) parts.push(`و${fmt(r.welcomeCashSar)} ريال كاش باك ترحيبي`);
     parts.push(`يعني ${fmt(r.firstYearUnits)} ${r.unitAr} أول سنة`);
-    if (r.kind === "miles" && r.firstYearSar != null && r.firstYearSarHigh != null)
-      parts.push(`تعادل من ${fmt(r.firstYearSar)} إلى ${fmt(r.firstYearSarHigh)} ريال لو حجزت فيها تذاكر (الأقل بالسياحي، والأعلى بدرجة الأعمال)`);
+    if (r.firstYearSar != null && r.firstYearSarHigh != null)
+      parts.push(
+        `تعادل من ${fmt(r.firstYearSar)} إلى ${fmt(r.firstYearSarHigh)} ريال (الأقل ${r.rangeLowAr ?? ""}، والأعلى ${r.rangeHighAr ?? ""})`,
+      );
     else if (r.firstYearSar != null) parts.push(`تعادل تقريباً ${fmt(r.firstYearSar)} ريال`);
   }
   if (r.annualFee != null) parts.push(r.annualFee === 0 ? "بدون رسوم سنوية" : `رسومها ${fmt(r.annualFee)} ريال بالسنة${r.firstYearFee === 0 ? " والسنة الأولى مجانية" : ""}`);
@@ -152,6 +154,8 @@ function templateSummary(result: AdvisorResult, top: { name: string; r: CardRewa
     line = `أنسب بطاقة لك «${name}»: تجمع لك ${fmt(r.firstYearUnits)} ${r.unitAr} أول سنة${welcome}`;
     if (r.kind === "miles" && r.firstYearSar != null && r.firstYearSarHigh != null)
       line += `، تعادل من ${fmt(r.firstYearSar)} إلى ${fmt(r.firstYearSarHigh)} ريال لو حجزت فيها تذاكر`;
+    else if (r.firstYearSar != null && r.firstYearSarHigh != null)
+      line += `، تعادل ${fmt(r.firstYearSar)} ريال لو حوّلتها ${r.rangeLowAr}، و${fmt(r.firstYearSarHigh)} ريال لو أخذتها ${r.rangeHighAr}`;
     else if (r.firstYearSar != null) line += `، قيمتها تقريباً ${fmt(r.firstYearSar)} ريال`;
   }
   line += r.topCategoryAr ? `، وأكثرها من ${r.topCategoryAr}.` : ".";

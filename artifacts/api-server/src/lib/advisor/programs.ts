@@ -1,181 +1,191 @@
 /**
  * «ريّان» — what one point of each bank programme is worth, and the best way to use it.
  *
- * Saudi banks rarely publish a riyal value per point. A value is only set here when a source
- * states it, and `valueKind` says what kind of source: the bank itself, customers' reported
- * redemptions, or a market estimate. Everything else stays null and Rayyan says the bank does not
- * publish one instead of guessing. This table wins over a card's own `pointValueSar`; the card value
- * is used only for programmes with no value here. Checked 9 Nov 2026.
+ * Each programme has two redemption rates, in points per riyal: cash (cashback onto the card or a
+ * wallet) and partner vouchers. Rayyan shows the range between them and ranks cards on the lower one,
+ * so a card never wins on the hopeful figure. Rates are from bankspoints.com (a public calculator of
+ * Saudi bank redemption rates, read 9 Nov 2026), checked against the bank's own page where one states
+ * a rate (SAB, BSF). Programmes with neither rate stay null and Rayyan says the bank does not publish one.
+ * This table wins over a card's own `pointValueSar`, which is used only for programmes with no rate here.
  */
 
 export interface PointsProgramFacts {
   /** Matches the card's `pointsProgram` text (Arabic or English spelling). */
   match: RegExp;
   nameAr: string;
-  /** SAR one point is worth at the redemption named in `valueBasisAr`; null when no source states it. */
-  valueSar: number | null;
-  /** official = the bank states it; reported = customers' redemptions; estimate = market estimate. */
+  /** Points for 1 SAR of cashback / wallet cash; null when the bank offers no cash or no rate is known. */
+  cashPointsPerSar: number | null;
+  /** Points for 1 SAR of partner vouchers; null when unknown. */
+  voucherPointsPerSar: number | null;
+  /** Programmes valued another way (a fixed point value, or a hotel/market estimate). */
+  fixedValueSar?: number;
+  fixedBasisAr?: string;
+  /** official = the bank states it; reported = public calculator / customers; estimate = market estimate. */
   valueKind: "official" | "reported" | "estimate" | null;
-  /** How the value is reached, in the visitor's words; null without a value. */
-  valueBasisAr: string | null;
   sourceUrl: string | null;
   /** One short sentence: the best way to use the points. */
   bestUseAr: string;
 }
 
+const CALC = "https://bankspoints.com/";
+
 export const POINTS_PROGRAMS: PointsProgramFacts[] = [
   {
-    match: /mokafaa|مكافأة|مكافاة/i,
+    match: /mokafaa|مكافأة|مكافاة|الراجحي/i,
     nameAr: "مكافأة (الراجحي)",
-    valueSar: 1 / 350,
+    cashPointsPerSar: 500,
+    voucherPointsPerSar: 250,
     valueKind: "reported",
-    valueBasisAr: "حوالي 350 نقطة = ريال لما تسدد بها البطاقة، و500 نقطة = ريال لو شحنت urpay (من تجارب عملاء، الراجحي ما ينشرها رسمياً)",
-    sourceUrl: "https://x.com/Jaw_02/status/1810042127495164391",
-    bestUseAr: "حوّلها كاش في urpay أو قسائم شركاء مكافأة، وراقب عروض تحويلها لأميال الفرسان لأنها أحياناً تعطيك 50% زيادة.",
+    sourceUrl: CALC,
+    bestUseAr: "لا تحوّلها كاش: قسائم الشركاء (إكسترا، نون، جرير…) تعطيك تقريباً ضعف قيمتها. بعض الشركاء صاروا 265 نقطة للريال، ورسالة التحقق توريك القيمة قبل تأكد.",
   },
   {
     match: /المسافر|almosafer/i,
     nameAr: "نقاط المسافر",
-    valueSar: 1,
+    cashPointsPerSar: null,
+    voucherPointsPerSar: null,
+    fixedValueSar: 1,
+    fixedBasisAr: "النقطة = ريال في حجوزات المسافر",
     valueKind: "official",
-    valueBasisAr: "النقطة = ريال في حجوزات المسافر",
     sourceUrl: null,
     bestUseAr: "استخدمها في حجز طيران أو فندق من المسافر، كل نقطة بريال.",
   },
   {
     match: /icsab/i,
     nameAr: "ICSAB+ (ساب)",
-    valueSar: 0.08,
+    cashPointsPerSar: 12.5,
+    voucherPointsPerSar: 10,
     valueKind: "official",
-    valueBasisAr: "1,250 نقطة = 100 ريال كاش على البطاقة (معلن من ساب)",
     sourceUrl: "https://sab.com/en/personal/icsab-plus/icsab-cash/",
-    bestUseAr: "استبدلها من تطبيق ساب: كاش على البطاقة أو تحويل لأميال الشركاء مثل ناس سمايلز.",
+    bestUseAr: "القسائم من تطبيق ساب أعلى قيمة من الكاش (10 نقاط للريال بدل 12.5).",
   },
   {
     match: /membership rewards/i,
     nameAr: "Membership Rewards (أمريكان إكسبريس)",
-    valueSar: null,
+    cashPointsPerSar: null,
+    voucherPointsPerSar: null,
     valueKind: null,
-    valueBasisAr: null,
     sourceUrl: null,
     bestUseAr: "أعلى قيمة لها غالباً لما تحوّلها لأميال طيران أو فنادق شركاء أمريكان إكسبريس، مو للمشتريات.",
   },
   {
     match: /marriott|bonvoy/i,
     nameAr: "Marriott Bonvoy",
-    valueSar: 0.028,
+    cashPointsPerSar: null,
+    voucherPointsPerSar: null,
+    fixedValueSar: 0.028,
+    fixedBasisAr: "تقدير السوق لليالي الفنادق، ماريوت ما تعطيها قيمة نقدية ثابتة",
     valueKind: "estimate",
-    valueBasisAr: "تقدير السوق لليالي الفنادق، ماريوت ما تعطيها قيمة نقدية ثابتة",
     sourceUrl: "https://kredit.ae/loyalty/valuations",
     bestUseAr: "استخدمها لليالي في فنادق ماريوت، قيمتها هناك أعلى من استبدالها بمنتجات.",
   },
   {
     match: /anb rewards/i,
     nameAr: "anb Rewards (العربي)",
-    valueSar: 0.007,
+    cashPointsPerSar: 143,
+    voucherPointsPerSar: 100,
     valueKind: "reported",
-    valueBasisAr: "60,000 نقطة = 420 ريال كاش، أو 600 ريال قسائم، أو 7,500 ميل فرسان (من تجارب عملاء، العربي يعرضها في تطبيقه)",
-    sourceUrl: "https://x.com/Diary24H/status/1974900491621482920",
-    bestUseAr: "حوّلها كاش على بطاقتك، أو لأميال الفرسان أو قطاف أو ناس سمايلز من تطبيق العربي.",
+    sourceUrl: CALC,
+    bestUseAr: "القسائم أعلى قيمة من الكاش. وتقدر تحوّلها لأميال الفرسان (8 نقاط للميل) أو ناس سمايلز أو قطاف من تطبيق العربي.",
   },
   {
     match: /almatar/i,
     nameAr: "نقاط المطار",
-    valueSar: null,
+    cashPointsPerSar: null,
+    voucherPointsPerSar: null,
     valueKind: null,
-    valueBasisAr: null,
     sourceUrl: null,
     bestUseAr: "استخدمها في حجوزات تطبيق المطار للطيران والفنادق.",
   },
   {
     match: /jana|جنى/i,
     nameAr: "جنى (الفرنسي)",
-    valueSar: 0.01,
+    cashPointsPerSar: 100,
+    voucherPointsPerSar: 108,
     valueKind: "official",
-    valueBasisAr: "25,000 نقطة = 250 ريال كاش على البطاقة (رد خدمة عملاء الفرنسي)، و12 نقطة = ميل سكاي واردز",
     sourceUrl: "https://x.com/BSF_help/status/1553599164839186432",
-    bestUseAr: "احجز فيها سفر مباشرة من جنى، أو حوّلها لبرامج شركاء مثل الفرسان وسكاي واردز، أو كاش على البطاقة.",
+    bestUseAr: "حوّلها كاش على البطاقة: 100 نقطة = ريال، وهذا أعلى من القسائم (108 نقاط للريال).",
   },
   {
     match: /hassad|حصاد/i,
     nameAr: "حصاد (بنك الرياض)",
-    valueSar: 0.01,
+    cashPointsPerSar: null,
+    voucherPointsPerSar: 100,
     valueKind: "reported",
-    valueBasisAr: "10,000 نقطة = 100 ريال قسائم (التميمي، أمازون، إكسترا). ما فيه تحويل كاش",
-    sourceUrl: "https://x.com/mg_cvv/status/1912176633055752687",
-    bestUseAr: "استبدلها عند شركاء حصاد في المحل برمز تحقق على جوالك، أو من تطبيق بنك الرياض.",
+    sourceUrl: CALC,
+    bestUseAr: "حصاد ما فيه كاش: استبدلها قسائم (التميمي، أمازون، إكسترا) كل 100 نقطة بريال.",
   },
   {
     match: /مكافآتي|mokafaaty/i,
     nameAr: "مكافآتي (الجزيرة)",
-    valueSar: 0.01,
-    valueKind: "estimate",
-    valueBasisAr: "تقدير ريال+: الجزيرة يعلن استرداد نقدي حتى 2% وأعلى كسب نقطتين للريال، يعني النقطة حوالي هللة",
-    sourceUrl: "https://www.bankaljazira.com/mokafaaty",
-    bestUseAr: "حوّلها استرداد نقدي من تطبيق الجزيرة.",
+    cashPointsPerSar: 100,
+    voucherPointsPerSar: null,
+    valueKind: "reported",
+    sourceUrl: CALC,
+    bestUseAr: "حوّلها استرداد نقدي من تطبيق الجزيرة، كل 100 نقطة بريال.",
   },
   {
     match: /akthr|أكثر/i,
     nameAr: "أكثر (الإنماء)",
-    valueSar: 1 / 588,
+    cashPointsPerSar: 588,
+    voucherPointsPerSar: 294,
     valueKind: "reported",
-    valueBasisAr: "حوالي 588 نقطة = ريال لما تحوّلها لمحفظة الإنماء (من تجارب عملاء)، و22,000 نقطة = 1,000 نقطة ALL للفنادق",
-    sourceUrl: "https://kwakeb.com/diary24h/",
-    bestUseAr: "استبدلها من بوابة أكثر، أو حوّلها لبرنامج ALL من أكور للفنادق. النقاط تنتهي بعد سنة.",
+    sourceUrl: CALC,
+    bestUseAr: "لا تحوّلها لمحفظة: القسائم من بوابة أكثر ضعف قيمة الكاش. وانتبه، النقاط تنتهي بعد سنة.",
   },
   {
     match: /harrods/i,
     nameAr: "Harrods Rewards",
-    valueSar: null,
+    cashPointsPerSar: null,
+    voucherPointsPerSar: null,
     valueKind: null,
-    valueBasisAr: null,
     sourceUrl: null,
     bestUseAr: "استخدمها في مشتريات هارودز.",
   },
   {
     match: /مكافآت البلاد|albilad/i,
     nameAr: "مكافآت البلاد",
-    valueSar: 1 / 303,
+    cashPointsPerSar: 380,
+    voucherPointsPerSar: 303,
     valueKind: "reported",
-    valueBasisAr: "حوالي 303 نقطة = ريال كاش أو قسيمة، أقل شي 30,000 نقطة (من تجارب عملاء)",
-    sourceUrl: "https://kwakeb.com/diary24h/",
-    bestUseAr: "استبدلها من تطبيق البلاد، أو حوّلها لبرنامج ALL من أكور للفنادق.",
+    sourceUrl: CALC,
+    bestUseAr: "القسائم أعلى من الكاش بشوي (303 نقطة للريال بدل 380). أقل استبدال 30,000 نقطة.",
   },
   {
     match: /^لك$|lak/i,
     nameAr: "لك (الأهلي)",
-    valueSar: 0.008,
+    cashPointsPerSar: 125,
+    voucherPointsPerSar: 100,
     valueKind: "reported",
-    valueBasisAr: "10,000 نقطة = 80 ريال كاش، أو 100 نقطة = ريال في الطيران والفنادق والقسائم، و7,000 نقطة = 1,000 ميل فرسان",
-    sourceUrl: "https://invest.albanknote.com/redeem-al-ahli-bank-points",
-    bestUseAr: "استبدلها من تطبيق الأهلي عند شركاء برنامج لك.",
+    sourceUrl: CALC,
+    bestUseAr: "القسائم والحجوزات أعلى من الكاش (100 نقطة للريال بدل 125). وتتحوّل لأميال الفرسان 7 نقاط للميل.",
   },
   {
     match: /بلس بوينتس|plus points/i,
     nameAr: "بلس بوينتس (الإمارات دبي الوطني)",
-    valueSar: null,
-    valueKind: null,
-    valueBasisAr: null,
-    sourceUrl: null,
-    bestUseAr: "استبدلها من تطبيق بنك الإمارات دبي الوطني.",
+    cashPointsPerSar: 100,
+    voucherPointsPerSar: null,
+    valueKind: "reported",
+    sourceUrl: CALC,
+    bestUseAr: "حوّلها كاش على بطاقتك من تطبيق بنك الإمارات دبي الوطني، كل 100 نقطة بريال.",
   },
   {
     match: /woow|وااو/i,
     nameAr: "وااو (الاستثمار)",
-    valueSar: null,
-    valueKind: null,
-    valueBasisAr: null,
-    sourceUrl: null,
-    bestUseAr: "استبدلها من تطبيق البنك السعودي للاستثمار.",
+    cashPointsPerSar: 500,
+    voucherPointsPerSar: 250,
+    valueKind: "reported",
+    sourceUrl: CALC,
+    bestUseAr: "القسائم من كتالوج وااو ضعف قيمة الكاش، استبدلها قسائم.",
   },
   {
     match: /ajeeb|عجيب/i,
-    nameAr: "عجيب (الخليج الدولي)",
-    valueSar: null,
-    valueKind: null,
-    valueBasisAr: null,
-    sourceUrl: null,
-    bestUseAr: "استبدلها من تطبيق بنك الخليج الدولي.",
+    nameAr: "عجيب (ميم)",
+    cashPointsPerSar: null,
+    voucherPointsPerSar: 105,
+    valueKind: "reported",
+    sourceUrl: CALC,
+    bestUseAr: "استبدلها قسائم من برنامج عجيب، كل 105 نقاط بريال تقريباً.",
   },
 ];
 
@@ -188,22 +198,60 @@ const CARD_OVERRIDES: PointsProgramFacts[] = [
   {
     match: /أجواء|ajwaa/i,
     nameAr: "أجواء (الجزيرة)",
-    valueSar: 1 / 200,
+    cashPointsPerSar: 200,
+    voucherPointsPerSar: 200,
     valueKind: "reported",
-    valueBasisAr: "200 نقطة = ريال كاش أو قسائم، و112 نقطة = ريال في الطيران",
-    sourceUrl: "https://bankspoints.com/",
-    bestUseAr: "استخدمها في الطيران: قيمتها هناك تقريباً ضعف الكاش (112 نقطة للريال بدل 200).",
+    sourceUrl: CALC,
+    bestUseAr: "استخدمها في الطيران: 112 نقطة للريال، تقريباً ضعف الكاش والقسائم (200 نقطة للريال).",
   },
   {
     match: /ترافل باس|travel pass/i,
     nameAr: "ترافل باس (البلاد)",
-    valueSar: 0.0029,
+    cashPointsPerSar: null,
+    voucherPointsPerSar: null,
+    fixedValueSar: 0.0029,
+    fixedBasisAr: "تقدير ريال+: 30,000 نقطة = 1,000 نقطة ALL من أكور، والـ1,000 نقطة ALL تخصم 20 يورو من الفندق",
     valueKind: "estimate",
-    valueBasisAr: "تقدير ريال+: 30,000 نقطة = 1,000 نقطة ALL من أكور، والـ1,000 نقطة ALL تخصم 20 يورو من الفندق",
     sourceUrl: "https://all.accor.com/a/en/loyalty-program/partners/credit-card-rewards/bankalbilad.html",
     bestUseAr: "حوّلها لنقاط ALL واستخدمها في فنادق أكور.",
   },
 ];
+
+const fmtPts = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+
+export interface PointsValue {
+  /** The lower of the two rates — what cards are ranked on. */
+  lowSar: number;
+  /** The higher rate; equal to lowSar when only one is known. */
+  highSar: number;
+  /** Which redemption each end is, for the visitor. */
+  lowLabelAr: string;
+  highLabelAr: string;
+  basisAr: string;
+}
+
+/** The value range of one point, or null when nothing is known. */
+export function pointsValue(f: PointsProgramFacts | null): PointsValue | null {
+  if (!f) return null;
+  if (f.fixedValueSar != null) {
+    return { lowSar: f.fixedValueSar, highSar: f.fixedValueSar, lowLabelAr: "", highLabelAr: "", basisAr: f.fixedBasisAr ?? "" };
+  }
+  const opts: { sar: number; label: string; line: string }[] = [];
+  if (f.cashPointsPerSar) opts.push({ sar: 1 / f.cashPointsPerSar, label: "كاش", line: `كاش: ${fmtPts(f.cashPointsPerSar)} نقطة = ريال` });
+  if (f.voucherPointsPerSar) opts.push({ sar: 1 / f.voucherPointsPerSar, label: "قسائم", line: `قسائم الشركاء: ${fmtPts(f.voucherPointsPerSar)} نقطة = ريال` });
+  if (opts.length === 0) return null;
+  opts.sort((a, b) => a.sar - b.sar);
+  const low = opts[0];
+  const high = opts[opts.length - 1];
+  const noCash = f.cashPointsPerSar == null && f.voucherPointsPerSar != null ? "، والبنك ما يعطي كاش" : "";
+  return {
+    lowSar: low.sar,
+    highSar: high.sar,
+    lowLabelAr: low.label,
+    highLabelAr: high.label,
+    basisAr: opts.map((o) => o.line).join("، ") + noCash,
+  };
+}
 
 export function pointsProgramFor(program: string | null | undefined, cardName?: string | null): PointsProgramFacts | null {
   if (cardName) {
