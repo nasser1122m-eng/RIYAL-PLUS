@@ -59,6 +59,7 @@ import {
   CalculatorsHub,
   BestCardCalculator,
   WalletPlanner,
+  RayyanAdvisor,
   WhereToPay,
   CurrentCardCheckPage,
   TravelPage,
@@ -259,6 +260,7 @@ function Router() {
           <Route path="/calculators" component={CalculatorsHub} />
           <Route path="/best-card" component={BestCardCalculator} />
           <Route path="/wallet" component={WalletPlanner} />
+          <Route path="/rayyan" component={RayyanAdvisor} />
           <Route path="/where-to-pay" component={WhereToPay} />
           <Route path="/current-card" component={CurrentCardCheckPage} />
           <Route path="/travel" component={TravelPage} />

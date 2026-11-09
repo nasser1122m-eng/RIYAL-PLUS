@@ -1,0 +1,295 @@
+/**
+ * «ريّان» calculator — pure functions, no I/O.
+ *
+ * For one card and one monthly spending profile it works out, in the card's own reward unit:
+ *   cash   → riyals back a year (the engine's caps applied) + any welcome cashback;
+ *   miles  → miles a year + welcome miles, and what they are worth used for travel (labelled estimate);
+ *   points → points a year + welcome points, and their riyal value when a source states one.
+ * Every rate and bonus is read from the card's published facts; nothing is guessed. When a riyal
+ * value cannot be stated, the riyal fields are null and the card says why.
+ */
+import { estimateCard, isCashbackCard, hasPointsRewardFacts, type ScorableCard, type SpendCategory, type SpendingProfileInput } from "../scoring";
+import { MILE_BEST_USE_AR, MILE_VALUE_SAR, pointsProgramFor } from "./programs";
+
+export type RewardKind = "cash" | "miles" | "points";
+export type AdvisorPreference = RewardKind | "best";
+
+export const ADVISOR_CATEGORIES: Exclude<SpendCategory, "other">[] = [
+  "dining",
+  "groceries",
+  "fuel",
+  "online",
+  "shopping",
+  "travel",
+  "international",
+];
+
+export interface AdvisorSpend {
+  /** Everything the visitor spends on cards in a month; what the named categories leave is «other». */
+  monthlyTotal: number;
+  dining: number;
+  groceries: number;
+  fuel: number;
+  online: number;
+  shopping: number;
+  travel: number;
+  international: number;
+}
+
+export interface WelcomeBonus {
+  miles: number | null;
+  points: number | null;
+  cashSar: number | null;
+  spendTarget: number | null;
+  windowDays: number | null;
+}
+
+export interface CardRewards {
+  cardId: number;
+  kind: RewardKind;
+  /** «ريال» / «ميل» / «نقطة». */
+  unitAr: string;
+  programAr: string | null;
+  /** Units earned in a year from spending (riyals for cash). */
+  yearlyUnits: number;
+  /** Welcome units counted in the first year (0 when none or not reachable). */
+  welcomeUnits: number;
+  /** Welcome cashback in riyals counted in the first year (any card kind). */
+  welcomeCashSar: number;
+  /** The bank's welcome line, verbatim, when it has one. */
+  welcomeAr: string | null;
+  /** Whether the profile reaches the welcome spend target in time; null when the bank gives no window. */
+  welcomeReached: boolean | null;
+  firstYearUnits: number;
+  /** SAR one unit is worth; null when no source states it (points). */
+  unitValueSar: number | null;
+  /** «تقدير ريال+» (miles), the source's wording (points), or «ريال» (cash). */
+  valueBasisAr: string | null;
+  /** Riyal value of the rewards, before fees; null when the unit has no stated value. */
+  yearlySar: number | null;
+  firstYearSar: number | null;
+  annualFee: number | null;
+  firstYearFee: number | null;
+  /** Expected yearly foreign-transaction fees for the profile; null when the bank does not publish its rate. */
+  fxCost: number | null;
+  /** Rewards minus fees; null whenever a part is unknown. */
+  netFirstYear: number | null;
+  netYearly: number | null;
+  /** The category that earns most, e.g. «المطاعم». */
+  topCategoryAr: string | null;
+  bestUseAr: string | null;
+  /** Why a riyal figure is missing, when it is. */
+  missingAr: string | null;
+}
+
+const DIGITS: Record<string, string> = { "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9" };
+const normalize = (t: string): string => t.replace(/[٠-٩]/g, (d) => DIGITS[d] ?? d).replace(/(\d)[,٬](?=\d{3})/g, "$1");
+
+/** Read a bank's welcome line into numbers. Nothing is guessed: a missing figure stays null. */
+export function parseWelcome(text: string | null | undefined): WelcomeBonus | null {
+  if (!text) return null;
+  const t = normalize(text);
+  const miles = /(\d+)\s*(?:ميل|أميال)/.exec(t);
+  const points = /(\d+)\s*(?:نقطة|نقاط)/.exec(t);
+  const cash = /(\d+)\s*(?:ريال|ر\.?\s?س)\s*(?:كاش\s*باك|استرداد\s*نقدي)/.exec(t);
+  if (!miles && !points && !cash) return null;
+  const target = /إنفاق\s*(\d+)\s*(?:ر\.?\s?س|ريال)/.exec(t);
+  const days = /(?:أول|خلال)\s*(\d+)\s*(?:يوم|أيام)/.exec(t);
+  const months = /(?:أول|خلال)\s*(\d+)\s*(?:شهر|أشهر|شهور)/.exec(t);
+  return {
+    miles: miles ? Number(miles[1]) : null,
+    points: points ? Number(points[1]) : null,
+    cashSar: cash ? Number(cash[1]) : null,
+    spendTarget: target ? Number(target[1]) : null,
+    windowDays: days ? Number(days[1]) : months ? Number(months[1]) * 30 : null,
+  };
+}
+
+const CATEGORY_AR: Record<SpendCategory, string> = {
+  dining: "المطاعم",
+  groceries: "البقالة",
+  fuel: "البنزين",
+  online: "التسوّق أونلاين",
+  shopping: "التسوّق",
+  travel: "حجوزات السفر",
+  international: "المشتريات برا السعودية",
+  other: "باقي مصاريفك",
+};
+
+export function toProfile(spend: AdvisorSpend): SpendingProfileInput {
+  const named = ADVISOR_CATEGORIES.reduce((s, c) => s + Math.max(0, spend[c]), 0);
+  return {
+    monthlySalary: 0,
+    monthlySpend: Math.max(spend.monthlyTotal, named),
+    dining: spend.dining,
+    groceries: spend.groceries,
+    fuel: spend.fuel,
+    online: spend.online,
+    shopping: spend.shopping,
+    travel: spend.travel,
+    international: spend.international,
+  };
+}
+
+function monthlyByCategory(spend: AdvisorSpend): [SpendCategory, number][] {
+  const named = ADVISOR_CATEGORIES.map((c) => [c, Math.max(0, spend[c])] as [SpendCategory, number]);
+  const namedTotal = named.reduce((s, [, v]) => s + v, 0);
+  return [...named, ["other", Math.max(0, spend.monthlyTotal - namedTotal)]];
+}
+
+export function rewardKind(card: ScorableCard): RewardKind | null {
+  if (card.milesProgram) return "miles";
+  if (hasPointsRewardFacts(card)) return "points";
+  if (isCashbackCard(card)) return "cash";
+  return null;
+}
+
+const finiteRate = (r: number | null | undefined): number | null => (r != null && Number.isFinite(r) && r >= 0 ? r : null);
+const roundTo = (n: number, step: number) => Math.round(n / step) * step;
+
+/** Units a year per category for miles/points cards: published category rate, else the headline rate. */
+function unitsPerCategory(card: ScorableCard, spend: AdvisorSpend, headline: number | null): { total: number; known: boolean; top: SpendCategory | null } {
+  let total = 0;
+  let known = false;
+  let top: SpendCategory | null = null;
+  let topUnits = 0;
+  for (const [cat, monthly] of monthlyByCategory(spend)) {
+    if (monthly <= 0) continue;
+    const rate = finiteRate(card.earnRates?.[cat] ?? headline);
+    if (rate == null) continue;
+    known = true;
+    const units = monthly * 12 * rate;
+    total += units;
+    if (cat !== "other" && units > topUnits) {
+      topUnits = units;
+      top = cat;
+    }
+  }
+  return { total: Math.round(total), known, top };
+}
+
+function welcomeReach(w: WelcomeBonus, monthlyTotal: number): boolean | null {
+  if (w.spendTarget == null) return true;
+  if (w.windowDays == null) return null;
+  return (monthlyTotal * w.windowDays) / 30 >= w.spendTarget;
+}
+
+/** One card's rewards for a profile; null when the card has no reward model the calculator can read. */
+export function cardRewards(card: ScorableCard, spend: AdvisorSpend): CardRewards | null {
+  const kind = rewardKind(card);
+  if (!kind) return null;
+  const profile = toProfile(spend);
+  const est = estimateCard(card, profile);
+  const annualFee = est.annualFee;
+  const firstYearFee = annualFee == null ? null : card.firstYearFree ? 0 : annualFee;
+  const fxCost = est.fxCost;
+
+  const welcome = parseWelcome(card.welcomeBonusAr);
+  const reached = welcome ? welcomeReach(welcome, spend.monthlyTotal) : null;
+  const counts = reached === true;
+  const welcomeCashSar = welcome && counts ? (welcome.cashSar ?? 0) : 0;
+
+  let yearlyUnits = 0;
+  let welcomeUnits = 0;
+  let unitValueSar: number | null = null;
+  let valueBasisAr: string | null = null;
+  let programAr: string | null = null;
+  let bestUseAr: string | null = null;
+  let missingAr: string | null = null;
+  let topCategory: SpendCategory | null = null;
+  let unitAr = "ريال";
+
+  if (kind === "cash") {
+    if (est.yearlyRewards == null) return null;
+    yearlyUnits = Math.round(est.yearlyRewards);
+    unitValueSar = 1;
+    valueBasisAr = "ريال";
+    const top = [...est.breakdown].filter((b) => b.category !== "other").sort((a, b) => b.yearlyValue - a.yearlyValue)[0];
+    topCategory = top ? top.category : null;
+    bestUseAr = "الكاش باك ينزل على بطاقتك مباشرة، ما يحتاج تستبدل شي.";
+  } else if (kind === "miles") {
+    unitAr = "ميل";
+    programAr = card.milesProgram;
+    const r = unitsPerCategory(card, spend, finiteRate(card.milesPerRiyal));
+    if (!r.known) return null;
+    yearlyUnits = r.total;
+    topCategory = r.top;
+    welcomeUnits = welcome && counts ? (welcome.miles ?? 0) : 0;
+    unitValueSar = MILE_VALUE_SAR;
+    valueBasisAr = `تقدير ريال+ المتحفظ: الميل بـ${Math.round(MILE_VALUE_SAR * 100)} هللات لما تستخدمه للسفر`;
+    bestUseAr = MILE_BEST_USE_AR;
+  } else {
+    unitAr = "نقطة";
+    programAr = card.pointsProgram;
+    const facts = pointsProgramFor(card.pointsProgram);
+    const r = unitsPerCategory(card, spend, finiteRate(card.pointsPerRiyal));
+    if (!r.known) return null;
+    yearlyUnits = r.total;
+    topCategory = r.top;
+    welcomeUnits = welcome && counts ? (welcome.points ?? 0) : 0;
+    const cardValue = finiteRate(card.pointValueSar);
+    if (cardValue != null && cardValue > 0) {
+      unitValueSar = cardValue;
+      valueBasisAr = "قيمة النقطة المعلنة من البنك";
+    } else if (facts?.valueSar != null) {
+      unitValueSar = facts.valueSar;
+      valueBasisAr = facts.valueBasisAr;
+    } else {
+      missingAr = "البنك ما ينشر كم تساوي النقطة بالريال، فما حسبنا قيمتها.";
+    }
+    bestUseAr = facts?.bestUseAr ?? null;
+  }
+
+  const firstYearUnits = yearlyUnits + welcomeUnits;
+  const yearlySar = unitValueSar == null ? null : Math.round(yearlyUnits * unitValueSar);
+  const firstYearSar = unitValueSar == null ? null : Math.round(firstYearUnits * unitValueSar) + welcomeCashSar;
+  const net = (sar: number | null, fee: number | null) =>
+    sar == null || fee == null || fxCost == null ? null : Math.round(sar - fee - fxCost);
+
+  return {
+    cardId: card.id,
+    kind,
+    unitAr,
+    programAr,
+    yearlyUnits,
+    welcomeUnits,
+    welcomeCashSar,
+    welcomeAr: card.welcomeBonusAr?.trim() || null,
+    welcomeReached: welcome ? reached : null,
+    firstYearUnits,
+    unitValueSar,
+    valueBasisAr,
+    yearlySar,
+    firstYearSar,
+    annualFee,
+    firstYearFee,
+    fxCost,
+    netFirstYear: net(firstYearSar, firstYearFee),
+    netYearly: net(yearlySar, annualFee),
+    topCategoryAr: topCategory ? CATEGORY_AR[topCategory] : null,
+    bestUseAr,
+    missingAr,
+  };
+}
+
+export interface AdvisorResult {
+  preference: AdvisorPreference;
+  /** Best cards first, by what they leave you in the first year after fees. */
+  picks: CardRewards[];
+  /** Cards of the asked kind left out because their riyal value cannot be stated (points without a published value). */
+  unvaluedCount: number;
+  monthlyTotal: number;
+}
+
+/** Rank the catalogue for a profile and a preference. Only cards whose first-year net is known are ranked. */
+export function advise(cards: ScorableCard[], spend: AdvisorSpend, preference: AdvisorPreference, limit = 3): AdvisorResult {
+  const rows = cards.map((c) => cardRewards(c, spend)).filter((r): r is CardRewards => r != null);
+  const ofKind = preference === "best" ? rows : rows.filter((r) => r.kind === preference);
+  const valued = ofKind.filter((r) => r.netFirstYear != null);
+  const unvaluedCount = ofKind.length - valued.length;
+  valued.sort((a, b) => b.netFirstYear! - a.netFirstYear! || (b.netYearly ?? 0) - (a.netYearly ?? 0));
+  return { preference, picks: valued.slice(0, limit), unvaluedCount, monthlyTotal: spend.monthlyTotal };
+}
+
+/** Round a figure for speech: «1,240» stays, big numbers keep three significant digits. */
+export const speakable = (n: number): number => (Math.abs(n) >= 100_000 ? roundTo(n, 1000) : Math.abs(n) >= 10_000 ? roundTo(n, 100) : Math.round(n));

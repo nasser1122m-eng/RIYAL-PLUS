@@ -27,6 +27,7 @@ import SearchPage from "@/pages/search";
 import CalculatorsHub from "@/pages/calculators/index";
 import BestCardCalculator from "@/pages/best-card";
 import WalletPlanner from "@/pages/wallet";
+import RayyanAdvisor from "@/pages/rayyan";
 import WhereToPay from "@/pages/where-to-pay";
 import CurrentCardCheckPage from "@/pages/current-card";
 import TravelPage from "@/pages/travel";
@@ -105,6 +106,7 @@ export {
   CalculatorsHub,
   BestCardCalculator,
   WalletPlanner,
+  RayyanAdvisor,
   WhereToPay,
   CurrentCardCheckPage,
   TravelPage,

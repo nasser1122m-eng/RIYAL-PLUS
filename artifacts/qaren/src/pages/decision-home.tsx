@@ -115,7 +115,7 @@ export default function DecisionHome() {
           <h1>ريالك ريالنا،<br /><em>ومكسبك مكسبنا.</em></h1>
           <p>وفّر في كل قرار مالي — بطاقتك، تمويلك، تأمينك، واستثمارك. نقارن عنك ونقول لك الأنسب بالأرقام.</p>
           <HeroSearch />
-          <p className="dh-quiet">بدون تسجيل.<br className="dh-br-phone" /> أو <Link href="/cards?design=1" data-testid="link-hero-design-wallet">صمّم محفظتك</Link></p>
+          <p className="dh-quiet">بدون تسجيل.<br className="dh-br-phone" /> أو <Link href="/rayyan" data-testid="link-hero-design-wallet">صمّم محفظتك</Link></p>
         </div>
         {heroFan.length >= 2 && <div className="hf-hero-fan" aria-hidden><BandArt fan={heroFan} /></div>}
       </div>
@@ -194,7 +194,7 @@ export default function DecisionHome() {
           <h2>بطاقتك ترجّع لك فلوس — لو اخترتها صح.</h2>
           <p>كاش باك أو أميال؟ نحسب لك كم ترجّع كل بطاقة بالريال في السنة بعد الرسوم، حسب صرفك أنت — ونقول لك ليش هذي قبل تلك.</p>
           <p className="dh-pb-sub">بدون تسجيل.</p>
-          <Link className="dh-pb-cta" href="/cards?design=1" data-testid="link-band-cards">صمّم محفظتك <ArrowLeft size={18} aria-hidden /></Link>
+          <Link className="dh-pb-cta" href="/rayyan" data-testid="link-band-cards">صمّم محفظتك <ArrowLeft size={18} aria-hidden /></Link>
         </div>
       </article>
       {PRODUCT_BANDS.map((b) => (

@@ -111,9 +111,9 @@ export function HomeTrio({ cards }: { cards: CreditCard[] }) {
         <img src={`${import.meta.env.BASE_URL}images/riyal-illus/wallet.webp`} alt="" className="hm-wallet-art" loading="lazy" />
         <div className="hm-wallet-text">
           <h2>صمّم محفظتك</h2>
-          <p>قل لنا راتبك وصرفك، ونرتّب لك البطاقات بكم ترجّع لك بالسنة.</p>
+          <p>ريّان يسألك عن صرفك بس، بدون راتب، ويحسب لك كم ترجّع لك كل بطاقة بالسنة.</p>
         </div>
-        <Link href="/cards?design=1" className="hm-wallet-cta" data-testid="link-home-design-wallet">ابدأ الحين <ArrowLeft size={18} aria-hidden /></Link>
+        <Link href="/rayyan" className="hm-wallet-cta" data-testid="link-home-design-wallet">ابدأ الحين <ArrowLeft size={18} aria-hidden /></Link>
       </article>
     </section>
   );

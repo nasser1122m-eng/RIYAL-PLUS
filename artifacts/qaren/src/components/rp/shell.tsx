@@ -78,7 +78,7 @@ function LegacyHeader() {
   const isAdmin = loc === "/admin" || loc.startsWith("/admin/");
   const primaryLinks = isAdmin ? PRIMARY_LINKS.filter(([, href]) => ["/cards", "/offers", "/investments", "/travel"].includes(href)) : PRIMARY_LINKS;
   const moreLinks: [string, string][] = isAdmin
-    ? [["الحاسبات", "/calculators"], ["صمّم محفظتك", "/wallet"], ["البنوك", "/banks"], ["دليل الشركات", "/companies"], ["تعلم", "/learn"], ["كيف نقارن؟", "/how-we-compare"], ["أداة المقارنة", "/compare"], ["المفضلة", "/favorites"]]
+    ? [["الحاسبات", "/calculators"], ["صمّم محفظتك", "/rayyan"], ["البنوك", "/banks"], ["دليل الشركات", "/companies"], ["تعلم", "/learn"], ["كيف نقارن؟", "/how-we-compare"], ["أداة المقارنة", "/compare"], ["المفضلة", "/favorites"]]
     : MORE_LINKS;
   const portalClass = isAdmin ? "" : "rp-public-portal";
   useEffect(() => {
@@ -315,7 +315,7 @@ export function SiteFooter() {
   const isAdmin = location === "/admin" || location.startsWith("/admin/");
   const columns: [string, [string, string][]][] = [
     ["المقارنة", [["البطاقات الائتمانية", "/cards"], ["البنوك", "/banks"], ["منصات الاستثمار", "/investments"], ["التأمين", "/insurance"], ["التمويل", "/loans"], ["أداة المقارنة", "/compare"]]],
-    ["الاستكشاف", [["العروض", "/offers"], ["جاهز للسفر", "/travel"], ["دليل الشركات", "/companies"], ["الحاسبات", "/calculators"], ["أفضل بطاقة لك", "/best-card"], ["صمّم محفظتك", "/wallet"]]],
+    ["الاستكشاف", [["العروض", "/offers"], ["جاهز للسفر", "/travel"], ["دليل الشركات", "/companies"], ["الحاسبات", "/calculators"], ["أفضل بطاقة لك", "/best-card"], ["صمّم محفظتك", "/rayyan"]]],
     ["عن ريال+", [["كيف نقارن؟", "/how-we-compare"], ["تعلم", "/learn"], ["حسابي", "/account"], ["المفضلة", "/favorites"]]],
   ];
   if (!isAdmin) return <PublicFooter />;

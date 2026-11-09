@@ -16,6 +16,7 @@ import adminImportsRouter from "./admin-imports";
 import marketIndexRouter from "./market-index";
 import emailDigestRouter from "./email-digest";
 import loyaltyRouter from "./loyalty";
+import advisorRouter from "./advisor";
 
 const router: IRouter = Router();
 
@@ -24,6 +25,7 @@ router.use(homeRouter);
 router.use(marketIndexRouter);
 router.use(cardsRouter);
 router.use(walletRouter);
+router.use(advisorRouter);
 router.use(offersRouter);
 router.use(platformsRouter);
 router.use(emailDigestRouter);

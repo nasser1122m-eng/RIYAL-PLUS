@@ -1,0 +1,218 @@
+import { Router, type IRouter, type Request } from "express";
+import { z } from "zod";
+import type { CreditCard } from "@workspace/api-zod";
+import { isPersonalCreditCard, loadCatalog } from "../lib/catalog";
+import { DISCLAIMER_AR } from "../lib/scoring";
+import { toScorable } from "./cards";
+import { advise, ADVISOR_CATEGORIES, type AdvisorResult, type AdvisorSpend, type CardRewards } from "../lib/advisor/rewards";
+import {
+  advisorAiProvider,
+  aiAnswer,
+  aiParse,
+  aiPhrase,
+  allowedNumbers,
+  readAmount,
+  readCategories,
+  readPreference,
+  type ParsedAnswer,
+} from "../lib/advisor/ai";
+
+/**
+ * «ريّان» — the conversational wallet designer.
+ *   GET  /advisor/status  whether the language model is connected
+ *   POST /advisor/parse   read a typed answer (model when connected, built-in reader otherwise)
+ *   POST /advisor/plan    the engine's picks + a short summary
+ *   POST /advisor/ask     a follow-up question about the cards on screen (model only)
+ * Salary is never asked or stored. Nothing the visitor types is saved.
+ */
+const router: IRouter = Router();
+
+// Model calls cost money: 40 per visitor per 10 minutes, in memory (one instance).
+const AI_WINDOW_MS = 10 * 60_000;
+const AI_PER_WINDOW = 40;
+const aiHits = new Map<string, number[]>();
+function aiAllowed(req: Request): boolean {
+  const key = req.ip ?? "unknown";
+  const now = Date.now();
+  const hits = (aiHits.get(key) ?? []).filter((t) => now - t < AI_WINDOW_MS);
+  if (hits.length >= AI_PER_WINDOW) {
+    aiHits.set(key, hits);
+    return false;
+  }
+  hits.push(now);
+  aiHits.set(key, hits);
+  if (aiHits.size > 5000) for (const [k, v] of aiHits) if (v.every((t) => now - t >= AI_WINDOW_MS)) aiHits.delete(k);
+  return true;
+}
+
+const Amount = z.number().finite().min(0).max(500_000);
+const SpendBody = z.object({
+  monthlyTotal: Amount,
+  dining: Amount.default(0),
+  groceries: Amount.default(0),
+  fuel: Amount.default(0),
+  online: Amount.default(0),
+  shopping: Amount.default(0),
+  travel: Amount.default(0),
+  international: Amount.default(0),
+});
+const Preference = z.enum(["cash", "miles", "points", "best"]);
+
+router.get("/advisor/status", (_req, res) => {
+  res.json({ ai: advisorAiProvider != null });
+});
+
+const ParseBody = z.object({
+  step: z.enum(["total", "categories", "amount", "preference", "free"]),
+  text: z.string().trim().min(1).max(500),
+  context: z.record(z.unknown()).optional(),
+});
+
+router.post("/advisor/parse", async (req, res, next) => {
+  try {
+    const body = ParseBody.parse(req.body);
+    if (advisorAiProvider && aiAllowed(req)) {
+      const answer = await aiParse(body.step, body.text, body.context ?? {});
+      if (answer) {
+        res.json({ answer, source: "ai" });
+        return;
+      }
+    }
+    const amount = readAmount(body.text);
+    const answer: ParsedAnswer = {
+      monthlyTotal: body.step === "total" ? amount : null,
+      categories: body.step === "categories" || body.step === "free" ? readCategories(body.text) : undefined,
+      preference: body.step === "preference" || body.step === "free" ? readPreference(body.text) : null,
+    };
+    if (body.step === "amount" && amount != null && typeof body.context?.category === "string") {
+      const cat = body.context.category as (typeof ADVISOR_CATEGORIES)[number];
+      if (ADVISOR_CATEGORIES.includes(cat)) answer.amounts = { [cat]: amount };
+    }
+    res.json({ answer, source: "reader" });
+  } catch (err) {
+    next(err);
+  }
+});
+
+type CardFace = Pick<CreditCard, "id" | "slug" | "nameAr" | "imageUrl" | "imageAltAr" | "cardArtColor" | "isIslamic" | "applyUrl" | "sourceUrl"> & {
+  bankNameAr: string | null;
+};
+
+function face(card: CreditCard): CardFace {
+  const bank = (card as CreditCard & { bank?: { nameAr?: string } | null }).bank;
+  return {
+    id: card.id,
+    slug: card.slug,
+    nameAr: card.nameAr,
+    imageUrl: card.imageUrl,
+    imageAltAr: card.imageAltAr,
+    cardArtColor: card.cardArtColor,
+    isIslamic: card.isIslamic,
+    applyUrl: card.applyUrl,
+    sourceUrl: card.sourceUrl,
+    bankNameAr: bank?.nameAr ?? null,
+  };
+}
+
+const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
+
+/** The facts Rayyan may speak about, one line per card, every number already computed. */
+function factsLine(name: string, r: CardRewards): string {
+  const parts: string[] = [`«${name}»`];
+  if (r.kind === "cash") {
+    parts.push(`كاش باك ${fmt(r.yearlyUnits)} ريال بالسنة`);
+    if (r.welcomeCashSar > 0) parts.push(`و${fmt(r.welcomeCashSar)} ريال كاش باك ترحيبي`);
+  } else {
+    parts.push(`${fmt(r.yearlyUnits)} ${r.unitAr} بالسنة`);
+    if (r.welcomeUnits > 0) parts.push(`و${fmt(r.welcomeUnits)} ${r.unitAr} ترحيبية`);
+    if (r.welcomeCashSar > 0) parts.push(`و${fmt(r.welcomeCashSar)} ريال كاش باك ترحيبي`);
+    parts.push(`يعني ${fmt(r.firstYearUnits)} ${r.unitAr} أول سنة`);
+    if (r.firstYearSar != null) parts.push(`تعادل تقريباً ${fmt(r.firstYearSar)} ريال`);
+  }
+  if (r.annualFee != null) parts.push(r.annualFee === 0 ? "بدون رسوم سنوية" : `رسومها ${fmt(r.annualFee)} ريال بالسنة${r.firstYearFee === 0 ? " والسنة الأولى مجانية" : ""}`);
+  if (r.netFirstYear != null) parts.push(`الصافي أول سنة ${fmt(r.netFirstYear)} ريال`);
+  if (r.topCategoryAr) parts.push(`وأكثر شي يكسبك من ${r.topCategoryAr}`);
+  return parts.join("، ");
+}
+
+function templateSummary(result: AdvisorResult, top: { name: string; r: CardRewards } | null): string {
+  if (!top) {
+    return result.unvaluedCount > 0
+      ? "البطاقات اللي تناسب طلبك ما ينشر بنكها قيمة النقطة بالريال، فما أقدر أرتّبها لك بالريال. جرّب الكاش باك أو الأميال."
+      : "ما لقيت بطاقة نقدر نحسب قيمتها لهذا الطلب. جرّب نوع ثاني.";
+  }
+  const { name, r } = top;
+  let line: string;
+  if (r.kind === "cash") {
+    line = `أنسب بطاقة لك «${name}»: ترجع لك حوالي ${fmt(r.yearlyUnits + r.welcomeCashSar)} ريال أول سنة`;
+  } else {
+    const welcome = r.welcomeUnits > 0 ? ` (منها ${fmt(r.welcomeUnits)} ترحيبية)` : "";
+    line = `أنسب بطاقة لك «${name}»: تجمع لك ${fmt(r.firstYearUnits)} ${r.unitAr} أول سنة${welcome}`;
+    if (r.firstYearSar != null) line += r.kind === "miles" ? `، تعادل تقريباً ${fmt(r.firstYearSar)} ريال لو استخدمتها للسفر` : `، قيمتها تقريباً ${fmt(r.firstYearSar)} ريال`;
+  }
+  line += r.topCategoryAr ? `، وأكثرها من ${r.topCategoryAr}.` : ".";
+  const fee = r.annualFee == null ? "" : r.annualFee === 0 ? " وما عليها رسوم سنوية." : r.firstYearFee === 0 ? ` والسنة الأولى بدون رسوم، بعدها ${fmt(r.annualFee)} ريال.` : ` ورسومها ${fmt(r.annualFee)} ريال بالسنة.`;
+  return line + fee;
+}
+
+const PlanBody = z.object({ spend: SpendBody, preference: Preference });
+
+async function computePlan(spend: AdvisorSpend, preference: z.infer<typeof Preference>) {
+  const catalog = await loadCatalog();
+  const pool = catalog.cards.filter(isPersonalCreditCard);
+  const result = advise(pool.map(toScorable), spend, preference, 3);
+  const picks = result.picks.map((r) => ({ card: face(catalog.cardById.get(r.cardId)!), rewards: r }));
+  const facts = picks.map((p) => factsLine(p.card.nameAr, p.rewards)).join("\n");
+  return { result, picks, facts };
+}
+
+router.post("/advisor/plan", async (req, res, next) => {
+  try {
+    const body = PlanBody.parse(req.body);
+    const { result, picks, facts } = await computePlan(body.spend, body.preference);
+    const top = picks[0] ? { name: picks[0].card.nameAr, r: picks[0].rewards } : null;
+    let summaryAr = templateSummary(result, top);
+    let aiUsed = false;
+    if (top && advisorAiProvider && aiAllowed(req)) {
+      const kindAr = { cash: "كاش باك", miles: "أميال", points: "نقاط", best: "الأعلى قيمة" }[body.preference];
+      const phrased = await aiPhrase(
+        `الزائر يصرف ${fmt(body.spend.monthlyTotal)} ريال بالشهر ويبي ${kindAr}. النتائج مرتبة من الأفضل:\n${facts}\nلخّص له أفضل بطاقة وليش، بسطرين.`,
+        allowedNumbers([facts, body.spend.monthlyTotal]),
+      );
+      if (phrased) {
+        summaryAr = phrased;
+        aiUsed = true;
+      }
+    }
+    res.json({ picks, unvaluedCount: result.unvaluedCount, summaryAr, aiUsed, disclaimerAr: DISCLAIMER_AR });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const AskBody = z.object({ question: z.string().trim().min(2).max(400), spend: SpendBody, preference: Preference });
+
+router.post("/advisor/ask", async (req, res, next) => {
+  try {
+    const body = AskBody.parse(req.body);
+    if (!advisorAiProvider) {
+      res.json({ answerAr: null, reason: "no-ai" });
+      return;
+    }
+    if (!aiAllowed(req)) {
+      res.json({ answerAr: "سألتني كثير الحين، ارجع لي بعد شوي.", reason: "limit" });
+      return;
+    }
+    const { picks, facts } = await computePlan(body.spend, body.preference);
+    const extra = picks
+      .map((p) => `«${p.card.nameAr}»: ${p.rewards.welcomeAr ? `العرض الترحيبي: ${p.rewards.welcomeAr}. ` : ""}${p.rewards.bestUseAr ? `أفضل استخدام: ${p.rewards.bestUseAr}` : ""}`)
+      .join("\n");
+    const all = `${facts}\n${extra}`;
+    const answerAr = await aiAnswer(body.question, all, allowedNumbers([all, body.spend.monthlyTotal]));
+    res.json({ answerAr: answerAr ?? "ما أقدر أجاوب هذا بدقة من المعلومات اللي عندي، تأكد من البنك مباشرة.", reason: answerAr ? "ok" : "unsure" });
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;
