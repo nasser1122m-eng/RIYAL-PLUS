@@ -245,19 +245,19 @@ export function cardRewards(card: ScorableCard, spend: AdvisorSpend): CardReward
   } else {
     unitAr = "نقطة";
     programAr = card.pointsProgram;
-    const facts = pointsProgramFor(card.pointsProgram);
+    const facts = pointsProgramFor(card.pointsProgram, card.nameAr);
     const r = unitsPerCategory(card, spend, finiteRate(card.pointsPerRiyal));
     if (!r.known) return null;
     yearlyUnits = r.total;
     topCategory = r.top;
     welcomeUnits = welcome && counts ? (welcome.points ?? 0) : 0;
     const cardValue = finiteRate(card.pointValueSar);
-    if (cardValue != null && cardValue > 0) {
-      unitValueSar = cardValue;
-      valueBasisAr = "قيمة النقطة المعلنة من البنك";
-    } else if (facts?.valueSar != null) {
+    if (facts?.valueSar != null) {
       unitValueSar = facts.valueSar;
       valueBasisAr = facts.valueBasisAr;
+    } else if (cardValue != null && cardValue > 0) {
+      unitValueSar = cardValue;
+      valueBasisAr = "قيمة النقطة المعلنة من البنك";
     } else {
       missingAr = "البنك ما ينشر كم تساوي النقطة بالريال، فما حسبنا قيمتها.";
     }
