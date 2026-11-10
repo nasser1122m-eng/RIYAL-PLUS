@@ -872,7 +872,7 @@ export default function RayyanAdvisor() {
                 ) : null}
                 {[
                   ...(plan?.wallet && plan.wallet.size >= 2
-                    ? [plan.wallet.size === 2 ? "ليش بطاقتين؟" : "ليش ثلاث؟", "أبغى بطاقة وحدة بس", ...(plan.wallet.size === 2 ? ["أبغى ثلاث بطاقات"] : [])]
+                    ? [plan.wallet.size === 2 ? "ليش بطاقتين؟" : "ليش ثلاث؟", "أبغى بطاقة وحدة بس", plan.wallet.size === 2 ? "أبغى ثلاث بطاقات" : "أبغى بطاقتين بس"]
                     : plan?.wallet
                       ? ["أبغى بطاقتين", "وحدة للمطاعم والبقالة ووحدة للباقي"]
                       : []),
