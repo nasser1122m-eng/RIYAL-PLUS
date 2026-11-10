@@ -91,17 +91,29 @@ interface Rewards {
   missingAr: string | null;
 }
 
+interface WalletLine {
+  category: string;
+  categoryAr: string;
+  monthly: number;
+  yearlySar: number | null;
+  ratePct: number | null;
+}
+
 interface WalletPlan {
-  verdict: "one" | "two";
+  size: 1 | 2 | 3;
   askedFor: boolean;
   gainTwoYears: number | null;
+  nextGainTwoYears: number | null;
   netFirstYear: number;
   netYearly: number;
   twoYear: number;
-  singleTwoYear: number;
-  singleName: string;
-  cards: { card: CardFace; rewards: Rewards; categoriesAr: string[]; monthlySpend: number }[];
+  singleTwoYear: number | null;
+  singleName: string | null;
+  cards: { card: CardFace; rewards: Rewards; categoriesAr: string[]; monthlySpend: number; lines: WalletLine[] }[];
 }
+
+const COUNT_AR = { 1: "بطاقة وحدة", 2: "بطاقتين", 3: "ثلاث بطاقات" } as const;
+const pct = (n: number) => `${n >= 10 ? Math.round(n) : Math.round(n * 10) / 10}%`;
 
 interface PlanResponse {
   picks: { card: CardFace; rewards: Rewards }[];
@@ -120,14 +132,17 @@ interface Parsed {
   preference?: Pref | null;
   noFee?: boolean;
   islamicOnly?: boolean;
-  walletSize?: 1 | 2;
+  walletSize?: 1 | 2 | 3;
+  groups?: string[][];
   clarifyAr?: string | null;
 }
 
 interface Filters {
   noFee?: boolean;
   islamicOnly?: boolean;
-  walletSize?: 1 | 2;
+  walletSize?: 1 | 2 | 3;
+  /** Categories pinned to each card («وحدة للمطاعم ووحدة للسفر»). */
+  groups?: string[][];
 }
 
 const filterLabel = (f: Filters) => [f.noFee ? "بدون رسوم سنوية" : null, f.islamicOnly ? "متوافقة مع الشريعة" : null].filter(Boolean).join(" و");
@@ -254,7 +269,7 @@ function WalletBlock({ w }: { w: WalletPlan }) {
   return (
     <section className="ry-wallet" data-testid="rayyan-wallet" aria-label="محفظتك المقترحة">
       <header className="ry-wallet-head">
-        <span className="ry-badge">محفظتك المقترحة: {w.cards.length === 2 ? "بطاقتين" : "بطاقة وحدة"}</span>
+        <span className="ry-badge">محفظتك المقترحة: {COUNT_AR[w.size]}</span>
         {gain != null && gain > 0 ? <span className="ry-wallet-gain">+{sar(gain)} على سنتين مقارنة ببطاقة وحدة</span> : null}
       </header>
       <ol className="ry-wallet-list">
@@ -276,8 +291,19 @@ function WalletBlock({ w }: { w: WalletPlan }) {
                   {c.card.nameAr}
                 </h3>
                 <p className="ry-wallet-job">
-                  استخدمها في <b>{c.categoriesAr.join("، ")}</b> ({sar(c.monthlySpend)} بالشهر)
+                  ادفع فيها <b>{c.categoriesAr.join("، ")}</b> ({sar(c.monthlySpend)} بالشهر)
                 </p>
+                {c.lines.length > 0 ? (
+                  <ul className="ry-wallet-lines" aria-label="وش ترجع لك في كل نوع صرف">
+                    {c.lines.map((l) => (
+                      <li key={l.category}>
+                        <span>{l.categoryAr}</span>
+                        <span>{sar(l.monthly)} بالشهر</span>
+                        <b>{l.ratePct != null ? `ترجع ${pct(l.ratePct)}` : "قيمتها غير معلنة"}</b>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
                 <p className="ry-wallet-value">
                   {value}
                   {fee ? ` · ${fee}` : ""}
@@ -336,9 +362,13 @@ export default function RayyanAdvisor() {
   });
   const nextId = useRef(1);
   const chatRef = useRef<HTMLDivElement>(null);
+  /** A message to stop at instead of the bottom (the suggested wallet, so it is read first). */
+  const focusMsg = useRef<number | null>(null);
   const started = useRef(false);
 
   const say = useCallback((from: Msg["from"], body: string) => {
+    // The visitor speaks: follow the conversation to the bottom again.
+    if (from === "me") focusMsg.current = null;
     setMsgs((m) => [...m, { id: nextId.current++, from, text: body }]);
   }, []);
 
@@ -369,9 +399,15 @@ export default function RayyanAdvisor() {
   useEffect(() => {
     const el = chatRef.current;
     if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    const go = () => {
+      const target = focusMsg.current != null ? el.querySelector<HTMLElement>(`[data-msg="${focusMsg.current}"]`) : null;
+      // Stop at the wallet: its top a little under the header, with Rayyan's line above it in view.
+      const top = target ? Math.max(0, target.offsetTop - el.offsetTop - 120) : el.scrollHeight;
+      el.scrollTo({ top, behavior: "smooth" });
+    };
+    go();
     // The result cards (and the dock shrinking under them) settle a moment later.
-    const t = window.setTimeout(() => el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }), 450);
+    const t = window.setTimeout(go, 450);
     return () => window.clearTimeout(t);
   }, [msgs, typing, step, plan]);
 
@@ -488,10 +524,12 @@ export default function RayyanAdvisor() {
         const res = await post<PlanResponse>("plan", body);
         setTyping(false);
         setPlan(res);
-        const two = res.wallet?.verdict === "two" && res.walletAr;
+        const two = res.wallet != null && res.wallet.size >= 2 && res.walletAr;
         if (two) {
           say("bot", res.walletAr!);
-          setMsgs((m) => [...m, { id: nextId.current++, from: "wallet", text: "", wallet: res.wallet! }]);
+          const walletId = nextId.current++;
+          focusMsg.current = walletId;
+          setMsgs((m) => [...m, { id: walletId, from: "wallet", text: "", wallet: res.wallet! }]);
           if (res.picks.length > 0) say("bot", "ولو تبي بطاقة وحدة بس، هذي أفضلها:");
         } else {
           say("bot", res.summaryAr);
@@ -542,7 +580,7 @@ export default function RayyanAdvisor() {
       say("me", value);
       setTyping(true);
       try {
-        const res = await post<{ answerAr: string | null; action?: { preference?: Pref; monthlyTotal?: number; noFee?: boolean; islamicOnly?: boolean; walletSize?: 1 | 2 } }>("ask", {
+        const res = await post<{ answerAr: string | null; action?: { preference?: Pref; monthlyTotal?: number; noFee?: boolean; islamicOnly?: boolean; walletSize?: 1 | 2 | 3; groups?: string[][] } }>("ask", {
           question: value,
           preference: pref,
           filters: filtersRef.current,
@@ -556,6 +594,7 @@ export default function RayyanAdvisor() {
           if (res.action.noFee !== undefined) next.noFee = res.action.noFee || undefined;
           if (res.action.islamicOnly !== undefined) next.islamicOnly = res.action.islamicOnly || undefined;
           if (res.action.walletSize !== undefined) next.walletSize = res.action.walletSize;
+          if (res.action.groups !== undefined) next.groups = res.action.groups.length > 0 ? res.action.groups : undefined;
           setFilters(next);
           await runPlan(res.action.preference ?? pref, amounts, total);
         } else if (res.action?.preference) {
@@ -598,10 +637,12 @@ export default function RayyanAdvisor() {
       if (a.noFee) wanted.noFee = true;
       if (a.islamicOnly) wanted.islamicOnly = true;
       if (a.walletSize) wanted.walletSize = a.walletSize;
+      if (a.groups && a.groups.length >= 2) wanted.groups = a.groups;
       const addedFilter =
         (a.noFee && !filtersRef.current.noFee) ||
         (a.islamicOnly && !filtersRef.current.islamicOnly) ||
-        (a.walletSize != null && a.walletSize !== filtersRef.current.walletSize);
+        (a.walletSize != null && a.walletSize !== filtersRef.current.walletSize) ||
+        (wanted.groups != null && wanted.groups !== filtersRef.current.groups);
       if (addedFilter) setFilters(wanted);
       if (step === "total" && a.monthlyTotal) {
         await confirmTotal(a.monthlyTotal);
@@ -617,7 +658,7 @@ export default function RayyanAdvisor() {
         const label = filterLabel(wanted);
         const ack = [
           label ? `بطلع لك بس البطاقات اللي ${label}` : null,
-          wanted.walletSize === 2 ? "وبشوف لك أفضل بطاقتين مع بعض" : wanted.walletSize === 1 ? "وبعطيك أفضل بطاقة وحدة بس" : null,
+          wanted.groups ? `وبقسّم صرفك على ${COUNT_AR[wanted.groups.length as 2 | 3]} مثل ما تبي` : wanted.walletSize && wanted.walletSize >= 2 ? `وبشوف لك أفضل ${COUNT_AR[wanted.walletSize]} مع بعض` : wanted.walletSize === 1 ? "وبعطيك أفضل بطاقة وحدة بس" : null,
         ]
           .filter(Boolean)
           .join("، ")
@@ -671,7 +712,12 @@ export default function RayyanAdvisor() {
 
         <section className="ry-chat" aria-live="polite" ref={chatRef}>
           {msgs.map((m, i) => {
-            if (m.from === "wallet" && m.wallet) return <WalletBlock key={m.id} w={m.wallet} />;
+            if (m.from === "wallet" && m.wallet)
+              return (
+                <div key={m.id} data-msg={m.id}>
+                  <WalletBlock w={m.wallet} />
+                </div>
+              );
             if (m.from === "cards" && m.picks) {
               return (
                 <div key={m.id} className="ry-results">
@@ -825,7 +871,11 @@ export default function RayyanAdvisor() {
                   </button>
                 ) : null}
                 {[
-                  ...(plan?.wallet?.verdict === "two" ? ["ليش بطاقتين؟", "أبغى بطاقة وحدة بس"] : plan?.wallet ? ["أبغى بطاقتين"] : []),
+                  ...(plan?.wallet && plan.wallet.size >= 2
+                    ? [plan.wallet.size === 2 ? "ليش بطاقتين؟" : "ليش ثلاث؟", "أبغى بطاقة وحدة بس", ...(plan.wallet.size === 2 ? ["أبغى ثلاث بطاقات"] : [])]
+                    : plan?.wallet
+                      ? ["أبغى بطاقتين", "وحدة للمطاعم والبقالة ووحدة للباقي"]
+                      : []),
                   ...QUICK_QUESTIONS,
                 ]
                   .filter((qq) => !(filters.noFee && qq.includes("بدون رسوم")))

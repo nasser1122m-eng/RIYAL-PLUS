@@ -96,7 +96,8 @@ export const ParsedAnswer = z.object({
   /** Conditions the visitor puts on the card: no annual fee, Sharia-compliant only. */
   noFee: z.boolean().optional(),
   islamicOnly: z.boolean().optional(),
-  walletSize: z.union([z.literal(1), z.literal(2)]).optional(),
+  walletSize: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+  groups: z.array(z.array(z.enum([...CATEGORY_KEYS, "other"]))).optional(),
   /** One short line when the answer was unclear. */
   clarifyAr: z.string().max(200).nullable().optional(),
 });
@@ -110,7 +111,8 @@ const PARSE_GUIDE = [
   "preference: cash للكاش باك، miles للأميال والسفر، points للنقاط، best لو قال الأفضل أو ما يفرق.",
   "noFee: true لو طلب بطاقة بدون رسوم سنوية (مجانية).",
   "islamicOnly: true لو طلب بطاقة إسلامية أو متوافقة مع الشريعة.",
-  "walletSize: 1 لو قال يبي بطاقة وحدة بس، 2 لو طلب بطاقتين.",
+  "walletSize: 1 لو قال يبي بطاقة وحدة بس، 2 لو طلب بطاقتين، 3 لو طلب ثلاث بطاقات.",
+  "groups: لو حدد وش يدفع في كل بطاقة (مثل «وحدة للمطاعم ووحدة للسفر») مصفوفة مجموعات فئات، مجموعة لكل بطاقة.",
   "clarifyAr: سطر قصير يطلب توضيح لو ما فهمت الرقم.",
   "الأرقام بالكلام السعودي: ألف=1000، ألفين=2000، ثلاث آلاف=3000، عشرة آلاف=10000، خمسمية=500، ألف ونص=1500. لو قال «بالسنة» اقسم على 12.",
 ].join("\n");
@@ -175,11 +177,44 @@ export function readCategories(text: string): (typeof CATEGORY_KEYS)[number][] {
 }
 
 /** Conditions on the card itself, read from a free sentence. */
-export function readConstraints(text: string): { noFee?: true; islamicOnly?: true; walletSize?: 1 | 2 } {
+/**
+ * «وحدة للمطاعم والبقالة ووحدة للسفر» → [[dining, groceries], [travel, international]]: the categories the
+ * visitor wants on each card. Only returned when at least two cards get their own categories.
+ */
+export function readGroups(text: string): ((typeof CATEGORY_KEYS)[number] | "other")[][] | undefined {
   const t = text.replace(/[إأآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
-  const out: { noFee?: true; islamicOnly?: true; walletSize?: 1 | 2 } = {};
+  const parts = t.split(/واحده|وحده|بطاقه(?!تين)|الثانيه|ثانيه|الثالثه|ثالثه|الاولى|الاولي|الاول/).slice(1);
+  const groups = parts
+    .map((part) => {
+      const cats = new Set<(typeof CATEGORY_KEYS)[number] | "other">(readCategories(part));
+      // «ووحدة للباقي»: everything not named for another card.
+      if (/الباقي|باقي|كل شي ثاني|الثاني كله|البقيه/.test(part)) cats.add("other");
+      // «التسوق اونلاين» is online shopping, not malls.
+      if (/تسوق ?(اون ?لاين|الكتروني)/.test(part) && !/ملابس|مول/.test(part)) cats.delete("shopping");
+      if (/سفر|سفريات|طيران/.test(part)) {
+        cats.add("travel");
+        cats.add("international");
+      }
+      return [...cats];
+    })
+    .filter((g) => g.length > 0);
+  // A category named twice stays with the first card that named it.
+  const seen = new Set<string>();
+  const clean = groups.map((g) => g.filter((c) => !seen.has(c) && (seen.add(c), true))).filter((g) => g.length > 0);
+  return clean.length >= 2 ? clean.slice(0, 3) : undefined;
+}
+
+export function readConstraints(text: string): { noFee?: true; islamicOnly?: true; walletSize?: 1 | 2 | 3; groups?: ((typeof CATEGORY_KEYS)[number] | "other")[][] } {
+  const t = text.replace(/[إأآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+  const out: { noFee?: true; islamicOnly?: true; walletSize?: 1 | 2 | 3; groups?: ((typeof CATEGORY_KEYS)[number] | "other")[][] } = {};
   if (/بطاقه وحده بس|وحده بس|بس وحده|ما (ابي|ابغي|ابغى) اكثر من بطاقه/.test(t)) out.walletSize = 1;
+  else if (/(ثلاث|ثلاثه|3|٣) ?بطاقات|ثلاث بطايق/.test(t)) out.walletSize = 3;
   else if (/بطاقتين|ثنتين|اكثر من بطاقه/.test(t)) out.walletSize = 2;
+  const groups = readGroups(text);
+  if (groups) {
+    out.groups = groups;
+    out.walletSize = groups.length as 2 | 3;
+  }
   if (/مجاني|ببلاش|بلاش رسوم|بدون رسوم|بلا رسوم|ما فيها رسوم|مافيها رسوم|ما عليها رسوم|ماعليها رسوم|رسومها صفر|رسوم صفر|بدون اشتراك/.test(t)) out.noFee = true;
   if (/اسلاميه|اسلامي|شرعيه|شرعي|متوافقه مع الشريعه|حلال/.test(t)) out.islamicOnly = true;
   return out;

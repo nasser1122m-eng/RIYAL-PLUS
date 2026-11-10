@@ -172,7 +172,9 @@ const Filters = z
     noFee: z.boolean().optional(),
     islamicOnly: z.boolean().optional(),
     /** One card or two, when the visitor asked; otherwise Rayyan decides. */
-    walletSize: z.union([z.literal(1), z.literal(2)]).optional(),
+    walletSize: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+    /** Categories the visitor wants on the same card, one group per card. */
+    groups: z.array(z.array(z.enum(["dining", "groceries", "fuel", "online", "shopping", "travel", "international", "other"])).min(1)).max(3).optional(),
   })
   .default({});
 const PlanBody = z.object({ spend: SpendBody, preference: Preference, filters: Filters });
@@ -186,22 +188,26 @@ async function computePlan(spend: AdvisorSpend, preference: z.infer<typeof Prefe
   const scorable = pool.map(toScorable);
   const result = advise(scorable, spend, preference, 3);
   const picks = result.picks.map((r) => ({ card: face(catalog.cardById.get(r.cardId)!), rewards: r }));
-  const advice = adviseWallet(scorable, spend, preference, filters.walletSize);
+  const advice = adviseWallet(scorable, spend, preference, { size: filters.walletSize, groups: filters.groups });
+  const single = advice?.single;
   const wallet = advice
     ? {
-        verdict: advice.verdict,
+        size: advice.size,
+        verdict: advice.size === 1 ? "one" : advice.size === 2 ? "two" : "three",
         askedFor: advice.askedFor,
         gainTwoYears: advice.gainTwoYears,
+        nextGainTwoYears: advice.nextGainTwoYears,
         netFirstYear: advice.recommended.netFirstYear,
         netYearly: advice.recommended.netYearly,
         twoYear: advice.recommended.twoYear,
-        singleTwoYear: advice.single.twoYear,
-        singleName: catalog.cardById.get(advice.single.cards[0].rewards.cardId)!.nameAr,
+        singleTwoYear: single?.twoYear ?? null,
+        singleName: single ? catalog.cardById.get(single.cards[0].rewards.cardId)!.nameAr : null,
         cards: advice.recommended.cards.map((c) => ({
           card: face(catalog.cardById.get(c.rewards.cardId)!),
           rewards: c.rewards,
           categoriesAr: c.categoriesAr,
           monthlySpend: c.monthlySpend,
+          lines: c.lines,
         })),
       }
     : null;
@@ -214,7 +220,7 @@ router.post("/advisor/plan", async (req, res, next) => {
     const body = PlanBody.parse(req.body);
     const { result, picks, facts, wallet, advice } = await computePlan(body.spend, body.preference, body.filters);
     const top = picks[0] ? { name: picks[0].card.nameAr, r: picks[0].rewards } : null;
-    const walletAr = wallet && advice ? walletSummary(wallet, advice.pair != null) : null;
+    const walletAr = wallet ? walletSummary(wallet) : null;
     let summaryAr = templateSummary(result, top);
     const f = body.filters;
     const filterAr = [f.noFee ? "بدون رسوم سنوية" : null, f.islamicOnly ? "متوافقة مع الشريعة" : null].filter(Boolean).join(" و");

@@ -21,17 +21,19 @@ export interface RuleAnswer {
     /** New conditions on the cards; `false` lifts one. */
     noFee?: boolean;
     islamicOnly?: boolean;
-    /** One card or two, as the visitor asked. */
-    walletSize?: 1 | 2;
+    /** How many cards, as the visitor asked; `groups` pins categories to cards ([] clears it). */
+    walletSize?: 1 | 2 | 3;
+    groups?: string[][];
   };
 }
 
 /** The wallet on screen (see routes/advisor.ts), as much as the answers need. */
 export interface AnswerWallet {
-  verdict: "one" | "two";
+  size: 1 | 2 | 3;
   gainTwoYears: number | null;
+  nextGainTwoYears: number | null;
   twoYear: number;
-  singleName: string;
+  singleName: string | null;
   cards: { card: { nameAr: string }; categoriesAr: string[]; monthlySpend: number }[];
 }
 
@@ -75,41 +77,52 @@ export function ruleAnswer(
   question: string,
   cards: AnswerCard[],
   monthlyTotal: number,
-  filters: { noFee?: boolean; islamicOnly?: boolean; walletSize?: 1 | 2 } = {},
+  filters: { noFee?: boolean; islamicOnly?: boolean; walletSize?: 1 | 2 | 3; groups?: string[][] } = {},
   wallet: AnswerWallet | null = null,
 ): RuleAnswer {
   const q = norm(question);
   const has = (re: RegExp) => re.test(q);
 
-  // One card or two.
-  if (has(/ليش بطاقتين|ليش ثنتين|ليش اثنين|ليش ما تكفي وحده|ليش وحده|ليش بطاقه وحده|ليش ما بطاقتين/)) {
-    if (!wallet) return { answerAr: "أحسبها لك على صرفك: لو بطاقتين يزيدون لك فرق يستاهل أنصحك فيهم، وإلا بطاقة وحدة أسهل." };
+  // How many cards, and why.
+  const COUNT_AR = { 1: "بطاقة وحدة", 2: "بطاقتين", 3: "ثلاث بطاقات" } as const;
+  if (has(/ليش (بطاقتين|ثنتين|اثنين|ثلاث|ثلاثه|وحده|بطاقه وحده|ما تكفي وحده|ما بطاقتين)/)) {
+    if (!wallet) return { answerAr: "أحسبها لك على صرفك: لو بطاقة زيادة تعطيك فرق يستاهل أنصحك فيها، وإلا الأقل أسهل." };
     const g = wallet.gainTwoYears;
-    if (wallet.verdict === "two" && wallet.cards.length === 2) {
-      const [a, b] = wallet.cards;
+    if (wallet.size >= 2) {
+      const parts = wallet.cards.map((c) => `«${c.card.nameAr}» أقوى في ${c.categoriesAr.join("، ")}`);
       return {
-        answerAr: `لأن كل بطاقة أقوى في شي: «${a.card.nameAr}» ترجع لك أكثر في ${a.categoriesAr.join("، ")}، و«${b.card.nameAr}» في ${b.categoriesAr.join("، ")}.${
-          g != null && g > 0 ? ` بالتقسيم هذا يزيد لك ${sar(g)} على سنتين بعد رسوم البطاقتين.` : ""
+        answerAr: `لأن كل بطاقة أقوى في شي: ${parts.join("، و")}.${
+          g != null && g > 0 ? ` بالتقسيم هذا يزيد لك ${sar(g)} على سنتين بعد رسومهم كلهم، مقارنة بأفضل بطاقة وحدة.` : ""
         }`,
       };
     }
+    const n = wallet.nextGainTwoYears;
     return {
       answerAr:
-        g != null && g > 0
-          ? `لأن البطاقة الثانية ما تزيد لك إلا ${sar(g)} على سنتين، وما تستاهل رسوم وتعب بطاقتين. «${wallet.singleName}» تكفيك.`
+        n != null && n > 0
+          ? `لأن البطاقة الثانية ما تزيد لك إلا ${sar(n)} على سنتين، وما تستاهل رسوم وتعب بطاقتين. «${wallet.singleName}» تكفيك.`
           : `لأن تقسيم صرفك على بطاقتين ما يزيد لك شي، غالباً يضيّع عليك العرض الترحيبي. «${wallet.singleName}» تكفيك.`,
     };
   }
-  const wantsOne = has(/بطاقه وحده بس|وحده بس|بس وحده|ما ابي اكثر من بطاقه|ما ابغي اكثر من بطاقه|ما ابغى اكثر من بطاقه|بطاقه وحده تكفي/) && !has(/رسوم|مجاني|اسلامي/);
-  const wantsTwo = has(/بطاقتين|ثنتين|بطاقه ثانيه|اكثر من بطاقه|اكثر من وحده/) && !has(/ليش|الفرق/);
-  if (wantsOne && filters.walletSize !== 1) return { answerAr: "تمام، أعطيك أفضل بطاقة وحدة بس.", action: { walletSize: 1 } };
-  if (wantsTwo && filters.walletSize !== 2) return { answerAr: "أبشر، أوريك أفضل بطاقتين مع بعض لصرفك.", action: { walletSize: 2 } };
+  const wanted = readConstraints(question);
+  // «وحدة للمطاعم ووحدة للسفر»: the visitor's own split.
+  if (wanted.groups && wanted.groups.length >= 2) {
+    return {
+      answerAr: `أبشر، أدوّر لك أفضل ${COUNT_AR[wanted.groups.length as 2 | 3]} بالتقسيم اللي تبيه.`,
+      action: { walletSize: wanted.groups.length as 2 | 3, groups: wanted.groups },
+    };
+  }
+  const wantsOne = wanted.walletSize === 1 || has(/بطاقه وحده تكفي/);
+  const wantsMore = wanted.walletSize && wanted.walletSize >= 2 && !has(/ليش|الفرق/) ? wanted.walletSize : null;
+  if (wantsOne && filters.walletSize !== 1) return { answerAr: "تمام، أعطيك أفضل بطاقة وحدة بس.", action: { walletSize: 1, groups: [] } };
+  if (wantsMore && (filters.walletSize !== wantsMore || (filters.groups?.length ?? 0) > 0))
+    return { answerAr: `أبشر، أوريك أفضل ${COUNT_AR[wantsMore]} مع بعض لصرفك.`, action: { walletSize: wantsMore, groups: [] } };
 
-  // «أي بطاقة أستخدم للمطاعم؟» — from the two-card wallet.
-  if (wallet && wallet.verdict === "two" && has(/اي بطاقه|اي وحده|وش استخدم|استخدم ايش|ايش استخدم|لمين|لاي/)) {
+  // «أي بطاقة أستخدم للمطاعم؟» / «وين أصرف كل بطاقة؟» — from the wallet.
+  if (wallet && wallet.size >= 2 && has(/اي بطاقه|اي وحده|وش استخدم|استخدم ايش|ايش استخدم|لمين|لاي|وين اصرف|وين ادفع|كل بطاقه|اي وحده ادفع/)) {
     const hit = wallet.cards.find((c) => c.categoriesAr.some((cat) => q.includes(norm(cat).replace(/^ال/, ""))));
-    if (hit) return { answerAr: `استخدم «${hit.card.nameAr}» في ${hit.categoriesAr.join("، ")}.` };
-    return { answerAr: wallet.cards.map((c) => `«${c.card.nameAr}»: ${c.categoriesAr.join("، ")}`).join("\n") };
+    if (hit) return { answerAr: `ادفع بـ«${hit.card.nameAr}» في ${hit.categoriesAr.join("، ")}.` };
+    return { answerAr: wallet.cards.map((c) => `«${c.card.nameAr}»: ادفع فيها ${c.categoriesAr.join("، ")}`).join("\n") };
   }
 
   // Lift a condition: «عادي فيها رسوم», «مو لازم إسلامية».
@@ -120,7 +133,7 @@ export function ruleAnswer(
     return { answerAr: "تمام، أرجّع لك كل البطاقات.", action: { islamicOnly: false } };
   }
   // A condition on the card: «أبغى وحدة مجانية», «بدون رسوم», «إسلامية بس».
-  const wants = readConstraints(question);
+  const wants = wanted;
   // «هل هي إسلامية؟» / «كم رسومها؟» ask about the cards on screen; anything else with a condition is a request.
   const asksList = has(/هل |كم /) && !has(/ابي|ابغي|ابغى|اريد|ودي|عطني|طلع|ورني|بس|فقط|ابيها|ابغاها/);
   const newNoFee = wants.noFee && !filters.noFee && !asksList;
