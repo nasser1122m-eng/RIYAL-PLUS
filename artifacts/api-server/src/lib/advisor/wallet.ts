@@ -7,10 +7,11 @@
  * bonus only counts when the spend put on that card reaches its target). For each pair (and triple)
  * of candidate cards every split of the spending categories is tried, and the best split is kept.
  *
- * Yardstick: what is left over two years after fees (`twoYearNet`). Each extra card is only
- * recommended when it adds at least MIN_GAIN_SAR and 10% over the smaller wallet — otherwise fewer
- * cards are simpler and Rayyan says so. The visitor can ask for a number of cards, and can pin
- * categories together («وحدة للمطاعم ووحدة للسفر»); both override Rayyan's choice.
+ * Yardstick: what is left over two years after fees (`twoYearNet`). Rayyan recommends the wallet that
+ * leaves the most money (owner, 10 Nov 2026: «أعلى فاليو للعميل»). The only tie-break: when fewer cards
+ * come within MIN_GAIN_SAR of the best, fewer cards win — an extra card for a few riyals is not worth
+ * a second annual statement. The visitor can then ask for a number of cards, or pin categories
+ * together («وحدة للمطاعم ووحدة للسفر»); both override Rayyan's choice and he recalculates.
  */
 import type { ScorableCard, SpendCategory } from "../scoring";
 import {
@@ -24,9 +25,8 @@ import {
   type CardRewards,
 } from "./rewards";
 
-/** Each extra card has to add at least this much over two years (SAR) — about 150 a year. */
-export const MIN_GAIN_SAR = 300;
-const MIN_GAIN_SHARE = 0.1;
+/** An extra card has to add more than this over two years (SAR), about 50 a year, or fewer cards win. */
+export const MIN_GAIN_SAR = 100;
 /** Candidates: the best single cards plus each category's best earners. Triples use a shorter list. */
 const TOP_SINGLE = 12;
 const TOP_PER_CATEGORY = 3;
@@ -261,15 +261,15 @@ export function adviseWallet(
     if (pick && Number.isFinite(best)) bySize[3] = build(pick.ids, pick.ms);
   }
 
-  // Rayyan's choice: add a card only while it pays.
-  const worth = (more?: WalletOption, less?: WalletOption) =>
-    !!more && !!less && more.twoYear - less.twoYear >= Math.max(MIN_GAIN_SAR, MIN_GAIN_SHARE * Math.max(less.twoYear, 0));
+  // Rayyan's choice: the wallet that leaves the most; fewer cards when they come within MIN_GAIN_SAR.
+  const sizes = ([1, 2, 3] as WalletSize[]).filter((k) => bySize[k]);
+  const top = Math.max(...sizes.map((k) => bySize[k]!.twoYear));
+  const bestSize = sizes.find((k) => bySize[k]!.twoYear >= top - MIN_GAIN_SAR) ?? sizes[0];
   let size: WalletSize;
   const pinnedSize = groups.length >= 2 ? (Math.min(groups.length, 3) as WalletSize) : undefined;
   const asked = request.size ?? pinnedSize;
   if (asked && bySize[asked]) size = asked;
-  else if (!bySize[1]) size = bySize[2] ? 2 : 3;
-  else size = worth(bySize[2], bySize[1]) ? (worth(bySize[3], bySize[2]) ? 3 : 2) : 1;
+  else size = bestSize;
   const recommended = bySize[size]!;
   const base = bestSingle;
   const next = size < 3 ? bySize[(size + 1) as WalletSize] : undefined;
@@ -313,12 +313,12 @@ export function walletSummary(w: WalletSummaryInput): string | null {
     if (gain != null && gain > 0) lines.push(`مع بعض يبقى لك حوالي ${fmt(w.twoYear)} ريال على سنتين بعد الرسوم، يعني ${fmt(gain)} ريال زيادة عن أفضل بطاقة وحدة.`);
     else if (gain != null && w.singleName)
       lines.push(`بس بصراحة، بطاقة وحدة «${w.singleName}» تعطيك أكثر بـ${fmt(-gain)} ريال على سنتين، لأن التقسيم يضيّع عليك جزء من العرض الترحيبي أو يزيد الرسوم.`);
-    if (!w.askedFor && w.size === 2 && w.nextGainTwoYears != null && w.nextGainTwoYears > 0 && w.nextGainTwoYears < MIN_GAIN_SAR)
-      lines.push(`وبطاقة ثالثة ما تزيد إلا ${fmt(w.nextGainTwoYears)} ريال، ما تستاهل.`);
+    if (!w.askedFor && w.size === 2 && w.nextGainTwoYears != null && w.nextGainTwoYears > 0)
+      lines.push(`وبطاقة ثالثة ما تزيد إلا ${fmt(w.nextGainTwoYears)} ريال على سنتين، ما تستاهل.`);
     return lines.join("\n");
   }
   if (w.askedFor || w.nextGainTwoYears == null) return null;
   if (w.nextGainTwoYears > 0)
-    return `وبطاقة وحدة تكفيك: لو أضفت بطاقة ثانية ما تزيد إلا ${fmt(w.nextGainTwoYears)} ريال على سنتين، ما تستاهل رسوم وتعب بطاقتين.`;
-  return "وبطاقة وحدة تكفيك: لو قسّمت صرفك على بطاقتين ما يزيد لك شي.";
+    return `وبطاقة وحدة تكفيك: جربت لك كل تقسيم على بطاقتين، وأحسن واحد ما يزيد إلا ${fmt(w.nextGainTwoYears)} ريال على سنتين.`;
+  return "وبطاقة وحدة تكفيك: جربت لك كل تقسيم على بطاقتين وثلاث، وكلها تطلع أقل منها بعد الرسوم.";
 }

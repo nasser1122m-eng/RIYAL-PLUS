@@ -9,7 +9,7 @@
  * value cannot be stated, the riyal fields are null and the card says why.
  */
 import { estimateCard, isCashbackCard, hasPointsRewardFacts, type ScorableCard, type SpendCategory, type SpendingProfileInput } from "../scoring";
-import { MILE_BEST_USE_AR, MILE_VALUE_BASIS_AR, MILE_VALUE_HIGH_SAR, MILE_VALUE_SAR, pointsProgramFor, pointsValue } from "./programs";
+import { MILE_BEST_USE_AR, MILE_VALUE_BASIS_AR, MILE_VALUE_HIGH_SAR, MILE_VALUE_SAR, categoryCapsFor, pointsProgramFor, pointsValue } from "./programs";
 
 export type RewardKind = "cash" | "miles" | "points";
 export type AdvisorPreference = RewardKind | "best";
@@ -208,7 +208,8 @@ export function cardRewards(card: ScorableCard, spend: AdvisorSpend): CardReward
   const kind = rewardKind(card);
   if (!kind) return null;
   const profile = toProfile(spend);
-  const est = estimateCard(card, profile);
+  const caps = card.categoryCapsMonthly ?? categoryCapsFor(card.nameAr);
+  const est = estimateCard(caps ? { ...card, categoryCapsMonthly: caps } : card, profile);
   const annualFee = est.annualFee;
   const firstYearFee = annualFee == null ? null : card.firstYearFree ? 0 : annualFee;
   const fxCost = est.fxCost;

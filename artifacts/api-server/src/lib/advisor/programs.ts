@@ -281,3 +281,21 @@ export const MILE_VALUE_BASIS_AR =
 
 export const MILE_BEST_USE_AR =
   "أعلى قيمة للأميال في تذاكر درجة الأعمال للرحلات الطويلة، وأقلها في الرحلات الداخلية القصيرة أو المشتريات. احجز بدري لأن المقاعد بالأميال محدودة.";
+
+/**
+ * Per-category cashback caps the card database does not hold yet, matched on the card's name.
+ * Mazeed Platinum (Emirates NBD): 10% dining, 5% groceries/medical/education, 2% flights and hotels,
+ * each category group capped at SAR 200 a month (yallacompare.com card page, read 10 Nov 2026).
+ */
+export const CARD_CATEGORY_CAPS: { match: RegExp; caps: Partial<Record<"dining" | "groceries" | "fuel" | "online" | "shopping" | "travel" | "international" | "other", number>>; sourceUrl: string }[] = [
+  {
+    match: /مزيد/,
+    caps: { dining: 200, groceries: 200, travel: 200 },
+    sourceUrl: "https://yallacompare.com/ksa/ar/بطاقات-الائتمان/بنك-الإمارات-دبي-الوطني-بطاقة-مزيد-البلاتينية-الائتمانية/",
+  },
+];
+
+export function categoryCapsFor(cardName: string | null | undefined) {
+  if (!cardName) return null;
+  return CARD_CATEGORY_CAPS.find((c) => c.match.test(cardName))?.caps ?? null;
+}

@@ -66,6 +66,8 @@ export interface ScorableCard {
   minSalary: number | null;
   cashbackRate: number | null;
   cashbackMaxMonthly: number | null;
+  /** Cashback cap per spending category, SAR a month (e.g. Mazeed: 200 on each category). Optional. */
+  categoryCapsMonthly?: Partial<Record<SpendCategory, number>> | null;
   pointsProgram: string | null;
   pointsPerRiyal: number | null;
   pointValueSar: number | null;
@@ -255,7 +257,9 @@ export function estimateCard(
       continue;
     }
 
-    const monthlyValue = (spend * rate) / 100;
+    const raw = (spend * rate) / 100;
+    const catCap = isCashbackCard(card) ? card.categoryCapsMonthly?.[cat] : undefined;
+    const monthlyValue = catCap != null && Number.isFinite(catCap) && catCap >= 0 ? Math.min(raw, catCap) : raw;
     monthlyRewards += monthlyValue;
     breakdown.push({
       category: cat,
