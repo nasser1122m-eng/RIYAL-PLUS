@@ -3,8 +3,8 @@
  * results, from the facts of the cards on screen only. Every number comes from the engine.
  * Returns an optional `action` the page carries out itself (switch reward type, change the monthly total).
  */
-import { readAmount, readConstraints, readPreference } from "./ai";
-import type { CardRewards } from "./rewards";
+import { isQuestion, norm as readerNorm, readAmount, readCategories, readCategoryAmounts, readConstraints, readPreference } from "./reader";
+import { CATEGORY_AR, type CardRewards } from "./rewards";
 
 export interface AnswerCard {
   nameAr: string;
@@ -18,6 +18,8 @@ export interface RuleAnswer {
   action?: {
     preference?: "cash" | "miles" | "points" | "best";
     monthlyTotal?: number;
+    /** A new monthly amount for named categories («صرفي على المطاعم 3000»). */
+    amounts?: Record<string, number>;
     /** New conditions on the cards; `false` lifts one. */
     noFee?: boolean;
     islamicOnly?: boolean;
@@ -34,18 +36,23 @@ export interface AnswerWallet {
   nextGainTwoYears: number | null;
   twoYear: number;
   singleName: string | null;
-  cards: { card: { nameAr: string }; categoriesAr: string[]; monthlySpend: number }[];
+  maxSize?: 1 | 2 | 3;
+  cards: {
+    card: { nameAr: string; bankNameAr?: string | null; isIslamic?: boolean | null };
+    categoriesAr: string[];
+    monthlySpend: number;
+    rewards?: CardRewards;
+    lines?: { categoryAr: string; monthly: number; ratePct: number | null }[];
+  }[];
 }
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 const sar = (n: number) => `${fmt(n)} ريال`;
-const norm = (t: string) =>
-  t
-    .replace(/[إأآ]/g, "ا")
-    .replace(/ة/g, "ه")
-    .replace(/ى/g, "ي")
-    .replace(/[ً-ْ]/g, "")
-    .toLowerCase();
+const pct = (n: number) => `${n >= 10 ? Math.round(n) : Math.round(n * 10) / 10}%`;
+const norm = readerNorm;
+const twoYears = (r: CardRewards) => (r.netFirstYear ?? 0) + (r.netYearly ?? r.netFirstYear ?? 0);
+const COUNT_AR = { 1: "بطاقة وحدة", 2: "بطاقتين", 3: "ثلاث بطاقات" } as const;
+const PREF_AR = { cash: "الكاش باك", miles: "الأميال", points: "النقاط", best: "الأعلى قيمة" } as const;
 
 function feeAr(r: CardRewards): string {
   if (r.annualFee == null) return "رسومها السنوية ما هي معلنة";
@@ -62,16 +69,19 @@ function valueAr(r: CardRewards): string {
   return `تجمع ${units}، تعادل حوالي ${sar(r.firstYearSar)}`;
 }
 
-/** Which of the cards the question names, by a distinctive word of its name or its bank. */
+/** Which cards the question names, by a distinctive word of the card's name or its bank. */
 function namedCards(q: string, cards: AnswerCard[]): AnswerCard[] {
-  const stop = new Set(["بطاقه", "البطاقه", "الائتمانيه", "ائتمانيه", "فيزا", "ماستركارد", "بنك", "البنك", "مصرف", "من"]);
+  const stop = new Set(["بطاقه", "البطاقه", "الائتمانيه", "ائتمانيه", "فيزا", "ماستركارد", "بنك", "البنك", "مصرف", "من", "بلاتينيوم", "بلاتينوم", "البلاتينيه", "سيجنتشر", "سيغنتشر", "انفينيت", "إنفينيت", "انفينت", "وورلد", "الاسلاميه"]);
   return cards.filter((c) => {
-    const words = norm(`${c.nameAr} ${c.bankNameAr ?? ""}`)
+    const ws = norm(`${c.nameAr} ${c.bankNameAr ?? ""}`)
       .split(/[\s()«»\-–,،]+/)
+      .map((w) => w.replace(/^ال(?=...)/, ""))
       .filter((w) => w.length >= 3 && !stop.has(w));
-    return words.some((w) => q.includes(w));
+    return ws.some((w) => q.includes(w));
   });
 }
+
+const join = (parts: string[]) => (parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join("، ")} و${parts[parts.length - 1]}`);
 
 export function ruleAnswer(
   question: string,
@@ -82,90 +92,171 @@ export function ruleAnswer(
 ): RuleAnswer {
   const q = norm(question);
   const has = (re: RegExp) => re.test(q);
+  const asking = isQuestion(question);
 
-  // How many cards, and why.
-  const COUNT_AR = { 1: "بطاقة وحدة", 2: "بطاقتين", 3: "ثلاث بطاقات" } as const;
-  if (has(/ليش (بطاقتين|ثنتين|اثنين|ثلاث|ثلاثه|وحده|بطاقه وحده|ما تكفي وحده|ما بطاقتين)/)) {
+  // Every card on screen: the wallet's and the single-card list's.
+  const pool: AnswerCard[] = [...cards];
+  for (const w of wallet?.cards ?? []) {
+    if (w.rewards && !pool.some((c) => c.nameAr === w.card.nameAr))
+      pool.push({ nameAr: w.card.nameAr, bankNameAr: w.card.bankNameAr ?? null, isIslamic: w.card.isIslamic ?? null, rewards: w.rewards });
+  }
+
+  // ---- «ليش بطاقتين؟»: why this many cards.
+  // Thanks / small talk.
+  if (has(/^(شكرا|شكراً|مشكور|يعطيك العافيه|تسلم|جزاك الله|ثانكس|thanks|thank you|طيب جميل|جميل|حلو|زين|تمام|اوكي|ok)([\s،.!]|$)/) && q.split(" ").length <= 4)
+    return { answerAr: "العفو! لو تبي أغيّر شي (عدد البطاقات، نوع المكافأة، أو صرفك) قل لي وأعيد الحسبة." };
+
+  if (has(/ليش (بطاقتين|ثنتين|اثنين|ثلاث|ثلاثه|وحده|بطاقه وحده|ما تكفي وحده|ما بطاقتين|ما ثلاث)|وحده تكفي ولا|تكفي وحده ولا|بطاقه وحده تكفي/)) {
     if (!wallet) return { answerAr: "أحسبها لك على صرفك: لو بطاقة زيادة تعطيك فرق يستاهل أنصحك فيها، وإلا الأقل أسهل." };
     const g = wallet.gainTwoYears;
+    const enoughAsked = has(/تكفي/);
     if (wallet.size >= 2) {
-      const parts = wallet.cards.map((c) => `«${c.card.nameAr}» أقوى في ${c.categoriesAr.join("، ")}`);
+      const parts = wallet.cards.map((c) => {
+        const best = (c.lines ?? []).filter((l) => l.ratePct != null).sort((x, y) => y.monthly - x.monthly)[0];
+        const why = best ? `ترجع ${pct(best.ratePct!)} في ${best.categoryAr}` : `أقوى في ${c.categoriesAr.join("، ")}`;
+        const welcome = c.rewards && (c.rewards.welcomeUnits > 0 || c.rewards.welcomeCashSar > 0) ? " وعرضها الترحيبي يوصل بصرفك عليها" : "";
+        return `«${c.card.nameAr}» ${why}${welcome}`;
+      });
       return {
-        answerAr: `لأن كل بطاقة أقوى في شي: ${parts.join("، و")}.${
-          g != null && g > 0 ? ` بالتقسيم هذا يزيد لك ${sar(g)} على سنتين بعد رسومهم كلهم، مقارنة بأفضل بطاقة وحدة.` : ""
+        answerAr: `${enoughAsked ? `لا، ${COUNT_AR[wallet.size]} أعلى لك. ` : ""}لأن كل بطاقة أقوى في شي: ${parts.join("، و")}.${
+          g != null && g > 0 ? ` بالتقسيم هذا يبقى لك ${sar(g)} زيادة على سنتين بعد رسومهم كلهم، مقارنة بأعلى بطاقة وحدة قيمة.` : ""
         }`,
       };
     }
     const n = wallet.nextGainTwoYears;
+    const yes = enoughAsked ? "إيه تكفيك. " : "";
     return {
       answerAr:
-        n != null && n > 0
-          ? `لأن البطاقة الثانية ما تزيد لك إلا ${sar(n)} على سنتين، وما تستاهل رسوم وتعب بطاقتين. «${wallet.singleName}» تكفيك.`
-          : `لأن تقسيم صرفك على بطاقتين ما يزيد لك شي، غالباً يضيّع عليك العرض الترحيبي. «${wallet.singleName}» تكفيك.`,
+        yes +
+        (n != null && n > 0
+          ? `لأن أحسن تقسيم على بطاقتين ما يزيد لك إلا ${sar(n)} على سنتين، وما يستاهل رسوم وكشف حساب زيادة. «${wallet.singleName}» تكفيك.`
+          : wallet.maxSize === 1
+            ? `لأن صرفك كله في نوع واحد، فبطاقة وحدة هي الأعلى قيمة: «${wallet.singleName}».`
+            : `لأن تقسيم صرفك على بطاقتين أو ثلاث يطلع أقل بعد الرسوم، غالباً يضيّع عليك العرض الترحيبي. «${wallet.singleName}» تكفيك.`),
     };
   }
+
+  // ---- Requests that change the plan. All of them in one message are honoured together.
+  const action: NonNullable<RuleAnswer["action"]> = {};
+  const said: string[] = [];
   const wanted = readConstraints(question);
-  // «وحدة للمطاعم ووحدة للسفر»: the visitor's own split.
+
   if (wanted.groups && wanted.groups.length >= 2) {
-    return {
-      answerAr: `أبشر، أدوّر لك أفضل ${COUNT_AR[wanted.groups.length as 2 | 3]} بالتقسيم اللي تبيه.`,
-      action: { walletSize: wanted.groups.length as 2 | 3, groups: wanted.groups },
-    };
+    action.walletSize = wanted.groups.length as 2 | 3;
+    action.groups = wanted.groups;
+    said.push(`أدوّر لك ${COUNT_AR[action.walletSize]} بالتقسيم اللي تبيه`);
+  } else if (wanted.walletSize && (filters.walletSize !== wanted.walletSize || (filters.groups?.length ?? 0) > 0)) {
+    action.walletSize = wanted.walletSize;
+    action.groups = [];
+    said.push(wanted.walletSize === 1 ? "أعطيك أعلى بطاقة وحدة قيمة" : `أوريك أعلى ${COUNT_AR[wanted.walletSize]} قيمة مع بعض`);
   }
-  const wantsOne = wanted.walletSize === 1 || has(/بطاقه وحده تكفي/);
-  const wantsMore = wanted.walletSize && wanted.walletSize >= 2 && !has(/ليش|الفرق/) ? wanted.walletSize : null;
-  if (wantsOne && filters.walletSize !== 1) return { answerAr: "تمام، أعطيك أفضل بطاقة وحدة بس.", action: { walletSize: 1, groups: [] } };
-  if (wantsMore && (filters.walletSize !== wantsMore || (filters.groups?.length ?? 0) > 0))
-    return { answerAr: `أبشر، أوريك أفضل ${COUNT_AR[wantsMore]} مع بعض لصرفك.`, action: { walletSize: wantsMore, groups: [] } };
-
-  // «أي بطاقة أستخدم للمطاعم؟» / «وين أصرف كل بطاقة؟» — from the wallet.
-  if (wallet && wallet.size >= 2 && has(/اي بطاقه|اي وحده|وش استخدم|استخدم ايش|ايش استخدم|لمين|لاي|وين اصرف|وين ادفع|كل بطاقه|اي وحده ادفع/)) {
-    const hit = wallet.cards.find((c) => c.categoriesAr.some((cat) => q.includes(norm(cat).replace(/^ال/, ""))));
-    if (hit) return { answerAr: `ادفع بـ«${hit.card.nameAr}» في ${hit.categoriesAr.join("، ")}.` };
-    return { answerAr: wallet.cards.map((c) => `«${c.card.nameAr}»: ادفع فيها ${c.categoriesAr.join("، ")}`).join("\n") };
+  if (wanted.noFee === true && !filters.noFee) {
+    action.noFee = true;
+    said.push("بس اللي بدون رسوم سنوية");
+  } else if (wanted.noFee === false && filters.noFee) {
+    action.noFee = false;
+    said.push("حتى اللي فيها رسوم");
   }
-
-  // Lift a condition: «عادي فيها رسوم», «مو لازم إسلامية».
-  if (filters.noFee && has(/عادي فيها رسوم|عادي رسوم|مو لازم مجانيه|ما يهم الرسوم|ما تفرق الرسوم|ولو فيها رسوم/)) {
-    return { answerAr: "تمام، أرجّع لك كل البطاقات حتى اللي فيها رسوم.", action: { noFee: false } };
-  }
-  if (filters.islamicOnly && has(/مو لازم اسلامي|ما يهم اسلامي|عادي مو اسلامي|اي بطاقه/)) {
-    return { answerAr: "تمام، أرجّع لك كل البطاقات.", action: { islamicOnly: false } };
-  }
-  // A condition on the card: «أبغى وحدة مجانية», «بدون رسوم», «إسلامية بس».
-  const wants = wanted;
-  // «هل هي إسلامية؟» / «كم رسومها؟» ask about the cards on screen; anything else with a condition is a request.
-  const asksList = has(/هل |كم /) && !has(/ابي|ابغي|ابغى|اريد|ودي|عطني|طلع|ورني|بس|فقط|ابيها|ابغاها/);
-  const newNoFee = wants.noFee && !filters.noFee && !asksList;
-  const newIslamic = wants.islamicOnly && !filters.islamicOnly && !asksList;
-  if (newNoFee || newIslamic) {
-    const what = [newNoFee ? "بدون رسوم سنوية" : null, newIslamic ? "متوافقة مع الشريعة" : null].filter(Boolean).join(" و");
-    return {
-      answerAr: `أبشر، أطلع لك بس البطاقات اللي ${what}.`,
-      action: { ...(newNoFee ? { noFee: true } : {}), ...(newIslamic ? { islamicOnly: true } : {}) },
-    };
+  if (wanted.islamicOnly === true && !filters.islamicOnly) {
+    action.islamicOnly = true;
+    said.push("بس المتوافقة مع الشريعة");
+  } else if (wanted.islamicOnly === false && filters.islamicOnly) {
+    action.islamicOnly = false;
+    said.push("حتى اللي مو مصنّفة إسلامية");
   }
 
-  if (cards.length === 0) return { answerAr: "ما عندي بطاقات على الشاشة الحين. جرّب نوع مكافأة ثاني من الأزرار." };
+  // Switch reward type: «وش لو كاش باك؟», «طيب أميال» — not when the sentence is about using or valuing rewards.
+  const pref = readPreference(question);
+  if (
+    pref &&
+    (pref !== "best" || has(/(اعلي|اعلى) قيمه|ما يفرق|مايفرق|مو مهم/)) &&
+    has(/(^|\s)(لو|بدل|ابي|ودي|طيب|غير|حول|خلها|خليها|نجرب|جرب)(\s|$)|^(كاش|اميال|نقاط)/) &&
+    !has(/استخدم|استبدل|اصرف (النقاط|الاميال)|قيمه|تسوي|تساوي/)
+  ) {
+    action.preference = pref;
+    said.push(`أفضّلها لك على ${PREF_AR[pref]}`);
+  }
 
-  const focus = namedCards(q, cards);
-  const subject = focus.length > 0 ? focus : cards;
-  const top = cards[0];
-
-  // Change the monthly total: «لو صرفي 10 آلاف؟»
-  if (has(/صرفي|اصرف|مصروفي|بالشهر|لو صار|لو كان/) && !has(/رسوم|ترحيب/)) {
-    const amount = has(/ضعف/) ? monthlyTotal * 2 : has(/نص صرفي|نصف/) ? Math.round(monthlyTotal / 2) : readAmount(question);
-    if (amount != null && amount >= 500 && amount <= 500_000 && Math.abs(amount - monthlyTotal) >= 100) {
-      return { answerAr: `تمام، أعيد الحسبة على ${sar(amount)} بالشهر.`, action: { monthlyTotal: amount } };
+  // A new monthly spend: «لو صرفي 12 ألف», «لو صرفي الضعف» — not points or miles, not one category.
+  const aboutRewards = has(/نقط|نقاط|ميل|اميال/);
+  const read = readCategories(question);
+  // «السفر» alone means the trips themselves, not spending abroad.
+  const namedCats = read.filter((c) => !(c === "international" && read.includes("travel") && !has(/برا|بره|خارج|دولي|اجنبي/)));
+  if (!aboutRewards && has(/(صرفي|مصروفي|اصرف|صرف|ميزانيتي)/)) {
+    // «صرفي على المطاعم 3000» / «صرفي مطاعم 2000 وبنزين 500»: per-category amounts.
+    const each = Object.fromEntries(Object.entries(readCategoryAmounts(question)).filter(([, v]) => v! >= 50 && v! <= 500_000)) as Record<string, number>;
+    if (Object.keys(each).length > 0) {
+      action.amounts = each;
+      said.push(`أحط ${join(Object.entries(each).map(([k, v]) => `${CATEGORY_AR[k as keyof typeof CATEGORY_AR]} ${sar(v)}`))} بالشهر`);
+    } else if (namedCats.length === 0) {
+      const amount = has(/ضعف/) ? monthlyTotal * 2 : has(/نص صرفي|نصف صرفي|النص/) ? Math.round(monthlyTotal / 2) : readAmount(question);
+      if (amount != null && amount >= 500 && amount <= 500_000 && Math.abs(amount - monthlyTotal) >= 100) {
+        action.monthlyTotal = amount;
+        said.push(`أعيد الحسبة على ${sar(amount)} بالشهر`);
+      }
     }
   }
+  if (said.length > 0) return { answerAr: `أبشر، ${join(said)}.`, action };
 
-  // Switch reward type: «وش لو كاش باك؟»
-  const pref = readPreference(question);
-  const switchPref = pref && (pref !== "best" || has(/اعلي قيمه|ما يفرق|مايفرق/));
-  if (switchPref && has(/لو|بدل|ابي|ابغي|ابغى|ودي|طيب|وش|غير|حول/) && !has(/استخدم|استبدل|كيف/)) {
-    const label = { cash: "الكاش باك", miles: "الأميال", points: "النقاط", best: "الأعلى قيمة" }[pref];
-    return { answerAr: `أبشر، أوريك أفضل بطاقات ${label}.`, action: { preference: pref } };
+  // ---- Questions about what is on screen.
+  if (pool.length === 0) return { answerAr: "ما عندي بطاقات على الشاشة الحين. جرّب نوع مكافأة ثاني من الأزرار." };
+  const focus = namedCards(q, pool);
+  const subject = focus.length > 0 ? focus : cards.length > 0 ? cards : pool;
+  const top = subject[0];
+
+  // A bank named that is not on screen.
+  const banks = ["الراجحي", "الانماء", "الاهلي", "ساب", "الاول", "الرياض", "العربي", "الفرنسي", "البلاد", "الجزيره", "الاستثمار", "ميم", "الامارات"];
+  const missingBank = banks.find((b) => q.includes(b) && !pool.some((c) => norm(`${c.nameAr} ${c.bankNameAr ?? ""}`).includes(b)));
+
+  // «أي بطاقة أستخدم للمطاعم؟» / «وش أفضل وحدة للسفر؟» / «وين أدفع بكل بطاقة؟» — from the wallet.
+  if (wallet && (namedCats.length > 0 || has(/وين اصرف|وين ادفع|كل بطاقه|بايش ادفع|بوش ادفع/))) {
+    // «السفر» alone means the trips themselves, not spending abroad.
+    const cats = namedCats.slice(0, 3);
+    if (cats.length > 0) {
+      const said: string[] = [];
+      const missing: string[] = [];
+      for (const cat of cats) {
+        const hit = wallet.cards.find((c) => c.categoriesAr.includes(CATEGORY_AR[cat]));
+        const line = hit?.lines?.find((l) => l.categoryAr === CATEGORY_AR[cat]);
+        if (hit && (line?.monthly ?? 1) > 0) said.push(`في ${CATEGORY_AR[cat]} ادفع بـ«${hit.card.nameAr}»${line?.ratePct != null ? `، ترجع لك ${pct(line.ratePct)}` : ""}.`);
+        else missing.push(CATEGORY_AR[cat]);
+      }
+      // A category the visitor never gave an amount for: ask for it instead of guessing.
+      if (missing.length > 0)
+        said.push(`ما ذكرت لي صرف على ${missing.join(" و")}، قل لي مثلاً «صرفي على ${missing[0]} 2000» وأحسب لك أفضل بطاقة له.`);
+      return { answerAr: said.join("\n") };
+    }
+    if (wallet.size >= 2 || has(/وين اصرف|وين ادفع|كل بطاقه|بايش ادفع|بوش ادفع/))
+      return { answerAr: wallet.cards.map((c) => `«${c.card.nameAr}»: ادفع فيها ${c.categoriesAr.join("، ")}`).join("\n") };
+  }
+
+  // «لو أسافر كثير؟»: travel is a spend the visitor has to give.
+  if (asking && has(/اسافر|سفري|سفرات/) && namedCats.length === 0)
+    return { answerAr: "لو تسافر كثير قل لي كم تصرف على السفر بالشهر، مثل «صرفي على السفر 2000»، وأعيد الحسبة. وإذا تبي أميال اكتب «أميال»." };
+
+  // «كم قيمة النقطة؟»
+  if (has(/قيمه (النقطه|النقاط|الميل|الاميال)|(النقطه|الميل) (كم|بكم) (تسوي|تساوي)|كم (تسوي|تساوي) (النقطه|الميل)/)) {
+    const valued = subject.filter((c) => c.rewards.kind !== "cash");
+    if (valued.length === 0) return { answerAr: "البطاقات اللي قدامك كاش باك، ترجع لك ريالات مباشرة بدون نقاط." };
+    return { answerAr: valued.map((c) => `«${c.nameAr}»: ${c.rewards.valueBasisAr ?? "البنك ما ينشر قيمتها بالريال"}.`).join("\n") };
+  }
+
+  // «كم يرجع لي بالشهر؟»
+  if (has(/بالشهر|شهريا|كل شهر/) && has(/يرجع|ترجع|اكسب|يجيني/)) {
+    return { answerAr: subject.map((c) => `«${c.nameAr}»: حوالي ${sar(Math.max(0, (c.rewards.netYearly ?? c.rewards.netFirstYear ?? 0) / 12))} بالشهر بعد الرسوم، من غير العرض الترحيبي.`).join("\n") };
+  }
+
+  // Lounges and other benefits are not in Rayyan's data.
+  if (has(/صالات|صاله|لاونج|lounge|تامين سفر|كونسيرج/))
+    return { answerAr: "مزايا مثل دخول الصالات وتأمين السفر مكتوبة في «صفحة البطاقة»، ريّان يحسب العوائد بالريال بس." };
+
+  // FX: «كم رسوم الصرف برا؟»
+  if (has(/(رسوم|عموله|نسبه).*(برا|الخارج|خارج|دولي|عمله|عملات|اجنبي)|(برا|الخارج|خارج).*(رسوم|عموله)/)) {
+    return {
+      answerAr: subject
+        .map((c) => `«${c.nameAr}»: ${c.rewards.fxCost != null && c.rewards.fxCost > 0 ? `تكلّفك حوالي ${sar(c.rewards.fxCost)} بالسنة على صرفك برا` : "ما عليها تكلفة صرف برا محسوبة على صرفك"}.`)
+        .join("\n"),
+    };
   }
 
   if (has(/رسوم|سنويه|مجاني|ببلاش|كم تكلف/)) {
@@ -185,7 +276,7 @@ export function ruleAnswer(
     };
   }
 
-  if (has(/استخدم|استبدل|استفيد|اصرف النقاط|اصرف الاميال|وش اسوي|كاش ولا|قسايم|قسائم|افضل استخدام/)) {
+  if (has(/استخدم|استبدل|استفيد|اصرف (ال)?(نقاط|اميال)|اصرف .*(نقطه|نقاط|ميل)|وش اسوي|كاش ولا|قسايم|قسائم|افضل استخدام/)) {
     return { answerAr: subject.map((c) => `«${c.nameAr}»: ${c.rewards.bestUseAr ?? "استبدلها من تطبيق البنك."}`).join("\n") };
   }
 
@@ -213,13 +304,11 @@ export function ruleAnswer(
     };
   }
 
-  if (has(/فرق|مقارن|قارن|ايهم|اي وحده|احسن|افضل|ليش الاولي|ليش هذي/) || focus.length >= 2) {
-    const list = (focus.length >= 2 ? focus : cards).slice(0, 3);
-    const lines = list.map((c) => {
-      const net = c.rewards.netFirstYear;
-      return `«${c.nameAr}»: ${valueAr(c.rewards)}${net != null ? `، يبقى لك ${sar(net)} بعد الرسوم` : ""}.`;
-    });
-    return { answerAr: `رتّبتها على اللي يبقى لك بعد الرسوم أول سنة:\n${lines.join("\n")}` };
+  if (has(/فرق|مقارن|قارن|ايهم|اي وحده|احسن|افضل|ليش الاولي|ليش هذي/) || focus.length >= 2 || missingBank) {
+    const list = [...(focus.length >= 2 ? focus : cards)].sort((x, y) => twoYears(y.rewards) - twoYears(x.rewards)).slice(0, 3);
+    const lines = list.map((c) => `«${c.nameAr}»: يبقى لك ${sar(twoYears(c.rewards))} على سنتين بعد الرسوم (${valueAr(c.rewards)}، ${feeAr(c.rewards)}).`);
+    const note = missingBank ? `\nبطاقات ${missingBank} ما طلعت في أعلى النتائج لصرفك.` : "";
+    return { answerAr: `رتّبتها على اللي يبقى لك على سنتين بعد الرسوم:\n${lines.join("\n")}${note}` };
   }
 
   if (focus.length === 1) {
@@ -229,6 +318,8 @@ export function ruleAnswer(
 
   return {
     answerAr:
-      "أقدر أجاوبك عن: الرسوم، العرض الترحيبي، أفضل طريقة تستخدم فيها المكافأة، الفرق بين البطاقات، أو أعيد الحسبة لو قلت «لو صرفي 10 آلاف» أو «وش لو كاش باك».",
+      asking || cards.length === 0
+        ? "أقدر أجاوبك عن: الرسوم، العرض الترحيبي، كيف تستفيد من المكافأة، وين تدفع بكل بطاقة، الفرق بين البطاقات، أو أعيد الحسبة لو قلت «لو صرفي 10 آلاف» أو «وش لو كاش باك»."
+        : "ما فهمت عليك تماماً. جرّب: «أبغى بطاقة وحدة بس»، «بدون رسوم»، «لو صرفي 12 ألف»، أو اسألني «وش الفرق بينها؟».",
   };
 }

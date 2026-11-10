@@ -13,6 +13,7 @@ import {
   allowedNumbers,
   readAmount,
   readCategories,
+  readCategoryAmounts,
   readConstraints,
   readPreference,
   type ParsedAnswer,
@@ -29,6 +30,41 @@ import { adviseWallet, walletSummary } from "../lib/advisor/wallet";
  * Salary is never asked or stored. Nothing the visitor types is saved.
  */
 const router: IRouter = Router();
+
+// ------------------------------------------------------------------ load guards
+// A chat makes one call per typed answer plus one per result, so 60 a minute per visitor is generous for a
+// person and still stops a script from pinning the CPU on wallet searches.
+const ADVISOR_PER_MINUTE = 60;
+const advisorHits = new Map<string, number[]>();
+router.use("/advisor", (req, res, next) => {
+  const key = req.ip ?? "unknown";
+  const now = Date.now();
+  const hits = (advisorHits.get(key) ?? []).filter((t) => now - t < 60_000);
+  if (hits.length >= ADVISOR_PER_MINUTE) {
+    advisorHits.set(key, hits);
+    res.status(429).json({ error: "too_many_requests", messageAr: "طلبات كثيرة بوقت قصير، انتظر دقيقة وجرّب." });
+    return;
+  }
+  hits.push(now);
+  advisorHits.set(key, hits);
+  if (advisorHits.size > 5000) for (const [k, v] of advisorHits) if (v.every((t) => now - t >= 60_000)) advisorHits.delete(k);
+  next();
+});
+
+// The catalogue changes a few times a day; one read a minute serves every chat.
+const CATALOG_TTL_MS = 60_000;
+let catalogCache: { at: number; value: Promise<Awaited<ReturnType<typeof loadCatalog>>> } | null = null;
+function advisorCatalog() {
+  const now = Date.now();
+  if (!catalogCache || now - catalogCache.at > CATALOG_TTL_MS) {
+    const value = loadCatalog();
+    catalogCache = { at: now, value };
+    value.catch(() => {
+      if (catalogCache?.value === value) catalogCache = null;
+    });
+  }
+  return catalogCache.value;
+}
 
 // Model calls cost money: 40 per visitor per 10 minutes, in memory (one instance).
 const AI_WINDOW_MS = 10 * 60_000;
@@ -88,6 +124,14 @@ router.post("/advisor/parse", async (req, res, next) => {
       categories: body.step === "categories" || body.step === "free" ? readCategories(body.text) : undefined,
       preference: body.step === "preference" || body.step === "free" ? readPreference(body.text) : null,
     };
+    if (body.step === "categories" || body.step === "free") {
+      // «مطاعم 2000 وبنزين 500» answers the categories and their amounts in one go.
+      const each = readCategoryAmounts(body.text);
+      if (Object.keys(each).length > 0) {
+        answer.amounts = each;
+        answer.categories = [...new Set([...(answer.categories ?? []), ...(Object.keys(each) as (typeof ADVISOR_CATEGORIES)[number][])])];
+      }
+    }
     if (body.step === "amount" && amount != null && typeof body.context?.category === "string") {
       const cat = body.context.category as (typeof ADVISOR_CATEGORIES)[number];
       if (ADVISOR_CATEGORIES.includes(cat)) answer.amounts = { [cat]: amount };
@@ -179,8 +223,28 @@ const Filters = z
   .default({});
 const PlanBody = z.object({ spend: SpendBody, preference: Preference, filters: Filters });
 
-async function computePlan(spend: AdvisorSpend, preference: z.infer<typeof Preference>, filters: z.infer<typeof Filters> = {}) {
-  const catalog = await loadCatalog();
+// Same spend, preference and filters give the same plan while the catalogue is unchanged, so «ليش؟» and
+// the other questions after a result reuse it instead of searching every wallet again.
+const PLAN_CACHE_SIZE = 300;
+const planCache = new Map<string, { at: number; value: ReturnType<typeof buildPlan> }>();
+function computePlan(spend: AdvisorSpend, preference: z.infer<typeof Preference>, filters: z.infer<typeof Filters> = {}) {
+  const key = JSON.stringify([spend, preference, filters]);
+  const now = Date.now();
+  const hit = planCache.get(key);
+  if (hit && now - hit.at < CATALOG_TTL_MS) {
+    planCache.delete(key);
+    planCache.set(key, hit);
+    return hit.value;
+  }
+  const value = buildPlan(spend, preference, filters);
+  planCache.set(key, { at: now, value });
+  value.catch(() => planCache.delete(key));
+  while (planCache.size > PLAN_CACHE_SIZE) planCache.delete(planCache.keys().next().value!);
+  return value;
+}
+
+async function buildPlan(spend: AdvisorSpend, preference: z.infer<typeof Preference>, filters: z.infer<typeof Filters> = {}) {
+  const catalog = await advisorCatalog();
   const pool = catalog.cards
     .filter(isPersonalCreditCard)
     .filter((c) => !filters.noFee || c.annualFee === 0)
@@ -190,9 +254,12 @@ async function computePlan(spend: AdvisorSpend, preference: z.infer<typeof Prefe
   const picks = result.picks.map((r) => ({ card: face(catalog.cardById.get(r.cardId)!), rewards: r }));
   const advice = adviseWallet(scorable, spend, preference, { size: filters.walletSize, groups: filters.groups });
   const single = advice?.single;
-  const wallet = advice
+  const wallet = advice?.recommended
     ? {
         size: advice.size,
+        pinsDropped: advice.pinsDropped,
+        sizeUnavailable: advice.sizeUnavailable,
+        maxSize: advice.maxSize,
         verdict: advice.size === 1 ? "one" : advice.size === 2 ? "two" : "three",
         askedFor: advice.askedFor,
         gainTwoYears: advice.gainTwoYears,

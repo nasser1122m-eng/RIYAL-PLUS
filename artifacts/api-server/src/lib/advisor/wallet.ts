@@ -74,6 +74,12 @@ export interface WalletAdvice {
   gainTwoYears: number | null;
   /** What one more card than recommended would add (null when none is possible). */
   nextGainTwoYears: number | null;
+  /** The visitor's pinned split could not be met with the cards left, so it was dropped. */
+  pinsDropped: boolean;
+  /** The number of cards the visitor asked for that the spend cannot carry (e.g. 3 cards, 2 categories). */
+  sizeUnavailable: WalletSize | null;
+  /** The most cards this spend can be split across (one per spending category, at most 3). */
+  maxSize: WalletSize;
 }
 
 export interface WalletRequest {
@@ -263,13 +269,20 @@ export function adviseWallet(
 
   // Rayyan's choice: the wallet that leaves the most; fewer cards when they come within MIN_GAIN_SAR.
   const sizes = ([1, 2, 3] as WalletSize[]).filter((k) => bySize[k]);
+  if (sizes.length === 0) {
+    // The pinned split cannot be met with the cards left (filters, few categories): drop the pins.
+    if (groups.length > 0) {
+      const retry = adviseWallet(cards, spend, preference, { size: request.size });
+      return retry ? { ...retry, pinsDropped: true } : null;
+    }
+    return null;
+  }
   const top = Math.max(...sizes.map((k) => bySize[k]!.twoYear));
   const bestSize = sizes.find((k) => bySize[k]!.twoYear >= top - MIN_GAIN_SAR) ?? sizes[0];
   let size: WalletSize;
   const pinnedSize = groups.length >= 2 ? (Math.min(groups.length, 3) as WalletSize) : undefined;
-  const asked = request.size ?? pinnedSize;
-  if (asked && bySize[asked]) size = asked;
-  else size = bestSize;
+  const asked = request.size && bySize[request.size] ? request.size : pinnedSize && bySize[pinnedSize] ? pinnedSize : undefined;
+  size = asked ?? bestSize;
   const recommended = bySize[size]!;
   const base = bestSingle;
   const next = size < 3 ? bySize[(size + 1) as WalletSize] : undefined;
@@ -281,6 +294,9 @@ export function adviseWallet(
     bySize,
     gainTwoYears: base && size > 1 ? recommended.twoYear - base.twoYear : null,
     nextGainTwoYears: next ? next.twoYear - recommended.twoYear : null,
+    pinsDropped: false,
+    sizeUnavailable: request.size && !bySize[request.size] ? request.size : null,
+    maxSize: Math.min(3, n) as WalletSize,
   };
 }
 
@@ -295,19 +311,51 @@ const COUNT_AR: Record<WalletSize, string> = { 1: "بطاقة وحدة", 2: "ب�
 export interface WalletSummaryInput {
   size: WalletSize;
   askedFor: boolean;
+  pinsDropped?: boolean;
+  sizeUnavailable?: WalletSize | null;
+  maxSize?: WalletSize;
   gainTwoYears: number | null;
   nextGainTwoYears: number | null;
   twoYear: number;
   singleName: string | null;
-  cards: { card: { nameAr: string }; categoriesAr: string[]; monthlySpend: number }[];
+  cards: { card: { nameAr: string }; categoriesAr: string[]; monthlySpend: number; rewards?: { netYearly: number | null; welcomeUnits?: number; welcomeCashSar?: number } }[];
+}
+
+/** Lines Rayyan says before the advice when the visitor's request could not be met as asked. */
+function caveats(w: WalletSummaryInput): string[] {
+  const out: string[] = [];
+  if (w.pinsDropped) out.push("ما لقيت بطاقات كفاية تقسم عليها بالتقسيم اللي طلبته مع شروطك، فرتبتها لك بأعلى قيمة بدونه.");
+  if (w.sizeUnavailable && w.maxSize != null && w.sizeUnavailable > w.maxSize)
+    out.push(
+      w.maxSize === 1
+        ? `صرفك كله في نوع واحد، فما ينقسم على ${COUNT_AR[w.sizeUnavailable]}: بطاقة وحدة هي الأعلى قيمة لك.`
+        : `صرفك على ${w.maxSize === 2 ? "نوعين" : "ثلاث أنواع"} بس، فأكثر شي ينقسم على ${COUNT_AR[w.maxSize]}.`,
+    );
+  else if (w.sizeUnavailable) out.push(`ما لقيت ${COUNT_AR[w.sizeUnavailable]} تناسب شروطك، فهذي أعلى قيمة أقدر أطلعها لك.`);
+  return out;
+}
+
+/** Cards that earn their place with the welcome bonus and lose money from the second year. */
+function yearTwoWarnings(w: WalletSummaryInput): string[] {
+  if (w.cards.length < 2) return [];
+  return w.cards
+    .filter((c) => c.rewards && c.rewards.netYearly != null && c.rewards.netYearly < 0)
+    .map(
+      (c) =>
+        `تنبيه: «${c.card.nameAr}» دخلت عشان عرضها الترحيبي، ومن السنة الثانية رسومها أكثر من مكافأتها بـ${fmt(-c.rewards!.netYearly!)} ريال، فبعد أول سنة الغها أو انقل صرفها لبطاقة ثانية.`,
+    );
 }
 
 /** Rayyan's advice on how many cards, in his words; every number from the wallet engine. */
 export function walletSummary(w: WalletSummaryInput): string | null {
   const gain = w.gainTwoYears;
+  const pre = caveats(w);
   if (w.size >= 2) {
     const lines = [
-      w.askedFor && (gain == null || gain < MIN_GAIN_SAR) ? `هذي أفضل ${COUNT_AR[w.size]} لصرفك:` : `أنصحك تطلع ${COUNT_AR[w.size]}، وكل وحدة لشغلها:`,
+      ...pre,
+      w.askedFor && (gain == null || gain < MIN_GAIN_SAR)
+        ? `هذي أعلى قيمة على سنتين بعد الرسوم بـ${COUNT_AR[w.size]} لصرفك:`
+        : `أنصحك تطلع ${COUNT_AR[w.size]}، وكل وحدة لشغلها:`,
       ...w.cards.map((c) => `• «${c.card.nameAr}»: ادفع فيها ${listAr(c.categoriesAr)} (${fmt(c.monthlySpend)} ريال بالشهر)`),
     ];
     if (gain != null && gain > 0) lines.push(`مع بعض يبقى لك حوالي ${fmt(w.twoYear)} ريال على سنتين بعد الرسوم، يعني ${fmt(gain)} ريال زيادة عن أفضل بطاقة وحدة.`);
@@ -315,8 +363,10 @@ export function walletSummary(w: WalletSummaryInput): string | null {
       lines.push(`بس بصراحة، بطاقة وحدة «${w.singleName}» تعطيك أكثر بـ${fmt(-gain)} ريال على سنتين، لأن التقسيم يضيّع عليك جزء من العرض الترحيبي أو يزيد الرسوم.`);
     if (!w.askedFor && w.size === 2 && w.nextGainTwoYears != null && w.nextGainTwoYears > 0)
       lines.push(`وبطاقة ثالثة ما تزيد إلا ${fmt(w.nextGainTwoYears)} ريال على سنتين، ما تستاهل.`);
+    lines.push(...yearTwoWarnings(w));
     return lines.join("\n");
   }
+  if (pre.length > 0) return pre.join("\n");
   if (w.askedFor || w.nextGainTwoYears == null) return null;
   if (w.nextGainTwoYears > 0)
     return `وبطاقة وحدة تكفيك: جربت لك كل تقسيم على بطاقتين، وأحسن واحد ما يزيد إلا ${fmt(w.nextGainTwoYears)} ريال على سنتين.`;

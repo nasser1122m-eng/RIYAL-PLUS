@@ -91,10 +91,28 @@ export interface CardRewards {
 const DIGITS: Record<string, string> = { "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9" };
 const normalize = (t: string): string => t.replace(/[٠-٩]/g, (d) => DIGITS[d] ?? d).replace(/(\d)[,٬](?=\d{3})/g, "$1");
 
+const AR_MONTHS: Record<string, number> = {
+  يناير: 0, فبراير: 1, مارس: 2, أبريل: 3, ابريل: 3, مايو: 4, يونيو: 5, يوليو: 6, أغسطس: 7, اغسطس: 7, سبتمبر: 8, أكتوبر: 9, اكتوبر: 9, نوفمبر: 10, ديسمبر: 11,
+};
+
+/** The last date an offer runs to («… – 30 نوفمبر 2026», «حتى 31 ديسمبر 2026»), or null. */
+export function welcomeEndsAt(text: string): Date | null {
+  const t = normalize(text);
+  let last: Date | null = null;
+  for (const m of t.matchAll(/(\d{1,2})\s+(يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)\s+(\d{4})/g)) {
+    const d = new Date(Date.UTC(Number(m[3]), AR_MONTHS[m[2]], Number(m[1]), 23, 59));
+    if (!last || d > last) last = d;
+  }
+  return last;
+}
+
 /** Read a bank's welcome line into numbers. Nothing is guessed: a missing figure stays null. */
-export function parseWelcome(text: string | null | undefined): WelcomeBonus | null {
+export function parseWelcome(text: string | null | undefined, today: Date = new Date()): WelcomeBonus | null {
   if (!text) return null;
   const t = normalize(text).trim();
+  // An offer whose last date has passed is not counted.
+  const ends = welcomeEndsAt(t);
+  if (ends && ends < today) return null;
   // Lines the bank itself leaves open («حسب الشريك», «مثل …», conflicting figures) are never counted.
   if (/متعارض|حسب الشريك|\(مثل|مثل\s+\d/.test(t)) return null;
   // «حتى 45,000 ميل: 15,000 عند إنفاق …» → count the first tier only, in the unit named before the colon.
@@ -113,23 +131,32 @@ export function parseWelcome(text: string | null | undefined): WelcomeBonus | nu
   if (/حتى\s*\d/.test(clause)) return null;
   let miles = /(\d+)\s*(?:ميل|أميال)/.exec(clause)?.[1] ?? null;
   let points = /(\d+)\s*(?:نقطة|نقاط)/.exec(clause)?.[1] ?? null;
-  const cash = /(\d+)\s*(?:ريال|ر\.?\s?س)\s*(?:كاش\s*باك|استرداد\s*نقدي)/.exec(clause)?.[1] ?? null;
+  const cash =
+    /(\d+)\s*(?:ريال|ر\.?\s?س)\s*(?:كاش\s*باك|استرداد\s*نقدي)/.exec(clause)?.[1] ??
+    /(?:كاش\s*باك|استرداد\s*نقدي)\s*(?:بقيمة)?\s*(\d+)\s*(?:ريال|ر\.?\s?س)/.exec(clause)?.[1] ??
+    null;
   if (tierUnit && !miles && !points) {
     const first = /(\d+)/.exec(clause)?.[1] ?? null;
     if (tierUnit === "miles") miles = first;
     else points = first;
   }
   if (!miles && !points && !cash) return null;
-  const target = /إنفاق\s*(\d+)\s*(?:ر\.?\s?س|ريال)/.exec(clause);
+  // The spend condition: «إنفاق 5,000 ريال», «صرف 10 آلاف», «الإنفاق بقيمة 10,000», «ما لا يقل عن SAR 10,000».
+  const target = /(?:إنفاق|الإنفاق|انفاق|صرف)\s*(?:ما\s*لا\s*يقل\s*عن|بقيمة|مبلغ|بمبلغ)?\s*(?:SAR\s*)?(\d+(?:\.\d+)?)\s*(آلاف|ألف|الاف|الف)?\s*(?:ر\.?\s?س|ريال|SAR)?/i.exec(clause);
+  // A spend condition Rayyan cannot read is never assumed met.
+  if (!target && /إنفاق|الإنفاق|انفاق|صرف\s/.test(clause)) return null;
   const days = /(?:أول|خلال)\s*(\d+)\s*(?:يوم|أيام)/.exec(clause);
   const months = /(?:أول|خلال)\s*(\d+)\s*(?:شهر|أشهر|شهور)/.exec(clause);
+  const wordMonths = /(?:خلال|أول)?\s*(?:ال)?(شهرين|الشهرين|الشهر الأول|شهر واحد|ثلاثة أشهر|ثلاث أشهر|الثلاث أشهر)/.exec(clause);
+  const wordMonthDays = wordMonths ? (/شهرين/.test(wordMonths[1]) ? 60 : /ثلاث/.test(wordMonths[1]) ? 90 : 30) : null;
   const firstYear = /خلال\s*(?:ال)?سنة\s*(?:ال)?أولى/.test(clause);
+  const targetSar = target ? Number(target[1]) * (target[2] ? 1000 : 1) : null;
   return {
     miles: miles ? Number(miles) : null,
     points: points ? Number(points) : null,
     cashSar: cash ? Number(cash) : null,
-    spendTarget: target ? Number(target[1]) : null,
-    windowDays: days ? Number(days[1]) : months ? Number(months[1]) * 30 : firstYear ? 365 : null,
+    spendTarget: targetSar,
+    windowDays: days ? Number(days[1]) : months ? Number(months[1]) * 30 : wordMonthDays ?? (firstYear ? 365 : null),
   };
 }
 

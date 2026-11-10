@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { categoryCapsFor } from "../lib/advisor/programs";
 import {
   ListCardsQueryParams,
   ListCardsResponse,
@@ -65,6 +66,8 @@ export const toScorable = (c: CreditCard): ScorableCard => ({
   earnRates: c.earnRates,
   categories: c.categories,
   welcomeBonusAr: c.welcomeBonusAr,
+  // Monthly caps per category (Mazeed) so every page values a card the same way the advisor does.
+  categoryCapsMonthly: categoryCapsFor(c.nameAr),
 });
 
 /** Generic "best" ordering uses the same fixed-profile net SAR objective as rating. */

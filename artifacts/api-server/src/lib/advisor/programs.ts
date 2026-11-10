@@ -31,7 +31,7 @@ const CALC = "https://bankspoints.com/";
 
 export const POINTS_PROGRAMS: PointsProgramFacts[] = [
   {
-    match: /mokafaa|مكافأة|مكافاة|الراجحي/i,
+    match: /mokafaa(?!ty)|مكافأة|مكافاة|الراجحي/i,
     nameAr: "مكافأة (الراجحي)",
     cashPointsPerSar: 500,
     voucherPointsPerSar: 250,

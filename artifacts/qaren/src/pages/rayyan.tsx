@@ -109,6 +109,8 @@ interface WalletPlan {
   twoYear: number;
   singleTwoYear: number | null;
   singleName: string | null;
+  /** How many cards this customer's spend can usefully be split over (1–3). */
+  maxSize?: number;
   cards: { card: CardFace; rewards: Rewards; categoriesAr: string[]; monthlySpend: number; lines: WalletLine[] }[];
 }
 
@@ -198,7 +200,11 @@ function ResultCard({ card, r, rank }: { card: CardFace; r: Rewards; rank: numbe
           </li>
         ) : null}
         {r.missingAr ? <li className="ry-missing">{r.missingAr}</li> : null}
-        {r.netFirstYear != null ? (
+        {r.netFirstYear != null && r.netYearly != null ? (
+          <li>
+            يبقى لك <b>{sar(r.netFirstYear + r.netYearly)}</b> على سنتين بعد الرسوم (أول سنة {sar(r.netFirstYear)}){r.firstYearSarHigh != null ? " بأقل تقدير" : ""}
+          </li>
+        ) : r.netFirstYear != null ? (
           <li>
             يبقى لك <b>{sar(r.netFirstYear)}</b> بعد الرسوم{r.firstYearSarHigh != null ? " بأقل تقدير" : ""}
           </li>
@@ -432,27 +438,31 @@ export default function RayyanAdvisor() {
   );
 
   const goNextAmount = useCallback(
-    async (rest: CatKey[], current: Partial<Record<CatKey, number>>) => {
+    async (rest: CatKey[], current: Partial<Record<CatKey, number>>, totalNow: number = total) => {
       setQueue(rest);
       const used = Object.values(current).reduce((s, v) => s + (v ?? 0), 0);
       if (rest.length === 0) {
-        const other = Math.max(0, total - used);
+        const other = Math.max(0, totalNow - used);
         if (other > 0) await botSay(`تمام، والباقي ${sar(other)} أحسبه على باقي مصاريفك.`);
         await askPref();
         return;
       }
-      await askAmount(rest[0], Math.max(0, total - used));
+      await askAmount(rest[0], Math.max(0, totalNow - used));
     },
     [askAmount, askPref, botSay, total],
   );
 
   const confirmTotal = useCallback(
     async (value: number) => {
-      const v = Math.min(TOTAL_MAX * 10, Math.max(TOTAL_MIN, Math.round(value)));
+      // «5» or «12» typed as a total almost always means thousands.
+      const read = value > 0 && value < 100 ? value * 1000 : value;
+      const v = Math.min(TOTAL_MAX * 10, Math.max(TOTAL_MIN, Math.round(read)));
       setTotal(v);
       say("me", `${sar(v)} بالشهر`);
       setStep("cats");
-      await botSay("حلو. وين يروح أغلب صرفك؟ اختر اللي ينطبق عليك.");
+      const note =
+        read !== value ? `حسبتها ${sar(v)} بالشهر، لو قصدك غير كذا عدّلها من «ابدأ من جديد». ` : value < TOTAL_MIN ? `أقل مجموع أحسب عليه ${sar(TOTAL_MIN)} بالشهر. ` : "";
+      await botSay(`${note}حلو. وين يروح أغلب صرفك؟ اختر اللي ينطبق عليك، أو اكتب مثل «مطاعم 2000 وبنزين 500».`);
     },
     [botSay, say],
   );
@@ -467,12 +477,15 @@ export default function RayyanAdvisor() {
     async (keys: CatKey[], preset: Partial<Record<CatKey, number>> = {}) => {
       if (keys.length === 0) {
         say("me", "صرفي متوزّع على كل شي");
-        // No answer per category: spread with the usual Saudi mix so category rates still count.
+        // No answer per category: spread with the usual Saudi mix so category rates still count — inside
+        // Saudi only, so nobody is charged FX fees for travel they never told us about.
         const spread: Partial<Record<CatKey, number>> = {};
-        for (const c of CATS) spread[c.key] = roundTo(total * c.share * 0.8, 50);
+        const domestic = CATS.filter((c) => c.key !== "travel" && c.key !== "international");
+        const share = domestic.reduce((t, c) => t + c.share, 0);
+        for (const c of domestic) spread[c.key] = roundTo((total * c.share * 0.8) / share, 50);
         setAmounts(spread);
         setPicked([]);
-        await botSay("ولا يهمك، وزّعته لك على المصاريف المعتادة.");
+        await botSay("ولا يهمك، وزّعته لك على المصاريف المعتادة داخل السعودية. لو تسافر أو تصرف برا قل لي «صرفي على السفر 2000» بعد النتيجة.");
         await askPref();
         return;
       }
@@ -482,14 +495,21 @@ export default function RayyanAdvisor() {
       let used = 0;
       for (const k of keys) {
         const v = preset[k];
-        if (v != null && used + v <= total) {
-          known[k] = v;
-          used += v;
+        if (v != null && v > 0) {
+          known[k] = roundTo(v, 10);
+          used += known[k]!;
         }
       }
       setAmounts(known);
+      // Amounts named with the categories add up to more than the total: the total was too low.
+      let totalNow = total;
+      if (used > total) {
+        totalNow = used;
+        setTotal(totalNow);
+        await botSay(`اللي ذكرته أكثر من مجموعك، فرفعت مجموعك الشهري لـ${sar(totalNow)}.`);
+      }
       const rest = keys.filter((k) => known[k] == null);
-      await goNextAmount(rest, known);
+      await goNextAmount(rest, known, totalNow);
     },
     [askPref, botSay, goNextAmount, say, total],
   );
@@ -498,13 +518,20 @@ export default function RayyanAdvisor() {
     async (value: number) => {
       const key = queue[0];
       if (!key) return;
-      const v = Math.min(remaining, Math.max(0, roundTo(value, 10)));
+      const v = Math.max(0, roundTo(value, 10));
       say("me", `${CAT_BY_KEY[key].label}: ${sar(v)}`);
       const next = { ...amounts, [key]: v };
       setAmounts(next);
-      await goNextAmount(queue.slice(1), next);
+      // More than what is left of the total: the total was too low, so raise it instead of cutting the answer.
+      let totalNow = total;
+      if (v > remaining) {
+        totalNow = total + (v - remaining);
+        setTotal(totalNow);
+        await botSay(`هذا أكثر من الباقي من مجموعك، فرفعت مجموعك الشهري لـ${sar(totalNow)}.`);
+      }
+      await goNextAmount(queue.slice(1), next, totalNow);
     },
-    [amounts, goNextAmount, queue, remaining, say],
+    [amounts, botSay, goNextAmount, queue, remaining, say, total],
   );
 
   const runPlan = useCallback(
@@ -530,7 +557,7 @@ export default function RayyanAdvisor() {
           const walletId = nextId.current++;
           focusMsg.current = walletId;
           setMsgs((m) => [...m, { id: walletId, from: "wallet", text: "", wallet: res.wallet! }]);
-          if (res.picks.length > 0) say("bot", "ولو تبي بطاقة وحدة بس، هذي أفضلها:");
+          if (res.picks.length > 0) say("bot", "ولو تبي بطاقة وحدة بس، هذي أعلاها قيمة على سنتين بعد الرسوم:");
         } else {
           say("bot", res.summaryAr);
           if (res.walletAr) say("bot", res.walletAr);
@@ -580,7 +607,10 @@ export default function RayyanAdvisor() {
       say("me", value);
       setTyping(true);
       try {
-        const res = await post<{ answerAr: string | null; action?: { preference?: Pref; monthlyTotal?: number; noFee?: boolean; islamicOnly?: boolean; walletSize?: 1 | 2 | 3; groups?: string[][] } }>("ask", {
+        const res = await post<{
+          answerAr: string | null;
+          action?: { preference?: Pref; monthlyTotal?: number; amounts?: Partial<Record<CatKey, number>>; noFee?: boolean; islamicOnly?: boolean; walletSize?: 1 | 2 | 3; groups?: string[][] };
+        }>("ask", {
           question: value,
           preference: pref,
           filters: filtersRef.current,
@@ -588,26 +618,37 @@ export default function RayyanAdvisor() {
         });
         setTyping(false);
         say("bot", res.answerAr ?? "ما أقدر أجاوب هذا بدقة، تأكد من البنك مباشرة.");
-        trackEvent("rayyan_ask", { action: res.action ? Object.keys(res.action).join(",") : "answer" });
-        if (res.action && (res.action.noFee !== undefined || res.action.islamicOnly !== undefined || res.action.walletSize !== undefined)) {
-          const next: Filters = { ...filtersRef.current };
-          if (res.action.noFee !== undefined) next.noFee = res.action.noFee || undefined;
-          if (res.action.islamicOnly !== undefined) next.islamicOnly = res.action.islamicOnly || undefined;
-          if (res.action.walletSize !== undefined) next.walletSize = res.action.walletSize;
-          if (res.action.groups !== undefined) next.groups = res.action.groups.length > 0 ? res.action.groups : undefined;
-          setFilters(next);
-          await runPlan(res.action.preference ?? pref, amounts, total);
-        } else if (res.action?.preference) {
-          await runPlan(res.action.preference, amounts, total);
-        } else if (res.action?.monthlyTotal) {
+        const a = res.action;
+        trackEvent("rayyan_ask", { action: a ? Object.keys(a).join(",") : "answer" });
+        if (!a || Object.keys(a).length === 0) return;
+        // Everything asked in one message is applied together, then one recalculation.
+        const next: Filters = { ...filtersRef.current };
+        if (a.noFee !== undefined) next.noFee = a.noFee || undefined;
+        if (a.islamicOnly !== undefined) next.islamicOnly = a.islamicOnly || undefined;
+        if (a.walletSize !== undefined) next.walletSize = a.walletSize;
+        if (a.groups !== undefined) next.groups = a.groups.length > 0 ? a.groups : undefined;
+        setFilters(next);
+        let spendNow = amounts;
+        let totalNow = total;
+        if (a.amounts) {
+          // «صرفي على المطاعم 3000»: that category changes and the total moves by the difference.
+          spendNow = { ...amounts };
+          for (const [key, v] of Object.entries(a.amounts)) {
+            const k = key as CatKey;
+            const before = amounts[k] ?? 0;
+            spendNow[k] = Math.max(0, roundTo(v ?? 0, 10));
+            totalNow += spendNow[k]! - before;
+          }
+          totalNow = Math.max(TOTAL_MIN, totalNow);
+        } else if (a.monthlyTotal) {
           // Scale the category amounts with the new total so the mix stays the same.
-          const next = res.action.monthlyTotal;
-          const k = total > 0 ? next / total : 1;
-          const scaled = Object.fromEntries(Object.entries(amounts).map(([key, v]) => [key, roundTo((v ?? 0) * k, 10)])) as Partial<Record<CatKey, number>>;
-          setTotal(next);
-          setAmounts(scaled);
-          await runPlan(pref, scaled, next);
+          const k = total > 0 ? a.monthlyTotal / total : 1;
+          spendNow = Object.fromEntries(Object.entries(amounts).map(([key, v]) => [key, roundTo((v ?? 0) * k, 10)])) as Partial<Record<CatKey, number>>;
+          totalNow = a.monthlyTotal;
         }
+        if (totalNow !== total) setTotal(totalNow);
+        if (spendNow !== amounts) setAmounts(spendNow);
+        await runPlan(a.preference ?? pref, spendNow, totalNow);
       } catch {
         setTyping(false);
         say("bot", "صار خلل بسيط، جرّب تسأل مرة ثانية.");
@@ -634,8 +675,10 @@ export default function RayyanAdvisor() {
       });
       const a = res.answer ?? {};
       const wanted: Filters = { ...filtersRef.current };
-      if (a.noFee) wanted.noFee = true;
-      if (a.islamicOnly) wanted.islamicOnly = true;
+      if (a.noFee === true) wanted.noFee = true;
+      if (a.noFee === false) wanted.noFee = undefined;
+      if (a.islamicOnly === true) wanted.islamicOnly = true;
+      if (a.islamicOnly === false) wanted.islamicOnly = undefined;
       if (a.walletSize) wanted.walletSize = a.walletSize;
       if (a.groups && a.groups.length >= 2) wanted.groups = a.groups;
       const addedFilter =
@@ -666,7 +709,16 @@ export default function RayyanAdvisor() {
         await botSay(`أبشر، ${ack}. ${next}`);
       } else {
         say("me", value);
-        await botSay(a.clarifyAr || (step === "cats" ? "ما فهمت عليك، اختر من الأزرار تحت." : "ما فهمت الرقم، اكتبه مثل: 5000، أو اختر من الأزرار."));
+        await botSay(
+          a.clarifyAr ||
+            (step === "cats"
+              ? "ما عرفت وين تصرف، اختر من الأزرار تحت أو اكتب مثل «مطاعم وبقالة»."
+              : step === "pref"
+                ? "اختر من الأزرار تحت: كاش باك، أميال، نقاط، أو «الأعلى قيمة» لو ما يفرق معك."
+                : step === "amount"
+                  ? "ما فهمت الرقم، اكتبه مثل: 1500 أو «ألف ونص»."
+                  : "ما فهمت الرقم، اكتبه مثل: 5000 أو «خمس آلاف»."),
+        );
       }
     } catch {
       say("me", value);
@@ -872,10 +924,15 @@ export default function RayyanAdvisor() {
                 ) : null}
                 {[
                   ...(plan?.wallet && plan.wallet.size >= 2
-                    ? [plan.wallet.size === 2 ? "ليش بطاقتين؟" : "ليش ثلاث؟", "أبغى بطاقة وحدة بس", plan.wallet.size === 2 ? "أبغى ثلاث بطاقات" : "أبغى بطاقتين بس"]
-                    : plan?.wallet
+                    ? [
+                        plan.wallet.size === 2 ? "ليش بطاقتين؟" : "ليش ثلاث؟",
+                        "أبغى بطاقة وحدة بس",
+                        plan.wallet.size === 3 ? "أبغى بطاقتين بس" : (plan.wallet.maxSize ?? 3) >= 3 ? "أبغى ثلاث بطاقات" : null,
+                      ]
+                    : plan?.wallet && (plan.wallet.maxSize ?? 3) >= 2
                       ? ["أبغى بطاقتين", "وحدة للمطاعم والبقالة ووحدة للباقي"]
-                      : []),
+                      : []
+                  ).filter((qq): qq is string => qq != null),
                   ...QUICK_QUESTIONS,
                 ]
                   .filter((qq) => !(filters.noFee && qq.includes("بدون رسوم")))
