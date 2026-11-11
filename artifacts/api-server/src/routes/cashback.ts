@@ -101,11 +101,47 @@ function allowWrite(ip: string): boolean {
 /** One nomination per sender per shop counts; the sender is kept only as a salted hash. */
 const senderHash = (ip: string) => createHash("sha256").update(`${process.env.SESSION_SECRET ?? "riyal"}:${ip}`).digest("hex").slice(0, 32);
 
+// ------------------------------------------------------------------ examples
+/**
+ * Example shops, shown only while no real partner is signed, and always marked `demo` so the page labels
+ * them «أمثلة تجريبية». The names are invented; none is a real business or a real offer.
+ */
+const D = (id: number, nameAr: string, type: (typeof SHOP_TYPES)[number], city: string, district: string, pct: number, max: number | null) =>
+  ({ id: -id, nameAr, type, city, district, cashbackPercent: pct, maxCashback: max, addressAr: null, mapUrl: null, demo: true });
+const DEMO_SHOPS = [
+  D(1, "مطعم سفرة الدار", "dining", "الرياض", "الملقا", 10, 40), D(2, "مشويات الركن الذهبي", "dining", "الرياض", "الياسمين", 8, 30),
+  D(3, "برجر ستيشن ٩٩", "dining", "الرياض", "حطين", 12, 25), D(4, "مطبخ بيت نجد", "dining", "الرياض", "العليا", 7, 50),
+  D(5, "محمصة سَمْرة", "cafes", "الرياض", "الملقا", 15, 15), D(6, "كافيه نقطة لقاء", "cafes", "الرياض", "النرجس", 10, 12),
+  D(7, "قهوة الصباح الأول", "cafes", "الرياض", "الصحافة", 12, 10), D(8, "كوفي ركن الورد", "cafes", "الرياض", "السليمانية", 9, 15),
+  D(9, "أسواق الحي الطازج", "groceries", "الرياض", "الياسمين", 4, 40), D(10, "تموينات البركة المركزية", "groceries", "الرياض", "العقيق", 3, 30),
+  D(11, "سوبرماركت سلة البيت", "groceries", "الرياض", "الروضة", 5, 35), D(12, "محطة وقود الطريق", "fuel", "الرياض", "النرجس", 2, 10),
+  D(13, "محطة الواحة للوقود", "fuel", "الرياض", "قرطبة", 2.5, 12), D(14, "صيدلية العافية أولاً", "pharmacy", "الرياض", "حطين", 6, 25),
+  D(15, "صيدلية دار الشفاء", "pharmacy", "الرياض", "الملز", 5, 20), D(16, "أزياء لمسة", "fashion", "الرياض", "العليا", 10, 80),
+  D(17, "عبايات ريم", "fashion", "الرياض", "الروضة", 12, 100), D(18, "عالم الجوال والتقنية", "electronics", "الرياض", "السليمانية", 3, 150),
+  D(19, "صالون أناقة الرجل", "beauty", "الرياض", "الصحافة", 15, 20), D(20, "مركز جمالكِ", "beauty", "الرياض", "الملقا", 10, 60),
+  D(21, "مغسلة اللمعة للسيارات", "car_services", "الرياض", "العارض", 20, 15), D(22, "مركز إطارات السلامة", "car_services", "الرياض", "اليرموك", 5, 100),
+  D(23, "ملاهي مرح الصغار", "entertainment", "الرياض", "قرطبة", 10, 30),
+  D(24, "مطعم بحر العروس", "dining", "جدة", "الشاطئ", 10, 40), D(25, "كافيه كورنيش", "cafes", "جدة", "الروضة", 12, 15),
+  D(26, "أسواق السلامة الطازجة", "groceries", "جدة", "السلامة", 4, 35), D(27, "صيدلية البحر الأحمر", "pharmacy", "جدة", "الزهراء", 6, 25),
+  D(28, "أزياء الحمراء", "fashion", "جدة", "الحمراء", 10, 80), D(29, "مغسلة أبحر للسيارات", "car_services", "جدة", "أبحر الشمالية", 18, 15),
+  D(30, "مطعم ساحل الشرقية", "dining", "الخبر", "الحزام الذهبي", 9, 40), D(31, "محمصة الراكة", "cafes", "الخبر", "الراكة", 14, 12),
+  D(32, "أسواق الشاطئ", "groceries", "الدمام", "الشاطئ", 4, 30), D(33, "مطعم ضيافة العزيزية", "dining", "مكة المكرمة", "العزيزية", 8, 35),
+  D(34, "كافيه قباء", "cafes", "المدينة المنورة", "قباء", 12, 12),
+];
+const DEMO_WANTED = [
+  { shopName: "مخبز الفرن البلدي", type: "dining", city: "الرياض", district: "النرجس", votes: 46, demo: true },
+  { shopName: "كافيه زاوية الحي", type: "cafes", city: "الرياض", district: "الياسمين", votes: 38, demo: true },
+  { shopName: "تموينات أبو فهد", type: "groceries", city: "الرياض", district: "العارض", votes: 27, demo: true },
+  { shopName: "مغسلة سيارات الربيع", type: "car_services", city: "الرياض", district: "الربيع", votes: 19, demo: true },
+  { shopName: "صيدلية حي الندى", type: "pharmacy", city: "الرياض", district: "الندى", votes: 12, demo: true },
+];
+
 // ------------------------------------------------------------------ directory
 router.get("/cashback/shops", async (_req, res): Promise<void> => {
   await ensureTables();
   const shops = rowsOf<ShopRow>(await db.execute(sql`select * from cashback_shops where active order by city, district nulls last, name_ar`)).map(shopOut);
-  res.json({ shops });
+  // Until the first real partner is signed the page shows marked examples, never mixed with real shops.
+  res.json(shops.length > 0 ? { shops, demo: false } : { shops: DEMO_SHOPS, demo: true });
 });
 
 /** What visitors asked for most, per city: real counts of distinct senders, nothing else. */
@@ -122,7 +158,8 @@ router.get("/cashback/wanted", async (req, res): Promise<void> => {
       order by votes desc, min(created_at)
       limit 12`),
   );
-  res.json({ wanted: rows.map((r) => ({ shopName: r.shop_name, type: r.type, city: r.city, district: r.district, votes: Number(r.votes) })) });
+  const wanted = rows.map((r) => ({ shopName: r.shop_name, type: r.type, city: r.city, district: r.district, votes: Number(r.votes), demo: false }));
+  res.json({ wanted: wanted.length > 0 ? wanted : DEMO_WANTED.filter((w) => !city || w.city === city) });
 });
 
 // ------------------------------------------------------------------ receipt
@@ -161,14 +198,18 @@ router.post("/cashback/receipt", async (req, res): Promise<void> => {
   const partner = body.vatNumber
     ? rowsOf<ShopRow>(await db.execute(sql`select * from cashback_shops where active and vat_number = ${body.vatNumber} limit 1`))[0] ?? null
     : null;
-  const cashbackSar = partner
-    ? Math.round(Math.min(Number(partner.max_cashback ?? Infinity), (body.amount * Number(partner.cashback_percent)) / 100) * 100) / 100
-    : null;
+  const real = partner ? shopOut(partner) : null;
+  const anyReal = real ? true : rowsOf<{ n: number }>(await db.execute(sql`select count(*)::int as n from cashback_shops where active`))[0]?.n > 0;
+  // With no real partner yet, a bill typed with an example shop's name shows how a partner bill will look.
+  const example = !anyReal && body.sellerName ? DEMO_SHOPS.find((d) => d.nameAr === clean(body.sellerName!)) ?? null : null;
+  const shop = real ?? example;
+  const cashbackSar = shop ? Math.round(Math.min(shop.maxCashback ?? Infinity, (body.amount * shop.cashbackPercent) / 100) * 100) / 100 : null;
 
   res.json({
     amount: body.amount,
     type: body.type,
-    partner: partner ? shopOut(partner) : null,
+    partner: shop,
+    demo: !real && !!example,
     cashbackSar,
     best: ranked.slice(0, 3).map(out),
     mine: mine ? out(mine) : null,
