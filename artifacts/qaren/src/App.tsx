@@ -53,6 +53,7 @@ import {
   CompareHub,
   OffersPage,
   OfferDetail,
+  CashbackPage,
   CompaniesPage,
   CompanyDetail,
   SearchPage,
@@ -253,6 +254,7 @@ function Router() {
           <Route path="/loans/compare" component={CompareLoansPage} />
           <Route path="/loans/:slug" component={LoanDetail} />
           <Route path="/offers" component={OffersPage} />
+          <Route path="/offers/cashback" component={CashbackPage} />
           <Route path="/offers/:id" component={OfferDetail} />
           <Route path="/companies" component={CompaniesPage} />
           <Route path="/companies/:slug" component={CompanyDetail} />

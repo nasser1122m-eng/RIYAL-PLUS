@@ -17,6 +17,7 @@ import { ComparisonDisclaimer, EmptyState, NoticeBox } from "@/components/rp/pri
 import { BankRow } from "@/components/rp/bank-row";
 import { OfferTile } from "@/components/rp/offer-tile";
 import { OfferSheet, useOfferOpener } from "@/components/rp/offer-sheet";
+import { OffersTabs } from "@/components/rp/offers-tabs";
 import { useMyBank } from "@/hooks/use-my-bank";
 import { honestOrder, offerOnMyCard, type MyCardContext } from "@/lib/my-bank";
 import { OFFER_CATEGORY_LABELS, OFFER_SORT_LABELS } from "@/lib/labels";
@@ -25,6 +26,7 @@ import { trackEvent } from "@/lib/analytics";
 import { usePageMeta } from "@/lib/page-meta";
 import "@/components/rp/lists.css";
 import "@/components/rp/offers-page.css";
+import "@/components/rp/cashback.css";
 
 const PAGE_SIZE = 12;
 /** «ما نرتّب بالمشاهدات»: the views-based sort is not offered here. */
@@ -176,6 +178,7 @@ export default function OffersPage() {
       </section>
 
       <div className="rp-container rp-list-page">
+        <OffersTabs current="cards" />
         {/* ---- categories ---- */}
         <nav className="op-cats" aria-label="التصنيفات">
           <Link href={hrefWith("category", null)} className="op-cat" aria-current={category ? undefined : "page"} data-testid="chip-category-all">الكل</Link>

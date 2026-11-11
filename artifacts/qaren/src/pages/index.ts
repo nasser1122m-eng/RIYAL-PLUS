@@ -21,6 +21,7 @@ import CompareLoansPage from "@/pages/loans/compare";
 import CompareHub from "@/pages/compare-hub";
 import OffersPage from "@/pages/offers/index";
 import OfferDetail from "@/pages/offers/id";
+import CashbackPage from "@/pages/offers/cashback";
 import CompaniesPage from "@/pages/companies/index";
 import CompanyDetail from "@/pages/companies/slug";
 import SearchPage from "@/pages/search";
@@ -100,6 +101,7 @@ export {
   CompareHub,
   OffersPage,
   OfferDetail,
+  CashbackPage,
   CompaniesPage,
   CompanyDetail,
   SearchPage,
