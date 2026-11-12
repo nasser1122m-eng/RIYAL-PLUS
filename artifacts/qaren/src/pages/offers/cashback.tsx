@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import {
-  Camera, Check, Clapperboard, Coffee, Fuel, ImageUp, MapPin, Pill, Plus, ReceiptText, Search, Shirt, ShoppingCart,
+  Camera, Check, Clapperboard, Coffee, Fuel, ImageUp, MapPin, Pencil, Pill, Plus, ReceiptText, Shirt, ShoppingCart,
   Smartphone, Sparkles, Store, Utensils, Wrench, type LucideIcon,
 } from "lucide-react";
 import { OffersTabs } from "@/components/rp/offers-tabs";
@@ -11,7 +11,7 @@ import { formatDate, formatPercent, formatSAR } from "@/lib/format";
 import { trackEvent } from "@/lib/analytics";
 import { usePageMeta } from "@/lib/page-meta";
 import "@/components/rp/lists.css";
-import "@/components/rp/offers-page.css";
+import "@/components/rp/offers-v2.css";
 import "@/components/rp/cashback.css";
 
 /* ------------------------------------------------------------------ vocabulary */
@@ -155,6 +155,7 @@ export default function CashbackPage() {
           ...(myCardId ? { cardIds: [myCardId] } : {}),
         });
         setResult(r);
+        setManual(false);
         const top = r.best[0];
         if (top?.rewardSar != null) {
           const id = `${f.vatNumber ?? f.sellerName}|${f.issuedAt ?? ""}|${f.total}`;
@@ -274,7 +275,8 @@ export default function CashbackPage() {
   };
 
   const top = result?.best[0] ?? null;
-  const topShops = useMemo(() => [...inCity].sort((a, b) => b.cashbackPercent - a.cashbackPercent).slice(0, 6), [inCity]);
+  const [ownerOpen, setOwnerOpen] = useState(false);
+  const typesHere = useMemo(() => new Set(inCity.map((x) => x.type)), [inCity]);
   const [shown, setShown] = useState(6);
   useEffect(() => setShown(6), [city, district, type, q]);
   const maxVotes = Math.max(1, ...wanted.map((w) => w.votes));
@@ -292,158 +294,15 @@ export default function CashbackPage() {
 
 
   return (
-    <div className="rp-lists rp-offers-page rp-cashback">
-      {/* ---------------- hero: the scan is the page ---------------- */}
-      <section className="cbh" aria-labelledby="cb-title">
-        <div className="rp-container cbh-in">
-          <div className="cbh-t">
-            <nav className="oh-crumb" aria-label="مسار الصفحة"><Link href="/">الرئيسية</Link> › <Link href="/offers">العروض</Link> › كاش باك فاتورتك</nav>
-            <h1 id="cb-title">صوّر فاتورتك<br /><b>ورجّع فلوسك</b></h1>
-            <p>أي فاتورة من أي محل في السعودية. نقرأ الباركود ونقول لك كم كاش باك المحل، وأي بطاقة كانت ترجّع لك أكثر.</p>
-            <div className="cbh-cta">
-              <label className="cb-btn cb-btn--lime cb-btn--big" data-testid="button-cashback-camera">
-                <Camera size={22} aria-hidden /> صوّر الباركود
-                <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
-              </label>
-              <label className="cb-btn cb-btn--ghost" data-testid="button-cashback-upload">
-                <ImageUp size={20} aria-hidden /> ارفع صورة
-                <input type="file" accept="image/*" hidden onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
-              </label>
-            </div>
-            <button type="button" className="cbh-manual" onClick={() => setManual((m) => !m)} data-testid="button-cashback-manual">ما عندي صورة، أكتب المحل والمبلغ</button>
-            <ul className="cbh-trust">
-              <li><Check size={16} aria-hidden />بدون تسجيل</li>
-              <li><Check size={16} aria-hidden />الصورة ما تطلع من جوالك</li>
-            </ul>
-          </div>
+    <div className="rp-lists rp-offers-v2 rp-cashback">
+      {/* ---------------- hero: where do you want cashback? ---------------- */}
+      <section className="ov-hero" aria-labelledby="cb-title">
+        <div className="rp-container ov-hero-in">
+          <OffersTabs current="cashback" />
+          <h1 id="cb-title">كاش باك من محلات حيّك</h1>
+          <p className="ov-hero-sub">اختر مدينتك وحيّك ونوع المحل، وشوف مين يرجّع لك من فاتورتك.</p>
 
-          {/* A drawn receipt: paper, lines, the code, and the coin that comes back. */}
-          <div className="cbh-art" aria-hidden>
-            <div className="cbh-paper">
-              <i className="cbh-l cbh-l--h" /><i className="cbh-l" /><i className="cbh-l cbh-l--s" /><i className="cbh-l" /><i className="cbh-l cbh-l--s" />
-              <div className="cbh-total"><i /><i /></div>
-              <div className="cbh-qr">{Array.from({ length: 49 }, (_, k) => <i key={k} data-on={[0, 1, 2, 4, 6, 7, 9, 12, 13, 14, 16, 18, 21, 23, 24, 26, 28, 30, 31, 34, 35, 36, 38, 40, 42, 44, 46, 47, 48].includes(k) || undefined} />)}</div>
-              <span className="cbh-scanline" />
-            </div>
-            <div className="cbh-coin"><b>+</b><span>ر.س</span></div>
-            <div className="cbh-chip cbh-chip--a"><Utensils size={16} />مطاعم</div>
-            <div className="cbh-chip cbh-chip--b"><Fuel size={16} />بنزين</div>
-            <div className="cbh-chip cbh-chip--c"><ShoppingCart size={16} />بقالة</div>
-          </div>
-        </div>
-      </section>
-
-      <div className="rp-container rp-list-page">
-        <OffersTabs current="cashback" />
-
-        {busy && <p className="cb-note" role="status">نقرأ الفاتورة…</p>}
-        {scanNote && <p className="cb-note cb-note--warn" role="alert">{scanNote}</p>}
-
-        {manual && (
-          <form className="cb-form cb-manual" ref={formRef} onSubmit={submitManual} data-testid="form-cashback-manual">
-            <label>اسم المحل<input value={mName} onChange={(e) => setMName(e.target.value)} placeholder="مثال: مطعم سفرة الدار" maxLength={120} /></label>
-            <label>مبلغ الفاتورة (ر.س)<input value={mAmount} onChange={(e) => setMAmount(e.target.value)} inputMode="decimal" placeholder="185" /></label>
-            <label>نوع المحل
-              <select value={billType} onChange={(e) => setBillType(e.target.value as ShopType)}>{TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</select>
-            </label>
-            <button type="submit" className="cb-btn cb-btn--primary" disabled={busy}>احسب</button>
-          </form>
-        )}
-
-        {/* ---------------- the answer: a ticket ---------------- */}
-        {fields && result && (
-          <section className="cb-ticket" ref={resultRef} aria-label="نتيجة فاتورتك" data-testid="panel-cashback-result">
-            <header className="cb-ticket-h">
-              <span className={`cb-ico cb-tone-${TYPE_OF[billType].tone}`}>{(() => { const I = TYPE_OF[billType].icon; return <I size={22} aria-hidden />; })()}</span>
-              <div>
-                <b>{fields.sellerName}</b>
-                <span>{fields.issuedAt ? formatDate(fields.issuedAt) : "فاتورة مكتوبة"}</span>
-              </div>
-              <strong>{formatSAR(fields.total)}</strong>
-              <label className="cb-bill-type">نوع المحل
-                <select value={billType} onChange={(e) => { const t = e.target.value as ShopType; setBillType(t); void check(fields, t); }}>
-                  {TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
-                </select>
-              </label>
-            </header>
-
-            {result.partner ? (
-              <div className="cb-win" data-testid="text-cashback-partner">
-                <div>
-                  <span>كاش باك المحل{result.demo ? " (مثال تجريبي)" : ""}</span>
-                  <b>{formatSAR(result.cashbackSar)}</b>
-                </div>
-                <p><bdi dir="ltr">{formatPercent(result.partner.cashbackPercent)}</bdi> من الفاتورة{result.partner.maxCashback != null ? `، بحد أعلى ${formatSAR(result.partner.maxCashback)}` : ""}</p>
-              </div>
-            ) : (
-              <div className="cb-nopartner">
-                <p>«{fields.sellerName}» مو من محلات الكاش باك للحين.</p>
-                {billNomNote ? (
-                  <p className="cb-note cb-note--ok" role="status">{billNomNote}</p>
-                ) : (
-                  <button type="button" className="cb-btn cb-btn--small" onClick={async () => setBillNomNote(await nominate(fields.sellerName, billType, { vatNumber: fields.vatNumber }))} data-testid="button-cashback-nominate-bill">
-                    <Plus size={18} aria-hidden /> أبغى كاش باك من هذا المحل
-                  </button>
-                )}
-              </div>
-            )}
-
-            <div className="cb-ticket-cut" aria-hidden />
-
-            {top ? (
-              <div className="cb-cards">
-                <h3>أعلى بطاقة مكافأة على هذي الفاتورة<small>حسب قيمة المكافأة بالريال على {TYPE_LABEL[billType]}، من {result.cardsCompared} بطاقة</small></h3>
-                <ol>
-                  {result.best.map((c, i) => (
-                    <li key={c.cardId} className={i === 0 ? "is-top" : undefined}>
-                      <span className="cb-rank">{i + 1}</span>
-                      <div>
-                        <Link href={`/cards/${c.slug}`}>{c.nameAr}</Link>
-                        {c.bankNameAr && <span>{c.bankNameAr}</span>}
-                      </div>
-                      <div className="cb-cards-v">
-                        <b>{formatSAR(c.rewardSar)}</b>
-                        {c.ratePercent != null && <span><bdi dir="ltr">{formatPercent(c.ratePercent)}</bdi>{c.rewardKind === "points" ? " نقاط" : " استرداد"}{c.capApplied ? " · وصل السقف" : ""}</span>}
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-                {result.mine ? (
-                  <p className="cb-mine">بطاقتك «{result.mine.nameAr}» ترجّع <b>{formatSAR(result.mine.rewardSar)}</b> على نفس الفاتورة{top.rewardSar != null && result.mine.rewardSar != null && top.rewardSar > result.mine.rewardSar ? <>، يعني فاتك <b>{formatSAR(Math.round((top.rewardSar - result.mine.rewardSar) * 100) / 100)}</b>.</> : "، وهي الأعلى."}</p>
-                ) : (
-                  <p className="cb-mine"><Link href="/offers">اختر بطاقتك</Link> عشان نقارنها بهذي الفاتورة، أو <Link href="/rayyan">خل ريّان يرشّح لك</Link>.</p>
-                )}
-              </div>
-            ) : (
-              <p className="cb-note">ما عندنا معدل مكافأة معلن لهذا النوع من المحلات.</p>
-            )}
-          </section>
-        )}
-
-        {thisMonth.length > 0 && (
-          <aside className="cb-meter" aria-label="فواتيرك هذا الشهر" data-testid="panel-cashback-meter">
-            <div className="cb-meter-big">
-              <span>{myCardId ? "فاتك هالشهر مقارنة ببطاقتك" : "كان يرجع لك هالشهر بأعلى بطاقة لكل فاتورة"}</span>
-              <b>{formatSAR(missed)}</b>
-              <small>من {billsLabel(thisMonth.length)}</small>
-            </div>
-            <ul>
-              {thisMonth.slice(0, 3).map((b) => (
-                <li key={b.id}><span>{b.seller}</span><span>{formatSAR(b.total)}</span><b>{formatSAR(b.bestSar)}</b></li>
-              ))}
-            </ul>
-            <button type="button" className="cb-link" onClick={() => { setBills([]); saveJson(BILLS_KEY, []); }}>امسح فواتيري من هذا الجهاز</button>
-          </aside>
-        )}
-
-        {/* ---------------- the directory ---------------- */}
-        <section className="op-sec cb-dir" aria-labelledby="cb-dir-h">
-          <div className="op-sec-h">
-            <h2 id="cb-dir-h">محلات الكاش باك في حيّك<small>مرتبة بنسبة الكاش باك، الأعلى أول</small></h2>
-          </div>
-          {demo && <p className="cb-demo" data-testid="text-cashback-demo"><b>أمثلة تجريبية</b>المحلات والنسب هنا أمثلة توضّح شكل الخدمة، مو محلات حقيقية. أول المحلات الشريكة قريباً.</p>}
-
-          <div className="cb-place">
+          <div className="cb-search" role="search" aria-label="دوّر على محلات الكاش باك">
             <label><MapPin size={18} aria-hidden /><span>المدينة</span>
               <select value={city} onChange={(e) => { setCity(e.target.value); setDistrict(""); }} data-testid="select-cashback-city">{CITIES.map((c) => <option key={c}>{c}</option>)}</select>
             </label>
@@ -451,82 +310,187 @@ export default function CashbackPage() {
               <input list="cb-districts" value={district} onChange={(e) => setDistrict(e.target.value)} placeholder="كل الأحياء" data-testid="input-cashback-district" />
               <datalist id="cb-districts">{districtsHere.map((d) => <option key={d} value={d} />)}</datalist>
             </label>
-            <label className="cb-place-q"><Search size={18} aria-hidden /><span>اسم المحل</span>
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="دوّر باسم المحل" />
+            <label className="cb-search-q"><span>اسم المحل</span>
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="أي محل" />
             </label>
           </div>
 
-          <nav className="cb-tiles" aria-label="نوع المحل">
-            <button type="button" className="cb-tile" aria-current={type ? undefined : "page"} onClick={() => setType(null)}><span className="cb-ico cb-tone-green"><Store size={22} aria-hidden /></span>الكل</button>
-            {TYPES.filter((t) => t.key !== "other").map((t) => (
-              <button key={t.key} type="button" className="cb-tile" aria-current={type === t.key ? "page" : undefined} onClick={() => setType(type === t.key ? null : t.key)} data-testid={`chip-cashback-${t.key}`}>
-                <span className={`cb-ico cb-tone-${t.tone}`}><t.icon size={22} aria-hidden /></span>{t.label}
+          <nav className="ov-chips" aria-label="نوع المحل">
+            <button type="button" className="ov-chip" aria-current={type ? undefined : "page"} onClick={() => setType(null)}>الكل</button>
+            {TYPES.filter((t) => t.key !== "other" && (typesHere.size === 0 || typesHere.has(t.key))).map((t) => (
+              <button key={t.key} type="button" className="ov-chip" aria-current={type === t.key ? "page" : undefined} onClick={() => setType(type === t.key ? null : t.key)} data-testid={`chip-cashback-${t.key}`}>
+                <t.icon size={17} aria-hidden strokeWidth={2.25} />{t.label}
               </button>
             ))}
           </nav>
+        </div>
+      </section>
 
-          {!type && !district && !q && topShops.length >= 3 && (
-            <div className="cb-top">
-              <h3>الأعلى كاش باك في {city}<small>حسب نسبة الكاش باك من الفاتورة</small></h3>
-              <div className="cb-top-row">
-                {topShops.map((s) => {
-                  const T = TYPE_OF[s.type];
-                  return (
-                    <button key={s.id} type="button" className={`cb-hot cb-tone-${T.tone}`} onClick={() => billFrom(s)}>
-                      <T.icon size={26} aria-hidden />
-                      <b><bdi dir="ltr">{formatPercent(s.cashbackPercent)}</bdi></b>
-                      <strong>{s.nameAr}</strong>
-                      <span>{s.district ?? s.city}</span>
-                    </button>
-                  );
-                })}
+      <div className="rp-container ov-body">
+        {/* ---------------- the bill ---------------- */}
+        <section className="cb-bill" aria-labelledby="cb-bill-h">
+          <div className="cb-bill-t">
+            <span className="cb-bill-ico" aria-hidden><ReceiptText size={26} /></span>
+            <div>
+              <h2 id="cb-bill-h">معك فاتورة؟</h2>
+              <p>صوّر الباركود اللي في آخرها وخذ كاش باكك. الصورة ما تطلع من جوالك.</p>
+            </div>
+          </div>
+          <div className="cb-bill-a">
+            <label className="cb-btn cb-btn--dark" data-testid="button-cashback-camera">
+              <Camera size={20} aria-hidden />صوّر الفاتورة
+              <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+            </label>
+            <label className="cb-btn cb-btn--line" data-testid="button-cashback-upload">
+              <ImageUp size={19} aria-hidden />ارفع صورة
+              <input type="file" accept="image/*" hidden onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+            </label>
+            <button type="button" className="cb-btn cb-btn--line" onClick={() => setManual((m) => !m)} aria-expanded={manual} data-testid="button-cashback-manual"><Pencil size={18} aria-hidden />اكتبها</button>
+          </div>
+
+          {busy && <p className="cb-note" role="status">نقرأ الفاتورة…</p>}
+          {scanNote && <p className="cb-note cb-note--warn" role="alert">{scanNote}</p>}
+
+          {manual && (
+            <form className="cb-form cb-manual" ref={formRef} onSubmit={submitManual} data-testid="form-cashback-manual">
+              <label>اسم المحل<input value={mName} onChange={(e) => setMName(e.target.value)} placeholder="مثال: مطعم سفرة الدار" maxLength={120} /></label>
+              <label>مبلغ الفاتورة (ر.س)<input value={mAmount} onChange={(e) => setMAmount(e.target.value)} inputMode="decimal" placeholder="185" /></label>
+              <label>نوع المحل
+                <select value={billType} onChange={(e) => setBillType(e.target.value as ShopType)}>{TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</select>
+              </label>
+              <button type="submit" className="cb-btn cb-btn--dark" disabled={busy}>احسب كاش باكي</button>
+            </form>
+          )}
+
+          {fields && result && (
+            <div className="cb-ans" ref={resultRef} data-testid="panel-cashback-result">
+              <header className="cb-ans-h">
+                <span className={`tk-mark is-tone cb-tone-${TYPE_OF[billType].tone}`} aria-hidden>{(() => { const I = TYPE_OF[billType].icon; return <I size={21} />; })()}</span>
+                <div>
+                  <b>{fields.sellerName}</b>
+                  <span>{fields.issuedAt ? formatDate(fields.issuedAt) : "فاتورة مكتوبة"}، {formatSAR(fields.total)}</span>
+                </div>
+                <select aria-label="نوع المحل" value={billType} onChange={(e) => { const t = e.target.value as ShopType; setBillType(t); void check(fields, t); }}>
+                  {TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+                </select>
+              </header>
+
+              <div className="cb-ans-two">
+                <div className={`cb-ans-box${result.partner ? " is-win" : ""}`} data-testid="text-cashback-partner">
+                  <span>كاش باك المحل{result.demo ? " (مثال تجريبي)" : ""}</span>
+                  {result.partner ? (
+                    <>
+                      <b>{formatSAR(result.cashbackSar)}</b>
+                      <small><bdi dir="ltr">{formatPercent(result.partner.cashbackPercent)}</bdi> من الفاتورة{result.partner.maxCashback != null ? `، بحد أعلى ${formatSAR(result.partner.maxCashback)}` : ""}</small>
+                    </>
+                  ) : (
+                    <>
+                      <b className="is-none">مو شريك بعد</b>
+                      {billNomNote ? <small role="status">{billNomNote}</small> : (
+                        <button type="button" className="cb-link" onClick={async () => setBillNomNote(await nominate(fields.sellerName, billType, { vatNumber: fields.vatNumber }))} data-testid="button-cashback-nominate-bill">أبغى كاش باك من هذا المحل</button>
+                      )}
+                    </>
+                  )}
+                </div>
+                <div className="cb-ans-box">
+                  <span>{result.mine ? "مكافأة بطاقتك" : "أعلى بطاقة مكافأة على هذي الفاتورة"}</span>
+                  {result.mine ? (
+                    <>
+                      <b>{formatSAR(result.mine.rewardSar)}</b>
+                      <small>{result.mine.nameAr}{top && top.rewardSar != null && result.mine.rewardSar != null && top.rewardSar > result.mine.rewardSar ? `. الأعلى «${top.nameAr}» ترجّع ${formatSAR(top.rewardSar)}` : ". وهي الأعلى"}</small>
+                    </>
+                  ) : top ? (
+                    <>
+                      <b>{formatSAR(top.rewardSar)}</b>
+                      <small><Link href={`/cards/${top.slug}`}>{top.nameAr}</Link>{top.ratePercent != null && <>، <bdi dir="ltr">{formatPercent(top.ratePercent)}</bdi> على {TYPE_LABEL[billType]}</>}</small>
+                    </>
+                  ) : (
+                    <b className="is-none">ما عندنا معدل معلن</b>
+                  )}
+                </div>
               </div>
+
+              {top && result.best.length > 1 && (
+                <details className="cb-ans-more">
+                  <summary>أعلى {result.best.length} بطاقات على هذي الفاتورة، حسب المكافأة بالريال من {result.cardsCompared} بطاقة</summary>
+                  <ol>
+                    {result.best.map((c, i) => (
+                      <li key={c.cardId}>
+                        <span className="cb-rank">{i + 1}</span>
+                        <div><Link href={`/cards/${c.slug}`}>{c.nameAr}</Link>{c.bankNameAr && <span>{c.bankNameAr}</span>}</div>
+                        <b>{formatSAR(c.rewardSar)}</b>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              )}
+              {!result.mine && <p className="cb-ans-foot"><Link href="/offers">اختر بطاقتك</Link> عشان نحسب مكافأتها على فواتيرك، أو <Link href="/rayyan">خل ريّان يرشّح لك</Link>.</p>}
             </div>
           )}
 
+          {thisMonth.length > 0 && (
+            <div className="cb-month" data-testid="panel-cashback-meter">
+              <span>{billsLabel(thisMonth.length)} هالشهر</span>
+              <b>{formatSAR(missed)}</b>
+              <span>{myCardId ? "فاتك مقارنة ببطاقتك" : "كان يرجع لك بأعلى بطاقة لكل فاتورة"}</span>
+              <button type="button" className="cb-link" onClick={() => { setBills([]); saveJson(BILLS_KEY, []); }}>امسحها</button>
+            </div>
+          )}
+        </section>
+
+        {/* ---------------- the shops ---------------- */}
+        <section className="ov-sec" aria-labelledby="cb-dir-h">
+          <div className="ov-h">
+            <h2 id="cb-dir-h">
+              {type ? TYPE_LABEL[type] : "المحلات"} في {district ? `${district}، ` : ""}{city}
+              <small>{shops === null ? "نحمّل المحلات" : found.length === 0 ? "ما فيه محل بهذا الاختيار للحين" : `${found.length === 1 ? "محل واحد" : found.length === 2 ? "محلين" : `${found.length} محل`}، الأعلى كاش باك أول`}</small>
+            </h2>
+          </div>
+          {demo && <p className="cb-demo" data-testid="text-cashback-demo"><b>أمثلة تجريبية</b>المحلات والنسب هنا توضّح شكل الخدمة، مو محلات حقيقية.</p>}
+
           {shops === null ? (
-            <p className="cb-note" role="status">نحمّل المحلات…</p>
+            <div className="ov-skeleton" role="status" aria-label="نحمّل المحلات">{[1, 2, 3].map((k) => <div key={k} />)}</div>
           ) : found.length > 0 ? (
             <>
-              <p className="cb-count">{found.length === 1 ? "محل واحد" : found.length === 2 ? "محلين" : `${found.length} محل`} في {district ? `${district}، ` : ""}{city}{type ? ` · ${TYPE_LABEL[type]}` : ""}</p>
-              <ul className="cb-shops" data-testid="list-cashback-shops">
+              <ul className="tk-list" data-testid="list-cashback-shops">
                 {found.slice(0, shown).map((s) => {
                   const T = TYPE_OF[s.type];
                   return (
-                    <li key={s.id}>
-                      <span className={`cb-ico cb-ico--lg cb-tone-${T.tone}`}><T.icon size={24} aria-hidden /></span>
-                      <div className="cb-shop-t">
-                        <b>{s.nameAr}</b>
-                        <span><MapPin size={14} aria-hidden />{s.district ? `${s.district}، ` : ""}{s.city}</span>
-                        <span>{T.label}{s.maxCashback != null ? ` · حد أعلى ${formatSAR(s.maxCashback)} للفاتورة` : ""}</span>
+                    <li key={s.id} className="tk tk--shop">
+                      <div className="tk-b">
+                        <div className="tk-top">
+                          <span className={`tk-mark is-tone cb-tone-${T.tone}`} aria-hidden><T.icon size={21} /></span>
+                          <h3 className="tk-name">{s.nameAr}<span>{T.label}</span></h3>
+                        </div>
+                        <div className="tk-tags">
+                          <span className="tk-tag"><MapPin size={14} aria-hidden />{s.district ? `${s.district}، ` : ""}{s.city}</span>
+                          {s.maxCashback != null && <span className="tk-tag">حد أعلى {formatSAR(s.maxCashback)}</span>}
+                        </div>
                       </div>
-                      <div className="cb-shop-pct"><b><bdi dir="ltr">{formatPercent(s.cashbackPercent)}</bdi></b><span>كاش باك</span></div>
-                      <button type="button" className="cb-shop-go" onClick={() => billFrom(s)}><ReceiptText size={16} aria-hidden />عندي فاتورة منه</button>
+                      <div className="tk-s"><b><bdi dir="ltr">{formatPercent(s.cashbackPercent)}</bdi></b><span>كاش باك</span></div>
+                      <button type="button" className="tk-go" onClick={() => billFrom(s)}><ReceiptText size={17} aria-hidden />معي فاتورة منه</button>
                     </li>
                   );
                 })}
               </ul>
-              {found.length > shown && <button type="button" className="op-more" onClick={() => setShown((n) => n + 12)}>أظهر باقي المحلات ({found.length - shown})</button>}
+              {found.length > shown && <button type="button" className="ov-more" onClick={() => setShown((n) => n + 12)}>أظهر باقي المحلات ({found.length - shown})</button>}
             </>
           ) : (
-            <div className="cb-empty" data-testid="panel-cashback-empty">
-              <Store size={28} aria-hidden />
-              <p>ما فيه محل كاش باك بهذا الاختيار في {district ? `${district}، ` : ""}{city} للحين. رشّح المحل اللي تبيه، والأكثر طلباً نروح له أول.</p>
-            </div>
+            <p className="cb-empty" data-testid="panel-cashback-empty">جرّب حي ثاني أو نوع ثاني، أو رشّح المحل اللي تبيه تحت.</p>
           )}
         </section>
 
         {/* ---------------- nominate + most wanted ---------------- */}
         <section className="cb-want" aria-labelledby="cb-want-h">
-          <div className="cb-want-t">
-            <h2 id="cb-want-h">محلّك المفضل مو موجود؟</h2>
-            <p>رشّحه، والأكثر طلباً في كل حي نروح له أول.</p>
+          <div>
+            <h2 id="cb-want-h">محلّك مو موجود؟ رشّحه</h2>
+            <p>الأكثر طلباً في كل حي نروح له أول.</p>
             <form className="cb-form cb-nominate" onSubmit={submitNomination} data-testid="form-cashback-nominate">
               <label>اسم المحل في {district || city}<input value={nomName} onChange={(e) => setNomName(e.target.value)} placeholder="اسم المحل" maxLength={120} /></label>
               <label>نوعه
                 <select value={nomType} onChange={(e) => setNomType(e.target.value as ShopType)}>{TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</select>
               </label>
-              <button type="submit" className="cb-btn cb-btn--primary"><Plus size={18} aria-hidden /> رشّح</button>
+              <button type="submit" className="cb-btn cb-btn--dark"><Plus size={18} aria-hidden />رشّح</button>
               {nomNote && <p className="cb-note cb-note--ok" role="status">{nomNote}</p>}
             </form>
           </div>
@@ -539,10 +503,10 @@ export default function CashbackPage() {
                     <span className="cb-rank">{i + 1}</span>
                     <div>
                       <b>{w.shopName}</b>
-                      <span>{w.type ? TYPE_LABEL[w.type] : "محل"}{w.district ? ` · ${w.district}` : ""} · {votesLabel(w.votes)}</span>
+                      <span>{w.type ? TYPE_LABEL[w.type] : "محل"}{w.district ? `، ${w.district}` : ""}، {votesLabel(w.votes)}</span>
                       <i className="cb-bar"><i style={{ width: `${Math.max(8, Math.round((w.votes / maxVotes) * 100))}%` }} /></i>
                     </div>
-                    <button type="button" className="cb-btn cb-btn--small" onClick={async () => setNomNote(await nominate(w.shopName, w.type, { district: w.district }))}><Plus size={16} aria-hidden />وأنا</button>
+                    <button type="button" className="cb-btn cb-btn--line cb-btn--small" onClick={async () => setNomNote(await nominate(w.shopName, w.type, { district: w.district }))}><Plus size={16} aria-hidden />وأنا</button>
                   </li>
                 ))}
               </ol>
@@ -553,29 +517,26 @@ export default function CashbackPage() {
         {/* ---------------- shop owners ---------------- */}
         <section className="cb-owner" aria-labelledby="cb-owner-h">
           <div className="cb-owner-t">
-            <span className="cb-owner-tag">لأصحاب المحلات</span>
-            <h2 id="cb-owner-h">تدفع بس لما العميل يشتري</h2>
-            <p>نجيب لك عملاء حيّك. بدون اشتراك وبدون أجهزة: العميل يصوّر فاتورتك الضريبية ونتحقق منها برقمك الضريبي.</p>
-            <ul>
-              <li><Check size={18} aria-hidden />أنت تحدد نسبة الكاش باك والحد الأعلى للفاتورة</li>
-              <li><Check size={18} aria-hidden />يطلع محلك لكل اللي يدوّر في حيّك ونوع نشاطك</li>
-              <li><Check size={18} aria-hidden />تشوف كم فاتورة جتك من ريال+ وكم دفعت</li>
-            </ul>
+            <h2 id="cb-owner-h">عندك محل؟ تدفع بس لما العميل يشتري</h2>
+            <p>بدون اشتراك وبدون أجهزة. العميل يصوّر فاتورتك الضريبية ونتحقق منها برقمك الضريبي، وأنت تحدد نسبة الكاش باك وحدها الأعلى.</p>
+            {!ownerOpen && <button type="button" className="cb-btn cb-btn--lime" onClick={() => setOwnerOpen(true)} aria-expanded={false} data-testid="button-cashback-owner">سجّل محلك</button>}
           </div>
-          <form className="cb-form" onSubmit={submitLead} data-testid="form-cashback-owner">
-            <label>اسم المحل<input required minLength={2} maxLength={120} value={lead.shopName} onChange={(e) => setLead({ ...lead, shopName: e.target.value })} /></label>
-            <label>نوع النشاط
-              <select value={lead.type} onChange={(e) => setLead({ ...lead, type: e.target.value as ShopType })}>{TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</select>
-            </label>
-            <label>اسمك<input required minLength={2} maxLength={80} value={lead.contactName} onChange={(e) => setLead({ ...lead, contactName: e.target.value })} /></label>
-            <label>جوالك<input required inputMode="tel" dir="ltr" placeholder="05xxxxxxxx" value={lead.phone} onChange={(e) => setLead({ ...lead, phone: e.target.value.replace(/[^\d+]/g, "") })} /></label>
-            <p className="cb-form-where">المحل في {district ? `${district}، ` : ""}{city}. غيّر المدينة والحي من البحث فوق.</p>
-            <button type="submit" className="cb-btn cb-btn--lime">سجّل محلك</button>
-            {leadNote && <p className={`cb-note ${leadNote.ok ? "cb-note--ok" : "cb-note--warn"}`} role="status">{leadNote.text}</p>}
-          </form>
+          {ownerOpen && (
+            <form className="cb-form" onSubmit={submitLead} data-testid="form-cashback-owner">
+              <label>اسم المحل<input required minLength={2} maxLength={120} value={lead.shopName} onChange={(e) => setLead({ ...lead, shopName: e.target.value })} /></label>
+              <label>نوع النشاط
+                <select value={lead.type} onChange={(e) => setLead({ ...lead, type: e.target.value as ShopType })}>{TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</select>
+              </label>
+              <label>اسمك<input required minLength={2} maxLength={80} value={lead.contactName} onChange={(e) => setLead({ ...lead, contactName: e.target.value })} /></label>
+              <label>جوالك<input required inputMode="tel" dir="ltr" placeholder="05xxxxxxxx" value={lead.phone} onChange={(e) => setLead({ ...lead, phone: e.target.value.replace(/[^\d+]/g, "") })} /></label>
+              <p className="cb-form-where">المحل في {district ? `${district}، ` : ""}{city}. غيّر المدينة والحي من البحث فوق.</p>
+              <button type="submit" className="cb-btn cb-btn--lime">أرسل</button>
+              {leadNote && <p className={`cb-note ${leadNote.ok ? "cb-note--ok" : "cb-note--warn"}`} role="status">{leadNote.text}</p>}
+            </form>
+          )}
         </section>
 
-        <p className="op-foot">
+        <p className="ov-foot">
           أرقام البطاقات محسوبة من معدلات المكافأة المعلنة لكل بطاقة على نوع المحل، وتقديرية: البنك هو اللي يصنّف المحل عنده. كاش باك المحلات للفواتير من المحلات الشريكة فقط. فواتيرك محفوظة على جهازك وما نخزّنها عندنا.{" "}
           <Link href="/how-we-compare">كيف نحسب؟</Link>
         </p>

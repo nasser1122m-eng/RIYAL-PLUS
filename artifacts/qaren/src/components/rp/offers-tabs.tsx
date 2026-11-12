@@ -1,17 +1,15 @@
 import { Link } from "wouter";
-import { CreditCard, ReceiptText } from "lucide-react";
+import { CreditCard, Store } from "lucide-react";
 
-/** The two halves of the offers page: what the bank gives on your card, and what the shop gives on your bill. */
+/** The two halves of the offers page, as one switch at the top of the hero. */
 export function OffersTabs({ current }: { current: "cards" | "cashback" }) {
   return (
-    <nav className="of-tabs" aria-label="أقسام العروض">
-      <Link href="/offers" className="of-tab" aria-current={current === "cards" ? "page" : undefined} data-testid="tab-offers-cards">
-        <CreditCard size={20} aria-hidden />
-        <span><b>عروض بطاقاتك</b><small>خصومات البنوك عند المتاجر</small></span>
+    <nav className="ov-seg" aria-label="أقسام العروض">
+      <Link href="/offers" aria-current={current === "cards" ? "page" : undefined} data-testid="tab-offers-cards">
+        <CreditCard size={19} aria-hidden />عروض البطاقات
       </Link>
-      <Link href="/offers/cashback" className="of-tab" aria-current={current === "cashback" ? "page" : undefined} data-testid="tab-offers-cashback">
-        <ReceiptText size={20} aria-hidden />
-        <span><b>كاش باك فاتورتك <i>جديد</i></b><small>صوّر الفاتورة ورجّع فلوسك</small></span>
+      <Link href="/offers/cashback" aria-current={current === "cashback" ? "page" : undefined} data-testid="tab-offers-cashback">
+        <Store size={19} aria-hidden />كاش باك المحلات
       </Link>
     </nav>
   );
