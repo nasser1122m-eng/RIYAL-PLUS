@@ -86,7 +86,8 @@ async function toBitmap(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
   }
 }
 
-export type ReadResult = { ok: true; fields: ReceiptFields } | { ok: false; reason: "no_code" | "not_invoice" | "no_reader" };
+/** `raw` is the code's text as printed: the server reads the invoice from it again and never trusts our reading. */
+export type ReadResult = { ok: true; fields: ReceiptFields; raw: string } | { ok: false; reason: "no_code" | "not_invoice" | "no_reader" };
 
 /** Find the QR code in a photo and read the invoice fields from it. */
 export async function readReceiptPhoto(file: Blob): Promise<ReadResult> {
@@ -132,7 +133,7 @@ export async function readReceiptPhoto(file: Blob): Promise<ReadResult> {
   if (texts.length === 0) return { ok: false, reason: "no_code" };
   for (const t of texts) {
     const fields = parseReceiptQr(t);
-    if (fields) return { ok: true, fields };
+    if (fields) return { ok: true, fields, raw: t.trim() };
   }
   return { ok: false, reason: "not_invoice" };
 }

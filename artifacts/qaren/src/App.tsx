@@ -54,6 +54,8 @@ import {
   OffersPage,
   OfferDetail,
   CashbackPage,
+  CashbackShopPage,
+  CashbackAdminPage,
   CompaniesPage,
   CompanyDetail,
   SearchPage,
@@ -255,6 +257,8 @@ function Router() {
           <Route path="/loans/:slug" component={LoanDetail} />
           <Route path="/offers" component={OffersPage} />
           <Route path="/offers/cashback" component={CashbackPage} />
+          <Route path="/offers/cashback/shop/:key" component={CashbackShopPage} />
+          <Route path="/offers/cashback/admin" component={CashbackAdminPage} />
           <Route path="/offers/:id" component={OfferDetail} />
           <Route path="/companies" component={CompaniesPage} />
           <Route path="/companies/:slug" component={CompanyDetail} />

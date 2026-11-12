@@ -1,23 +1,40 @@
-import { createHash } from "node:crypto";
-import { Router, type IRouter } from "express";
+import { createHash, randomBytes } from "node:crypto";
+import { Router, type ErrorRequestHandler, type IRouter, type Request } from "express";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import type { CreditCard } from "@workspace/api-zod";
 import { db } from "@workspace/db";
 import { isPersonalCreditCard, loadCatalog } from "../lib/catalog";
+import { DEMO_WANTED } from "../lib/cashback/demo";
+import { CashbackError, createCashbackEngine } from "../lib/cashback/engine";
+import { ensureCashbackTables, sqlStore } from "../lib/cashback/sql-store";
+import { SHOP_TYPES } from "../lib/cashback/types";
+import { logger } from "../lib/logger";
 import { rankPurchase } from "../lib/scoring/purchase";
 import { toScorable } from "./cards";
 
 /**
- * «كاش باك فاتورتك»: partner shops by type, city and district; a receipt check that says what the best card
- * would have returned on that bill; shop nominations from visitors; sign-ups from shop owners.
+ * «كاش باك المحلات». The rules live in lib/cashback (levels, who brought the customer, commission); this file
+ * is the HTTP surface:
+ *  - the customer: a device account, the directory with their level at each shop, «فعّل الكاش باك», the table
+ *    QR, bills, and their wallet;
+ *  - the shop owner: sign-up with two numbers, and a private dashboard with every bill and its evidence;
+ *  - Riyal+: approving shops, behind CASHBACK_ADMIN_KEY;
+ *  - and, as before, what the best card would return on a bill, shop nominations, and the most wanted shops.
  *
- * Nothing here invents a shop or a cashback: the directory is exactly the rows in `cashback_shops`, and a
- * receipt earns cashback only when its VAT number matches an active row. Receipts are never stored.
+ * Nothing here invents a shop or a cashback: the directory is the active rows of `cashback_shops`, or marked
+ * examples while there are none, and a bill earns cashback only when its VAT number is an active partner's.
  */
 const router: IRouter = Router();
 
-export const SHOP_TYPES = ["dining", "cafes", "groceries", "fuel", "pharmacy", "fashion", "electronics", "beauty", "car_services", "entertainment", "other"] as const;
+const sessionSecret = process.env.SESSION_SECRET?.trim();
+if (!sessionSecret) logger.warn("SESSION_SECRET is not set: cashback accounts will not survive a restart");
+const engine = createCashbackEngine({
+  store: sqlStore,
+  secret: sessionSecret || randomBytes(32).toString("hex"),
+  adminKey: process.env.CASHBACK_ADMIN_KEY?.trim() || null,
+});
+
 const ShopType = z.enum(SHOP_TYPES);
 /** How each shop type is valued by the card engine. */
 const SPEND_CATEGORY: Record<(typeof SHOP_TYPES)[number], "dining" | "groceries" | "fuel" | "shopping" | "other"> = {
@@ -25,125 +42,147 @@ const SPEND_CATEGORY: Record<(typeof SHOP_TYPES)[number], "dining" | "groceries"
   electronics: "shopping", beauty: "other", car_services: "other", entertainment: "other", other: "other",
 };
 
-// ------------------------------------------------------------------ storage
-let ready: Promise<void> | null = null;
-/** Two small tables, created on first use so the feature ships without a separate migration step. */
-function ensureTables(): Promise<void> {
-  ready ??= (async () => {
-    await db.execute(sql`
-      create table if not exists cashback_shops (
-        id serial primary key,
-        name_ar text not null,
-        type text not null,
-        city text not null,
-        district text,
-        vat_number text,
-        cashback_percent numeric(5,2) not null,
-        max_cashback numeric(10,2),
-        address_ar text,
-        map_url text,
-        active boolean not null default true,
-        created_at timestamptz not null default now()
-      )`);
-    await db.execute(sql`
-      create table if not exists cashback_requests (
-        id serial primary key,
-        kind text not null,
-        shop_name text not null,
-        type text,
-        city text,
-        district text,
-        vat_number text,
-        contact_name text,
-        phone text,
-        sender_hash text,
-        created_at timestamptz not null default now()
-      )`);
-    await db.execute(sql`create index if not exists cashback_requests_kind_city on cashback_requests (kind, city)`);
-  })().catch((err) => {
-    ready = null;
-    throw err;
-  });
-  return ready;
-}
-
-type ShopRow = {
-  id: number; name_ar: string; type: string; city: string; district: string | null; vat_number: string | null;
-  cashback_percent: string; max_cashback: string | null; address_ar: string | null; map_url: string | null;
-};
-const shopOut = (r: ShopRow) => ({
-  id: r.id,
-  nameAr: r.name_ar,
-  type: r.type,
-  city: r.city,
-  district: r.district,
-  cashbackPercent: Number(r.cashback_percent),
-  maxCashback: r.max_cashback == null ? null : Number(r.max_cashback),
-  addressAr: r.address_ar,
-  mapUrl: r.map_url,
-});
-
 const rowsOf = <T>(result: unknown): T[] => ((result as { rows?: T[] }).rows ?? (result as T[])) as T[];
 const clean = (v: string) => v.replace(/\s+/g, " ").trim();
+const ensureTables = ensureCashbackTables;
 
-// Writes are rare for a real visitor; a handful an hour each is plenty and keeps a script from filling the table.
-const WRITES_PER_HOUR = 8;
-const writes = new Map<string, number[]>();
-function allowWrite(ip: string): boolean {
-  const now = Date.now();
-  const hits = (writes.get(ip) ?? []).filter((t) => now - t < 3_600_000);
-  if (hits.length >= WRITES_PER_HOUR) return false;
-  hits.push(now);
-  writes.set(ip, hits);
-  if (writes.size > 5000) for (const [k, v] of writes) if (v.every((t) => now - t >= 3_600_000)) writes.delete(k);
-  return true;
+// Writes are rare for a real visitor; a handful an hour each is plenty and keeps a script from filling a table.
+function limiter(perHour: number) {
+  const hits = new Map<string, number[]>();
+  return (ip: string): boolean => {
+    const now = Date.now();
+    const mine = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000);
+    if (mine.length >= perHour) return false;
+    mine.push(now);
+    hits.set(ip, mine);
+    if (hits.size > 5000) for (const [k, v] of hits) if (v.every((t) => now - t >= 3_600_000)) hits.delete(k);
+    return true;
+  };
 }
+const allowWrite = limiter(8);
+const allowSession = limiter(40);
+const allowSignup = limiter(4);
 /** One nomination per sender per shop counts; the sender is kept only as a salted hash. */
 const senderHash = (ip: string) => createHash("sha256").update(`${process.env.SESSION_SECRET ?? "riyal"}:${ip}`).digest("hex").slice(0, 32);
 
-// ------------------------------------------------------------------ examples
-/**
- * Example shops, shown only while no real partner is signed, and always marked `demo` so the page labels
- * them «أمثلة تجريبية». The names are invented; none is a real business or a real offer.
- */
-const D = (id: number, nameAr: string, type: (typeof SHOP_TYPES)[number], city: string, district: string, pct: number, max: number | null) =>
-  ({ id: -id, nameAr, type, city, district, cashbackPercent: pct, maxCashback: max, addressAr: null, mapUrl: null, demo: true });
-const DEMO_SHOPS = [
-  D(1, "مطعم سفرة الدار", "dining", "الرياض", "الملقا", 10, 40), D(2, "مشويات الركن الذهبي", "dining", "الرياض", "الياسمين", 8, 30),
-  D(3, "برجر ستيشن ٩٩", "dining", "الرياض", "حطين", 12, 25), D(4, "مطبخ بيت نجد", "dining", "الرياض", "العليا", 7, 50),
-  D(5, "محمصة سَمْرة", "cafes", "الرياض", "الملقا", 15, 15), D(6, "كافيه نقطة لقاء", "cafes", "الرياض", "النرجس", 10, 12),
-  D(7, "قهوة الصباح الأول", "cafes", "الرياض", "الصحافة", 12, 10), D(8, "كوفي ركن الورد", "cafes", "الرياض", "السليمانية", 9, 15),
-  D(9, "أسواق الحي الطازج", "groceries", "الرياض", "الياسمين", 4, 40), D(10, "تموينات البركة المركزية", "groceries", "الرياض", "العقيق", 3, 30),
-  D(11, "سوبرماركت سلة البيت", "groceries", "الرياض", "الروضة", 5, 35), D(12, "محطة وقود الطريق", "fuel", "الرياض", "النرجس", 2, 10),
-  D(13, "محطة الواحة للوقود", "fuel", "الرياض", "قرطبة", 2.5, 12), D(14, "صيدلية العافية أولاً", "pharmacy", "الرياض", "حطين", 6, 25),
-  D(15, "صيدلية دار الشفاء", "pharmacy", "الرياض", "الملز", 5, 20), D(16, "أزياء لمسة", "fashion", "الرياض", "العليا", 10, 80),
-  D(17, "عبايات ريم", "fashion", "الرياض", "الروضة", 12, 100), D(18, "عالم الجوال والتقنية", "electronics", "الرياض", "السليمانية", 3, 150),
-  D(19, "صالون أناقة الرجل", "beauty", "الرياض", "الصحافة", 15, 20), D(20, "مركز جمالكِ", "beauty", "الرياض", "الملقا", 10, 60),
-  D(21, "مغسلة اللمعة للسيارات", "car_services", "الرياض", "العارض", 20, 15), D(22, "مركز إطارات السلامة", "car_services", "الرياض", "اليرموك", 5, 100),
-  D(23, "ملاهي مرح الصغار", "entertainment", "الرياض", "قرطبة", 10, 30),
-  D(24, "مطعم بحر العروس", "dining", "جدة", "الشاطئ", 10, 40), D(25, "كافيه كورنيش", "cafes", "جدة", "الروضة", 12, 15),
-  D(26, "أسواق السلامة الطازجة", "groceries", "جدة", "السلامة", 4, 35), D(27, "صيدلية البحر الأحمر", "pharmacy", "جدة", "الزهراء", 6, 25),
-  D(28, "أزياء الحمراء", "fashion", "جدة", "الحمراء", 10, 80), D(29, "مغسلة أبحر للسيارات", "car_services", "جدة", "أبحر الشمالية", 18, 15),
-  D(30, "مطعم ساحل الشرقية", "dining", "الخبر", "الحزام الذهبي", 9, 40), D(31, "محمصة الراكة", "cafes", "الخبر", "الراكة", 14, 12),
-  D(32, "أسواق الشاطئ", "groceries", "الدمام", "الشاطئ", 4, 30), D(33, "مطعم ضيافة العزيزية", "dining", "مكة المكرمة", "العزيزية", 8, 35),
-  D(34, "كافيه قباء", "cafes", "المدينة المنورة", "قباء", 12, 12),
-];
-const DEMO_WANTED = [
-  { shopName: "مخبز الفرن البلدي", type: "dining", city: "الرياض", district: "النرجس", votes: 46, demo: true },
-  { shopName: "كافيه زاوية الحي", type: "cafes", city: "الرياض", district: "الياسمين", votes: 38, demo: true },
-  { shopName: "تموينات أبو فهد", type: "groceries", city: "الرياض", district: "العارض", votes: 27, demo: true },
-  { shopName: "مغسلة سيارات الربيع", type: "car_services", city: "الرياض", district: "الربيع", votes: 19, demo: true },
-  { shopName: "صيدلية حي الندى", type: "pharmacy", city: "الرياض", district: "الندى", votes: 12, demo: true },
-];
+const customerIn = (req: Request) => engine.customerOf(req.get("x-rp-customer"));
+function customerOf(req: Request): string {
+  const id = customerIn(req);
+  if (!id) throw new CashbackError("no_session", "افتح حسابك في ريال+ أول.", 401);
+  return id;
+}
+const tooMany = (messageAr: string) => new CashbackError("too_many_requests", messageAr, 429);
 
-// ------------------------------------------------------------------ directory
-router.get("/cashback/shops", async (_req, res): Promise<void> => {
-  await ensureTables();
-  const shops = rowsOf<ShopRow>(await db.execute(sql`select * from cashback_shops where active order by city, district nulls last, name_ar`)).map(shopOut);
-  // Until the first real partner is signed the page shows marked examples, never mixed with real shops.
-  res.json(shops.length > 0 ? { shops, demo: false } : { shops: DEMO_SHOPS, demo: true });
+// ------------------------------------------------------------------ the customer
+/** Opens the device account. The visitor has just agreed that Riyal+ keeps their bills from partner shops. */
+router.post("/cashback/session", async (req, res): Promise<void> => {
+  z.object({ consent: z.literal(true) }).parse(req.body);
+  if (!allowSession(req.ip ?? "unknown")) throw tooMany("محاولات كثيرة، جرّب بعد ساعة.");
+  res.json(await engine.newSession());
 });
 
+router.get("/cashback/shops", async (req, res): Promise<void> => {
+  res.json(await engine.directory(customerIn(req)));
+});
+
+router.post("/cashback/activate", async (req, res): Promise<void> => {
+  const body = z.object({ shopId: z.number().int() }).parse(req.body);
+  res.json(await engine.activate(customerOf(req), body.shopId));
+});
+
+router.post("/cashback/table", async (req, res): Promise<void> => {
+  const body = z.object({ code: z.string().min(4).max(12) }).parse(req.body);
+  res.json(await engine.tableVisit(customerIn(req), body.code));
+});
+
+router.post("/cashback/claims", async (req, res): Promise<void> => {
+  const body = z.union([z.object({ qr: z.string().min(20).max(4000) }), z.object({ shopId: z.number().int(), amount: z.number().positive() })]).parse(req.body);
+  res.json(await engine.claim(customerOf(req), body));
+});
+
+router.get("/cashback/me", async (req, res): Promise<void> => {
+  res.json(await engine.wallet(customerOf(req)));
+});
+
+// ------------------------------------------------------------------ the shop owner
+const Signup = z.object({
+  nameAr: z.string().min(2).max(120).transform(clean),
+  type: ShopType,
+  city: z.string().min(2).max(40).transform(clean),
+  district: z.string().max(60).transform(clean).optional(),
+  vatNumber: z.string().regex(/^3\d{13}3$/),
+  basePercent: z.number().min(1).max(30),
+  maxPercent: z.number().min(1).max(50),
+  maxCashback: z.number().min(1).max(5000).nullable().optional(),
+  contactName: z.string().min(2).max(80).transform(clean),
+  phone: z.string().regex(/^(?:\+?966|0)?5\d{8}$/),
+});
+
+router.post("/cashback/merchants", async (req, res): Promise<void> => {
+  const parsed = Signup.safeParse(req.body);
+  if (!parsed.success) {
+    const field = String(parsed.error.issues[0]?.path[0] ?? "");
+    const messageAr =
+      field === "vatNumber" ? "الرقم الضريبي 15 رقم، يبدأ بـ3 وينتهي بـ3." : field === "phone" ? "رقم الجوال غير صحيح. اكتبه مثل 05xxxxxxxx." : "تأكد من تعبئة كل الخانات.";
+    throw new CashbackError("bad_input", messageAr, 422);
+  }
+  if (!allowSignup(req.ip ?? "unknown")) throw tooMany("وصلنا طلبك، جرّب بعد ساعة.");
+  res.json(await engine.merchantSignup(parsed.data));
+});
+
+router.get("/cashback/merchant/:key", async (req, res): Promise<void> => {
+  res.json(await engine.merchantView(String(req.params.key)));
+});
+
+router.patch("/cashback/merchant/:key", async (req, res): Promise<void> => {
+  const body = z
+    .object({ basePercent: z.number().optional(), maxPercent: z.number().optional(), maxCashback: z.number().nullable().optional(), paused: z.boolean().optional() })
+    .parse(req.body);
+  res.json(await engine.merchantUpdate(String(req.params.key), body));
+});
+
+router.post("/cashback/merchant/:key/claims/:id/dispute", async (req, res): Promise<void> => {
+  res.json(await engine.merchantDispute(String(req.params.key), Number(req.params.id)));
+});
+
+// ------------------------------------------------------------------ Riyal+ itself
+function admin(req: Request): void {
+  if (!engine.adminAllowed(req.get("x-rp-admin"))) throw new CashbackError("forbidden", "المفتاح غير صحيح.", 403);
+}
+
+router.get("/cashback/admin", async (req, res): Promise<void> => {
+  admin(req);
+  res.json(await engine.adminView());
+});
+
+router.post("/cashback/admin/shops/:id", async (req, res): Promise<void> => {
+  admin(req);
+  const body = z.object({ status: z.enum(["pending", "active", "paused", "rejected"]) }).parse(req.body);
+  res.json(await engine.adminSetStatus(Number(req.params.id), body.status));
+});
+
+/** Whether the cashback tables are in place with every column the code reads, and how much is in them. Used after a deploy. */
+router.get("/cashback/health", async (_req, res): Promise<void> => {
+  await ensureTables();
+  // Naming the columns makes this fail loudly if one is missing, instead of the first customer finding out.
+  await db.execute(sql`select max_percent, status, shop_key, table_code, contact_name, phone, invoice_clock from cashback_shops limit 0`);
+  await db.execute(sql`select customer_id, shop_id, kind, created_at, expires_at from cashback_events limit 0`);
+  await db.execute(sql`
+    select customer_id, shop_id, invoice_key, invoice_at, amount, visit, level, cashback_percent, cashback_sar, first_at_shop, source,
+           activation_at, commission_percent, commission_sar, status, demo, created_at, decided_at
+    from cashback_claims limit 0`);
+  const counts = rowsOf<{ shops: number; waiting: number; customers: number; bills: number; practice: number }>(
+    await db.execute(sql`
+      select (select count(*)::int from cashback_shops where status = 'active') as shops,
+             (select count(*)::int from cashback_shops where status = 'pending') as waiting,
+             (select count(*)::int from cashback_customers) as customers,
+             (select count(*)::int from cashback_claims where not demo) as bills,
+             (select count(*)::int from cashback_claims where demo) as practice`),
+  )[0];
+  res.json({ ok: true, adminKeySet: engine.adminAllowed(process.env.CASHBACK_ADMIN_KEY?.trim()), accountsSurviveRestart: !!sessionSecret, ...counts });
+});
+
+// ------------------------------------------------------------------ most wanted
 /** What visitors asked for most, per city: real counts of distinct senders, nothing else. */
 router.get("/cashback/wanted", async (req, res): Promise<void> => {
   await ensureTables();
@@ -162,19 +201,16 @@ router.get("/cashback/wanted", async (req, res): Promise<void> => {
   res.json({ wanted: wanted.length > 0 ? wanted : DEMO_WANTED.filter((w) => !city || w.city === city) });
 });
 
-// ------------------------------------------------------------------ receipt
+// ------------------------------------------------------------------ the card side of a bill
 const ReceiptBody = z.object({
   amount: z.number().positive().max(200_000),
   type: ShopType,
-  sellerName: z.string().max(160).optional(),
-  vatNumber: z.string().regex(/^\d{15}$/).optional(),
   /** The visitor's own cards, to say what they got against what the best card gives. */
   cardIds: z.array(z.number().int().positive()).max(12).optional(),
 });
 
 router.post("/cashback/receipt", async (req, res): Promise<void> => {
   const body = ReceiptBody.parse(req.body);
-  await ensureTables();
   const catalog = await loadCatalog();
   const category = SPEND_CATEGORY[body.type];
   const personal = catalog.cards.filter(isPersonalCreditCard);
@@ -195,22 +231,9 @@ router.post("/cashback/receipt", async (req, res): Promise<void> => {
   const mineIds = new Set(body.cardIds ?? []);
   const mine = ranked.filter((r) => mineIds.has(r.cardId))[0] ?? null;
 
-  const partner = body.vatNumber
-    ? rowsOf<ShopRow>(await db.execute(sql`select * from cashback_shops where active and vat_number = ${body.vatNumber} limit 1`))[0] ?? null
-    : null;
-  const real = partner ? shopOut(partner) : null;
-  const anyReal = real ? true : rowsOf<{ n: number }>(await db.execute(sql`select count(*)::int as n from cashback_shops where active`))[0]?.n > 0;
-  // With no real partner yet, a bill typed with an example shop's name shows how a partner bill will look.
-  const example = !anyReal && body.sellerName ? DEMO_SHOPS.find((d) => d.nameAr === clean(body.sellerName!)) ?? null : null;
-  const shop = real ?? example;
-  const cashbackSar = shop ? Math.round(Math.min(shop.maxCashback ?? Infinity, (body.amount * shop.cashbackPercent) / 100) * 100) / 100 : null;
-
   res.json({
     amount: body.amount,
     type: body.type,
-    partner: shop,
-    demo: !real && !!example,
-    cashbackSar,
     best: ranked.slice(0, 3).map(out),
     mine: mine ? out(mine) : null,
     cardsCompared: personal.length,
@@ -230,8 +253,7 @@ router.post("/cashback/nominations", async (req, res): Promise<void> => {
   const body = Nomination.parse(req.body);
   const ip = req.ip ?? "unknown";
   if (!allowWrite(ip)) {
-    res.status(429).json({ error: "too_many_requests", messageAr: "وصلتنا ترشيحاتك، جرّب بعد ساعة." });
-    return;
+    throw tooMany("وصلتنا ترشيحاتك، جرّب بعد ساعة.");
   }
   await ensureTables();
   const sender = senderHash(ip);
@@ -261,8 +283,7 @@ router.post("/cashback/merchant-leads", async (req, res): Promise<void> => {
   const body = MerchantLead.parse(req.body);
   const ip = req.ip ?? "unknown";
   if (!allowWrite(ip)) {
-    res.status(429).json({ error: "too_many_requests", messageAr: "وصلنا طلبك، جرّب بعد ساعة." });
-    return;
+    throw tooMany("وصلنا طلبك، جرّب بعد ساعة.");
   }
   await ensureTables();
   await db.execute(sql`
@@ -270,5 +291,14 @@ router.post("/cashback/merchant-leads", async (req, res): Promise<void> => {
     values ('merchant_lead', ${body.shopName}, ${body.type}, ${body.city}, ${body.district || null}, ${body.contactName}, ${body.phone}, ${senderHash(ip)})`);
   res.json({ ok: true });
 });
+
+const refusals: ErrorRequestHandler = (err, _req, res, next) => {
+  if (err instanceof CashbackError) {
+    res.status(err.status).json({ error: err.code, messageAr: err.messageAr });
+    return;
+  }
+  next(err);
+};
+router.use(refusals);
 
 export default router;
