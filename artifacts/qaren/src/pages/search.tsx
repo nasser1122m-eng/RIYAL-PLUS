@@ -28,24 +28,30 @@ import { BandArt } from "@/components/rp/band-art";
 import { usePageMeta } from "@/lib/page-meta";
 import type { ReactNode } from "react";
 import { InsurancePointsChip, LoanPointsChip } from "@/components/rp/points";
-import { INSURANCE_ENABLED } from "@/lib/features";
+import { CARDS_ONLY, INSURANCE_ENABLED, INVESTMENTS_ENABLED, LOANS_ENABLED, OFFERS_ENABLED, isClosed, openLinks } from "@/lib/features";
 
-const POPULAR = [
+// Searches into a section that is switched off (lib/features.ts) drop out; the card ones fill the row.
+const POPULAR = openLinks([
   ["بطاقات كاش باك", "/cards?category=cashback"],
   ["عروض المطاعم", "/offers?category=dining"],
   ["بطاقات بدون رسوم", "/cards?category=no_fee"],
   ["منصات الاستثمار", "/investments"],
   ["التمويل الشخصي", "/loans?type=personal"],
-] as const;
+  ["بطاقات الأميال", "/cards?category=miles"],
+  ["بطاقات السفر", "/cards?category=travel"],
+  ["صمّم محفظتك مع ريّان", "/rayyan"],
+] as const).slice(0, 5);
+
+const WHAT = CARDS_ONLY ? "ابحث باسم البطاقة أو البنك." : "ابحث عن بطاقة أو عرض أو شركة أو منصة استثمار أو تأمين أو تمويل.";
 
 export default function SearchPage() {
-  usePageMeta({ title: "البحث", description: "ابحث عن بطاقة أو عرض أو شركة أو منصة استثمار أو تأمين أو تمويل." });
+  usePageMeta({ title: "البحث", description: WHAT });
   const [, setLocation] = useLocation();
   const search = useSearch();
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const q = params.get("q") || "";
   const {
-    data: results,
+    data: found,
     isLoading,
     error,
   } = useSearchApi(
@@ -57,13 +63,26 @@ export default function SearchPage() {
       },
     },
   );
+  // The server searches everything it holds; what belongs to a switched-off section is left out here.
+  const results = useMemo(() => {
+    if (!found) return found;
+    const kept = {
+      ...found,
+      offers: OFFERS_ENABLED ? found.offers : [],
+      companies: OFFERS_ENABLED ? found.companies : [],
+      platforms: INVESTMENTS_ENABLED ? found.platforms : [],
+      intent: found.intent && !isClosed(found.intent.href) ? found.intent : undefined,
+    };
+    const all = OFFERS_ENABLED && INVESTMENTS_ENABLED;
+    return { ...kept, totalCount: all ? found.totalCount : kept.cards.length + kept.offers.length + kept.companies.length + kept.platforms.length };
+  }, [found]);
   const finderParams = { q: q.trim(), limit: 6 };
   const enabled = q.trim().length > 0;
   const insurance = useListInsurancePlans(finderParams, {
     query: { enabled: enabled && INSURANCE_ENABLED, queryKey: getListInsurancePlansQueryKey(finderParams) },
   });
   const loans = useListLoanProducts(finderParams, {
-    query: { enabled, queryKey: getListLoanProductsQueryKey(finderParams) },
+    query: { enabled: enabled && LOANS_ENABLED, queryKey: getListLoanProductsQueryKey(finderParams) },
   });
   const insuranceHits = insurance.data ?? [];
   const loanHits = loans.data ?? [];
@@ -77,7 +96,7 @@ export default function SearchPage() {
       loanHits.length > 0);
 
   return (
-    <div className="rp-utility"><PageBand art={<BandArt illus="empty-search" />} disclosure={false} title="البحث في ريال+" dek="ابحث عن بطاقة أو عرض أو شركة أو منصة استثمار أو تأمين أو تمويل." crumbs={[{ label: "البحث" }]} /><div className="rp-container py-10">
+    <div className="rp-utility"><PageBand art={<BandArt illus="empty-search" />} disclosure={false} title="البحث في ريال+" dek={WHAT} crumbs={[{ label: "البحث" }]} /><div className="rp-container py-10">
       <header className="border-b border-[var(--rp-line)] pb-8">
         <form
           role="search"
@@ -102,7 +121,7 @@ export default function SearchPage() {
             type="search"
             aria-label="كلمة البحث"
             className="h-14 w-full rounded-[4px] border border-[var(--rp-line-strong)] bg-white pe-24 ps-12 text-[17px]"
-            placeholder="ابحث عن بطاقة، شركة، منصة أو عرض"
+            placeholder={CARDS_ONLY ? "اسم البطاقة أو البنك" : "ابحث عن بطاقة، شركة، منصة أو عرض"}
           />
           <button
             type="submit"

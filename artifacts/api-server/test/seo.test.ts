@@ -10,6 +10,7 @@ import { creditCardsTable, db } from "@workspace/db";
 import seoRouter from "../src/routes/seo";
 import {
   ARTICLE_SLUGS,
+  isClosedPath,
   isPrivatePath,
   renderRobots,
   renderSitemap,
@@ -52,6 +53,20 @@ describe("sitemap and robots", () => {
     assert.equal(isPrivatePath("/administration-fees"), false);
     const xml = renderSitemap("https://example.sa", sitemapEntries(empty));
     assert.doesNotMatch(xml, /\/(admin|account|favorites|search|email|sign-in|api)\b/);
+  });
+
+  it("leaves the switched-off sections out, and keeps the cards", () => {
+    const source = readFileSync(resolve(process.cwd(), "artifacts/qaren/src/lib/features.ts"), "utf8");
+    // The web app's switches decide; this list only mirrors them for the sitemap.
+    for (const flag of ["OFFERS_ENABLED", "INVESTMENTS_ENABLED", "LOANS_ENABLED", "INSURANCE_ENABLED", "BUSINESS_ENABLED", "SALARY_QUESTIONS"]) {
+      assert.match(source, new RegExp(`export const ${flag} = false;`), `${flag} changed in the web app: update CLOSED_PATH_PREFIXES`);
+    }
+    for (const path of ["/offers", "/offers/7", "/offers/cashback", "/companies/noon", "/investments/derayah", "/loans", "/insurance", "/market-index/2026-09", "/best-card", "/wallet", "/current-card", "/where-to-pay", "/learn/real-return"]) {
+      assert.equal(isClosedPath(path), true, path);
+    }
+    for (const path of ["/", "/cards", "/cards/sab-cashback-visa", "/banks", "/compare", "/calculators", "/travel", "/learn", "/learn/choose-cashback-card", "/how-we-compare", "/offerside"]) {
+      assert.equal(isClosedPath(path), false, path);
+    }
   });
 
   it("points robots.txt at the sitemap without blocking the data the pages need", () => {

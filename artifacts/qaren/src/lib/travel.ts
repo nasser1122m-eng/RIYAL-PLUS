@@ -7,6 +7,8 @@ import type {
   OfferCategory,
   SpendingProfile,
 } from "@workspace/api-client-react";
+import { SALARY_QUESTIONS } from "./features";
+import { SALARY_NOT_ASKED } from "./spending";
 
 /**
  * «جاهز للسفر» — pure helpers for the travel hub. Everything here is simple
@@ -50,7 +52,7 @@ export function tripToProfile(trip: Trip): SpendingProfile {
   const international = Math.round((trip.abroadSpend * trip.tripsPerYear) / 12);
   const travel = Math.round(trip.flightsHotelsPerYear / 12);
   return {
-    monthlySalary: trip.monthlySalary,
+    monthlySalary: SALARY_QUESTIONS ? trip.monthlySalary : SALARY_NOT_ASKED,
     monthlySpend: international + travel,
     dining: 0,
     travel,

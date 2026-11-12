@@ -8,7 +8,7 @@ import {
 } from "@workspace/db";
 import { loadCatalog } from "../lib/catalog";
 import { loadPlatforms } from "../lib/investments";
-import { renderRobots, renderSitemap, sitemapEntries } from "../lib/sitemap";
+import { isClosedPath, renderRobots, renderSitemap, sitemapEntries } from "../lib/sitemap";
 
 /** Served at the site root (/sitemap.xml, /robots.txt), not under /api. */
 const router: IRouter = Router();
@@ -44,7 +44,7 @@ router.get("/sitemap.xml", async (req, res): Promise<void> => {
     insurance,
     loans,
     marketIndexMonths: editions,
-  });
+  }).filter((entry) => !isClosedPath(entry.path));
   res.type("application/xml").set("Cache-Control", "public, max-age=3600").send(renderSitemap(siteOrigin(req), entries));
 });
 

@@ -1,3 +1,5 @@
+import { isClosed } from "./features";
+
 /**
  * Editorial «تعلم» content. Kept as static data (no CMS yet) and shared by the
  * home page and the /learn page so both list the same articles.
@@ -15,7 +17,7 @@ export type Article = {
   headings: string[];
 };
 
-export const ARTICLES: Article[] = [
+const ALL_ARTICLES: Article[] = [
   {
     slug: "travel-card-guide",
     category: "البطاقات",
@@ -161,6 +163,12 @@ export const ARTICLES: Article[] = [
     ],
   },
 ];
+
+/**
+ * The articles the site lists and opens. An article written for a section that is switched off (lib/features.ts)
+ * is held back with it: its `href` is that section's address.
+ */
+export const ARTICLES: Article[] = ALL_ARTICLES.filter((a) => !isClosed(a.href));
 
 export const ARTICLE_BY_SLUG = Object.fromEntries(
   ARTICLES.map((a) => [a.slug, a]),

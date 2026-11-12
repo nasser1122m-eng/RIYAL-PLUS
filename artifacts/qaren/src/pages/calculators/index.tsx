@@ -30,6 +30,7 @@ import {
 import { formatNumber, formatSAR } from "@/lib/format";
 import { BandArt } from "@/components/rp/band-art";
 import { usePageMeta } from "@/lib/page-meta";
+import { INVESTMENTS_ENABLED, SALARY_QUESTIONS, isClosed } from "@/lib/features";
 
 /* ------------------------------------------------------------------ */
 /* Small page-local form pieces (tokens only, no new visual language)  */
@@ -175,7 +176,7 @@ const TOC = [
   { id: "investment-return", label: "العائد الاستثماري" },
   { id: "compound-interest", label: "العائد المركب" },
   { id: "estimates", label: "كيف تعمل التقديرات؟" },
-];
+].filter((item) => !isClosed(`/calculators#${item.id}`));
 
 const fmtNumber = formatNumber;
 
@@ -206,7 +207,9 @@ const TIMELINE_COLUMNS: DataColumn<TimelineRow>[] = [
 ];
 
 export default function CalculatorsHub() {
-  usePageMeta({ title: "الحاسبات المالية", description: "حاسبات مجانية لاختيار البطاقة وتقدير الكاش باك والرسوم وعائد الاستثمار بحسب أرقامك أنت." });
+  usePageMeta(INVESTMENTS_ENABLED
+    ? { title: "الحاسبات المالية", description: "حاسبات مجانية لاختيار البطاقة وتقدير الكاش باك والرسوم وعائد الاستثمار بحسب أرقامك أنت." }
+    : { title: "حاسبات البطاقات", description: "حاسبات مجانية لاختيار البطاقة وتقدير الكاش باك وقيمة النقاط والأميال بحسب أرقامك أنت." });
   // Cashback
   const [cbSpend, setCbSpend] = useState(5000);
   const [cbRate, setCbRate] = useState(2);
@@ -260,7 +263,7 @@ export default function CalculatorsHub() {
     <div className="rp-tool">
       <PageBand art={<BandArt illus="calc" />}
         title="الحاسبات"
-        dek="أدوات حسابية تقرّب أثر الرسوم والمكافآت والعائد باستخدام الأرقام التي تدخلها أنت — لا نفترض أي عائد غير منشور."
+        dek={INVESTMENTS_ENABLED ? "أدوات حسابية تقرّب أثر الرسوم والمكافآت والعائد باستخدام الأرقام التي تدخلها أنت — لا نفترض أي عائد غير منشور." : "أدوات حسابية تقرّب قيمة الكاش باك والنقاط والأميال بالأرقام التي تدخلها أنت."}
         crumbs={[{ label: "الحاسبات" }]}
       />
       <div className="rp-container py-8">
@@ -269,6 +272,8 @@ export default function CalculatorsHub() {
           {/* Entry rows to the two data-backed tools */}
           <details className="rp-expander divide-y divide-[var(--rp-line)] border border-[var(--rp-line)]">
             <summary>تبحث عن بطاقة أو محفظة؟</summary>
+            {/* The three tools that begin with the salary are closed with it (lib/features.ts); Rayyan does their job from spending alone. */}
+            {SALARY_QUESTIONS ? <>
             <div className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-3 p-5 sm:grid-cols-[32px_minmax(0,1fr)_110px]">
               <CreditCard
                 className="mt-1 h-6 w-6 text-[var(--rp-green-700)]"
@@ -329,6 +334,28 @@ export default function CalculatorsHub() {
                 ابدأ
               </Link>
             </div>
+            </> : <>
+            <div className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-3 p-5 sm:grid-cols-[32px_minmax(0,1fr)_110px]">
+              <CreditCard
+                className="mt-1 h-6 w-6 text-[var(--rp-green-700)]"
+                aria-hidden
+              />
+              <div>
+                <h2 className="text-[17px] font-bold">صمّم محفظتك مع ريّان</h2>
+                <p className="mt-1 text-[15px] leading-7 text-[var(--rp-ink-500)]">
+                  قل لريّان كم تصرف وعلى وش، ويحسب لك كم ترجّع لك كل بطاقة بالريال في السنة بعد الرسوم.
+                </p>
+              </div>
+              <Link
+                href="/rayyan"
+                data-testid="link-calculator-rayyan"
+                className="btn-primary col-start-2 inline-flex items-center justify-center no-underline sm:col-start-3"
+              >
+                ابدأ
+              </Link>
+            </div>
+            </>}
+            {!isClosed("/where-to-pay") && <>
             <div className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-3 p-5 sm:grid-cols-[32px_minmax(0,1fr)_110px]">
               <Store
                 className="mt-1 h-6 w-6 text-[var(--rp-green-700)]"
@@ -349,6 +376,7 @@ export default function CalculatorsHub() {
                 ابدأ
               </Link>
             </div>
+            </>}
             <div className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-3 p-5 sm:grid-cols-[32px_minmax(0,1fr)_110px]">
               <Calculator
                 className="mt-1 h-6 w-6 text-[var(--rp-green-700)]"
@@ -559,6 +587,8 @@ export default function CalculatorsHub() {
               }
             />
 
+            {/* The two investment calculators go with the investments section (lib/features.ts). */}
+            {INVESTMENTS_ENABLED && <>
             <CalcSection
               id="investment-return"
               icon={Percent}
@@ -680,6 +710,7 @@ export default function CalculatorsHub() {
                 </div>
               )}
             </CalcSection>
+            </>}
           </div>
 
           <section
@@ -695,11 +726,11 @@ export default function CalculatorsHub() {
                 والرسوم المنشورة. النتيجة مثال حسابي وليست وعداً بقيمة فعلية؛
                 فقد تتغير الشروط أو حدود الاسترداد.
               </p>
-              <p>
+              {INVESTMENTS_ENABLED && <p>
                 في حسابات الاستثمار لا نفترض عائداً لأي منصة. أدخل النسبة التي
                 نشرها المصدر بنفسك، وراجع الرسوم والسيولة والمخاطر قبل اتخاذ
                 القرار.
-              </p>
+              </p>}
             </div>
           </section>
         </div>

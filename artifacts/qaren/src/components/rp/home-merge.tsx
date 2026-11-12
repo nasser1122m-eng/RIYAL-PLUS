@@ -2,9 +2,10 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowLeft, ChevronLeft, ChevronRight, CreditCard as CardIcon, Landmark, Search, ShieldCheck } from "lucide-react";
 import { useListBanks, useListLoanProducts, type CreditCard } from "@workspace/api-client-react";
-import { INSURANCE_ENABLED } from "@/lib/features";
+import { INSURANCE_ENABLED, LOANS_ENABLED } from "@/lib/features";
 import { loanLogoUrl } from "@/lib/loan-brand";
-import { groupCards } from "@/lib/card-groups";
+import { groupCards, type CardGroupKey } from "@/lib/card-groups";
+import { formatNumber } from "@/lib/format";
 import { feeLine } from "@/lib/card-facts";
 import { CardRender } from "./primitives";
 import "./home-merge.css";
@@ -54,25 +55,83 @@ export function HeroSearch() {
   );
 }
 
+/** The monthly amounts offered as one-tap answers; the field takes any other. Rayyan accepts 1,000 and up. */
+const SPEND_CHIPS = [3000, 5000, 8000, 12000, 20000];
+const SPEND_MIN = 1000;
+
+/**
+ * The hero of the cards website: Rayyan's first question, asked right on the home page. The visitor taps an amount
+ * (or types one) and lands in the conversation with it already answered («/rayyan?total=…»).
+ */
+export function HeroStarter() {
+  const [, navigate] = useLocation();
+  const [amount, setAmount] = useState(String(SPEND_CHIPS[1]));
+  const value = Number(amount.replace(/[^\d]/g, ""));
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    navigate(value >= SPEND_MIN ? `/rayyan?total=${value}` : "/rayyan");
+  };
+  return (
+    <form className="hm-search hm-starter" onSubmit={submit} aria-labelledby="hm-starter-q">
+      <p className="hm-q" id="hm-starter-q">كم تصرف على بطاقتك بالشهر؟</p>
+      <div className="hm-tabs" role="group" aria-label="مبالغ جاهزة">
+        {SPEND_CHIPS.map((n) => (
+          <button key={n} type="button" className={value === n ? "is-on" : ""} aria-pressed={value === n} onClick={() => setAmount(String(n))} data-testid={`chip-hero-spend-${n}`}>
+            <bdi dir="ltr">{formatNumber(n)}</bdi>
+          </button>
+        ))}
+      </div>
+      <div className="hm-row">
+        <label className="hm-field">
+          <input value={value ? formatNumber(value) : ""} onChange={(e) => setAmount(e.target.value)} inputMode="numeric" size={7} maxLength={9} dir="ltr" aria-label="صرفك الشهري بالريال" data-testid="input-hero-spend" />
+          <span className="hm-unit">ر.س بالشهر</span>
+        </label>
+        <button type="submit" className="hm-go" aria-label="احسب لي مع ريّان" data-testid="button-hero-start"><span className="hm-go-label">احسب لي</span> <ArrowLeft size={18} aria-hidden /></button>
+      </div>
+    </form>
+  );
+}
+
 const face = (c: CreditCard) => <CardRender size="sm" color={c.cardArtColor} bankName={c.bank.nameAr} bank={c.bank} cardName={c.nameAr} imageUrl={c.imageUrl} network={c.network} tier={c.tier} />;
 
-export function HomeTrio({ cards }: { cards: CreditCard[] }) {
-  const { data: loans } = useListLoanProducts({ limit: 100 });
-  const { data: banks } = useListBanks();
+/** One box of the trio: the first five cards of a group, one at a time, in the cards page's own order. */
+function TopCards({ cards, groupKey, title }: { cards: CreditCard[]; groupKey: CardGroupKey; title: string }) {
   const [pick, setPick] = useState(0);
+  // Same order and criterion as the cards page's row for this group.
+  const group = useMemo(() => groupCards(cards).find((g) => g.group.key === groupKey), [cards, groupKey]);
+  const featured = (group?.cards ?? []).slice(0, 5);
+  const shown = featured.length ? featured[pick % featured.length] : undefined;
+  return (
+    <article className="hm-box" data-testid={`box-home-top-${groupKey}`}>
+      <header className="hm-box-head"><h2>{title}</h2><Link href={`/cards?group=${groupKey}`} className="hm-more">الكل <ArrowLeft size={15} aria-hidden /></Link></header>
+      {shown && group && (
+        <div className="hm-feat">
+          <button type="button" className="hm-arrow" aria-label="البطاقة السابقة" onClick={() => setPick((p) => (p + featured.length - 1) % featured.length)}><ChevronRight size={19} /></button>
+          <Link href={`/cards/${shown.slug}`} className="hm-feat-body" data-testid={groupKey === "cashback" ? "link-home-featured-card" : `link-home-featured-${groupKey}`}>
+            <span className="hm-feat-art">{face(shown)}</span>
+            <span className="hm-feat-name">{shown.nameAr}</span>
+            <span className="hm-feat-facts"><bdi dir="auto">{group.group.pill(shown)}</bdi><small>{feeLine(shown)}</small></span>
+          </Link>
+          <button type="button" className="hm-arrow" aria-label="البطاقة التالية" onClick={() => setPick((p) => (p + 1) % featured.length)}><ChevronLeft size={19} /></button>
+        </div>
+      )}
+      <p className="hm-crit">{group?.group.criterion}</p>
+    </article>
+  );
+}
+
+export function HomeTrio({ cards }: { cards: CreditCard[] }) {
+  const { data: loans } = useListLoanProducts({ limit: 100 }, { query: { enabled: LOANS_ENABLED, queryKey: ["/api/loans", "home-trio"] } });
+  const { data: banks } = useListBanks({ query: { enabled: LOANS_ENABLED, queryKey: ["/api/banks", "home-trio"] } });
 
   const topLoans = useMemo(
     () => (loans ?? []).filter((l) => l.type === "personal" && l.aprMin != null).sort((a, b) => (a.aprMin ?? 99) - (b.aprMin ?? 99)).slice(0, 3),
     [loans],
   );
-  // Same order and criterion as the cards page's cashback row: net value for a typical spend.
-  const cashback = useMemo(() => groupCards(cards).find((g) => g.group.key === "cashback"), [cards]);
-  const featured = (cashback?.cards ?? []).slice(0, 5);
-  const shown = featured.length ? featured[pick % featured.length] : undefined;
 
   return (
-    <section className="hf-wrap hm-trio" aria-label="ابدأ من هنا">
-      <article className="hm-box">
+    <section className={`hf-wrap hm-trio${LOANS_ENABLED ? "" : " hm-trio--cards"}`} aria-label="ابدأ من هنا">
+      {LOANS_ENABLED && <article className="hm-box">
         <header className="hm-box-head"><h2>أقل نسب التمويل الشخصي</h2><Link href="/loans" className="hm-more">الكل <ArrowLeft size={15} aria-hidden /></Link></header>
         <div className="hm-loans">
           {topLoans.map((l, i) => {
@@ -89,23 +148,10 @@ export function HomeTrio({ cards }: { cards: CreditCard[] }) {
           })}
         </div>
         <p className="hm-crit">مرتبة بأقل نسبة سنوية معلنة</p>
-      </article>
+      </article>}
 
-      <article className="hm-box">
-        <header className="hm-box-head"><h2>أعلى بطاقات الكاش باك</h2><Link href="/cards?group=cashback" className="hm-more">الكل <ArrowLeft size={15} aria-hidden /></Link></header>
-        {shown && cashback && (
-          <div className="hm-feat">
-            <button type="button" className="hm-arrow" aria-label="البطاقة السابقة" onClick={() => setPick((p) => (p + featured.length - 1) % featured.length)}><ChevronRight size={19} /></button>
-            <Link href={`/cards/${shown.slug}`} className="hm-feat-body" data-testid="link-home-featured-card">
-              <span className="hm-feat-art">{face(shown)}</span>
-              <span className="hm-feat-name">{shown.nameAr}</span>
-              <span className="hm-feat-facts"><bdi dir="auto">{cashback.group.pill(shown)}</bdi><small>{feeLine(shown)}</small></span>
-            </Link>
-            <button type="button" className="hm-arrow" aria-label="البطاقة التالية" onClick={() => setPick((p) => (p + 1) % featured.length)}><ChevronLeft size={19} /></button>
-          </div>
-        )}
-        <p className="hm-crit">{cashback?.group.criterion}</p>
-      </article>
+      <TopCards cards={cards} groupKey="cashback" title="أعلى بطاقات الكاش باك" />
+      {!LOANS_ENABLED && <TopCards cards={cards} groupKey="miles" title="أعلى بطاقات الأميال" />}
 
       <article className="hm-box hm-box--wallet">
         <img src={`${import.meta.env.BASE_URL}images/riyal-illus/wallet.webp`} alt="" className="hm-wallet-art" loading="lazy" />

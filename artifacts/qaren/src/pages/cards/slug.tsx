@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState, useSyncExternalStore, type ChangeEvent,
 import { brandInitial } from "@/lib/brand-initial";
 import {
   CardSort,
+  getListCardOffersQueryKey,
   getListCardsQueryKey,
   getListMyCardsQueryKey,
   useAddMyCard,
@@ -16,6 +17,7 @@ import {
   type Offer,
   type SpendCategory,
 } from "@workspace/api-client-react";
+import { OFFERS_ENABLED } from "@/lib/features";
 import { useAuth } from "@clerk/react";
 import { Link, useLocation, useRoute } from "wouter";
 import { ArrowLeftRight, ExternalLink, FileText, Gift, Receipt, Sparkles, Tag, type LucideIcon } from "lucide-react";
@@ -90,10 +92,11 @@ export default function CardDetail() {
   const { data: card, isLoading, error, refetch } = useGetCard(slug);
   usePageMeta({
     title: card ? `${card.nameAr} من ${card.bank.nameAr}` : null,
-    description: card ? (card.summaryAr || `الرسوم السنوية والمكافآت وشروط ${card.nameAr} من ${card.bank.nameAr}، مع العروض المتاحة عليها.`) : null,
+    description: card ? (card.summaryAr || `الرسوم السنوية والمكافآت وشروط ${card.nameAr} من ${card.bank.nameAr}${OFFERS_ENABLED ? "، مع العروض المتاحة عليها" : ""}.`) : null,
     noindex: isNotFoundError(error),
   });
-  const { data: offers } = useListCardOffers(slug);
+  // Merchant offers are switched off with the offers section (lib/features.ts); the bank's own offer on the card stays.
+  const { data: offers } = useListCardOffers(slug, { query: { enabled: OFFERS_ENABLED && !!slug, queryKey: getListCardOffersQueryKey(slug) } });
   const catalogue = useListCards(CATALOGUE_PARAMS, { query: { queryKey: getListCardsQueryKey(CATALOGUE_PARAMS), staleTime: 5 * 60 * 1000 } });
   const { data: banks } = useListBanks();
   const { data: mine } = useListMyCards({
@@ -177,7 +180,7 @@ export default function CardDetail() {
 
   const handleAddMyCard = () => {
     if (!isSignedIn) {
-      toast({ title: "تسجيل الدخول مطلوب", description: "سجّل دخولك عشان تضيف البطاقة وتتابع عروضها." });
+      toast({ title: "تسجيل الدخول مطلوب", description: OFFERS_ENABLED ? "سجّل دخولك عشان تضيف البطاقة وتتابع عروضها." : "سجّل دخولك عشان تضيف البطاقة لمحفظتك." });
       setLocation("/sign-in");
       return;
     }
@@ -291,13 +294,13 @@ export default function CardDetail() {
             </SectionHead>
 
             {/* ---- عروض على هذي البطاقة ---- */}
-            <SectionHead
+            {(OFFERS_ENABLED || card.currentOfferAr) && <SectionHead
               id="cp-offers"
               tint="sky"
               icon={Tag}
-              title="عروض على هذي البطاقة"
-              sub={sortedOffers.length ? `${offersCount(sortedOffers.length)} الحين · الأقرب انتهاءً أول` : "من إعلانات التجار والبنك"}
-              action={{ href: "/offers", label: "كل العروض ←", testId: "link-card-all-offers" }}
+              title={OFFERS_ENABLED ? "عروض على هذي البطاقة" : "عرض البنك على هذي البطاقة"}
+              sub={sortedOffers.length ? `${offersCount(sortedOffers.length)} الحين · الأقرب انتهاءً أول` : OFFERS_ENABLED ? "من إعلانات التجار والبنك" : "من صفحة البطاقة عند البنك"}
+              action={OFFERS_ENABLED ? { href: "/offers", label: "كل العروض ←", testId: "link-card-all-offers" } : undefined}
             >
               {sortedOffers.length ? (
                 <div className="cp-offers" data-testid="list-card-offers">
@@ -313,7 +316,7 @@ export default function CardDetail() {
               ) : (
                 <p className="cp-empty" data-testid="text-card-no-offers">ما فيه عروض على هذي البطاقة الحين.</p>
               )}
-            </SectionHead>
+            </SectionHead>}
 
             {/* ---- بدائل أقرب ---- */}
             {alternatives && alternatives.cards.length > 0 && (

@@ -5,10 +5,11 @@ import { X } from "lucide-react";
 import { Link } from "wouter";
 import { useMySpending } from "@/hooks/use-my-spending";
 import { useCardValues } from "@/hooks/use-card-values";
-import { DEFAULT_SALARY, DEFAULT_SPEND, SPEND_CATEGORIES } from "@/lib/spending";
+import { DEFAULT_SALARY, DEFAULT_SPEND, SALARY_NOT_ASKED, SPEND_CATEGORIES } from "@/lib/spending";
 import { SPEND_CATEGORY_LABELS } from "@/lib/labels";
 import { formatSAR } from "@/lib/format";
 import "./value.css";
+import { SALARY_QUESTIONS } from "@/lib/features";
 
 let open = false;
 let opener: HTMLElement | null = null;
@@ -45,11 +46,11 @@ function ProfileForm() {
   return <form className="rp-profile-form" onSubmit={e => {
     e.preventDefault();
     if (total > 1_000_000) return;
-    store.save({ monthlySalary: salary, monthlySpend: total, dining: spend.dining, travel: spend.travel, groceries: spend.groceries, fuel: spend.fuel, online: spend.online, shopping: spend.shopping, international: spend.international });
+    store.save({ monthlySalary: SALARY_QUESTIONS ? salary : SALARY_NOT_ASKED, monthlySpend: total, dining: spend.dining, travel: spend.travel, groceries: spend.groceries, fuel: spend.fuel, online: spend.online, shopping: spend.shopping, international: spend.international });
     setOpen(false);
   }}>
     {!store.profile && <p className="rp-value-note">بدأنا بأرقام إنفاق نموذجي، عدّلها لتناسبك ثم احفظ.</p>}
-    <label className="rp-profile-field">الراتب الشهري (ر.س)<input type="number" inputMode="decimal" dir="ltr" min={0} max={1_000_000} step="any" required value={salary} onChange={e => setSalary(Number(e.target.value))} /></label>
+    {SALARY_QUESTIONS && <label className="rp-profile-field">الراتب الشهري (ر.س)<input type="number" inputMode="decimal" dir="ltr" min={0} max={1_000_000} step="any" required value={salary} onChange={e => setSalary(Number(e.target.value))} /></label>}
     <div className="rp-profile-fields">{SPEND_CATEGORIES.map(k => <label className="rp-profile-field" key={k}>{SPEND_CATEGORY_LABELS[k]} (ر.س)<input type="number" inputMode="decimal" dir="ltr" min={0} max={1_000_000} step="any" required value={spend[k]} onChange={e => setSpend(s => ({ ...s, [k]: Number(e.target.value) }))} /></label>)}</div>
     <div className="rp-profile-total"><span>إجمالي الإنفاق الشهري</span><strong>{formatSAR(total)}</strong></div>
     {total > 1_000_000 && <p role="alert" className="rp-value-error">إجمالي الإنفاق يجب ألا يتجاوز 1,000,000 ر.س.</p>}

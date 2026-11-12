@@ -1,22 +1,23 @@
 import { SummaryBox } from "@/components/rp/template";
 import { CompanyPage, CompanyDetails, InlineLink } from "./company-layout";
 import { usePageMeta } from "@/lib/page-meta";
+import { CARDS_ONLY, isClosed } from "@/lib/features";
 
 const listClass = "list-disc space-y-2 ps-6";
 
 export default function AboutPage() {
-  usePageMeta({ title: "من نحن", description: "ريال بلس منصة عربية مستقلة لمقارنة البطاقات والعروض ومنصات الاستثمار والتأمين والتمويل في السعودية." });
+  usePageMeta({ title: "من نحن", description: CARDS_ONLY ? "ريال بلس منصة عربية مستقلة لمقارنة البطاقات الائتمانية في السعودية." : "ريال بلس منصة عربية مستقلة لمقارنة البطاقات والعروض ومنصات الاستثمار والتأمين والتمويل في السعودية." });
   return (
     <CompanyPage
       testId="page-about"
       title="من نحن"
-      dek="ريال+ منصة سعودية مستقلة تساعدك تفهم البطاقات والعروض والاستثمار قبل أن تختار."
+      dek={CARDS_ONLY ? "ريال+ منصة سعودية مستقلة تقول لك أي بطاقة توفّر لك أكثر، بالأرقام وبدون تسجيل." : "ريال+ منصة سعودية مستقلة تساعدك تفهم البطاقات والعروض والاستثمار قبل أن تختار."}
       illus="bank"
       lead={
         <SummaryBox
           title="باختصار"
           points={[
-            "نقارن البطاقات الائتمانية والعروض ومنصات الاستثمار والتأمين والتمويل في السعودية بالعربية.",
+            CARDS_ONLY ? "نقارن البطاقات الائتمانية في السعودية بالعربية، ونحسب كم ترجّع لك كل بطاقة بالريال." : "نقارن البطاقات الائتمانية والعروض ومنصات الاستثمار والتأمين والتمويل في السعودية بالعربية.",
             "لسنا بنكاً ولا شركة تأمين ولا مستشاراً مالياً، ولا نبيع أي منتج.",
             "لا يدفع أحد ليتقدم في ترتيبنا.",
           ]}
@@ -33,16 +34,30 @@ export default function AboutPage() {
                 هذه المعلومات من مصادرها الرسمية، ونضعها في صيغة واحدة، ونحسب ما تعنيه لإنفاقك أنت.
               </p>
               <ul className={listClass}>
-                <li>
-                  <InlineLink href="/best-card">أفضل بطاقة لك</InlineLink> و
-                  <InlineLink href="/wallet">صمّم محفظتك</InlineLink>: صافي القيمة السنوية بعد الرسوم على إنفاقك.
-                </li>
-                <li>
+                {isClosed("/best-card") ? (
+                  <li>
+                    <InlineLink href="/rayyan">صمّم محفظتك مع ريّان</InlineLink>: صافي القيمة السنوية بعد الرسوم على إنفاقك.
+                  </li>
+                ) : (
+                  <li>
+                    <InlineLink href="/best-card">أفضل بطاقة لك</InlineLink> و
+                    <InlineLink href="/wallet">صمّم محفظتك</InlineLink>: صافي القيمة السنوية بعد الرسوم على إنفاقك.
+                  </li>
+                )}
+                {CARDS_ONLY && <>
+                  <li>
+                    <InlineLink href="/cards">كل البطاقات</InlineLink>: الرسوم والمكافآت والشروط كما ينشرها البنك، مع رابط المصدر.
+                  </li>
+                  <li>
+                    <InlineLink href="/compare">قارن البطاقات</InlineLink>: بطاقتين أو أكثر جنب بعض، صف بصف.
+                  </li>
+                </>}
+                {!isClosed("/offers") && <li>
                   <InlineLink href="/offers">العروض</InlineLink>: الخصومات المتاحة على بطاقاتك، بشروطها وتاريخ انتهائها.
-                </li>
-                <li>
+                </li>}
+                {!isClosed("/investments") && <li>
                   <InlineLink href="/investments">الاستثمار</InlineLink>: العوائد والرسوم والمخاطر كما تعلنها المنصات.
-                </li>
+                </li>}
               </ul>
             </>
           ),
@@ -63,7 +78,7 @@ export default function AboutPage() {
           title: "من أين تأتي البيانات",
           body: (
             <p>
-              ندخل بيانات البطاقات والعروض والاستثمار يدوياً من مواقع البنوك والشركات وملفات شروطها، ونكتب تاريخ آخر تحديث
+              {CARDS_ONLY ? "ندخل بيانات البطاقات يدوياً من مواقع البنوك وملفات شروطها، ونكتب تاريخ آخر تحديث" : "ندخل بيانات البطاقات والعروض والاستثمار يدوياً من مواقع البنوك والشركات وملفات شروطها، ونكتب تاريخ آخر تحديث"}
               بجانب كل منتج. ما لا تعلنه الجهة يظهر «غير معلن» ولا نخمّنه. طريقة الحساب كاملة في{" "}
               <InlineLink href="/how-we-compare">كيف نقارن؟</InlineLink>.
             </p>

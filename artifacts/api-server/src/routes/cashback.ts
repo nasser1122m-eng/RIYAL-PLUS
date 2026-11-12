@@ -27,6 +27,19 @@ import { toScorable } from "./cards";
  */
 const router: IRouter = Router();
 
+/**
+ * Shop cashback is closed since 13 Nov 2026 (the owner's decision): Riyal+ is a cards website and the cashback system
+ * is becoming a separate business with its own name. The web pages are switched off in
+ * artifacts/qaren/src/lib/features.ts (CASHBACK_ENABLED); this closes the API with them, so nothing is written while
+ * nobody is looking. The tables and their rows stay as they are. Opening again is this constant and that one.
+ */
+const CASHBACK_OPEN = false;
+router.use("/cashback", (req, res, next): void => {
+  if (CASHBACK_OPEN || req.path === "/health") return next();
+  res.status(503).json({ error: "closed", messageAr: "كاش باك المحلات مقفل مؤقتاً." });
+});
+
+
 const sessionSecret = process.env.SESSION_SECRET?.trim();
 if (!sessionSecret) logger.warn("SESSION_SECRET is not set: cashback accounts will not survive a restart");
 const engine = createCashbackEngine({
@@ -179,7 +192,7 @@ router.get("/cashback/health", async (_req, res): Promise<void> => {
              (select count(*)::int from cashback_claims where not demo) as bills,
              (select count(*)::int from cashback_claims where demo) as practice`),
   )[0];
-  res.json({ ok: true, adminKeySet: engine.adminAllowed(process.env.CASHBACK_ADMIN_KEY?.trim()), accountsSurviveRestart: !!sessionSecret, ...counts });
+  res.json({ ok: true, open: CASHBACK_OPEN, adminKeySet: engine.adminAllowed(process.env.CASHBACK_ADMIN_KEY?.trim()), accountsSurviveRestart: !!sessionSecret, ...counts });
 });
 
 // ------------------------------------------------------------------ most wanted

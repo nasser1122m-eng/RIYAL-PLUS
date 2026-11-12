@@ -16,6 +16,8 @@ import {
   Tag,
   House,
   Landmark,
+  Calculator,
+  MessageCircle,
 } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import {
@@ -28,10 +30,10 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PublicFooter } from "./public-footer";
 import { PublicHeader } from "./mega-menu";
-import { isFriendsPreview } from "@/lib/features";
+import { LOANS_ENABLED, OFFERS_ENABLED, isClosed, isFriendsPreview, openLinks } from "@/lib/features";
 import "./shell.css";
 /** Primary destinations — the only links visible in the header bar. */
-const PRIMARY_LINKS: [string, string][] = [
+const PRIMARY_LINKS: [string, string][] = openLinks<[string, string]>([
   ["البطاقات", "/cards"],
   ["العروض", "/offers"],
   ["المحفظة", "/wallet"],
@@ -42,14 +44,14 @@ const PRIMARY_LINKS: [string, string][] = [
   ["الحاسبات", "/calculators"],
   ["المعرفة", "/learn"],
   ["البنوك", "/banks"],
-];
+]);
 /** Everything else lives one tap away inside «المزيد» (and in the footer sitemap). */
-const MORE_LINKS: [string, string][] = [
+const MORE_LINKS: [string, string][] = openLinks<[string, string]>([
   ["دليل الشركات", "/companies"],
   ["كيف نقارن؟", "/how-we-compare"],
   ["أداة المقارنة", "/compare"],
   ["المفضلة", "/favorites"],
-];
+]);
 const ACCOUNT_LINKS: [string, string, typeof User][] = [
   ["حسابي", "/account", User],
   ["بطاقاتي", "/account/cards", CreditCard],
@@ -63,7 +65,8 @@ export function SiteHeader() {
   const [location] = useLocation();
   if (location === "/admin" || location.startsWith("/admin/")) return <LegacyHeader />;
   return <>
-    {isFriendsPreview() && <div className="rp-demo-bar" role="note" data-testid="demo-bar">نسخة تجريبية: أرقام العروض والتمويل أمثلة، مو أسعار حقيقية</div>}
+    {/* Only offers and loans hold example numbers; with both switched off there is nothing to warn about. */}
+    {isFriendsPreview() && (OFFERS_ENABLED || LOANS_ENABLED) && <div className="rp-demo-bar" role="note" data-testid="demo-bar">نسخة تجريبية: أرقام العروض والتمويل أمثلة، مو أسعار حقيقية</div>}
     <PublicHeader />
   </>;
 }
@@ -287,14 +290,17 @@ function LegacyHeader() {
 }
 export function MobileBottomNav() {
   const [loc] = useLocation();
-  const items = [
-     ["الرئيسية", "/", House],
+  // The sections that are switched off (lib/features.ts) leave the bar; the card tools take their places.
+  const items = ([
+    ["الرئيسية", "/", House],
     ["البطاقات", "/cards", CreditCard],
+    ["ريّان", "/rayyan", MessageCircle],
     ["التمويل", "/loans", Landmark],
     ["العروض", "/offers", Tag],
     ["الاستثمار", "/investments", TrendingUp],
+    ["الأدوات", "/calculators", Calculator],
     ["حسابي", "/account", User],
-  ] as const;
+  ] as const).filter(([, href]) => !isClosed(href)).slice(0, 6);
   return (
     <nav className="rp-mobile-nav fixed bottom-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] w-full border-t bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
       {items.map(([n, h, I]) => (

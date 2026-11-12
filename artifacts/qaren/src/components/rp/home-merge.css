@@ -14,6 +14,27 @@
 .rp-home.dh .hm-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--rp-lime); color: var(--rp-green-900); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; white-space: nowrap; }
 .rp-home.dh .hm-go:hover { filter: brightness(.97); }
 
+/* ---- the starter (cards website, 13 Nov 2026): Rayyan's first question, asked in the hero. Same white card, same chips. ---- */
+.rp-home.dh .hm-q { margin: 2px 4px 10px; font-size: 17px; line-height: 1.4; font-weight: 800; color: var(--rp-ink-900); }
+.rp-home.dh .hm-starter .hm-tabs { flex-wrap: wrap; }
+.rp-home.dh .hm-starter .hm-tabs button { min-height: 40px; padding: 0 14px; border: 1.5px solid var(--rp-line-strong); font-size: 15px; font-weight: 800; cursor: pointer; }
+.rp-home.dh .hm-starter .hm-tabs button.is-on { border-color: var(--rp-green-900); }
+/* An input keeps its own width unless told otherwise: the field may shrink so the button stays inside the card. */
+.rp-home.dh .hm-starter .hm-field { min-width: 0; }
+.rp-home.dh .hm-starter .hm-field input { width: 100%; font-size: 20px; font-weight: 800; text-align: right; }
+.rp-home.dh .hm-unit { flex: none; font-size: 14px; font-weight: 700; color: var(--rp-ink-700); white-space: nowrap; }
+.rp-home.dh .hm-trio.hm-trio--cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 768px) and (max-width: 1099px) { .rp-home.dh .hm-trio.hm-trio--cards { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 767px) {
+  .rp-home.dh .hm-trio.hm-trio--cards { grid-template-columns: 1fr; }
+  .rp-home.dh .hm-q { margin: 0 2px 10px; font-size: 16px; color: #fff; }
+  .rp-home.dh .hm-starter .hm-tabs { flex-wrap: nowrap; }
+  .rp-home.dh .hm-starter .hm-tabs button { min-height: 38px; padding: 0 12px; border: 0; font-size: 14px; }
+  .rp-home.dh .hm-starter .hm-field { padding-inline: 16px 8px; }
+  .rp-home.dh .hm-starter .hm-field input { font-size: 18px; }
+}
+@media (max-width: 419px) { .rp-home.dh .hm-starter .hm-tabs button:nth-child(5) { display: none; } }
+
 /* ---- three boxes ---- */
 .rp-home.dh .hm-trio { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 18px; margin-block: 28px 8px; }
 .rp-home.dh .hm-trio > * { min-width: 0; }

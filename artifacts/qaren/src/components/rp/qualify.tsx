@@ -9,6 +9,7 @@ import { useCardEligibility } from "@/hooks/use-card-eligibility";
 import { describeSituation, hiddenLine } from "@/lib/situation";
 import { trackEvent } from "@/lib/analytics";
 import "./qualify.css";
+import { SALARY_QUESTIONS } from "@/lib/features";
 
 /**
  * «أتأهل لها» bar: asks for the visitor's situation once, then says how many
@@ -31,11 +32,14 @@ export function QualifyBar({
   const { situation, syncError } = useSituation();
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
+  const asked = SALARY_QUESTIONS;
   const openSheet = () => {
     trackEvent("situation_opened", { set: !!situation });
     setOpen(true);
   };
 
+  // The site does not ask about salary or situation (lib/features.ts): nothing is hidden, so there is no bar.
+  if (!asked) return null;
   return (
     <section className="rp-qualify" data-testid="qualify-bar" aria-label="البطاقات التي تتأهل لها">
       <UserRoundCheck className="rp-qualify-icon" aria-hidden />
@@ -298,7 +302,7 @@ export function CardEligibilityBlock({ card, simple = false }: { card: CreditCar
         ))}
       </dl>}
       {card.eligibilityAr && <p className="rp-eligibility-text">{simple ? "شروط البنك: " : "كما نشرها البنك: "}{card.eligibilityAr}</p>}
-      <div className="rp-eligibility-you" data-testid="card-eligibility-you">
+      {SALARY_QUESTIONS && <div className="rp-eligibility-you" data-testid="card-eligibility-you">
         {!situation ? (
           <p>{simple ? "تنطبق عليك شروطها؟" : "حدّد وضعك مرة واحدة لنقول لك إن كانت شروطها المنشورة تنطبق عليك."}</p>
         ) : !q ? (
@@ -313,8 +317,8 @@ export function CardEligibilityBlock({ card, simple = false }: { card: CreditCar
         <button type="button" ref={opener} className="rp-qualify-link" data-testid="button-open-situation" onClick={() => setOpen(true)}>
           {situation ? "تعديل وضعك" : "حدّد وضعك"}
         </button>
-      </div>
-      <SituationSheet open={open} onOpenChange={setOpen} openerRef={opener} />
+      </div>}
+      {SALARY_QUESTIONS && <SituationSheet open={open} onOpenChange={setOpen} openerRef={opener} />}
     </div>
   );
 }

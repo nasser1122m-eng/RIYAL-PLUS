@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useListCards, useListPlatforms } from "@workspace/api-client-react";
+import { getListPlatformsQueryKey, useListCards, useListPlatforms } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import { ChevronLeft, X } from "lucide-react";
 import {
@@ -14,9 +14,10 @@ import { RelatedTools } from "@/components/rp/template";
 import "@/components/rp/compare.css";
 import { BandArt } from "@/components/rp/band-art";
 import { usePageMeta } from "@/lib/page-meta";
+import { CARDS_ONLY, INVESTMENTS_ENABLED, isClosed } from "@/lib/features";
 
 export default function CompareHub() {
-  usePageMeta({ title: "قارن قبل ما تقرر", description: "قارن البطاقات الائتمانية ومنصات الاستثمار وخطط التأمين ومنتجات التمويل جنباً إلى جنب." });
+  usePageMeta(CARDS_ONLY ? { title: "قارن البطاقات قبل ما تقرر", description: "قارن البطاقات الائتمانية جنب بعض: الرسوم والمكافآت والسفر والحماية." } : { title: "قارن قبل ما تقرر", description: "قارن البطاقات الائتمانية ومنصات الاستثمار وخطط التأمين ومنتجات التمويل جنباً إلى جنب." });
   const {
     cardIds,
     platformIds,
@@ -26,7 +27,7 @@ export default function CompareHub() {
     clearPlatforms,
   } = useCompare();
   const { data: cards } = useListCards({ limit: 200 });
-  const { data: platforms } = useListPlatforms({ limit: 100 });
+  const { data: platforms } = useListPlatforms({ limit: 100 }, { query: { enabled: INVESTMENTS_ENABLED, queryKey: getListPlatformsQueryKey({ limit: 100 }) } });
   const selectedCards = useMemo(
     () =>
       cardIds
@@ -65,11 +66,11 @@ export default function CompareHub() {
     <div className="rp-compare">
       <PageBand art={<BandArt illus="compare" />}
         title="قارن قبل ما تقرر"
-        dek="ضع خياراتك جنباً إلى جنب لتفهم فرق الرسوم والمكافآت والمخاطر قبل اتخاذ القرار."
+        dek={CARDS_ONLY ? "حط بطاقاتك جنب بعض، وشوف فرق الرسوم والمكافآت والمزايا قبل ما تقرر." : "ضع خياراتك جنباً إلى جنب لتفهم فرق الرسوم والمكافآت والمخاطر قبل اتخاذ القرار."}
         crumbs={[{ label: "المقارنات" }]}
       />
       <div className="rp-container py-8">
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className={INVESTMENTS_ENABLED ? "mt-6 grid gap-6 lg:grid-cols-2" : "mt-6 grid gap-6"}>
           <section className="flex flex-col border border-[var(--rp-line)] bg-white p-5 md:p-6">
             <div className="flex items-start justify-between gap-3 border-b border-[var(--rp-line)] pb-4">
               <div>
@@ -160,6 +161,7 @@ export default function CompareHub() {
             </div>
           </section>
 
+          {INVESTMENTS_ENABLED && (
           <section className="flex flex-col border border-[var(--rp-line)] bg-white p-5 md:p-6">
             <div className="flex items-start justify-between gap-3 border-b border-[var(--rp-line)] pb-4">
               <div>
@@ -246,6 +248,7 @@ export default function CompareHub() {
               )}
             </div>
           </section>
+          )}
         </div>
 
         <section className="mt-14">
@@ -272,10 +275,17 @@ export default function CompareHub() {
         </section>
 
         <nav className="mt-12 flex flex-wrap gap-x-6 gap-y-2 border-t border-[var(--rp-line)] pt-6 text-[15px] font-semibold">
-          <Link href="/best-card">
-            جرّب حاسبة أفضل بطاقة لك
-            <ChevronLeft className="inline h-4 w-4" aria-hidden />
-          </Link>
+          {isClosed("/best-card") ? (
+            <Link href="/rayyan">
+              صمّم محفظتك مع ريّان
+              <ChevronLeft className="inline h-4 w-4" aria-hidden />
+            </Link>
+          ) : (
+            <Link href="/best-card">
+              جرّب حاسبة أفضل بطاقة لك
+              <ChevronLeft className="inline h-4 w-4" aria-hidden />
+            </Link>
+          )}
           <Link href="/how-we-compare">
             اقرأ كيف نقارن
             <ChevronLeft className="inline h-4 w-4" aria-hidden />

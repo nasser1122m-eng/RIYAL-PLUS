@@ -13,6 +13,7 @@ import {
   SectionHeading,
 } from "@/components/rp/primitives";
 import AccountGuard from "./account-gate";
+import { isClosed } from "@/lib/features";
 
 export default function AccountOverview() {
   const { isSignedIn } = useAuth();
@@ -50,7 +51,7 @@ export default function AccountOverview() {
                 ]}
               />
             </div>
-            {(data?.myCardsCount ?? 0) > 0 && (
+            {!isClosed("/where-to-pay") && (data?.myCardsCount ?? 0) > 0 && (
               <Link
                 href="/where-to-pay"
                 data-testid="link-account-where-to-pay"
@@ -63,6 +64,7 @@ export default function AccountOverview() {
                 <ChevronLeft className="h-5 w-5 shrink-0" aria-hidden />
               </Link>
             )}
+            {!isClosed("/account/offers") && (
             <section className="mt-10">
               <SectionHeading
                 title="عروض بطاقاتك"
@@ -98,6 +100,7 @@ export default function AccountOverview() {
                 )}
               </div>
             </section>
+            )}
             <nav className="mt-10 flex flex-wrap gap-5 border-t border-[var(--rp-line)] pt-6 text-[15px] font-semibold">
               <Link href="/cards">استكشف البطاقات</Link>
               <Link href="/favorites">راجع المفضلة</Link>

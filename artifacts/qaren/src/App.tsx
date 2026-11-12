@@ -118,7 +118,7 @@ import {
 } from "@/pages/index";
 import { usePrivatePathRobots } from "@/lib/page-meta";
 import { PointsHost } from "@/components/rp/points";
-import { BUSINESS_ENABLED, INSURANCE_ENABLED, POINTS_ENABLED, isFriendsPreview } from "@/lib/features";
+import { BUSINESS_ENABLED, INSURANCE_ENABLED, POINTS_ENABLED, isClosed, isFriendsPreview } from "@/lib/features";
 /** On the friends' link sign-in is not set up yet: account pages show the «قريباً» page instead of an empty screen. */
 const ACCOUNTS_SOON = isFriendsPreview();
 
@@ -236,6 +236,9 @@ function SignUpPage() {
 }
 
 function Router() {
+  // A section that is switched off (lib/features.ts) answers every one of its addresses with the closed page.
+  const [here] = useLocation();
+  if (isClosed(here)) return <RoutedErrorBoundary><Shell><ComingSoon /></Shell></RoutedErrorBoundary>;
   return (
     <RoutedErrorBoundary>
       <Shell>

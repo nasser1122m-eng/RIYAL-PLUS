@@ -3,6 +3,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { CARD_NETWORK_LABELS } from "@/lib/labels";
 import { formatSAR } from "@/lib/format";
+import { SALARY_QUESTIONS } from "@/lib/features";
 
 export type CardFilters = {
   bankId: string;
@@ -68,6 +69,7 @@ export function FilterPanel({
         )}
       </div>
 
+      {SALARY_QUESTIONS && (
       <div className="mt-5">
         <div className="flex justify-between text-[15px] font-semibold">
           <span>راتبك الشهري</span>
@@ -88,6 +90,7 @@ export function FilterPanel({
           نعرض فقط البطاقات التي تستوفي حدها الأدنى للراتب.
         </p>
       </div>
+      )}
 
       <div className="mt-5">
         <div className="flex justify-between text-[15px] font-semibold">

@@ -44,7 +44,8 @@
 .rp-shell-band a, .rp-shell-band button { color: var(--rp-surface); }
 .rp-shell-disclosure a { display: inline-block; margin-top: var(--rp-sp-3); text-decoration: underline; }
 .rp-shell-footer { background: var(--rp-green-900); color: var(--rp-surface); padding-block: var(--rp-sp-16) var(--rp-sp-8); }
-.rp-shell-footer-grid { display: grid; grid-template-columns: 1.3fr repeat(6, minmax(0, 1fr)); gap: var(--rp-sp-6); }
+/* As many tracks as there are sitemap columns (public-footer.tsx sets the count), so the grid fills the row. */
+.rp-shell-footer-grid { display: grid; grid-template-columns: 1.3fr repeat(var(--rp-foot-cols, 6), minmax(0, 1fr)); gap: var(--rp-sp-6); }
 .rp-shell-footer a { color: var(--rp-surface); text-decoration: none; }
 .rp-shell-footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .rp-shell-footer .rp-shell-logo span { color: var(--rp-lime); }

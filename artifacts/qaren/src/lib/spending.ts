@@ -10,6 +10,11 @@ import { DEFAULT_SALARY as SHARED_SALARY, DEFAULT_SPEND as SHARED_SPEND } from "
  */
 export const DEFAULT_SALARY = SHARED_SALARY;
 export const SALARY_MAX = 100_000;
+/**
+ * Sent as the salary while the site does not ask for it (SALARY_QUESTIONS off in lib/features.ts): high enough that
+ * the engine leaves no card out, and marks none, for its minimum salary.
+ */
+export const SALARY_NOT_ASKED = 1_000_000;
 export const CATEGORY_MAX = 20_000;
 
 export const DEFAULT_SPEND: Record<SpendCategory, number> = SHARED_SPEND;

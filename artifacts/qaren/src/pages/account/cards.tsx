@@ -42,6 +42,7 @@ import { notifyCardSaved } from "@/lib/weekly-email";
 import AccountGuard from "./account-gate";
 import "@/components/rp/card-groups.css";
 import "@/components/rp/account-cards.css";
+import { OFFERS_ENABLED, isClosed } from "@/lib/features";
 
 /** The published catalogue for the picker: the same request the cards page caches. */
 const PICKER_PARAMS: ListCardsParams = { sort: CardSort.best, limit: 250 };
@@ -144,6 +145,7 @@ function CardsContent() {
       </p>
 
       {/* ---- what you are missing this week ---- */}
+      {OFFERS_ENABLED && (
       <Section
         id="ac-offers"
         tint="sky"
@@ -177,6 +179,7 @@ function CardsContent() {
           </p>
         )}
       </Section>
+      )}
 
       {/* ---- is your wallet optimal ---- */}
       <Section id="ac-wallet" tint="lime" icon={Wallet} title="هل محفظتك مثالية؟" sub="نقارن بطاقاتك بأعلى بديل لنفس إنفاقك">
@@ -439,7 +442,7 @@ function WalletBox({
           </div>
         )}
       </dl>
-      {addition && <Link href="/wallet" className="ac-cta" data-testid="link-wallet-alternative">شوف البديل</Link>}
+      {addition && <Link href={isClosed("/wallet") ? "/rayyan" : "/wallet"} className="ac-cta" data-testid="link-wallet-alternative">شوف البديل</Link>}
       {unvalued.length > 0 && (
         <p className="ac-fine" style={{ margin: 0 }}>ما قيّمنا: {unvalued.map((c) => c.nameAr).join("، ")} (أميال أو أرقام غير معلنة).</p>
       )}

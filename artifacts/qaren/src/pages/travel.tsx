@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@clerk/react";
 import {
+  getListCompaniesQueryKey,
   getListMyOffersQueryKey,
+  getListOffersQueryKey,
   useListCards,
   useListCompanies,
   useListMyOffers,
@@ -42,6 +44,7 @@ import {
 } from "@/lib/travel";
 import { BandArt } from "@/components/rp/band-art";
 import { usePageMeta } from "@/lib/page-meta";
+import { OFFERS_ENABLED, SALARY_QUESTIONS, isClosed } from "@/lib/features";
 
 const GUIDE_SLUGS = ["travel-card-guide", "points-vs-cashback"];
 
@@ -84,9 +87,10 @@ export default function TravelPage() {
   );
 
   const cards = useListCards({ sort: "best", limit: 250 });
-  const offers = useListOffers({ status: "active", sort: "highest_discount", limit: 100 });
-  const companies = useListCompanies({ limit: 100 });
-  const myOffers = useListMyOffers({ query: { enabled: Boolean(isSignedIn), queryKey: getListMyOffersQueryKey() } });
+  const offerParams = { status: "active", sort: "highest_discount", limit: 100 } as const;
+  const offers = useListOffers(offerParams, { query: { enabled: OFFERS_ENABLED, queryKey: getListOffersQueryKey(offerParams) } });
+  const companies = useListCompanies({ limit: 100 }, { query: { enabled: OFFERS_ENABLED, queryKey: getListCompaniesQueryKey({ limit: 100 }) } });
+  const myOffers = useListMyOffers({ query: { enabled: OFFERS_ENABLED && Boolean(isSignedIn), queryKey: getListMyOffersQueryKey() } });
 
   const { hides } = eligibility;
   const gettable = useMemo(() => (cards.data ?? []).filter((card) => !hides(card.id)), [cards.data, hides]);
@@ -120,7 +124,7 @@ export default function TravelPage() {
           { label: "كل البطاقات", href: "/cards", icon: CreditCard },
           { label: "عروض السفر", href: "/offers?category=travel", icon: Tag },
           { label: "حاسبة الأميال", href: "/calculators#miles", icon: Calculator },
-        ]}
+        ].filter((item) => !isClosed(item.href))}
       />
       <PageBand art={<BandArt illus="travel" />} title="أي بطاقة تأخذها معك في رحلتك؟" dek="صف رحلتك، ونحسب لك رسوم العملات، وصالات المطارات، والتأمين، وصافي القيمة السنوية لكل بطاقة بنمط سفرك." crumbs={[{ label: "البطاقات", href: "/cards" }, { label: "جاهز للسفر" }]} updated={cards.data ? formatDate(latestUpdate(cards.data)) : null} />
       <div className="rp-container">
@@ -153,7 +157,7 @@ export default function TravelPage() {
                 onChange={(value) => update("tripsPerYear", value)}
               />
               <details className="rp-expander mb-4">
-                <summary data-testid="button-trip-details">تفصيل: الطيران والفنادق، الراتب، الصالات والأميال</summary>
+                <summary data-testid="button-trip-details">{SALARY_QUESTIONS ? "تفصيل: الطيران والفنادق، الراتب، الصالات والأميال" : "تفصيل: الطيران والفنادق، الصالات والأميال"}</summary>
                 <div className="pt-4">
                   <SliderField
                     label="ميزانية الطيران والفنادق في السنة"
@@ -163,14 +167,14 @@ export default function TravelPage() {
                     step={1000}
                     onChange={(value) => update("flightsHotelsPerYear", value)}
                   />
-                  <SliderField
+                  {SALARY_QUESTIONS && <SliderField
                     label="الراتب الشهري"
                     testId="input-trip-salary"
                     value={trip.monthlySalary}
                     max={100000}
                     step={1000}
                     onChange={(value) => update("monthlySalary", value)}
-                  />
+                  />}
                   <label className="mb-3 flex items-center justify-between gap-3 text-[15px] font-semibold">
                     أستخدم صالات المطارات
                     <Switch data-testid="switch-trip-lounges" checked={trip.usesLounges} onCheckedChange={(v) => update("usesLounges", v)} />
@@ -328,6 +332,8 @@ export default function TravelPage() {
           )}
         </section>
 
+        {/* Travel offers and partners belong to the offers section; they go when it is switched off. */}
+        {OFFERS_ENABLED && (
         <section>
           <SectionHeading
             title="عروض السفر الآن"
@@ -382,6 +388,7 @@ export default function TravelPage() {
             </div>
           )}
         </section>
+        )}
 
         <section>
           <SectionHeading title="قبل أن تسافر" description="ما تحتاج تعرفه عن الرسوم والصالات والتأمين والأميال قبل اختيار البطاقة." href="/learn" linkLabel="كل المقالات" />

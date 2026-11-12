@@ -5,6 +5,7 @@ import { CardRender } from "./primitives";
 import { ArrowLeft, Search } from "lucide-react";
 import { usePoints } from "@/hooks/use-points";
 import { formatNumber } from "@/lib/format";
+import { CARDS_ONLY, isClosed } from "@/lib/features";
 import "./value.css";
 
 function SuggestArt({ image, card }: { image?: string | null; card?: CreditCard }) {
@@ -33,6 +34,8 @@ export function SearchSuggest({ variant = "header", autoFocus = false, onNavigat
   data?.offers.slice(0, 4).forEach(o => options.push({ label: o.titleAr, image: o.company.logoUrl, sub: o.company.nameAr, href: `/offers/${o.id}`, group: "العروض" }));
   data?.companies.slice(0, 4).forEach(c => options.push({ label: c.nameAr, image: c.logoUrl, href: `/companies/${c.slug}`, group: "الشركات" }));
   data?.platforms.slice(0, 4).forEach(p => options.push({ label: p.nameAr, sub: pts(points?.platform(p.id).points).replace(/^ · /, "") || undefined, image: p.logoUrl, href: `/investments/${p.slug}`, group: "المنصات" }));
+  // Nothing from a section that is switched off (lib/features.ts) is suggested.
+  for (let i = options.length - 1; i >= 0; i--) if (isClosed(options[i].href)) options.splice(i, 1);
   if (q.trim().length >= 2) options.push({ label: `كل النتائج لـ "${q.trim()}"`, href: allHref, group: "كل النتائج" });
   function go(href: string) { setOpen(false); navigate(href); onNavigate?.(); }
   useEffect(() => {
@@ -45,7 +48,7 @@ export function SearchSuggest({ variant = "header", autoFocus = false, onNavigat
   return <div className={`rp-search-suggest rp-search-suggest--${variant}`} ref={root} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
     <form role="search" onSubmit={e => { e.preventDefault(); if (q.trim()) go((expanded && options[active]?.href) || data?.intent?.href || allHref); }}>
       <Search size={20} aria-hidden />
-      <input autoFocus={autoFocus} aria-label="ابحث عن بطاقة أو عرض أو منصة" placeholder="وش تبحث عنه؟" role="combobox" aria-autocomplete="list" aria-expanded={expanded} aria-controls={`${id}-list`} aria-activedescendant={expanded && active >= 0 && options[active] ? `${id}-${active}` : undefined} value={q} onFocus={() => setOpen(true)} onChange={e => { setQ(e.target.value); setActive(-1); setOpen(true); }} onKeyDown={e => {
+      <input autoFocus={autoFocus} aria-label={CARDS_ONLY ? "ابحث عن بطاقة أو بنك" : "ابحث عن بطاقة أو عرض أو منصة"} placeholder={CARDS_ONLY ? "اسم البطاقة أو البنك" : "وش تبحث عنه؟"} role="combobox" aria-autocomplete="list" aria-expanded={expanded} aria-controls={`${id}-list`} aria-activedescendant={expanded && active >= 0 && options[active] ? `${id}-${active}` : undefined} value={q} onFocus={() => setOpen(true)} onChange={e => { setQ(e.target.value); setActive(-1); setOpen(true); }} onKeyDown={e => {
         if (e.key === "Escape") { setOpen(false); setActive(-1); }
         else if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key) && (expanded || e.key.startsWith("Arrow"))) {
           e.preventDefault(); setOpen(true);

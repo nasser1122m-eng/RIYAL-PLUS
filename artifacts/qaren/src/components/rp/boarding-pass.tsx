@@ -9,6 +9,7 @@ import { loungeText } from "./product-row";
 import { CountUp } from "./motion";
 import { QualifyMark } from "./qualify";
 import "./paper.css";
+import { SALARY_QUESTIONS } from "@/lib/features";
 
 type CompareProps = { cardIds: number[]; onCompareToggle: (id: number, checked: boolean) => void };
 
@@ -72,13 +73,13 @@ export function BoardingPass({ verdict, trip, cardIds, onCompareToggle }: { verd
               </h3>
               <p className="mt-1 text-[15px] text-[var(--rp-ink-500)]">{card.bank.nameAr}</p>
               <QualifyMark q={best.qualification} />
-              <p className={`mt-2 text-[14px] font-semibold ${best.eligible === false ? "text-[var(--rp-amber-700)]" : "text-[var(--rp-green-700)]"}`}>
+              {SALARY_QUESTIONS && <p className={`mt-2 text-[14px] font-semibold ${best.eligible === false ? "text-[var(--rp-amber-700)]" : "text-[var(--rp-green-700)]"}`}>
                 {best.eligible === false
                   ? "راتبك أقل من الحد الأدنى المنشور لهذه البطاقة."
                   : best.eligible
                     ? "راتبك يستوفي الحد الأدنى المنشور."
                     : "البنك لم يعلن حداً أدنى للراتب."}
-              </p>
+              </p>}
             </div>
           </div>
           <dl className="rp-pass-facts mt-6 grid grid-cols-2 gap-px border border-[var(--rp-line)] bg-[var(--rp-line)] md:grid-cols-4">

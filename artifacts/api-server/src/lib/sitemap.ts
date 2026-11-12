@@ -46,6 +46,19 @@ export const ARTICLE_SLUGS = [
   "personal-finance-true-cost",
 ] as const;
 
+/**
+ * Sections switched off in the web app (artifacts/qaren/src/lib/features.ts, 13 Nov 2026: Riyal+ is a cards
+ * website). Their addresses show a closed page, so they stay out of the sitemap. Keep this list in step with that
+ * file; emptying it brings everything back.
+ */
+export const CLOSED_PATH_PREFIXES = ["/offers", "/companies", "/where-to-pay", "/investments", "/insurance", "/loans", "/business", "/market-index", "/best-card", "/wallet", "/current-card"];
+/** The articles written for those sections; the web app holds them back with their section. */
+export const CLOSED_ARTICLE_SLUGS = ["real-return", "default-rate", "stack-offers", "car-insurance-basics", "personal-finance-true-cost"];
+
+export function isClosedPath(path: string): boolean {
+  return CLOSED_PATH_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`)) || CLOSED_ARTICLE_SLUGS.some((slug) => path === `/learn/${slug}`);
+}
+
 /** Prefixes that must never appear in the sitemap. */
 export const PRIVATE_PATH_PREFIXES = ["/admin", "/account", "/favorites", "/email", "/sign-in", "/sign-up", "/search", "/api"];
 

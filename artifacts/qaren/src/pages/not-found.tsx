@@ -2,12 +2,13 @@ import { Link, useLocation } from "wouter";
 import { PageBand } from "@/components/rp/shell";
 import "@/components/rp/utility.css";
 import { usePageMeta } from "@/lib/page-meta";
+import { openLinks } from "@/lib/features";
 
-const categories = [
-  ["البطاقات", "/cards"], ["العروض", "/offers"], ["الاستثمار", "/investments"],
-  ["السفر", "/travel"], ["المحفظة", "/wallet"], ["الحاسبات", "/calculators"],
+const categories = openLinks([
+  ["البطاقات", "/cards"], ["صمّم محفظتك مع ريّان", "/rayyan"], ["العروض", "/offers"], ["الاستثمار", "/investments"],
+  ["السفر", "/travel"], ["الحاسبات", "/calculators"],
   ["المعرفة", "/learn"], ["المقارنة", "/compare"], ["المفضلة", "/favorites"], ["البنوك", "/banks"],
-] as const;
+] as const);
 
 export default function NotFound() {
   usePageMeta({ title: "الصفحة غير موجودة", noindex: true });

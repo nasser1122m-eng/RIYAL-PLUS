@@ -33,6 +33,7 @@ import { usePageMeta } from "@/lib/page-meta";
 import { cardApplyTarget, trackCardApplyClick } from "@/lib/apply-link";
 import { CardPointsChip } from "@/components/rp/points";
 import { usePoints } from "@/hooks/use-points";
+import { isClosed } from "@/lib/features";
 
 function uniqueWinner(
   cards: CreditCard[],
@@ -246,7 +247,7 @@ export default function CompareCardsPage() {
               rows={rows}
               names={cards.map((card) => card.nameAr)}
               hrefs={cards.map((card) => `/cards/${card.slug}`)}
-              primary={{ label: "احسب الأفضل بمصاريفك", href: "/best-card", testId: "link-verdict-best-card" }}
+              primary={{ label: "احسب الأفضل بمصاريفك", href: isClosed("/best-card") ? "/rayyan" : "/best-card", testId: "link-verdict-best-card" }}
             />
             <div key={idsKey} className="rp-compare-grid">
               <CompareTable

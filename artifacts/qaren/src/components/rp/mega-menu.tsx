@@ -1,5 +1,5 @@
 import { PointsPill } from "./points";
-import { POINTS_ENABLED, isComingSoon } from "@/lib/features";
+import { POINTS_ENABLED, isClosed, openLinks } from "@/lib/features";
 import { SoonRibbon } from "./soon";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
@@ -23,15 +23,25 @@ export const calculatorLinks: MenuLink[] = [["الكاش باك", "/calculators#
 const categoryLinks = (labels: Record<string, string>, hub: string, param: string): MenuLink[] => Object.entries(labels).map(([key, label]) => [label, `${hub}?${param}=${key}`]);
 const guides = (category?: string): MenuLink[] => ARTICLES.filter(a => !category || a.category === category).map(a => [a.title, `/learn/${a.slug}`]);
 const toolLinks: MenuLink[] = [["وين أدفع اليوم؟", "/where-to-pay"], ["أفضل بطاقة لإنفاقك", "/best-card"], ["هل بطاقتك تخسّرك؟", "/current-card"], ["صمّم محفظتك", "/rayyan"], ["قارن البطاقات", "/compare"], ["كل الحاسبات", "/calculators"]];
-export const publicMenus: { id: string; label: string; href: string; links: MenuLink[]; tools: MenuLink[]; guides: MenuLink[] }[] = [
-  { id: "cards", label: "البطاقات", href: "/cards", links: categoryLinks(CARD_CATEGORY_LABELS, "/cards", "category").map(([label, href]) => [`أفضل بطاقات ${label}`, href]), tools: toolLinks, guides: guides("البطاقات") },
+type Menu = { id: string; label: string; href: string; links: MenuLink[]; tools: MenuLink[]; guides: MenuLink[]; /** Column headings, when they differ from the usual three. */ titles?: [string, string, string] };
+/**
+ * Every menu the site knows. A menu whose section is switched off (lib/features.ts) is not shown at all, and links
+ * into a switched-off section drop out of the menus that stay. Today that leaves the three card menus.
+ */
+const allMenus: Menu[] = [
+  { id: "cards", label: "البطاقات", href: "/cards", links: categoryLinks(CARD_CATEGORY_LABELS, "/cards", "category").map(([label, href]) => [`أفضل بطاقات ${label}`, href]), tools: [["صمّم محفظتك مع ريّان", "/rayyan"], ["قارن البطاقات", "/compare"], ["البنوك اللي نقارنها", "/banks"]], guides: guides("البطاقات"), titles: ["الأفضل في…", "ابدأ من هنا", "أدلة"] },
+  { id: "tools", label: "الأدوات", href: "/calculators", links: [["صمّم محفظتك مع ريّان", "/rayyan"], ["أفضل بطاقة لإنفاقك", "/best-card"], ["هل بطاقتك تخسّرك؟", "/current-card"], ["وين أدفع اليوم؟", "/where-to-pay"], ["قارن البطاقات", "/compare"]], tools: calculatorLinks, guides: [["أفضل بطاقة لرحلتك", "/travel"], ["حاسبة الأميال", "/calculators#miles"]], titles: ["اختر بطاقتك", "حاسبات", "للسفر"] },
   { id: "offers", label: "العروض", href: "/offers", links: categoryLinks(OFFER_CATEGORY_LABELS, "/offers", "category"), tools: [["وين أدفع اليوم؟", "/where-to-pay"], ["عروض بطاقاتي", "/account/offers"], ["دليل الشركات", "/companies"], ["ابحث في العروض", "/search"]], guides: guides("العروض") },
   { id: "investments", label: "الاستثمار", href: "/investments", links: categoryLinks(INVESTMENT_TYPE_LABELS, "/investments", "type"), tools: [["قارن المنصات", "/investments/compare"], ["حاسبة العائد", "/calculators#investment-return"]], guides: guides("الاستثمار") },
   { id: "insurance", label: "التأمين", href: "/insurance", links: categoryLinks(INSURANCE_TYPE_LABELS, "/insurance", "type"), tools: [["قدّر تكلفة تأمين سيارتك", "/insurance?type=motor_comprehensive"], ["قارن خطط التأمين", "/insurance/compare"]], guides: guides("التأمين") },
   { id: "loans", label: "التمويل", href: "/loans", links: categoryLinks(LOAN_TYPE_LABELS, "/loans", "type"), tools: [["احسب قسط التمويل", "/loans?type=personal"], ["قارن منتجات التمويل", "/loans/compare"]], guides: guides("التمويل") },
   { id: "business", label: "ريال+ الأعمال", href: "/business", links: [["تمويل سيارات", "/business?type=auto"], ["تمويل عقاري", "/business?type=home"]], tools: [], guides: [] },
+  { id: "learn", label: "تعلّم", href: "/learn", links: guides("البطاقات"), tools: [["كيف نقارن ونرتّب؟", "/how-we-compare"], ["كيف نكسب؟", "/how-we-compare#revenue"], ["عن ريال+", "/about"]], guides: [], titles: ["أدلة البطاقات", "عن الأرقام", ""] },
 ];
-const accountLinks: MenuLink[] = ([["حسابي", "/account"], ["نقاطي", "/account/points"], ["بطاقاتي", "/account/cards"], ["وين أدفع اليوم؟", "/where-to-pay"], ["عروض بطاقاتي", "/account/offers"], ["المفضلة", "/favorites"], ["التنبيهات", "/account/alerts"], ["الإعدادات", "/account/settings"]] as MenuLink[]).filter(([, href]) => POINTS_ENABLED || href !== "/account/points");
+export const publicMenus: Menu[] = allMenus
+  .filter((menu) => !isClosed(menu.href))
+  .map((menu) => ({ ...menu, links: openLinks(menu.links), tools: openLinks(menu.tools), guides: openLinks(menu.guides) }));
+const accountLinks: MenuLink[] = ([["حسابي", "/account"], ["نقاطي", "/account/points"], ["بطاقاتي", "/account/cards"], ["وين أدفع اليوم؟", "/where-to-pay"], ["عروض بطاقاتي", "/account/offers"], ["المفضلة", "/favorites"], ["التنبيهات", "/account/alerts"], ["الإعدادات", "/account/settings"]] as MenuLink[]).filter(([, href]) => !isClosed(href));
 
 function FeaturedPick({ id, close }: { id: string; close: () => void }) {
   if (id === "business") return null;
@@ -80,14 +90,14 @@ function MenuLists({ item, close }: { item: typeof publicMenus[number]; close?: 
     <section className="rp-mega-list"><h3>التمويل</h3><ul>{item.links.map(([label, href]) => <li key={href}><Link href={href} onClick={close}>{label}</Link></li>)}</ul></section>
     <section className="rp-mega-list"><h3>التأمين</h3><ul><li><span className="rp-mega-soon" aria-disabled="true">التأمين<SoonRibbon /></span></li></ul></section>
   </>;
-  return <>{[["الأفضل في…", item.links], ["أدوات وحاسبات", item.tools], ["أدلة", item.guides]].map(([title, links]) => <section className="rp-mega-list" key={title as string}>
+  const titles = item.titles ?? ["الأفضل في…", "أدوات وحاسبات", "أدلة"];
+  return <>{([[titles[0], item.links], [titles[1], item.tools], [titles[2], item.guides]] as [string, MenuLink[]][]).filter(([, links]) => links.length > 0).map(([title, links]) => <section className="rp-mega-list" key={title as string}>
     <h3>{title as string}</h3><ul>{(links as MenuLink[]).map(([label, href]) => <li key={href}><Link href={href} onClick={close}>{label}</Link></li>)}</ul>
   </section>)}</>;
 }
 
 function MobileMenuSection({ item, close }: { item: typeof publicMenus[number]; close: () => void }) {
   const [expanded, setExpanded] = useState(false);
-  if (isComingSoon(item.href)) return <div className="rp-shell-accordion rp-shell-accordion--soon" data-testid={`button-mobile-${item.id}`} aria-disabled="true"><span>{item.label}<SoonRibbon /></span></div>;
   return <details className="rp-shell-accordion" onToggle={event => setExpanded(event.currentTarget.open)}>
     <summary data-testid={`button-mobile-${item.id}`}>{item.label}<ChevronDown size={18} aria-hidden /></summary>
     {expanded && <><Link href={item.href} onClick={close}>كل {item.label} ←</Link><MenuLists item={item} close={close} /></>}
@@ -113,9 +123,7 @@ export function PublicHeader() {
     <div className="rp-shell-header-inner">
       <Link href="/" className="rp-shell-logo" aria-label="ريال+">ريال<span>+</span></Link>
       <Navigation.Root dir="rtl" delayDuration={180} skipDelayDuration={300} value={menu} onValueChange={setMenu} className="rp-mega-nav" aria-label="التنقل الرئيسي">
-        <Navigation.List className="rp-mega-triggers">{publicMenus.map(item => isComingSoon(item.href) ? <Navigation.Item value={item.id} key={item.id}>
-          <span className="rp-mega-trigger rp-mega-trigger--soon" data-testid={`button-mega-${item.id}`} aria-disabled="true">{item.label}<SoonRibbon /></span>
-        </Navigation.Item> : <Navigation.Item value={item.id} key={item.id}>
+        <Navigation.List className="rp-mega-triggers">{publicMenus.map(item => <Navigation.Item value={item.id} key={item.id}>
           <Navigation.Trigger data-testid={`button-mega-${item.id}`} className="rp-mega-trigger" aria-current={loc.startsWith(item.href) ? "page" : undefined}>{item.label}<ChevronDown size={13} aria-hidden /></Navigation.Trigger>
           <Navigation.Content className="rp-mega-panel"><div className="rp-mega-inner">
             <Link className="rp-mega-hub" href={item.href} onClick={() => setMenu("")}>كل {item.label} ←</Link>

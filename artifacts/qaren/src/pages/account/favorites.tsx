@@ -16,6 +16,7 @@ import {
 } from "@/components/rp/primitives";
 import AccountGuard from "./account-gate";
 import { usePageMeta } from "@/lib/page-meta";
+import { INVESTMENTS_ENABLED, OFFERS_ENABLED } from "@/lib/features";
 
 export default function FavoritesPage() {
   usePageMeta({ title: "المفضلة", description: "البطاقات والعروض والمنصات اللي حفظتها في ريال بلس." });
@@ -52,21 +53,21 @@ export default function FavoritesPage() {
                 ))}
               </Section>
             )}
-            {!!data.offers.length && (
+            {OFFERS_ENABLED && !!data.offers.length && (
               <Section title={`العروض (${data.offers.length})`}>
                 {data.offers.map((o) => (
                   <OfferRow key={o.id} offer={o} variant="compact" />
                 ))}
               </Section>
             )}
-            {!!data.platforms.length && (
+            {INVESTMENTS_ENABLED && !!data.platforms.length && (
               <Section title={`منصات الاستثمار (${data.platforms.length})`}>
                 {data.platforms.map((p) => (
                   <PlatformRow key={p.id} platform={p} source="favorites" variant="compact" />
                 ))}
               </Section>
             )}
-            {!!data.companies.length && (
+            {OFFERS_ENABLED && !!data.companies.length && (
               <Section title={`الشركات (${data.companies.length})`}>
                 {data.companies.map((c) => (
                   <article

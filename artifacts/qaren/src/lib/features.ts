@@ -20,15 +20,69 @@ export const INSURANCE_ENABLED = false;
  * insurance: the menu entry shows the «قريباً» ribbon and does not open, and the route shows the «قريباً» page.
  */
 export const BUSINESS_ENABLED = false;
-const under = (href: string, root: string) => href === root || href.startsWith(`${root}?`) || href.startsWith(`${root}/`);
-/** Is this public link part of a section that is switched off for now? */
-export const isComingSoon = (href: string): boolean => (!INSURANCE_ENABLED && under(href, "/insurance")) || (!BUSINESS_ENABLED && under(href, "/business"));
+/**
+ * Riyal+ is a cards website since 13 Nov 2026 (the owner's decision). Everything below is off, the same way as
+ * insurance: nothing is deleted, the server and the data stay, and each section comes back by flipping its constant.
+ * A section that is off is not shown in the menu, the footer, the home page or search at all (no «قريباً» ribbon),
+ * and a direct link to it lands on the closed page (pages/coming-soon.tsx).
+ *
+ * OFFERS_ENABLED      — bank offers (/offers), the companies directory (/companies), «وين أدفع اليوم؟» (/where-to-pay,
+ *                       it counts those offers into its answer) and «عروض بطاقاتي». The offers in the database are
+ *                       still examples under real company names.
+ * CASHBACK_ENABLED    — shop cashback (/offers/cashback, the shop dashboard and the approval page). It is becoming a
+ *                       separate business with its own name. Its API is closed too (CASHBACK_OPEN in the server's
+ *                       routes/cashback.ts).
+ * INVESTMENTS_ENABLED — /investments, the platform comparison, and the two investment calculators.
+ * LOANS_ENABLED       — /loans and its comparison.
+ */
+export const OFFERS_ENABLED = false;
+/**
+ * SALARY_QUESTIONS — asking the visitor for their salary or situation (salary transfer, employer, residency). Off by
+ * the owner's decision of 8 Nov 2026: cards are recommended from spending only and no credit information is collected.
+ * While off: «أفضل بطاقة لإنفاقك» (/best-card), the old wallet planner (/wallet) and «هل بطاقتك تخسّرك؟»
+ * (/current-card) are closed, because their form starts with the salary and their engine filters by it (Rayyan does
+ * the same job from spending alone); the cards list has no salary filter; «حدّد وضعك» is not offered; and the spending
+ * sheet does not ask it. A card's published minimum salary is still shown as the bank's own condition.
+ */
+export const SALARY_QUESTIONS = false;
+export const CASHBACK_ENABLED = false;
+export const INVESTMENTS_ENABLED = false;
+export const LOANS_ENABLED = false;
+/** True while cards are the only open section: pages word themselves for a cards website. */
+export const CARDS_ONLY = !OFFERS_ENABLED && !CASHBACK_ENABLED && !INVESTMENTS_ENABLED && !LOANS_ENABLED && !INSURANCE_ENABLED && !BUSINESS_ENABLED;
+/** «مؤشر ريال+» reports offers and investment platforms next to cards, so it needs both. */
+export const MARKET_INDEX_ENABLED = OFFERS_ENABLED && INVESTMENTS_ENABLED;
+
+const under = (href: string, root: string) => href === root || href.startsWith(`${root}?`) || href.startsWith(`${root}/`) || href.startsWith(`${root}#`);
+const CLOSED_ROOTS: [boolean, string[]][] = [
+  [!CASHBACK_ENABLED, ["/offers/cashback"]],
+  [!OFFERS_ENABLED, ["/offers", "/companies", "/where-to-pay", "/account/offers"]],
+  [!INVESTMENTS_ENABLED, ["/investments", "/calculators#investment-return", "/calculators#compound-interest"]],
+  [!LOANS_ENABLED, ["/loans"]],
+  [!SALARY_QUESTIONS, ["/best-card", "/wallet", "/current-card"]],
+  [!INSURANCE_ENABLED, ["/insurance"]],
+  [!BUSINESS_ENABLED, ["/business"]],
+  [!MARKET_INDEX_ENABLED, ["/market-index"]],
+  [!POINTS_ENABLED, ["/points", "/account/points"]],
+];
+/** Is this public link part of a section that is switched off? Menus, footers and tool rows drop such links. */
+export const isClosed = (href: string): boolean => {
+  // Shop cashback lives under /offers but has its own switch.
+  if (under(href, "/offers/cashback")) return !CASHBACK_ENABLED;
+  return CLOSED_ROOTS.some(([off, roots]) => off && roots.some((root) => under(href, root)));
+};
+/** The name used before the other sections were switched off; same meaning. */
+export const isComingSoon = isClosed;
+/** Keep only the links that lead somewhere open. Works on [label, href] pairs and on bare hrefs. */
+export const openLinks = <T extends string | readonly [string, string, ...unknown[]]>(links: readonly T[]): T[] =>
+  links.filter((link) => !isClosed(typeof link === "string" ? link : link[1]));
 
 /**
  * The temporary link for friends (riyal-plus-share.command opens a Cloudflare quick tunnel to the owner's Mac) and the
  * investor demo on Render (*.onrender.com). On those
- * link only, a yellow «نسخة تجريبية» bar sits above the header (offers and loans still hold example numbers under real
- * company names) and search engines are told not to index. Never true on localhost or on the real domain.
+ * links only, search engines are told not to index, and sign-in shows the closed page. While offers or loans are
+ * switched on there, a yellow «نسخة تجريبية» bar sits above the header (they still hold example numbers under real
+ * company names). Never true on localhost or on the real domain.
  */
 export const isFriendsPreview = (): boolean =>
   typeof window !== "undefined" && /\.(trycloudflare\.com|onrender\.com)$/i.test(window.location.hostname);

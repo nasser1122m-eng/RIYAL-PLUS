@@ -6,6 +6,7 @@ import { ArticleCard, FactGrid, type Fact } from "./primitives";
 import { Details } from "./decision";
 import "./template.css";
 import { FadeUp } from "./motion";
+import { isClosed } from "@/lib/features";
 
 export type TemplateAction = { href: string; label: string };
 export type TemplateSectionProps = { id?: string; title: string; kicker?: string; description?: string; action?: TemplateAction; major?: boolean; tone?: "plain" | "tint"; children: ReactNode;
@@ -53,9 +54,10 @@ export const TOOL_REGISTRY = {
 } satisfies Record<string, { icon: LucideIcon; title: string; text: string }>;
 export type ToolKey = keyof typeof TOOL_REGISTRY;
 export function HubToolsRow({ tools }: { tools: ToolKey[] }) {
-  return <div className="rp-template-grid rp-template-tools">{tools.map(key => { const tool = TOOL_REGISTRY[key]; const Icon = tool.icon; return <Link key={key} href={key} className="rp-template-tool"><span className="rp-template-disc"><Icon size={24} aria-hidden /></span><div><h3>{tool.title}</h3><p>{tool.text}</p></div><ArrowLeft size={20} aria-hidden /></Link>; })}</div>;
+  // A tool that belongs to a switched-off section (lib/features.ts) is not offered.
+  return <div className="rp-template-grid rp-template-tools">{tools.filter(key => !isClosed(key)).map(key => { const tool = TOOL_REGISTRY[key]; const Icon = tool.icon; return <Link key={key} href={key} className="rp-template-tool"><span className="rp-template-disc"><Icon size={24} aria-hidden /></span><div><h3>{tool.title}</h3><p>{tool.text}</p></div><ArrowLeft size={20} aria-hidden /></Link>; })}</div>;
 }
-export function RelatedTools({ title = "أدوات ذات صلة", tools }: { title?: string; tools: ToolKey[] }) { return <TemplateSection title={title} reveal><HubToolsRow tools={tools} /></TemplateSection>; }
+export function RelatedTools({ title = "أدوات ذات صلة", tools }: { title?: string; tools: ToolKey[] }) { return tools.some(key => !isClosed(key)) ? <TemplateSection title={title} reveal><HubToolsRow tools={tools} /></TemplateSection> : null; }
 export function TermsExplained({ title = "مصطلحات تهمك", terms }: { title?: string; terms: { term: string; definition: string }[] }) {
   return <TemplateSection title={title} reveal><dl className="rp-template-grid rp-template-terms">{terms.map((term, i) => <div key={i}><dt>{term.term}</dt><dd>{term.definition}</dd></div>)}</dl></TemplateSection>;
 }
@@ -63,7 +65,7 @@ export function HowToUse({ title = "كيف تستخدم الأداة", steps }: 
   return <TemplateSection title={title} reveal><ol className="rp-template-grid rp-template-steps">{steps.map((step, i) => <li key={i}><span aria-hidden>{i + 1}</span><p>{step}</p></li>)}</ol></TemplateSection>;
 }
 export function ExploreTiles({ title, tiles }: { title: string; tiles: { href: string; label: string; icon?: LucideIcon; meta?: string }[] }) {
-  return <TemplateSection title={title} reveal><div className="rp-template-grid rp-template-explore">{tiles.map(({ icon: Icon, ...tile }) => <Link className="rp-template-tile" key={tile.href} href={tile.href}>{Icon && <Icon size={24} aria-hidden />}<div><h3>{tile.label}</h3>{tile.meta && <p>{tile.meta}</p>}</div><ArrowLeft size={16} aria-hidden /></Link>)}</div></TemplateSection>;
+  return <TemplateSection title={title} reveal><div className="rp-template-grid rp-template-explore">{tiles.filter(tile => !isClosed(tile.href)).map(({ icon: Icon, ...tile }) => <Link className="rp-template-tile" key={tile.href} href={tile.href}>{Icon && <Icon size={24} aria-hidden />}<div><h3>{tile.label}</h3>{tile.meta && <p>{tile.meta}</p>}</div><ArrowLeft size={16} aria-hidden /></Link>)}</div></TemplateSection>;
 }
 function DirectoryLogo({ src, name }: { src: string; name: string }) {
   const [failed, setFailed] = useState<string>();

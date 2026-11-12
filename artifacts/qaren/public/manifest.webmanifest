@@ -1,10 +1,10 @@
 {
-  "name": "ريال بلس — وين أدفع اليوم؟",
+  "name": "ريال بلس: أي بطاقة توفّر لك أكثر؟",
   "short_name": "ريال+",
-  "description": "اختر المتجر، ونقول لك أي بطاقة من بطاقاتك تستخدم.",
+  "description": "قل لنا كم تصرف، ونقول لك أي بطاقة ترجّع لك أكثر بالريال بعد الرسوم.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./where-to-pay",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
