@@ -755,9 +755,14 @@ export function know(question: string, catalog: KnowCatalog, ctx: KnowContext = 
 
   const credit = catalog.cards.filter(catalog.isCredit);
   if (u.bankIds.size > 0) {
-    const pool = catalog.cards.filter((c) => u.bankIds.has(c.bank.id));
+    // «بطاقة الراجحي» means its credit cards; prepaid and debit cards come in only when asked for, or when
+    // the bank has nothing else.
+    const every = catalog.cards.filter((c) => u.bankIds.has(c.bank.id));
+    const creditOnly = every.filter(catalog.isCredit);
+    const narrowed = creditOnly.length > 0 && creditOnly.length < every.length && !/مسبق|prepaid|شحن|(^|\s)مدي(\s|$)|خصم مباشر/.test(u.q);
+    const pool = narrowed ? creditOnly : every;
     const names = join([...new Set(pool.map(bankAr))]);
-    const scope: Scope = { from: `من ${names}`, subject: `بطاقات ${names}` };
+    const scope: Scope = { from: `${narrowed ? "ائتمانية " : ""}من ${names}`, subject: `بطاقات ${names}${narrowed ? " الائتمانية" : ""}` };
     if (w.fx || (w.abroad && !w.best)) {
       const d = fxAnswer(pool, scope, u, "bank");
       if (d) return done(d);

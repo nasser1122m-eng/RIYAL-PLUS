@@ -191,8 +191,8 @@ export async function aiKnow(question: string, draft: { factsAr: string; fullAr:
       "- انسخ كل رقم كما هو مع بطاقته. لا تنقل رقم بطاقة لبطاقة ثانية، ولا تحسب رقم جديد.",
       "- لو قلت «أفضل» أو «أقل» اذكر على أي أساس، من سطر «المعيار».",
       "- لو المعلومة مو في الحقائق قل إنها مو عندنا وانصحه يتأكد من البنك.",
-      "- البطاقات نفسها معروضة للزائر تحت جوابك مع أرقامها، فلا تسردها كلها: سمِّ الأولى وقل ليش، وأضف ملاحظة وحدة مهمة لو فيه.",
-      "- سطرين إلى ثلاثة أسطر قصيرة، بدون ترقيم وبدون رموز.",
+      "- البطاقات نفسها معروضة للزائر تحت جوابك مع أرقامها، فلا تسردها كلها. لو فيه ترتيب (سطر «المعيار») سمِّ الأولى وقل ليش؛ ولو ما فيه ترتيب لا تختر بطاقة «أولى» ولا تنصح بوحدة.",
+      "- سطرين إلى ثلاثة أسطر قصيرة، ستين كلمة بالكثير، بدون ترقيم وبدون رموز.",
     ].join("\n"),
     `المعيار: ${draft.criterionAr ?? "لا يوجد ترتيب"}\nالحقائق:\n${draft.factsAr}\n\nالجواب المحسوب:\n${draft.fullAr}\n\nسؤال الزائر: «${question.slice(0, 400)}»`,
     420,
@@ -200,7 +200,10 @@ export async function aiKnow(question: string, draft: { factsAr: string; fullAr:
   );
   if (!text) return null;
   const clean = text.replace(/[*_#`]/g, "").replace(/\n{2,}/g, "\n").trim();
-  if (clean.length === 0 || clean.length > 700) return null;
+  if (clean.length === 0 || clean.length > 700) {
+    logger.info({ chars: clean.length }, "advisor ai: wording dropped, empty or too long");
+    return null;
+  }
   if (!keep(clean)) {
     logger.info({ chars: clean.length }, "advisor ai: wording dropped by the guard");
     return null;
