@@ -1,0 +1,31 @@
+/*
+ * Under a Rayyan answer: how the cards were ranked, the cards with the fact that answers the question, and the
+ * source of each. One list, calm, nothing under 13px. Shared by the Rayyan page and the home page box.
+ */
+.ra { display: grid; gap: 8px; min-width: 0; }
+.ra-criterion {
+  margin: 0; padding: 8px 12px; border-radius: 12px;
+  background: var(--rp-mint); color: var(--rp-green-900);
+  font-size: 14px; line-height: 1.6; font-weight: 600;
+}
+.ra-cards, .ra-sources { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ra-card {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 10px 12px; border: 1px solid var(--rp-line); border-radius: 14px; background: var(--rp-surface);
+}
+.ra-art { width: 72px; aspect-ratio: 1.586; border-radius: 6px; overflow: hidden; flex: none; margin-top: 2px; }
+.ra-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ra-body { min-width: 0; flex: 1; }
+.ra-body h3 { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.4; color: var(--rp-ink-900); }
+.ra-bank { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--rp-ink-700); }
+.ra-fact { margin: 4px 0 0; font-size: 14px; line-height: 1.6; font-weight: 600; color: var(--rp-ink-900); }
+.ra-links { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; line-height: 1.6; font-weight: 600; color: var(--rp-ink-700); }
+.ra-links a { display: inline-flex; align-items: center; gap: 4px; color: var(--rp-green-800, #0f5a42); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.ra-links a:focus-visible, .ra-sources a:focus-visible { outline: 2px solid var(--rp-green-900); outline-offset: 2px; border-radius: 4px; }
+.ra-sources-title { margin: 0; font-size: 13px; line-height: 1.6; font-weight: 800; color: var(--rp-ink-900); }
+.ra-sources li { font-size: 13px; line-height: 1.6; font-weight: 600; }
+.ra .ra-sources a, .ra .ra-links a { color: var(--rp-green-800, #0f5a42); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 419px) {
+  .ra-art { width: 60px; }
+  .ra-card { gap: 10px; padding: 10px; }
+}

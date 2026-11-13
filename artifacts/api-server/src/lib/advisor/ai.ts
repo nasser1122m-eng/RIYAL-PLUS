@@ -43,7 +43,9 @@ async function complete(system: string, user: string, maxTokens: number, json: b
         signal: AbortSignal.timeout(15_000),
       });
       if (!res.ok) {
-        logger.warn({ status: res.status, ms: Date.now() - started }, "advisor ai: anthropic error");
+        // The error body names the cause (bad key, no credit, unknown model) and never holds the key.
+        const body = (await res.json().catch(() => null)) as { error?: { type?: string; message?: string } } | null;
+        logger.warn({ status: res.status, type: body?.error?.type, message: body?.error?.message?.slice(0, 200), ms: Date.now() - started }, "advisor ai: anthropic error");
         return null;
       }
       const body = (await res.json()) as { content?: { type: string; text?: string }[] };
@@ -173,4 +175,35 @@ export async function aiAnswer(question: string, factsAr: string, allowed: Set<s
   if (!text) return null;
   const clean = text.replace(/[*_#`]/g, "").trim();
   return clean.length > 0 && clean.length <= 500 && numbersAllowed(clean, allowed) ? clean : null;
+}
+
+/**
+ * Rephrase an answer Rayyan already worked out from the catalogue. `keep` is the guard (numbers, card
+ * names, a card's own figures): wording that fails it is dropped and the worked-out answer is used as is.
+ */
+export async function aiKnow(question: string, draft: { factsAr: string; fullAr: string; criterionAr: string | null }, keep: (text: string) => boolean): Promise<string | null> {
+  const text = await complete(
+    [
+      PERSONA,
+      "جاوب سؤال الزائر من «الحقائق» و«الجواب المحسوب» فقط:",
+      "- ابدأ بالجواب المباشر على سؤاله (نعم أو لا، أو اسم البطاقة)، ثم السبب باختصار.",
+      "- اكتب اسم كل بطاقة بين «» كما هو في الحقائق تماماً، ومعه اسم البنك.",
+      "- انسخ كل رقم كما هو مع بطاقته. لا تنقل رقم بطاقة لبطاقة ثانية، ولا تحسب رقم جديد.",
+      "- لو قلت «أفضل» أو «أقل» اذكر على أي أساس، من سطر «المعيار».",
+      "- لو المعلومة مو في الحقائق قل إنها مو عندنا وانصحه يتأكد من البنك.",
+      "- البطاقات نفسها معروضة للزائر تحت جوابك مع أرقامها، فلا تسردها كلها: سمِّ الأولى وقل ليش، وأضف ملاحظة وحدة مهمة لو فيه.",
+      "- سطرين إلى ثلاثة أسطر قصيرة، بدون ترقيم وبدون رموز.",
+    ].join("\n"),
+    `المعيار: ${draft.criterionAr ?? "لا يوجد ترتيب"}\nالحقائق:\n${draft.factsAr}\n\nالجواب المحسوب:\n${draft.fullAr}\n\nسؤال الزائر: «${question.slice(0, 400)}»`,
+    420,
+    false,
+  );
+  if (!text) return null;
+  const clean = text.replace(/[*_#`]/g, "").replace(/\n{2,}/g, "\n").trim();
+  if (clean.length === 0 || clean.length > 700) return null;
+  if (!keep(clean)) {
+    logger.info({ chars: clean.length }, "advisor ai: wording dropped by the guard");
+    return null;
+  }
+  return clean;
 }

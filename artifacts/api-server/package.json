@@ -27,7 +27,8 @@
     "test:market-index": "node ../../scripts/run-market-index-test.mjs",
     "test:email-digest": "node ../../scripts/run-email-digest-test.mjs",
     "test:loyalty": "node ../../scripts/run-loyalty-test.mjs",
-    "test:seo": "node ../../scripts/run-seo-test.mjs"
+    "test:seo": "node ../../scripts/run-seo-test.mjs",
+    "test:advisor-knowledge": "node ../../scripts/run-advisor-knowledge-test.mjs"
   },
   "dependencies": {
     "@clerk/express": "^2.1.67",

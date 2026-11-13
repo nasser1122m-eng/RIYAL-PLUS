@@ -200,3 +200,9 @@
 .ry-wallet-lines li:last-child { border-bottom: 0; }
 .ry-wallet-lines li > span:first-child { color: var(--rp-ink-900); font-weight: 700; }
 .ry-wallet-lines b { font-weight: 800; color: var(--rp-green-900); }
+
+/* ---- an answer from the whole catalogue (13 Nov 2026): Rayyan's line, then the cards and their sources ---- */
+.ry-answer { display: grid; gap: 8px; }
+.ry-answer .ry-bubble { max-width: 92%; }
+.ry-answer .ra { margin-inline-start: 34px; }
+@media (max-width: 419px) { .ry-answer .ra { margin-inline-start: 0; } }

@@ -11,7 +11,7 @@ import { BrandMarquee } from "@/components/rp/brand-marquee";
 import { BandArt } from "@/components/rp/band-art";
 import { usePageMeta } from "@/lib/page-meta";
 import { weeklyFigures } from "@/lib/home-figures";
-import { HeroSearch, HeroStarter, HomeTrio } from "@/components/rp/home-merge";
+import { HeroSearch, HeroStarter, HomeTrio, QuickAnswer, useQuick } from "@/components/rp/home-merge";
 import { groupCards, type CardGroupKey } from "@/lib/card-groups";
 
 /**
@@ -146,6 +146,9 @@ export default function DecisionHome() {
   const newest = activeCards.reduce<string | null>((m, c) => (!m || c.updatedAt > m ? c.updatedAt : m), null);
   const updated = newest ? new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", { day: "numeric", month: "long", year: "numeric" }).format(new Date(newest)) : null;
 
+  // The hero box and Rayyan's answer under the hero share one question at a time.
+  const quick = useQuick();
+
   return <div className="rp-home hf dh" dir="rtl">
     {/* ---------- HERO: one message, one search ---------- */}
     <section className="hf-hero">
@@ -156,7 +159,7 @@ export default function DecisionHome() {
           <h1>ريالك ريالنا،<br /><em>ومكسبك مكسبنا.</em></h1>
           {CARDS_ONLY ? <>
             <p>قل لنا كم تصرف، ونقول لك أي بطاقة ترجّع لك أكثر بالريال بعد الرسوم.</p>
-            <HeroStarter />
+            <HeroStarter quick={quick} />
             <p className="dh-quiet">بدون تسجيل.<br className="dh-br-phone" /> أو <Link href="/cards" data-testid="link-hero-all-cards">تصفّح كل البطاقات</Link></p>
           </> : <>
             <p>وفّر في كل قرار مالي — بطاقتك، تمويلك، تأمينك، واستثمارك. نقارن عنك ونقول لك الأنسب بالأرقام.</p>
@@ -168,6 +171,8 @@ export default function DecisionHome() {
       </div>
     </section>
 
+    {/* ---------- RAYYAN'S ANSWER: drawn here, on the same screen, once the hero box is used ---------- */}
+    {CARDS_ONLY ? <QuickAnswer quick={quick} /> : null}
 
     {/* ---------- START HERE: lowest rates, top cashback cards, the wallet designer (merged from the /v2 twin) ---------- */}
     <HomeTrio cards={activeCards} />

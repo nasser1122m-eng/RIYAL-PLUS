@@ -5,6 +5,7 @@ import { usePageMeta } from "@/lib/page-meta";
 import { trackEvent } from "@/lib/analytics";
 import "@/components/rp/rayyan.css";
 import { RayyanFace } from "@/components/rp/rayyan-face";
+import { AnswerDetails, isKnowReply, type KnowReply } from "@/components/rp/rayyan-answer";
 
 /**
  * «صمّم محفظتك مع ريّان» — the wallet designer as a conversation (owner, 9 Nov 2026).
@@ -12,6 +13,10 @@ import { RayyanFace } from "@/components/rp/rayyan-face";
  * and what the visitor wants back; the server engine ranks the cards and works out the riyals,
  * miles or points with the welcome bonus. Typed answers are read by the language model when it is
  * connected, by a built-in number reader otherwise. Nothing the visitor types is stored.
+ *
+ * Any question (13 Nov 2026): at any step the visitor can ask about any card, bank or programme. The server
+ * answers from the whole catalogue with the cards and their sources, and the conversation resumes where it was.
+ * «/rayyan?q=…» opens with a question already asked; the home page box hands over a spend it already computed.
  */
 
 type CatKey = "dining" | "groceries" | "fuel" | "online" | "shopping" | "travel" | "international";
@@ -47,9 +52,11 @@ const roundTo = (n: number, step: number) => Math.round(n / step) * step;
 
 interface Msg {
   id: number;
-  from: "bot" | "me" | "cards" | "wallet";
+  from: "bot" | "me" | "cards" | "wallet" | "answer";
   text: string;
   wallet?: WalletPlan;
+  /** For `answer`: the cards, ranking and sources under Rayyan's line. */
+  reply?: KnowReply;
   /** For `cards`: the picks shown at this point of the conversation. */
   picks?: PlanResponse["picks"];
 }
@@ -150,6 +157,26 @@ interface Filters {
 const filterLabel = (f: Filters) => [f.noFee ? "بدون رسوم سنوية" : null, f.islamicOnly ? "متوافقة مع الشريعة" : null].filter(Boolean).join(" و");
 
 const QUICK_QUESTIONS = ["أبغى وحدة بدون رسوم", "وش الفرق بينها؟", "كيف أستفيد من المكافأة؟", "وش العرض الترحيبي؟", "لو صرفي ضعف؟"];
+/** Questions offered before any spend is given: they show that Rayyan answers more than the calculation. */
+const OPEN_QUESTIONS = ["أي بطاقة أقل رسوم عملة برا؟", "أي بطاقة فيها صالات مطارات؟", "عندي 50 ألف ميل الفرسان وين أروح؟"];
+/** The spend the home page box already computed, handed over for the full conversation. */
+const RAYYAN_HANDOFF_KEY = "rp-rayyan-handoff";
+interface Handoff {
+  spend: { monthlyTotal: number } & Partial<Record<CatKey, number>>;
+  preference: Pref;
+  filters: Filters;
+}
+function readHandoff(): Handoff | null {
+  if (typeof window === "undefined" || new URLSearchParams(window.location.search).get("from") !== "home") return null;
+  try {
+    const raw = window.sessionStorage.getItem(RAYYAN_HANDOFF_KEY);
+    window.sessionStorage.removeItem(RAYYAN_HANDOFF_KEY);
+    const v = raw ? (JSON.parse(raw) as Handoff) : null;
+    return v && typeof v.spend?.monthlyTotal === "number" && v.spend.monthlyTotal >= TOTAL_MIN ? v : null;
+  } catch {
+    return null;
+  }
+}
 
 async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`/api/advisor/${path}`, {
@@ -366,6 +393,15 @@ export default function RayyanAdvisor() {
     const v = Number(new URLSearchParams(window.location.search).get("total"));
     return Number.isFinite(v) && v >= TOTAL_MIN && v <= TOTAL_MAX * 10 ? v : null;
   });
+  // «/rayyan?q=…»: a question asked on the home page or in a link, answered as soon as Rayyan has said hello.
+  const [pendingQuestion, setPendingQuestion] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    const q = new URLSearchParams(window.location.search).get("q")?.trim() ?? "";
+    return q.length >= 2 ? q.slice(0, 300) : null;
+  });
+  const [handoff, setHandoff] = useState<Handoff | null>(readHandoff);
+  /** Follow-up questions Rayyan suggested under his last catalogue answer. */
+  const [nextAsks, setNextAsks] = useState<string[]>([]);
   const nextId = useRef(1);
   const chatRef = useRef<HTMLDivElement>(null);
   /** A message to stop at instead of the bottom (the suggested wallet, so it is read first). */
@@ -376,6 +412,16 @@ export default function RayyanAdvisor() {
     // The visitor speaks: follow the conversation to the bottom again.
     if (from === "me") focusMsg.current = null;
     setMsgs((m) => [...m, { id: nextId.current++, from, text: body }]);
+  }, []);
+
+  /** An answer from the whole catalogue: Rayyan's line, then the cards and sources under it. */
+  const showReply = useCallback((reply: KnowReply) => {
+    const id = nextId.current++;
+    // With cards under it the answer is long: stop at its first line, not at the bottom.
+    if (reply.cards.length > 0) focusMsg.current = id;
+    setMsgs((m) => [...m, { id, from: "answer", text: reply.answerAr, reply }]);
+    setNextAsks(reply.suggestions);
+    trackEvent("rayyan_answer", { topic: reply.topic, source: reply.source, cards: reply.cards.length });
   }, []);
 
   /** Bot lines arrive one after another with a short «typing» pause. */
@@ -588,8 +634,24 @@ export default function RayyanAdvisor() {
     [amounts, runPlan, say, total],
   );
 
+  // The home page box already has the spend: show the full result here without asking again.
+  useEffect(() => {
+    if (handoff == null || typing || step !== "total" || msgs.length < 2) return;
+    setHandoff(null);
+    setPendingTotal(null);
+    const monthly = Math.round(handoff.spend.monthlyTotal);
+    const given = Object.fromEntries(CATS.map((c) => [c.key, Math.max(0, Math.round(handoff.spend[c.key] ?? 0))]).filter(([, v]) => (v as number) > 0)) as Partial<Record<CatKey, number>>;
+    setTotal(monthly);
+    setAmounts(given);
+    setPicked(Object.keys(given) as CatKey[]);
+    setFilters(handoff.filters ?? {});
+    say("me", `${sar(monthly)} بالشهر`);
+    void runPlan(handoff.preference, given, monthly);
+  }, [handoff, msgs.length, runPlan, say, setFilters, step, typing]);
+
   const restart = useCallback(async () => {
     setPlan(null);
+    setNextAsks([]);
     setFilters({});
     setAmounts({});
     setPicked([]);
@@ -617,6 +679,11 @@ export default function RayyanAdvisor() {
           spend: { monthlyTotal: total, ...Object.fromEntries(CATS.map((c) => [c.key, amounts[c.key] ?? 0])) },
         });
         setTyping(false);
+        if (isKnowReply(res)) {
+          showReply(res);
+          return;
+        }
+        setNextAsks([]);
         say("bot", res.answerAr ?? "ما أقدر أجاوب هذا بدقة، تأكد من البنك مباشرة.");
         const a = res.action;
         trackEvent("rayyan_ask", { action: a ? Object.keys(a).join(",") : "answer" });
@@ -654,8 +721,53 @@ export default function RayyanAdvisor() {
         say("bot", "صار خلل بسيط، جرّب تسأل مرة ثانية.");
       }
     },
-    [amounts, pref, runPlan, say, setFilters, total],
+    [amounts, pref, runPlan, say, setFilters, showReply, total],
   );
+
+  /** Where the conversation was before a question interrupted it. */
+  const resumeLine = useCallback(
+    (askSpend: boolean): string | null =>
+      step === "total"
+        ? askSpend
+          ? "ولو تبي أحسبها على صرفك أنت: كم تصرف على البطاقة بالشهر تقريباً؟"
+          : "وإذا تبي أحسب لك أي بطاقة ترجع لك أكثر: كم تصرف على البطاقة بالشهر تقريباً؟"
+        : step === "cats"
+          ? "نرجع لحسبتك: وين يروح أغلب صرفك؟"
+          : step === "amount" && queue[0]
+            ? `نرجع لحسبتك: كم تقريباً تصرف على ${CAT_BY_KEY[queue[0]].ask} بالشهر؟`
+            : step === "pref"
+              ? "نرجع لحسبتك: وش تحب ترجع لك البطاقة؟"
+              : null,
+    [queue, step],
+  );
+
+  /** A question before any result: answered from the catalogue, then the current step is asked again. */
+  const askKnow = useCallback(
+    async (question: string) => {
+      say("me", question);
+      setBusy(true);
+      setTyping(true);
+      try {
+        const reply = await post<KnowReply>("know", { question });
+        setTyping(false);
+        showReply(reply);
+        const line = resumeLine(reply.askSpend);
+        if (line) await botSay(line);
+      } catch {
+        setTyping(false);
+        say("bot", "صار خلل بسيط، جرّب تسأل مرة ثانية.");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [botSay, resumeLine, say, showReply],
+  );
+
+  useEffect(() => {
+    if (pendingQuestion == null || typing || busy || step !== "total" || msgs.length < 2) return;
+    setPendingQuestion(null);
+    void askKnow(pendingQuestion);
+  }, [askKnow, busy, msgs.length, pendingQuestion, step, typing]);
 
   const sendText = useCallback(async () => {
     const value = text.trim();
@@ -668,11 +780,19 @@ export default function RayyanAdvisor() {
         return;
       }
       const apiStep = step === "cats" ? "categories" : step === "amount" ? "amount" : step === "pref" ? "preference" : "total";
-      const res = await post<{ answer: Parsed }>("parse", {
+      const res = await post<{ answer: Parsed; reply?: KnowReply }>("parse", {
         step: apiStep,
         text: value,
         context: { monthlyTotal: total, category: queue[0] ?? null, picked },
       });
+      // A question in the middle of the steps: answer it, then ask the step again.
+      if (res.reply) {
+        say("me", value);
+        showReply(res.reply);
+        const line = resumeLine(res.reply.askSpend);
+        if (line) await botSay(line);
+        return;
+      }
       const a = res.answer ?? {};
       const wanted: Filters = { ...filtersRef.current };
       if (a.noFee === true) wanted.noFee = true;
@@ -727,16 +847,16 @@ export default function RayyanAdvisor() {
       setBusy(false);
       setTyping(false);
     }
-  }, [amounts, askFree, botSay, busy, choosePref, confirmAmount, confirmCats, confirmTotal, picked, queue, say, setFilters, step, text, total]);
+  }, [amounts, askFree, botSay, busy, choosePref, confirmAmount, confirmCats, confirmTotal, picked, queue, resumeLine, say, setFilters, showReply, step, text, total]);
 
   // -------------------------------------------------- render
 
   const inputDisabled = typing || busy || step === "loading";
   const placeholder =
     step === "result"
-      ? "اسأل ريّان: كم الرسوم؟ وش الفرق بينها؟"
+      ? "اسأل ريّان عن أي بطاقة أو بنك"
       : step === "total"
-        ? "أو اكتب بكلامك: تقريباً 7 آلاف"
+        ? "اكتب صرفك، أو اسأل عن أي بطاقة"
         : step === "cats"
           ? "أو اكتب: مطاعم 2000 وبنزين 500"
           : step === "amount"
@@ -776,6 +896,17 @@ export default function RayyanAdvisor() {
                   {m.picks.map((p, k) => (
                     <ResultCard key={p.card.id} card={p.card} r={p.rewards} rank={k + 1} />
                   ))}
+                </div>
+              );
+            }
+            if (m.from === "answer" && m.reply) {
+              return (
+                <div key={m.id} className="ry-answer" data-msg={m.id}>
+                  <div className="ry-row ry-bot">
+                    <RayyanFace size={28} />
+                    <p className="ry-bubble">{m.text}</p>
+                  </div>
+                  <AnswerDetails reply={m.reply} onCard={(slug) => trackEvent("rayyan_answer_card", { card: slug })} />
                 </div>
               );
             }
@@ -821,6 +952,13 @@ export default function RayyanAdvisor() {
                   <button type="button" className="ry-go" onClick={() => void confirmTotal(total)} disabled={inputDisabled}>
                     تمام
                   </button>
+                </div>
+                <div className="ry-chips" aria-label="أو اسأل ريّان">
+                  {(nextAsks.length > 0 ? nextAsks : OPEN_QUESTIONS).map((qq) => (
+                    <button type="button" key={qq} className="ry-chip ry-chip-ask" onClick={() => void askKnow(qq)} disabled={inputDisabled}>
+                      {qq}
+                    </button>
+                  ))}
                 </div>
               </>
             ) : null}
@@ -923,6 +1061,7 @@ export default function RayyanAdvisor() {
                   </button>
                 ) : null}
                 {[
+                  ...nextAsks,
                   ...(plan?.wallet && plan.wallet.size >= 2
                     ? [
                         plan.wallet.size === 2 ? "ليش بطاقتين؟" : "ليش ثلاث؟",
@@ -936,6 +1075,7 @@ export default function RayyanAdvisor() {
                   ...QUICK_QUESTIONS,
                 ]
                   .filter((qq) => !(filters.noFee && qq.includes("بدون رسوم")))
+                  .filter((qq, i, all) => all.indexOf(qq) === i)
                   .map((qq) => (
                   <button type="button" key={qq} className="ry-chip ry-chip-ask" onClick={() => void askFree(qq)} disabled={inputDisabled}>
                     {qq}

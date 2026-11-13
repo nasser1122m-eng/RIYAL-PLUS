@@ -4,13 +4,15 @@ import type { CreditCard } from "@workspace/api-zod";
 import { isPersonalCreditCard, loadCatalog } from "../lib/catalog";
 import { DISCLAIMER_AR } from "../lib/scoring";
 import { toScorable } from "./cards";
-import { advise, ADVISOR_CATEGORIES, type AdvisorResult, type AdvisorSpend, type CardRewards } from "../lib/advisor/rewards";
+import { advise, ADVISOR_CATEGORIES, CATEGORY_AR, type AdvisorResult, type AdvisorSpend, type CardRewards } from "../lib/advisor/rewards";
 import {
   advisorAiProvider,
   aiAnswer,
+  aiKnow,
   aiParse,
   aiPhrase,
   allowedNumbers,
+  isQuestion,
   readAmount,
   readCategories,
   readCategoryAmounts,
@@ -19,6 +21,8 @@ import {
   type ParsedAnswer,
 } from "../lib/advisor/ai";
 import { ruleAnswer } from "../lib/advisor/answer";
+import { guardWording, know, type KnowResult } from "../lib/advisor/knowledge";
+import { norm } from "../lib/advisor/reader";
 import { adviseWallet, walletSummary } from "../lib/advisor/wallet";
 
 /**
@@ -26,7 +30,9 @@ import { adviseWallet, walletSummary } from "../lib/advisor/wallet";
  *   GET  /advisor/status  whether the language model is connected
  *   POST /advisor/parse   read a typed answer (model when connected, built-in reader otherwise)
  *   POST /advisor/plan    the engine's picks + a short summary
- *   POST /advisor/ask     a follow-up question about the cards on screen (model only)
+ *   POST /advisor/ask     a question after the result: about the cards on screen, or any card in the catalogue
+ *   POST /advisor/know    a question about any card, bank or programme, before any spend is given
+ *   POST /advisor/quick   the home page box: a spend («8000», «أصرف 8 آلاف أغلبها مطاعم») or a question
  * Salary is never asked or stored. Nothing the visitor types is saved.
  */
 const router: IRouter = Router();
@@ -97,6 +103,30 @@ const SpendBody = z.object({
 });
 const Preference = z.enum(["cash", "miles", "points", "best"]);
 
+// ------------------------------------------------------------------ answers from the whole catalogue
+
+const SCOPE_AR =
+  "أنا ريّان، أجاوبك عن البطاقات الائتمانية في السعودية: الرسوم، رسوم العملة برا، الصالات، العروض الترحيبية، وكم تسوى نقاطك وأميالك. أو اكتب صرفك الشهري وأحسب لك أي بطاقة ترجع لك أكثر.";
+
+async function knowDraft(question: string, spend: AdvisorSpend | null): Promise<KnowResult | null> {
+  const catalog = await advisorCatalog();
+  return know(question, { cards: catalog.cards, scorable: toScorable, isCredit: isPersonalCreditCard }, { spend });
+}
+
+/** What the page shows for a catalogue answer; the model rewords it only inside the guard. */
+async function knowReply(req: Request, question: string, r: KnowResult) {
+  let answerAr = r.answerAr;
+  let source: "ai" | "reader" = "reader";
+  if (r.phrase && advisorAiProvider && aiAllowed(req)) {
+    const phrased = await aiKnow(question, r, (text) => guardWording(text, r));
+    if (phrased) {
+      answerAr = phrased;
+      source = "ai";
+    }
+  }
+  return { answerAr, criterionAr: r.criterionAr, cards: r.cards, sources: r.sources, suggestions: r.suggestions, askSpend: r.askSpend, topic: r.topic, source };
+}
+
 router.get("/advisor/status", (_req, res) => {
   res.json({ ai: advisorAiProvider != null });
 });
@@ -110,6 +140,23 @@ const ParseBody = z.object({
 router.post("/advisor/parse", async (req, res, next) => {
   try {
     const body = ParseBody.parse(req.body);
+    // A question asked in the middle of the steps («كم رسوم العملة في الراجحي؟») is answered, then the step resumes.
+    const amountSaid = readAmount(body.text);
+    const answersStep =
+      body.step === "total" || body.step === "amount"
+        ? amountSaid != null
+        : body.step === "categories"
+          ? readCategories(body.text).length > 0
+          : body.step === "preference"
+            ? readPreference(body.text) != null
+            : false;
+    if (!answersStep || (isQuestion(body.text) && !/اصرف|صرفي|مصروفي|ميزانيتي/.test(norm(body.text)))) {
+      const draft = await knowDraft(body.text, null);
+      if (draft?.general) {
+        res.json({ answer: {}, source: "reader", reply: await knowReply(req, body.text, draft) });
+        return;
+      }
+    }
     if (advisorAiProvider && aiAllowed(req)) {
       const answer = await aiParse(body.step, body.text, body.context ?? {});
       if (answer) {
@@ -327,6 +374,12 @@ router.post("/advisor/ask", async (req, res, next) => {
       res.json({ answerAr: rule.answerAr, action: rule.action, source: "reader" });
       return;
     }
+    // Beyond the cards on screen: another bank or card, a trip, a balance of miles, «أفضل بطاقة لـ…».
+    const draft = await knowDraft(body.question, body.spend);
+    if (draft?.general) {
+      res.json(await knowReply(req, body.question, draft));
+      return;
+    }
     if (advisorAiProvider && aiAllowed(req)) {
       const extra = picks
         .map((p) => `«${p.card.nameAr}»: ${p.rewards.welcomeAr ? `العرض الترحيبي: ${p.rewards.welcomeAr}. ` : ""}${p.rewards.bestUseAr ? `أفضل استخدام: ${p.rewards.bestUseAr}` : ""}`)
@@ -339,6 +392,120 @@ router.post("/advisor/ask", async (req, res, next) => {
       }
     }
     res.json({ answerAr: rule.answerAr, source: "reader" });
+  } catch (err) {
+    next(err);
+  }
+});
+
+
+const KnowBody = z.object({ question: z.string().trim().min(2).max(400), spend: SpendBody.optional() });
+
+router.post("/advisor/know", async (req, res, next) => {
+  try {
+    const body = KnowBody.parse(req.body);
+    const draft = await knowDraft(body.question, body.spend ?? null);
+    if (!draft) {
+      res.json({ answerAr: SCOPE_AR, criterionAr: null, cards: [], sources: [], suggestions: ["وش أفضل بطاقة كاش باك؟", "أي بطاقة أقل رسوم عملة برا؟", "أي بطاقة فيها صالات مطارات؟"], askSpend: true, topic: "scope", source: "reader" });
+      return;
+    }
+    res.json(await knowReply(req, body.question, draft));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ------------------------------------------------------------------ the home page box
+
+/** The usual mix inside Saudi Arabia for a monthly total, as the Rayyan page spreads «صرفي متوزّع». */
+const MIX: [(typeof ADVISOR_CATEGORIES)[number], number][] = [
+  ["dining", 0.15],
+  ["groceries", 0.2],
+  ["fuel", 0.08],
+  ["online", 0.12],
+  ["shopping", 0.12],
+];
+const MIX_SHARE = MIX.reduce((t, [, share]) => t + share, 0);
+const round50 = (n: number) => Math.round(n / 50) * 50;
+
+function spendFrom(total: number, amounts: Partial<Record<string, number>>): { spend: AdvisorSpend; mixed: boolean } {
+  const spend: AdvisorSpend = { monthlyTotal: total, dining: 0, groceries: 0, fuel: 0, online: 0, shopping: 0, travel: 0, international: 0 };
+  const named = ADVISOR_CATEGORIES.filter((c) => (amounts[c] ?? 0) > 0);
+  if (named.length > 0) {
+    for (const c of named) spend[c] = Math.round(amounts[c]!);
+    const sum = named.reduce((t, c) => t + spend[c], 0);
+    if (sum > total) spend.monthlyTotal = sum;
+    return { spend, mixed: false };
+  }
+  for (const [c, share] of MIX) spend[c] = round50((total * share * 0.8) / MIX_SHARE);
+  return { spend, mixed: true };
+}
+
+const QuickBody = z.object({ text: z.string().trim().min(1).max(300) });
+
+router.post("/advisor/quick", async (req, res, next) => {
+  try {
+    const { text } = QuickBody.parse(req.body);
+    const t = norm(text);
+    const amount = readAmount(text);
+    const bare = /^[\d\s.,٬]+(الف|الاف|k|ريال|ر\.?س)?$/.test(t);
+    const spendSaid = /اصرف|صرفي|مصروفي|ميزانيتي|مصاريفي|بالشهر|شهريا|في الشهر/.test(t);
+    const aboutUnits = /(^|\s)(ال)?(ميل|اميال|نقطه|نقاط)(\s|$)/.test(t) && !spendSaid;
+
+    // A question about cards, a bank, a trip or a balance of miles.
+    if (!bare && !(spendSaid && amount != null && !aboutUnits)) {
+      const draft = await knowDraft(text, null);
+      if (draft) {
+        res.json({ kind: "answer", ...(await knowReply(req, text, draft)) });
+        return;
+      }
+    }
+
+    // A monthly spend, in a number or a sentence.
+    let parsed: ParsedAnswer = {
+      ...readConstraints(text),
+      monthlyTotal: amount,
+      categories: readCategories(text),
+      amounts: readCategoryAmounts(text),
+      preference: readPreference(text),
+    };
+    if (!bare && advisorAiProvider && aiAllowed(req)) parsed = (await aiParse("free", text, {})) ?? parsed;
+    const raw = parsed.monthlyTotal ?? amount;
+    // «8» typed as a total almost always means thousands.
+    const total = raw != null && raw > 0 && raw < 100 ? raw * 1000 : raw;
+    if (total == null || total < 500 || total > 500_000) {
+      res.json({ kind: "answer", answerAr: SCOPE_AR, criterionAr: null, cards: [], sources: [], suggestions: ["وش أفضل بطاقة كاش باك؟", "أي بطاقة أقل رسوم عملة برا؟", "عندي 50 ألف ميل الفرسان وين أروح؟"], askSpend: true, topic: "scope", source: "reader" });
+      return;
+    }
+    // «أغلبها مطاعم وبقالة»: categories named without amounts get most of the spend, and the answer says so.
+    const namedCats = (parsed.categories ?? []).filter((c) => (ADVISOR_CATEGORIES as string[]).includes(c));
+    const amountsSaid = Object.fromEntries(Object.entries(parsed.amounts ?? {}).filter(([, v]) => (v ?? 0) > 0 && (v ?? 0) < total)) as Partial<Record<string, number>>;
+    let lean: string | null = null;
+    if (Object.keys(amountsSaid).length === 0 && namedCats.length > 0 && namedCats.length <= 3) {
+      const each = round50((total * 0.6) / namedCats.length);
+      for (const c of namedCats) amountsSaid[c] = each;
+      lean = `حسبت 60% من صرفك على ${namedCats.map((c) => CATEGORY_AR[c]).join(" و")}${namedCats.length > 1 ? " بالتساوي" : ""} والباقي مصاريف عامة، لأنك ما حددت المبالغ. حدّدها مع ريّان وتصير الأرقام أدق.`;
+    }
+    const { spend, mixed } = spendFrom(Math.round(total), amountsSaid);
+    const preference = parsed.preference ?? "best";
+    const filters = { noFee: parsed.noFee === true ? true : undefined, islamicOnly: parsed.islamicOnly === true ? true : undefined };
+    const { result, picks, wallet } = await computePlan(spend, preference, filters);
+    const top = picks[0] ? { name: picks[0].card.nameAr, r: picks[0].rewards } : null;
+    const filterAr = [filters.noFee ? "بدون رسوم سنوية" : null, filters.islamicOnly ? "متوافقة مع الشريعة" : null].filter(Boolean).join(" و");
+    const summaryAr = !top && filterAr ? `ما لقيت بطاقة ${filterAr} لهذا النوع من المكافأة.` : `${filterAr && top ? `من البطاقات اللي ${filterAr}: ` : ""}${templateSummary(result, top)}`;
+    res.json({
+      kind: "plan",
+      spend,
+      preference,
+      filters,
+      // Named so the visitor knows the split was ours, not theirs.
+      mixAr: lean ?? (mixed ? "حسبتها على توزيع المصاريف المعتاد داخل السعودية. حدّد صرفك على كل نوع مع ريّان وتصير الأرقام أدق." : null),
+      picks,
+      // More than one card only when splitting really leaves more; the split itself is shown on the Rayyan page.
+      wallet: wallet && wallet.size >= 2 && (wallet.gainTwoYears ?? 0) > 0 ? { size: wallet.size, gainTwoYears: wallet.gainTwoYears } : null,
+      summaryAr,
+      unvaluedCount: result.unvaluedCount,
+      disclaimerAr: DISCLAIMER_AR,
+    });
   } catch (err) {
     next(err);
   }
