@@ -26,6 +26,8 @@ const jaziraVisa: OfferCard = { id: 11, bankSlug: "aljazira", bankNameAr: "بن�
 const snbVisa: OfferCard = { id: 12, bankSlug: "snb", bankNameAr: "البنك الأهلي السعودي", network: "visa", credit: true };
 const snbMastercard: OfferCard = { id: 13, bankSlug: "snb", bankNameAr: "البنك الأهلي السعودي", network: "mastercard", credit: true };
 const biladVisa: OfferCard = { id: 14, bankSlug: "albilad", bankNameAr: "بنك البلاد", network: "visa", credit: true };
+const stcCredit: OfferCard = { id: 17, bankSlug: "stcbank", bankNameAr: "بنك إس تي سي", network: "visa", credit: true };
+const stcDebit: OfferCard = { id: 18, bankSlug: "stcbank", bankNameAr: "بنك إس تي سي", network: "visa", credit: false };
 const READ = new Date("2026-11-14T10:00:00Z");
 
 describe("the offers file: what was read from the banks", () => {
@@ -167,6 +169,21 @@ describe("a ninth bank: Al Rajhi, read 14 Nov 2026", () => {
     assert.equal(mastercard.length, 43);
     assert.ok(visa.every((o) => o.url.startsWith("https://www.alrajhibank.com.sa/Personal/Offers/CardsOffers/")));
     assert.ok(!visa.some((o) => /Hungerstation|VOX|Muvi|GigSky|Louvre|Eiffel|Drybar|Mokafaa/i.test(o.id)));
+  });
+});
+
+describe("a tenth bank: STC Bank, read 14 Nov 2026", () => {
+  it("its credit cards see the offers; an offer for prepaid cards only is not there", () => {
+    const mine = offersForWallet([stcCredit], READ).offers;
+    assert.equal(mine.length, 41);
+    assert.equal(offersForWallet([stcDebit], READ).offers.length, 0);
+    assert.ok(!mine.some((o) => /sweater|almatar|louvre|international-purchases/.test(o.id)));
+  });
+
+  it("no offer is held longer than the offer's own page supports", () => {
+    // The listing prints 2027 where the pages' terms say 2026: only an offer whose terms give the later year keeps it.
+    const late = OFFICIAL_OFFERS.filter((o) => o.bankSlug === "stcbank" && o.endsAt > "2026-12-31").map((o) => o.id);
+    assert.deepEqual(late.sort(), ["stcbank:moalimy-offer", "stcbank:oxygen-offer"]);
   });
 });
 
