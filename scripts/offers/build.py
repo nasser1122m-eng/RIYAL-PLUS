@@ -14,7 +14,7 @@ sys.dont_write_bytecode = True
 
 HERE = pathlib.Path(__file__).parent
 TARGET = HERE.parent.parent / "artifacts/api-server/src/data/official-offers.ts"
-BANKS = ["sab", "riyad", "anb", "alinma", "bsf", "aljazira", "snb", "albilad", "alrajhi", "stcbank"]  # the order they were read in
+BANKS = ["sab", "riyad", "anb", "alinma", "bsf", "aljazira", "snb", "albilad", "alrajhi", "stcbank", "amex"]  # the order they were read in
 
 
 def load(bank: str):

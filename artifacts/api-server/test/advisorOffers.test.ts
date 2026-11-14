@@ -28,6 +28,7 @@ const snbMastercard: OfferCard = { id: 13, bankSlug: "snb", bankNameAr: "الب�
 const biladVisa: OfferCard = { id: 14, bankSlug: "albilad", bankNameAr: "بنك البلاد", network: "visa", credit: true };
 const stcCredit: OfferCard = { id: 17, bankSlug: "stcbank", bankNameAr: "بنك إس تي سي", network: "visa", credit: true };
 const stcDebit: OfferCard = { id: 18, bankSlug: "stcbank", bankNameAr: "بنك إس تي سي", network: "visa", credit: false };
+const amexCard: OfferCard = { id: 19, bankSlug: "amex", bankNameAr: "أمريكان إكسبريس السعودية", network: "amex", credit: true };
 const READ = new Date("2026-11-14T10:00:00Z");
 
 describe("the offers file: what was read from the banks", () => {
@@ -184,6 +185,16 @@ describe("a tenth bank: STC Bank, read 14 Nov 2026", () => {
     // The listing prints 2027 where the pages' terms say 2026: only an offer whose terms give the later year keeps it.
     const late = OFFICIAL_OFFERS.filter((o) => o.bankSlug === "stcbank" && o.endsAt > "2026-12-31").map((o) => o.id);
     assert.deepEqual(late.sort(), ["stcbank:moalimy-offer", "stcbank:oxygen-offer"]);
+  });
+});
+
+describe("an eleventh issuer: American Express Saudi Arabia, read 14 Nov 2026", () => {
+  it("its cards see its offers, each linking to the issuer's own list", () => {
+    const mine = offersForWallet([amexCard], READ);
+    assert.equal(mine.offers.length, 99);
+    assert.ok(mine.offers.every((o) => o.network == null && o.url.startsWith("https://www.americanexpress.com.sa/")));
+    assert.deepEqual(mine.uncoveredBanksAr, []);
+    assert.ok(!mine.offers.some((o) => /غرينتاهب|Membership/.test(o.merchantAr)));
   });
 });
 
