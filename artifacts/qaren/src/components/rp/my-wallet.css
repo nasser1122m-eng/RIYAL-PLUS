@@ -720,3 +720,13 @@
 /* The hero wallet's head: whose it is and on what, on one line; the count of cards is plain from the cards. */
 .mw-hero .mw-screen-head > span { display: none; }
 .mw-screen-head b i { white-space: nowrap; }
+
+/* ---------- two lines under the slogan, each opening with the brand's plus ---------- */
+.mw-plus { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 8px; }
+.mw-plus li { display: flex; align-items: baseline; gap: 10px; font-size: 22px; font-weight: 700; line-height: 1.5; color: var(--rp-on-dark); }
+.mw-plus li::before { content: "+"; flex: none; font-size: 26px; font-weight: 800; line-height: 1; color: var(--rp-lime); }
+@media (max-width: 899px) {
+  .mw-plus { order: 2; margin-top: 12px; gap: 4px; }
+  .mw-plus li { font-size: 17px; }
+  .mw-plus li::before { font-size: 21px; }
+}

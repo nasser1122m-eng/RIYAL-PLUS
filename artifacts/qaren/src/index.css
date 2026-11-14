@@ -856,3 +856,23 @@ html[data-rp-theme="dark"] .rp-public .btn-outline { background: transparent; bo
 html[data-rp-theme="dark"] :is(.mw-get-figure b, .mw-pay b, .mw-offer-pct, .mw-perk-icon, .mw-get-have, .mw-tile-have, .mw-say.is-best .mw-say-k) { color: #9ee6c4; }
 html[data-rp-theme="dark"] .mw-say.is-best { background: #0b3b2d; }
 html[data-rp-theme="dark"] .mw-phone .mw-screen { background: #0f231c; }
+
+/* Dark look, second pass (it is now the site's look on every screen). Two habits of the light look needed naming:
+   white words written as «the surface colour» on a dark green fill, and dark green used as words on a light
+   surface. Found by scanning the main pages for text with contrast under 3. */
+html[data-rp-theme="dark"] .rp-shell-band,
+html[data-rp-theme="dark"] .rp-shell-band a,
+html[data-rp-theme="dark"] .rp-shell-band button { color: #eef5f0; }
+html[data-rp-theme="dark"] .rp-shell-footer,
+html[data-rp-theme="dark"] .rp-public footer,
+html[data-rp-theme="dark"] .ct-tags,
+html[data-rp-theme="dark"] .ct-art { --rp-surface: #f4f8f5; }
+html[data-rp-theme="dark"] :is(.cp-kvl, .cp-kv, .cp-role, .cp-nm-t, .ry-chip, .ry-slider, .cg-more, .ryp-bubble),
+html[data-rp-theme="dark"] :is(.cp-kvl, .cp-kv, .cp-role, .cp-nm-t, .ry-chip, .ry-slider, .cg-more, .ryp-bubble) :is(b, strong, span, i, dd, dt, p, a, button) { color: #9ee6c4; }
+html[data-rp-theme="dark"] :is(.cp-verdict, .cp-money, .cp-cta--ghost, .cp-go),
+html[data-rp-theme="dark"] .cp-verdict :is(b, strong, span, i, p),
+html[data-rp-theme="dark"] .cp-money * { color: #9ee6c4; }
+/* Small labels come on mint and on lime: dark words on a light fill reads on both. */
+html[data-rp-theme="dark"] .cg-tag, html[data-rp-theme="dark"] .cg-tag * { color: #0b3b2d; }
+html[data-rp-theme="dark"] .cg-tag { background-color: #9ee6c4; }
+html[data-rp-theme="dark"] .cp-cta--ghost { border-color: #3a5a4d; }

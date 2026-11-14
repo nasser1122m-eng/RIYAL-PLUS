@@ -104,6 +104,11 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
                 <br />
                 <em>ومكسبك مكسبنا.</em>
               </h1>
+              {/* Owner, 14 Nov 2026, 20:07: two lines under each other, each opening with a plus. */}
+              <ul className="mw-plus" data-testid="hero-plus">
+                <li>عظّم مكسبك من بطاقاتك</li>
+                <li>لا تفوّتك عروض بطاقاتك الحصرية</li>
+              </ul>
               <Link href="/my-wallet" className="mw-home-go" data-testid="link-home-my-wallet">
                 {own ? "افتح محفظتي" : "هندس محفظتك"} <ArrowLeft size={18} aria-hidden />
               </Link>
