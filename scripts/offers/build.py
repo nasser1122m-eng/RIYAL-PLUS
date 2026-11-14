@@ -8,7 +8,9 @@ head of the data file). This script puts them together, so adding a bank never t
 
 Run from anywhere: python3 scripts/offers/build.py
 """
-import importlib.util, json, pathlib
+import importlib.util, json, pathlib, sys
+
+sys.dont_write_bytecode = True
 
 HERE = pathlib.Path(__file__).parent
 TARGET = HERE.parent.parent / "artifacts/api-server/src/data/official-offers.ts"

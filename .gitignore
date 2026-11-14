@@ -61,3 +61,6 @@ install-log.txt
 data/cards-research/*.tar
 data/cards-research/*.tar.gz
 *-log.txt
+
+# Python bytecode (scripts/offers)
+__pycache__/
