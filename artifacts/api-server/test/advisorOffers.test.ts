@@ -23,6 +23,7 @@ const bsfMastercard: OfferCard = { id: 10, bankSlug: "bsf", bankNameAr: "الب�
 const jaziraVisa: OfferCard = { id: 11, bankSlug: "aljazira", bankNameAr: "بنك الجزيرة", network: "visa", credit: true };
 const snbVisa: OfferCard = { id: 12, bankSlug: "snb", bankNameAr: "البنك الأهلي السعودي", network: "visa", credit: true };
 const snbMastercard: OfferCard = { id: 13, bankSlug: "snb", bankNameAr: "البنك الأهلي السعودي", network: "mastercard", credit: true };
+const biladVisa: OfferCard = { id: 14, bankSlug: "albilad", bankNameAr: "بنك البلاد", network: "visa", credit: true };
 const READ = new Date("2026-11-14T10:00:00Z");
 
 describe("the offers file: what was read from the banks", () => {
@@ -145,6 +146,14 @@ describe("a seventh bank: Saudi National Bank, read 14 Nov 2026", () => {
     assert.equal(snb.find((o) => o.id === "snb:offers/sls-barcelona")?.countryAr, "إسبانيا");
     assert.ok(snb.filter((o) => o.countryAr === "بريطانيا").length >= 10);
     assert.ok(!snb.some((o) => /wessam|elite|amazon-prime/.test(o.id)));
+  });
+});
+
+describe("an eighth bank: Bank Albilad, read 14 Nov 2026", () => {
+  it("only the offer its page gives to every Visa card is there", () => {
+    const mine = offersForWallet([biladVisa], READ);
+    assert.deepEqual(mine.offers.map((o) => o.id), ["albilad:farfetch"]);
+    assert.deepEqual(mine.uncoveredBanksAr, []);
   });
 });
 

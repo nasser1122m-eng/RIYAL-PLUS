@@ -9,6 +9,7 @@
  *  - البنك السعودي الفرنسي (BSF): its «كل العروض» page and each offer's own page. 95 on the listing, 10 ended, 83 published; see build-bsf.py.
  *  - بنك الجزيرة: its offers page, where each offer's terms open on the same page. 69 listed, 67 of them past the last day the bank itself shows, 2 published; see build-aljazira.py.
  *  - البنك الأهلي السعودي (SNB): its card offers pages and each offer's own page. 112 listed, 8 for Elite and Wessam customers, 102 published; see build-snb.py.
+ *  - بنك البلاد: its card offers page and each shop offer's own page. 6 listed, 1 published; two more wait for matching by card; see build-albilad.py.
  * An offer is here only when the bank's own page for it gives its last day, and only for the cards that page
  * names. Nothing is taken from the terms themselves: the visitor opens the bank's page for them.
  */
@@ -45,6 +46,7 @@ export const OFFICIAL_OFFER_SOURCES = [
   { bankSlug: "bsf", titleAr: "صفحة عروض بطاقات البنك السعودي الفرنسي", url: "https://bsf.sa/arabic/personal/cards/offers/all-offers", checkedAt: "2026-11-14", listed: 95, published: 83 },
   { bankSlug: "aljazira", titleAr: "صفحة عروض بطاقات بنك الجزيرة", url: "https://www.aljazirabank.com.sa/ar-sa/personal/offers", checkedAt: "2026-11-14", listed: 69, published: 2 },
   { bankSlug: "snb", titleAr: "صفحة عروض بطاقات البنك الأهلي السعودي", url: "https://www.alahli.com/ar/pages/personal-banking/credit-cards/credit-card-promotions", checkedAt: "2026-11-14", listed: 112, published: 102 },
+  { bankSlug: "albilad", titleAr: "صفحة عروض بطاقات بنك البلاد", url: "https://www.bankalbilad.com.sa/ar/personal/cards/offers/Pages/default.aspx", checkedAt: "2026-11-14", listed: 6, published: 1 },
 ] as const;
 
 export const OFFICIAL_OFFERS: OfficialOffer[] = [
@@ -633,4 +635,5 @@ export const OFFICIAL_OFFERS: OfficialOffer[] = [
   {"id": "snb:dining-offers/nalan", "bankSlug": "snb", "merchantAr": "Nalan Restaurant", "titleAr": "خصم 10%", "pct": 10.0, "category": "dine", "countryAr": "الإمارات", "endsAt": "2027-07-19", "url": "https://www.alahli.com/ar/dining-offers/nalan", "cardsAr": "بطاقات SNB", "network": null, "codeAr": null, "needsCode": false, "cardOnly": false},
   {"id": "snb:dining-offers/nawa-patio", "bankSlug": "snb", "merchantAr": "نوى باتيو", "titleAr": "خصم 10%", "pct": 10.0, "category": "dine", "countryAr": "السعودية", "endsAt": "2027-05-31", "url": "https://www.alahli.com/ar/dining-offers/nawa-patio", "cardsAr": "بطاقات SNB من ماستركارد", "network": "mastercard", "codeAr": null, "needsCode": false, "cardOnly": false},
   {"id": "snb:dining-offers/san-carlo-cicchetti", "bankSlug": "snb", "merchantAr": "سان كارلو شكيتي", "titleAr": "خصم 20%", "pct": 20.0, "category": "dine", "countryAr": "السعودية", "endsAt": "2027-07-19", "url": "https://www.alahli.com/ar/dining-offers/san-carlo-cicchetti", "cardsAr": "بطاقات SNB", "network": null, "codeAr": null, "needsCode": false, "cardOnly": false},
+  {"id": "albilad:farfetch", "bankSlug": "albilad", "merchantAr": "Farfetch", "titleAr": "وفّر حتى 500 ريال", "pct": null, "category": "shop", "countryAr": "دولي", "endsAt": "2026-12-31", "url": "https://www.bankalbilad.com.sa/ar/personal/cards/offers/Pages/Farfetch-Offer.aspx", "cardsAr": "بطاقات البلاد فيزا", "network": "visa", "codeAr": null, "needsCode": true, "cardOnly": false},
 ];
