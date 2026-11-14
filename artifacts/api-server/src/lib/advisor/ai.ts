@@ -239,6 +239,7 @@ const OPINION_SYSTEM = [
   "- كل رقم في الفقرة لازم يظهر في كتابتك كما هو بالضبط، بنفس الخانات والفواصل، ولا تكتب أي رقم غير أرقامها ولا تكتب رقم بالحروف.",
   "- كل اسم بطاقة بين «» انسخه كما هو بين «»، ولا تضع بين «» أي شي غير أسماء البطاقات.",
   "- لا تحذف جملة ولا معلومة، ولا تضيف جملة ولا نصيحة من عندك.",
+  "- «فيها» و«محفظتك» تعني بطاقات المستخدم هو. لا تبدّلها بـ«عندنا»: «عندنا» تعني كل بطاقات الموقع، وتُكتب فقط في الجملة اللي وردت فيها.",
   "- اكتب الفقرة فقط، بدون عنوان وبدون ترقيم وبدون رموز.",
 ].join("\n");
 
@@ -246,7 +247,10 @@ export async function aiOpinion(opinionAr: string, keep: (text: string) => boole
   const text = await complete(OPINION_SYSTEM, opinionAr, 600, false);
   if (!text) return null;
   const clean = text.replace(/[*_#`]/g, "").replace(/\s*\n+\s*/g, " ").trim();
-  if (clean.length === 0 || clean.length > 900 || !keep(clean)) {
+  // «عندنا» means every card on the site, «فيها» the visitor's own cards. Wording that says «عندنا» more often than
+  // the opinion did has moved a claim from his wallet to the whole site (seen live: «أقوى بطاقة عندنا»).
+  const ours = (t: string) => (t.match(/عندنا/g) ?? []).length;
+  if (clean.length === 0 || clean.length > 900 || ours(clean) > ours(opinionAr) || !keep(clean)) {
     // The start of what was dropped: the model's wording of figures and card names, nothing a visitor typed.
     logger.info({ chars: clean.length, of: opinionAr.length, said: clean.slice(0, 160) }, "advisor ai: wallet opinion wording dropped");
     return null;
