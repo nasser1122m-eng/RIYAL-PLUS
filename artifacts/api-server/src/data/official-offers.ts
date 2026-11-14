@@ -7,6 +7,7 @@
  *  - البنك العربي الوطني (anb): its card offers page, where each offer's terms open on the same page. 27 listed, 19 published; see build-anb.py for what was left out and why.
  *  - مصرف الإنماء: its «تستاهل أكثر» page and each offer's own page. 76 on the listing, 52 pages read before the bank's site refused more, 41 published; see build-alinma.py.
  *  - البنك السعودي الفرنسي (BSF): its «كل العروض» page and each offer's own page. 95 on the listing, 10 ended, 83 published; see build-bsf.py.
+ *  - بنك الجزيرة: its offers page, where each offer's terms open on the same page. 69 listed, 67 of them past the last day the bank itself shows, 2 published; see build-aljazira.py.
  * An offer is here only when the bank's own page for it gives its last day, and only for the cards that page
  * names. Nothing is taken from the terms themselves: the visitor opens the bank's page for them.
  */
@@ -41,6 +42,7 @@ export const OFFICIAL_OFFER_SOURCES = [
   { bankSlug: "anb", titleAr: "صفحة عروض بطاقات البنك العربي الوطني", url: "https://anb.com.sa/ar/web/anb/cc-offers", checkedAt: "2026-11-14", listed: 27, published: 19 },
   { bankSlug: "alinma", titleAr: "صفحة عروض بطاقات مصرف الإنماء", url: "https://www.alinma.com/Media-Campaigns/Stores", checkedAt: "2026-11-14", listed: 76, published: 41 },
   { bankSlug: "bsf", titleAr: "صفحة عروض بطاقات البنك السعودي الفرنسي", url: "https://bsf.sa/arabic/personal/cards/offers/all-offers", checkedAt: "2026-11-14", listed: 95, published: 83 },
+  { bankSlug: "aljazira", titleAr: "صفحة عروض بطاقات بنك الجزيرة", url: "https://www.aljazirabank.com.sa/ar-sa/personal/offers", checkedAt: "2026-11-14", listed: 69, published: 2 },
 ] as const;
 
 export const OFFICIAL_OFFERS: OfficialOffer[] = [
@@ -525,4 +527,6 @@ export const OFFICIAL_OFFERS: OfficialOffer[] = [
   {"id": "bsf:ihg", "bankSlug": "bsf", "merchantAr": "IHG", "titleAr": "خصم 15%", "pct": 15.0, "category": "travel", "countryAr": null, "endsAt": "2026-12-31", "url": "https://bsf.sa/arabic/personal/cards/offers/travel/ihg", "cardsAr": "بطاقات BSF ماستركارد الائتمانية", "network": "mastercard", "codeAr": null, "needsCode": false, "cardOnly": false},
   {"id": "bsf:farfetch", "bankSlug": "bsf", "merchantAr": "Farfetch", "titleAr": "وفّر حتى 500 ريال", "pct": null, "category": "shop", "countryAr": null, "endsAt": "2026-12-31", "url": "https://bsf.sa/arabic/personal/cards/offers/shopping/farfetch", "cardsAr": "بطاقات BSF فيزا الائتمانية", "network": "visa", "codeAr": null, "needsCode": true, "cardOnly": true},
   {"id": "bsf:the-healthy-home", "bankSlug": "bsf", "merchantAr": "The healthy home", "titleAr": "خصم 15%", "pct": 15.0, "category": "health", "countryAr": null, "endsAt": "2026-12-31", "url": "https://bsf.sa/arabic/personal/cards/offers/live-well/the-healthy-home", "cardsAr": "بطاقات BSF الائتمانية", "network": null, "codeAr": null, "needsCode": true, "cardOnly": false},
+  {"id": "aljazira:alhumaidi", "bankSlug": "aljazira", "merchantAr": "الحميضي", "titleAr": "خصم 50% في المتجر الإلكتروني", "pct": 50.0, "category": "shop", "countryAr": null, "endsAt": "2028-05-01", "url": "https://www.aljazirabank.com.sa/ar-sa/personal/offers", "cardsAr": "بطاقات الجزيرة الائتمانية ومدى", "network": null, "codeAr": null, "needsCode": false, "cardOnly": false},
+  {"id": "aljazira:lawni", "bankSlug": "aljazira", "merchantAr": "منتجات لاوني", "titleAr": "خصم 30% في الموقع", "pct": 30.0, "category": "shop", "countryAr": null, "endsAt": "2027-04-30", "url": "https://www.aljazirabank.com.sa/ar-sa/personal/offers", "cardsAr": "بطاقات الجزيرة الائتمانية ومدى", "network": null, "codeAr": null, "needsCode": true, "cardOnly": false},
 ];

@@ -20,6 +20,7 @@ const anbMastercard: OfferCard = { id: 7, bankSlug: "anb", bankNameAr: "البن
 const alinmaVisa: OfferCard = { id: 8, bankSlug: "alinma", bankNameAr: "مصرف الإنماء", network: "visa", credit: true };
 const bsfVisa: OfferCard = { id: 9, bankSlug: "bsf", bankNameAr: "البنك السعودي الفرنسي", network: "visa", credit: true };
 const bsfMastercard: OfferCard = { id: 10, bankSlug: "bsf", bankNameAr: "البنك السعودي الفرنسي", network: "mastercard", credit: true };
+const jaziraVisa: OfferCard = { id: 11, bankSlug: "aljazira", bankNameAr: "بنك الجزيرة", network: "visa", credit: true };
 const READ = new Date("2026-11-14T10:00:00Z");
 
 describe("the offers file: what was read from the banks", () => {
@@ -116,6 +117,14 @@ describe("a fifth bank: Banque Saudi Fransi, read 14 Nov 2026", () => {
 
   it("the two offers its pages limit to card tiers are not there", () => {
     assert.ok(!OFFICIAL_OFFERS.some((o) => o.bankSlug === "bsf" && /vox|eleven/.test(o.id)));
+  });
+});
+
+describe("a sixth bank: Bank AlJazira, read 14 Nov 2026", () => {
+  it("only the two offers still running on the bank's page are there", () => {
+    const mine = offersForWallet([jaziraVisa], READ);
+    assert.deepEqual(mine.offers.map((o) => o.merchantAr).sort(), ["الحميضي", "منتجات لاوني"]);
+    assert.deepEqual(mine.uncoveredBanksAr, []);
   });
 });
 
