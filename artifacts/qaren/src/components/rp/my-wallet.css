@@ -717,3 +717,6 @@
   .mw-hero .mw-stage { order: 5; margin-top: 4px; }
   .mw-hero .mw-home-inner { padding-bottom: 22px; }
 }
+/* The hero wallet's head: whose it is and on what, on one line; the count of cards is plain from the cards. */
+.mw-hero .mw-screen-head > span { display: none; }
+.mw-screen-head b i { white-space: nowrap; }
