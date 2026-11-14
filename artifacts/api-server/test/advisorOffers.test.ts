@@ -17,6 +17,7 @@ const sabPrepaid: OfferCard = { id: 4, bankSlug: "sab", bankNameAr: "البنك 
 const riyadVisa: OfferCard = { id: 5, bankSlug: "riyad", bankNameAr: "بنك الرياض", network: "visa", credit: true };
 const anbVisa: OfferCard = { id: 6, bankSlug: "anb", bankNameAr: "البنك العربي الوطني", network: "visa", credit: true };
 const anbMastercard: OfferCard = { id: 7, bankSlug: "anb", bankNameAr: "البنك العربي الوطني", network: "mastercard", credit: true };
+const alinmaVisa: OfferCard = { id: 8, bankSlug: "alinma", bankNameAr: "مصرف الإنماء", network: "visa", credit: true };
 const READ = new Date("2026-11-14T10:00:00Z");
 
 describe("the offers file: what was read from the banks", () => {
@@ -83,6 +84,20 @@ describe("a third bank: Arab National Bank, read 14 Nov 2026", () => {
   it("what its page shows as ended, or for named cards only, is not there", () => {
     const names = OFFICIAL_OFFERS.filter((o) => o.bankSlug === "anb").map((o) => o.merchantAr).join(" ");
     assert.doesNotMatch(names, /ابن سينا|Booking|ڤوكس|بلو|شكر/);
+  });
+});
+
+describe("a fourth bank: Alinma, read in part on 14 Nov 2026", () => {
+  it("only the offers whose own page was read are there, each linking to that page", () => {
+    const mine = offersForWallet([alinmaVisa], READ).offers;
+    assert.equal(mine.length, 41);
+    assert.ok(mine.every((o) => o.url.startsWith("https://www.alinma.com/ar/Media-Campaigns/Stores/")));
+    assert.equal(new Set(mine.map((o) => o.url)).size, 41);
+  });
+
+  it("the bank's own products, points vouchers and offers for Signature and Infinite only are not there", () => {
+    const ids = OFFICIAL_OFFERS.filter((o) => o.bankSlug === "alinma").map((o) => o.id).join(" ");
+    assert.doesNotMatch(ids, /saco|transfer|salary|voucher|claro|ago|coya|beefbar|urth|crazy/);
   });
 });
 

@@ -1,0 +1,52 @@
+0|قسّط مشترياتك من ساكو بدون هامش ربح|2026-12-31|0|0|عروض منتجات وخدمات الإنماء|alinma-Products-and-Services-Offers/SACO||none|C
+1|فنادق جراند بلازا|2027-01-30|0|0|سفر وسياحة|Travel-and-Tour/Grand-Plaza-Hotels|15|flat|Cm
+2|تطبيق المطار|2026-12-31|1|1|سفر وسياحة|Travel-and-Tour/almatar|10|upto|A
+3|المهيدب ريزدنس|2027-01-30|0|0|سفر وسياحة|Travel-and-Tour/Al-Muhaidb-Residence|15|flat|Cm
+4|فنادق بريرا|2026-12-31|1|0|سفر وسياحة|Travel-and-Tour/Braira-Hotels-New|15|flat|Cm
+5|فنادق عابر|2026-12-31|1|0|سفر وسياحة|Travel-and-Tour/Aber-Hotels-New|15|flat|Cm
+6|فنادق نارسس|2026-12-31|1|0|سفر وسياحة|Travel-and-Tour/Narcissus-Hotels-New|15|flat|Cm
+7|فنادق إيواء|2027-01-30|0|0|سفر وسياحة|Travel-and-Tour/EWAA-Hotels|15|flat|Cm
+8|فنادق بودل|2026-12-31|1|0|سفر وسياحة|Travel-and-Tour/Boudl-Hotels-New|15|flat|Cm
+9|غرينتاهب|2026-12-30|1|1|مواقع تجارة إلكترونية|E-commerce-websites/GrintaHub|10|flat|A
+10|قسيمة ايرالو|2026-12-31|0|0|مواقع تجارة إلكترونية|E-commerce-websites/Airlao-Voucher|20|flat|C
+11|ايرالو|2027-05-15|1|0|مواقع تجارة إلكترونية|E-commerce-websites/Airlao|15|flat|A
+12|همه|2027-02-11|1|0|مواقع تجارة إلكترونية|E-commerce-websites/Hammah|25|upto|C
+13|هواوي|2027-05-31|1|0|مواقع تجارة إلكترونية|E-commerce-websites/Huawei|10|extra|C
+14|همه تك|2027-02-11|1|0|مواقع تجارة إلكترونية|E-commerce-websites/Hammah-Tech|20|upto|C
+15|صيدلية ليمون|2027-01-01|0|0|صحة وطب|Health-and-Medical/Lemon-Pharmacy|5|flat|C
+16|صيدلية إنوفا|2027-10-01|1|0|صحة وطب|Health-and-Medical/Innova-Pharmacy|10|upto|A
+17|كوزمو دكتور|2027-10-01|0|0|صحة وطب|Health-and-Medical/Cosmo-Doctor|40|flat|A
+18|Cote nail Spa|2027-01-29|1|0|صحة وطب|Health-and-Medical/Cote-nail-Spa|15|flat|C
+19|البرج|2027-09-19|0|0|صحة وطب|Health-and-Medical/Al-Borg|30|flat|C
+20|رعاية أمين|2027-10-13|1|0|صحة وطب|Health-and-Medical/Ameen-Care|20|flat|A
+21|أوشن سبا|2027-06-15|0|0|صحة وطب|Health-and-Medical/Ocean-Spa|15|flat|Cm
+22|فلاورد|2027-08-10|1|0|ساعات ومجوهرات وعطور|Jewelry-and-watches-and-perfumes/Floward|10|flat|A
+23|فلوروز|2027-08-31|1|0|ساعات ومجوهرات وعطور|Jewelry-and-watches-and-perfumes/Florose|15|flat|C
+24|دار الأميرات|2026-12-31|1|0|أزياء ومستحضرات تجميل|Fashion-and-beauty/Dar-Al-Amirat|10|extra|A
+25|المها للبصريات|2026-12-31|1|0|أزياء ومستحضرات تجميل|Fashion-and-beauty/Almaha-Optical|25|upto|C
+26|البيوت للأثاث|2026-12-31|1|0|أثاث ومفروشات|Furniture-Shops/Homes-Furniture|25|flat|A
+27|بينك ريتشي|2027-10-01|0|0|مطاعم وحلويات|Restaurants-and-Sweets/Pink-Richy|15|flat|A
+28|بيك هوم|2027-10-01|0|0|مطاعم وحلويات|Restaurants-and-Sweets/Bake-home|10|flat|A
+29|فيلوتشي|2027-09-13|0|0|مطاعم وحلويات|Restaurants-and-Sweets/Veloce|20|flat|A
+30|إيكول كافيه|2026-12-31|0|0|مطاعم وحلويات|Restaurants-and-Sweets/Equal-Coffee|10|flat|A
+31|محمصة نهج|2026-12-31|1|0|مطاعم وحلويات|Restaurants-and-Sweets/Nahj-Roastery|25|upto|C
+32|حوالة صادرة وهدية واردة!|2026-12-31|0|0|عروض منتجات وخدمات الإنماء|alinma-Products-and-Services-Offers/Transfer-internationally-and-win-a-gift||none|?
+33|مسمار|2027-05-20|1|0|خدمات ومستلزمات السيارات|Cars-Accessories-and-Services/Mismar|85|upto|Cm
+34|كلارو|2027-06-23|1|0|خدمات ومستلزمات السيارات|Cars-Accessories-and-Services/Claro|50|flat|?
+35|اجو|2026-11-20|0|0|مطاعم وحلويات|Restaurants-and-Sweets/AGO|20|flat|C
+36|قسيمة سويتر|2027-07-25|1|0|خدمات ومستلزمات السيارات|Cars-Accessories-and-Services/Sweater-Voucher||none|?
+37|مطعم كويا|2026-11-20|0|0|مطاعم وحلويات|Restaurants-and-Sweets/Coya-Restaurant|20|flat|C
+38|ستايلي|2026-12-30|0|1|خدمات ومستلزمات السيارات|Cars-Accessories-and-Services/Stily|30|flat|C
+39|مطعم بيف بار|2026-11-20|0|0|مطاعم وحلويات|Restaurants-and-Sweets/Beefbar-Resturant|20|flat|C
+40|تمويل يفوزك.. حول راتبك!|2026-11-16|0|0|عروض منتجات وخدمات الإنماء|alinma-Products-and-Services-Offers/Winning-finance-Transfer-your-salary|10|flat|?
+41|باقيت|2027-10-12|0|0|مطاعم وحلويات|Restaurants-and-Sweets/Bagit-New|35|upto|A
+42|الجمال الراقي|2027-06-11|1|0|أزياء ومستحضرات تجميل|Fashion-and-beauty/Aljamal-Alraqi|15|flat|C
+43|فارا للشكولاتة|2027-01-29|0|0|مطاعم وحلويات|Restaurants-and-Sweets/Vara-Chocolate|15|flat|Cm
+44|فايندرا|2027-06-10|0|0|ساعات ومجوهرات وعطور|Jewelry-and-watches-and-perfumes/Fayendra|35|upto|Cm
+45|دلال بوتيك|2027-01-01|1|0|أزياء ومستحضرات تجميل|Fashion-and-beauty/Dalal-boutique|35|flat|C
+46|ايرث كافيه|2026-11-20|0|0|مطاعم وحلويات|Restaurants-and-Sweets/Urth-Caffe|15|flat|C
+47|بازل|2026-12-31|1|0|ساعات ومجوهرات وعطور|Jewelry-and-watches-and-perfumes/Bazil|10|extra|C
+48|فايف سيزون|2026-12-31|0|0|أزياء ومستحضرات تجميل|Fashion-and-beauty/Five-Seasons|20|upto|Cm
+49|كريزي بيتزا|2026-11-20|0|0|مطاعم وحلويات|Restaurants-and-Sweets/Crazy-pizza|20|flat|C
+50|اوليف جاردن|2026-12-31|0|0|مطاعم وحلويات|Restaurants-and-Sweets/Olive-Garden|15|flat|Cm
+51|الفاخرة|2027-04-27|0|0|أزياء ومستحضرات تجميل|Fashion-and-beauty/Alfakhera|25|upto|Cm
