@@ -685,7 +685,7 @@
   .mw-hero .mw-home-text > p.mw-hero-links { margin-top: 14px; }
 
   /* the rest of the home page waits in the menu */
-  .is-one-path .dh-decide, .is-one-path .hm-trio, .is-one-path .dh-bands { display: none; }
+  .rp-home.is-one-path .dh-decide, .rp-home.is-one-path section.hm-trio, .rp-home.is-one-path .dh-bands { display: none; }
 }
 
 /* The spend box: a wide screen shows every control; a phone asks one thing and keeps the rest behind one line. */
