@@ -67,6 +67,9 @@
 .rp-shell-accordion { border-bottom: 1px solid var(--rp-line); padding-block: var(--rp-sp-2); }
 .rp-shell-accordion summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; font-size: var(--rp-fs-h4); font-weight: 700; cursor: pointer; }
 .rp-shell-accordion .rp-mega-list { padding-block: var(--rp-sp-4); }
+/* A header item with no panel under it (14 Nov 2026): the same weight as its neighbours, in the bar and in the phone menu. */
+.rp-mega-plain { color: inherit; text-decoration: none; }
+.rp-shell-sheet a.rp-shell-sheet-main { min-height: 56px; padding-block: var(--rp-sp-2); border-bottom: 1px solid var(--rp-line); font-size: var(--rp-fs-h4); font-weight: 700; }
 .rp-shell-sheet-account { display: grid; gap: var(--rp-sp-2); margin-block: var(--rp-sp-6); }
 @keyframes rp-shell-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 1199px) { .rp-mega-nav { display: none; } .rp-shell-burger { display: inline-flex; } .rp-shell-more { display: none; } .rp-shell-footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

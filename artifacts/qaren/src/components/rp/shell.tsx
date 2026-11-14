@@ -1,24 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth, useClerk, useUser, SignInButton } from "@clerk/react";
-import {
-  Bell,
-  ChevronDown,
-  ChevronLeft,
-  Heart,
-  Menu,
-  Search,
-  Settings,
-  User,
-  CreditCard,
-  LogOut,
-  TrendingUp,
-  Tag,
-  House,
-  Landmark,
-  Calculator,
-  MessageCircle,
-} from "lucide-react";
+import { Bell, ChevronDown, ChevronLeft, Heart, Menu, Search, Settings, User, CreditCard, LogOut, TrendingUp, Tag, House, Landmark, Calculator, MessageCircle, Scale, BookOpen } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -290,7 +273,7 @@ function LegacyHeader() {
 }
 export function MobileBottomNav() {
   const [loc] = useLocation();
-  // The sections that are switched off (lib/features.ts) leave the bar; the card tools take their places.
+  // The sections that are switched off (lib/features.ts) leave the bar. Today: home, cards, Rayyan, compare, guides.
   const items = ([
     ["الرئيسية", "/", House],
     ["البطاقات", "/cards", CreditCard],
@@ -299,8 +282,10 @@ export function MobileBottomNav() {
     ["العروض", "/offers", Tag],
     ["الاستثمار", "/investments", TrendingUp],
     ["الأدوات", "/calculators", Calculator],
+    ["قارن", "/cards/compare", Scale],
+    ["الأدلة", "/learn", BookOpen],
     ["حسابي", "/account", User],
-  ] as const).filter(([, href]) => !isClosed(href)).slice(0, 6);
+  ] as const).filter(([, href]) => !isClosed(href)).slice(0, 5);
   return (
     <nav className="rp-mobile-nav fixed bottom-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] w-full border-t bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
       {items.map(([n, h, I]) => (

@@ -1,4 +1,5 @@
 import * as React from "react"
+import { ACCOUNTS_OPEN } from "@/lib/features"
 import { useAuth } from "@clerk/react"
 import { useAddFavorite, useRemoveFavorite, useListFavorites, FavoriteEntityType , getListFavoritesQueryKey} from "@workspace/api-client-react"
 import { Heart } from "lucide-react"
@@ -13,7 +14,12 @@ interface FavoriteButtonProps {
   className?: string
 }
 
-export function FavoriteButton({ entityType, entityId, className }: FavoriteButtonProps) {
+/** The heart needs an account. Where sign-in is not set up (the demo link) it is not drawn: it led to a closed page. */
+export function FavoriteButton(props: FavoriteButtonProps) {
+  return ACCOUNTS_OPEN ? <FavoriteHeart {...props} /> : null
+}
+
+function FavoriteHeart({ entityType, entityId, className }: FavoriteButtonProps) {
   const { isSignedIn } = useAuth()
   const [, setLocation] = useLocation()
   const { toast } = useToast()

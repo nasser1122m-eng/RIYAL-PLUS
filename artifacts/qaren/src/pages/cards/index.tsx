@@ -213,7 +213,7 @@ export default function CardsPage() {
   return (
     <div className="rp-lists rp-cards-page" data-mode={mode}>
       <PageBand tone="band" updated={newest ? formatDate(newest) : null} title={title} dek={dek} crumbs={crumbs}>
-        {validCategory === "travel" && (
+        {validCategory === "travel" && !isClosed("/travel") && (
           <Link href="/travel" data-testid="link-travel-hub" className="btn-outline btn-sm mt-4 inline-flex items-center gap-1 no-underline">
             جاهز للسفر؟ اعرف بطاقة سفرك ←
           </Link>

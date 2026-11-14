@@ -1,5 +1,5 @@
 import { PointsPill } from "./points";
-import { POINTS_ENABLED, isClosed, openLinks } from "@/lib/features";
+import { ACCOUNTS_OPEN, CARDS_ONLY, POINTS_ENABLED, isClosed, openLinks } from "@/lib/features";
 import { SoonRibbon } from "./soon";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
@@ -23,20 +23,23 @@ export const calculatorLinks: MenuLink[] = [["الكاش باك", "/calculators#
 const categoryLinks = (labels: Record<string, string>, hub: string, param: string): MenuLink[] => Object.entries(labels).map(([key, label]) => [label, `${hub}?${param}=${key}`]);
 const guides = (category?: string): MenuLink[] => ARTICLES.filter(a => !category || a.category === category).map(a => [a.title, `/learn/${a.slug}`]);
 const toolLinks: MenuLink[] = [["وين أدفع اليوم؟", "/where-to-pay"], ["أفضل بطاقة لإنفاقك", "/best-card"], ["هل بطاقتك تخسّرك؟", "/current-card"], ["صمّم محفظتك", "/rayyan"], ["قارن البطاقات", "/compare"], ["كل الحاسبات", "/calculators"]];
-type Menu = { id: string; label: string; href: string; links: MenuLink[]; tools: MenuLink[]; guides: MenuLink[]; /** Column headings, when they differ from the usual three. */ titles?: [string, string, string] };
+type Menu = { id: string; label: string; href: string; links: MenuLink[]; tools: MenuLink[]; guides: MenuLink[]; /** Column headings, when they differ from the usual three. */ titles?: [string, string, string]; /** A plain link in the header: no panel under it. */ plain?: boolean };
 /**
  * Every menu the site knows. A menu whose section is switched off (lib/features.ts) is not shown at all, and links
  * into a switched-off section drop out of the menus that stay. Today that leaves the three card menus.
  */
 const allMenus: Menu[] = [
-  { id: "cards", label: "البطاقات", href: "/cards", links: categoryLinks(CARD_CATEGORY_LABELS, "/cards", "category").map(([label, href]) => [`أفضل بطاقات ${label}`, href]), tools: [["صمّم محفظتك مع ريّان", "/rayyan"], ["قارن البطاقات", "/compare"], ["البنوك اللي نقارنها", "/banks"]], guides: guides("البطاقات"), titles: ["الأفضل في…", "ابدأ من هنا", "أدلة"] },
+  { id: "cards", label: "البطاقات", href: "/cards", links: categoryLinks(CARD_CATEGORY_LABELS, "/cards", "category").map(([label, href]) => [`أفضل بطاقات ${label}`, href]), tools: [["اسأل ريّان", "/rayyan"], ["قارن بطاقتين", "/cards/compare"], ["البنوك اللي نقارنها", "/banks"]], guides: guides("البطاقات").slice(0, 4), titles: ["الأفضل في…", "ابدأ من هنا", "أدلة"] },
+  // Since 14 Nov 2026 the header is four things: the cards, comparing two of them, Rayyan, and the guides.
+  { id: "compare", label: "قارن", href: "/cards/compare", links: [], tools: [], guides: [], plain: true },
+  { id: "rayyan", label: "اسأل ريّان", href: "/rayyan", links: [], tools: [], guides: [], plain: true },
   { id: "tools", label: "الأدوات", href: "/calculators", links: [["صمّم محفظتك مع ريّان", "/rayyan"], ["أفضل بطاقة لإنفاقك", "/best-card"], ["هل بطاقتك تخسّرك؟", "/current-card"], ["وين أدفع اليوم؟", "/where-to-pay"], ["قارن البطاقات", "/compare"]], tools: calculatorLinks, guides: [["أفضل بطاقة لرحلتك", "/travel"], ["حاسبة الأميال", "/calculators#miles"]], titles: ["اختر بطاقتك", "حاسبات", "للسفر"] },
   { id: "offers", label: "العروض", href: "/offers", links: categoryLinks(OFFER_CATEGORY_LABELS, "/offers", "category"), tools: [["وين أدفع اليوم؟", "/where-to-pay"], ["عروض بطاقاتي", "/account/offers"], ["دليل الشركات", "/companies"], ["ابحث في العروض", "/search"]], guides: guides("العروض") },
   { id: "investments", label: "الاستثمار", href: "/investments", links: categoryLinks(INVESTMENT_TYPE_LABELS, "/investments", "type"), tools: [["قارن المنصات", "/investments/compare"], ["حاسبة العائد", "/calculators#investment-return"]], guides: guides("الاستثمار") },
   { id: "insurance", label: "التأمين", href: "/insurance", links: categoryLinks(INSURANCE_TYPE_LABELS, "/insurance", "type"), tools: [["قدّر تكلفة تأمين سيارتك", "/insurance?type=motor_comprehensive"], ["قارن خطط التأمين", "/insurance/compare"]], guides: guides("التأمين") },
   { id: "loans", label: "التمويل", href: "/loans", links: categoryLinks(LOAN_TYPE_LABELS, "/loans", "type"), tools: [["احسب قسط التمويل", "/loans?type=personal"], ["قارن منتجات التمويل", "/loans/compare"]], guides: guides("التمويل") },
   { id: "business", label: "ريال+ الأعمال", href: "/business", links: [["تمويل سيارات", "/business?type=auto"], ["تمويل عقاري", "/business?type=home"]], tools: [], guides: [] },
-  { id: "learn", label: "تعلّم", href: "/learn", links: guides("البطاقات"), tools: [["كيف نقارن ونرتّب؟", "/how-we-compare"], ["كيف نكسب؟", "/how-we-compare#revenue"], ["عن ريال+", "/about"]], guides: [], titles: ["أدلة البطاقات", "عن الأرقام", ""] },
+  { id: "learn", label: "الأدلة", href: "/learn", links: guides("البطاقات"), tools: [["كيف نقارن ونرتّب؟", "/how-we-compare"], ["كيف نكسب؟", "/how-we-compare#revenue"], ["عن ريال+", "/about"]], guides: [], titles: ["أدلة البطاقات", "عن الأرقام", ""], plain: true },
 ];
 export const publicMenus: Menu[] = allMenus
   .filter((menu) => !isClosed(menu.href))
@@ -123,8 +126,10 @@ export function PublicHeader() {
     <div className="rp-shell-header-inner">
       <Link href="/" className="rp-shell-logo" aria-label="ريال+">ريال<span>+</span></Link>
       <Navigation.Root dir="rtl" delayDuration={180} skipDelayDuration={300} value={menu} onValueChange={setMenu} className="rp-mega-nav" aria-label="التنقل الرئيسي">
-        <Navigation.List className="rp-mega-triggers">{publicMenus.map(item => <Navigation.Item value={item.id} key={item.id}>
-          <Navigation.Trigger data-testid={`button-mega-${item.id}`} className="rp-mega-trigger" aria-current={loc.startsWith(item.href) ? "page" : undefined}>{item.label}<ChevronDown size={13} aria-hidden /></Navigation.Trigger>
+        <Navigation.List className="rp-mega-triggers">{publicMenus.map(item => item.plain ? <Navigation.Item key={item.id}>
+          <Navigation.Link asChild active={loc.startsWith(item.href)}><Link className="rp-mega-trigger rp-mega-plain" href={item.href} data-testid={`link-nav-${item.id}`} aria-current={loc.startsWith(item.href) ? "page" : undefined}>{item.label}</Link></Navigation.Link>
+        </Navigation.Item> : <Navigation.Item value={item.id} key={item.id}>
+          <Navigation.Trigger data-testid={`button-mega-${item.id}`} className="rp-mega-trigger" aria-current={loc.startsWith(item.href) && !publicMenus.some(other => other.plain && loc.startsWith(other.href)) ? "page" : undefined}>{item.label}<ChevronDown size={13} aria-hidden /></Navigation.Trigger>
           <Navigation.Content className="rp-mega-panel"><div className="rp-mega-inner">
             <Link className="rp-mega-hub" href={item.href} onClick={() => setMenu("")}>كل {item.label} ←</Link>
             <div className="rp-mega-grid"><MenuLists item={item} close={() => setMenu("")} /><FeaturedPick id={item.id} close={() => setMenu("")} /></div>
@@ -134,9 +139,9 @@ export function PublicHeader() {
       </Navigation.Root>
       <div className="rp-shell-actions">
         <button ref={searchButton} data-testid="button-search" className="rp-shell-icon" aria-label="بحث" aria-expanded={search} aria-controls="rp-shell-searchbar" onClick={() => window.matchMedia("(max-width: 767px)").matches ? setLoc("/search") : setSearch(!search)}><Search size={21} /></button>
-        <Link href="/favorites" className="rp-shell-favorites rp-shell-icon" data-testid="button-favorites" aria-label="المفضلة"><Heart size={20} /></Link>
-        {actions}
-        <DropdownMenu dir="rtl"><DropdownMenuTrigger asChild><button className="rp-shell-more" data-testid="button-more-menu" aria-label="المزيد"><ChevronDown size={18} /></button></DropdownMenuTrigger><DropdownMenuContent className="rp-public-portal"><DropdownMenuItem asChild><Link href="/how-we-compare">كيف نقارن؟</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/rayyan">صمّم محفظتك</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/compare">أداة المقارنة</Link></DropdownMenuItem>{POINTS_ENABLED && <><DropdownMenuItem asChild><Link href="/points">خزنة النقاط</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/points/market" data-testid="link-menu-points-market">سوق النقاط</Link></DropdownMenuItem></>}</DropdownMenuContent></DropdownMenu>
+        {ACCOUNTS_OPEN && <Link href="/favorites" className="rp-shell-favorites rp-shell-icon" data-testid="button-favorites" aria-label="المفضلة"><Heart size={20} /></Link>}
+        {ACCOUNTS_OPEN && actions}
+        {!CARDS_ONLY && <DropdownMenu dir="rtl"><DropdownMenuTrigger asChild><button className="rp-shell-more" data-testid="button-more-menu" aria-label="المزيد"><ChevronDown size={18} /></button></DropdownMenuTrigger><DropdownMenuContent className="rp-public-portal"><DropdownMenuItem asChild><Link href="/how-we-compare">كيف نقارن؟</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/rayyan">صمّم محفظتك</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/compare">أداة المقارنة</Link></DropdownMenuItem>{POINTS_ENABLED && <><DropdownMenuItem asChild><Link href="/points">خزنة النقاط</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/points/market" data-testid="link-menu-points-market">سوق النقاط</Link></DropdownMenuItem></>}</DropdownMenuContent></DropdownMenu>}
         <button ref={opener} className="rp-shell-burger rp-shell-icon" data-testid="button-mobile-menu" aria-label="القائمة" onClick={() => setSheet(true)}><Menu size={22} /></button>
       </div>
     </div>
@@ -145,9 +150,11 @@ export function PublicHeader() {
     </div>}
     <Sheet open={sheet} onOpenChange={setSheet}><SheetContent className="rp-public-portal rp-shell-sheet" side="right" onCloseAutoFocus={e => { e.preventDefault(); opener.current?.focus(); }} aria-describedby={undefined}>
       <SheetTitle className="rp-shell-logo">ريال<span>+</span></SheetTitle>
-      <Link href="/" onClick={() => setSheet(false)}>الرئيسية</Link>
-      {publicMenus.map(item => <MobileMenuSection key={item.id} item={item} close={() => setSheet(false)} />)}
-      <div className="rp-shell-sheet-account">{isSignedIn ? <>{accountLinks.map(([label, href]) => <Link key={href} href={href} onClick={() => setSheet(false)}>{label}</Link>)}<button onClick={() => signOut({ redirectUrl: "/" })}>تسجيل الخروج</button></> : <><Link href={`/sign-in${redirect}`} onClick={() => setSheet(false)}>تسجيل الدخول</Link><Link data-testid="button-sign-up" href={`/sign-up${redirect}`} onClick={() => setSheet(false)}>إنشاء حساب</Link></>}{POINTS_ENABLED && <><Link href="/points" onClick={() => setSheet(false)}>خزنة النقاط</Link><Link href="/points/market" onClick={() => setSheet(false)}>سوق النقاط</Link></>}<Link href="/how-we-compare" onClick={() => setSheet(false)}>كيف نقارن؟</Link></div>
+      <Link className="rp-shell-sheet-main" href="/" onClick={() => setSheet(false)}>الرئيسية</Link>
+      {publicMenus.map(item => item.plain
+        ? <Link key={item.id} className="rp-shell-sheet-main" href={item.href} onClick={() => setSheet(false)} data-testid={`link-mobile-${item.id}`}>{item.label}</Link>
+        : <MobileMenuSection key={item.id} item={item} close={() => setSheet(false)} />)}
+      <div className="rp-shell-sheet-account">{isSignedIn ? <>{accountLinks.map(([label, href]) => <Link key={href} href={href} onClick={() => setSheet(false)}>{label}</Link>)}<button onClick={() => signOut({ redirectUrl: "/" })}>تسجيل الخروج</button></> : ACCOUNTS_OPEN ? <><Link href={`/sign-in${redirect}`} onClick={() => setSheet(false)}>تسجيل الدخول</Link><Link data-testid="button-sign-up" href={`/sign-up${redirect}`} onClick={() => setSheet(false)}>إنشاء حساب</Link></> : null}{POINTS_ENABLED && <><Link href="/points" onClick={() => setSheet(false)}>خزنة النقاط</Link><Link href="/points/market" onClick={() => setSheet(false)}>سوق النقاط</Link></>}<Link href="/how-we-compare" onClick={() => setSheet(false)}>كيف نقارن؟</Link></div>
     </SheetContent></Sheet>
   </header>;
 }

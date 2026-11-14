@@ -51,7 +51,23 @@ export const ARTICLE_SLUGS = [
  * website). Their addresses show a closed page, so they stay out of the sitemap. Keep this list in step with that
  * file; emptying it brings everything back.
  */
-export const CLOSED_PATH_PREFIXES = ["/offers", "/companies", "/where-to-pay", "/investments", "/insurance", "/loans", "/business", "/market-index", "/best-card", "/wallet", "/current-card"];
+export const CLOSED_PATH_PREFIXES = [
+  "/offers",
+  "/companies",
+  "/where-to-pay",
+  "/investments",
+  "/insurance",
+  "/loans",
+  "/business",
+  "/market-index",
+  "/best-card",
+  "/wallet",
+  "/current-card",
+  // The tools section, off since 14 Nov 2026 (TOOLS_ENABLED). «/cards/compare» is not under «/compare» and stays.
+  "/calculators",
+  "/travel",
+  "/compare",
+];
 /** The articles written for those sections; the web app holds them back with their section. */
 export const CLOSED_ARTICLE_SLUGS = ["real-return", "default-rate", "stack-offers", "car-insurance-basics", "personal-finance-true-cost"];
 

@@ -2,11 +2,13 @@ import { useEffect, useMemo } from "react";
 import {
   getCompareCardsQueryKey,
   useCompareCards,
+  useListCards,
   type CreditCard,
   type SpendCategory,
 } from "@workspace/api-client-react";
 import { Link, useLocation, useSearch } from "wouter";
-import { ExternalLink, X } from "lucide-react";
+import { ChevronLeft, ExternalLink, X } from "lucide-react";
+import { groupCards } from "@/lib/card-groups";
 import {
   BooleanCell,
   CardRender,
@@ -55,6 +57,45 @@ function uniqueWinner(
 }
 
 const spendCategories = Object.keys(SPEND_CATEGORY_LABELS) as SpendCategory[];
+
+/**
+ * «قارن» in the header opens this page with nothing chosen (14 Nov 2026). Instead of a dead end it offers the
+ * first two cards of each kind, in the same order and by the same criterion as the cards page.
+ */
+function ReadyPairs() {
+  const { data: cards = [] } = useListCards({ limit: 250 });
+  const pairs = useMemo(
+    () =>
+      groupCards(cards)
+        .filter(({ group, cards: members }) => ["cashback", "miles", "points", "no_fee"].includes(group.key) && members.length >= 2)
+        .map(({ group, cards: members }) => ({ group, first: members[0], second: members[1] })),
+    [cards],
+  );
+  if (pairs.length === 0) return null;
+  return (
+    <section className="mx-auto mt-10 max-w-[720px]" aria-labelledby="ready-pairs-title">
+      <h2 id="ready-pairs-title" className="text-[20px] font-extrabold text-[var(--rp-ink-900)]">أو ابدأ بمقارنة جاهزة</h2>
+      <p className="mt-1 text-[15px] font-semibold text-[var(--rp-ink-700)]">أول بطاقتين من كل نوع، بنفس ترتيب صفحة البطاقات.</p>
+      <ul className="mt-4 divide-y divide-[var(--rp-line)] border-y border-[var(--rp-line)]">
+        {pairs.map(({ group, first, second }) => (
+          <li key={group.key}>
+            <Link
+              href={`/cards/compare?ids=${first.id},${second.id}`}
+              data-testid={`link-ready-compare-${group.key}`}
+              className="flex min-h-14 items-center justify-between gap-4 py-3 text-[15px] font-semibold text-[var(--rp-ink-900)] no-underline hover:text-[var(--rp-green-700)]"
+            >
+              <span>
+                <b className="font-extrabold">{group.title}:</b> {first.nameAr} مقابل {second.nameAr}
+                <span className="block text-[13px] font-semibold text-[var(--rp-ink-700)]">{group.criterion}</span>
+              </span>
+              <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export default function CompareCardsPage() {
   usePageMeta({ title: "مقارنة البطاقات الائتمانية", description: "ضع البطاقات الائتمانية جنباً إلى جنب وقارن الرسوم والمكافآت والشروط وصافي القيمة السنوية لإنفاقك." });
@@ -216,6 +257,7 @@ export default function CompareCardsPage() {
             </Link>
           }
         />
+        <ReadyPairs />
       </div></div>
     );
   }

@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronDown } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { COMPANY } from "@/lib/company";
 import { CARD_CATEGORY_LABELS, INSURANCE_TYPE_LABELS, INVESTMENT_TYPE_LABELS, LOAN_TYPE_LABELS } from "@/lib/labels";
-import { BUSINESS_ENABLED, INSURANCE_ENABLED, INVESTMENTS_ENABLED, isClosed } from "@/lib/features";
+import { BUSINESS_ENABLED, CARDS_ONLY, INSURANCE_ENABLED, INVESTMENTS_ENABLED, isClosed } from "@/lib/features";
 
 /**
  * The sitemap columns. Links into a section that is switched off (lib/features.ts) drop out, and a column left with
@@ -18,7 +18,16 @@ const allColumns: { title: string; links: string[][] }[] = [
   { title: "تعلّم", links: [["أدلة البطاقات", "/learn"], ["كيف نقارن؟", "/how-we-compare"], ["البنوك اللي نقارنها", "/banks"], ["البحث", "/search"]] },
   { title: "الحساب", links: [["حسابي", "/account"], ["بطاقاتي", "/account/cards"], ["عروض بطاقاتي", "/account/offers"], ["التنبيهات", "/account/alerts"], ["الإعدادات", "/account/settings"], ["المفضلة", "/favorites"], ["تسجيل الدخول", "/sign-in"], ["إنشاء حساب", "/sign-up"]] },
 ];
-const columns = allColumns
+/**
+ * A cards website needs three short columns (14 Nov 2026): the kinds of card people ask for, the two things to do
+ * with them, and who we are. The long sitemap above returns when another section is switched back on.
+ */
+const cardColumns: { title: string; links: string[][] }[] = [
+  { title: "البطاقات", links: [["كل البطاقات", "/cards"], ["كاش باك", "/cards?category=cashback"], ["أميال وسفر", "/cards?category=miles"], ["بدون رسوم سنوية", "/cards?category=no_fee"], ["متوافقة مع الشريعة", "/cards?category=islamic"]] },
+  { title: "اختر بطاقتك", links: [["اسأل ريّان", "/rayyan"], ["قارن بطاقتين", "/cards/compare"], ["أدلة البطاقات", "/learn"], ["البنوك اللي نقارنها", "/banks"]] },
+  { title: "ريال+", links: [["من نحن", "/about"], ["كيف نقارن ونكسب؟", "/how-we-compare"], ["تواصل معنا", "/contact"]] },
+];
+const columns = (CARDS_ONLY ? cardColumns : allColumns)
   .map(({ title, links }) => ({ title, links: links.filter(([, href]) => !href.startsWith("soon:") && !isClosed(href)) }))
   .filter(({ links }) => links.length > 0);
 
@@ -28,7 +37,9 @@ function FootLink({ label, href }: { label: string; href: string }) {
 }
 
 /** Who runs the site and the rules it works by; always visible, never folded on phones. */
-const companyLinks = [["من نحن", "/about"], ["تواصل معنا", "/contact"], ["سياسة الخصوصية", "/privacy"], ["شروط الاستخدام", "/terms"], ["كيف نكسب المال", "/how-we-compare#revenue"], ["منهجية المقارنة", "/how-we-compare"]];
+const companyLinks = CARDS_ONLY
+  ? [["سياسة الخصوصية", "/privacy"], ["شروط الاستخدام", "/terms"]]
+  : [["من نحن", "/about"], ["تواصل معنا", "/contact"], ["سياسة الخصوصية", "/privacy"], ["شروط الاستخدام", "/terms"], ["كيف نكسب المال", "/how-we-compare#revenue"], ["منهجية المقارنة", "/how-we-compare"]];
 export function PublicFooter() {
   // Phones get one collapsible row per sitemap column (the full list was ~1,800px of links);
   // every link stays in the DOM, desktop keeps the open columns.

@@ -48,6 +48,20 @@ export const SALARY_QUESTIONS = false;
 export const CASHBACK_ENABLED = false;
 export const INVESTMENTS_ENABLED = false;
 export const LOANS_ENABLED = false;
+/**
+ * TOOLS_ENABLED — the tools section: the calculators page (/calculators), the trip tool (/travel) and the comparison
+ * hub (/compare). Off since 14 Nov 2026 by the owner's decision («شيل سالفة الأدوات كاملة»): the site had become
+ * crowded, and Rayyan answers the same questions from one box. The header has no «الأدوات» menu, and an old link to
+ * one of the three pages is sent to the page that does its job now (MOVED below). Comparing two cards side by side
+ * (/cards/compare) is part of the cards section and stays.
+ */
+export const TOOLS_ENABLED = false;
+/**
+ * HOME_EXTRAS — the home page sections that repeat what the hero and the menu already do: the logos strip, «أرقام
+ * هذا الأسبوع», the three tool bands and the guides row. Off since 14 Nov 2026 with the tools, for the same reason.
+ * The home page is the box, the kinds of card, the top cards, why the number can be trusted, and the questions.
+ */
+export const HOME_EXTRAS = false;
 /** True while cards are the only open section: pages word themselves for a cards website. */
 export const CARDS_ONLY = !OFFERS_ENABLED && !CASHBACK_ENABLED && !INVESTMENTS_ENABLED && !LOANS_ENABLED && !INSURANCE_ENABLED && !BUSINESS_ENABLED;
 /** «مؤشر ريال+» reports offers and investment platforms next to cards, so it needs both. */
@@ -64,11 +78,25 @@ const CLOSED_ROOTS: [boolean, string[]][] = [
   [!BUSINESS_ENABLED, ["/business"]],
   [!MARKET_INDEX_ENABLED, ["/market-index"]],
   [!POINTS_ENABLED, ["/points", "/account/points"]],
+  [!TOOLS_ENABLED, ["/calculators", "/travel", "/compare"]],
 ];
+/** Old links to a removed tool, and the page that does its job now. */
+const MOVED: [string, string][] = TOOLS_ENABLED
+  ? []
+  : [
+      ["/calculators", "/rayyan"],
+      ["/travel", `/rayyan?q=${encodeURIComponent("وش أفضل بطاقة للسفر؟")}`],
+      ["/compare", "/cards/compare"],
+    ];
+/** Where an old link to a removed page should land, or null. */
+export const movedTo = (href: string): string | null => MOVED.find(([root]) => under(href, root))?.[1] ?? null;
+/** Sign-in, the account pages and favourites: closed where sign-in is not set up (ACCOUNTS_OPEN below). */
+const ACCOUNT_ROOTS = ["/account", "/favorites", "/sign-in", "/sign-up"];
 /** Is this public link part of a section that is switched off? Menus, footers and tool rows drop such links. */
 export const isClosed = (href: string): boolean => {
   // Shop cashback lives under /offers but has its own switch.
   if (under(href, "/offers/cashback")) return !CASHBACK_ENABLED;
+  if (!ACCOUNTS_OPEN && ACCOUNT_ROOTS.some((root) => under(href, root))) return true;
   return CLOSED_ROOTS.some(([off, roots]) => off && roots.some((root) => under(href, root)));
 };
 /** The name used before the other sections were switched off; same meaning. */
@@ -86,3 +114,11 @@ export const openLinks = <T extends string | readonly [string, string, ...unknow
  */
 export const isFriendsPreview = (): boolean =>
   typeof window !== "undefined" && /\.(trycloudflare\.com|onrender\.com)$/i.test(window.location.hostname);
+
+/**
+ * ACCOUNTS_OPEN — sign-in is not set up on the friends link or on the Render demo, so there the account pages and
+ * favourites show the «قريباً» page. Since 14 Nov 2026 the buttons that led to that page (sign in, create account,
+ * the heart, «حسابي») are not drawn there either: a button that opens nothing is clutter. On the real domain they
+ * are all back, with no change here.
+ */
+export const ACCOUNTS_OPEN = !isFriendsPreview();

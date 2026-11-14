@@ -49,7 +49,7 @@ export default function AboutPage() {
                     <InlineLink href="/cards">كل البطاقات</InlineLink>: الرسوم والمكافآت والشروط كما ينشرها البنك، مع رابط المصدر.
                   </li>
                   <li>
-                    <InlineLink href="/compare">قارن البطاقات</InlineLink>: بطاقتين أو أكثر جنب بعض، صف بصف.
+                    <InlineLink href="/cards/compare">قارن البطاقات</InlineLink>: بطاقتين أو أكثر جنب بعض، صف بصف.
                   </li>
                 </>}
                 {!isClosed("/offers") && <li>

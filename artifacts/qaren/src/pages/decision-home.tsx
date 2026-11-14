@@ -1,5 +1,5 @@
 import { useMemo, type CSSProperties } from "react";
-import { CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, isClosed } from "@/lib/features";
+import { CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, isClosed, HOME_EXTRAS } from "@/lib/features";
 import { SoonRibbon } from "@/components/rp/soon";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
@@ -174,12 +174,6 @@ export default function DecisionHome() {
     {/* ---------- RAYYAN'S ANSWER: drawn here, on the same screen, once the hero box is used ---------- */}
     {CARDS_ONLY ? <QuickAnswer quick={quick} /> : null}
 
-    {/* ---------- START HERE: lowest rates, top cashback cards, the wallet designer (merged from the /v2 twin) ---------- */}
-    <HomeTrio cards={activeCards} />
-
-    {/* ---------- THE BANKS WE COMPARE ---------- */}
-    <div className="hf-wrap dh-banks"><BrandMarquee quiet /></div>
-
     {/* ---------- FIVE WAYS IN: five kinds of card (cards website), or the five sections ---------- */}
     {CARDS_ONLY ? (
     <section className="hf-wrap dh-decide" aria-labelledby="dh-decide-title">
@@ -229,8 +223,14 @@ export default function DecisionHome() {
     </section>
     )}
 
+    {/* ---------- THE TOP CARDS of three kinds (with HOME_EXTRAS or loans: the older trio) ---------- */}
+    <HomeTrio cards={activeCards} />
+
+    {/* ---------- THE BANKS WE COMPARE ---------- */}
+    {HOME_EXTRAS && <div className="hf-wrap dh-banks"><BrandMarquee quiet /></div>}
+
     {/* ---------- FOUR FIGURES OF THE WEEK (computed) ---------- */}
-    {figures.length > 0 && <section className="dh-nums" aria-labelledby="dh-nums-title" data-testid="home-figures">
+    {HOME_EXTRAS && figures.length > 0 && <section className="dh-nums" aria-labelledby="dh-nums-title" data-testid="home-figures">
       <div className="hf-wrap">
         <div className="hf-heading dh-heading">
           <div><h2 id="dh-nums-title">أرقام هذا الأسبوع</h2><p>من بياناتنا، وكل رقم بمعياره المكتوب.</p></div>
@@ -250,6 +250,7 @@ export default function DecisionHome() {
     </section>}
 
     {/* ---------- THREE PRODUCT BANDS: loans, investments, insurance (photo + promise + the way in) ---------- */}
+    {HOME_EXTRAS && (
     <section className="hf-wrap dh-bands" aria-label={CARDS_ONLY ? "أدوات البطاقات" : "البطاقات والتمويل والاستثمار والتأمين"}>
       <div className="dh-bands-row rp-swipe">
       <article className="dh-pb" data-testid="band-cards">
@@ -289,6 +290,7 @@ export default function DecisionHome() {
       ))}
       </div>
     </section>
+    )}
 
     {/* ---------- OFFERS MARQUEE ---------- */}
     {OFFERS_ENABLED && offers.length > 0 && <section className="dh-offers" aria-labelledby="dh-offers-title">
@@ -317,7 +319,7 @@ export default function DecisionHome() {
     </section>
 
     {/* ---------- ARTICLES ---------- */}
-    {homeArticles.length > 0 && <section className="hf-wrap dh-articles" aria-labelledby="dh-articles-title">
+    {HOME_EXTRAS && homeArticles.length > 0 && <section className="hf-wrap dh-articles" aria-labelledby="dh-articles-title">
       <div className="hf-heading dh-heading">
         <div><h2 id="dh-articles-title">اقرأ قبل ما تقرر</h2></div>
         <Link className="hf-link" href="/learn">كل المقالات ←</Link>

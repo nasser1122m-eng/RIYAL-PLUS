@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Link, useLocation } from "wouter";
 import { ArrowLeft, ChevronLeft, ChevronRight, CreditCard as CardIcon, Landmark, Search, ShieldCheck } from "lucide-react";
 import { useListBanks, useListLoanProducts, type CreditCard } from "@workspace/api-client-react";
-import { INSURANCE_ENABLED, LOANS_ENABLED } from "@/lib/features";
+import { INSURANCE_ENABLED, LOANS_ENABLED, HOME_EXTRAS } from "@/lib/features";
 import { loanLogoUrl } from "@/lib/loan-brand";
 import { groupCards, type CardGroupKey } from "@/lib/card-groups";
 import { formatNumber } from "@/lib/format";
@@ -397,15 +397,17 @@ export function HomeTrio({ cards }: { cards: CreditCard[] }) {
 
       <TopCards cards={cards} groupKey="cashback" title="أعلى بطاقات الكاش باك" />
       {!LOANS_ENABLED && <TopCards cards={cards} groupKey="miles" title="أعلى بطاقات الأميال" />}
+      {/* The hero box is the wallet designer now, so its place goes to a third kind of card. */}
+      {!HOME_EXTRAS && !LOANS_ENABLED && <TopCards cards={cards} groupKey="no_fee" title="أعلى البطاقات بدون رسوم سنوية" />}
 
-      <article className="hm-box hm-box--wallet">
+      {(HOME_EXTRAS || LOANS_ENABLED) && <article className="hm-box hm-box--wallet">
         <img src={`${import.meta.env.BASE_URL}images/riyal-illus/wallet.webp`} alt="" className="hm-wallet-art" loading="lazy" />
         <div className="hm-wallet-text">
           <h2>صمّم محفظتك</h2>
           <p>ريّان يسولف معك عن صرفك، ويحسب لك كم ترجّع لك كل بطاقة بالسنة.</p>
         </div>
         <Link href="/rayyan" className="hm-wallet-cta" data-testid="link-home-design-wallet">ابدأ الحين <ArrowLeft size={18} aria-hidden /></Link>
-      </article>
+      </article>}
     </section>
   );
 }
