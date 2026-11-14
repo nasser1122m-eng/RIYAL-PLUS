@@ -48,7 +48,9 @@ async function complete(system: string, user: string, maxTokens: number, json: b
         logger.warn({ status: res.status, type: body?.error?.type, message: body?.error?.message?.slice(0, 200), ms: Date.now() - started }, "advisor ai: anthropic error");
         return null;
       }
-      const body = (await res.json()) as { content?: { type: string; text?: string }[] };
+      const body = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string };
+      // Why an answer ended anywhere but its own end (length limit, a refusal) is worth a line in the log.
+      if (body.stop_reason && body.stop_reason !== "end_turn") logger.info({ stop: body.stop_reason, blocks: body.content?.map((c) => c.type) }, "advisor ai: stopped early");
       return body.content?.filter((c) => c.type === "text").map((c) => c.text ?? "").join("").trim() || null;
     }
     const completion = await openai.chat.completions.create(
@@ -234,7 +236,8 @@ export async function aiOpinion(opinionAr: string, keep: (text: string) => boole
   if (!text) return null;
   const clean = text.replace(/[*_#`]/g, "").replace(/\s*\n+\s*/g, " ").trim();
   if (clean.length === 0 || clean.length > 900 || !keep(clean)) {
-    logger.info({ chars: clean.length, of: opinionAr.length }, "advisor ai: wallet opinion wording dropped");
+    // The start of what was dropped: the model's wording of figures and card names, nothing a visitor typed.
+    logger.info({ chars: clean.length, of: opinionAr.length, said: clean.slice(0, 160) }, "advisor ai: wallet opinion wording dropped");
     return null;
   }
   return clean;
