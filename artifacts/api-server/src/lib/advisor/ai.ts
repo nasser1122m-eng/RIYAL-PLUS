@@ -31,17 +31,28 @@ async function complete(system: string, user: string, maxTokens: number, json: b
   const started = Date.now();
   try {
     if (advisorAiProvider === "anthropic") {
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-api-key": anthropicKey!, "anthropic-version": "2023-06-01" },
-        body: JSON.stringify({
-          model: ANTHROPIC_MODEL,
-          max_tokens: maxTokens,
-          system: json ? `${system}\n\nأجب بكائن JSON واحد فقط دون أي نص خارجه.` : system,
-          messages: [{ role: "user", content: user }],
-        }),
-        signal: AbortSignal.timeout(15_000),
-      });
+      // These are short rewording and reading jobs. The model thinks by default and its thinking counts against
+      // max_tokens, so with a small limit an answer could end inside the thinking with no text at all (seen on the
+      // live site, 14 Nov 2026: stop_reason max_tokens, blocks ["thinking"]). Thinking is turned off; if a model
+      // refuses that field, the same request goes once more without it and with room to think.
+      const ask = (thinkingOff: boolean) =>
+        fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-api-key": anthropicKey!, "anthropic-version": "2023-06-01" },
+          body: JSON.stringify({
+            model: ANTHROPIC_MODEL,
+            max_tokens: thinkingOff ? maxTokens : maxTokens + 2000,
+            ...(thinkingOff ? { thinking: { type: "disabled" } } : {}),
+            system: json ? `${system}\n\nأجب بكائن JSON واحد فقط دون أي نص خارجه.` : system,
+            messages: [{ role: "user", content: user }],
+          }),
+          signal: AbortSignal.timeout(15_000),
+        });
+      let res = await ask(true);
+      if (res.status === 400) {
+        logger.warn({ ms: Date.now() - started }, "advisor ai: thinking could not be turned off, asking again with it on");
+        res = await ask(false);
+      }
       if (!res.ok) {
         // The error body names the cause (bad key, no credit, unknown model) and never holds the key.
         const body = (await res.json().catch(() => null)) as { error?: { type?: string; message?: string } } | null;
