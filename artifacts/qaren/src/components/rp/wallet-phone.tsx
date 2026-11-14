@@ -1,25 +1,28 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Plus, X } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
 import { CardRender } from "@/components/rp/primitives";
 import { trackEvent } from "@/lib/analytics";
-import { WALLET_MAX_CARDS, cardsAr, num, sar, tileAr, type HeldResult, type HoldingsReply, type WalletChoice } from "@/lib/my-wallet";
+import { WALLET_MAX_CARDS, cardsAr, num, sar, tileAr, worthAr, type HeldResult, type HoldingsReply, type WalletChoice, type WalletPref } from "@/lib/my-wallet";
 import "./my-wallet.css";
 
 /**
  * The phone that shows a wallet: its cards and what they return in a year. Used by «محفظتي» (where cards are
  * added and removed) and by the home page (where it only shows). The drawing is our own: it is not a picture
  * of any company's wallet app and carries no brand of one.
+ *
+ * <WalletStage> is what makes a visitor look (owner, 14 Nov 2026: «ما فيه عنصر جذب»): the wallet's real cards
+ * fan out from behind the phone, the yearly figure counts up, and two or three figures float beside it.
  */
 
 export type WalletState = "idle" | "loading" | "done" | "error";
 
 /** One valuation at a time; a newer wallet replaces an older request still on its way. */
-export function useHoldings(ids: number[], total: number, amounts: WalletChoice["amounts"], track = true) {
+export function useHoldings(ids: number[], total: number, amounts: WalletChoice["amounts"], pref: WalletPref = "best", track = true) {
   const [state, setState] = useState<WalletState>("idle");
   const [reply, setReply] = useState<HoldingsReply | null>(null);
   const turn = useRef(0);
-  const key = JSON.stringify([ids, total, amounts]);
+  const key = JSON.stringify([ids, total, amounts, pref]);
   useEffect(() => {
     const mine = ++turn.current;
     if (ids.length === 0) {
@@ -33,14 +36,14 @@ export function useHoldings(ids: number[], total: number, amounts: WalletChoice[
       fetch("/api/advisor/holdings", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ cardIds: ids, monthlyTotal: total, amounts }),
+        body: JSON.stringify({ cardIds: ids, monthlyTotal: total, amounts, preference: pref }),
       })
         .then((r) => (r.ok ? (r.json() as Promise<HoldingsReply>) : Promise.reject(new Error(String(r.status)))))
         .then((data) => {
           if (mine !== turn.current) return;
           setReply(data);
           setState("done");
-          if (track) trackEvent("my_wallet_valued", { cards: ids.length, total, detailed: Object.keys(amounts).length > 0 });
+          if (track) trackEvent("my_wallet_valued", { cards: ids.length, total, pref, detailed: Object.keys(amounts).length > 0 });
         })
         .catch(() => {
           if (mine !== turn.current) return;
@@ -48,18 +51,18 @@ export function useHoldings(ids: number[], total: number, amounts: WalletChoice[
         });
     }, 250);
     return () => window.clearTimeout(timer);
-    // `key` stands for ids, total and amounts.
+    // `key` stands for ids, total, amounts and pref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return { state, reply };
 }
 
-/** The wallet Rayyan would build from nothing for a spend (/api/advisor/holdings/best). */
-export async function fetchBuiltWallet(total: number, amounts: WalletChoice["amounts"]): Promise<number[]> {
+/** The wallet Rayyan would build from nothing for a spend and a kind of reward (/api/advisor/holdings/best). */
+export async function fetchBuiltWallet(total: number, amounts: WalletChoice["amounts"], pref: WalletPref = "best"): Promise<number[]> {
   const r = await fetch("/api/advisor/holdings/best", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ monthlyTotal: total, amounts }),
+    body: JSON.stringify({ monthlyTotal: total, amounts, preference: pref }),
   });
   if (!r.ok) throw new Error(String(r.status));
   const data = (await r.json()) as { cardIds: number[] };
@@ -82,6 +85,67 @@ export function CardArt({ card, className }: { card: CreditCard; className?: str
   );
 }
 
+/** A figure that counts up to its value the first time and whenever it changes; still for visitors who ask for less motion. */
+export function useCountUp(target: number, ms = 900): number {
+  const [shown, setShown] = useState(target);
+  const from = useRef(0);
+  useEffect(() => {
+    if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      from.current = target;
+      setShown(target);
+      return;
+    }
+    const start = from.current;
+    const t0 = performance.now();
+    let raf = 0;
+    const step = (now: number) => {
+      const p = Math.min(1, (now - t0) / ms);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const value = Math.round(start + (target - start) * eased);
+      from.current = value;
+      setShown(value);
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return shown;
+}
+
+export interface StageChip {
+  label: string;
+  value: string;
+}
+
+/**
+ * The stage around the phone: the wallet's own cards fanned out behind it (up to five, real card art), a glow,
+ * and up to three figures floating beside it. Decoration only: everything on it is also said in the page.
+ */
+export function WalletStage({ fan, chips = [], tilt = false, children }: { fan: CreditCard[]; chips?: StageChip[]; tilt?: boolean; children: ReactNode }) {
+  const cards = fan.slice(0, 5);
+  return (
+    <div className={`mw-stage${tilt ? " is-tilt" : ""}`}>
+      {/* Keyed by the cards, so the fan opens again when the wallet changes. */}
+      <div className="mw-fan" aria-hidden key={cards.map((c) => c.id).join("-")} style={{ "--n": cards.length } as CSSProperties}>
+        {cards.length === 0
+          ? [0, 1, 2].map((i) => <span key={i} className="is-ghost" style={{ "--i": i, "--n": 3 } as CSSProperties} />)
+          : cards.map((c, i) => (
+              <span key={c.id} style={{ "--i": i } as CSSProperties}>
+                <CardArt card={c} />
+              </span>
+            ))}
+      </div>
+      {children}
+      {chips.slice(0, 3).map((chip, i) => (
+        <div key={chip.label} className={`mw-float mw-float-${i + 1}`} aria-hidden>
+          <span>{chip.label}</span>
+          <b>{chip.value}</b>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function WalletPhone({
   held,
   byCard,
@@ -90,6 +154,7 @@ export function WalletPhone({
   loadingCards = false,
   titleAr = "محفظتي",
   tagAr,
+  pref = "best",
   onAdd,
   onRemove,
   addRef,
@@ -104,6 +169,8 @@ export function WalletPhone({
   titleAr?: string;
   /** A word beside the title when the wallet on screen is not the visitor's own: «مثال», «مقترحة». */
   tagAr?: string;
+  /** Miles or points asked for: the big figure is the miles or points, with what they are worth under it. */
+  pref?: WalletPref;
   /** Without these two the phone only shows. */
   onAdd?: () => void;
   onRemove?: (id: number) => void;
@@ -115,6 +182,8 @@ export function WalletPhone({
 }) {
   const h = reply?.holdings ?? null;
   const empty = held.length === 0;
+  const kind = h && (pref === "miles" || pref === "points") ? (h.byKind.find((k) => k.kind === pref) ?? null) : null;
+  const figure = useCountUp(kind ? kind.units : h ? Math.abs(h.net) : 0);
   return (
     <div className="mw-phone" data-testid="wallet-phone">
       <div className="mw-screen" aria-busy={state === "loading"}>
@@ -125,17 +194,27 @@ export function WalletPhone({
           </b>
           {empty ? null : <span>{cardsAr(held.length)}</span>}
         </div>
-        <div className={`mw-total${h && h.net < 0 ? " is-minus" : ""}${state === "loading" ? " is-busy" : ""}`} aria-live="polite">
+        <div className={`mw-total${h && h.net < 0 && !kind ? " is-minus" : ""}${state === "loading" ? " is-busy" : ""}`} aria-live="polite">
           {empty ? (
             <>
               <span className="mw-total-label">{state === "loading" || loadingCards ? "نجهّز المحفظة" : "محفظتك فاضية"}</span>
               <span className="mw-total-sub">{state === "loading" || loadingCards ? "لحظة." : "أضف البطاقات اللي معك، ونحسب لك كم ترجع بالسنة."}</span>
             </>
+          ) : h && kind ? (
+            <>
+              <span className="mw-total-label">تجمع لك بالسنة</span>
+              <span className="mw-total-figure" data-testid="text-wallet-net">
+                {num(figure)} <small>{kind.unitAr}</small>
+              </span>
+              <span className="mw-total-sub">
+                تعادل {worthAr(kind.sar, kind.sarHigh, kind.lowAr, kind.highAr)}. {h.net < 0 ? `والمحفظة تكلّفك ${sar(-h.net)} بعد الرسوم` : `وصافي المحفظة ${sar(h.net)} بعد الرسوم`}
+              </span>
+            </>
           ) : h ? (
             <>
               <span className="mw-total-label">{h.net < 0 ? "تكلّفك بالسنة" : "ترجع لك بالسنة بعد الرسوم"}</span>
               <span className="mw-total-figure" data-testid="text-wallet-net">
-                {num(Math.abs(h.net))} <small>ريال</small>
+                {num(figure)} <small>ريال</small>
               </span>
               <span className="mw-total-sub">
                 {h.net < 0 ? `رسومها ${sar(h.fees + h.fxCost)} ومكافآتها ${sar(h.rewards)}` : `${sar(h.rewards)} مكافآت، ناقص ${sar(h.fees + h.fxCost)} رسوم`}

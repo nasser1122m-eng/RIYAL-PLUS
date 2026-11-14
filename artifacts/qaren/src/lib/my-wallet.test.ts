@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, abroadFact, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, type HeldResult, type PerkCard } from "./my-wallet";
+import { WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, abroadFact, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, kindLineAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, type HeldResult, type PerkCard } from "./my-wallet";
 
 const result = (over: Partial<HeldResult>): HeldResult => ({
   cardId: 1,
@@ -16,6 +16,9 @@ const result = (over: Partial<HeldResult>): HeldResult => ({
   unitAr: "ريال",
   yearlyUnits: 360,
   rewardsSar: 360,
+  rewardsSarHigh: null,
+  lowAr: null,
+  highAr: null,
   fee: 0,
   feeKnown: true,
   fxCost: 0,
@@ -31,8 +34,10 @@ const perk = (over: Partial<PerkCard & { loungeVisitsPerYear: number | null }>) 
 
 describe("محفظتي: what is kept in the browser", () => {
   it("anything stored is made safe before it is used", () => {
-    assert.deepEqual(cleanChoice(null), { ids: [], total: WALLET_DEFAULT_TOTAL, amounts: {} });
-    assert.deepEqual(cleanChoice("x"), { ids: [], total: WALLET_DEFAULT_TOTAL, amounts: {} });
+    assert.deepEqual(cleanChoice(null), { ids: [], total: WALLET_DEFAULT_TOTAL, amounts: {}, pref: "best" });
+    assert.deepEqual(cleanChoice("x"), { ids: [], total: WALLET_DEFAULT_TOTAL, amounts: {}, pref: "best" });
+    assert.equal(cleanChoice({ pref: "miles" }).pref, "miles");
+    assert.equal(cleanChoice({ pref: "salary" }).pref, "best");
     const c = cleanChoice({ ids: [3, 3, -1, 2.5, "7", 9], total: 12, amounts: { dining: 800, fuel: -5, salary: 9000, travel: "x" } });
     assert.deepEqual(c.ids, [3, 9]);
     assert.equal(c.total, WALLET_DEFAULT_TOTAL);
@@ -89,7 +94,10 @@ describe("محفظتي: the words around the figures", () => {
   });
 
   it("miles are shown in miles first, then in riyals at the low value", () => {
-    assert.equal(rewardAr(result({ kind: "miles", unitAr: "ميل", yearlyUnits: 8640, rewardsSar: 346 })), "8,640 ميل بالسنة، تعادل 346 ريال بأقل قيمة للميل");
+    assert.equal(rewardAr(result({ kind: "miles", unitAr: "ميل", yearlyUnits: 8640, rewardsSar: 346, rewardsSarHigh: 864, lowAr: "سياحي", highAr: "درجة أعمال" })), "8,640 ميل بالسنة، تعادل 346 ريال (سياحي) و864 ريال (درجة أعمال)");
+    assert.equal(rewardAr(result({ kind: "points", unitAr: "نقطة", yearlyUnits: 2210, rewardsSar: 2210 })), "2,210 نقطة بالسنة، تعادل 2,210 ريال");
+    assert.equal(kindLineAr({ kind: "miles", unitAr: "ميل", units: 32000, sar: 1280, sarHigh: 3200, lowAr: "سياحي", highAr: "درجة أعمال", cards: 1 }), "32,000 ميل، تعادل 1,280 ريال (سياحي) و3,200 ريال (درجة أعمال)");
+    assert.equal(kindLineAr({ kind: "cash", unitAr: "ريال", units: 3618, sar: 3618, sarHigh: null, lowAr: null, highAr: null, cards: 2 }), "3,618 ريال تنزل على بطاقتك");
     assert.equal(rewardAr(result({})), "360 ريال كاش باك بالسنة");
   });
 

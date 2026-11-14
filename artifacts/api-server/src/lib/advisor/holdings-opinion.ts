@@ -4,7 +4,8 @@
  * The language model may reword the paragraph, and its wording is kept only when the numbers and the card
  * names in it are the ones given here (`opinionKept`).
  */
-import type { HeldAddition, Holdings } from "./holdings";
+import type { HeldAddition, Holdings, KindTotal } from "./holdings";
+import type { AdvisorPreference, RewardKind } from "./rewards";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 const sar = (n: number) => `${fmt(n)} ريال`;
@@ -15,7 +16,18 @@ export interface OpinionInput {
   nameOf: (cardId: number) => string;
   addition: HeldAddition | null;
   /** The wallet Rayyan would build for the same spend, and what it returns. */
-  best: { cardIds: number[]; net: number } | null;
+  best: { cardIds: number[]; net: number; kind?: KindTotal | null } | null;
+  /** What the visitor wants back: cashback, miles, points, or whatever is worth most. */
+  preference?: AdvisorPreference;
+}
+
+export const KIND_AR: Record<RewardKind, string> = { cash: "كاش باك", miles: "أميال", points: "نقاط" };
+
+/** «61,200 ميل بالسنة تعادل 2,448 ريال بالسياحي و6,120 بدرجة الأعمال» / «1,476 ريال كاش باك بالسنة». */
+export function kindAr(k: KindTotal): string {
+  if (k.kind === "cash") return `${sar(k.sar)} كاش باك بالسنة`;
+  const range = k.sarHigh != null && k.sarHigh > k.sar && k.lowAr && k.highAr ? ` (${k.lowAr}) و${sar(k.sarHigh)} (${k.highAr})` : "";
+  return `${fmt(k.units)} ${k.unitAr} بالسنة تعادل ${sar(k.sar)}${range}`;
 }
 
 export interface Opinion {
@@ -27,7 +39,7 @@ export interface Opinion {
 /** How much more the built wallet must return before it is worth telling the visitor. */
 export const BEST_WORTH_SAYING = 100;
 
-export function walletOpinion({ holdings: h, nameOf, addition, best }: OpinionInput): Opinion {
+export function walletOpinion({ holdings: h, nameOf, addition, best, preference = "best" }: OpinionInput): Opinion {
   const parts: string[] = [];
   const names: string[] = [];
   const named = (id: number) => {
@@ -36,6 +48,11 @@ export function walletOpinion({ holdings: h, nameOf, addition, best }: OpinionIn
     return `«${n}»`;
   };
   parts.push(h.net < 0 ? `محفظتك تكلّفك ${sar(-h.net)} بالسنة، لأن رسومها أعلى من مكافآتها.` : `محفظتك ترجع لك ${sar(h.net)} بالسنة بعد الرسوم.`);
+
+  if (preference !== "best") {
+    const mine = h.byKind.find((k) => k.kind === preference);
+    parts.push(mine ? (preference === "cash" ? `منها ${kindAr(mine)}.` : `وتجمع لك ${kindAr(mine)}.`) : `وما فيها بطاقة ${KIND_AR[preference]} تدفع فيها.`);
+  }
 
   const used = h.cards.filter((c) => c.monthlySpend > 0 && c.rewardsSar > 0).sort((a, b) => b.rewardsSar - a.rewardsSar);
   const top = h.cards.length > 1 ? used[0] : undefined;
@@ -56,7 +73,9 @@ export function walletOpinion({ holdings: h, nameOf, addition, best }: OpinionIn
     parts.push(`${named(drag.cardId)} رسومها أعلى من اللي تضيفه بـ${sar(-drag.adds)} بالسنة.`);
   }
 
-  if (best && best.net - h.net > BEST_WORTH_SAYING) {
+  if (best && preference !== "best" && best.kind) {
+    parts.push(`لو أهندسها لك ${KIND_AR[preference]} من الصفر على نفس صرفك: ${kindAr(best.kind)}، وصافيها بعد الرسوم ${best.net < 0 ? `ناقص ${sar(-best.net)}` : sar(best.net)}.`);
+  } else if (best && best.net - h.net > BEST_WORTH_SAYING) {
     parts.push(`لو أهندسها لك من الصفر على نفس صرفك، ترجع ${sar(best.net)} بالسنة، يعني ${sar(best.net - h.net)} أكثر.`);
   } else if (addition) {
     parts.push(`ولو أضفت ${named(addition.cardId)} تزيد ${sar(addition.gain)} بالسنة.`);

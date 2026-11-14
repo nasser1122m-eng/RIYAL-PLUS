@@ -13,6 +13,7 @@
  * no rewards, and is named as such.
  */
 import type { ScorableCard, SpendCategory } from "../scoring";
+import { MILE_VALUE_HIGH_SAR, pointsProgramFor, pointsValue } from "./programs";
 import { CATEGORY_AR, cardRewards, monthlyByCategory, type AdvisorSpend, type CardRewards, type RewardKind } from "./rewards";
 import { subSpend } from "./wallet";
 
@@ -39,6 +40,11 @@ export interface HeldResult {
   yearlyUnits: number;
   /** Rewards a year, SAR, before the fee; 0 when the card carries nothing or cannot be priced. */
   rewardsSar: number;
+  /** The same rewards at the top of their value (miles: business class; points: the better redemption); null when there is no range. */
+  rewardsSarHigh: number | null;
+  /** What each end of the range is: «سياحي» / «درجة أعمال», «كاش» / «قسائم». */
+  lowAr: string | null;
+  highAr: string | null;
   /** Annual fee counted, in whole riyals; 0 when the bank does not publish it (see feeKnown). */
   fee: number;
   feeKnown: boolean;
@@ -55,6 +61,20 @@ export interface HeldResult {
   canPrice: boolean;
 }
 
+export interface KindTotal {
+  kind: RewardKind;
+  unitAr: string;
+  /** Units a year (riyals for cash). */
+  units: number;
+  /** Worth in riyals at the low end of the unit's value. */
+  sar: number;
+  /** Worth at the top of the range, when every card of this kind has one. */
+  sarHigh: number | null;
+  lowAr: string | null;
+  highAr: string | null;
+  cards: number;
+}
+
 export interface Holdings {
   /** A normal year, SAR. */
   net: number;
@@ -66,6 +86,8 @@ export interface Holdings {
   cards: HeldResult[];
   /** Which card to pay with for each kind of spending, biggest spend first. */
   guide: HeldLine[];
+  /** What the wallet earns of each kind — riyals of cashback, miles, points — and what each is worth in riyals. */
+  byKind: KindTotal[];
   /** True when miles or points are part of the figure (counted at their low value). */
   lowEstimate: boolean;
 }
@@ -164,6 +186,17 @@ function assign(priced: Priced[], full: number): number[] {
   return masks;
 }
 
+/** A card's yearly rewards at the top of their value, when the unit has a range (miles; points with two redemptions). */
+function highSar(card: ScorableCard, r: CardRewards | null): number | null {
+  if (!r || r.yearlySar == null || r.rangeHighAr == null) return null;
+  if (r.kind === "miles") return Math.round(r.yearlyUnits * MILE_VALUE_HIGH_SAR);
+  if (r.kind === "points") {
+    const value = pointsValue(pointsProgramFor(card.pointsProgram, card.nameAr));
+    return value ? Math.round(r.yearlyUnits * value.highSar) : null;
+  }
+  return null;
+}
+
 /** The yearly net of a split, with only what is known counted. */
 const netOf = (priced: Priced[], masks: number[]): number => priced.reduce((t, p, i) => t + p.rewards[masks[i]] - p.fee - p.fx[masks[i]], 0);
 
@@ -198,6 +231,9 @@ export function valueHoldings(cards: ScorableCard[], spend: AdvisorSpend): Holdi
       unitAr: r?.unitAr ?? null,
       yearlyUnits: r?.yearlyUnits ?? 0,
       rewardsSar: Math.round(p.rewards[m]),
+      rewardsSarHigh: highSar(card, r),
+      lowAr: r?.rangeLowAr ?? null,
+      highAr: r?.rangeHighAr ?? null,
       fee: p.fee,
       feeKnown: p.feeKnown,
       fxCost: p.fx[m],
@@ -228,6 +264,23 @@ export function valueHoldings(cards: ScorableCard[], spend: AdvisorSpend): Holdi
     })
     .sort((a, b) => b.monthly - a.monthly);
 
+  const byKind: KindTotal[] = (["cash", "miles", "points"] as RewardKind[])
+    .map((kind) => {
+      const mine = results.filter((c) => c.kind === kind && c.monthlySpend > 0 && c.priced);
+      const ranged = mine.length > 0 && mine.every((c) => c.rewardsSarHigh != null);
+      return {
+        kind,
+        unitAr: mine[0]?.unitAr ?? "",
+        units: mine.reduce((t, c) => t + c.yearlyUnits, 0),
+        sar: mine.reduce((t, c) => t + c.rewardsSar, 0),
+        sarHigh: ranged ? mine.reduce((t, c) => t + c.rewardsSarHigh!, 0) : null,
+        lowAr: ranged ? mine[0].lowAr : null,
+        highAr: ranged ? mine[0].highAr : null,
+        cards: mine.length,
+      };
+    })
+    .filter((k) => k.cards > 0);
+
   return {
     net: Math.round(total),
     rewards: Math.round(results.reduce((t, c) => t + c.rewardsSar, 0)),
@@ -236,6 +289,7 @@ export function valueHoldings(cards: ScorableCard[], spend: AdvisorSpend): Holdi
     idleFees: Math.round(results.reduce((t, c) => t + (c.monthlySpend === 0 ? c.fee : 0), 0)),
     cards: results.sort((a, b) => b.monthlySpend - a.monthlySpend || b.adds - a.adds),
     guide,
+    byKind,
     lowEstimate: results.some((c) => c.kind != null && c.kind !== "cash" && c.rewardsSar > 0),
   };
 }

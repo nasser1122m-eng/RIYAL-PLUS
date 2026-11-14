@@ -15,7 +15,7 @@ import type { CreditCard } from "@workspace/api-zod";
 import { extractNumbers } from "../src/ai/llm";
 import { bestAddition, bestWallet, valueHoldings } from "../src/lib/advisor/holdings";
 import { opinionKept, walletOpinion } from "../src/lib/advisor/holdings-opinion";
-import { cardRewards, monthlyByCategory, type AdvisorSpend } from "../src/lib/advisor/rewards";
+import { cardRewards, monthlyByCategory, rewardKind, type AdvisorSpend } from "../src/lib/advisor/rewards";
 import { subSpend } from "../src/lib/advisor/wallet";
 import type { ScorableCard, SpendCategory } from "../src/lib/scoring";
 
@@ -338,5 +338,59 @@ describe("رأي ريّان: the words on a wallet", () => {
     assert.equal(opinionKept(opinion.textAr, opinion.names), true);
     assert.equal(opinionKept(`${opinion.textAr} وخذ «بطاقة ما ذكرناها».`, opinion.names), false);
     assert.equal(opinionKept("محفظتك زينة على راتبك.", opinion.names), false);
+  });
+});
+
+describe("محفظتي: كاش باك، أميال، نقاط (what each kind is worth)", () => {
+  it("splits what the wallet earns by kind, and the kinds add up to the rewards", () => {
+    const h = valueHoldings([card(FREE_CASHBACK), card(MILES)], HOME);
+    assert.ok(h);
+    assert.ok(h.byKind.length >= 1);
+    assert.equal(h.byKind.reduce((sum, k) => sum + k.sar, 0), h.rewards);
+    for (const k of h.byKind) {
+      assert.ok(k.units > 0);
+      assert.ok(k.cards >= 1);
+      if (k.kind === "cash") assert.equal(k.units, k.sar, "cash back is riyals: units and worth are the same number");
+    }
+  });
+
+  it("says what miles are worth twice: the low value the net is built on, and the higher one", () => {
+    const h = valueHoldings([card(MILES)], HOME);
+    assert.ok(h);
+    const miles = h.byKind.find((k) => k.kind === "miles");
+    assert.ok(miles, "a miles card that is paid with shows up as miles");
+    assert.ok(miles.sarHigh != null && miles.sarHigh > miles.sar, "the higher value is above the low one");
+    assert.ok(miles.lowAr && miles.highAr, "both values are named");
+    assert.equal(miles.sar, h.rewards, "the net is built on the low value only");
+    const line = h.cards.find((c) => c.kind === "miles");
+    assert.ok(line && line.rewardsSarHigh != null && line.rewardsSarHigh >= line.rewardsSar);
+  });
+
+  it("a wallet built for one kind holds only that kind", () => {
+    for (const kind of ["cash", "miles", "points"] as const) {
+      const only = pool.filter((c) => rewardKind(c) === kind);
+      const built = bestWallet(only, HOME);
+      assert.ok(built.length >= 1, `${kind}: a wallet is built`);
+      const h = valueHoldings(built, HOME);
+      assert.ok(h);
+      assert.deepEqual([...new Set(h.byKind.map((k) => k.kind))], [kind]);
+    }
+  });
+
+  it("Rayyan's words follow the kind asked for, with the riyal worth beside the miles", () => {
+    const held = [card(FREE_CASHBACK), card(MILES)];
+    const h = valueHoldings(held, HOME);
+    assert.ok(h);
+    const nameOf = (id: number) => held.find((c) => c.id === id)?.nameAr ?? String(id);
+    const miles = h.byKind.find((k) => k.kind === "miles");
+    const said = walletOpinion({ holdings: h, nameOf, addition: null, best: null, preference: "miles" }).textAr;
+    if (miles) {
+      assert.ok(said.includes("ميل"), said);
+      assert.ok(extractNumbers(said).includes(miles.sar), "the riyal worth of the miles is said");
+    } else {
+      assert.ok(said.includes("وما فيها بطاقة"), said);
+    }
+    const plain = walletOpinion({ holdings: h, nameOf, addition: null, best: null }).textAr;
+    assert.notEqual(said, plain, "asking for a kind changes what is said");
   });
 });

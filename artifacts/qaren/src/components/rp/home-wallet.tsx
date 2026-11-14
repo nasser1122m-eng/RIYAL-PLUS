@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { ArrowLeft, Check } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
-import { WalletPhone, fetchBuiltWallet, useHoldings } from "@/components/rp/wallet-phone";
+import { WalletPhone, WalletStage, fetchBuiltWallet, useHoldings, type StageChip } from "@/components/rp/wallet-phone";
+import { formatPercent } from "@/lib/format";
 import { WALLET_DEFAULT_TOTAL, effectiveTotal, loadChoice, sar } from "@/lib/my-wallet";
 
 /**
@@ -35,7 +36,7 @@ export function HomeWallet({ cards }: { cards: CreditCard[] }) {
 
   const ids = own ? choice.ids : built;
   const total = own ? effectiveTotal(choice) : WALLET_DEFAULT_TOTAL;
-  const { state, reply } = useHoldings(ids, total, own ? choice.amounts : {}, false);
+  const { state, reply } = useHoldings(ids, total, own ? choice.amounts : {}, own ? choice.pref : "best", false);
   const h = reply?.holdings ?? null;
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   const byCard = useMemo(() => new Map((h?.cards ?? []).map((r) => [r.cardId, r])), [h]);
@@ -50,6 +51,14 @@ export function HomeWallet({ cards }: { cards: CreditCard[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids.join(","), byId, h]);
   const showPhone = !failed && state !== "error";
+  // Beside the phone: the two best rates in the wallet, or what the visitor pays for cards he does not need.
+  const chips: StageChip[] = [];
+  if (h) {
+    const rated = [...h.guide].filter((g) => g.ratePct != null && g.ratePct > 0).sort((a, b) => b.ratePct! - a.ratePct!);
+    if (rated[0]) chips.push({ label: rated[0].categoryAr, value: formatPercent(rated[0].ratePct!) });
+    if (own && h.idleFees > 0) chips.push({ label: "رسوم على الفاضي", value: sar(h.idleFees) });
+    else if (rated[1]) chips.push({ label: rated[1].categoryAr, value: formatPercent(rated[1].ratePct!) });
+  }
 
   return (
     <section className="hf-wrap mw-home" aria-labelledby="mw-home-title" data-testid="home-my-wallet">
@@ -80,16 +89,19 @@ export function HomeWallet({ cards }: { cards: CreditCard[] }) {
           {!own && showPhone && held.length > 0 ? <p className="mw-home-note">الجوال يعرض مثال: المحفظة اللي يهندسها ريّان على صرف {sar(WALLET_DEFAULT_TOTAL)} بالشهر، بدون تسجيل وبدون رقم بطاقة.</p> : null}
         </div>
         {showPhone ? (
-          <WalletPhone
-            held={held}
-            byCard={byCard}
-            state={state}
-            reply={reply}
-            loadingCards={cards.length === 0 || (!own && built.length === 0)}
-            titleAr={own ? "محفظتي" : "محفظة ريّان"}
-            tagAr={own ? undefined : "مثال"}
-            linkTiles={false}
-          />
+          <WalletStage fan={held} chips={chips} tilt>
+            <WalletPhone
+              held={held}
+              byCard={byCard}
+              state={state}
+              reply={reply}
+              loadingCards={cards.length === 0 || (!own && built.length === 0)}
+              titleAr={own ? "محفظتي" : "محفظة ريّان"}
+              tagAr={own ? undefined : "مثال"}
+              pref={own ? choice.pref : "best"}
+              linkTiles={false}
+            />
+          </WalletStage>
         ) : null}
       </div>
     </section>

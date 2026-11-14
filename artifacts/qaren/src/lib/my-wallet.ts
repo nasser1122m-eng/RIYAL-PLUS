@@ -21,14 +21,27 @@ export const WALLET_MIN_TOTAL = 500;
 export const WALLET_MAX_TOTAL = 500_000;
 export const WALLET_DEFAULT_TOTAL = 5000;
 
+/** What the visitor wants back from his cards. It steers the wallet Rayyan builds; held cards are valued as they are. */
+export type WalletPref = "best" | "cash" | "miles" | "points";
+
+export const WALLET_PREFS: { key: WalletPref; label: string }[] = [
+  { key: "best", label: "الأعلى قيمة" },
+  { key: "cash", label: "كاش باك" },
+  { key: "miles", label: "أميال" },
+  { key: "points", label: "نقاط" },
+];
+
+export const KIND_AR: Record<Exclude<WalletPref, "best">, string> = { cash: "كاش باك", miles: "أميال", points: "نقاط" };
+
 export interface WalletChoice {
   ids: number[];
   total: number;
   amounts: Partial<Record<CatKey, number>>;
+  pref: WalletPref;
 }
 
 const KEY = "rp-my-wallet";
-const EMPTY: WalletChoice = { ids: [], total: WALLET_DEFAULT_TOTAL, amounts: {} };
+const EMPTY: WalletChoice = { ids: [], total: WALLET_DEFAULT_TOTAL, amounts: {}, pref: "best" };
 
 const wholeBetween = (v: unknown, min: number, max: number): number | null =>
   typeof v === "number" && Number.isFinite(v) && v >= min && v <= max ? Math.round(v) : null;
@@ -45,7 +58,8 @@ export function cleanChoice(raw: unknown): WalletChoice {
       if (v != null) amounts[key] = v;
     }
   }
-  return { ids, total: wholeBetween(r.total, WALLET_MIN_TOTAL, WALLET_MAX_TOTAL) ?? WALLET_DEFAULT_TOTAL, amounts };
+  const pref = WALLET_PREFS.some((x) => x.key === r.pref) ? (r.pref as WalletPref) : "best";
+  return { ids, total: wholeBetween(r.total, WALLET_MIN_TOTAL, WALLET_MAX_TOTAL) ?? WALLET_DEFAULT_TOTAL, amounts, pref };
 }
 
 export function loadChoice(): WalletChoice {
@@ -91,6 +105,10 @@ export interface HeldResult {
   unitAr: string | null;
   yearlyUnits: number;
   rewardsSar: number;
+  /** The same rewards at the top of their value (miles: business class); null when there is no range. */
+  rewardsSarHigh: number | null;
+  lowAr: string | null;
+  highAr: string | null;
   fee: number;
   feeKnown: boolean;
   fxCost: number;
@@ -101,6 +119,17 @@ export interface HeldResult {
   canPrice: boolean;
 }
 
+export interface KindTotal {
+  kind: "cash" | "miles" | "points";
+  unitAr: string;
+  units: number;
+  sar: number;
+  sarHigh: number | null;
+  lowAr: string | null;
+  highAr: string | null;
+  cards: number;
+}
+
 export interface Holdings {
   net: number;
   rewards: number;
@@ -109,6 +138,8 @@ export interface Holdings {
   idleFees: number;
   cards: HeldResult[];
   guide: HeldLine[];
+  /** What the wallet earns of each kind, and what each is worth in riyals. */
+  byKind: KindTotal[];
   lowEstimate: boolean;
 }
 
@@ -118,7 +149,7 @@ export interface HoldingsReply {
   holdings: Holdings | null;
   addition: { cardId: number; gain: number; categoriesAr: string[] } | null;
   /** The wallet Rayyan would build for the same spend, when it returns more than this one. */
-  best: { cardIds: number[]; net: number } | null;
+  best: { cardIds: number[]; net: number; kind: KindTotal | null } | null;
   /** Rayyan's opinion, worked out on the server; the model's rewording replaces it when it passes the guard. */
   opinionAr: string | null;
   missingIds: number[];
@@ -150,6 +181,8 @@ export const listAr = (items: string[]): string => items.join(" و");
 export function tileAr(r: HeldResult): string {
   if (r.monthlySpend === 0) return "ما تحتاجها";
   if (!r.priced) return "غير محسوبة";
+  // Miles and points in their own unit: that is what the visitor collects.
+  if (r.kind === "miles" || r.kind === "points") return `${num(r.yearlyUnits)} ${r.unitAr ?? ""} بالسنة`;
   return `${num(r.rewardsSar)} ريال بالسنة`;
 }
 
@@ -158,7 +191,18 @@ export function rewardAr(r: HeldResult): string | null {
   if (r.monthlySpend === 0 || !r.canPrice) return null;
   if (!r.priced || r.kind == null) return "ما قدرنا نحسب عائدها بالريال";
   if (r.kind === "cash") return `${sar(r.rewardsSar)} كاش باك بالسنة`;
-  return `${num(r.yearlyUnits)} ${r.unitAr ?? ""} بالسنة، تعادل ${sar(r.rewardsSar)}${r.kind === "miles" ? " بأقل قيمة للميل" : ""}`;
+  return `${num(r.yearlyUnits)} ${r.unitAr ?? ""} بالسنة، تعادل ${worthAr(r.rewardsSar, r.rewardsSarHigh, r.lowAr, r.highAr)}`;
+}
+
+/** «1,280 ريال (سياحي) و3,200 ريال (درجة أعمال)» when the unit has a range of value, «2,210 ريال» when it has one. */
+export function worthAr(low: number, high: number | null, lowAr: string | null, highAr: string | null): string {
+  return high != null && high > low && lowAr && highAr ? `${sar(low)} (${lowAr}) و${sar(high)} (${highAr})` : sar(low);
+}
+
+/** What a wallet earns of one kind, in its own unit and in riyals: «32,000 ميل، تعادل 1,280 ريال (سياحي) و3,200 ريال (درجة أعمال)». */
+export function kindLineAr(k: KindTotal): string {
+  if (k.kind === "cash") return `${sar(k.sar)} تنزل على بطاقتك`;
+  return `${num(k.units)} ${k.unitAr}، تعادل ${worthAr(k.sar, k.sarHigh, k.lowAr, k.highAr)}`;
 }
 
 export function feeAr(r: HeldResult): string {
