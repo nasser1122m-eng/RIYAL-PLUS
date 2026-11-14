@@ -71,3 +71,9 @@
 .rp-lists .rp-list-toolbar-actions { min-width: 0; max-width: 100%; }
 .rp-lists .rp-list-sort { min-width: 0; max-width: 100%; }
 .rp-lists .rp-list-sort select { min-width: 0; max-width: min(240px, 100%); text-overflow: ellipsis; }
+
+/* One path on a phone (owner's brothers got lost, 14 Nov 2026): the list of cards starts with the cards. The
+   invitation to chat with Rayyan is a side door to a second path, so on a phone it is not above the list. */
+@media (max-width: 899px) {
+  .rp-lists .ryp, .rp-public .rp-shell-band + .ryp, main .ryp { display: none; }
+}

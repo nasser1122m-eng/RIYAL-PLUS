@@ -274,12 +274,13 @@ function LegacyHeader() {
 export function MobileBottomNav() {
   const [loc] = useLocation();
   // The sections that are switched off (lib/features.ts) leave the bar. Today: home, cards, Rayyan, compare, guides.
-  // On the cards website the bar has three doors (owner's brothers got lost with five, 14 Nov 2026): the answer,
-  // every card, and a question. «محفظتي» and «قارن» stay in the menu and are linked from the pages that need them.
+  // On the cards website the bar has two doors, each named for what it gives (owner's brothers got lost with five,
+  // 14 Nov 2026): «pick one for me» and «let me look myself». Rayyan's page opens by asking the same amount the home
+  // page asks, so as a third door it was a second path to the same answer; it is in the menu and linked from the
+  // home page, like «محفظتي» and «قارن». From any page the first door is one tap back to the path.
   const three = [
-    ["الرئيسية", "/", House],
+    ["أنسب بطاقة لي", "/", House],
     ["كل البطاقات", "/cards", CreditCard],
-    ["اسأل ريّان", "/rayyan", MessageCircle],
   ] as const;
   const items = CARDS_ONLY ? three : ([
     ["الرئيسية", "/", House],
