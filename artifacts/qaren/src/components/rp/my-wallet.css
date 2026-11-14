@@ -660,3 +660,41 @@
   .mw-get .mw-ry-head, .mw-get .mw-get-figure:not(.has-gain), .mw-get .mw-get-figure.has-gain b { display: none; }
   .mw-get-cards li { border: 1px solid var(--rp-line); }
 }
+
+/* ---------- one path on a phone (owner's brothers got lost, 14 Nov 2026) ----------
+   Counted on the page: 31 things to tap in the first three screens of the home page, and «قدّم» was not on the
+   first. Now the home page on a phone is three steps on one page: what he spends, his cards, «قدّم الآن». What is
+   not on that path (kinds of card, lists, tools) is in the menu. A wide screen keeps the phone picture and the rest. */
+.mw-steps, .mw-hero-cards { display: none; }
+@media (max-width: 899px) {
+  .mw-steps { display: flex; gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; counter-reset: step; order: 1; }
+  .mw-steps li { counter-increment: step; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; color: var(--rp-on-dark); }
+  .mw-steps li::before { content: counter(step); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--rp-lime); color: var(--rp-green-900); font-size: 14px; font-weight: 800; }
+  .mw-steps li + li { margin-inline-start: 4px; padding-inline-start: 10px; border-inline-start: 2px solid rgb(255 255 255 / .3); }
+
+  .mw-hero .mw-home-text > h1 { order: 0; }
+  .rp-home .mw-home .mw-home-inner p.mw-hero-q, .mw-home-inner p.mw-hero-q { margin-top: 18px; }
+  .mw-hero .mw-stage { display: none; }
+  .mw-hero .mw-chips { flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
+  .mw-hero .mw-chips::-webkit-scrollbar { display: none; }
+  .mw-hero .mw-chip { flex: none; }
+  .mw-hero .mw-hero-cards { display: grid; order: 5; margin-top: 14px; }
+  .mw-hero .mw-hero-cards li { border: 0; }
+  .mw-hero a.mw-apply { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 0 22px; font-size: 17px; font-weight: 800; white-space: nowrap; text-decoration: none; }
+  .mw-hero .mw-home-text > a.mw-home-go { display: none; }
+  .mw-hero .mw-home-text > p.mw-hero-links { margin-top: 14px; }
+
+  /* the rest of the home page waits in the menu */
+  .is-one-path .dh-decide, .is-one-path .hm-trio, .is-one-path .dh-bands { display: none; }
+}
+
+/* The spend box: a wide screen shows every control; a phone asks one thing and keeps the rest behind one line. */
+.mw-opts > summary { display: none; }
+@media (max-width: 899px) {
+  .mw-band .mw-opts { margin-top: 10px; }
+  .mw-band .mw-opts > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; font-size: 15px; font-weight: 800; color: var(--rp-lime); }
+  .mw-band .mw-opts > summary::-webkit-details-marker { display: none; }
+  .mw-band .mw-opts > summary::after { content: ""; width: 8px; height: 8px; margin-top: -4px; border-inline-end: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+  .mw-band .mw-opts[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+  .mw-band .mw-opts > summary:focus-visible { outline: 2px solid var(--rp-focus-on-dark); outline-offset: 2px; border-radius: 6px; }
+}

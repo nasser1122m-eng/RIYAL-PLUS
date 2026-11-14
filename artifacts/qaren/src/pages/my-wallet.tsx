@@ -204,6 +204,7 @@ function typedNumber(raw: string): number {
 function SpendBox({ choice, onChange }: { choice: WalletChoice; onChange: (next: Partial<WalletChoice>) => void }) {
   const [text, setText] = useState(String(choice.total));
   const [detail, setDetail] = useState(Object.keys(choice.amounts).length > 0);
+  const wide = useWide();
   useEffect(() => setText(String(choice.total)), [choice.total]);
   const commit = (raw: string) => {
     const n = typedNumber(raw);
@@ -251,6 +252,9 @@ function SpendBox({ choice, onChange }: { choice: WalletChoice; onChange: (next:
           <span>ريال</span>
         </span>
       </div>
+      {/* On a phone the one question is the amount; the kind of reward and the detail wait behind one line. */}
+      <details className="mw-opts" open={wide || undefined}>
+        <summary onClick={wide ? (e) => e.preventDefault() : undefined}>خيارات أكثر</summary>
       <button type="button" className="mw-link" aria-expanded={detail} onClick={() => setDetail(!detail)} data-testid="button-wallet-detail">
         {detail ? "اخفِ التفصيل" : "حدّد صرفك بالتفصيل"}
       </button>
@@ -292,6 +296,7 @@ function SpendBox({ choice, onChange }: { choice: WalletChoice; onChange: (next:
           ))}
         </div>
       </div>
+      </details>
     </div>
   );
 }

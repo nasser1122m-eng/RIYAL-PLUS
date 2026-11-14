@@ -150,7 +150,7 @@ export default function DecisionHome() {
   // The hero box and Rayyan's answer under the hero share one question at a time.
   const quick = useQuick();
 
-  return <div className="rp-home hf dh" dir="rtl">
+  return <div className={`rp-home hf dh${CARDS_ONLY ? " is-one-path" : ""}`} dir="rtl">
     {/* ---------- HERO: on the cards website the hero is the wallet itself: what he spends, and the phone answers
         (owner, 14 Nov 2026: the hero box, Rayyan's answer and the wallet section said the same thing three times). ---------- */}
     {CARDS_ONLY ? <HomeWallet cards={activeCards} hero /> : <section className="hf-hero">

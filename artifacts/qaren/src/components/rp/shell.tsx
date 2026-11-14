@@ -13,7 +13,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PublicFooter } from "./public-footer";
 import { PublicHeader } from "./mega-menu";
-import { LOANS_ENABLED, OFFERS_ENABLED, isClosed, isFriendsPreview, openLinks } from "@/lib/features";
+import { CARDS_ONLY, LOANS_ENABLED, OFFERS_ENABLED, isClosed, isFriendsPreview, openLinks } from "@/lib/features";
 import "./shell.css";
 /** Primary destinations — the only links visible in the header bar. */
 const PRIMARY_LINKS: [string, string][] = openLinks<[string, string]>([
@@ -274,7 +274,14 @@ function LegacyHeader() {
 export function MobileBottomNav() {
   const [loc] = useLocation();
   // The sections that are switched off (lib/features.ts) leave the bar. Today: home, cards, Rayyan, compare, guides.
-  const items = ([
+  // On the cards website the bar has three doors (owner's brothers got lost with five, 14 Nov 2026): the answer,
+  // every card, and a question. «محفظتي» and «قارن» stay in the menu and are linked from the pages that need them.
+  const three = [
+    ["الرئيسية", "/", House],
+    ["كل البطاقات", "/cards", CreditCard],
+    ["اسأل ريّان", "/rayyan", MessageCircle],
+  ] as const;
+  const items = CARDS_ONLY ? three : ([
     ["الرئيسية", "/", House],
     ["البطاقات", "/cards", CreditCard],
     ["محفظتي", "/my-wallet", Wallet],

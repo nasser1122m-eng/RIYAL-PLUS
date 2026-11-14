@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
-import { WalletPhone, WalletStage, fetchBuiltWallet, useHoldings, type StageChip } from "@/components/rp/wallet-phone";
+import { CardArt, WalletPhone, WalletStage, fetchBuiltWallet, useHoldings, type StageChip } from "@/components/rp/wallet-phone";
+import { cardApplyTarget, trackCardApplyClick } from "@/lib/apply-link";
 import { formatPercent } from "@/lib/format";
-import { WALLET_DEFAULT_TOTAL, effectiveTotal, loadChoice, num, sar, saveChoice } from "@/lib/my-wallet";
+import { WALLET_DEFAULT_TOTAL, effectiveTotal, feeAr, loadChoice, num, rewardAr, sar, saveChoice } from "@/lib/my-wallet";
 
 const HERO_TOTALS = [3000, 5000, 8000, 12000, 20000];
 
@@ -101,6 +102,14 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
                 <br />
                 <em>ومكسبك مكسبنا.</em>
               </h1>
+              {/* A phone shows the way in three words before anything else. */}
+              {own ? null : (
+                <ol className="mw-steps" aria-label="ثلاث خطوات">
+                  <li>صرفك</li>
+                  <li>بطاقتك</li>
+                  <li>قدّم</li>
+                </ol>
+              )}
               {detailed ? null : (
                 <>
                   <p className="mw-hero-q" id="mw-hero-q">
@@ -121,9 +130,42 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
                     ? h.net < 0
                       ? `بطاقاتك تكلّفك ${sar(-h.net)} بالسنة: رسومها أعلى من مكافآتها.`
                       : `بطاقاتك ترجع لك ${sar(h.net)} بالسنة بعد الرسوم.`
-                    : `ريّان يهندس لك محفظة ترجع ${sar(h.net)} بالسنة بعد الرسوم.`
-                  : "ريّان يهندس لك محفظة على صرفك."}
+                    : `${held.length === 1 ? "هذي أنسب بطاقة لصرفك" : "هذي أنسب بطاقات لصرفك"}: ترجع لك ${sar(h.net)} بالسنة بعد الرسوم.`
+                  : "نحسب لك أنسب بطاقات لصرفك."}
               </p>
+              {/* On a phone the answer is the cards themselves, each with the way to get it: nothing to look for. */}
+              {!own && held.length > 0 ? (
+                <ul className="mw-get-cards mw-hero-cards" data-testid="hero-cards">
+                  {held.map((c) => {
+                    const r = byCard.get(c.id);
+                    const apply = cardApplyTarget(c);
+                    return (
+                      <li key={c.id}>
+                        <span className="mw-get-art" aria-hidden>
+                          <CardArt card={c} />
+                        </span>
+                        <div className="mw-get-text">
+                          <b>{c.nameAr}</b>
+                          {r && r.monthlySpend > 0 ? <i>{rewardAr(r)}</i> : null}
+                          <span>
+                            {c.bank.nameAr}
+                            {r ? `، ${feeAr(r)}` : ""}
+                          </span>
+                        </div>
+                        {apply ? (
+                          <a className="btn-primary mw-apply" href={apply.href} target="_blank" rel="noreferrer" data-testid={`link-hero-apply-${c.slug}`} onClick={() => trackCardApplyClick(c, "home", "apply", apply.destination)}>
+                            قدّم الآن <ExternalLink size={16} aria-hidden />
+                          </a>
+                        ) : (
+                          <Link href={`/cards/${c.slug}`} className="btn-outline mw-apply">
+                            صفحة البطاقة
+                          </Link>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
               <Link href="/my-wallet" className="mw-home-go" data-testid="link-home-my-wallet">
                 {own ? "افتح محفظتي" : "شوف البطاقات وقدّم"} <ArrowLeft size={18} aria-hidden />
               </Link>
