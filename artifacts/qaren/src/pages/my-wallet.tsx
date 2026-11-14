@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link } from "wouter";
 import { Armchair, ArrowLeft, Check, ExternalLink, Gift, Globe, Plane, Plus, Search, ShieldCheck, Tag } from "lucide-react";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
@@ -492,6 +492,35 @@ function RayyanBox({ opinion, say, best, bestCards, ownNet, pref, onShowBest }: 
 
 // ------------------------------------------------------------------ offers on the held cards
 
+/** A wide screen shows every part of the page open; a phone shows each part as one line that opens. */
+function useWide(): boolean {
+  const [wide, setWide] = useState(() => typeof window === "undefined" || window.matchMedia("(min-width: 900px)").matches);
+  useEffect(() => {
+    const q = window.matchMedia("(min-width: 900px)");
+    const on = () => setWide(q.matches);
+    q.addEventListener("change", on);
+    return () => q.removeEventListener("change", on);
+  }, []);
+  return wide;
+}
+
+/**
+ * One part of the results. On a phone it is a single line (its title and its one figure) that opens, so the page
+ * is a short list a visitor can read at a glance (owner, 14 Nov 2026: «مربع تحت مربع… أبغاه للناس البسيطة»).
+ * On a wide screen it is always open and the line is just its heading.
+ */
+function Part({ id, title, note, wide, children }: { id: string; title: string; note?: string | null; wide: boolean; children: React.ReactNode }) {
+  return (
+    <details className="mw-acc" open={wide || undefined}>
+      <summary onClick={wide ? (e) => e.preventDefault() : undefined}>
+        <h2 id={id}>{title}</h2>
+        {note ? <span className="mw-acc-note">{note}</span> : null}
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 function useOffers(ids: number[]): WalletOffersReply | null {
   const [data, setData] = useState<{ key: string; reply: WalletOffersReply } | null>(null);
   const key = [...ids].sort((a, b) => a - b).join(",");
@@ -531,6 +560,7 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
   const categories = (Object.keys(OFFER_CATEGORY_AR) as OfferCategory[]).filter((c) => scope.some((o) => o.category === c));
   const list = filterOffers(offers, { category, abroad, query });
   const cardOnly = offers.filter((o) => o.cardOnly).length;
+  const wide = useWide();
   const pick = (next: () => void) => {
     next();
     setShown(offersFirst());
@@ -543,7 +573,7 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
 
   return (
     <section className="mw-offers" aria-labelledby="mw-offers-title" data-testid="wallet-offers">
-      <h2 id="mw-offers-title">عروض على بطاقاتك</h2>
+      <Part id="mw-offers-title" title="عروض على بطاقاتك" note={offers.length > 0 ? num(offers.length) : null} wide={wide}>
       {offers.length === 0 ? (
         <p className="mw-lead" data-testid="text-wallet-no-offers">
           ما قرأنا عروض {listAr(uncoveredBanksAr)} بعد. ما نعرض عرض ما وثّقناه.
@@ -626,6 +656,7 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
           </details>
         </>
       )}
+      </Part>
     </section>
   );
 }
@@ -768,6 +799,7 @@ export default function MyWalletPage() {
   };
   const abroad = abroadFact(held);
   const mine = preview ? "هذي المحفظة" : "محفظتك";
+  const wide = useWide();
   // The card Rayyan's paragraph calls the strongest: the same rule as the engine's words (holdings-opinion.ts).
   const strongest = rows.length > 1 ? [...used].filter(({ r }) => r.rewardsSar > 0).sort((a, b) => b.r.rewardsSar - a.r.rewardsSar)[0] : undefined;
   const top = strongest && strongest.r.adds >= 0 ? strongest : null;
@@ -784,7 +816,7 @@ export default function MyWalletPage() {
 
   return (
     <>
-      <section className="rp-shell-band mw-band">
+      <section className={`rp-shell-band mw-band${preview ? " is-rayyan" : ""}`}>
         <div className="rp-container mw-band-inner">
           <div className="mw-intro">
             <Breadcrumbs crumbs={[{ label: "محفظتي" }]} tone="onDark" />
@@ -845,7 +877,7 @@ export default function MyWalletPage() {
                 <RayyanFace size={44} />
                 <h2 id="mw-preview-title">محفظة ريّان{choice.pref === "best" ? " لصرفك" : `: ${KIND_AR[choice.pref]}`}</h2>
               </div>
-              <p className="mw-get-figure" data-testid="text-wallet-built">
+              <p className={`mw-get-figure${preview.ownNet != null && h.net - preview.ownNet > 0 ? " has-gain" : ""}`} data-testid="text-wallet-built">
                 <b>{prefKind && prefKind.kind !== "cash" ? `${num(prefKind.units)} ${prefKind.unitAr}` : h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net)}</b>
                 <span>
                   {prefKind && prefKind.kind !== "cash" ? `بالسنة، تعادل ${worthAr(prefKind.sar, prefKind.sarHigh, prefKind.lowAr, prefKind.highAr)}. صافيها ${h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net)} بعد الرسوم` : "ترجع لك بالسنة بعد الرسوم"}
@@ -922,7 +954,7 @@ export default function MyWalletPage() {
           ) : null}
 
           <section className="mw-sum" aria-labelledby="mw-sum-title">
-            <h2 id="mw-sum-title">{mine} بالأرقام</h2>
+            <Part id="mw-sum-title" title={`${mine} بالأرقام`} note={h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net)} wide={wide}>
             <dl className="mw-eq">
               <div>
                 <dt>مكافآت السنة</dt>
@@ -962,10 +994,11 @@ export default function MyWalletPage() {
                 ))}
               </dl>
             ) : null}
+            </Part>
           </section>
 
           <section className="mw-wide" aria-labelledby="mw-pay-title">
-            <h2 id="mw-pay-title">ادفع بأي بطاقة؟</h2>
+            <Part id="mw-pay-title" title="ادفع بأي بطاقة؟" note={cardsAr(rows.length)} wide={wide}>
             <ul className="mw-cards">
               {used.map(({ r, card }) => (
                 <CardRow key={r.cardId} r={r} card={card} lines={h.guide.filter((g) => g.cardId === r.cardId)} alone={rows.length === 1} onRemove={preview ? undefined : remove} />
@@ -987,12 +1020,13 @@ export default function MyWalletPage() {
                 </ul>
               </div>
             ) : null}
+            </Part>
           </section>
 
           {offers ? <Offers reply={offers} byId={byId} /> : null}
 
           <section className="mw-perks" aria-labelledby="mw-perks-title">
-            <h2 id="mw-perks-title">{preview ? "مزايا هذي البطاقات" : "مزايا بطاقاتك"}</h2>
+            <Part id="mw-perks-title" title={preview ? "مزايا هذي البطاقات" : "مزايا بطاقاتك"} note={num(held.reduce((t, c) => t + c.travelBenefitsAr.length + c.insuranceBenefitsAr.length + c.benefitsAr.length, 0))} wide={wide}>
             {/* Three figures first, then one tile per card: its picture, two facts, and its first three benefits. */}
             <ul className="mw-perk-stats">
               <li className="is-lounge">
@@ -1089,6 +1123,7 @@ export default function MyWalletPage() {
                 );
               })}
             </ul>
+            </Part>
           </section>
 
           <details className="mw-fold mw-how">

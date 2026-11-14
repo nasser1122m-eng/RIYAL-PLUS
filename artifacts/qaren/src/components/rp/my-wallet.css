@@ -588,3 +588,75 @@
   .mw-get-cards li > .mw-apply, .mw-get-cards li > .mw-get-have { grid-column: 1 / -1; justify-content: center; }
   .mw-say .mw-say-acts { display: grid; width: 100%; }
 }
+
+/* ---------- the parts of the results: a heading on a wide screen, one line that opens on a phone ---------- */
+.mw-acc > summary { display: block; list-style: none; cursor: default; pointer-events: none; }
+.mw-acc > summary::-webkit-details-marker { display: none; }
+.mw-acc-note { display: none; }
+.mw-sum .mw-acc > * + * { margin-top: 16px; }
+
+/* ---------- «محفظتي» on a phone: one flat flow (owner, 14 Nov 2026: «مربع تحت مربع… أبغاه للناس البسيطة») ----------
+   What he spends, the answer, the cards and the way to get them. No drawn phone around the wallet (it is already
+   on a phone), no box around the question, and every other part of the page is one line that opens. */
+@media (max-width: 899px) {
+  .mw-band { padding-block: 16px 22px; }
+  .mw-band .mw-intro nav { display: none; }
+  .mw-band h1 { margin-top: 0; font-size: 28px; }
+  .mw-band .rp-shell-dek, .mw-band .mw-private { display: none; }
+
+  /* the question, straight on the band */
+  .mw-band .mw-spend { margin-top: 14px; padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--rp-on-dark); }
+  .mw-band .mw-spend-q { margin-bottom: 8px; font-size: 16px; color: var(--rp-on-dark); }
+  .mw-band .mw-spend-row, .mw-band .mw-pref .mw-chips { flex-wrap: nowrap; gap: 8px; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
+  .mw-band .mw-spend-row::-webkit-scrollbar, .mw-band .mw-pref .mw-chips::-webkit-scrollbar { display: none; }
+  .mw-band .mw-spend-row .mw-chips { flex: none; flex-wrap: nowrap; }
+  .mw-band .mw-spend .mw-chip { flex: none; min-height: 44px; border-color: rgb(255 255 255 / .32); background: rgb(255 255 255 / .1); color: var(--rp-on-dark); }
+  .mw-band .mw-spend .mw-chip.is-on { border-color: var(--rp-lime); background: var(--rp-lime); color: var(--rp-green-900); }
+  .mw-band .mw-amount { flex: none; border-color: rgb(255 255 255 / .32); color: var(--rp-on-dark-2); }
+  .mw-band .mw-amount input { color: var(--rp-on-dark); }
+  .mw-band .mw-spend .mw-link { color: var(--rp-lime); }
+  .mw-band .mw-pref { margin-top: 12px; padding-top: 0; border-top: 0; }
+  .mw-band .mw-spend :is(.mw-chip, .mw-link, input):focus-visible { outline-color: var(--rp-focus-on-dark); }
+
+  /* the wallet itself, without a phone drawn around it */
+  .mw-band .mw-stage { margin-top: 16px; padding-top: 0; }
+  .mw-band .mw-stage::before, .mw-band .mw-fan, .mw-band .mw-float { display: none; }
+  .mw-band .mw-phone { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+  .mw-band .mw-screen { min-height: 0; padding: 12px; border-radius: 22px; }
+
+  /* the results: a short list */
+  .mw-results { gap: 12px; padding-block: 16px 48px; }
+  .mw-results h2 { font-size: 20px; }
+  .mw-ry { padding: 16px; border-radius: 20px; }
+  .mw-says { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .mw-say, .mw-say.is-best { grid-template-columns: 68px minmax(0, 1fr); column-gap: 12px; padding: 12px 0; border-radius: 0; border-bottom: 1px solid var(--rp-line); background: none; }
+  .mw-says > .mw-say:last-child { border-bottom: 0; }
+  .mw-say-art { grid-row: 1 / span 3; align-self: start; height: auto; margin: 0; padding: 0; }
+  .mw-say-art span { width: 68px; margin: 0; }
+  .mw-say-art span:nth-child(n + 2) { display: none; }
+  .mw-say-k, .mw-say-v, .mw-say-n { grid-column: 2; }
+  .mw-say.is-best .mw-say-k { color: var(--rp-green-700); }
+  .mw-say.is-best .mw-say-v, .mw-say-v { font-size: 22px; color: var(--rp-ink-900); }
+  .mw-say.is-best .mw-say-n { color: var(--rp-ink-700); }
+  .mw-say > button, .mw-say > .mw-say-acts { grid-column: 1 / -1; }
+  .mw-say.is-best button { border-color: var(--rp-green-900); background: var(--rp-green-900); color: var(--rp-on-dark); }
+
+  .mw-results > section:not(.mw-ry), .mw-sum { padding: 0; border: 0; border-top: 1px solid var(--rp-line); border-radius: 0; background: none; }
+  .mw-acc > summary { display: flex; align-items: center; gap: 10px; min-height: 60px; cursor: pointer; pointer-events: auto; }
+  .mw-acc > summary h2 { flex: 1; }
+  .mw-acc-note { display: inline; font-size: 16px; font-weight: 800; color: var(--rp-green-700); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mw-acc > summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: -4px 4px 0; border-inline-end: 2.5px solid var(--rp-ink-700); border-bottom: 2.5px solid var(--rp-ink-700); transform: rotate(45deg); transition: transform .2s; }
+  .mw-acc[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+  .mw-acc[open] { padding-bottom: 18px; }
+  .mw-acc > summary:focus-visible { outline: 2px solid var(--rp-green-700); outline-offset: 2px; border-radius: 8px; }
+  .mw-fold.mw-how { border-top: 1px solid var(--rp-line); padding-top: 4px; }
+
+  /* the question first, then the answer */
+  .mw-band .mw-intro > .mw-spend { order: 2; }
+  .mw-band .mw-stage { order: 3; }
+  /* Rayyan's wallet: the figure once (on the wallet above), then its cards and the way to get them */
+  .mw-band.is-rayyan .mw-tiles { display: none; }
+  .mw-get { gap: 10px; padding: 0; border-radius: 0; background: none; }
+  .mw-get .mw-ry-head, .mw-get .mw-get-figure:not(.has-gain), .mw-get .mw-get-figure.has-gain b { display: none; }
+  .mw-get-cards li { border: 1px solid var(--rp-line); }
+}
