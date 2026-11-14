@@ -4,23 +4,37 @@ import { ArrowLeft, Check } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
 import { WalletPhone, WalletStage, fetchBuiltWallet, useHoldings, type StageChip } from "@/components/rp/wallet-phone";
 import { formatPercent } from "@/lib/format";
-import { WALLET_DEFAULT_TOTAL, effectiveTotal, loadChoice, sar } from "@/lib/my-wallet";
+import { WALLET_DEFAULT_TOTAL, effectiveTotal, loadChoice, num, sar, saveChoice } from "@/lib/my-wallet";
+
+const HERO_TOTALS = [3000, 5000, 8000, 12000, 20000];
 
 /**
  * «خلنا نهندس لك محفظتك» on the home page (owner, 14 Nov 2026): the wallet itself, on the phone.
  * A visitor who already built his wallet sees his own cards and what they return. Everyone else sees the
  * wallet Rayyan builds for a spend of 5,000 riyals a month, computed by the server like any other, and the
  * phone says «مثال» so nobody takes it for his own.
+ *
+ * `hero` (owner, 14 Nov 2026: the home page said the same thing three times): the section is the top of the home
+ * page. The visitor presses what he spends a month and the phone answers at once; the amount he pressed is kept,
+ * so «محفظتي» opens on it.
  */
-export function HomeWallet({ cards }: { cards: CreditCard[] }) {
-  const [choice] = useState(() => loadChoice());
+export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?: boolean }) {
+  const [choice, setChoice] = useState(() => loadChoice());
   const own = choice.ids.length > 0;
+  // A visitor who typed an amount per kind of spending keeps it: the buttons here would overwrite his detail.
+  const detailed = Object.keys(choice.amounts).length > 0;
+  const spend = hero ? effectiveTotal(choice) : WALLET_DEFAULT_TOTAL;
+  const pick = (total: number) => {
+    const next = { ...choice, total };
+    setChoice(next);
+    saveChoice(next);
+  };
   const [built, setBuilt] = useState<number[]>([]);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (own) return;
     let alive = true;
-    fetchBuiltWallet(WALLET_DEFAULT_TOTAL, {})
+    fetchBuiltWallet(spend, {})
       .then((ids) => {
         if (!alive) return;
         if (ids.length > 0) setBuilt(ids);
@@ -32,10 +46,10 @@ export function HomeWallet({ cards }: { cards: CreditCard[] }) {
     return () => {
       alive = false;
     };
-  }, [own]);
+  }, [own, spend]);
 
   const ids = own ? choice.ids : built;
-  const total = own ? effectiveTotal(choice) : WALLET_DEFAULT_TOTAL;
+  const total = own ? effectiveTotal(choice) : spend;
   const { state, reply } = useHoldings(ids, total, own ? choice.amounts : {}, own ? choice.pref : "best", false);
   const h = reply?.holdings ?? null;
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
@@ -58,6 +72,76 @@ export function HomeWallet({ cards }: { cards: CreditCard[] }) {
     if (rated[0]) chips.push({ label: rated[0].categoryAr, value: formatPercent(rated[0].ratePct!) });
     if (own && h.idleFees > 0) chips.push({ label: "رسوم على الفاضي", value: sar(h.idleFees) });
     else if (rated[1]) chips.push({ label: rated[1].categoryAr, value: formatPercent(rated[1].ratePct!) });
+  }
+
+  const stage = showPhone ? (
+    <WalletStage fan={held} chips={chips} tilt>
+      <WalletPhone
+        held={held}
+        byCard={byCard}
+        state={state}
+        reply={reply}
+        loadingCards={cards.length === 0 || (!own && built.length === 0)}
+        titleAr={own ? "محفظتي" : "محفظة ريّان"}
+        tagAr={own ? undefined : "مثال"}
+        pref={own ? choice.pref : "best"}
+        linkTiles={false}
+      />
+    </WalletStage>
+  ) : null;
+
+  if (hero) {
+    return (
+      <section className="mw-home mw-hero" aria-labelledby="mw-home-title" data-testid="home-my-wallet">
+        <div className="hf-wrap">
+          <div className="mw-home-inner">
+            <div className="mw-home-text">
+              <h1 id="mw-home-title">
+                ريالك ريالنا،
+                <br />
+                <em>ومكسبك مكسبنا.</em>
+              </h1>
+              {detailed ? null : (
+                <>
+                  <p className="mw-hero-q" id="mw-hero-q">
+                    كم تصرف على بطاقاتك بالشهر؟
+                  </p>
+                  <div className="mw-chips" role="group" aria-labelledby="mw-hero-q">
+                    {HERO_TOTALS.map((v) => (
+                      <button type="button" key={v} className={`mw-chip${choice.total === v ? " is-on" : ""}`} aria-pressed={choice.total === v} onClick={() => pick(v)} data-testid={`button-hero-total-${v}`}>
+                        {num(v)}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              <p className="mw-hero-says" aria-live="polite" data-testid="text-hero-says">
+                {h
+                  ? own
+                    ? h.net < 0
+                      ? `بطاقاتك تكلّفك ${sar(-h.net)} بالسنة: رسومها أعلى من مكافآتها.`
+                      : `بطاقاتك ترجع لك ${sar(h.net)} بالسنة بعد الرسوم.`
+                    : `ريّان يهندس لك محفظة ترجع ${sar(h.net)} بالسنة بعد الرسوم.`
+                  : "ريّان يهندس لك محفظة على صرفك."}
+              </p>
+              <Link href="/my-wallet" className="mw-home-go" data-testid="link-home-my-wallet">
+                {own ? "افتح محفظتي" : "أضف بطاقاتك وقارن"} <ArrowLeft size={18} aria-hidden />
+              </Link>
+              <p className="mw-hero-links">
+                <Link href="/rayyan" data-testid="link-hero-ask-rayyan">
+                  اسأل ريّان
+                </Link>
+                <Link href="/cards" data-testid="link-hero-all-cards">
+                  تصفّح كل البطاقات
+                </Link>
+              </p>
+              <p className="mw-home-note">بدون تسجيل وبدون رقم بطاقة.</p>
+            </div>
+            {stage}
+          </div>
+        </div>
+      </section>
+    );
   }
 
   return (
@@ -88,21 +172,7 @@ export function HomeWallet({ cards }: { cards: CreditCard[] }) {
           </Link>
           {!own && showPhone && held.length > 0 ? <p className="mw-home-note">الجوال يعرض مثال على صرف {sar(WALLET_DEFAULT_TOTAL)} بالشهر. بدون تسجيل.</p> : null}
         </div>
-        {showPhone ? (
-          <WalletStage fan={held} chips={chips} tilt>
-            <WalletPhone
-              held={held}
-              byCard={byCard}
-              state={state}
-              reply={reply}
-              loadingCards={cards.length === 0 || (!own && built.length === 0)}
-              titleAr={own ? "محفظتي" : "محفظة ريّان"}
-              tagAr={own ? undefined : "مثال"}
-              pref={own ? choice.pref : "best"}
-              linkTiles={false}
-            />
-          </WalletStage>
-        ) : null}
+        {stage}
       </div>
     </section>
   );

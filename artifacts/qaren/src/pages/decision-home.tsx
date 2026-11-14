@@ -151,8 +151,9 @@ export default function DecisionHome() {
   const quick = useQuick();
 
   return <div className="rp-home hf dh" dir="rtl">
-    {/* ---------- HERO: one message, one search ---------- */}
-    <section className="hf-hero">
+    {/* ---------- HERO: on the cards website the hero is the wallet itself: what he spends, and the phone answers
+        (owner, 14 Nov 2026: the hero box, Rayyan's answer and the wallet section said the same thing three times). ---------- */}
+    {CARDS_ONLY ? <HomeWallet cards={activeCards} hero /> : <section className="hf-hero">
       <img className="hf-hero-photo" src={art("home")} alt="صورة توضيحية: رجل سعودي يتصفح هاتفه في منزله، في ضوء النهار" fetchPriority="high" />
       <div className="hf-hero-shade" aria-hidden />
       <div className="hf-wrap hf-hero-inner">
@@ -170,13 +171,7 @@ export default function DecisionHome() {
         </div>
         {heroFan.length >= 2 && <div className="hf-hero-fan" aria-hidden><BandArt fan={heroFan} /></div>}
       </div>
-    </section>
-
-    {/* ---------- RAYYAN'S ANSWER: drawn here, on the same screen, once the hero box is used ---------- */}
-    {CARDS_ONLY ? <QuickAnswer quick={quick} /> : null}
-
-    {/* ---------- «خلنا نهندس لك محفظتك»: the wallet itself, on the phone (14 Nov 2026) ---------- */}
-    {CARDS_ONLY ? <HomeWallet cards={activeCards} /> : null}
+    </section>}
 
     {/* ---------- FIVE WAYS IN: five kinds of card (cards website), or the five sections ---------- */}
     {CARDS_ONLY ? (
@@ -266,7 +261,7 @@ export default function DecisionHome() {
           <h2>بطاقتك ترجّع لك فلوس، لو اخترتها صح.</h2>
           <p>كاش باك أو أميال؟ ريّان يحسب لك كم ترجّع كل بطاقة بالريال في السنة بعد الرسوم، حسب صرفك أنت. ويقول لك ليش هذي قبل تلك.</p>
           <p className="dh-pb-sub">بدون تسجيل.</p>
-          <Link className="dh-pb-cta" href="/rayyan" data-testid="link-band-cards">صمّم محفظتك <ArrowLeft size={18} aria-hidden /></Link>
+          <Link className="dh-pb-cta" href={CARDS_ONLY ? "/my-wallet" : "/rayyan"} data-testid="link-band-cards">{CARDS_ONLY ? "هندس محفظتك" : "صمّم محفظتك"} <ArrowLeft size={18} aria-hidden /></Link>
         </div>
       </article>
       {PRODUCT_BANDS.map((b) => (
