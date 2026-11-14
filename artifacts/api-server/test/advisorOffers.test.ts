@@ -14,6 +14,7 @@ const sabVisa: OfferCard = { id: 1, bankSlug: "sab", bankNameAr: "البنك ا�
 const sabMastercard: OfferCard = { id: 2, bankSlug: "sab", bankNameAr: "البنك السعودي الأول", network: "mastercard", credit: true };
 const rajhi: OfferCard = { id: 3, bankSlug: "alrajhi", bankNameAr: "مصرف الراجحي", network: "visa", credit: true };
 const sabPrepaid: OfferCard = { id: 4, bankSlug: "sab", bankNameAr: "البنك السعودي الأول", network: "visa", credit: false };
+const riyadVisa: OfferCard = { id: 5, bankSlug: "riyad", bankNameAr: "بنك الرياض", network: "visa", credit: true };
 const READ = new Date("2026-11-14T10:00:00Z");
 
 describe("the offers file: what was read from the banks", () => {
@@ -39,8 +40,30 @@ describe("the offers file: what was read from the banks", () => {
 
   it("a percentage in the offer's words is the percentage stored", () => {
     for (const o of OFFICIAL_OFFERS) {
+      // «اقساط 0%» is instalments without interest, not a discount: nothing is stored for it.
       const first = o.titleAr.match(/(\d+(?:\.\d+)?)%/);
-      assert.equal(o.pct, first ? Number(first[1]) : null, o.id);
+      const n = first ? Number(first[1]) : null;
+      assert.equal(o.pct, n != null && n > 0 ? n : null, o.id);
+    }
+  });
+});
+
+describe("a second bank: Riyad Bank, read 14 Nov 2026", () => {
+  it("its offers are shown for its credit cards, and only for them", () => {
+    const mine = offersForWallet([riyadVisa], READ);
+    assert.equal(mine.offers.length, 42);
+    assert.ok(mine.offers.every((o) => o.bankSlug === "riyad" && o.url.startsWith("https://www.riyadbank.com/ar/")));
+    // Free valet parking and free airport transfer are for a table of named cards, not for every credit card.
+    assert.ok(!mine.offers.some((o) => /valet|start-your-trip/.test(o.id)));
+    assert.deepEqual(mine.uncoveredBanksAr, [], "a bank that was read is not listed as unread");
+    assert.ok(!offersForWallet([sabVisa], READ).offers.some((o) => o.bankSlug === "riyad"));
+  });
+
+  it("no discount code is copied, and the words carry no leftover label of the bank's page", () => {
+    for (const o of OFFICIAL_OFFERS.filter((x) => x.bankSlug === "riyad")) {
+      assert.equal(o.codeAr, null, o.id);
+      assert.ok(!o.titleAr.startsWith("الخصم"), `${o.id}: ${o.titleAr}`);
+      assert.ok(!/%\d/.test(o.titleAr), `${o.id}: ${o.titleAr}`);
     }
   });
 });
@@ -75,7 +98,7 @@ describe("the offers a wallet sees", () => {
   });
 
   it("an offer is gone the day after its last day, so an old snapshot never shows an expired offer", () => {
-    const first = [...OFFICIAL_OFFERS].sort((a, b) => a.endsAt.localeCompare(b.endsAt))[0];
+    const first = OFFICIAL_OFFERS.filter((o) => o.bankSlug === "sab").sort((a, b) => a.endsAt.localeCompare(b.endsAt))[0];
     const lastDay = new Date(`${first.endsAt}T09:00:00Z`);
     const dayAfter = new Date(lastDay.getTime() + 24 * 3600_000);
     assert.ok(offersForWallet([sabMastercard], lastDay).offers.some((o) => o.id === first.id));
