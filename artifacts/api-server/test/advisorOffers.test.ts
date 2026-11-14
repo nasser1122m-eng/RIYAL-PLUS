@@ -1,0 +1,98 @@
+/**
+ * «عروض على بطاقاتك» (src/lib/advisor/offers.ts, src/data/official-offers.ts). Pure: no database, no model.
+ *
+ * What must hold: every offer comes from a bank's own page and links back to it; none is shown after its last
+ * day; an offer is shown only for the cards the bank names (its bank, credit cards, the network when it
+ * names one); and a bank we have not read is named as such instead of being left blank.
+ */
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { OFFICIAL_OFFERS, OFFICIAL_OFFER_SOURCES } from "../src/data/official-offers";
+import { offersForWallet, riyadhDay, type OfferCard } from "../src/lib/advisor/offers";
+
+const sabVisa: OfferCard = { id: 1, bankSlug: "sab", bankNameAr: "البنك السعودي الأول", network: "visa", credit: true };
+const sabMastercard: OfferCard = { id: 2, bankSlug: "sab", bankNameAr: "البنك السعودي الأول", network: "mastercard", credit: true };
+const rajhi: OfferCard = { id: 3, bankSlug: "alrajhi", bankNameAr: "مصرف الراجحي", network: "visa", credit: true };
+const sabPrepaid: OfferCard = { id: 4, bankSlug: "sab", bankNameAr: "البنك السعودي الأول", network: "visa", credit: false };
+const READ = new Date("2026-11-14T10:00:00Z");
+
+describe("the offers file: what was read from the banks", () => {
+  it("every offer has a merchant, an offer, a last day, and a link to the bank's own page", () => {
+    assert.ok(OFFICIAL_OFFERS.length > 250);
+    for (const o of OFFICIAL_OFFERS) {
+      assert.ok(o.merchantAr.trim().length >= 2, o.id);
+      assert.ok(o.titleAr.trim().length >= 4, o.id);
+      assert.match(o.endsAt, /^\d{4}-\d{2}-\d{2}$/, o.id);
+      const source = OFFICIAL_OFFER_SOURCES.find((s) => s.bankSlug === o.bankSlug);
+      assert.ok(source, `${o.id}: its bank has a source`);
+      assert.ok(o.url.startsWith(new URL(source.url).origin + "/"), `${o.id}: links to the bank's own site`);
+      assert.ok(o.endsAt > source.checkedAt, `${o.id}: was still running the day it was read`);
+      assert.ok(o.pct == null || (o.pct > 0 && o.pct <= 100), o.id);
+      assert.doesNotMatch(`${o.merchantAr} ${o.titleAr}`, /راتب|§/, o.id);
+    }
+    assert.equal(new Set(OFFICIAL_OFFERS.map((o) => o.id)).size, OFFICIAL_OFFERS.length);
+  });
+
+  it("the count each source states is the count in the file", () => {
+    for (const s of OFFICIAL_OFFER_SOURCES) assert.equal(OFFICIAL_OFFERS.filter((o) => o.bankSlug === s.bankSlug).length, s.published);
+  });
+
+  it("a percentage in the offer's words is the percentage stored", () => {
+    for (const o of OFFICIAL_OFFERS) {
+      const first = o.titleAr.match(/(\d+(?:\.\d+)?)%/);
+      assert.equal(o.pct, first ? Number(first[1]) : null, o.id);
+    }
+  });
+});
+
+describe("the offers a wallet sees", () => {
+  it("a bank's offer is shown for that bank's credit cards only", () => {
+    const { offers, sources, uncoveredBanksAr } = offersForWallet([sabVisa, rajhi], READ);
+    assert.ok(offers.length > 200);
+    assert.ok(offers.every((o) => o.bankSlug === "sab" && o.cardIds.length === 1 && o.cardIds[0] === sabVisa.id));
+    assert.deepEqual(sources.map((s) => [s.bankSlug, s.count]), [["sab", offers.length]]);
+    assert.deepEqual(uncoveredBanksAr, ["مصرف الراجحي"]);
+    assert.equal(offersForWallet([sabPrepaid], READ).offers.length, 0, "a prepaid card is not a credit card");
+  });
+
+  it("an offer the bank writes for one network is shown only for a card on that network", () => {
+    const visa = offersForWallet([sabVisa], READ).offers;
+    const mastercard = offersForWallet([sabMastercard], READ).offers;
+    assert.ok(visa.every((o) => o.network == null));
+    const only = mastercard.filter((o) => o.network === "mastercard").map((o) => o.merchantAr);
+    assert.ok(only.includes("Booking.com") && only.includes("Trip.com"), only.join(", "));
+    assert.equal(mastercard.length, visa.length + only.length);
+    const both = offersForWallet([sabVisa, sabMastercard], READ).offers;
+    assert.deepEqual(both.find((o) => o.merchantAr === "Booking.com")!.cardIds, [sabMastercard.id]);
+    assert.deepEqual(both.find((o) => o.network == null)!.cardIds, [sabVisa.id, sabMastercard.id]);
+  });
+
+  it("a bank we have not read is named, and nothing is invented for it", () => {
+    const r = offersForWallet([rajhi], READ);
+    assert.equal(r.offers.length, 0);
+    assert.equal(r.sources.length, 0);
+    assert.deepEqual(r.uncoveredBanksAr, ["مصرف الراجحي"]);
+  });
+
+  it("an offer is gone the day after its last day, so an old snapshot never shows an expired offer", () => {
+    const first = [...OFFICIAL_OFFERS].sort((a, b) => a.endsAt.localeCompare(b.endsAt))[0];
+    const lastDay = new Date(`${first.endsAt}T09:00:00Z`);
+    const dayAfter = new Date(lastDay.getTime() + 24 * 3600_000);
+    assert.ok(offersForWallet([sabMastercard], lastDay).offers.some((o) => o.id === first.id));
+    assert.ok(!offersForWallet([sabMastercard], dayAfter).offers.some((o) => o.id === first.id));
+    assert.equal(offersForWallet([sabMastercard], new Date("2030-01-01T00:00:00Z")).offers.length, 0);
+  });
+
+  it("the day is Riyadh's day, not London's", () => {
+    assert.equal(riyadhDay(new Date("2026-12-31T21:30:00Z")), "2027-01-01");
+    assert.equal(riyadhDay(new Date("2026-12-31T20:30:00Z")), "2026-12-31");
+  });
+
+  it("inside each kind the biggest stated discount comes first", () => {
+    const { offers } = offersForWallet([sabMastercard], READ);
+    for (let i = 1; i < offers.length; i++) {
+      if (offers[i].category !== offers[i - 1].category) continue;
+      assert.ok((offers[i - 1].pct ?? -1) >= (offers[i].pct ?? -1), `${offers[i - 1].id} before ${offers[i].id}`);
+    }
+  });
+});

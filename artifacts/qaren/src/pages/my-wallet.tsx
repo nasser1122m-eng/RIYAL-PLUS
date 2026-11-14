@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, Check, Plus, Search, X } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink, Plus, Search } from "lucide-react";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { CardRender } from "@/components/rp/primitives";
 import { Breadcrumbs } from "@/components/rp/shell";
+import { RayyanFace } from "@/components/rp/rayyan-face";
+import { CardArt, WalletPhone, fetchBuiltWallet, useHoldings } from "@/components/rp/wallet-phone";
 import { usePageMeta } from "@/lib/page-meta";
 import { trackEvent } from "@/lib/analytics";
 import { formatDate, formatPercent } from "@/lib/format";
 import {
+  OFFER_CATEGORY_AR,
   WALLET_CATS,
   WALLET_MAX_CARDS,
   WALLET_MAX_TOTAL,
@@ -16,106 +18,54 @@ import {
   abroadFact,
   basisAr,
   cardsAr,
+  daysLeft,
   effectiveTotal,
   feeAr,
+  filterOffers,
   hasPerks,
+  isAbroad,
   listAr,
   loadChoice,
   loungeAr,
   nameWithBank,
   num,
+  offersAr,
   rewardAr,
   sar,
   saveChoice,
-  tileAr,
   verdictAr,
   type CatKey,
   type HeldLine,
   type HeldResult,
   type HoldingsReply,
+  type OfferCategory,
   type WalletChoice,
+  type WalletOffer,
+  type WalletOffersReply,
 } from "@/lib/my-wallet";
 import "@/components/rp/my-wallet.css";
 
 /**
  * «محفظتي» (owner, 14 Nov 2026): the visitor adds every card he already holds, sees them together on a phone
  * screen, and reads what they return in a year after their fees, which card to pay with for each kind of
- * spending, the benefits they carry, and the one card that would add the most. The figures come from the
- * server (/api/advisor/holdings); the choice lives in this browser only, and no card number is ever asked.
+ * spending, what Rayyan thinks of the wallet and the wallet he would build instead, the offers the banks
+ * publish for those cards, and the benefits they carry. The figures come from the server
+ * (/api/advisor/holdings); the choice lives in this browser only, and no card number is ever asked.
  *
- * The phone is our own drawing. It is not a picture of any company's wallet app and carries no brand of one.
+ * The phone is our own drawing (components/rp/wallet-phone.tsx). It is not a picture of any company's wallet
+ * app and carries no brand of one.
  */
 
 const TOTAL_CHIPS = [3000, 5000, 8000, 12000, 20000];
-/** Three real cards that show every kind of verdict; offered only while the wallet is empty. */
-const EXAMPLE_SLUGS = ["sab-cashback-visa", "alrajhi-alfursan-platinum", "snb-cashback-premium"];
-
-type State = "idle" | "loading" | "done" | "error";
-
-/** One valuation at a time; a newer wallet replaces an older request still on its way. */
-function useHoldings(ids: number[], total: number, amounts: WalletChoice["amounts"]) {
-  const [state, setState] = useState<State>("idle");
-  const [reply, setReply] = useState<HoldingsReply | null>(null);
-  const turn = useRef(0);
-  const key = JSON.stringify([ids, total, amounts]);
-  useEffect(() => {
-    const mine = ++turn.current;
-    if (ids.length === 0) {
-      setState("idle");
-      setReply(null);
-      return;
-    }
-    setState("loading");
-    // A short wait so typing an amount does not send a request per digit.
-    const timer = window.setTimeout(() => {
-      fetch("/api/advisor/holdings", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ cardIds: ids, monthlyTotal: total, amounts }),
-      })
-        .then((r) => (r.ok ? (r.json() as Promise<HoldingsReply>) : Promise.reject(new Error(String(r.status)))))
-        .then((data) => {
-          if (mine !== turn.current) return;
-          setReply(data);
-          setState("done");
-          trackEvent("my_wallet_valued", { cards: ids.length, total, detailed: Object.keys(amounts).length > 0 });
-        })
-        .catch(() => {
-          if (mine !== turn.current) return;
-          setState("error");
-        });
-    }, 250);
-    return () => window.clearTimeout(timer);
-    // `key` stands for ids, total and amounts.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  return { state, reply };
-}
 
 const fold = (t: string) =>
   t
     .toLowerCase()
-    .replace(/[ً-ْـ]/g, "")
+    .replace(/[\u064B-\u0652\u0640]/g, "")
     .replace(/[أإآ]/g, "ا")
     .replace(/ة/g, "ه")
     .replace(/ى/g, "ي")
     .trim();
-
-function Art({ card, className }: { card: CreditCard; className?: string }) {
-  return (
-    <CardRender
-      color={card.cardArtColor}
-      bankName={card.bank.nameAr}
-      bank={card.bank}
-      cardName={card.nameAr}
-      imageUrl={card.imageUrl}
-      network={card.network}
-      tier={card.tier}
-      size="sm"
-      className={className}
-    />
-  );
-}
 
 // ------------------------------------------------------------------ the picker
 
@@ -212,7 +162,7 @@ function CardPicker({
                   data-testid={`button-wallet-pick-${c.slug}`}
                 >
                   <span className="mw-pick-art">
-                    <Art card={c} />
+                    <CardArt card={c} />
                   </span>
                   <span className="mw-pick-text">
                     <b>{c.nameAr}</b>
@@ -317,104 +267,15 @@ function SpendBox({ choice, onChange }: { choice: WalletChoice; onChange: (next:
   );
 }
 
-// ------------------------------------------------------------------ the phone
-
-function Phone({
-  held,
-  byCard,
-  state,
-  reply,
-  loadingCards,
-  onAdd,
-  onRemove,
-  onExample,
-  addRef,
-}: {
-  held: CreditCard[];
-  byCard: Map<number, HeldResult>;
-  state: State;
-  reply: HoldingsReply | null;
-  loadingCards: boolean;
-  onAdd: () => void;
-  onRemove: (id: number) => void;
-  onExample: (() => void) | null;
-  addRef: RefObject<HTMLButtonElement | null>;
-}) {
-  const h = reply?.holdings ?? null;
-  const empty = held.length === 0;
-  return (
-    <div className="mw-phone" data-testid="wallet-phone">
-      <div className="mw-screen" aria-busy={state === "loading"}>
-        <div className="mw-screen-head">
-          <b>محفظتي</b>
-          {empty ? null : <span>{cardsAr(held.length)}</span>}
-        </div>
-        <div className={`mw-total${h && h.net < 0 ? " is-minus" : ""}${state === "loading" ? " is-busy" : ""}`} aria-live="polite">
-          {empty ? (
-            <>
-              <span className="mw-total-label">محفظتك فاضية</span>
-              <span className="mw-total-sub">{loadingCards ? "نجهّز قائمة البطاقات." : "أضف البطاقات اللي معك، ونحسب لك كم ترجع بالسنة."}</span>
-            </>
-          ) : h ? (
-            <>
-              <span className="mw-total-label">{h.net < 0 ? "تكلّفك بالسنة" : "ترجع لك بالسنة بعد الرسوم"}</span>
-              <span className="mw-total-figure" data-testid="text-wallet-net">
-                {num(Math.abs(h.net))} <small>ريال</small>
-              </span>
-              <span className="mw-total-sub">
-                {h.net < 0 ? `رسومها ${sar(h.fees + h.fxCost)} ومكافآتها ${sar(h.rewards)}` : `${sar(h.rewards)} مكافآت، ناقص ${sar(h.fees + h.fxCost)} رسوم`}
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="mw-total-label">{state === "error" ? "ما قدرنا نحسب الحين" : "نحسب محفظتك"}</span>
-              <span className="mw-total-sub">{state === "error" ? "تأكد من الاتصال وجرّب مرة ثانية." : "لحظة."}</span>
-            </>
-          )}
-        </div>
-        <ul className="mw-tiles">
-          {held.map((card) => {
-            const r = byCard.get(card.id);
-            return (
-              <li key={card.id} className={`mw-tile${r && r.monthlySpend === 0 ? " is-idle" : ""}`}>
-                <a href={`#mw-card-${card.id}`} className="mw-tile-art" aria-label={`${card.nameAr}: التفاصيل`}>
-                  <Art card={card} />
-                </a>
-                <span className="mw-tile-figure">{r ? tileAr(r) : " "}</span>
-                <button type="button" className="mw-tile-x" onClick={() => onRemove(card.id)} aria-label={`شيل ${card.nameAr} من محفظتي`}>
-                  <X size={14} aria-hidden />
-                </button>
-              </li>
-            );
-          })}
-          {held.length < WALLET_MAX_CARDS ? (
-            <li className="mw-tile">
-              <button type="button" ref={addRef} className="mw-tile-add" onClick={onAdd} disabled={loadingCards} data-testid="button-wallet-add">
-                <Plus size={20} aria-hidden />
-                <span>أضف بطاقة</span>
-              </button>
-            </li>
-          ) : null}
-        </ul>
-        {empty && onExample ? (
-          <button type="button" className="mw-link mw-example" onClick={onExample} data-testid="button-wallet-example">
-            ما عندك بطاقة الحين؟ جرّب بمثال من ثلاث بطاقات
-          </button>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
 // ------------------------------------------------------------------ one card in the results
 
-function CardRow({ r, card, lines, alone, onRemove }: { r: HeldResult; card: CreditCard; lines: HeldLine[]; alone: boolean; onRemove: (id: number) => void }) {
+function CardRow({ r, card, lines, alone, onRemove }: { r: HeldResult; card: CreditCard; lines: HeldLine[]; alone: boolean; onRemove?: (id: number) => void }) {
   const verdict = verdictAr(r, alone, hasPerks(card));
   const reward = rewardAr(r);
   return (
     <li id={`mw-card-${r.cardId}`} className={`mw-card${r.monthlySpend === 0 ? " is-idle" : ""}`} data-testid={`wallet-card-${card.slug}`}>
       <div className="mw-card-art">
-        <Art card={card} />
+        <CardArt card={card} />
       </div>
       <div className="mw-card-body">
         <h3>{card.nameAr}</h3>
@@ -437,12 +298,218 @@ function CardRow({ r, card, lines, alone, onRemove }: { r: HeldResult; card: Cre
           <Link href={`/cards/${card.slug}`}>
             صفحة البطاقة <ArrowLeft size={14} aria-hidden />
           </Link>
-          <button type="button" onClick={() => onRemove(card.id)}>
-            شيلها من محفظتي
-          </button>
+          {onRemove ? (
+            <button type="button" onClick={() => onRemove(card.id)}>
+              شيلها من محفظتي
+            </button>
+          ) : null}
         </p>
       </div>
     </li>
+  );
+}
+
+// ------------------------------------------------------------------ Rayyan in the wallet
+
+const BUILT_BASIS = "يختارها من كل بطاقاتنا على أعلى صافي في سنة عادية بعد الرسوم، بثلاث بطاقات كحد أقصى، ومن غير العروض الترحيبية.";
+
+/** Rayyan's opinion: worked out by the engine, and reworded by the model when its wording passes the guard. */
+function useOpinion(ids: number[], total: number, amounts: WalletChoice["amounts"], base: string | null): string | null {
+  const [said, setSaid] = useState<{ key: string; text: string } | null>(null);
+  const key = JSON.stringify([ids, total, amounts]);
+  useEffect(() => {
+    if (!base || ids.length === 0) return;
+    let alive = true;
+    fetch("/api/advisor/holdings/opinion", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ cardIds: ids, monthlyTotal: total, amounts }),
+    })
+      .then((r) => (r.ok ? (r.json() as Promise<{ opinionAr: string | null; source: string }>) : null))
+      .then((d) => {
+        if (alive && d?.opinionAr && d.source === "ai") setSaid({ key, text: d.opinionAr });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+    // `key` stands for ids, total and amounts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, base]);
+  return said?.key === key ? said.text : base;
+}
+
+function RayyanBox({ opinion, best, bestCards, onShowBest }: { opinion: string; best: HoldingsReply["best"]; bestCards: CreditCard[]; onShowBest: () => void }) {
+  return (
+    <section className="mw-ry" aria-labelledby="mw-ry-title" data-testid="wallet-rayyan">
+      <div className="mw-ry-head">
+        <RayyanFace size={44} />
+        <h2 id="mw-ry-title">رأي ريّان في محفظتك</h2>
+      </div>
+      <p className="mw-ry-text" data-testid="text-wallet-opinion">
+        {opinion}
+      </p>
+      {best && bestCards.length > 0 ? (
+        <div className="mw-ry-best">
+          <div className="mw-ry-arts" aria-hidden>
+            {bestCards.map((c) => (
+              <span key={c.id}>
+                <CardArt card={c} />
+              </span>
+            ))}
+          </div>
+          <div className="mw-ry-best-text">
+            <p className="mw-card-line">
+              المحفظة اللي يهندسها لك ريّان: {listAr(bestCards.map((c) => `«${nameWithBank(c)}»`))}، ترجع <b>{sar(best.net)} بالسنة</b>.
+            </p>
+            <p className="mw-basis">{BUILT_BASIS}</p>
+            <p className="mw-next-actions">
+              <button type="button" className="btn-primary" onClick={onShowBest} data-testid="button-wallet-show-best">
+                شوفها في الجوال
+              </button>
+            </p>
+          </div>
+        </div>
+      ) : null}
+      <p className="mw-ry-ask">
+        عندك سؤال عن بطاقة أو بنك؟{" "}
+        <Link href="/rayyan">
+          اسأل ريّان <ArrowLeft size={14} aria-hidden />
+        </Link>
+      </p>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ offers on the held cards
+
+function useOffers(ids: number[]): WalletOffersReply | null {
+  const [data, setData] = useState<{ key: string; reply: WalletOffersReply } | null>(null);
+  const key = [...ids].sort((a, b) => a - b).join(",");
+  useEffect(() => {
+    if (!key) return;
+    let alive = true;
+    fetch("/api/advisor/holdings/offers", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cardIds: key.split(",").map(Number) }) })
+      .then((r) => (r.ok ? (r.json() as Promise<WalletOffersReply>) : Promise.reject(new Error(String(r.status)))))
+      .then((reply) => {
+        if (alive) setData({ key, reply });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  return data?.key === key ? data.reply : null;
+}
+
+const OFFERS_FIRST = 8;
+const OFFERS_MORE = 16;
+
+function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, CreditCard> }) {
+  const [category, setCategory] = useState<OfferCategory | null>(null);
+  const [abroad, setAbroad] = useState(false);
+  const [query, setQuery] = useState("");
+  const [shown, setShown] = useState(OFFERS_FIRST);
+  // Riyadh's date, to say how many days an offer has left.
+  const today = useMemo(() => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10), []);
+  const { offers, sources, uncoveredBanksAr } = reply;
+  const inside = offers.filter((o) => !isAbroad(o));
+  const outside = offers.length - inside.length;
+  const scope = abroad ? offers.filter(isAbroad) : inside;
+  const categories = (Object.keys(OFFER_CATEGORY_AR) as OfferCategory[]).filter((c) => scope.some((o) => o.category === c));
+  const list = filterOffers(offers, { category, abroad, query });
+  const cardOnly = offers.filter((o) => o.cardOnly).length;
+  const pick = (next: () => void) => {
+    next();
+    setShown(OFFERS_FIRST);
+  };
+  const cardLine = (o: WalletOffer) => {
+    const first = byId.get(o.cardIds[0]);
+    if (!first) return o.cardsAr;
+    return o.cardIds.length === 1 ? `على «${nameWithBank(first)}»` : `على «${nameWithBank(first)}» و${o.cardIds.length === 2 ? "بطاقة ثانية" : `${o.cardIds.length - 1} من بطاقاتك`}`;
+  };
+
+  return (
+    <section className="mw-offers" aria-labelledby="mw-offers-title" data-testid="wallet-offers">
+      <h2 id="mw-offers-title">عروض على بطاقاتك</h2>
+      {offers.length === 0 ? (
+        <p className="mw-lead" data-testid="text-wallet-no-offers">
+          ما قرأنا عروض {listAr(uncoveredBanksAr)} بعد. نضيف كل بنك بعد ما نقرأ صفحة عروضه ونتأكد من تاريخ كل عرض، وما نعرض عرض ما وثّقناه.
+        </p>
+      ) : (
+        <>
+          <p className="mw-lead">
+            {sources.map((s) => `${offersAr(s.count)} من ${s.titleAr}، قرأناها يوم ${formatDate(s.checkedAt)} وتأكدنا من تاريخ كل عرض في صفحته`).join("؛ ")}. الشروط وطريقة الاستخدام في صفحة كل عرض عند البنك.
+            {uncoveredBanksAr.length > 0 ? ` عروض ${listAr(uncoveredBanksAr)} ما قرأناها بعد.` : ""}
+          </p>
+          {cardOnly > 0 ? (
+            <p className="mw-verdict is-warn" data-testid="text-wallet-card-only">
+              انتبه: {offersAr(cardOnly)} من هذي مكتوب في شروطها إنها ما تسري لو دفعت بمحفظة الجوال. ادفع بالبطاقة نفسها، وهي معلّمة تحت.
+            </p>
+          ) : null}
+          <div className="mw-offer-tools">
+            <label className="mw-search">
+              <Search size={18} aria-hidden />
+              <input type="search" value={query} onChange={(e) => pick(() => setQuery(e.target.value))} placeholder="اسم المتجر أو الفندق" aria-label="ابحث باسم المتجر" data-testid="input-wallet-offer-search" />
+            </label>
+            <div className="mw-offer-chips" role="group" aria-label="نوع العرض">
+              <button type="button" className={`mw-chip${category == null ? " is-on" : ""}`} aria-pressed={category == null} onClick={() => pick(() => setCategory(null))}>
+                الكل
+              </button>
+              {categories.map((c) => (
+                <button type="button" key={c} className={`mw-chip${category === c ? " is-on" : ""}`} aria-pressed={category === c} onClick={() => pick(() => setCategory(category === c ? null : c))} data-testid={`button-wallet-offers-${c}`}>
+                  {OFFER_CATEGORY_AR[c]}
+                </button>
+              ))}
+              {outside > 0 ? (
+                <button type="button" className={`mw-chip${abroad ? " is-on" : ""}`} aria-pressed={abroad} onClick={() => pick(() => { setAbroad(!abroad); setCategory(null); })} data-testid="button-wallet-offers-abroad">
+                  برا السعودية
+                </button>
+              ) : null}
+            </div>
+          </div>
+          <p className="mw-basis">
+            {offersAr(list.length)}
+            {abroad ? " برا السعودية" : " داخل السعودية وأونلاين"}، مرتّبة من أعلى نسبة خصم داخل كل نوع.
+          </p>
+          <ul className="mw-offer-list">
+            {list.slice(0, shown).map((o) => {
+              const left = daysLeft(o.endsAt, today);
+              return (
+                <li key={o.id} className="mw-offer">
+                  <div className="mw-offer-main">
+                    <h3>{o.merchantAr}</h3>
+                    <p className="mw-offer-title">{o.titleAr}</p>
+                    <p className="mw-offer-meta">
+                      <span>{cardLine(o)}</span>
+                      {isAbroad(o) ? <span>في {o.countryAr}</span> : null}
+                      <span className={left <= 30 ? "is-soon" : undefined}>{left <= 30 ? (left <= 0 ? "ينتهي اليوم" : `باقي ${left} يوم، ينتهي ${formatDate(o.endsAt)}`) : `ينتهي ${formatDate(o.endsAt)}`}</span>
+                    </p>
+                    {o.codeAr || o.needsCode || o.cardOnly || o.network ? (
+                      <p className="mw-offer-notes">
+                        {o.network ? <span>{o.cardsAr} فقط</span> : null}
+                        {o.codeAr ? <span>الرمز: {o.codeAr}</span> : null}
+                        {o.needsCode ? <span>يحتاج رمز خصم، تلقاه في صفحة العرض</span> : null}
+                        {o.cardOnly ? <span>ادفع بالبطاقة نفسها، ما يسري بمحفظة الجوال</span> : null}
+                      </p>
+                    ) : null}
+                  </div>
+                  <a className="btn-outline mw-offer-go" href={o.url} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("my_wallet_offer_open", { offer: o.id })}>
+                    افتح العرض عند البنك <ExternalLink size={15} aria-hidden />
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+          {list.length === 0 ? <p className="mw-lead">ما لقينا عرض بهذا الاسم على بطاقاتك.</p> : null}
+          {list.length > shown ? (
+            <button type="button" className="btn-outline mw-offer-more" onClick={() => setShown(shown + OFFERS_MORE)} data-testid="button-wallet-offers-more">
+              شوف {offersAr(Math.min(OFFERS_MORE, list.length - shown))} زيادة
+            </button>
+          ) : null}
+        </>
+      )}
+    </section>
   );
 }
 
@@ -451,7 +518,7 @@ function CardRow({ r, card, lines, alone, onRemove }: { r: HeldResult; card: Cre
 export default function MyWalletPage() {
   usePageMeta({
     title: "محفظتي: كم ترجع لك بطاقاتك مع بعض؟",
-    description: "أضف البطاقات الائتمانية اللي معك وشوف كم ترجع لك مع بعض بالسنة بعد رسومها، وأي بطاقة تدفع فيها على كل نوع صرف، ومزاياها كلها في مكان واحد.",
+    description: "أضف البطاقات الائتمانية اللي معك وشوف كم ترجع لك مع بعض بالسنة بعد رسومها، وأي بطاقة تدفع فيها على كل نوع صرف، ورأي ريّان فيها، والعروض اللي على بطاقاتك من البنك نفسه.",
   });
   const { data: all = [], isLoading: loadingCards } = useListCards({ limit: 250 });
   // Cards for companies are not a person's wallet.
@@ -460,6 +527,9 @@ export default function MyWalletPage() {
 
   const [choice, setChoice] = useState<WalletChoice>(() => loadChoice());
   const [picking, setPicking] = useState(false);
+  // The wallet Rayyan builds, shown on the phone in place of the visitor's own until he keeps it or goes back.
+  const [preview, setPreview] = useState<{ ids: number[]; ownNet: number | null; spend: string } | null>(null);
+  const [building, setBuilding] = useState(false);
   const addRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => saveChoice(choice), [choice]);
   const change = useCallback((next: Partial<WalletChoice>) => setChoice((c) => ({ ...c, ...next })), []);
@@ -482,7 +552,9 @@ export default function MyWalletPage() {
   }, [cards.length, byId]);
 
   const total = effectiveTotal(choice);
-  const { state, reply } = useHoldings(choice.ids, total, choice.amounts);
+  const spendKey = JSON.stringify([total, choice.amounts]);
+  const ids = preview?.ids ?? choice.ids;
+  const { state, reply } = useHoldings(ids, total, choice.amounts);
   // The server did not find a stored card: it leaves the wallet here too.
   const missing = reply?.missingIds.join(",") ?? "";
   useEffect(() => {
@@ -496,12 +568,14 @@ export default function MyWalletPage() {
   // added keeps its place at the end until its figure arrives.
   const held = useMemo(() => {
     const place = new Map((h?.cards ?? []).map((r, i) => [r.cardId, i]));
-    return choice.ids
+    return ids
       .map((id, i) => ({ card: byId.get(id), at: place.get(id) ?? 1000 + i }))
       .filter((x): x is { card: CreditCard; at: number } => x.card != null)
       .sort((a, b) => a.at - b.at)
       .map((x) => x.card);
-  }, [choice.ids, byId, h]);
+    // `ids` is a new array each render; its content is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids.join(","), byId, h]);
 
   const toggle = useCallback((id: number) => {
     setChoice((c) => {
@@ -512,22 +586,47 @@ export default function MyWalletPage() {
     });
   }, []);
   const remove = useCallback((id: number) => setChoice((c) => ({ ...c, ids: c.ids.filter((x) => x !== id) })), []);
-  const example = useMemo(() => {
-    const ids = EXAMPLE_SLUGS.map((slug) => cards.find((c) => c.slug === slug)?.id).filter((id): id is number => id != null);
-    return ids.length === EXAMPLE_SLUGS.length ? ids : null;
-  }, [cards]);
+
+  const toTop = () => document.querySelector(".mw-band")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  /** «خلّ ريّان يهندسها»: his wallet for this spend goes on the phone. */
+  const build = useCallback(
+    async (known?: number[]) => {
+      setBuilding(true);
+      try {
+        const built = known ?? (await fetchBuiltWallet(total, choice.amounts));
+        if (built.length > 0) {
+          // What his own wallet returns is kept only while the spend it was measured on stands.
+          setPreview((p) => ({ ids: built, ownNet: p ? (p.spend === spendKey ? p.ownNet : null) : (reply?.holdings?.net ?? null), spend: spendKey }));
+          trackEvent("my_wallet_build", { cards: built.length, total, had: choice.ids.length });
+        }
+      } catch {
+        // The phone keeps what it shows; the button can be pressed again.
+      } finally {
+        setBuilding(false);
+      }
+    },
+    [total, choice.amounts, choice.ids.length, reply, spendKey],
+  );
+  // The built wallet belongs to the spend it was built for: a new spend builds it again.
+  useEffect(() => {
+    if (preview && preview.spend !== spendKey) void build();
+  }, [preview, spendKey, build]);
 
   // The results follow the server's order (the card that carries most first) and wait for the catalogue.
   const rows = (h?.cards ?? []).map((r) => ({ r, card: byId.get(r.cardId) })).filter((x): x is { r: HeldResult; card: CreditCard } => x.card != null);
   const used = rows.filter(({ r }) => r.monthlySpend > 0);
   const idle = rows.filter(({ r }) => r.monthlySpend === 0);
-  const addition = reply?.addition ? { ...reply.addition, card: byId.get(reply.addition.cardId) } : null;
+  const addition = !preview && reply?.addition ? { ...reply.addition, card: byId.get(reply.addition.cardId) } : null;
+  const bestCards = (reply?.best?.cardIds ?? []).map((id) => byId.get(id)).filter((c): c is CreditCard => c != null);
+  const opinion = useOpinion(preview ? [] : ids, total, choice.amounts, preview ? null : (reply?.opinionAr ?? null));
+  const offers = useOffers(held.length > 0 ? ids : []);
   const lounges = held.filter((c) => c.loungeAccess);
   const named = (id: number) => {
     const c = byId.get(id);
     return c ? `«${nameWithBank(c)}»` : "";
   };
   const abroad = abroadFact(held);
+  const mine = preview ? "هذي المحفظة" : "محفظتك";
 
   return (
     <>
@@ -535,29 +634,77 @@ export default function MyWalletPage() {
         <div className="rp-container mw-band-inner">
           <div className="mw-intro">
             <Breadcrumbs crumbs={[{ label: "محفظتي" }]} tone="onDark" />
-            <h1>محفظتي</h1>
-            <p className="rp-shell-dek">أضف البطاقات اللي معك في جوالك، ونحسب لك كم ترجع لك مع بعض بالسنة، وأي وحدة تدفع فيها على كل نوع صرف.</p>
+            <h1>خلنا نهندس لك محفظتك</h1>
+            <p className="rp-shell-dek">أضف البطاقات اللي معك في جوالك، ونحسب لك كم ترجع لك مع بعض بالسنة، وأي وحدة تدفع فيها على كل نوع صرف، ووش العروض اللي عليها.</p>
             <SpendBox choice={choice} onChange={change} />
             <p className="mw-private">بطاقاتك تنحفظ في متصفحك فقط. ما نطلب رقم بطاقة ولا تسجيل.</p>
           </div>
-          <Phone
+          <WalletPhone
             held={held}
             byCard={byCard}
-            state={state}
+            state={building ? "loading" : state}
             reply={reply}
             loadingCards={loadingCards}
-            onAdd={() => setPicking(true)}
-            onRemove={remove}
-            onExample={example ? () => change({ ids: example }) : null}
+            titleAr={preview ? "محفظة ريّان" : "محفظتي"}
+            tagAr={preview ? "مقترحة" : undefined}
+            onAdd={preview ? undefined : () => setPicking(true)}
+            onRemove={preview ? undefined : remove}
             addRef={addRef}
+            footer={
+              !preview && choice.ids.length === 0 ? (
+                <button type="button" className="mw-link mw-example" onClick={() => void build()} disabled={building || loadingCards} data-testid="button-wallet-build">
+                  ما عندك بطاقة الحين؟ خلّ ريّان يهندس لك محفظة على صرفك
+                </button>
+              ) : null
+            }
           />
         </div>
       </section>
 
       {h && reply && rows.length > 0 ? (
         <div className={`rp-container mw-results${state === "loading" ? " is-busy" : ""}`} data-testid="wallet-results">
+          {preview ? (
+            <section className="mw-ry" aria-labelledby="mw-preview-title" data-testid="wallet-preview">
+              <div className="mw-ry-head">
+                <RayyanFace size={44} />
+                <h2 id="mw-preview-title">محفظة ريّان لصرفك</h2>
+              </div>
+              <p className="mw-ry-text">
+                هذي المحفظة اللي أهندسها لك على صرف {sar(reply.spend.monthlyTotal)} بالشهر: ترجع {sar(h.net)} بالسنة بعد الرسوم
+                {preview.ownNet == null ? "" : preview.ownNet < 0 ? `، ومحفظتك الحالية تكلّفك ${sar(-preview.ownNet)}` : `، ومحفظتك الحالية ترجع ${sar(preview.ownNet)}`}.
+              </p>
+              <p className="mw-basis">{BUILT_BASIS} هذي مو بطاقاتك: هي اقتراح، والتقديم عليها عند البنك.</p>
+              <p className="mw-next-actions">
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => {
+                    change({ ids: preview.ids });
+                    setPreview(null);
+                  }}
+                  data-testid="button-wallet-keep-built"
+                >
+                  {choice.ids.length > 0 ? "اعتمدها مكان محفظتي" : "اعتمدها محفظتي"}
+                </button>
+                <button type="button" className="btn-outline" onClick={() => setPreview(null)} data-testid="button-wallet-back">
+                  {choice.ids.length > 0 ? "رجّع محفظتي" : "ابدأ من الصفر"}
+                </button>
+              </p>
+            </section>
+          ) : opinion ? (
+            <RayyanBox
+              opinion={opinion}
+              best={reply.best}
+              bestCards={bestCards}
+              onShowBest={() => {
+                void build(reply.best?.cardIds);
+                toTop();
+              }}
+            />
+          ) : null}
+
           <section className="mw-sum" aria-labelledby="mw-sum-title">
-            <h2 id="mw-sum-title">{h.net < 0 ? `محفظتك تكلّفك ${sar(-h.net)} بالسنة` : `محفظتك ترجع لك ${sar(h.net)} بالسنة`}</h2>
+            <h2 id="mw-sum-title">{h.net < 0 ? `${mine} تكلّفك ${sar(-h.net)} بالسنة` : `${mine} ترجع لك ${sar(h.net)} بالسنة`}</h2>
             <dl className="mw-eq">
               <div>
                 <dt>مكافآت السنة</dt>
@@ -581,12 +728,12 @@ export default function MyWalletPage() {
             <p className="mw-basis">{basisAr(reply, h)}</p>
           </section>
 
-          <section aria-labelledby="mw-pay-title">
+          <section className={preview ? "mw-wide" : undefined} aria-labelledby="mw-pay-title">
             <h2 id="mw-pay-title">ادفع بأي بطاقة؟</h2>
-            <p className="mw-lead">كل نوع صرف على البطاقة اللي ترجع لك عليه أكثر من بين بطاقاتك. النسبة جنب النوع هي اللي يرجع لك من كل 100 ريال.</p>
+            <p className="mw-lead">كل نوع صرف على البطاقة اللي ترجع لك عليه أكثر من بين هذي البطاقات. النسبة جنب النوع هي اللي يرجع لك من كل 100 ريال.</p>
             <ul className="mw-cards">
               {used.map(({ r, card }) => (
-                <CardRow key={r.cardId} r={r} card={card} lines={h.guide.filter((g) => g.cardId === r.cardId)} alone={rows.length === 1} onRemove={remove} />
+                <CardRow key={r.cardId} r={r} card={card} lines={h.guide.filter((g) => g.cardId === r.cardId)} alone={rows.length === 1} onRemove={preview ? undefined : remove} />
               ))}
             </ul>
             {idle.length > 0 ? (
@@ -599,53 +746,57 @@ export default function MyWalletPage() {
                 </p>
                 <ul className="mw-cards is-idle">
                   {idle.map(({ r, card }) => (
-                    <CardRow key={r.cardId} r={r} card={card} lines={[]} alone={rows.length === 1} onRemove={remove} />
+                    <CardRow key={r.cardId} r={r} card={card} lines={[]} alone={rows.length === 1} onRemove={preview ? undefined : remove} />
                   ))}
                 </ul>
               </div>
             ) : null}
           </section>
 
-          <section className="mw-next" aria-labelledby="mw-next-title">
-            <div className="mw-next-stick">
-            <h2 id="mw-next-title">بطاقة تزيد محفظتك</h2>
-            {addition?.card ? (
-              <div className="mw-next-box" data-testid="wallet-addition">
-                <div className="mw-card-art">
-                  <Art card={addition.card} />
-                </div>
-                <div className="mw-card-body">
-                  <h3>{addition.card.nameAr}</h3>
-                  <p className="mw-card-bank">{addition.card.bank.nameAr}</p>
-                  <p className="mw-card-line">
-                    لو أضفتها ترجع محفظتك <b>{sar(addition.gain)} أكثر بالسنة</b> بعد رسومها، وتدفع فيها على {listAr(addition.categoriesAr)}.
-                  </p>
-                  <p className="mw-basis">اخترناها لأنها أكثر بطاقة عندنا تزيد صافي محفظتك في سنة عادية، بعد رسومها السنوية ومن غير عرضها الترحيبي.</p>
-                  <p className="mw-next-actions">
-                    <button type="button" className="btn-primary" disabled={held.length >= WALLET_MAX_CARDS} onClick={() => toggle(addition.cardId)} data-testid="button-wallet-try-addition">
-                      جرّبها في محفظتي
-                    </button>
-                    <Link href={`/cards/${addition.card.slug}`} className="btn-outline">
-                      صفحة البطاقة
-                    </Link>
-                  </p>
-                </div>
+          {preview ? null : (
+            <section className="mw-next" aria-labelledby="mw-next-title">
+              <div className="mw-next-stick">
+                <h2 id="mw-next-title">بطاقة تزيد محفظتك</h2>
+                {addition?.card ? (
+                  <div className="mw-next-box" data-testid="wallet-addition">
+                    <div className="mw-card-art">
+                      <CardArt card={addition.card} />
+                    </div>
+                    <div className="mw-card-body">
+                      <h3>{addition.card.nameAr}</h3>
+                      <p className="mw-card-bank">{addition.card.bank.nameAr}</p>
+                      <p className="mw-card-line">
+                        لو أضفتها ترجع محفظتك <b>{sar(addition.gain)} أكثر بالسنة</b> بعد رسومها، وتدفع فيها على {listAr(addition.categoriesAr)}.
+                      </p>
+                      <p className="mw-basis">اخترناها لأنها أكثر بطاقة عندنا تزيد صافي محفظتك في سنة عادية، بعد رسومها السنوية ومن غير عرضها الترحيبي.</p>
+                      <p className="mw-next-actions">
+                        <button type="button" className="btn-primary" disabled={held.length >= WALLET_MAX_CARDS} onClick={() => toggle(addition.cardId)} data-testid="button-wallet-try-addition">
+                          جرّبها في محفظتي
+                        </button>
+                        <Link href={`/cards/${addition.card.slug}`} className="btn-outline">
+                          صفحة البطاقة
+                        </Link>
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mw-lead">ما لقينا بطاقة تزيد صافي محفظتك أكثر من 100 ريال بالسنة على هذا الصرف، بعد رسومها ومن غير عرضها الترحيبي.</p>
+                )}
               </div>
-            ) : (
-              <p className="mw-lead">ما لقينا بطاقة تزيد صافي محفظتك أكثر من 100 ريال بالسنة على هذا الصرف، بعد رسومها ومن غير عرضها الترحيبي.</p>
-            )}
-            </div>
-          </section>
+            </section>
+          )}
+
+          {offers ? <Offers reply={offers} byId={byId} /> : null}
 
           <section className="mw-perks" aria-labelledby="mw-perks-title">
-            <h2 id="mw-perks-title">مزايا بطاقاتك</h2>
+            <h2 id="mw-perks-title">{preview ? "مزايا هذي البطاقات" : "مزايا بطاقاتك"}</h2>
             <p className="mw-lead">كما ينشرها كل بنك في صفحة البطاقة. تأكد من الشروط عند البنك قبل ما تعتمد عليها.</p>
             <dl className="mw-facts">
               <div>
                 <dt>صالات المطارات</dt>
                 <dd>
                   {lounges.length === 0
-                    ? "ما في محفظتك بطاقة مسجّل لها دخول صالات."
+                    ? "ما فيها بطاقة مسجّل لها دخول صالات."
                     : lounges.map((c) => (
                         <span key={c.id}>
                           {nameWithBank(c)}: {loungeAr(c)}
@@ -657,14 +808,14 @@ export default function MyWalletPage() {
                 <dt>الدفع برا السعودية</dt>
                 <dd>
                   {abroad == null ? (
-                    "رسوم العملة الأجنبية غير منشورة لبطاقاتك."
+                    "رسوم العملة الأجنبية غير منشورة لهذي البطاقات."
                   ) : held.length === 1 ? (
-                    <span>{abroad.lowest === 0 ? "بطاقتك بدون رسوم عملة برا." : `بطاقتك تأخذ ${formatPercent(abroad.lowest)} رسوم عملة برا.`}</span>
+                    <span>{abroad.lowest === 0 ? "بدون رسوم عملة برا." : `تأخذ ${formatPercent(abroad.lowest)} رسوم عملة برا.`}</span>
                   ) : abroad.allSame ? (
-                    <span>كل بطاقاتك اللي نعرف رسومها تأخذ {formatPercent(abroad.lowest)} رسوم عملة برا.</span>
+                    <span>كل البطاقات اللي نعرف رسومها تأخذ {formatPercent(abroad.lowest)} رسوم عملة برا.</span>
                   ) : (
                     <span>
-                      {abroad.lowest === 0 ? "بدون رسوم عملة" : `أقل رسوم عملة في محفظتك ${formatPercent(abroad.lowest)}`}: {listAr(abroad.cardIds.map(named))}.
+                      {abroad.lowest === 0 ? "بدون رسوم عملة" : `أقل رسوم عملة فيها ${formatPercent(abroad.lowest)}`}: {listAr(abroad.cardIds.map(named))}.
                     </span>
                   )}
                   {abroad && abroad.unknownIds.length > 0 ? <span>غير منشورة لـ{listAr(abroad.unknownIds.map(named))}.</span> : null}
@@ -712,12 +863,6 @@ export default function MyWalletPage() {
           </section>
 
           <p className="mw-disclaimer">{reply.disclaimerAr}</p>
-          <p className="mw-more">
-            تبي بطاقة جديدة من الأساس؟{" "}
-            <Link href="/rayyan">
-              اسأل ريّان <ArrowLeft size={14} aria-hidden />
-            </Link>
-          </p>
         </div>
       ) : null}
 

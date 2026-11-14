@@ -210,3 +210,30 @@ export async function aiKnow(question: string, draft: { factsAr: string; fullAr:
   }
   return clean;
 }
+
+/**
+ * Reword Rayyan's opinion on a wallet («محفظتي»). The opinion is already worked out, figure by figure;
+ * the model only says it the way a friend would. `keep` is the guard: wording that drops or changes a
+ * number, or names a card the opinion did not, is thrown away and the worked-out text is shown.
+ */
+export async function aiOpinion(opinionAr: string, keep: (text: string) => boolean): Promise<string | null> {
+  const text = await complete(
+    [
+      PERSONA,
+      "هذا رأيك المحسوب في محفظة الزائر. أعد صياغته بكلامك كأنك تكلّم صاحبك، بنفس المعنى:",
+      "- لا تحذف أي معلومة ولا تضيف معلومة من عندك.",
+      "- انسخ كل رقم كما هو، واكتب اسم كل بطاقة بين «» كما هو تماماً.",
+      "- أربع جمل قصيرة بالكثير، بدون ترقيم وبدون رموز وبدون إيموجي.",
+    ].join("\n"),
+    opinionAr,
+    420,
+    false,
+  );
+  if (!text) return null;
+  const clean = text.replace(/[*_#`]/g, "").replace(/\s*\n+\s*/g, " ").trim();
+  if (clean.length === 0 || clean.length > 700 || !keep(clean)) {
+    logger.info({ chars: clean.length }, "advisor ai: wallet opinion wording dropped");
+    return null;
+  }
+  return clean;
+}

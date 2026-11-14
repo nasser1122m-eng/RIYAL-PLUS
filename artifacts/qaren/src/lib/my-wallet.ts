@@ -117,6 +117,10 @@ export interface HoldingsReply {
   mixed: boolean;
   holdings: Holdings | null;
   addition: { cardId: number; gain: number; categoriesAr: string[] } | null;
+  /** The wallet Rayyan would build for the same spend, when it returns more than this one. */
+  best: { cardIds: number[]; net: number } | null;
+  /** Rayyan's opinion, worked out on the server; the model's rewording replaces it when it passes the guard. */
+  opinionAr: string | null;
   missingIds: number[];
   disclaimerAr: string;
 }
@@ -260,4 +264,71 @@ export function abroadFact(cards: PerkCard[]): AbroadFact | null {
     allSame: known.every((c) => c.foreignTxFee === lowest),
     unknownIds: cards.filter((c) => c.foreignTxFee == null).map((c) => c.id),
   };
+}
+
+// ------------------------------------------------------------------ offers the banks publish for the held cards
+
+export type OfferCategory = "travel" | "dine" | "shop" | "health" | "fun" | "life";
+
+export const OFFER_CATEGORY_AR: Record<OfferCategory, string> = {
+  travel: "سفر وفنادق",
+  dine: "مطاعم وكافيهات",
+  shop: "تسوّق",
+  health: "صحة وعناية",
+  fun: "ترفيه",
+  life: "خدمات",
+};
+
+export interface WalletOffer {
+  id: string;
+  bankSlug: string;
+  merchantAr: string;
+  titleAr: string;
+  pct: number | null;
+  category: OfferCategory;
+  countryAr: string | null;
+  endsAt: string;
+  url: string;
+  cardsAr: string;
+  network: string | null;
+  codeAr: string | null;
+  needsCode: boolean;
+  cardOnly: boolean;
+  cardIds: number[];
+}
+
+export interface WalletOffersReply {
+  offers: WalletOffer[];
+  sources: { bankSlug: string; titleAr: string; url: string; checkedAt: string; count: number }[];
+  uncoveredBanksAr: string[];
+}
+
+/** «عرض واحد», «عرضين», «7 عروض», «286 عرض». */
+export function offersAr(n: number): string {
+  if (n === 1) return "عرض واحد";
+  if (n === 2) return "عرضين";
+  return n <= 10 ? `${n} عروض` : `${n} عرض`;
+}
+
+/** Whole days from `today` (YYYY-MM-DD) to the offer's last day; 0 on the last day itself. */
+export function daysLeft(endsAt: string, today: string): number {
+  return Math.round((Date.parse(`${endsAt}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+}
+
+/** An offer is abroad when the bank names a country other than Saudi Arabia; «دولي» (online, worldwide) is not. */
+export const isAbroad = (o: Pick<WalletOffer, "countryAr">): boolean => o.countryAr != null && o.countryAr !== "السعودية" && o.countryAr !== "دولي";
+
+const foldName = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .trim();
+
+/** The offers a visitor asked to see: one kind or all, inside Saudi Arabia or abroad, and a merchant's name. */
+export function filterOffers(offers: WalletOffer[], f: { category: OfferCategory | null; abroad: boolean; query: string }): WalletOffer[] {
+  const q = foldName(f.query);
+  return offers.filter((o) => (f.category == null || o.category === f.category) && isAbroad(o) === f.abroad && (!q || foldName(o.merchantAr).includes(q)));
 }

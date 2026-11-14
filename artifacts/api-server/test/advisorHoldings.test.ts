@@ -12,7 +12,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, it } from "node:test";
 import type { CreditCard } from "@workspace/api-zod";
-import { bestAddition, valueHoldings } from "../src/lib/advisor/holdings";
+import { extractNumbers } from "../src/ai/llm";
+import { bestAddition, bestWallet, valueHoldings } from "../src/lib/advisor/holdings";
+import { opinionKept, walletOpinion } from "../src/lib/advisor/holdings-opinion";
 import { cardRewards, monthlyByCategory, type AdvisorSpend } from "../src/lib/advisor/rewards";
 import { subSpend } from "../src/lib/advisor/wallet";
 import type { ScorableCard, SpendCategory } from "../src/lib/scoring";
@@ -268,5 +270,73 @@ describe("محفظتي: the one card worth adding", () => {
     const mine = after.cards.find((c) => c.cardId === added.id)!;
     const alone = cardRewards(added, subSpend(AWAY, mine.categories))!;
     assert.equal(mine.rewardsSar, alone.yearlySar);
+  });
+});
+
+describe("محفظة ريّان: the wallet built from nothing", () => {
+  it("is at most three cards, starts with the best single card, and each card after it adds more than 100 riyals", () => {
+    for (const spend of [HOME, AWAY]) {
+      const built = bestWallet(pool, spend);
+      assert.ok(built.length >= 1 && built.length <= 3);
+      assert.equal(new Set(built.map((c) => c.id)).size, built.length);
+      const single = Math.max(...pool.filter((c) => c.annualFee != null && cardRewards(c, spend)?.yearlySar != null).map((c) => valueHoldings([c], spend)!.net));
+      assert.equal(valueHoldings([built[0]], spend)!.net, single);
+      for (let n = 2; n <= built.length; n++) assert.ok(valueHoldings(built.slice(0, n), spend)!.net - valueHoldings(built.slice(0, n - 1), spend)!.net > 100);
+    }
+  });
+
+  it("returns at least what any wallet in these tests returns, and no card adds 100 riyals to it while it has room", () => {
+    const built = bestWallet(pool, HOME);
+    const net = valueHoldings(built, HOME)!.net;
+    assert.ok(net >= valueHoldings([card(FREE_CASHBACK), card(PAID_CASHBACK), card(MILES)], HOME)!.net);
+    if (built.length < 3) assert.equal(bestAddition(built, pool, HOME), null);
+  });
+});
+
+describe("رأي ريّان: the words on a wallet", () => {
+  const names = new Map(pool.map((c) => [c.id, c.nameAr]));
+  const opinionOn = (slugs: string[], spend: AdvisorSpend) => {
+    const held = slugs.map(card);
+    const holdings = valueHoldings(held, spend)!;
+    const addition = bestAddition(held, pool, spend);
+    const built = bestWallet(pool, spend);
+    const best = { cardIds: built.map((c) => c.id), net: valueHoldings(built, spend)!.net };
+    return { holdings, addition, best, opinion: walletOpinion({ holdings, nameOf: (id) => names.get(id)!, addition, best: best.net - holdings.net > 100 ? best : null }) };
+  };
+
+  it("says only figures the engine produced", () => {
+    for (const slugs of [[FREE_CASHBACK, PAID_CASHBACK, MILES], [FREE_CASHBACK], [NO_MODEL], ["stcbank-visa-infinite", NO_MODEL], ["alrajhi-signature-cashback-plus", FREE_CASHBACK]]) {
+      for (const spend of [HOME, AWAY]) {
+        const { holdings: h, addition, best, opinion } = opinionOn(slugs, spend);
+        const known = new Set<string>(["100"]);
+        const add = (n: number) => known.add(String(Math.abs(Math.round(n))));
+        [h.net, h.rewards, h.fees, h.idleFees, best.net, best.net - h.net, addition?.gain ?? 0].forEach(add);
+        h.cards.forEach((c) => [c.fee, c.adds, c.net, c.rewardsSar].forEach(add));
+        const cardNumbers = new Set(h.cards.flatMap((c) => [...extractNumbers(names.get(c.cardId)!)]));
+        for (const n of extractNumbers(opinion.textAr)) assert.ok(known.has(n) || cardNumbers.has(n) || Number(n) <= 12, `${slugs.join("+")}: «${n}» in: ${opinion.textAr}`);
+        assert.doesNotMatch(opinion.textAr, /راتب/);
+      }
+    }
+  });
+
+  it("names the cards a visitor pays for and does not need, with their fees added up", () => {
+    const { holdings: h, opinion } = opinionOn([FREE_CASHBACK, MILES], HOME);
+    assert.equal(h.idleFees, 490);
+    assert.match(opinion.textAr, /ما تحتاج تدفع فيها ورسومها 490 ريال/);
+    assert.ok(opinion.names.includes(names.get(card(MILES).id)!));
+  });
+
+  it("offers the built wallet only when it returns more than the visitor's own", () => {
+    const strong = opinionOn(["alrajhi-signature-cashback-plus", FREE_CASHBACK], HOME);
+    assert.doesNotMatch(strong.opinion.textAr, /أهندسها/);
+    const weak = opinionOn([NO_MODEL], HOME);
+    assert.match(weak.opinion.textAr, /أهندسها لك من الصفر/);
+  });
+
+  it("a rewording that names another card, or mentions salary, is thrown away", () => {
+    const { opinion } = opinionOn([FREE_CASHBACK, MILES], HOME);
+    assert.equal(opinionKept(opinion.textAr, opinion.names), true);
+    assert.equal(opinionKept(`${opinion.textAr} وخذ «بطاقة ما ذكرناها».`, opinion.names), false);
+    assert.equal(opinionKept("محفظتك زينة على راتبك.", opinion.names), false);
   });
 });

@@ -1,0 +1,97 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "wouter";
+import { ArrowLeft, Check } from "lucide-react";
+import type { CreditCard } from "@workspace/api-client-react";
+import { WalletPhone, fetchBuiltWallet, useHoldings } from "@/components/rp/wallet-phone";
+import { WALLET_DEFAULT_TOTAL, effectiveTotal, loadChoice, sar } from "@/lib/my-wallet";
+
+/**
+ * «خلنا نهندس لك محفظتك» on the home page (owner, 14 Nov 2026): the wallet itself, on the phone.
+ * A visitor who already built his wallet sees his own cards and what they return. Everyone else sees the
+ * wallet Rayyan builds for a spend of 5,000 riyals a month, computed by the server like any other, and the
+ * phone says «مثال» so nobody takes it for his own.
+ */
+export function HomeWallet({ cards }: { cards: CreditCard[] }) {
+  const [choice] = useState(() => loadChoice());
+  const own = choice.ids.length > 0;
+  const [built, setBuilt] = useState<number[]>([]);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (own) return;
+    let alive = true;
+    fetchBuiltWallet(WALLET_DEFAULT_TOTAL, {})
+      .then((ids) => {
+        if (!alive) return;
+        if (ids.length > 0) setBuilt(ids);
+        else setFailed(true);
+      })
+      .catch(() => {
+        if (alive) setFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [own]);
+
+  const ids = own ? choice.ids : built;
+  const total = own ? effectiveTotal(choice) : WALLET_DEFAULT_TOTAL;
+  const { state, reply } = useHoldings(ids, total, own ? choice.amounts : {}, false);
+  const h = reply?.holdings ?? null;
+  const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
+  const byCard = useMemo(() => new Map((h?.cards ?? []).map((r) => [r.cardId, r])), [h]);
+  const held = useMemo(() => {
+    const place = new Map((h?.cards ?? []).map((r, i) => [r.cardId, i]));
+    return ids
+      .map((id, i) => ({ card: byId.get(id), at: place.get(id) ?? 1000 + i }))
+      .filter((x): x is { card: CreditCard; at: number } => x.card != null)
+      .sort((a, b) => a.at - b.at)
+      .map((x) => x.card);
+    // `ids` is a new array each render; its content is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids.join(","), byId, h]);
+  const showPhone = !failed && state !== "error";
+
+  return (
+    <section className="hf-wrap mw-home" aria-labelledby="mw-home-title" data-testid="home-my-wallet">
+      <div className="mw-home-inner">
+        <div className="mw-home-text">
+          <h2 id="mw-home-title">{own ? "محفظتك جاهزة" : "خلنا نهندس لك محفظتك"}</h2>
+          <p>
+            {own && h
+              ? h.net < 0
+                ? `بطاقاتك تكلّفك ${sar(-h.net)} بالسنة: رسومها أعلى من مكافآتها. افتحها وشوف وش يقول ريّان.`
+                : `بطاقاتك ترجع لك ${sar(h.net)} بالسنة بعد الرسوم. افتحها وشوف أي وحدة تدفع فيها، ورأي ريّان، والعروض اللي عليها.`
+              : "أضف البطاقات اللي في جوالك، وريّان يحسب لك كم ترجع مع بعض، ويقول لك وش تخلي ووش تشيل ووش تضيف."}
+          </p>
+          <ul className="mw-home-points">
+            <li>
+              <Check size={18} aria-hidden /> كم ترجع بطاقاتك مع بعض بعد رسومها
+            </li>
+            <li>
+              <Check size={18} aria-hidden /> أي بطاقة تدفع فيها على كل نوع صرف
+            </li>
+            <li>
+              <Check size={18} aria-hidden /> العروض اللي على بطاقاتك، من صفحة البنك نفسه
+            </li>
+          </ul>
+          <Link href="/my-wallet" className="mw-home-go" data-testid="link-home-my-wallet">
+            {own ? "افتح محفظتي" : "هندس محفظتي"} <ArrowLeft size={18} aria-hidden />
+          </Link>
+          {!own && showPhone && held.length > 0 ? <p className="mw-home-note">الجوال يعرض مثال: المحفظة اللي يهندسها ريّان على صرف {sar(WALLET_DEFAULT_TOTAL)} بالشهر، بدون تسجيل وبدون رقم بطاقة.</p> : null}
+        </div>
+        {showPhone ? (
+          <WalletPhone
+            held={held}
+            byCard={byCard}
+            state={state}
+            reply={reply}
+            loadingCards={cards.length === 0 || (!own && built.length === 0)}
+            titleAr={own ? "محفظتي" : "محفظة ريّان"}
+            tagAr={own ? undefined : "مثال"}
+            linkTiles={false}
+          />
+        ) : null}
+      </div>
+    </section>
+  );
+}

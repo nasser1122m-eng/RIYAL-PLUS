@@ -143,3 +143,29 @@ describe("محفظتي: benefits are facts from the catalogue", () => {
     assert.equal(loungeAr(perk({ loungeAccess: true })), "الدخول متاح، والبنك ما ينشر عدد الزيارات");
   });
 });
+
+describe("محفظتي: offers on the held cards", () => {
+  const offer = (over: Partial<import("./my-wallet").WalletOffer>): import("./my-wallet").WalletOffer => ({
+    id: "sab:x", bankSlug: "sab", merchantAr: "Booking.com", titleAr: "استرداد نقدي 7%", pct: 7, category: "travel", countryAr: "السعودية",
+    endsAt: "2026-12-31", url: "https://www.sab.com/x/", cardsAr: "بطاقات الأول الائتمانية", network: null, codeAr: null, needsCode: false, cardOnly: false, cardIds: [1], ...over,
+  });
+
+  it("counts offers the way Arabic does, and days to the last day", async () => {
+    const { offersAr, daysLeft } = await import("./my-wallet");
+    assert.deepEqual([1, 2, 7, 10, 11, 296].map(offersAr), ["عرض واحد", "عرضين", "7 عروض", "10 عروض", "11 عرض", "296 عرض"]);
+    assert.equal(daysLeft("2026-12-31", "2026-11-14"), 47);
+    assert.equal(daysLeft("2026-11-14", "2026-11-14"), 0);
+  });
+
+  it("«برا السعودية» is a named country other than Saudi Arabia; online and unnamed stay inside", async () => {
+    const { isAbroad, filterOffers } = await import("./my-wallet");
+    assert.equal(isAbroad(offer({ countryAr: "الإمارات" })), true);
+    assert.equal(isAbroad(offer({ countryAr: "دولي" })), false);
+    assert.equal(isAbroad(offer({ countryAr: null })), false);
+    const all = [offer({ id: "a" }), offer({ id: "b", merchantAr: "فندق البيلسان", category: "travel", countryAr: "الإمارات" }), offer({ id: "c", merchantAr: "مايسترو بيتزا", category: "dine" })];
+    assert.deepEqual(filterOffers(all, { category: null, abroad: false, query: "" }).map((o) => o.id), ["a", "c"]);
+    assert.deepEqual(filterOffers(all, { category: "travel", abroad: true, query: "" }).map((o) => o.id), ["b"]);
+    assert.deepEqual(filterOffers(all, { category: null, abroad: false, query: "BOOK" }).map((o) => o.id), ["a"]);
+    assert.deepEqual(filterOffers(all, { category: null, abroad: false, query: "بيتزأ" }).map((o) => o.id), ["c"]);
+  });
+});

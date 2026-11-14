@@ -9,6 +9,7 @@ import {
   advisorAiProvider,
   aiAnswer,
   aiKnow,
+  aiOpinion,
   aiParse,
   aiPhrase,
   allowedNumbers,
@@ -21,7 +22,10 @@ import {
   type ParsedAnswer,
 } from "../lib/advisor/ai";
 import { ruleAnswer } from "../lib/advisor/answer";
-import { bestAddition, valueHoldings } from "../lib/advisor/holdings";
+import { bestAddition, bestWallet, valueHoldings } from "../lib/advisor/holdings";
+import { BEST_WORTH_SAYING, opinionKept, walletOpinion } from "../lib/advisor/holdings-opinion";
+import { offersForWallet, type OfferCard } from "../lib/advisor/offers";
+import { extractNumbers } from "../ai/llm";
 import { guardWording, know, type KnowResult } from "../lib/advisor/knowledge";
 import { norm } from "../lib/advisor/reader";
 import { adviseWallet, walletSummary } from "../lib/advisor/wallet";
@@ -35,6 +39,9 @@ import { adviseWallet, walletSummary } from "../lib/advisor/wallet";
  *   POST /advisor/know    a question about any card, bank or programme, before any spend is given
  *   POST /advisor/quick   the home page box: a spend («8000», «أصرف 8 آلاف أغلبها مطاعم») or a question
  *   POST /advisor/holdings «محفظتي»: what the cards the visitor already holds return together
+ *   POST /advisor/holdings/opinion  Rayyan's opinion on that wallet, in his own words
+ *   POST /advisor/holdings/best     the wallet Rayyan would build from nothing for a spend
+ *   POST /advisor/holdings/offers   the offers the banks publish for the held cards
  * Salary is never asked or stored. Nothing the visitor types is saved.
  */
 const router: IRouter = Router();
@@ -516,12 +523,41 @@ router.post("/advisor/quick", async (req, res, next) => {
 // ------------------------------------------------------------------ «محفظتي»
 
 const HOLDINGS_MAX_CARDS = 12;
-const HoldingsBody = z.object({
-  cardIds: z.array(z.number().int().positive()).min(1).max(HOLDINGS_MAX_CARDS),
+const CardIds = z.array(z.number().int().positive()).min(1).max(HOLDINGS_MAX_CARDS);
+const WalletSpend = {
   monthlyTotal: z.number().finite().min(500).max(500_000),
   /** Per kind of spending, when the visitor gave it; otherwise the usual mix is used and the answer says so. */
   amounts: z.object({ dining: Amount, groceries: Amount, fuel: Amount, online: Amount, shopping: Amount, travel: Amount, international: Amount }).partial().optional(),
-});
+};
+const HoldingsBody = z.object({ cardIds: CardIds, ...WalletSpend });
+
+/** A card's name with its bank when the name alone does not say which bank («بطاقة بلاتينيوم الائتمانية»). */
+function fullName(card: CreditCard): string {
+  const bank = (card as CreditCard & { bank?: { nameAr?: string; shortNameAr?: string | null } | null }).bank;
+  const short = bank?.shortNameAr || bank?.nameAr;
+  return !short || card.nameAr.includes(short) ? card.nameAr : `${card.nameAr} (${short})`;
+}
+
+/** The wallet Rayyan would build for a spend, from the personal credit cards. Same for every visitor with that spend. */
+async function buildBest(spend: AdvisorSpend) {
+  const catalog = await advisorCatalog();
+  const picked = bestWallet(catalog.cards.filter(isPersonalCreditCard).map(toScorable), spend);
+  const value = valueHoldings(picked, spend);
+  return value ? { cardIds: picked.map((c) => c.id), net: value.net } : null;
+}
+const bestCache = new Map<string, { at: number; value: ReturnType<typeof buildBest> }>();
+function computeBest(spend: AdvisorSpend) {
+  const key = JSON.stringify(spend);
+  const now = Date.now();
+  const hit = bestCache.get(key);
+  if (hit && now - hit.at < CATALOG_TTL_MS) return hit.value;
+  const value = buildBest(spend);
+  bestCache.delete(key);
+  bestCache.set(key, { at: now, value });
+  value.catch(() => bestCache.delete(key));
+  while (bestCache.size > PLAN_CACHE_SIZE) bestCache.delete(bestCache.keys().next().value!);
+  return value;
+}
 
 async function buildHoldings(ids: number[], spend: AdvisorSpend) {
   const catalog = await advisorCatalog();
@@ -530,7 +566,11 @@ async function buildHoldings(ids: number[], spend: AdvisorSpend) {
   const value = valueHoldings(held.map(toScorable), spend);
   // A card to add is suggested from the personal credit cards only, the same pool Rayyan recommends from.
   const addition = value ? bestAddition(held.map(toScorable), catalog.cards.filter(isPersonalCreditCard).map(toScorable), spend) : null;
-  return { value, addition, missingIds };
+  const built = value ? await computeBest(spend) : null;
+  // The built wallet is worth showing only when it returns more than the visitor's own.
+  const best = built && value && built.net - value.net > BEST_WORTH_SAYING ? built : null;
+  const opinion = value ? walletOpinion({ holdings: value, nameOf: (id) => fullName(catalog.cardById.get(id)!), addition, best }) : null;
+  return { value, addition, missingIds, best, opinion };
 }
 
 const holdingsCache = new Map<string, { at: number; value: ReturnType<typeof buildHoldings> }>();
@@ -547,19 +587,22 @@ function computeHoldings(ids: number[], spend: AdvisorSpend) {
   return value;
 }
 
+/** Same wallet in any order is the same wallet (and one cache entry). */
+const sortedIds = (ids: number[]) => [...new Set(ids)].sort((a, b) => a - b);
+
 router.post("/advisor/holdings", async (req, res, next) => {
   try {
     const body = HoldingsBody.parse(req.body);
-    // Same wallet in any order is the same wallet (and one cache entry).
-    const ids = [...new Set(body.cardIds)].sort((a, b) => a - b);
     const { spend, mixed } = spendFrom(Math.round(body.monthlyTotal), body.amounts ?? {});
-    const { value, addition, missingIds } = await computeHoldings(ids, spend);
+    const { value, addition, missingIds, best, opinion } = await computeHoldings(sortedIds(body.cardIds), spend);
     res.json({
       spend,
       // Named so the visitor knows the split was ours, not theirs.
       mixed,
       holdings: value,
       addition,
+      best,
+      opinionAr: opinion?.textAr ?? null,
       missingIds,
       disclaimerAr: DISCLAIMER_AR,
     });
@@ -567,5 +610,75 @@ router.post("/advisor/holdings", async (req, res, next) => {
     next(err);
   }
 });
+
+// Rayyan's opinion in his own words: the worked-out paragraph, reworded by the model inside the guard.
+const opinionCache = new Map<string, { at: number; text: string }>();
+router.post("/advisor/holdings/opinion", async (req, res, next) => {
+  try {
+    const body = HoldingsBody.parse(req.body);
+    const ids = sortedIds(body.cardIds);
+    const { spend } = spendFrom(Math.round(body.monthlyTotal), body.amounts ?? {});
+    const { opinion } = await computeHoldings(ids, spend);
+    if (!opinion) {
+      res.json({ opinionAr: null, source: "reader" });
+      return;
+    }
+    const key = JSON.stringify([ids, spend, opinion.textAr]);
+    const hit = opinionCache.get(key);
+    if (hit && Date.now() - hit.at < 30 * 60_000) {
+      res.json({ opinionAr: hit.text, source: "ai" });
+      return;
+    }
+    if (advisorAiProvider && aiAllowed(req)) {
+      const said = allowedNumbers([opinion.textAr]);
+      const mine = [...extractNumbers(opinion.textAr)];
+      const phrased = await aiOpinion(opinion.textAr, (text) => {
+        const theirs = extractNumbers(text);
+        // Nothing invented, nothing dropped, no card but the ones named.
+        return [...theirs].every((n) => said.has(n)) && mine.every((n) => theirs.has(n)) && opinionKept(text, opinion.names);
+      });
+      if (phrased) {
+        opinionCache.set(key, { at: Date.now(), text: phrased });
+        while (opinionCache.size > PLAN_CACHE_SIZE) opinionCache.delete(opinionCache.keys().next().value!);
+        res.json({ opinionAr: phrased, source: "ai" });
+        return;
+      }
+    }
+    res.json({ opinionAr: opinion.textAr, source: "reader" });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// «خلّ ريّان يهندس محفظتك»: the wallet built from nothing for a spend.
+router.post("/advisor/holdings/best", async (req, res, next) => {
+  try {
+    const body = z.object(WalletSpend).parse(req.body);
+    const { spend, mixed } = spendFrom(Math.round(body.monthlyTotal), body.amounts ?? {});
+    const best = await computeBest(spend);
+    res.json({ spend, mixed, cardIds: best?.cardIds ?? [], net: best?.net ?? null });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// «عروض على بطاقاتك»: what the banks publish for the held cards (see lib/advisor/offers.ts).
+router.post("/advisor/holdings/offers", async (req, res, next) => {
+  try {
+    const { cardIds } = z.object({ cardIds: CardIds }).parse(req.body);
+    const catalog = await advisorCatalog();
+    const held = sortedIds(cardIds)
+      .map((id) => catalog.cardById.get(id))
+      .filter((c): c is CreditCard => c != null);
+    res.json(offersForWallet(held.map(offerCard), new Date()));
+  } catch (err) {
+    next(err);
+  }
+});
+
+function offerCard(card: CreditCard): OfferCard {
+  const bank = (card as CreditCard & { bank?: { slug?: string; nameAr?: string } | null }).bank;
+  return { id: card.id, bankSlug: bank?.slug ?? "", bankNameAr: bank?.nameAr ?? "", network: card.network ?? null, credit: isPersonalCreditCard(card) };
+}
 
 export default router;

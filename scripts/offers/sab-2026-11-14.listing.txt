@@ -1,0 +1,335 @@
+dining-groceries/1610-bagel-t|1610 Bagel - السعودية|خصم 10%|2027-06-25|||
+dining-groceries/agio-tc0|Agio|خصم 20%|2027-07-08|||C
+dining-groceries/al-kanafany-tc|الكنفاني - البحرين|خصم 20%|2027-07-01|BH||
+dining-groceries/al-saqeefa-tc|Al Saqeefa - السعودية|خصم 10%|2027-10-01|||
+dining-groceries/angels-Cafe-restaurant-tc|Angels Cafe & Restaurant - السعودية|خصم 12%|2027-10-01|||
+dining-groceries/artesian-atelier-tc|Artesian Atelier - لندن|خصم 10%|2026-12-31|UK||
+dining-groceries/asmak-city-tc|أسماك سيتي|خصم 10%|2027-09-10|||
+dining-groceries/bait-nasser-tc|بيت ناصر|خصم 15%|2027-06-25|||
+dining-groceries/beefbar-tc0|بيف بار|خصم 20%|2027-07-08|||C
+dining-groceries/bocconcino-mayfair-tc|Bocconcino Mayfai|خصم 10%|2027-07-19|UK||
+dining-groceries/bocconcino-soho-tc|Bocconcino Soho|خصم 10%|2027-07-19|UK||
+dining-groceries/bonny-tc|Bonny|خصم 15%|2027-10-01|||
+dining-groceries/bourbon-tc|Bourbon - السعودية|خصم 20%|2027-09-01|||
+dining-groceries/buffalo-wings-rings-tc|Buffalo Wings & Rings - البحرين|خصم 20%|2027-07-01|BH||
+dining-groceries/carmey-tc|كارميه - السعودية|خصم 10%|2027-05-01|||
+dining-groceries/cater-lab-tc|Cater Lab - السعودية|خصم 15%|2027-05-01|||
+dining-groceries/collection-of-zaid-tc|مختارات زايد - السعودية|خصم 20%|2027-12-01|||
+dining-groceries/corse-grind-tc1|Coarse Grind - السعودية|خصم 15%|2027-06-01|||
+dining-groceries/coya-tc0|كويا - السعودية|خصم 20%|2027-07-08|||C
+dining-groceries/crazy-pizza-tc0|Crazy Pizza|خصم 20%|2027-07-08|||C
+dining-groceries/crimson-tc|كرمزن|خصم 10%|2027-06-20|||
+dining-groceries/crown-town-restaurant-tc|مطعم فندق مدن التاج - السعودية|خصم 10%|2027-01-10|||
+dining-groceries/crust-house-tc|Crust House - السعودية|خصم 15%|2027-06-01|||
+dining-groceries/dar-zaid-tc|دار زيد - السعودية|خصم 15%|2026-12-01|||
+dining-groceries/diplab-cafe-tc|Diplab cafe - السعودية|خصم 15%|2027-05-01|||
+dining-groceries/eathai-tc|Eathai - البحرين|خصم حتى 15%|2027-07-01|BH||
+dining-groceries/em-sherif-sea-cafe-tc|ام شريف - البحرين|خصم 15%|2027-07-01|BH||
+dining-groceries/fareen-bakery-tc|Fareen Bakery - السعودية|خصم 15%|2027-06-01|||
+dining-groceries/felt-tc|فيلت - السعودية|خصم 10%|2027-06-25|||
+dining-groceries/froz-tc|فروز|خصم 15%|2027-10-01|||
+dining-groceries/gunaydin-tc|GUNAYDIN - السعودية|خصم 15%|2027-02-05|||
+dining-groceries/hallab-1881-tc|الحلاب 1881 - السعودية|خصم 10%|2027-01-15|||
+dining-groceries/hlana-gher-tc|حلانا غير- السعودية|خصم 20%|2027-11-01|||
+dining-groceries/hocho-tc|هوتشو - السعودية|خصم 10%|2027-01-31|||
+dining-groceries/imperium-tc|امبيريوم - السعودية|خصم 15%|2027-06-25|||
+dining-groceries/kayzo-tc0|Kayzo|خصم 20%|2027-07-08|||C
+dining-groceries/kimyona-tc|كيمونا|خصم 15 %|2027-07-04|||
+dining-groceries/laperouse-tc|كافيه لابيروز|خصم 20%|2027-06-30|||C
+dining-groceries/larabia-tc|لاريبيا|خصم 10%|2027-06-20|||
+dining-groceries/laveira-tc|لافيرا|خصم 10%|2027-06-20|||
+dining-groceries/leclair-de-genie-tc|L’eclair de Genie - السعودية|خصم 15%|2027-06-01|||
+dining-groceries/lord-of-the-wings-tc|Lord of the Wings - البحرين|خصم 10%|2027-07-01|BH||
+dining-groceries/los-primos-bakery-tc|لوس بريموس بيكري - السعودية|خصم 20%|2027-05-01|||
+dining-groceries/lucca-steak-house-restaurant-tc|لوكا|خصم 10%|2027-06-20|||
+dining-groceries/maestro-pizza-tc|مايسترو بيتزا - السعودية|خصم 40%|2027-10-25|||
+dining-groceries/manko-tc|مانكو|خصم %20|2027-06-30|||C
+dining-groceries/maru-chocolatier-tc|Maru Chocolatier|خصم 20%|2027-10-01|||
+dining-groceries/meat-moot-tc|Meat Moot - السعودية|خصم 15%|2027-06-01|||
+dining-groceries/mena-restaurant-tc|مطعم مينا - السعودية|خصم 15%|2027-06-01|||
+dining-groceries/midan-cafe-tc|مطعم ميدان - السعودية|خصم 15%|2027-06-01|||
+dining-groceries/mimosa-Jeddah-tc|ميموزا جدّة - السعودية|خصم 20%|2027-01-01|||C
+dining-groceries/myazu-tc0|ميازو|خصم 20%|2027-07-08|||C
+dining-groceries/namu-tc|Namu|خصم 15%|2027-12-01|||
+dining-groceries/naranj-tc|نارنج - السعودية|خصم 15%|2027-06-01|||
+dining-groceries/noto-tc|Noto|خصم %20|2027-06-30|||C
+dining-groceries/nue-by-nomad-tc|نوماد - السعودية|خصم 10%|2027-02-15|||
+dining-groceries/octa-food-tc|Octa Food - السعودية|خصم 40%|2027-05-01|||
+dining-groceries/palm-courts-tc|Palm Courts - لندن|خصم 10%|2026-12-31|UK||
+dining-groceries/papafuku-tc|PAPAFUKU - الإمارات العربية المتحدة|خصم 15%|2027-03-01|AE||
+dining-groceries/petal-bean-tc|Petal & Bean - البحرين|خصم 20%|2027-07-01|BH||
+dining-groceries/porter-house-tc|Porter House - السعودية|خصم 15%|2027-05-01|||
+dining-groceries/roasting-house-tc|بيت التحميص|خصم 15%|2027-12-31|||C
+dining-groceries/robata-tc0|روباتا - السعودية|خصم 20%|2027-07-08|||C
+dining-groceries/romaway-tc|روماوي|خصم 20%|2027-07-07|||
+dining-groceries/rose-maison-tc|روز ميزون|خصم 10%|2027-08-10|||
+dining-groceries/salud-tc|سالود|خصم 15%|2026-12-31|||C
+dining-groceries/salus-tc|Salus - السعودية|خصم 30%|2027-06-01|||
+dining-groceries/san-carlo-cichetti-tc0|San Carlo Cichetti|خصم 20%|2027-07-08|||C
+dining-groceries/san-pablo-tc|San Pablo|خصم 20%|2027-08-10|||
+dining-groceries/shawarma-emperor-tc|امبراطور الشاورما|خصم 10%|2027-06-01|||
+dining-groceries/shawarma-house-tc|بيت الشاورما|استمتع بخصم 12%|2027-08-09|||
+dining-groceries/signor-sassi-tc0|Signor Sassi|خصم 20%|2027-07-08|||C
+dining-groceries/slim-n-lite-tc|Slim N' Lite|خصم 15%|2027-10-01|||
+dining-groceries/soil-roasters-tc|Soil Roasters|خصم حتى 15%|2027-09-01|||
+dining-groceries/speranza-cafe-tc|Speranza Cafe - السعودية|خصم حتى 10%|2027-06-01|||
+dining-groceries/sweet-atelier-tc|Sweet Atelier|خصم 10%|2027-09-01|||
+dining-groceries/taboon-tc|TABOON|خصم 10%|2027-07-07|EG||
+dining-groceries/taleed-by-micheal-mina-restaurant-tc|Taleed By Micheal Mina Restaurant|خصم 15%|2027-06-20|||
+dining-groceries/tante-tc|طنط - السعودية|خصم 10%|2027-05-01|||
+dining-groceries/taste-cake-tc|Taste Cake|خصم 10%|2027-10-01|||
+dining-groceries/thai-soi-tc|تاي سوي|خصم 15%|2027-10-01|||
+dining-groceries/thats-chocolate-tc|ذاتس شوكولاتة|خصم 15%|2027-06-20|||
+dining-groceries/tilia-restaurant-tc|Tilia Restaurant - السعودية|خصم 18%|2027-10-01|||
+dining-groceries/tim-hortons-tc|تيم هورتنز|اطلب أي مشروب واحصل على الثاني مجاناً لدى تيم هورتنز|2026-12-31|||C
+dining-groceries/urth-caffe-tc0|ايرث كافيه|خصم 15%|2027-07-08|||C
+dining-groceries/v-shape-tc|V-SHAPE - السعودية|خصم حتى 30%|2027-05-01|||
+dining-groceries/vapiano-tc|Vapiano|خصم 15%|2027-06-01|||
+dining-groceries/vara-chocolate-tc|ڤارا شوكولاتة - السعودية|خصم 15%|2027-06-20|||
+dining-groceries/velvet-social-tc|VELVET SOCIAL - الإمارات العربية المتحدة|خصم 15%|2027-03-01|AE||
+dining-groceries/villa-mamas-tc|فيلا ماماز|خصم حتى 15%|2027-06-25|||
+dining-groceries/wacafe-tc|وكف|خصم 10%|2027-06-20|||
+dining-groceries/wafi-gourmet-tc|Wafi Gourmet|خصم 15%|2027-12-01|||
+dining-groceries/wigmore-tavern-tc|The Wigmore Tavern - لندن|خصم 10%|2026-12-31|UK||
+dining-groceries/yy-chocolate-tc|دبل واي شوكولاته|خصم 15%|2027-08-10|||
+dining-groceries/zalata-tc|زلطة|خصم 10%|2027-10-01|||
+dining-groceries/zed-tc|ZED|خصم 10%|2027-12-01|||
+dining-groceries/zelebrity-cafe-roastery-tc|Zelebrity Café & Roastery - السعودية|خصم 20%|2027-06-01|||
+entertainment/beast-house-tc|Beast House|خصم 20%|2026-12-01|||
+entertainment/big-bus-dubai-tour-tc|Big Bus Dubai Tour|خصم 25%|2027-07-01|AE||
+entertainment/billybeez-tc|بيلي بيز|خصم 15%|2027-06-01|||
+entertainment/bobs-famous-tc|Bob’s Famous - السعودية|خصم 15%|2027-06-01|||
+entertainment/brooke-house-college-tc|BROOKE HOUSE COLLEGE - الرياض|خصم 20%|2026-12-01|||
+entertainment/kidzania-tc|KidZania|خصم 15%|2027-06-01|||
+entertainment/lingokids-tc|LingoKids Plus|شهر مجاني من LingoKids Plus وخصم 20% على العضوية الشهرية عند استخدام بطاقات الأول ماستركارد الائتمانية|2026-12-31|INT||M
+entertainment/mastercard-gamer-pass-with-go-gamers-tc|بطاقة Mastercard Gamer Pass بالتعاون مع Go Gamers||2026-12-31|INT||الأول ماستركارد الفرسان بطاقة الأول بلاتينيوم ماستركارد الائتمانية بطاقة الأول بريميير ماستر كارد الائتمانية
+entertainment/nowayout-tc|NoWayOut|خصم 15%|2027-06-25|||
+entertainment/playwheel-tc1|PlayWheel|خصم 15%|2027-06-01|||
+entertainment/sala-city-tc|Sala City|خصم 15%|2027-06-01|||
+entertainment/sala-karting-tc|Sala Karting - السعودية|خصم 15%|2027-06-01|||
+entertainment/sala-lasertag-tc|Sala Lasertag - السعودية|خصم 15%|2027-06-01|||
+entertainment/trampo-park-tc|Trampo Park|خصم 50%|2026-12-01|||
+lifestyle/ajeer-tc|أجير - السعودية|خصم 10%|2027-10-01|||
+lifestyle/al-falah-auto-tc|الفلاح لتأجير السيارات - السعودية|خصم حتى 50%|2027-06-20|||
+lifestyle/allied-car-rental-tc|Allied Car Rental - البحرين|خصم 10%|2027-07-01|||
+lifestyle/big-bus-dubai-tour-tc|Big Bus Dubai Tour|خصم 25%|2027-07-01|||
+lifestyle/black-boat-tc|بلاك بوت|خصم 50%|2027-06-22|||
+lifestyle/exotic-limo-tc|Exotic Limo|خصم 10%|2027-06-22|||
+lifestyle/global-data-roaming-flexiroam-tc|خدمة بيانات التجوال العالمية (Flexiroam)||2026-12-31|||بطاقة الأول بلاتينيوم ماستركارد الائتمانية
+lifestyle/kayan-al-riyadh-medical-center-tc|مركز كيان الرياض الطبي|خصم 30%|2027-10-01||health|
+lifestyle/mahara-karting-tc0|مهارة كارتنج|خصم 20%|2027-06-01||fun|
+lifestyle/nails-concept-tc|Nails Concept|خصم 10%|2027-06-20||health|
+lifestyle/ocean-spa-tc|اوشن سبا - السعودية|خصم 20%|2027-06-20|||
+lifestyle/playwheel-tc1|PlayWheel|خصم 15%|2027-06-01|||
+lifestyle/pure-gym-tc|بيور جيم|خصم 30%|2027-07-15|||
+lifestyle/riyadh-padel-tc|بادل الرياض - السعودية|خصم 15%|2027-07-31|||
+lifestyle/team-one-tc|Team One|خصم 10%|2027-06-25||health|
+lifestyle/the-spa-by-park-hyatt-doha-tc|The Spa by Park Hyatt Doha|خصم 20%|2027-06-22|||
+lifestyle/up-core-pilates-tc|آب كور بيلاتس|خصم 17%|2027-06-21|||
+shopping/3-quarter-tc|متجر ثلاث أرباع|خصم 10%|2027-10-01|||
+shopping/7-abaya-tc|Abaya 7|خصم 12%|2027-09-01|||
+shopping/advanced-closets-tc|الخزائن المتطورة|خصم 20%|2027-06-20|||
+shopping/al-badr-optical-tc|البدر للبصريات|خصم 20%|2027-06-01|||
+shopping/albaroo-tc|البارو|خصم 15%|2027-05-01|||
+shopping/albumii-tc|ألبومي|خصم 20%|2027-06-01|||
+shopping/alesayi-kids-tc|العيسائي للاطفال|خصم 10%|2027-05-01|||
+shopping/alfouzan-center-tc|الفوزان سنتر|خصم 10%|2027-11-01|||
+shopping/alhadaya-center-tc|الهدايا سنتر|خصم 10%|2027-02-01|||C
+shopping/alshammasi-tc|مفروشات الشماسي|خصم 25%|2027-10-01|||
+shopping/aura-living-tc|اورا|خصم 15%|2027-06-01|||
+shopping/baby-crown-tc|Baby Crown|خصم 10%|2027-05-01|||
+shopping/backcomfort-tc|باك كمفورت|خصم 10%|2027-06-22|||
+shopping/bagshi-gold-tc|البقشي للمجوهرات|خصم حتى 15%|2027-06-01|||C
+shopping/bala-tc|Bala|خصم 10%|2027-10-01|||
+shopping/beautiful-corner-tc|Beautiful Corner|خصم 10%|2027-10-01|||
+shopping/beauty-blends-tc|Beauty & Blends|خصم 15%|2027-07-01|BH||
+shopping/berllin-fashion-tc|Berllin Fashion|خصم 15%|2027-06-25|||
+shopping/bicester-village-shopping-collection-tc|عروض مجموعة قرية بيستر للتسوق|عروض مميزة لدى مجموعة قرية بيستر عند استخدام بطاقات الأول ماستركارد الائتمانية|2026-12-31|UK||M
+shopping/bloom-cove-tc|بلوم اند كوف|خصم 15%|2027-06-20|||
+shopping/born-outside-tc|Born Outside|خصم 15%|2027-10-01|||
+shopping/break-the-cycletc-tc|Break The Cycle|خصم 10%|2027-05-01|||
+shopping/cannon-home-tc|كانون هوم|خصم 15%|2027-06-25|||
+shopping/closets-world-tc|عالم الخزائن|خصم 15%|2027-06-01|||
+shopping/creative-closets-tc|الخزائن المبتكرة|خصم 20%|2027-06-01|||
+shopping/crystal-shade-tc|Crystal Shade|خصم 50%|2027-09-01|||
+shopping/daze-furniture-tc|Daze Furniture|خصم 20%|2027-06-01|||
+shopping/dazl-jewelry-tc|مجوهرات دازل - السعودية|خصم 20%|2027-11-09|||
+shopping/dlara-jewelry-tc|Dlara Jewelry|خصم 10%|2027-10-01|||
+shopping/domaine-des-artistes-tc|DOMAINE DES ARTISTES|خصم 10%|2027-09-01|||
+shopping/dyno-tc|DYNO|خصم 10%|2027-10-01|||
+shopping/elegant-things-tc|Elegant things|خصم 10%|2027-05-01|||
+shopping/emerd-tc|ايميرد|خصم 20%|2027-06-22|||
+shopping/en-ay-tc|إن & آي|خصم 10%|2027-06-20|||
+shopping/eseven-tc|ESEVEN|خصم 20%|2027-05-03|AE||
+shopping/esposa-tc|اسبوزا|خصم 20%|2027-02-05|||C
+shopping/eyewa-tc|أيوا|خصم 10%|2027-11-15|||
+shopping/fayendra-tc|فيندرا|خصم 35%|2026-12-01|||
+shopping/ferns-n-petals-tc|Ferns N Pet|خصم 18%|2027-07-31|||
+shopping/finest-Jewelry-tc|Finest Jewelry|خصم حتى 25%|2027-10-01|||
+shopping/flower-address-tc|فلاور ادرس|خصم 15%|2027-09-05|||
+shopping/flower-palace-tc|Flower Palace|خصم 10%|2027-07-20|||
+shopping/fold-tc|Fold|خصم 10%|2027-10-01|||
+shopping/freeminds-tc|Freeminds|خصم 15%|2027-09-01|||
+shopping/game-on-tc|Game On|خصم حتى 15%|2027-10-01|||
+shopping/glam-moda-tc|جلام مودا|خصم 10%|2026-12-31|||
+shopping/gleen-tc|جلين|خصم %20|2027-07-10|||
+shopping/golden-scent-tc|Golden scent|خصم إضافي 10% لدى Golden scent|2027-09-01|||
+shopping/hedra-tc|هيدرا|خصم 10%|2027-02-15|||
+shopping/hunn-tc|Hunn|خصم 15%|2027-06-01|||
+shopping/ivori-fashion-tc|Ivori Fashion|خصم 15%|2027-10-01|||
+shopping/jayla-tc|جيلا|خصم 25%|2026-12-31|||C
+shopping/joory-diamonds-tc|ألماس جوري|خصم 53%|2027-06-25|||
+shopping/kermen-flowers-tc|Kermen Flowers|خصم 20%|2027-09-01|||
+shopping/kooheji-jewellery-tc|مجوهرات الكوهجي|خصم حتى 30%|2027-06-01|||
+shopping/la-z-boy-tc|ليزي بوي|خصم 30%|2027-06-25|||
+shopping/lamuda-tc|لامودا - السعودية|خصم 15%|2027-05-01|||
+shopping/lele-gifts-tc0|ليلي ورد و كيك|خصم 15%|2027-05-01|||
+shopping/loca-beauty-tc|Loca Beauty|خصم 15%|2027-10-01|||
+shopping/loft-store-tc|لوفت|خصم 40%|2027-06-01|||
+shopping/maison-safqa-tc|ميزون صفقة|خصم 10%|2027-06-20|||
+shopping/maldura-tc|Maldura|خصم 20%|2027-10-01|||
+shopping/manf-tc|Manf|خصم 20%|2027-10-01|||
+shopping/marzook-tc|Marzook|خصم 15%|2027-06-01|||
+shopping/mazrood-tc|مزرود|خصم 10%|2027-07-13|||
+shopping/mazwood-tc|ماز وود|خصم 45%|2026-12-01|||
+shopping/myus-tc|MyUS|عروض مميزة لدى MyUS عند استخدام بطاقات الأول ماستركارد الائتمانية|2026-12-31|||M
+shopping/nabataty-tc|نباتاتي|خصم 15%|2026-12-01|||
+shopping/nabila-nazer-tc|نبيلة ناظر|خصم15%|2027-06-25|||
+shopping/nashl-mona-al-mohaidib-tc|ناشل منى المحيدب|خصم 15%|2027-10-10|||
+shopping/natural-blends-tc|Natural Blends|خصم 15%|2027-07-01|BH||
+shopping/ninjoo-tc|Ninjoo|خصم 10%|2027-10-01|||
+shopping/nintendo-tc|Nintendo|خصم 10%|2027-06-01|||
+shopping/noble-fresh-tc|Noble & Fresh|خصم 10%|2027-05-01|||
+shopping/nolte-tc|نولتي|خصم 35%|2026-12-01|||
+shopping/on-time-tc|اون تايم|خصم 10%|2027-05-01|||
+shopping/osan-optics-tc|Osan Optics|خصم 15%|2027-10-01|||
+shopping/ossagi-abaya-tc|اوساجي|خصم 15%|2027-05-01|||
+shopping/out-of-line-tc|اوت اوف لاين|خصم 20%|2027-06-22|||
+shopping/pansy-flowers-tc|PANSY FLOWERS|خصم 15%|2027-10-01|||
+shopping/passion-chocolate-tc|PASSION CHOCOLATE|خصم 10%|2027-10-01|||
+shopping/perfumista-aloud-tc|Perfumista Aloud|خصم 15%|2027-07-01|||
+shopping/pieces-tc|Pieces|خصم 10%|2027-09-17|||
+shopping/pro-pc-tc|Pro PC|خصم حتى 15%|2027-10-01|||
+shopping/rasha-bilal-couture-tc|Rasha Bilal Couture|خصم 10%|2027-07-14|||
+shopping/regal-eyes-tc|ريجل أيز|خصم 25%|2027-06-25|||
+shopping/rivers-world-tc|ريفرز ورلد|خصم إضافي 10% لدى ريفرز ورلد|2027-04-15|||
+shopping/sarah-line-tc|Sarah Line|خصم 10%|2026-12-01|||
+shopping/saudi-kitchen-line-tc|خط المطابخ السعودية|خصم 25%|2027-07-14|||
+shopping/sebha-store-tc|متجر سبحة|خصم 15%|2027-06-01|||
+shopping/sedar-global-tc|سيدار|خصم 25%|2027-08-10|||
+shopping/skin-laundry-tc|Skin Laundry|خصم 15%|2027-08-10|||
+shopping/spring-rose-tc|زهرة الربيع|خصم 15%|2027-10-01|||
+shopping/squatwolf-tc0|Squatwolf|خصم 15%|2027-06-01|||
+shopping/sun-roll-curtains-tc|صن رول للستائر|خصم 25%|2027-06-20|||
+shopping/tharwah-perfume-tc|عطور ثروة|خصم 35%|2027-06-25|||
+shopping/the-blue-age-tc|بلوايج|خصم 20%|2027-05-01|||
+shopping/trend-tc|تريند|خصم 15%|2027-05-01|||
+shopping/u-los-angeles-tc|U Los Angeles|خصم 25%|2026-12-01|||
+shopping/via-mon-tc|Via Mon|خصم 10%|2027-07-01|BH||
+shopping/zus-tc|ZUS|خصم 20%|2027-06-01|BH||
+spa-health-wellness/afiya-spa-tc|عافيه سبا|خصم 15%|2027-06-01|||
+spa-health-wellness/al-muhaidb-dental-group-tc|مجموعة المهيدب|خصم 30%|2026-12-01|||
+spa-health-wellness/alpha-elite-ems-club-tc|Alpha Elite EMS Club - السعودية|خصم 15%|2027-05-01|||C
+spa-health-wellness/biofit-tc|مركز بايوفت|خصم حتى 25%|2027-05-01|||
+spa-health-wellness/carefirst-virtual-health-care-platform-tc|منصة CareFirst للرعاية الصحية الافتراضية||2026-12-31|INT||بطاقة الأول بلاتينيوم ماستركارد الائتمانية
+spa-health-wellness/cloud-nine-bungee-tc|كلاود ناين|خصم 15%|2027-05-01|||
+spa-health-wellness/december-salon-tc|December Salon|خصم 15%|2026-12-01|||
+spa-health-wellness/eleven-wishes-tc|Eleven Wishes|خصم حتى 20%|2027-05-01|||C
+spa-health-wellness/ems-box-tc|EMS Box|خصم 10%|2027-09-01|||C
+spa-health-wellness/ems20-tc|EMS20|خصم 20%|2027-09-01|||
+spa-health-wellness/evolve-studio-tc|Evolve Studio|خصم 10%|2027-05-01|||
+spa-health-wellness/f45-training-kingdom-tower-tc|F45 Training Kingdom Tower|خصم 10%|2027-05-01|||
+spa-health-wellness/farabi-clinics-tc|عيادات الفارابي|خصم حتى 35%|2027-06-20|||
+spa-health-wellness/fiit-tc|Fiit|عروض مميزة لدى Fiit عند استخدام بطاقات الأول ماستركارد الائتمانية|2026-12-31|INT||M
+spa-health-wellness/forme-wellness-tc|Forme Wellness|خصم 15%|2027-06-01|||
+spa-health-wellness/hakeem-care-tc|Hakeem Care|خصم 15%|2027-10-01|||
+spa-health-wellness/hydralyte-tc|Hydralyte|خصم حتى 25%|2027-05-01|||
+spa-health-wellness/karama-yoga-tc|Karama Yoga|خصم 10%|2027-09-01|||
+spa-health-wellness/le-petite-sofa-tc|لي بتيت صوفا|خصم 15%|2027-06-20|||
+spa-health-wellness/nafel-al-wadi-sap-bab-samhan-diriyah-tc|نافل الوادي سبا - باب سمحان الدرعية|خصم 15%|2027-05-01|||
+spa-health-wellness/one-shot-tc|One Shot|خصم 15%|2027-09-01|||
+spa-health-wellness/padel-hub-tc|بادل هب|خصم 15%|2026-12-10|||
+spa-health-wellness/pala-de7-tc|با لا دي 7 - السعودية|خصم 15%|2026-12-01|||
+spa-health-wellness/panthera-clinics-tc|عيادات بانثيرا|خصم حتى 15%|2026-12-14|||
+spa-health-wellness/pet-paws-vet-clinic-tc|Pet Paws Vet Clinic|خصم 15%|2026-12-01|||
+spa-health-wellness/pure-gym-tc|بيور جيم|خصم 60%|2027-07-15|||
+spa-health-wellness/qfit-tc|Qfit|خصم حتى 60%|2027-06-01|||
+spa-health-wellness/rigid-ftness-tc|ريجيد فتنس|خصم 15%|2027-10-10|||
+spa-health-wellness/riyadh-padel-tc|بادل الرياض|خصم 15%|2027-07-31|||
+spa-health-wellness/the-spa-by-park-hyatt-doha-tc|The Spa by Park Hyatt Doha|خصم 20%|2027-06-22|QA||
+spa-health-wellness/up-core-pilates-tc|آب كور بيلاتس|خصم 17%|2027-06-21|||
+travel/accor-tc|أكور|خصم حتى 10% على حجوزاتك|2026-12-31|INT||C
+travel/airalo|Airalo|خصم 20% حتى 200 §|2026-12-31|AE||C
+travel/al-falah-auto-tc|الفلاح لتأجير السيارات|خصم حتى 50%|2027-06-20|||
+travel/allied-car-rental-tc|Allied Car Rental|خصم 10%|2027-07-01|BH||
+travel/almatar-19feb25|المطار|10% كاش باك على حجوزات الفنادق أحصل على 5% كاش باك على حجوزات الطيران رمز الخصم لحجز الفنادق : SAB10 رمز الخصم لحجز الطيران : SAB5|2026-12-30|||C
+travel/aloft-dhahran-hotel-tc|Aloft Dhahran Hotel|خصم حتى 20%|2027-05-01|||
+travel/aloft-riyadh-hotel-tc|Aloft Riyadh Hotel|خصم حتى 20%|2027-05-01|||
+travel/bab-samhan-diriyah-tc|باب سمحان - الدرعية - السعودية|خصم 15%|2027-05-01|||
+travel/bay-la-sun-hotel-tc|فندق البيلسان|خصم 10%|2027-10-01|||
+travel/biltmore-hotel-tbilisi-tc|The Biltmore Hotel Tbilisi|خصم 20 %|2027-06-30|جورجيا||
+travel/black-boat-tc|بلاك بوت|خصم 50%|2027-06-22|AE||
+travel/booking-tc2|Booking.com|استرداد نقدي بقيمة 7% عند استخدام بطاقات الأول ماستركارد الائتمانية|2026-12-31|||C
+travel/budget-truck-car-renta-tc|تأجير السيارات والشاحنات من Budget||2026-12-31|INT||بطاقة الأول بلاتينيوم ماستركارد الائتمانية بطاقة الأول بريميير ماستر كارد الائتمانية
+travel/complimentary-airport-transfers-with-careem-tc|خدمة نقل مجانية من وإلى المطار لدى كريم|خدمة نقل مجانية من وإلى المطار لدى كريم عند استخدام بطاقات الأول ماستركارد الائتمانية|2026-12-31|||M
+travel/copthorne-downtown-abu-dhabi-tc|Copthorne Downtown Abu Dhabi - الامارات العربية المتحدة|خصم 20%|2027-06-30|AE||
+travel/coral-sea-aqua-club-tc|Coral Sea Aqua Club - مصر|خصم 10%|2027-06-25|EG||
+travel/coral-sea-holiday-tc|Coral Sea Holiday - مصر|خصم 10%|2027-06-25|EG||
+travel/coral-sea-imperial-tc|Coral Sea Imperial - مصر|خصم 10%|2027-06-25|EG||
+travel/coral-sea-water-world-tc|Coral Sea Water World - مصر|خصم 10%|2027-06-25|EG||
+travel/courtyard-by-marriott-tc|Courtyard by Marriott|خصم حتى 20%|2027-05-01|||
+travel/dana-beach-resort-tc|منتجع شاطئ الدانة|خصم 5%|2027-06-01|||
+travel/dar-tantora-alula-tc|دار طنطورة – العلا|خصم 15%|2027-04-30|||
+travel/eateria-complimentary-food-anf-or-drink-set-meals-in-saudi-international-airports|وجبات طعام و/أو مشروبات مجانية من Eateria في مطارات السعودية الدولية||2026-12-31|||الأول ماستركارد الفرسان بطاقة الأول بلاتينيوم ماستركارد الائتمانية بطاقة الأول بريميير ماستر كارد الائتمانية
+travel/exotic-limo-tc|Exotic Limo|خصم 10%|2027-06-22|AE||
+travel/fairmont-taghazout-bay-tc|Fairmont Taghazout Bay- المغرب|خصم حتى 20%|2027-06-01|المغرب||
+travel/family-day-resort-tc|منتجع يوم العائلة - السعودية|خصم 10%|2027-06-20|||
+travel/flyday-tc|Flyday|خصم حتى 15%|2027-06-01|INT||
+travel/flyin-tc|Flyin|خصم حتى 12%|2027-05-31|INT||
+travel/global-data-roaming-flexiroam-tc|خدمة بيانات التجوال العالمية (Flexiroam)||2026-12-31|INT||بطاقة الأول بلاتينيوم ماستركارد الائتمانية
+travel/golden-tulip-hotel-tc|فندق غولدن توليب|خصم 40%|2027-06-20|||
+travel/grand-millennium-al-wahda-tc|Grand Millennium Al Wahda|خصم 20%|2027-06-30|AE||
+travel/grand-millennium-tc|Grand Millennium - الامارات|خصم 20 %|2027-06-30|AE||
+travel/halal-booking-tc|Halalbooking|خصم 20%|2027-09-01|||C
+travel/heathrow-express-tc|Heathrow Express|خصم 12% لدى Heathrow Express عند استخدام بطاقات الأول ماستركارد الائتمانية|2026-12-31|UK||M
+travel/holiday-inn-suites-al-khobar-tc|Holiday Inn & Suites Al Khobar - السعودية|خصم حتى 20%|2026-12-01|||
+travel/hotelux-tc|HoteLux|عروض مميزة لدى HoteLux عند استخدام بطاقات الأول ماستركارد الائتمانية|2026-12-31|INT||M
+travel/kata-Palm-phuket-tc|Kata Palm|خصم حتى 15%|2027-10-01|TH||
+travel/keemala-hotel-tc|Keemala Hotel|خصم 10%|2027-10-01|TH||
+travel/khalidia-palace-hotel-tc|Khalidia Palace Hotel|خصم 20%|2027-09-01|AE||
+travel/kingsgate-hotel-tc|Kingsgate Hotel|خصم 20%|2027-06-30|AE||
+travel/langham-london-tc|The Langham London - لندن|خصم 15% على حجز الغرف|2026-12-31|UK||C
+travel/maikhao-palm-tc|Maikhao Palm|خصم حتى 15%|2027-10-01|TH||
+travel/maysan-rehab-al-mysk-hotel-tc|Maysan Rehab Al Mysk Hotel|خصم 15%|2027-09-01|||
+travel/mercure-hurghada-tc|فندق ميركيور الغردقة - مصر|خصم 10%|2027-06-25|EG||
+travel/millennium-al-barsha-tc|Millennium Al Barsha|خصم 20%|2027-06-30|AE||
+travel/millennium-atria-business-bay-tc|Millennium Atria Business Bay|خصم 20%|2027-06-30|AE||
+travel/millennium-central-tc|Millennium Central|خصم 20%|2027-06-30|AE||
+travel/millennium-downtown-abu-dhabi-tc|Millennium Downtown Abu Dhabi|خصم 20%|2027-06-30|AE||
+travel/millennium-makkah-alnaseem-tc|Millennium Makkah Al Naseem|خصم 20%|2027-06-30|||
+travel/millennium-place-barsha-heights-hotel-tc|Millennium Place Barsha Heights Hotel|خصم 20%|2027-06-30|AE||
+travel/millennium-plaza-downtown-hotel-tc|Millennium Plaza Downtown Hotel|خصم 20%|2027-06-30|AE||
+travel/movenpick-sharm-el-sheikh-tc|فندق موفنبيك شرم الشيخ - مصر|خصم 15%|2027-06-25|EG||
+travel/nofa-resort-tc|منتجع نوفا - السعودية|خصم حتى 15%|2027-05-01|||
+travel/ole-sereni-hotels-tc|Ole-Sereni Hotels|عرض فنادق Ole‑Sereni عند استخدام بطاقات الأول ماستركارد الائتمانية|2026-12-31|نيروبي||M
+travel/park-hyatt-doha-tc|Park Hyatt Doha|خصم 20%|2027-06-22|QA||
+travel/plaza-inn-oud-tc|بلازا إن أحد|خصم 15%|2027-09-01|||
+travel/prestige-collection-tc|Prestige Collection|خصم إضافي 10% لدى Prestige Collection|2027-07-15|UK||
+travel/prime-hotels-tc|Prime Hotels - السعودية|خصم 20%|2027-06-25|||
+travel/rawai-palm-tc|Rawai Palm|خصم حتى 15%|2027-10-01|TH||
+travel/redwaves-hotel-tc|فندق ريدويفز|خصم حتى 10%|2027-10-01|||
+travel/retaj-hospitality-tc|Retaj Hospitality|خصم 10%|2027-09-01|QA||
+travel/smart-holidays-tc0|Smart Holidays - السعودية|خصم 12%|2027-05-01|||
+travel/staybridge-Suites-Al-Khobar-tc|Staybridge Suites Al Khobar - السعودية|خصم 10%|2026-12-01|||
+travel/tilal-riyadh-tc|تلال الرياض|خصم 15%|2027-06-01|||
+travel/tio-sea-resort-tc|TIO SEA RESORT|خصم 10%|2027-09-01|QA||
+travel/trip-2|Trip.com|خصم حتى 20%|2026-12-31|||M
+travel/v-hotel-sharm-el-sheikh-tc|فندق V شرم الشيخ - مصر|خصم 10%|2027-06-25|EG||
+travel/views-tc|Views|خصم 10%|2027-10-01|||
+travel/voco-hotel-tc|فندق فوكو - السعودية|خصم حتى 20%|2026-12-01|||
+travel/weekend-hotel-sari-tc|Weekend Hotel- Sari - السعودية|خصم 15%|2026-12-01|||
+travel/xperience-keroseiz-parkland-tc|Xperience KEROSEIZ PARKLAND - مصر|خصم 8%|2027-06-25|EG||
+travel/xperience-kiroseiz-premier-tc|Xperience KIROSEIZ PREMIER - مصر|خصم 8%|2027-06-25|EG||
+travel/xperience-sea-breeze-resort-tc|Xperience Sea Breeze Resort - مصر|خصم 8%|2027-06-25|EG||
+travel/xperience-st-george-homestay-tc|Xperience St. George Homestay - مصر|خصم 8%|2027-06-25|EG||
+travel/yalla-hike-tc|يلا هايك|خصم 20%|2027-06-25||health|
