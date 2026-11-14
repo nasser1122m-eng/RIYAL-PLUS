@@ -1,0 +1,290 @@
+/**
+ * «محفظتي» — what the cards a visitor already holds return together.
+ *
+ * Different from Rayyan's wallet (wallet.ts), which picks up to three cards to apply for. Here the cards
+ * are given, any number of them, and every one of them costs its annual fee whether it is used or not.
+ * Each kind of spending goes to the card that makes the whole wallet return the most, with the same
+ * `cardRewards` the single-card answer uses, so cashback caps count. Welcome offers do not: they are for
+ * a new applicant, and these cards are already in the visitor's pocket.
+ *
+ * Yardstick: rewards in a normal year, minus every card's annual fee, minus foreign-currency fees on the
+ * spend abroad, in riyals. Miles and points count at the low end of their value. A card the calculator
+ * cannot price (no rewards model, or points whose bank does not publish their value) carries its fee and
+ * no rewards, and is named as such.
+ */
+import type { ScorableCard, SpendCategory } from "../scoring";
+import { CATEGORY_AR, cardRewards, monthlyByCategory, type AdvisorSpend, type CardRewards, type RewardKind } from "./rewards";
+import { subSpend } from "./wallet";
+
+export interface HeldLine {
+  category: SpendCategory;
+  categoryAr: string;
+  monthly: number;
+  cardId: number;
+  /** What a riyal of this spending returns on that card, in percent; null when it cannot be told apart
+   *  (the card is not priced, or a monthly cap is shared between its kinds of spending). */
+  ratePct: number | null;
+}
+
+export interface HeldResult {
+  cardId: number;
+  categories: SpendCategory[];
+  categoriesAr: string[];
+  monthlySpend: number;
+  kind: RewardKind | null;
+  /** What the card earns at all (cash, miles or points), whether or not anything is paid with it here. */
+  cardKind: RewardKind | null;
+  unitAr: string | null;
+  /** Units earned in a year on the spend this card carries (riyals for cash). */
+  yearlyUnits: number;
+  /** Rewards a year, SAR, before the fee; 0 when the card carries nothing or cannot be priced. */
+  rewardsSar: number;
+  /** Annual fee counted, in whole riyals; 0 when the bank does not publish it (see feeKnown). */
+  fee: number;
+  feeKnown: boolean;
+  /** Foreign-currency fees on the spend abroad this card carries, a year; 0 when not published (see fxKnown). */
+  fxCost: number;
+  fxKnown: boolean;
+  /** Rewards minus fee minus foreign-currency fees. */
+  net: number;
+  /** What the whole wallet would lose in a year without this card; negative when it costs more than it adds. */
+  adds: number;
+  /** False when the card carries spend whose rewards cannot be put in riyals. */
+  priced: boolean;
+  /** False when the calculator has no way to price this card's rewards at all. */
+  canPrice: boolean;
+}
+
+export interface Holdings {
+  /** A normal year, SAR. */
+  net: number;
+  rewards: number;
+  fees: number;
+  fxCost: number;
+  /** Annual fees of the cards nothing is paid with: what the visitor pays for cards at rest. */
+  idleFees: number;
+  cards: HeldResult[];
+  /** Which card to pay with for each kind of spending, biggest spend first. */
+  guide: HeldLine[];
+  /** True when miles or points are part of the figure (counted at their low value). */
+  lowEstimate: boolean;
+}
+
+/**
+ * For choosing only: a card whose bank does not publish its foreign-currency fee is treated as charging
+ * this much, so spend abroad goes to a card whose fee is known whenever the visitor holds one. The
+ * figure is never shown and never enters a total.
+ */
+const UNKNOWN_FX_GUARD_PCT = 5;
+
+interface Priced {
+  fee: number;
+  feeKnown: boolean;
+  canPrice: boolean;
+  cardKind: RewardKind | null;
+  /** Per subset of the categories (index = bit mask). */
+  score: Float64Array;
+  rewards: Float64Array;
+  fx: Float64Array;
+  fxKnown: Uint8Array;
+  priced: Uint8Array;
+  detail: (CardRewards | null)[];
+}
+
+function price(card: ScorableCard, spend: AdvisorSpend, cats: SpendCategory[], monthly: Map<SpendCategory, number>): Priced {
+  const full = (1 << cats.length) - 1;
+  // Whole riyals, like every other figure here, so the parts always add up to the total on screen.
+  const fee = card.annualFee != null && card.annualFee >= 0 ? Math.round(card.annualFee) : 0;
+  const abroadBit = cats.indexOf("international");
+  const abroadYear = (monthly.get("international") ?? 0) * 12;
+  const fxPct = card.foreignTxFee != null && card.foreignTxFee >= 0 ? card.foreignTxFee : null;
+  const whole = cardRewards(card, spend);
+  const p: Priced = {
+    fee,
+    feeKnown: card.annualFee != null,
+    canPrice: whole?.yearlySar != null,
+    cardKind: whole?.kind ?? null,
+    score: new Float64Array(full + 1),
+    rewards: new Float64Array(full + 1),
+    fx: new Float64Array(full + 1),
+    fxKnown: new Uint8Array(full + 1).fill(1),
+    priced: new Uint8Array(full + 1).fill(1),
+    detail: new Array<CardRewards | null>(full + 1).fill(null),
+  };
+  p.score[0] = -fee;
+  for (let m = 1; m <= full; m++) {
+    const r = cardRewards(card, subSpend(spend, cats.filter((_, i) => m & (1 << i))));
+    p.detail[m] = r;
+    if (r?.yearlySar != null) p.rewards[m] = r.yearlySar;
+    else p.priced[m] = 0;
+    let guard = 0;
+    if (abroadBit >= 0 && m & (1 << abroadBit) && abroadYear > 0) {
+      if (fxPct != null) p.fx[m] = Math.round((abroadYear * fxPct) / 100);
+      else {
+        p.fxKnown[m] = 0;
+        guard = (abroadYear * UNKNOWN_FX_GUARD_PCT) / 100;
+      }
+    }
+    p.score[m] = p.rewards[m] - fee - p.fx[m] - guard;
+  }
+  return p;
+}
+
+/** The split of the categories between these cards that scores highest: the subset each card takes. */
+function assign(priced: Priced[], full: number): number[] {
+  const n = priced.length;
+  let prev = new Float64Array(full + 1).fill(-Infinity);
+  prev[0] = 0;
+  const took: Int32Array[] = [];
+  for (let i = 0; i < n; i++) {
+    const row = new Float64Array(full + 1).fill(-Infinity);
+    const pick = new Int32Array(full + 1);
+    for (let mask = 0; mask <= full; mask++) {
+      // Every part of `mask` this card could carry, the empty part included.
+      for (let s = mask; ; s = (s - 1) & mask) {
+        const rest = prev[mask ^ s];
+        if (rest > -Infinity) {
+          const t = rest + priced[i].score[s];
+          if (t > row[mask]) {
+            row[mask] = t;
+            pick[mask] = s;
+          }
+        }
+        if (s === 0) break;
+      }
+    }
+    prev = row;
+    took.push(pick);
+  }
+  const masks = new Array<number>(n).fill(0);
+  for (let i = n - 1, mask = full; i >= 0; i--) {
+    masks[i] = took[i][mask];
+    mask ^= masks[i];
+  }
+  return masks;
+}
+
+/** The yearly net of a split, with only what is known counted. */
+const netOf = (priced: Priced[], masks: number[]): number => priced.reduce((t, p, i) => t + p.rewards[masks[i]] - p.fee - p.fx[masks[i]], 0);
+
+function spendCats(spend: AdvisorSpend): { cats: SpendCategory[]; monthly: Map<SpendCategory, number> } {
+  const monthly = new Map(monthlyByCategory(spend));
+  return { cats: [...monthly].filter(([, v]) => v > 0).map(([c]) => c), monthly };
+}
+
+/** What these cards return together on this spend, and which one to pay with for what. */
+export function valueHoldings(cards: ScorableCard[], spend: AdvisorSpend): Holdings | null {
+  const { cats, monthly } = spendCats(spend);
+  if (cards.length === 0 || cats.length === 0) return null;
+  const full = (1 << cats.length) - 1;
+  const priced = cards.map((c) => price(c, spend, cats, monthly));
+  const masks = assign(priced, full);
+  const total = netOf(priced, masks);
+
+  const results: HeldResult[] = cards.map((card, i) => {
+    const p = priced[i];
+    const m = masks[i];
+    const cs = cats.filter((_, k) => m & (1 << k));
+    const r = p.detail[m];
+    const rest = priced.filter((_, k) => k !== i);
+    const without = rest.length === 0 ? 0 : netOf(rest, assign(rest, full));
+    return {
+      cardId: card.id,
+      categories: cs,
+      categoriesAr: cs.map((c) => CATEGORY_AR[c]),
+      monthlySpend: cs.reduce((t, c) => t + (monthly.get(c) ?? 0), 0),
+      kind: r?.kind ?? null,
+      cardKind: p.cardKind,
+      unitAr: r?.unitAr ?? null,
+      yearlyUnits: r?.yearlyUnits ?? 0,
+      rewardsSar: Math.round(p.rewards[m]),
+      fee: p.fee,
+      feeKnown: p.feeKnown,
+      fxCost: p.fx[m],
+      fxKnown: p.fxKnown[m] === 1,
+      net: Math.round(p.rewards[m] - p.fee - p.fx[m]),
+      adds: Math.round(total - without),
+      priced: p.priced[m] === 1,
+      canPrice: p.canPrice,
+    };
+  });
+
+  const guide: HeldLine[] = cats
+    .map((category, k) => {
+      const i = masks.findIndex((m) => m & (1 << k));
+      const p = priced[i];
+      const mine = cats.map((_, j) => j).filter((j) => masks[i] & (1 << j));
+      // A rate per kind of spending is honest only when the card's kinds add up: no cap shared between them.
+      const apart = mine.reduce((t, j) => t + p.rewards[1 << j], 0);
+      const adds = p.priced[masks[i]] === 1 && Math.abs(apart - p.rewards[masks[i]]) <= 2;
+      const m = monthly.get(category) ?? 0;
+      return {
+        category,
+        categoryAr: CATEGORY_AR[category],
+        monthly: m,
+        cardId: cards[i].id,
+        ratePct: adds && m > 0 && p.priced[1 << k] === 1 ? Math.round((p.rewards[1 << k] / (m * 12)) * 10000) / 100 : null,
+      };
+    })
+    .sort((a, b) => b.monthly - a.monthly);
+
+  return {
+    net: Math.round(total),
+    rewards: Math.round(results.reduce((t, c) => t + c.rewardsSar, 0)),
+    fees: Math.round(results.reduce((t, c) => t + c.fee, 0)),
+    fxCost: Math.round(results.reduce((t, c) => t + c.fxCost, 0)),
+    idleFees: Math.round(results.reduce((t, c) => t + (c.monthlySpend === 0 ? c.fee : 0), 0)),
+    cards: results.sort((a, b) => b.monthlySpend - a.monthlySpend || b.adds - a.adds),
+    guide,
+    lowEstimate: results.some((c) => c.kind != null && c.kind !== "cash" && c.rewardsSar > 0),
+  };
+}
+
+export interface HeldAddition {
+  cardId: number;
+  /** What the wallet returns more in a normal year with this card added, after its fee. */
+  gain: number;
+  /** The kinds of spending it would take. */
+  categoriesAr: string[];
+}
+
+/**
+ * The one card that would add the most to this wallet in a normal year, after its own fee and without
+ * its welcome offer. Candidates are the strongest cards on the whole spend and on each kind of spending;
+ * a card must add more than `minGain` riyals a year to be worth naming.
+ */
+export function bestAddition(held: ScorableCard[], pool: ScorableCard[], spend: AdvisorSpend, minGain = 100): HeldAddition | null {
+  const { cats, monthly } = spendCats(spend);
+  if (cats.length === 0) return null;
+  const full = (1 << cats.length) - 1;
+  const mine = new Set(held.map((c) => c.id));
+  const others = pool.filter((c) => !mine.has(c.id) && c.annualFee != null);
+  const yearly = (c: ScorableCard, s: AdvisorSpend) => cardRewards(c, s)?.netYearly ?? -Infinity;
+  const ids = new Set<number>();
+  const top = (s: AdvisorSpend, n: number) =>
+    others
+      .map((c) => ({ c, v: yearly(c, s) }))
+      .filter((x) => x.v > -Infinity)
+      .sort((a, b) => b.v - a.v)
+      .slice(0, n)
+      .forEach((x) => ids.add(x.c.id));
+  top(spend, 10);
+  for (const cat of cats) top(subSpend(spend, [cat]), 3);
+
+  const base = held.map((c) => price(c, spend, cats, monthly));
+  const before = base.length === 0 ? 0 : netOf(base, assign(base, full));
+  let best: HeldAddition | null = null;
+  for (const c of others) {
+    if (!ids.has(c.id)) continue;
+    const all = [...base, price(c, spend, cats, monthly)];
+    const masks = assign(all, full);
+    const m = masks[masks.length - 1];
+    // Only a card whose own share is fully known may be named.
+    if (m === 0 || all[all.length - 1].priced[m] !== 1 || all[all.length - 1].fxKnown[m] !== 1) continue;
+    const gain = Math.round(netOf(all, masks) - before);
+    if (gain > minGain && (best == null || gain > best.gain)) {
+      best = { cardId: c.id, gain, categoriesAr: cats.filter((_, k) => m & (1 << k)).map((k) => CATEGORY_AR[k]) };
+    }
+  }
+  return best;
+}

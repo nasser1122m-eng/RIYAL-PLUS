@@ -17,7 +17,7 @@ import {
   type Offer,
   type SpendCategory,
 } from "@workspace/api-client-react";
-import { OFFERS_ENABLED } from "@/lib/features";
+import { ACCOUNTS_OPEN, OFFERS_ENABLED } from "@/lib/features";
 import { useAuth } from "@clerk/react";
 import { Link, useLocation, useRoute } from "wouter";
 import { ArrowLeftRight, ExternalLink, FileText, Gift, Receipt, Sparkles, Tag, type LucideIcon } from "lucide-react";
@@ -529,15 +529,21 @@ function ApplyBlock({ card, apply, bankName, testId }: { card: CreditCard; apply
 function Tools({ card, compared, onCompare, owned, onAdd, pending }: { card: CreditCard; compared: boolean; onCompare: (id: number, checked: boolean) => void; owned: boolean; onAdd: () => void; pending: boolean }) {
   return (
     <div className="cp-tools">
-      <span className="cp-tool cp-tool--fav">
-        <FavoriteButton entityType="card" entityId={card.id} className="cp-fav" />
-        حفظ
-      </span>
+      {/* The heart needs an account; where sign-in is closed, its label alone would be a button that does nothing. */}
+      {ACCOUNTS_OPEN && (
+        <span className="cp-tool cp-tool--fav">
+          <FavoriteButton entityType="card" entityId={card.id} className="cp-fav" />
+          حفظ
+        </span>
+      )}
       <label className={`cp-tool cp-compare${compared ? " is-on" : ""}`}>
         <input type="checkbox" data-testid={`button-compare-card-${card.id}`} checked={compared} onChange={(e: ChangeEvent<HTMLInputElement>) => onCompare(card.id, e.target.checked)} />
         {compared ? "مضافة للمقارنة" : "أضف للمقارنة"}
       </label>
-      {owned ? (
+      {!ACCOUNTS_OPEN ? (
+        // No sign-in on this link: the card goes to «محفظتي», which lives in the browser and needs no account.
+        <Link href={`/my-wallet?add=${card.id}`} className="cp-tool" data-testid={`link-wallet-add-${card.id}`}>معك هذي البطاقة؟ أضفها لمحفظتي</Link>
+      ) : owned ? (
         <Link href="/account/cards" className="cp-tool" data-testid={`link-owned-card-${card.id}`}>في بطاقاتي ✓</Link>
       ) : (
         <button type="button" className="cp-tool" data-testid={`button-add-card-${card.id}`} onClick={onAdd} disabled={pending}>أضف لبطاقاتي</button>

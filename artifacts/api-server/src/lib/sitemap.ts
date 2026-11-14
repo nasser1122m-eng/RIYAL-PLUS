@@ -8,6 +8,7 @@
 export const STATIC_PUBLIC_PATHS = [
   "/",
   "/cards",
+  "/my-wallet",
   "/banks",
   "/offers",
   "/companies",

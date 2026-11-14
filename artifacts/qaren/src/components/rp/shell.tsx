@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth, useClerk, useUser, SignInButton } from "@clerk/react";
-import { Bell, ChevronDown, ChevronLeft, Heart, Menu, Search, Settings, User, CreditCard, LogOut, TrendingUp, Tag, House, Landmark, Calculator, MessageCircle, Scale, BookOpen } from "lucide-react";
+import { Bell, ChevronDown, ChevronLeft, Heart, Menu, Search, Settings, User, CreditCard, LogOut, TrendingUp, Tag, House, Landmark, Calculator, MessageCircle, Scale, BookOpen, Wallet } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -277,6 +277,7 @@ export function MobileBottomNav() {
   const items = ([
     ["الرئيسية", "/", House],
     ["البطاقات", "/cards", CreditCard],
+    ["محفظتي", "/my-wallet", Wallet],
     ["ريّان", "/rayyan", MessageCircle],
     ["التمويل", "/loans", Landmark],
     ["العروض", "/offers", Tag],

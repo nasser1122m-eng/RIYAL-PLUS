@@ -1,0 +1,145 @@
+/**
+ * «محفظتي»: what the page stores and the sentences it puts around the server's figures. The figures themselves
+ * are tested with the engine (artifacts/api-server/test/advisorHoldings.test.ts).
+ */
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, abroadFact, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, type HeldResult, type PerkCard } from "./my-wallet";
+
+const result = (over: Partial<HeldResult>): HeldResult => ({
+  cardId: 1,
+  categories: ["dining"],
+  categoriesAr: ["المطاعم"],
+  monthlySpend: 1000,
+  kind: "cash",
+  cardKind: "cash",
+  unitAr: "ريال",
+  yearlyUnits: 360,
+  rewardsSar: 360,
+  fee: 0,
+  feeKnown: true,
+  fxCost: 0,
+  fxKnown: true,
+  net: 360,
+  adds: 360,
+  priced: true,
+  canPrice: true,
+  ...over,
+});
+const idle = { categories: [], categoriesAr: [], monthlySpend: 0, kind: null, unitAr: null, yearlyUnits: 0, rewardsSar: 0 } as const;
+const perk = (over: Partial<PerkCard & { loungeVisitsPerYear: number | null }>) => ({ id: 1, nameAr: "بطاقة", loungeAccess: false, loungeVisitsPerYear: null, foreignTxFee: 2, benefitsAr: [], travelBenefitsAr: [], insuranceBenefitsAr: [], ...over });
+
+describe("محفظتي: what is kept in the browser", () => {
+  it("anything stored is made safe before it is used", () => {
+    assert.deepEqual(cleanChoice(null), { ids: [], total: WALLET_DEFAULT_TOTAL, amounts: {} });
+    assert.deepEqual(cleanChoice("x"), { ids: [], total: WALLET_DEFAULT_TOTAL, amounts: {} });
+    const c = cleanChoice({ ids: [3, 3, -1, 2.5, "7", 9], total: 12, amounts: { dining: 800, fuel: -5, salary: 9000, travel: "x" } });
+    assert.deepEqual(c.ids, [3, 9]);
+    assert.equal(c.total, WALLET_DEFAULT_TOTAL);
+    assert.deepEqual(c.amounts, { dining: 800 });
+    assert.equal(cleanChoice({ ids: Array.from({ length: 40 }, (_, i) => i + 1) }).ids.length, WALLET_MAX_CARDS);
+  });
+
+  it("the total is never less than the amounts typed per kind of spending", () => {
+    assert.equal(effectiveTotal({ total: 5000, amounts: {} }), 5000);
+    assert.equal(effectiveTotal({ total: 5000, amounts: { dining: 1000, travel: 2000 } }), 5000);
+    assert.equal(effectiveTotal({ total: 5000, amounts: { dining: 4000, travel: 3000 } }), 7000);
+  });
+});
+
+describe("محفظتي: the words around the figures", () => {
+  it("counts cards the way Arabic does", () => {
+    assert.deepEqual([1, 2, 3, 10, 11, 12].map(cardsAr), ["بطاقة واحدة", "بطاقتين", "3 بطاقات", "10 بطاقات", "11 بطاقة", "12 بطاقة"]);
+  });
+
+  it("a card nothing is paid with is named so, and its fee is the warning", () => {
+    const free = verdictAr(result({ ...idle, adds: 0, net: 0 }), false, false);
+    assert.equal(free.tone, "plain");
+    assert.match(free.text, /ما يكلّفك شي/);
+    const paid = verdictAr(result({ ...idle, fee: 490, adds: -490, net: -490, cardKind: "miles" }), false, true);
+    assert.equal(paid.tone, "warn");
+    assert.match(paid.text, /490 ريال/);
+    assert.match(paid.text, /ما تدفع فيها/);
+    assert.match(paid.text, /بأقل قيمة/, "a miles card at rest says the mile was counted at its low value");
+    assert.equal(tileAr(result({ ...idle })), "ما تحتاجها");
+  });
+
+  it("a card whose fee is more than it adds is a warning with the exact figure", () => {
+    const v = verdictAr(result({ fee: 200, net: 160, adds: -128 }), false, false);
+    assert.equal(v.tone, "warn");
+    assert.match(v.text, /بدونها أحسن بـ128 ريال/);
+    assert.match(verdictAr(result({ fee: 200, net: 160, adds: -128 }), false, true).text, /الصالات والتأمين/, "benefits are not riyals, and the sentence says it");
+    const alone = verdictAr(result({ fee: 1000, net: -640, adds: -640 }), true, false);
+    assert.match(alone.text, /640 ريال/);
+    assert.doesNotMatch(alone.text, /بدونها/);
+  });
+
+  it("a card that cannot be priced never shows a riyal figure for its rewards", () => {
+    const r = result({ kind: null, cardKind: null, unitAr: null, yearlyUnits: 0, rewardsSar: 0, priced: false, canPrice: false, fee: 196, net: -196, adds: -196 });
+    assert.equal(tileAr(r), "غير محسوبة");
+    assert.equal(rewardAr(r), null);
+    assert.match(verdictAr(r, true, false).text, /ما عندنا لها مكافأة منشورة/);
+  });
+
+  it("what is not published is said, never guessed", () => {
+    assert.equal(feeAr(result({ feeKnown: false })), "رسومها السنوية غير منشورة");
+    assert.match(verdictAr(result({ feeKnown: false, fxKnown: false }), false, false).text, /غير منشورة فما خصمناها.*غير منشورة فما خصمناها/);
+    assert.equal(feeAr(result({})), "بدون رسوم سنوية");
+    assert.equal(feeAr(result({ fee: 250 })), "رسومها 250 ريال بالسنة");
+  });
+
+  it("miles are shown in miles first, then in riyals at the low value", () => {
+    assert.equal(rewardAr(result({ kind: "miles", unitAr: "ميل", yearlyUnits: 8640, rewardsSar: 346 })), "8,640 ميل بالسنة، تعادل 346 ريال بأقل قيمة للميل");
+    assert.equal(rewardAr(result({})), "360 ريال كاش باك بالسنة");
+  });
+
+  it("every total says what it was measured on", () => {
+    const spend = { monthlyTotal: 8000, dining: 0, groceries: 0, fuel: 0, online: 0, shopping: 0, travel: 0, international: 0 };
+    const mixed = basisAr({ spend, mixed: true }, { lowEstimate: false, fxCost: 0 });
+    assert.match(mixed, /8,000 ريال بالشهر بالتوزيع المعتاد/);
+    assert.match(mixed, /العروض الترحيبية ما تدخل/);
+    assert.doesNotMatch(mixed, /الأميال/);
+    const own = basisAr({ spend, mixed: false }, { lowEstimate: true, fxCost: 230 });
+    assert.match(own, /بالتوزيع اللي كتبته/);
+    assert.match(own, /رسوم العملة/);
+    assert.match(own, /الأميال والنقاط محسوبة بأقل قيمة/);
+    assert.doesNotMatch(own, /غير منشورة/);
+    assert.match(basisAr({ spend, mixed: true }, { lowEstimate: false, fxCost: 0, cards: [{ feeKnown: true }, { feeKnown: false }] }), /بطاقة واحدة من بطاقاتك رسومها السنوية غير منشورة/);
+  });
+
+  it("salary is never mentioned", () => {
+    const texts = [
+      verdictAr(result({}), false, true).text,
+      verdictAr(result({ ...idle, fee: 300, adds: -300 }), false, true).text,
+      verdictAr(result({ canPrice: false, priced: false }), true, false).text,
+      basisAr({ spend: { monthlyTotal: 5000, dining: 0, groceries: 0, fuel: 0, online: 0, shopping: 0, travel: 0, international: 0 }, mixed: true }, { lowEstimate: true, fxCost: 10 }),
+    ];
+    for (const t of texts) assert.doesNotMatch(t, /راتب/);
+  });
+});
+
+describe("محفظتي: benefits are facts from the catalogue", () => {
+  it("the card to use abroad is the one with the lowest published fee", () => {
+    const f = abroadFact([perk({ id: 1, foreignTxFee: 2 }), perk({ id: 2, foreignTxFee: 0 }), perk({ id: 3, foreignTxFee: null })])!;
+    assert.equal(f.lowest, 0);
+    assert.deepEqual(f.cardIds, [2]);
+    assert.equal(f.allSame, false);
+    assert.deepEqual(f.unknownIds, [3]);
+    assert.equal(abroadFact([perk({ foreignTxFee: null })]), null);
+    assert.equal(abroadFact([perk({ id: 1 }), perk({ id: 2 })])!.allSame, true);
+  });
+
+  it("a card is named with its bank when its own name does not say which bank", () => {
+    assert.equal(nameWithBank({ nameAr: "بطاقة بلاتينيوم الائتمانية", bank: { nameAr: "بنك إس تي سي", shortNameAr: "stc" } }), "بطاقة بلاتينيوم الائتمانية (stc)");
+    assert.equal(nameWithBank({ nameAr: "بطاقة الأول الائتمانية للاسترداد النقدي", bank: { nameAr: "البنك السعودي الأول", shortNameAr: "الأول" } }), "بطاقة الأول الائتمانية للاسترداد النقدي");
+  });
+
+  it("lounge visits are worded in Arabic, and «غير محدود» only when the bank says so", () => {
+    assert.equal(loungeAr(perk({ loungeAccess: true, loungeVisitsPerYear: 1 })), "زيارة واحدة بالسنة");
+    assert.equal(loungeAr(perk({ loungeAccess: true, loungeVisitsPerYear: 2 })), "زيارتين بالسنة");
+    assert.equal(loungeAr(perk({ loungeAccess: true, loungeVisitsPerYear: 6 })), "6 زيارات بالسنة");
+    assert.equal(loungeAr(perk({ loungeAccess: true, loungeVisitsPerYear: 12 })), "12 زيارة بالسنة");
+    assert.equal(loungeAr(perk({ loungeAccess: true, travelBenefitsAr: ["دخول غير محدود لصالات المطارات"] })), "دخول غير محدود");
+    assert.equal(loungeAr(perk({ loungeAccess: true })), "الدخول متاح، والبنك ما ينشر عدد الزيارات");
+  });
+});

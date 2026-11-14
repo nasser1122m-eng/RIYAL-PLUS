@@ -88,7 +88,8 @@ export interface WalletRequest {
   groups?: SpendCategory[][];
 }
 
-function subSpend(spend: AdvisorSpend, cats: SpendCategory[]): AdvisorSpend {
+/** The part of a spend that falls in these categories. */
+export function subSpend(spend: AdvisorSpend, cats: SpendCategory[]): AdvisorSpend {
   const out: AdvisorSpend = { monthlyTotal: 0, dining: 0, groceries: 0, fuel: 0, online: 0, shopping: 0, travel: 0, international: 0 };
   const all = new Map(monthlyByCategory(spend));
   for (const c of cats) {

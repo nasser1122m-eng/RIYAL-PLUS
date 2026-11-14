@@ -12,6 +12,7 @@ import { BandArt } from "@/components/rp/band-art";
 import { usePageMeta } from "@/lib/page-meta";
 import { weeklyFigures } from "@/lib/home-figures";
 import { HeroSearch, HeroStarter, HomeTrio, QuickAnswer, useQuick } from "@/components/rp/home-merge";
+import "@/components/rp/my-wallet.css";
 import { groupCards, type CardGroupKey } from "@/lib/card-groups";
 
 /**
@@ -225,6 +226,17 @@ export default function DecisionHome() {
 
     {/* ---------- THE TOP CARDS of three kinds (with HOME_EXTRAS or loans: the older trio) ---------- */}
     <HomeTrio cards={activeCards} />
+
+    {/* ---------- «محفظتي»: for the visitor who already holds cards (14 Nov 2026) ---------- */}
+    <section className="hf-wrap mw-home" aria-labelledby="mw-home-title" data-testid="home-my-wallet">
+      <div className="mw-home-inner">
+        <div>
+          <h2 id="mw-home-title">عندك بطاقات؟ شوف كم ترجع لك مع بعض</h2>
+          <p>أضف البطاقات اللي في جوالك، ونحسب لك صافي عائدها بالسنة بعد الرسوم، وأي وحدة تدفع فيها على كل نوع صرف.</p>
+        </div>
+        <Link href="/my-wallet" className="mw-home-go">افتح محفظتي <ArrowLeft size={18} aria-hidden /></Link>
+      </div>
+    </section>
 
     {/* ---------- THE BANKS WE COMPARE ---------- */}
     {HOME_EXTRAS && <div className="hf-wrap dh-banks"><BrandMarquee quiet /></div>}

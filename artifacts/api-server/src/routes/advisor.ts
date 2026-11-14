@@ -21,6 +21,7 @@ import {
   type ParsedAnswer,
 } from "../lib/advisor/ai";
 import { ruleAnswer } from "../lib/advisor/answer";
+import { bestAddition, valueHoldings } from "../lib/advisor/holdings";
 import { guardWording, know, type KnowResult } from "../lib/advisor/knowledge";
 import { norm } from "../lib/advisor/reader";
 import { adviseWallet, walletSummary } from "../lib/advisor/wallet";
@@ -33,6 +34,7 @@ import { adviseWallet, walletSummary } from "../lib/advisor/wallet";
  *   POST /advisor/ask     a question after the result: about the cards on screen, or any card in the catalogue
  *   POST /advisor/know    a question about any card, bank or programme, before any spend is given
  *   POST /advisor/quick   the home page box: a spend («8000», «أصرف 8 آلاف أغلبها مطاعم») or a question
+ *   POST /advisor/holdings «محفظتي»: what the cards the visitor already holds return together
  * Salary is never asked or stored. Nothing the visitor types is saved.
  */
 const router: IRouter = Router();
@@ -504,6 +506,61 @@ router.post("/advisor/quick", async (req, res, next) => {
       wallet: wallet && wallet.size >= 2 && (wallet.gainTwoYears ?? 0) > 0 ? { size: wallet.size, gainTwoYears: wallet.gainTwoYears } : null,
       summaryAr,
       unvaluedCount: result.unvaluedCount,
+      disclaimerAr: DISCLAIMER_AR,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ------------------------------------------------------------------ «محفظتي»
+
+const HOLDINGS_MAX_CARDS = 12;
+const HoldingsBody = z.object({
+  cardIds: z.array(z.number().int().positive()).min(1).max(HOLDINGS_MAX_CARDS),
+  monthlyTotal: z.number().finite().min(500).max(500_000),
+  /** Per kind of spending, when the visitor gave it; otherwise the usual mix is used and the answer says so. */
+  amounts: z.object({ dining: Amount, groceries: Amount, fuel: Amount, online: Amount, shopping: Amount, travel: Amount, international: Amount }).partial().optional(),
+});
+
+async function buildHoldings(ids: number[], spend: AdvisorSpend) {
+  const catalog = await advisorCatalog();
+  const held = ids.map((id) => catalog.cardById.get(id)).filter((c): c is CreditCard => c != null);
+  const missingIds = ids.filter((id) => !catalog.cardById.has(id));
+  const value = valueHoldings(held.map(toScorable), spend);
+  // A card to add is suggested from the personal credit cards only, the same pool Rayyan recommends from.
+  const addition = value ? bestAddition(held.map(toScorable), catalog.cards.filter(isPersonalCreditCard).map(toScorable), spend) : null;
+  return { value, addition, missingIds };
+}
+
+const holdingsCache = new Map<string, { at: number; value: ReturnType<typeof buildHoldings> }>();
+function computeHoldings(ids: number[], spend: AdvisorSpend) {
+  const key = JSON.stringify([ids, spend]);
+  const now = Date.now();
+  const hit = holdingsCache.get(key);
+  if (hit && now - hit.at < CATALOG_TTL_MS) return hit.value;
+  const value = buildHoldings(ids, spend);
+  holdingsCache.delete(key);
+  holdingsCache.set(key, { at: now, value });
+  value.catch(() => holdingsCache.delete(key));
+  while (holdingsCache.size > PLAN_CACHE_SIZE) holdingsCache.delete(holdingsCache.keys().next().value!);
+  return value;
+}
+
+router.post("/advisor/holdings", async (req, res, next) => {
+  try {
+    const body = HoldingsBody.parse(req.body);
+    // Same wallet in any order is the same wallet (and one cache entry).
+    const ids = [...new Set(body.cardIds)].sort((a, b) => a - b);
+    const { spend, mixed } = spendFrom(Math.round(body.monthlyTotal), body.amounts ?? {});
+    const { value, addition, missingIds } = await computeHoldings(ids, spend);
+    res.json({
+      spend,
+      // Named so the visitor knows the split was ours, not theirs.
+      mixed,
+      holdings: value,
+      addition,
+      missingIds,
       disclaimerAr: DISCLAIMER_AR,
     });
   } catch (err) {

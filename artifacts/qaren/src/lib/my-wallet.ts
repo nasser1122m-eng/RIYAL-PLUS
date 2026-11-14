@@ -1,0 +1,263 @@
+/**
+ * «محفظتي» (14 Nov 2026) — the cards a visitor already holds, kept in this browser only, and the words the
+ * page puts around the figures the server computes (/api/advisor/holdings). No figure is worked out here:
+ * this file stores the choice, shapes the request, and turns the server's result into sentences.
+ */
+
+export type CatKey = "dining" | "groceries" | "fuel" | "online" | "shopping" | "travel" | "international";
+
+export const WALLET_CATS: { key: CatKey; label: string }[] = [
+  { key: "dining", label: "مطاعم وكافيهات" },
+  { key: "groceries", label: "بقالة وسوبرماركت" },
+  { key: "fuel", label: "بنزين" },
+  { key: "online", label: "أونلاين وتوصيل" },
+  { key: "shopping", label: "ملابس ومولات" },
+  { key: "travel", label: "طيران وفنادق" },
+  { key: "international", label: "صرف برا السعودية" },
+];
+
+export const WALLET_MAX_CARDS = 12;
+export const WALLET_MIN_TOTAL = 500;
+export const WALLET_MAX_TOTAL = 500_000;
+export const WALLET_DEFAULT_TOTAL = 5000;
+
+export interface WalletChoice {
+  ids: number[];
+  total: number;
+  amounts: Partial<Record<CatKey, number>>;
+}
+
+const KEY = "rp-my-wallet";
+const EMPTY: WalletChoice = { ids: [], total: WALLET_DEFAULT_TOTAL, amounts: {} };
+
+const wholeBetween = (v: unknown, min: number, max: number): number | null =>
+  typeof v === "number" && Number.isFinite(v) && v >= min && v <= max ? Math.round(v) : null;
+
+/** Whatever was stored, made safe: whole positive ids without repeats, a total inside the limits, known categories. */
+export function cleanChoice(raw: unknown): WalletChoice {
+  if (typeof raw !== "object" || raw === null) return { ...EMPTY };
+  const r = raw as Partial<Record<keyof WalletChoice, unknown>>;
+  const ids = Array.isArray(r.ids) ? [...new Set(r.ids.filter((v): v is number => Number.isSafeInteger(v) && (v as number) > 0))].slice(0, WALLET_MAX_CARDS) : [];
+  const amounts: WalletChoice["amounts"] = {};
+  if (typeof r.amounts === "object" && r.amounts !== null) {
+    for (const { key } of WALLET_CATS) {
+      const v = wholeBetween((r.amounts as Record<string, unknown>)[key], 1, WALLET_MAX_TOTAL);
+      if (v != null) amounts[key] = v;
+    }
+  }
+  return { ids, total: wholeBetween(r.total, WALLET_MIN_TOTAL, WALLET_MAX_TOTAL) ?? WALLET_DEFAULT_TOTAL, amounts };
+}
+
+export function loadChoice(): WalletChoice {
+  try {
+    const text = window.localStorage.getItem(KEY);
+    return text ? cleanChoice(JSON.parse(text)) : { ...EMPTY };
+  } catch {
+    return { ...EMPTY };
+  }
+}
+
+export function saveChoice(choice: WalletChoice): void {
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(choice));
+  } catch {
+    // Private windows and blocked storage: the page still works, it just starts empty next time.
+  }
+}
+
+/** The monthly total the server will use: never less than the amounts typed per kind of spending. */
+export function effectiveTotal(choice: Pick<WalletChoice, "total" | "amounts">): number {
+  const named = Object.values(choice.amounts).reduce((t, v) => t + (v ?? 0), 0);
+  return Math.min(WALLET_MAX_TOTAL, Math.max(choice.total, named));
+}
+
+// ------------------------------------------------------------------ the server's answer
+
+export interface HeldLine {
+  category: string;
+  categoryAr: string;
+  monthly: number;
+  cardId: number;
+  ratePct: number | null;
+}
+
+export interface HeldResult {
+  cardId: number;
+  categories: string[];
+  categoriesAr: string[];
+  monthlySpend: number;
+  kind: "cash" | "miles" | "points" | null;
+  cardKind: "cash" | "miles" | "points" | null;
+  unitAr: string | null;
+  yearlyUnits: number;
+  rewardsSar: number;
+  fee: number;
+  feeKnown: boolean;
+  fxCost: number;
+  fxKnown: boolean;
+  net: number;
+  adds: number;
+  priced: boolean;
+  canPrice: boolean;
+}
+
+export interface Holdings {
+  net: number;
+  rewards: number;
+  fees: number;
+  fxCost: number;
+  idleFees: number;
+  cards: HeldResult[];
+  guide: HeldLine[];
+  lowEstimate: boolean;
+}
+
+export interface HoldingsReply {
+  spend: Record<CatKey | "monthlyTotal", number>;
+  mixed: boolean;
+  holdings: Holdings | null;
+  addition: { cardId: number; gain: number; categoriesAr: string[] } | null;
+  missingIds: number[];
+  disclaimerAr: string;
+}
+
+// ------------------------------------------------------------------ words
+
+export const num = (n: number): string => Math.round(n).toLocaleString("en-US");
+export const sar = (n: number): string => `${num(n)} ريال`;
+
+/** «بطاقة واحدة», «بطاقتين», «3 بطاقات», «11 بطاقة». */
+export function cardsAr(n: number): string {
+  if (n === 1) return "بطاقة واحدة";
+  if (n === 2) return "بطاقتين";
+  return n <= 10 ? `${n} بطاقات` : `${n} بطاقة`;
+}
+
+/** The card's name with its bank when the name alone does not say which bank («بطاقة بلاتينيوم الائتمانية»). */
+export function nameWithBank(c: { nameAr: string; bank: { nameAr: string; shortNameAr?: string | null } }): string {
+  const bank = c.bank.shortNameAr || c.bank.nameAr;
+  return c.nameAr.includes(bank) ? c.nameAr : `${c.nameAr} (${bank})`;
+}
+
+/** «المطاعم», «المطاعم والبقالة», «المطاعم والبقالة والبنزين». */
+export const listAr = (items: string[]): string => items.join(" و");
+
+/** The short figure under a card inside the phone. */
+export function tileAr(r: HeldResult): string {
+  if (r.monthlySpend === 0) return "ما تحتاجها";
+  if (!r.priced) return "غير محسوبة";
+  return `${num(r.rewardsSar)} ريال بالسنة`;
+}
+
+/** What the card earns in a year on the spend it carries, in its own unit and in riyals. */
+export function rewardAr(r: HeldResult): string | null {
+  if (r.monthlySpend === 0 || !r.canPrice) return null;
+  if (!r.priced || r.kind == null) return "ما قدرنا نحسب عائدها بالريال";
+  if (r.kind === "cash") return `${sar(r.rewardsSar)} كاش باك بالسنة`;
+  return `${num(r.yearlyUnits)} ${r.unitAr ?? ""} بالسنة، تعادل ${sar(r.rewardsSar)}${r.kind === "miles" ? " بأقل قيمة للميل" : ""}`;
+}
+
+export function feeAr(r: HeldResult): string {
+  if (!r.feeKnown) return "رسومها السنوية غير منشورة";
+  return r.fee === 0 ? "بدون رسوم سنوية" : `رسومها ${sar(r.fee)} بالسنة`;
+}
+
+export interface Verdict {
+  tone: "plain" | "warn";
+  text: string;
+}
+
+/**
+ * One sentence on a card's place in the wallet. A warning only when the figures say so: the card's fee is
+ * more than what it adds to the wallet's rewards. Lounges and insurance are not riyals, and the sentence says it.
+ */
+export function verdictAr(r: HeldResult, alone: boolean, hasPerks: boolean): Verdict {
+  const notes: string[] = [];
+  if (!r.feeKnown) notes.push("رسومها السنوية غير منشورة فما خصمناها.");
+  if (!r.fxKnown) notes.push("رسوم عملتها برا غير منشورة فما خصمناها.");
+  const tail = notes.length > 0 ? ` ${notes.join(" ")}` : "";
+  const perks = hasPerks ? " هذا على المكافآت فقط: مزاياها مثل الصالات والتأمين ما تنحسب بالريال." : "";
+
+  if (!r.canPrice) return { tone: "plain", text: `ما عندنا لها مكافأة منشورة نقدر نحوّلها لريال، فحسبنا ${r.fee > 0 ? "رسومها فقط" : "لها صفر"}.${tail}` };
+  if (r.monthlySpend === 0) {
+    // Miles and points lose here on their low value; a visitor who redeems them well should know that.
+    const low =
+      r.cardKind === "miles"
+        ? " حسبنا الميل بأقل قيمة له (تذاكر سياحي)؛ إذا تستبدل أميالك بدرجة الأعمال قيمتها أعلى."
+        : r.cardKind === "points"
+          ? " حسبنا النقطة بأقل قيمة منشورة لها."
+          : "";
+    if (r.fee > 0) return { tone: "warn", text: `رسومها ${sar(r.fee)} بالسنة محسوبة عليك وأنت ما تدفع فيها.${low}${tail}` };
+    return { tone: "plain", text: `${r.feeKnown ? "وجودها ما يكلّفك شي." : ""}${low}${tail}`.trim() };
+  }
+  if (r.adds < 0) {
+    return {
+      tone: "warn",
+      text: alone
+        ? `رسومها أعلى من اللي ترجعه على صرفك بـ${sar(-r.adds)} بالسنة.${perks}${tail}`
+        : `رسومها أعلى من اللي تضيفه: محفظتك بدونها أحسن بـ${sar(-r.adds)} بالسنة.${perks}${tail}`,
+    };
+  }
+  if (alone) return { tone: "plain", text: `تترك لك ${sar(r.net)} بالسنة بعد رسومها.${tail}` };
+  return { tone: "plain", text: `وجودها يزيد محفظتك ${sar(r.adds)} بالسنة مقارنة ببطاقاتك الثانية لحالها.${tail}` };
+}
+
+/** The sentence that says what the total was measured on. Shown next to every total. */
+export function basisAr(reply: Pick<HoldingsReply, "spend" | "mixed">, h: Pick<Holdings, "lowEstimate" | "fxCost"> & { cards?: Pick<HeldResult, "feeKnown">[] }): string {
+  const parts = [
+    `محسوبة على صرف ${sar(reply.spend.monthlyTotal)} بالشهر${reply.mixed ? " بالتوزيع المعتاد داخل السعودية" : " بالتوزيع اللي كتبته"}: مكافآت سنة عادية، ناقص الرسوم السنوية لكل بطاقاتك${h.fxCost > 0 ? " ورسوم العملة على صرفك برا" : ""}.`,
+    "كل نوع صرف محسوب على البطاقة اللي ترجع عليه أكثر.",
+  ];
+  if (h.lowEstimate) parts.push("الأميال والنقاط محسوبة بأقل قيمة لها.");
+  const noFee = (h.cards ?? []).filter((c) => !c.feeKnown).length;
+  if (noFee > 0) parts.push(`${noFee === 1 ? "بطاقة واحدة من بطاقاتك رسومها السنوية غير منشورة" : `${cardsAr(noFee)} من بطاقاتك رسومها السنوية غير منشورة`}، فما دخلت رسومها في الحساب.`);
+  parts.push("العروض الترحيبية ما تدخل لأن البطاقات معك.");
+  return parts.join(" ");
+}
+
+// ------------------------------------------------------------------ benefits (facts from the catalogue, no arithmetic)
+
+export interface PerkCard {
+  id: number;
+  nameAr: string;
+  loungeAccess: boolean;
+  foreignTxFee: number | null;
+  benefitsAr: string[];
+  travelBenefitsAr: string[];
+  insuranceBenefitsAr: string[];
+}
+
+export const hasPerks = (c: PerkCard): boolean => c.loungeAccess || c.travelBenefitsAr.length > 0 || c.insuranceBenefitsAr.length > 0;
+
+/** «زيارتين بالسنة», «6 زيارات بالسنة», «دخول غير محدود», or that the bank gives no number. */
+export function loungeAr(c: PerkCard & { loungeVisitsPerYear: number | null }): string {
+  const n = c.loungeVisitsPerYear;
+  if (n == null) return [...c.benefitsAr, ...c.travelBenefitsAr].some((t) => /غير محدود/.test(t)) ? "دخول غير محدود" : "الدخول متاح، والبنك ما ينشر عدد الزيارات";
+  if (n === 1) return "زيارة واحدة بالسنة";
+  if (n === 2) return "زيارتين بالسنة";
+  return n <= 10 ? `${n} زيارات بالسنة` : `${n} زيارة بالسنة`;
+}
+
+export interface AbroadFact {
+  /** Lowest published foreign-currency fee among the held cards, in percent. */
+  lowest: number;
+  /** The cards that carry it. */
+  cardIds: number[];
+  /** True when every held card with a published fee charges the same. */
+  allSame: boolean;
+  /** Held cards whose fee the bank does not publish. */
+  unknownIds: number[];
+}
+
+/** Which held card to use abroad, by the published foreign-currency fee alone. Null when none is published. */
+export function abroadFact(cards: PerkCard[]): AbroadFact | null {
+  const known = cards.filter((c) => c.foreignTxFee != null);
+  if (known.length === 0) return null;
+  const lowest = Math.min(...known.map((c) => c.foreignTxFee!));
+  return {
+    lowest,
+    cardIds: known.filter((c) => c.foreignTxFee === lowest).map((c) => c.id),
+    allSame: known.every((c) => c.foreignTxFee === lowest),
+    unknownIds: cards.filter((c) => c.foreignTxFee == null).map((c) => c.id),
+  };
+}
