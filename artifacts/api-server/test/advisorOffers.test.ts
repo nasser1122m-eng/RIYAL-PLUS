@@ -15,6 +15,8 @@ const sabMastercard: OfferCard = { id: 2, bankSlug: "sab", bankNameAr: "البن
 const rajhi: OfferCard = { id: 3, bankSlug: "alrajhi", bankNameAr: "مصرف الراجحي", network: "visa", credit: true };
 const sabPrepaid: OfferCard = { id: 4, bankSlug: "sab", bankNameAr: "البنك السعودي الأول", network: "visa", credit: false };
 const riyadVisa: OfferCard = { id: 5, bankSlug: "riyad", bankNameAr: "بنك الرياض", network: "visa", credit: true };
+const anbVisa: OfferCard = { id: 6, bankSlug: "anb", bankNameAr: "البنك العربي الوطني", network: "visa", credit: true };
+const anbMastercard: OfferCard = { id: 7, bankSlug: "anb", bankNameAr: "البنك العربي الوطني", network: "mastercard", credit: true };
 const READ = new Date("2026-11-14T10:00:00Z");
 
 describe("the offers file: what was read from the banks", () => {
@@ -65,6 +67,22 @@ describe("a second bank: Riyad Bank, read 14 Nov 2026", () => {
       assert.ok(!o.titleAr.startsWith("الخصم"), `${o.id}: ${o.titleAr}`);
       assert.ok(!/%\d/.test(o.titleAr), `${o.id}: ${o.titleAr}`);
     }
+  });
+});
+
+describe("a third bank: Arab National Bank, read 14 Nov 2026", () => {
+  it("its offers are shown for its credit cards, and the one it limits to Visa only on a Visa card", () => {
+    const visa = offersForWallet([anbVisa], READ).offers;
+    const mastercard = offersForWallet([anbMastercard], READ).offers;
+    assert.equal(visa.length, 19);
+    assert.equal(mastercard.length, 18);
+    assert.deepEqual(visa.filter((o) => o.network === "visa").map((o) => o.merchantAr), ["FARFETCH"]);
+    assert.ok(visa.every((o) => o.bankSlug === "anb" && o.url.startsWith("https://anb.com.sa/")));
+  });
+
+  it("what its page shows as ended, or for named cards only, is not there", () => {
+    const names = OFFICIAL_OFFERS.filter((o) => o.bankSlug === "anb").map((o) => o.merchantAr).join(" ");
+    assert.doesNotMatch(names, /ابن سينا|Booking|ڤوكس|بلو|شكر/);
   });
 });
 

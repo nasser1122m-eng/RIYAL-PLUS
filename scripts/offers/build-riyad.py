@@ -1,5 +1,5 @@
 """
-Riyad Bank's card offers into src/data/official-offers.ts.
+Riyad Bank's card offers: SOURCE and ROWS, which build.py writes into artifacts/api-server/src/data/official-offers.ts.
 
 Source: https://www.riyadbank.com/ar/personal-banking/credit-cards/offers, read on 14 Nov 2026 in a real browser.
 The listing shows each offer twice (under «الجميع» and under its kind): 114 cards, 57 distinct offers.
@@ -23,12 +23,12 @@ An offer is in only when its own page («صالح حتى / ساري حتى DD/MM
 says it is paid with Riyad Bank cards in general or names credit cards. Nothing is copied from the terms and no
 discount code is copied.
 
-Run from this folder: python3 build-riyad.py
+The bank's pages do not name a country for these shops, so none is stored.
+Run: python3 scripts/offers/build.py
 """
 import json, re, pathlib
 
 HERE = pathlib.Path(__file__).parent
-OUT = HERE.parent.parent / "src" / "data" / "official-offers.ts"
 LISTING = "https://www.riyadbank.com/ar/personal-banking/credit-cards/offers"
 
 def title(raw: str) -> str:
@@ -68,24 +68,15 @@ for line in (HERE / "riyad-2026-11-14.listing.txt").read_text(encoding="utf-8").
     t = TITLE.get(slug) or title(raw_title)
     rows.append({
         "id": f"riyad:{slug}", "bankSlug": "riyad", "merchantAr": merchant.replace("ـ", "").strip(), "titleAr": t, "pct": pct(raw_pct, t),
-        "category": cat, "countryAr": "السعودية", "endsAt": ends, "url": f"https://www.riyadbank.com/ar/{slug}",
+        "category": cat, "countryAr": None, "endsAt": ends, "url": f"https://www.riyadbank.com/ar/{slug}",
         "cardsAr": "بطاقات بنك الرياض الائتمانية", "network": None, "codeAr": None, "needsCode": code == "1", "cardOnly": wallet == "1",
     })
 assert len(rows) == 42 and len({r["id"] for r in rows}) == 42
 
-src = OUT.read_text(encoding="utf-8")
-# the source entry
-src = re.sub(r'\n  \{ bankSlug: "riyad",[^\n]*\n', "\n", src)
-entry = f'  {{ bankSlug: "riyad", titleAr: "صفحة عروض بطاقات بنك الرياض", url: "{LISTING}", checkedAt: "2026-11-14", listed: 57, published: {len(rows)} }},\n'
-head, tail = src.split("] as const;", 1)
-src = head + entry + "] as const;" + tail
-# the offers: drop any earlier Riyad lines, then add these before the closing bracket
-lines = [l for l in src.split("\n") if '"bankSlug": "riyad"' not in l]
-end = max(i for i, l in enumerate(lines) if l.strip() == "];")
-last = end - 1
-if not lines[last].rstrip().endswith(","):
-    lines[last] = lines[last].rstrip() + ","
-new = ["  " + json.dumps(r, ensure_ascii=False) + "," for r in rows]
-lines[end:end] = new
-OUT.write_text("\n".join(lines), encoding="utf-8")
-print("riyad offers written:", len(rows), "| with a code:", sum(r["needsCode"] for r in rows), "| not with phone wallets:", sum(r["cardOnly"] for r in rows))
+SOURCE = {"bankSlug": "riyad", "titleAr": "صفحة عروض بطاقات بنك الرياض", "url": LISTING, "checkedAt": "2026-11-14", "listed": 57, "published": len(rows)}
+ROWS = rows
+NOTE = "بنك الرياض: its offers page and each offer's own page. 57 distinct offers on the listing, 42 published; see build-riyad.py for what was left out and why."
+print("riyad offers:", len(rows), "| with a code:", sum(r["needsCode"] for r in rows), "| not with phone wallets:", sum(r["cardOnly"] for r in rows))
+
+if __name__ == "__main__":
+    print("this bank alone is not written to the site: run scripts/offers/build.py")
