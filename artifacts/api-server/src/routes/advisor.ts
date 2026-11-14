@@ -639,12 +639,17 @@ router.post("/advisor/holdings/opinion", async (req, res, next) => {
       return;
     }
     const key = JSON.stringify([ids, spend, body.preference, opinion.textAr]);
-    const hit = opinionCache.get(key);
+    // The model's wording of the opinion is off unless ADVISOR_OPINION_WORDING=on. On the live site (14 Nov 2026) it
+    // kept every number and card name and still changed what was said: «أقوى بطاقة فيها» (in the visitor's wallet)
+    // became «أقوى بطاقة عندنا للي يبي استرداد نقدي» (on the whole site), and it added remarks of its own. A guard
+    // can count numbers and names; it cannot check meaning. Until it can, the visitor reads the engine's own words.
+    const wording = process.env.ADVISOR_OPINION_WORDING?.trim() === "on";
+    const hit = wording ? opinionCache.get(key) : undefined;
     if (hit && Date.now() - hit.at < 30 * 60_000) {
       res.json({ opinionAr: hit.text, source: "ai" });
       return;
     }
-    if (advisorAiProvider && aiAllowed(req)) {
+    if (wording && advisorAiProvider && aiAllowed(req)) {
       const said = allowedNumbers([opinion.textAr]);
       const mine = [...extractNumbers(opinion.textAr)];
       const phrased = await aiOpinion(opinion.textAr, (text) => {
