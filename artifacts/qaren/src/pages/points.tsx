@@ -188,7 +188,7 @@ export default function PointsVault() {
                   <div className="border border-[var(--rp-line)] bg-white p-4"><dt className="font-bold">التأمين</dt><dd className="mt-1 text-[15px] text-[var(--rp-ink-700)]">{formatNumber(rules.insurance.pointsPer100)} {rules.insurance.pointsPer100 > 10 ? "نقطة" : "نقاط"} لكل 100 ر.س من القسط السنوي في الإثبات، من {formatNumber(rules.insurance.floor)} إلى {formatNumber(rules.insurance.cap)} نقطة.</dd></div>
                   <div className="border border-[var(--rp-line)] bg-white p-4"><dt className="font-bold">منصات الاستثمار</dt><dd className="mt-1 text-[15px] text-[var(--rp-ink-700)]">{pointsText(rules.platform.flat)} لكل حساب استثمار جديد.</dd></div>
                 </dl>
-                <p className="mt-4 text-[14px] text-[var(--rp-ink-500)]">يدير البرنامج ريال بلس وحده، لا البنوك ولا الشركات. المكافآت لا تكفي سبباً لاختيار منتج مالي؛ اختر ما يناسب وضعك أولاً. <Link href="/terms#points">شروط برنامج النقاط</Link></p>
+                <p className="mt-4 text-[14px] text-[var(--rp-ink-500)]">يدير البرنامج ريال+ وحده، لا البنوك ولا الشركات. المكافآت لا تكفي سبباً لاختيار منتج مالي؛ اختر ما يناسب وضعك أولاً. <Link href="/terms#points">شروط برنامج النقاط</Link></p>
               </section>
             )}
           </>

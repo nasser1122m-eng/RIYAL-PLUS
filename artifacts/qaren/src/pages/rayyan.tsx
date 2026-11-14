@@ -8,7 +8,7 @@ import { RayyanFace } from "@/components/rp/rayyan-face";
 import { AnswerDetails, isKnowReply, type KnowReply } from "@/components/rp/rayyan-answer";
 
 /**
- * «صمّم محفظتك مع ريال بلس» — the wallet designer as a conversation (owner, 9 Nov 2026).
+ * «صمّم محفظتك مع ريال+» — the wallet designer as a conversation (owner, 9 Nov 2026).
  * Rayyan asks the monthly total (never the salary), where most of it goes and how much,
  * and what the visitor wants back; the server engine ranks the cards and works out the riyals,
  * miles or points with the welcome bonus. Typed answers are read by the language model when it is
@@ -363,8 +363,8 @@ function WalletBlock({ w }: { w: WalletPlan }) {
 
 export default function RayyanAdvisor() {
   usePageMeta({
-    title: "صمّم محفظتك مع ريال بلس",
-    description: "ريال بلس يسألك عن صرفك الشهري ويحسب لك كم ترجع لك كل بطاقة بالريال، مع الأميال والنقاط الترحيبية. بدون تسجيل.",
+    title: "صمّم محفظتك مع ريال+",
+    description: "ريال+ يسألك عن صرفك الشهري ويحسب لك كم ترجع لك كل بطاقة بالريال، مع الأميال والنقاط الترحيبية. بدون تسجيل.",
   });
 
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -444,7 +444,7 @@ export default function RayyanAdvisor() {
       .then((r) => (r.ok ? r.json() : { ai: false }))
       .then((s: { ai?: boolean }) => setAiOn(Boolean(s.ai)))
       .catch(() => setAiOn(false));
-    void botSay("هلا والله! أنا ريال بلس. تعال نسولف شوي، وأقول لك أي بطاقة ترجع لك أكثر بالريال.", "قل لي، كم تصرف على البطاقة بالشهر تقريباً؟");
+    void botSay("هلا والله! أنا ريال+. تعال نسولف شوي، وأقول لك أي بطاقة ترجع لك أكثر بالريال.", "قل لي، كم تصرف على البطاقة بالشهر تقريباً؟");
     trackEvent("rayyan_start", {});
   }, [botSay]);
 
@@ -854,7 +854,7 @@ export default function RayyanAdvisor() {
   const inputDisabled = typing || busy || step === "loading";
   const placeholder =
     step === "result"
-      ? "اسأل ريال بلس عن أي بطاقة أو بنك"
+      ? "اسأل ريال+ عن أي بطاقة أو بنك"
       : step === "total"
         ? "اكتب صرفك، أو اسأل عن أي بطاقة"
         : step === "cats"
@@ -869,7 +869,7 @@ export default function RayyanAdvisor() {
         <header className="ry-top">
           <RayyanFace size={40} thinking={typing} />
           <div>
-            <h1>ريال بلس</h1>
+            <h1>ريال+</h1>
             <p>
               <i className="ry-online" aria-hidden />
               {typing ? "يكتب…" : "متصل، يحسب لك بالريال"}
@@ -922,7 +922,7 @@ export default function RayyanAdvisor() {
           {typing ? (
             <div className="ry-row ry-bot">
               <RayyanFace size={28} thinking />
-              <p className="ry-bubble ry-typing" aria-label="ريال بلس يكتب">
+              <p className="ry-bubble ry-typing" aria-label="ريال+ يكتب">
                 <i />
                 <i />
                 <i />
@@ -933,7 +933,7 @@ export default function RayyanAdvisor() {
         </section>
 
         {step !== "loading" ? (
-          <section className={`ry-dock${typing ? " is-waiting" : ""}`} aria-label="جاوب ريال بلس">
+          <section className={`ry-dock${typing ? " is-waiting" : ""}`} aria-label="جاوب ريال+">
             {step === "total" ? (
               <>
                 <div className="ry-chips">
@@ -953,7 +953,7 @@ export default function RayyanAdvisor() {
                     تمام
                   </button>
                 </div>
-                <div className="ry-chips" aria-label="أو اسأل ريال بلس">
+                <div className="ry-chips" aria-label="أو اسأل ريال+">
                   {(nextAsks.length > 0 ? nextAsks : OPEN_QUESTIONS).map((qq) => (
                     <button type="button" key={qq} className="ry-chip ry-chip-ask" onClick={() => void askKnow(qq)} disabled={inputDisabled}>
                       {qq}
@@ -1114,7 +1114,7 @@ export default function RayyanAdvisor() {
                   void sendText();
                 }}
               >
-                <input value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} maxLength={300} disabled={inputDisabled} aria-label="اكتب لريال بلس" />
+                <input value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} maxLength={300} disabled={inputDisabled} aria-label="اكتب لريال+" />
                 <button type="submit" disabled={inputDisabled || text.trim().length === 0} aria-label="إرسال">
                   <Send size={18} aria-hidden />
                 </button>

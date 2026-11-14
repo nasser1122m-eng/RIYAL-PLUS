@@ -19,7 +19,7 @@ import { usePageMeta } from "@/lib/page-meta";
 import { INVESTMENTS_ENABLED, OFFERS_ENABLED } from "@/lib/features";
 
 export default function FavoritesPage() {
-  usePageMeta({ title: "المفضلة", description: "البطاقات والعروض والمنصات اللي حفظتها في ريال بلس." });
+  usePageMeta({ title: "المفضلة", description: "البطاقات والعروض والمنصات اللي حفظتها في ريال+." });
   const { isSignedIn } = useAuth();
   const { data, isLoading } = useListFavorites({
     query: { enabled: !!isSignedIn, queryKey: getListFavoritesQueryKey() },

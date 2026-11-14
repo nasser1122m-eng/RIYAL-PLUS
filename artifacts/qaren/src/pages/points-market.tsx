@@ -146,7 +146,7 @@ function OffersSection({ balance, signedIn }: { balance: number | null; signedIn
         <span className="pm-section-icon" aria-hidden><Store size={22} /></span>
         <div>
           <h2 id="offers-title">عروض التبادل</h2>
-          <p>ينشرها ريال بلس: تختار العرض فنحجز نقاطه ونرسله خلال أيام. إن تعذّر إرساله تعود نقاطك كاملة.</p>
+          <p>ينشرها ريال+: تختار العرض فنحجز نقاطه ونرسله خلال أيام. إن تعذّر إرساله تعود نقاطك كاملة.</p>
         </div>
       </div>
 
@@ -232,7 +232,7 @@ function TransferSection({ balance, signedIn }: { balance: number | null; signed
       </div>
       <NoticeBox>
         <span data-testid="text-transfer-demo-note">
-          <b>تجربة فقط.</b> لا توجد شراكة بين ريال بلس وهذه البرامج حتى الآن، والأسعار أمثلة للتجربة. لن تُخصم أي نقطة من رصيدك، ولن نرسل شيئاً إلى أي برنامج، ولا نحفظ رقم عضويتك.
+          <b>تجربة فقط.</b> لا توجد شراكة بين ريال+ وهذه البرامج حتى الآن، والأسعار أمثلة للتجربة. لن تُخصم أي نقطة من رصيدك، ولن نرسل شيئاً إلى أي برنامج، ولا نحفظ رقم عضويتك.
         </span>
       </NoticeBox>
 
@@ -328,7 +328,7 @@ function TransferSection({ balance, signedIn }: { balance: number | null; signed
 export default function PointsMarket() {
   usePageMeta({
     title: "سوق النقاط — نجوم ريال+",
-    description: "استبدل نقاط «نجوم ريال+» بعروض ينشرها ريال بلس، وجرّب تحويلها إلى برامج ولاء مثل الفرسان.",
+    description: "استبدل نقاط «نجوم ريال+» بعروض ينشرها ريال+، وجرّب تحويلها إلى برامج ولاء مثل الفرسان.",
   });
   const { isSignedIn } = useAuth();
   const program = useLoyaltyProgram();
@@ -350,7 +350,7 @@ export default function PointsMarket() {
         art={<BandArt illus="gift" />}
         disclosure={false}
         title="سوق النقاط"
-        dek="استبدل نقاط «نجوم ريال+» بعروض ينشرها ريال بلس، أو جرّب تحويلها إلى برنامج ولاء آخر."
+        dek="استبدل نقاط «نجوم ريال+» بعروض ينشرها ريال+، أو جرّب تحويلها إلى برنامج ولاء آخر."
         crumbs={[{ label: "خزنة النقاط", href: "/points" }, { label: "سوق النقاط" }]}
       />
       <div className="rp-container py-8 pb-24">
@@ -379,7 +379,7 @@ export default function PointsMarket() {
             </section>
             <OffersSection balance={balance} signedIn={signedIn} />
             <TransferSection balance={signedIn ? balance : null} signedIn={signedIn} />
-            <p className="pm-foot">يدير البرنامج ريال بلس وحده. النقاط لا تغيّر ترتيب المنتجات ولا توصياتنا. <Link href="/terms#points">شروط برنامج النقاط</Link></p>
+            <p className="pm-foot">يدير البرنامج ريال+ وحده. النقاط لا تغيّر ترتيب المنتجات ولا توصياتنا. <Link href="/terms#points">شروط برنامج النقاط</Link></p>
           </>
         )}
       </div>

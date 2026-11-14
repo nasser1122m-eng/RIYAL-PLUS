@@ -12,7 +12,7 @@ import "./brand-marquee.css";
 export function BrandMarquee({
   brands = FINANCIAL_BRANDS,
   title = "البنوك والمنصات التي نقارن منتجاتها",
-  note = "شعارات للتعريف بالجهات التي تظهر منتجاتها في ريال بلس، ولا تعني شراكة تجارية معها.",
+  note = "شعارات للتعريف بالجهات التي تظهر منتجاتها في ريال+، ولا تعني شراكة تجارية معها.",
   quiet = false,
 }: {
   brands?: readonly FinancialBrand[];

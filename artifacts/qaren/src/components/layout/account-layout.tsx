@@ -32,7 +32,7 @@ export function AccountLayout({
       <header className="rp-account-header border-b border-[var(--rp-line)] pb-6">
         <h2 className="text-[28px] font-bold md:text-[34px]">حسابي</h2>
         <p className="mt-2 text-[17px] font-semibold">
-          {user?.fullName || "مستخدم ريال بلس"}
+          {user?.fullName || "مستخدم ريال+"}
         </p>
         <p className="text-[14px] text-[var(--rp-ink-500)]">
           {user?.primaryEmailAddress?.emailAddress}

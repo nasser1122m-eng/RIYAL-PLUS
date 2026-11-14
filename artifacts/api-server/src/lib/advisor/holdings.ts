@@ -344,7 +344,7 @@ export function bestAddition(held: ScorableCard[], pool: ScorableCard[], spend: 
 }
 
 /**
- * «محفظة ريال بلس» — the wallet Rayyan would build from nothing for this spend: the card that returns the
+ * «محفظة ريال+» — the wallet Rayyan would build from nothing for this spend: the card that returns the
  * most in a normal year after its fee, then the card that adds the most to it, up to `max` cards, each
  * one only while it adds more than `minGain` riyals a year. Same yardstick as the visitor's own wallet
  * (no welcome offers), so the two totals can be put side by side.

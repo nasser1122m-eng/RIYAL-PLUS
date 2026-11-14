@@ -243,7 +243,7 @@ export default function AccountPoints() {
                   : <EmptyState title="لا حركات بعد" text="تظهر هنا النقاط التي تكسبها وتستبدلها." />}
               </div>
             </div>
-            <p className="mt-6 text-[14px] text-[var(--rp-ink-500)]">يديره ريال بلس وحده، لا البنوك ولا الشركات. <Link href="/terms#points">شروط برنامج النقاط</Link></p>
+            <p className="mt-6 text-[14px] text-[var(--rp-ink-500)]">يديره ريال+ وحده، لا البنوك ولا الشركات. <Link href="/terms#points">شروط برنامج النقاط</Link></p>
           </>
         )}
       </AccountLayout>

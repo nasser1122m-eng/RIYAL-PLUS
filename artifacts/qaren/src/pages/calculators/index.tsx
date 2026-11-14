@@ -341,9 +341,9 @@ export default function CalculatorsHub() {
                 aria-hidden
               />
               <div>
-                <h2 className="text-[17px] font-bold">صمّم محفظتك مع ريال بلس</h2>
+                <h2 className="text-[17px] font-bold">صمّم محفظتك مع ريال+</h2>
                 <p className="mt-1 text-[15px] leading-7 text-[var(--rp-ink-500)]">
-                  قل لريال بلس كم تصرف وعلى وش، ويحسب لك كم ترجّع لك كل بطاقة بالريال في السنة بعد الرسوم.
+                  قل لريال+ كم تصرف وعلى وش، ويحسب لك كم ترجّع لك كل بطاقة بالريال في السنة بعد الرسوم.
                 </p>
               </div>
               <Link
@@ -636,7 +636,7 @@ export default function CalculatorsHub() {
                   />
                 </>
               }
-              footnote="العائد رقم تدخله أنت؛ ريال بلس لا يفترض عائداً لأي منصة ولا يضمن نتائج مستقبلية."
+              footnote="العائد رقم تدخله أنت؛ ريال+ لا يفترض عائداً لأي منصة ولا يضمن نتائج مستقبلية."
             />
 
             <CalcSection

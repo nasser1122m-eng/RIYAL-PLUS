@@ -5,7 +5,7 @@ import { usePageMeta } from "@/lib/page-meta";
 import { openLinks } from "@/lib/features";
 
 const categories = openLinks([
-  ["البطاقات", "/cards"], ["صمّم محفظتك مع ريال بلس", "/rayyan"], ["العروض", "/offers"], ["الاستثمار", "/investments"],
+  ["البطاقات", "/cards"], ["صمّم محفظتك مع ريال+", "/rayyan"], ["العروض", "/offers"], ["الاستثمار", "/investments"],
   ["السفر", "/travel"], ["الحاسبات", "/calculators"],
   ["المعرفة", "/learn"], ["المقارنة", "/compare"], ["المفضلة", "/favorites"], ["البنوك", "/banks"],
 ] as const);

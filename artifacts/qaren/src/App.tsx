@@ -404,7 +404,7 @@ function App() {
           ...arSA.signUp,
           start: {
             ...arSA.signUp?.start,
-            title: "أنشئ حسابك في ريال بلس",
+            title: "أنشئ حسابك في ريال+",
             subtitle: "احفظ بطاقاتك واحصل على عروض مخصصة لك",
           },
         },

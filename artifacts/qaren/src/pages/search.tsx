@@ -39,7 +39,7 @@ const POPULAR = openLinks([
   ["التمويل الشخصي", "/loans?type=personal"],
   ["بطاقات الأميال", "/cards?category=miles"],
   ["بطاقات السفر", "/cards?category=travel"],
-  ["صمّم محفظتك مع ريال بلس", "/rayyan"],
+  ["صمّم محفظتك مع ريال+", "/rayyan"],
 ] as const).slice(0, 5);
 
 const WHAT = CARDS_ONLY ? "ابحث باسم البطاقة أو البنك." : "ابحث عن بطاقة أو عرض أو شركة أو منصة استثمار أو تأمين أو تمويل.";

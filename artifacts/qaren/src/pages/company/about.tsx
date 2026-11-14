@@ -6,7 +6,7 @@ import { CARDS_ONLY, isClosed } from "@/lib/features";
 const listClass = "list-disc space-y-2 ps-6";
 
 export default function AboutPage() {
-  usePageMeta({ title: "من نحن", description: CARDS_ONLY ? "ريال بلس منصة عربية مستقلة لمقارنة البطاقات الائتمانية في السعودية." : "ريال بلس منصة عربية مستقلة لمقارنة البطاقات والعروض ومنصات الاستثمار والتأمين والتمويل في السعودية." });
+  usePageMeta({ title: "من نحن", description: CARDS_ONLY ? "ريال+ منصة عربية مستقلة لمقارنة البطاقات الائتمانية في السعودية." : "ريال+ منصة عربية مستقلة لمقارنة البطاقات والعروض ومنصات الاستثمار والتأمين والتمويل في السعودية." });
   return (
     <CompanyPage
       testId="page-about"
@@ -36,7 +36,7 @@ export default function AboutPage() {
               <ul className={listClass}>
                 {isClosed("/best-card") ? (
                   <li>
-                    <InlineLink href="/rayyan">صمّم محفظتك مع ريال بلس</InlineLink>: صافي القيمة السنوية بعد الرسوم على إنفاقك.
+                    <InlineLink href="/rayyan">صمّم محفظتك مع ريال+</InlineLink>: صافي القيمة السنوية بعد الرسوم على إنفاقك.
                   </li>
                 ) : (
                   <li>

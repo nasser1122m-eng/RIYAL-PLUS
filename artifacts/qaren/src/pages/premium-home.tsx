@@ -223,7 +223,7 @@ export default function PremiumHome() {
       </div>
     </section>
 
-    <nav className="hf-wrap hf-tray" aria-label="استكشف ريال بلس">
+    <nav className="hf-wrap hf-tray" aria-label="استكشف ريال+">
       {sections.map(([label, href, kind]) => <Link className="hf-tile" href={href} key={href} data-testid={href === "/offers" ? "link-hero-offers" : undefined}>
         <ArrowUpLeft className="hf-tile-arrow" size={20} aria-hidden />
         {kind === "cards"

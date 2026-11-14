@@ -36,7 +36,7 @@ const meta = (page: Page) => page.evaluate(() => ({
 test("an article names itself for search and sharing, with a canonical address", async ({ page }) => {
   await isolate(page);
   await page.goto("/learn/real-return");
-  await expect(page).toHaveTitle("كيف تحسب العائد الحقيقي لمنصة استثمار؟ | ريال بلس");
+  await expect(page).toHaveTitle("كيف تحسب العائد الحقيقي لمنصة استثمار؟ | ريال+");
   const m = await meta(page);
   expect(m.ogTitle).toBe(m.title);
   expect(m.description).toContain("اطرح الرسوم");

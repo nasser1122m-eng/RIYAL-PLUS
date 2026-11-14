@@ -169,11 +169,11 @@ export function HeroStarter({ quick }: { quick: Quick }) {
             data-testid="input-hero-spend"
           />
         </label>
-        <button type="submit" className="hm-go" aria-label="اسأل ريال بلس" disabled={busy} data-testid="button-hero-start">
+        <button type="submit" className="hm-go" aria-label="اسأل ريال+" disabled={busy} data-testid="button-hero-start">
           <span className="hm-go-label">{busy ? "لحظة…" : "احسب لي"}</span> <ArrowLeft size={18} aria-hidden />
         </button>
       </div>
-      <div className="hm-asks" role="group" aria-label="أو اسأل ريال بلس">
+      <div className="hm-asks" role="group" aria-label="أو اسأل ريال+">
         {ASK_CHIPS.map((q) => (
           <button key={q} type="button" onClick={() => tap(q)} disabled={busy} data-testid="chip-hero-ask">
             {q}
@@ -256,7 +256,7 @@ function PlanAnswer({ plan }: { plan: QuickPlan }) {
             ) : null}
             {plan.wallet ? (
               <p className="hq-note">
-                ولو قسّمت صرفك على {COUNT_AR[plan.wallet.size] ?? "أكثر من بطاقة"} يزيد لك <b>{sar(plan.wallet.gainTwoYears)}</b> على سنتين. ريال بلس يوريك التقسيم.
+                ولو قسّمت صرفك على {COUNT_AR[plan.wallet.size] ?? "أكثر من بطاقة"} يزيد لك <b>{sar(plan.wallet.gainTwoYears)}</b> على سنتين. ريال+ يوريك التقسيم.
               </p>
             ) : null}
             {plan.mixAr ? <p className="hq-note">{plan.mixAr}</p> : null}
@@ -267,7 +267,7 @@ function PlanAnswer({ plan }: { plan: QuickPlan }) {
       )}
       <div className="hq-actions">
         <Link className="hq-go" href="/rayyan?from=home" onClick={handOver} data-testid="link-home-quick-continue">
-          كمّل مع ريال بلس <ArrowLeft size={17} aria-hidden />
+          كمّل مع ريال+ <ArrowLeft size={17} aria-hidden />
         </Link>
         <p>الأرقام تقديرية من بيانات البنوك المنشورة، تأكد من البنك قبل ما تقدّم.</p>
       </div>
@@ -297,7 +297,7 @@ export function QuickAnswer({ quick }: { quick: Quick }) {
         <header className="hq-head">
           <RayyanFace size={36} thinking={state === "loading"} />
           <div>
-            <h2>ريال بلس</h2>
+            <h2>ريال+</h2>
             <p>«{quick.asked}»</p>
           </div>
           <button type="button" className="hq-close" onClick={again} data-testid="button-home-quick-again">
@@ -327,7 +327,7 @@ export function QuickAnswer({ quick }: { quick: Quick }) {
             ) : null}
             <div className="hq-actions">
               <Link className="hq-go" href={`/rayyan?q=${encodeURIComponent(quick.asked)}`} onClick={() => trackEvent("home_quick_continue", { kind: "answer" })} data-testid="link-home-quick-continue">
-                كمّل مع ريال بلس <ArrowLeft size={17} aria-hidden />
+                كمّل مع ريال+ <ArrowLeft size={17} aria-hidden />
               </Link>
             </div>
           </>
@@ -404,7 +404,7 @@ export function HomeTrio({ cards }: { cards: CreditCard[] }) {
         <img src={`${import.meta.env.BASE_URL}images/riyal-illus/wallet.webp`} alt="" className="hm-wallet-art" loading="lazy" />
         <div className="hm-wallet-text">
           <h2>صمّم محفظتك</h2>
-          <p>ريال بلس يسولف معك عن صرفك، ويحسب لك كم ترجّع لك كل بطاقة بالسنة.</p>
+          <p>ريال+ يسولف معك عن صرفك، ويحسب لك كم ترجّع لك كل بطاقة بالسنة.</p>
         </div>
         <Link href="/rayyan" className="hm-wallet-cta" data-testid="link-home-design-wallet">ابدأ الحين <ArrowLeft size={18} aria-hidden /></Link>
       </article>}

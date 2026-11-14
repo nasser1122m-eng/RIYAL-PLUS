@@ -4,7 +4,7 @@ import { usePageMeta } from "@/lib/page-meta";
 const listClass = "list-disc space-y-2 ps-6";
 
 export default function ContactPage() {
-  usePageMeta({ title: "تواصل معنا", description: "طرق التواصل مع فريق ريال بلس لتصحيح معلومة أو اقتراح إضافة أو أي استفسار." });
+  usePageMeta({ title: "تواصل معنا", description: "طرق التواصل مع فريق ريال+ لتصحيح معلومة أو اقتراح إضافة أو أي استفسار." });
   return (
     <CompanyPage
       testId="page-contact"

@@ -259,7 +259,7 @@ export default function DecisionHome() {
         </div>
         <div className="dh-pb-copy">
           <h2>بطاقتك ترجّع لك فلوس، لو اخترتها صح.</h2>
-          <p>كاش باك أو أميال؟ ريال بلس يحسب لك كم ترجّع كل بطاقة بالريال في السنة بعد الرسوم، حسب صرفك أنت. ويقول لك ليش هذي قبل تلك.</p>
+          <p>كاش باك أو أميال؟ ريال+ يحسب لك كم ترجّع كل بطاقة بالريال في السنة بعد الرسوم، حسب صرفك أنت. ويقول لك ليش هذي قبل تلك.</p>
           <p className="dh-pb-sub">بدون تسجيل.</p>
           <Link className="dh-pb-cta" href={CARDS_ONLY ? "/my-wallet" : "/rayyan"} data-testid="link-band-cards">{CARDS_ONLY ? "هندس محفظتك" : "صمّم محفظتك"} <ArrowLeft size={18} aria-hidden /></Link>
         </div>

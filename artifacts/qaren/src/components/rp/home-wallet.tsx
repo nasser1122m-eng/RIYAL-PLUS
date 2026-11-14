@@ -83,7 +83,7 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
         state={state}
         reply={reply}
         loadingCards={cards.length === 0 || (!own && built.length === 0)}
-        titleAr={own ? "محفظتي" : "محفظة ريال بلس"}
+        titleAr={own ? "محفظتي" : "محفظة ريال+"}
         tagAr={own ? undefined : hero ? `مثال: صرف ${num(spend)}` : "مثال"}
         pref={own ? choice.pref : "best"}
         linkTiles={false}
@@ -128,9 +128,9 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
           <p>
             {own && h
               ? h.net < 0
-                ? `بطاقاتك تكلّفك ${sar(-h.net)} بالسنة: رسومها أعلى من مكافآتها. افتحها وشوف رأي ريال بلس.`
+                ? `بطاقاتك تكلّفك ${sar(-h.net)} بالسنة: رسومها أعلى من مكافآتها. افتحها وشوف رأي ريال+.`
                 : `بطاقاتك ترجع لك ${sar(h.net)} بالسنة بعد الرسوم.`
-              : "أضف بطاقاتك، وريال بلس يحسب لك كم ترجع."}
+              : "أضف بطاقاتك، وريال+ يحسب لك كم ترجع."}
           </p>
           <ul className="mw-home-points">
             <li>

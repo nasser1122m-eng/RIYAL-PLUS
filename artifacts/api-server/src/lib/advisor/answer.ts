@@ -1,5 +1,5 @@
 /**
- * «ريال بلس» without a language model: answers the follow-up questions people actually type after the
+ * «ريال+» without a language model: answers the follow-up questions people actually type after the
  * results, from the facts of the cards on screen only. Every number comes from the engine.
  * Returns an optional `action` the page carries out itself (switch reward type, change the monthly total).
  */
@@ -248,7 +248,7 @@ export function ruleAnswer(
 
   // Lounges and other benefits are not in Rayyan's data.
   if (has(/صالات|صاله|لاونج|lounge|تامين سفر|كونسيرج/))
-    return { answerAr: "مزايا مثل دخول الصالات وتأمين السفر مكتوبة في «صفحة البطاقة»، ريال بلس يحسب العوائد بالريال بس." };
+    return { answerAr: "مزايا مثل دخول الصالات وتأمين السفر مكتوبة في «صفحة البطاقة»، ريال+ يحسب العوائد بالريال بس." };
 
   // FX: «كم رسوم الصرف برا؟»
   if (has(/(رسوم|عموله|نسبه).*(برا|الخارج|خارج|دولي|عمله|عملات|اجنبي)|(برا|الخارج|خارج).*(رسوم|عموله)/)) {

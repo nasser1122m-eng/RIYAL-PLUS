@@ -66,7 +66,7 @@ function resendTransport(settings: ResendSettings): EmailTransport {
           method: "POST",
           headers: { Authorization: `Bearer ${settings.apiKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            from: `ريال بلس <${settings.fromEmail}>`,
+            from: `ريال+ <${settings.fromEmail}>`,
             to: [message.to],
             subject: message.subject,
             html: message.html,

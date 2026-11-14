@@ -318,13 +318,13 @@ ${c.fields.map((f) => `<div style="color:${BRAND.ink};font-size:14px;margin-top:
 <tr><td align="center" style="padding:16px 8px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid ${BRAND.line};border-radius:8px;border-collapse:separate;">
 <tr><td style="background:${BRAND.green};padding:18px 24px;border-radius:8px 8px 0 0;">
-<a href="${escapeHtml(link("", "header"))}" style="color:#ffffff;font-size:20px;font-weight:bold;text-decoration:none;">ريال بلس</a>
+<a href="${escapeHtml(link("", "header"))}" style="color:#ffffff;font-size:20px;font-weight:bold;text-decoration:none;">ريال+</a>
 <div style="color:${BRAND.mint};font-size:14px;margin-top:4px;">عروضك هذا الأسبوع</div>
 </td></tr>
 <tr><td style="padding:20px 24px 0;color:${BRAND.ink};font-size:15px;line-height:1.7;">${escapeHtml(greeting)} هذا ما تغيّر على بطاقاتك المحفوظة منذ رسالتنا السابقة.</td></tr>
 ${blocks.join("\n")}
 <tr><td style="padding:20px 24px;color:${BRAND.inkMuted};font-size:12px;line-height:1.7;border-top:1px solid ${BRAND.line};">
-العروض والشروط كما نشرتها الجهات المصدرة وسُجلت في ريال بلس؛ تحقق من التفاصيل لدى الجهة قبل الاستخدام.<br>
+العروض والشروط كما نشرتها الجهات المصدرة وسُجلت في ريال+؛ تحقق من التفاصيل لدى الجهة قبل الاستخدام.<br>
 وصلتك هذه الرسالة لأنك طلبت ملخص عروض بطاقاتك الأسبوعي. <a href="${escapeHtml(unsubscribeUrl)}" style="color:${BRAND.green};">إلغاء الاشتراك بضغطة واحدة</a> · <a href="${escapeHtml(settingsUrl)}" style="color:${BRAND.green};">الإعدادات</a>
 </td></tr>
 </table></td></tr></table></body></html>`;

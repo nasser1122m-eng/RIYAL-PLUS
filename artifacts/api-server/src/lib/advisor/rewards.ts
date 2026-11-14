@@ -1,5 +1,5 @@
 /**
- * «ريال بلس» calculator — pure functions, no I/O.
+ * «ريال+» calculator — pure functions, no I/O.
  *
  * For one card and one monthly spending profile it works out, in the card's own reward unit:
  *   cash   → riyals back a year (the engine's caps applied) + any welcome cashback;

@@ -7,7 +7,7 @@ import { POINTS_ENABLED } from "@/lib/features";
 const listClass = "list-disc space-y-2 ps-6";
 
 export default function TermsPage() {
-  usePageMeta({ title: "شروط الاستخدام", description: "شروط استخدام ريال بلس وحدود المعلومات المعروضة ومسؤولية التحقق من الجهة المصدرة." });
+  usePageMeta({ title: "شروط الاستخدام", description: "شروط استخدام ريال+ وحدود المعلومات المعروضة ومسؤولية التحقق من الجهة المصدرة." });
   const program = useLoyaltyProgram();
   const pointsTerms = (program.data?.termsAr ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
   return (

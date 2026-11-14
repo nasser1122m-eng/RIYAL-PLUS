@@ -31,7 +31,7 @@ import { norm } from "../lib/advisor/reader";
 import { adviseWallet, walletSummary } from "../lib/advisor/wallet";
 
 /**
- * «ريال بلس» — the conversational wallet designer.
+ * «ريال+» — the conversational wallet designer.
  *   GET  /advisor/status  whether the language model is connected
  *   POST /advisor/parse   read a typed answer (model when connected, built-in reader otherwise)
  *   POST /advisor/plan    the engine's picks + a short summary
@@ -115,7 +115,7 @@ const Preference = z.enum(["cash", "miles", "points", "best"]);
 // ------------------------------------------------------------------ answers from the whole catalogue
 
 const SCOPE_AR =
-  "أنا ريال بلس، أجاوبك عن البطاقات الائتمانية في السعودية: الرسوم، رسوم العملة برا، الصالات، العروض الترحيبية، وكم تسوى نقاطك وأميالك. أو اكتب صرفك الشهري وأحسب لك أي بطاقة ترجع لك أكثر.";
+  "أنا ريال+، أجاوبك عن البطاقات الائتمانية في السعودية: الرسوم، رسوم العملة برا، الصالات، العروض الترحيبية، وكم تسوى نقاطك وأميالك. أو اكتب صرفك الشهري وأحسب لك أي بطاقة ترجع لك أكثر.";
 
 async function knowDraft(question: string, spend: AdvisorSpend | null): Promise<KnowResult | null> {
   const catalog = await advisorCatalog();
@@ -492,7 +492,7 @@ router.post("/advisor/quick", async (req, res, next) => {
     if (Object.keys(amountsSaid).length === 0 && namedCats.length > 0 && namedCats.length <= 3) {
       const each = round50((total * 0.6) / namedCats.length);
       for (const c of namedCats) amountsSaid[c] = each;
-      lean = `حسبت 60% من صرفك على ${namedCats.map((c) => CATEGORY_AR[c]).join(" و")}${namedCats.length > 1 ? " بالتساوي" : ""} والباقي مصاريف عامة، لأنك ما حددت المبالغ. حدّدها مع ريال بلس وتصير الأرقام أدق.`;
+      lean = `حسبت 60% من صرفك على ${namedCats.map((c) => CATEGORY_AR[c]).join(" و")}${namedCats.length > 1 ? " بالتساوي" : ""} والباقي مصاريف عامة، لأنك ما حددت المبالغ. حدّدها مع ريال+ وتصير الأرقام أدق.`;
     }
     const { spend, mixed } = spendFrom(Math.round(total), amountsSaid);
     const preference = parsed.preference ?? "best";
@@ -507,7 +507,7 @@ router.post("/advisor/quick", async (req, res, next) => {
       preference,
       filters,
       // Named so the visitor knows the split was ours, not theirs.
-      mixAr: lean ?? (mixed ? "حسبتها على توزيع المصاريف المعتاد داخل السعودية. حدّد صرفك على كل نوع مع ريال بلس وتصير الأرقام أدق." : null),
+      mixAr: lean ?? (mixed ? "حسبتها على توزيع المصاريف المعتاد داخل السعودية. حدّد صرفك على كل نوع مع ريال+ وتصير الأرقام أدق." : null),
       picks,
       // More than one card only when splitting really leaves more; the split itself is shown on the Rayyan page.
       wallet: wallet && wallet.size >= 2 && (wallet.gainTwoYears ?? 0) > 0 ? { size: wallet.size, gainTwoYears: wallet.gainTwoYears } : null,
@@ -675,7 +675,7 @@ router.post("/advisor/holdings/opinion", async (req, res, next) => {
   }
 });
 
-// «خلّ ريال بلس يهندس محفظتك»: the wallet built from nothing for a spend.
+// «خلّ ريال+ يهندس محفظتك»: the wallet built from nothing for a spend.
 router.post("/advisor/holdings/best", async (req, res, next) => {
   try {
     const body = z.object(WalletSpend).parse(req.body);

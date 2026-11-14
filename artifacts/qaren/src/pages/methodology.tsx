@@ -38,7 +38,7 @@ const sectionClass =
   "scroll-mt-24 space-y-3 text-[17px] leading-8 text-[var(--rp-ink-700)]";
 
 export default function Methodology() {
-  usePageMeta({ title: "كيف نقارن؟ منهجية ريال بلس", description: CARDS_ONLY ? "كيف نرتب البطاقات، وكيف نقدّر قيمتها بالريال، وماذا نفعل بالمعلومة الناقصة، وكيف نكسب المال." : "كيف نرتب البطاقات والعروض والمنصات، وكيف نقدّر القيمة، وماذا نفعل بالمعلومة الناقصة، وكيف نكسب المال." });
+  usePageMeta({ title: "كيف نقارن؟ منهجية ريال+", description: CARDS_ONLY ? "كيف نرتب البطاقات، وكيف نقدّر قيمتها بالريال، وماذا نفعل بالمعلومة الناقصة، وكيف نكسب المال." : "كيف نرتب البطاقات والعروض والمنصات، وكيف نقدّر القيمة، وماذا نفعل بالمعلومة الناقصة، وكيف نكسب المال." });
   return (
     <div className="rp-hub">
       <PageBand art={<BandArt illus="compare" />} disclosure={false}
@@ -105,7 +105,7 @@ export default function Methodology() {
           <section id="revenue" className={sectionClass}>
             <SectionHeading title="كيف نكسب المال" rule />
             <p>
-              قد يحصل ريال بلس على عمولة عندما ينتقل المستخدم إلى موقع بنك أو
+              قد يحصل ريال+ على عمولة عندما ينتقل المستخدم إلى موقع بنك أو
               شركة عبر بعض الروابط. هذه العمولة لا ترفع بطاقة في الترتيب، ولا
               تغيّر تقييمها، ولا تمنع ظهور منتج لا يدفع عمولة.
             </p>
@@ -115,7 +115,7 @@ export default function Methodology() {
             <SectionHeading title="تواصل معنا" rule />
             <p>
               إذا وجدت رقماً تغير أو شرطاً ناقصاً، أرسل رابط الصفحة واسم المصدر
-              إلى فريق ريال بلس عبر صفحة{" "}
+              إلى فريق ريال+ عبر صفحة{" "}
               <Link href="/contact" className="font-semibold text-[var(--rp-green-700)] underline underline-offset-4">تواصل معنا</Link>.
               نراجع البلاغ ونحدّث تاريخ آخر تعديل عند تصحيح البيانات.
             </p>

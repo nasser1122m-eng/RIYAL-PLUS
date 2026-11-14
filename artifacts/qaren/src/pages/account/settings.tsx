@@ -62,7 +62,7 @@ function SettingsContent() {
     <div className="max-w-2xl">
       <SectionHeading
         title="الإعدادات"
-        description="تفاصيل حسابك في ريال بلس."
+        description="تفاصيل حسابك في ريال+."
       />
       <dl className="mt-5 divide-y divide-[var(--rp-line)] border-y border-[var(--rp-line)]">
         <Row label="الاسم" value={user?.fullName || "غير مضاف"} />

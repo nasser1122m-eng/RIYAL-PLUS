@@ -7,7 +7,7 @@ import { isFriendsPreview } from "./features";
  * Admin and account pages are kept out of search by path (see PRIVATE_PATH_PREFIXES).
  */
 
-export const SITE_NAME = "ريال بلس";
+export const SITE_NAME = "ريال+";
 const DESCRIPTION_MAX = 160;
 
 /** Paths search engines must not index (also excluded from the sitemap on the server). */

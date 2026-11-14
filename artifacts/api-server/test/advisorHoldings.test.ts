@@ -273,7 +273,7 @@ describe("محفظتي: the one card worth adding", () => {
   });
 });
 
-describe("محفظة ريال بلس: the wallet built from nothing", () => {
+describe("محفظة ريال+: the wallet built from nothing", () => {
   it("is at most three cards, starts with the best single card, and each card after it adds more than 100 riyals", () => {
     for (const spend of [HOME, AWAY]) {
       const built = bestWallet(pool, spend);
@@ -293,7 +293,7 @@ describe("محفظة ريال بلس: the wallet built from nothing", () => {
   });
 });
 
-describe("رأي ريال بلس: the words on a wallet", () => {
+describe("رأي ريال+: the words on a wallet", () => {
   const names = new Map(pool.map((c) => [c.id, c.nameAr]));
   const opinionOn = (slugs: string[], spend: AdvisorSpend) => {
     const held = slugs.map(card);

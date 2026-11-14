@@ -1,5 +1,5 @@
 /**
- * «ريال بلس» — answers about any card in the catalogue, not only the three on screen.
+ * «ريال+» — answers about any card in the catalogue, not only the three on screen.
  *
  * A question is read without a language model: which banks, cards and programmes it names, and what it
  * asks about (FX fees, lounges, annual fee, welcome offer, the best card for something, what a balance of
@@ -744,7 +744,7 @@ export function know(question: string, catalog: KnowCatalog, ctx: KnowContext = 
   if (w.eligibility) {
     return done({
       topic: "eligibility",
-      lines: ["شروط القبول يحددها البنك، وريال بلس ما يدخل فيها: يحسب لك كم ترجع لك البطاقة من صرفك بس.", "الشروط المنشورة تلقاها في صفحة كل بطاقة مع رابط البنك، والقرار النهائي للبنك."],
+      lines: ["شروط القبول يحددها البنك، وريال+ ما يدخل فيها: يحسب لك كم ترجع لك البطاقة من صرفك بس.", "الشروط المنشورة تلقاها في صفحة كل بطاقة مع رابط البنك، والقرار النهائي للبنك."],
       cards: [],
       phrase: false,
     });

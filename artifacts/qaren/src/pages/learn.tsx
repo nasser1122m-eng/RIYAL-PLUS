@@ -72,7 +72,7 @@ export default function Learn() {
               data-testid="link-learn-methodology"
               className="mt-4 inline-flex items-center gap-1 text-[15px] font-semibold"
             >
-              اقرأ منهجية ريال بلس
+              اقرأ منهجية ريال+
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </Link>
           </section>

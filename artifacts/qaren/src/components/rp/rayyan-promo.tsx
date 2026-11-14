@@ -21,10 +21,10 @@ export function RayyanPromo({ compact = false, where }: { compact?: boolean; whe
     );
   }
   return (
-    <Link href="/rayyan" className="ryp" aria-label="سولف مع ريال بلس" data-testid="rayyan-promo" onClick={go}>
+    <Link href="/rayyan" className="ryp" aria-label="سولف مع ريال+" data-testid="rayyan-promo" onClick={go}>
       <RayyanFace size={52} />
       <span className="ryp-bubble">
-        <b>هلا والله، أنا ريال بلس!</b>
+        <b>هلا والله، أنا ريال+!</b>
         تعال نسولف شوي. قل لي كم تصرف بالشهر، وأنا أقول لك أي بطاقة ترجع لك أكثر بالريال.
         <span className="ryp-go">
           يلا نسولف <ArrowLeft size={16} aria-hidden />
@@ -34,12 +34,12 @@ export function RayyanPromo({ compact = false, where }: { compact?: boolean; whe
   );
 }
 
-/** A floating «اسأل ريال بلس» bubble for the cards pages, above the phone tab bar. */
+/** A floating «اسأل ريال+» bubble for the cards pages, above the phone tab bar. */
 export function RayyanFab({ where }: { where: string }) {
   return (
-    <Link href="/rayyan" className="ryp-fab" aria-label="سولف مع ريال بلس عن أفضل بطاقة لك" data-testid="link-rayyan-fab" onClick={() => trackEvent("rayyan_fab_click", { where })}>
+    <Link href="/rayyan" className="ryp-fab" aria-label="سولف مع ريال+ عن أفضل بطاقة لك" data-testid="link-rayyan-fab" onClick={() => trackEvent("rayyan_fab_click", { where })}>
       <RayyanFace size={40} />
-      <span>اسأل ريال بلس</span>
+      <span>اسأل ريال+</span>
     </Link>
   );
 }

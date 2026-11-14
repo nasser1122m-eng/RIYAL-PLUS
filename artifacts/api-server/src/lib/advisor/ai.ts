@@ -1,5 +1,5 @@
 /**
- * «ريال بلس» — the language layer. The model never picks a card and never states a number of its own:
+ * «ريال+» — the language layer. The model never picks a card and never states a number of its own:
  *   parse()  turns what the visitor typed into structured answers (spend amounts, categories, preference);
  *   phrase() writes two short Saudi-dialect lines about results the engine already computed, and is
  *            rejected (template used instead) if it mentions any number the engine did not give it;
@@ -21,7 +21,7 @@ const OPENAI_MODEL = process.env.ADVISOR_OPENAI_MODEL?.trim() || DEFAULT_MODEL;
 export const advisorAiProvider: "anthropic" | "openai" | null = anthropicKey ? "anthropic" : isOpenAiConfigured ? "openai" : null;
 
 const PERSONA = [
-  "أنت «ريال بلس»، مساعد الموقع السعودي لمقارنة البطاقات الائتمانية.",
+  "أنت «ريال+»، مساعد الموقع السعودي لمقارنة البطاقات الائتمانية.",
   "تتكلم بلهجة سعودية بيضاء، ودود ومختصر جداً: جملة أو جملتين بالكثير، بدون إيموجي وبدون مقدمات.",
   "ما تسأل عن الراتب أبداً، ولا تعطي نصيحة ائتمانية أو قانونية، ولا تخترع أي رقم أو بطاقة أو بنك.",
 ].join("\n");
@@ -233,7 +233,7 @@ export async function aiKnow(question: string, draft: { factsAr: string; fullAr:
  * and a model that obeys it drops figures the visitor needs (seen on the live site, 14 Nov 2026).
  */
 const OPINION_SYSTEM = [
-  "أنت «ريال بلس»، مساعد الموقع السعودي لمقارنة البطاقات الائتمانية. تتكلم بلهجة سعودية بيضاء، ودود، بدون إيموجي وبدون مقدمات.",
+  "أنت «ريال+»، مساعد الموقع السعودي لمقارنة البطاقات الائتمانية. تتكلم بلهجة سعودية بيضاء، ودود، بدون إيموجي وبدون مقدمات.",
   "ما تذكر الراتب أبداً، ولا تخترع أي رقم أو بطاقة أو بنك.",
   "المطلوب: أعد كتابة الفقرة اللي يرسلها لك المستخدم بأسلوبك كأنك تكلّم صاحبك، جملة مقابل جملة وبنفس الترتيب.",
   "- كل رقم في الفقرة لازم يظهر في كتابتك كما هو بالضبط، بنفس الخانات والفواصل، ولا تكتب أي رقم غير أرقامها ولا تكتب رقم بالحروف.",
