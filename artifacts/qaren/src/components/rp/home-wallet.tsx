@@ -68,25 +68,25 @@ export function HomeWallet({ cards }: { cards: CreditCard[] }) {
           <p>
             {own && h
               ? h.net < 0
-                ? `بطاقاتك تكلّفك ${sar(-h.net)} بالسنة: رسومها أعلى من مكافآتها. افتحها وشوف وش يقول ريّان.`
-                : `بطاقاتك ترجع لك ${sar(h.net)} بالسنة بعد الرسوم. افتحها وشوف أي وحدة تدفع فيها، ورأي ريّان، والعروض اللي عليها.`
-              : "أضف البطاقات اللي في جوالك، وريّان يحسب لك كم ترجع مع بعض، ويقول لك وش تخلي ووش تشيل ووش تضيف."}
+                ? `بطاقاتك تكلّفك ${sar(-h.net)} بالسنة: رسومها أعلى من مكافآتها. افتحها وشوف رأي ريّان.`
+                : `بطاقاتك ترجع لك ${sar(h.net)} بالسنة بعد الرسوم.`
+              : "أضف بطاقاتك، وريّان يحسب لك كم ترجع."}
           </p>
           <ul className="mw-home-points">
             <li>
-              <Check size={18} aria-hidden /> كم ترجع بطاقاتك مع بعض بعد رسومها
+              <Check size={18} aria-hidden /> كم ترجع لك بالسنة
             </li>
             <li>
-              <Check size={18} aria-hidden /> أي بطاقة تدفع فيها على كل نوع صرف
+              <Check size={18} aria-hidden /> أي بطاقة تدفع فيها
             </li>
             <li>
-              <Check size={18} aria-hidden /> العروض اللي على بطاقاتك، من صفحة البنك نفسه
+              <Check size={18} aria-hidden /> العروض اللي على بطاقاتك
             </li>
           </ul>
           <Link href="/my-wallet" className="mw-home-go" data-testid="link-home-my-wallet">
             {own ? "افتح محفظتي" : "هندس محفظتي"} <ArrowLeft size={18} aria-hidden />
           </Link>
-          {!own && showPhone && held.length > 0 ? <p className="mw-home-note">الجوال يعرض مثال: المحفظة اللي يهندسها ريّان على صرف {sar(WALLET_DEFAULT_TOTAL)} بالشهر، بدون تسجيل وبدون رقم بطاقة.</p> : null}
+          {!own && showPhone && held.length > 0 ? <p className="mw-home-note">الجوال يعرض مثال على صرف {sar(WALLET_DEFAULT_TOTAL)} بالشهر. بدون تسجيل.</p> : null}
         </div>
         {showPhone ? (
           <WalletStage fan={held} chips={chips} tilt>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, Check, ExternalLink, Plus, Search } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink, Globe, Plane, Plus, Search, Tag } from "lucide-react";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Breadcrumbs } from "@/components/rp/shell";
@@ -37,6 +37,7 @@ import {
   sar,
   saveChoice,
   verdictAr,
+  worthAr,
   type CatKey,
   type HeldLine,
   type HeldResult,
@@ -239,7 +240,7 @@ function SpendBox({ choice, onChange }: { choice: WalletChoice; onChange: (next:
         </span>
       </div>
       <button type="button" className="mw-link" aria-expanded={detail} onClick={() => setDetail(!detail)} data-testid="button-wallet-detail">
-        {detail ? "اخفِ التفصيل" : "حدّد صرفك على كل نوع، والأرقام تصير أدق"}
+        {detail ? "اخفِ التفصيل" : "حدّد صرفك بالتفصيل"}
       </button>
       {detail ? (
         <div className="mw-detail">
@@ -286,10 +287,14 @@ function SpendBox({ choice, onChange }: { choice: WalletChoice; onChange: (next:
 // ------------------------------------------------------------------ one card in the results
 
 function CardRow({ r, card, lines, alone, onRemove }: { r: HeldResult; card: CreditCard; lines: HeldLine[]; alone: boolean; onRemove?: (id: number) => void }) {
-  const verdict = verdictAr(r, alone, hasPerks(card));
+  const verdict = verdictAr(r, alone, false);
   const reward = rewardAr(r);
+  const atRest = r.monthlySpend === 0;
+  // Few words (owner, 14 Nov 2026): the picture, where to pay with it and one line of figures. A sentence stays
+  // only when it is a warning or says that the card could not be priced.
+  const say = verdict.text && (!r.canPrice || (!atRest && verdict.tone === "warn")) ? verdict : null;
   return (
-    <li id={`mw-card-${r.cardId}`} className={`mw-card${r.monthlySpend === 0 ? " is-idle" : ""}`} data-testid={`wallet-card-${card.slug}`}>
+    <li id={`mw-card-${r.cardId}`} className={`mw-card${atRest ? " is-idle" : ""}`} data-testid={`wallet-card-${card.slug}`}>
       <div className="mw-card-art">
         <CardArt card={card} />
       </div>
@@ -298,7 +303,7 @@ function CardRow({ r, card, lines, alone, onRemove }: { r: HeldResult; card: Cre
         <p className="mw-card-bank">{card.bank.nameAr}</p>
         {lines.length > 0 ? (
           <p className="mw-pay">
-            <span>ادفع فيها على</span>
+            <span className="mw-sr">ادفع فيها على</span>
             {lines.map((g) => (
               <b key={g.category}>
                 {g.categoryAr}
@@ -307,16 +312,15 @@ function CardRow({ r, card, lines, alone, onRemove }: { r: HeldResult; card: Cre
             ))}
           </p>
         ) : null}
-        {/* A card at rest with a fee: the verdict already states the fee, so the line would repeat it. */}
-        {r.monthlySpend === 0 && r.fee > 0 && r.canPrice ? null : <p className="mw-card-line">{[reward, feeAr(r), r.fxCost > 0 ? `ورسوم العملة على صرفك برا ${sar(r.fxCost)}` : null].filter(Boolean).join("، ")}.</p>}
-        {verdict.text ? <p className={`mw-verdict is-${verdict.tone}`}>{verdict.text}</p> : null}
+        <p className="mw-card-line">{(atRest ? [feeAr(r)] : [reward, feeAr(r), r.fxCost > 0 ? `ورسوم العملة على صرفك برا ${sar(r.fxCost)}` : null]).filter(Boolean).join("، ")}.</p>
+        {say ? <p className={`mw-verdict is-${say.tone}`}>{say.text}</p> : null}
         <p className="mw-card-links">
           <Link href={`/cards/${card.slug}`}>
             صفحة البطاقة <ArrowLeft size={14} aria-hidden />
           </Link>
           {onRemove ? (
-            <button type="button" onClick={() => onRemove(card.id)}>
-              شيلها من محفظتي
+            <button type="button" onClick={() => onRemove(card.id)} aria-label={`شيل ${card.nameAr} من محفظتي`}>
+              شيلها
             </button>
           ) : null}
         </p>
@@ -360,53 +364,93 @@ function useOpinion(ids: number[], total: number, amounts: WalletChoice["amounts
   return said?.key === key ? said.text : base;
 }
 
-function RayyanBox({ opinion, best, bestCards, pref, onShowBest }: { opinion: string; best: HoldingsReply["best"]; bestCards: CreditCard[]; pref: WalletPref; onShowBest: () => void }) {
+/** What Rayyan points at, as pictures: the same facts his paragraph states, from the same reply. */
+interface Say {
+  top: { r: HeldResult; card: CreditCard } | null;
+  idle: CreditCard[];
+  idleFees: number;
+  /** How many of the cards at rest carry a fee. */
+  idlePaid: number;
+  addition: { card: CreditCard; gain: number } | null;
+  canAdd: boolean;
+  onTryAddition: () => void;
+}
+
+function RayyanBox({ opinion, say, best, bestCards, ownNet, pref, onShowBest }: { opinion: string; say: Say; best: HoldingsReply["best"]; bestCards: CreditCard[]; ownNet: number; pref: WalletPref; onShowBest: () => void }) {
+  const arts = (cards: CreditCard[]) => (
+    <div className="mw-say-art" aria-hidden>
+      {cards.slice(0, 3).map((c) => (
+        <span key={c.id}>
+          <CardArt card={c} />
+        </span>
+      ))}
+    </div>
+  );
+  const inUnits = best?.kind && best.kind.kind !== "cash" ? best.kind : null;
   return (
     <section className="mw-ry" aria-labelledby="mw-ry-title" data-testid="wallet-rayyan">
       <div className="mw-ry-head">
         <RayyanFace size={44} />
-        <h2 id="mw-ry-title">رأي ريّان في محفظتك</h2>
-      </div>
-      <p className="mw-ry-text" data-testid="text-wallet-opinion">
-        {opinion}
-      </p>
-      {best && bestCards.length > 0 ? (
-        <div className="mw-ry-best">
-          <div className="mw-ry-arts" aria-hidden>
-            {bestCards.map((c) => (
-              <span key={c.id}>
-                <CardArt card={c} />
-              </span>
-            ))}
-          </div>
-          <div className="mw-ry-best-text">
-            <p className="mw-card-line">
-              المحفظة اللي يهندسها لك ريّان{pref === "best" ? "" : ` ${KIND_AR[pref]}`}: {listAr(bestCards.map((c) => `«${nameWithBank(c)}»`))}
-              {best.kind ? (
-                <>
-                  ، تجمع لك <b>{kindLineAr(best.kind)}</b> بالسنة، وصافيها بعد الرسوم {best.net < 0 ? `ناقص ${sar(-best.net)}` : sar(best.net)}.
-                </>
-              ) : (
-                <>
-                  ، ترجع <b>{sar(best.net)} بالسنة</b>.
-                </>
-              )}
-            </p>
-            <p className="mw-basis">{builtBasis(pref)}</p>
-            <p className="mw-next-actions">
-              <button type="button" className="btn-primary" onClick={onShowBest} data-testid="button-wallet-show-best">
-                شوفها في الجوال
-              </button>
-            </p>
-          </div>
-        </div>
-      ) : null}
-      <p className="mw-ry-ask">
-        عندك سؤال عن بطاقة أو بنك؟{" "}
-        <Link href="/rayyan">
+        <h2 id="mw-ry-title">رأي ريّان</h2>
+        <Link href="/rayyan" className="mw-ry-go">
           اسأل ريّان <ArrowLeft size={14} aria-hidden />
         </Link>
-      </p>
+      </div>
+      <ul className="mw-says">
+        {say.top ? (
+          <li className="mw-say">
+            {arts([say.top.card])}
+            <b className="mw-say-k">أكثر بطاقة ترجع لك</b>
+            <span className="mw-say-v">{sar(say.top.r.rewardsSar)}</span>
+            <span className="mw-say-n">بالسنة: {say.top.card.nameAr}</span>
+          </li>
+        ) : null}
+        {say.idle.length > 0 ? (
+          <li className="mw-say is-warn" data-testid="wallet-say-idle">
+            {arts(say.idle)}
+            <b className="mw-say-k">ما تحتاجها</b>
+            <span className="mw-say-v">{say.idleFees > 0 ? sar(say.idleFees) : cardsAr(say.idle.length)}</span>
+            <span className="mw-say-n">{say.idleFees > 0 ? (say.idlePaid === say.idle.length ? "رسومها بالسنة، وأنت ما تدفع فيها" : `رسوم ${cardsAr(say.idlePaid)} منها بالسنة`) : "ما تدفع فيها، وبدون رسوم"}</span>
+          </li>
+        ) : null}
+        {say.addition ? (
+          <li className="mw-say is-add" data-testid="wallet-addition">
+            {arts([say.addition.card])}
+            <b className="mw-say-k">بطاقة تزيد محفظتك</b>
+            <span className="mw-say-v">+{sar(say.addition.gain)}</span>
+            <span className="mw-say-n">بالسنة بعد رسومها: {say.addition.card.nameAr}</span>
+            <button type="button" className="btn-outline" disabled={!say.canAdd} onClick={say.onTryAddition} data-testid="button-wallet-try-addition">
+              جرّبها
+            </button>
+          </li>
+        ) : null}
+        {best && bestCards.length > 0 ? (
+          <li className="mw-say is-best">
+            {arts(bestCards)}
+            <b className="mw-say-k">محفظة ريّان{pref === "best" ? "" : ` ${KIND_AR[pref]}`}</b>
+            <span className="mw-say-v">{inUnits ? `${num(inUnits.units)} ${inUnits.unitAr}` : best.net < 0 ? `ناقص ${sar(-best.net)}` : sar(best.net)}</span>
+            <span className="mw-say-n">
+              {inUnits
+                ? `تعادل ${worthAr(inUnits.sar, inUnits.sarHigh, inUnits.lowAr, inUnits.highAr)}`
+                : `صافي بالسنة بعد الرسوم${best.net - ownNet > 0 ? `، ${sar(best.net - ownNet)} أكثر من محفظتك` : ""}`}
+            </span>
+            <button type="button" className="btn-primary" onClick={onShowBest} data-testid="button-wallet-show-best">
+              شوفها في الجوال
+            </button>
+          </li>
+        ) : null}
+      </ul>
+      <details className="mw-fold">
+        <summary>رأيه بالتفصيل</summary>
+        <p className="mw-ry-text" data-testid="text-wallet-opinion">
+          {opinion}
+        </p>
+        {best && bestCards.length > 0 ? (
+          <p className="mw-basis">
+            محفظة ريّان: {listAr(bestCards.map((c) => `«${nameWithBank(c)}»`))}. {builtBasis(pref)}
+          </p>
+        ) : null}
+      </details>
     </section>
   );
 }
@@ -435,11 +479,14 @@ function useOffers(ids: number[]): WalletOffersReply | null {
 const OFFERS_FIRST = 8;
 const OFFERS_MORE = 16;
 
+/** A phone screen starts with fewer offers: the list is one tap longer, the page much shorter. */
+const offersFirst = () => (typeof window !== "undefined" && window.matchMedia("(max-width: 899px)").matches ? 4 : OFFERS_FIRST);
+
 function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, CreditCard> }) {
   const [category, setCategory] = useState<OfferCategory | null>(null);
   const [abroad, setAbroad] = useState(false);
   const [query, setQuery] = useState("");
-  const [shown, setShown] = useState(OFFERS_FIRST);
+  const [shown, setShown] = useState(offersFirst);
   // Riyadh's date, to say how many days an offer has left.
   const today = useMemo(() => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10), []);
   const { offers, sources, uncoveredBanksAr } = reply;
@@ -451,7 +498,7 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
   const cardOnly = offers.filter((o) => o.cardOnly).length;
   const pick = (next: () => void) => {
     next();
-    setShown(OFFERS_FIRST);
+    setShown(offersFirst());
   };
   const cardLine = (o: WalletOffer) => {
     const first = byId.get(o.cardIds[0]);
@@ -464,17 +511,14 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
       <h2 id="mw-offers-title">عروض على بطاقاتك</h2>
       {offers.length === 0 ? (
         <p className="mw-lead" data-testid="text-wallet-no-offers">
-          ما قرأنا عروض {listAr(uncoveredBanksAr)} بعد. نضيف كل بنك بعد ما نقرأ صفحة عروضه ونتأكد من تاريخ كل عرض، وما نعرض عرض ما وثّقناه.
+          ما قرأنا عروض {listAr(uncoveredBanksAr)} بعد. ما نعرض عرض ما وثّقناه.
         </p>
       ) : (
         <>
-          <p className="mw-lead">
-            {sources.map((s) => `${offersAr(s.count)} من ${s.titleAr}، قرأناها يوم ${formatDate(s.checkedAt)} وتأكدنا من تاريخ كل عرض في صفحته`).join("؛ ")}. الشروط وطريقة الاستخدام في صفحة كل عرض عند البنك.
-            {uncoveredBanksAr.length > 0 ? ` عروض ${listAr(uncoveredBanksAr)} ما قرأناها بعد.` : ""}
-          </p>
+          <p className="mw-lead">{sources.map((s) => `${offersAr(s.count)} من ${s.titleAr}، بتاريخ ${formatDate(s.checkedAt)}`).join("؛ ")}.</p>
           {cardOnly > 0 ? (
             <p className="mw-verdict is-warn" data-testid="text-wallet-card-only">
-              انتبه: {offersAr(cardOnly)} من هذي مكتوب في شروطها إنها ما تسري لو دفعت بمحفظة الجوال. ادفع بالبطاقة نفسها، وهي معلّمة تحت.
+              انتبه: {offersAr(cardOnly)} ما تسري بمحفظة الجوال. ادفع بالبطاقة نفسها.
             </p>
           ) : null}
           <div className="mw-offer-tools">
@@ -500,32 +544,36 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
           </div>
           <p className="mw-basis">
             {offersAr(list.length)}
-            {abroad ? " برا السعودية" : " داخل السعودية وأونلاين"}، مرتّبة من أعلى نسبة خصم داخل كل نوع.
+            {abroad ? " برا السعودية" : ""}، مرتّبة من أعلى خصم.
           </p>
           <ul className="mw-offer-list">
             {list.slice(0, shown).map((o) => {
               const left = daysLeft(o.endsAt, today);
               return (
-                <li key={o.id} className="mw-offer">
+                <li key={o.id} className={`mw-offer is-${o.category}`}>
+                  <div className="mw-offer-pct" aria-hidden>
+                    {o.pct != null ? formatPercent(o.pct) : <Tag size={22} />}
+                  </div>
                   <div className="mw-offer-main">
                     <h3>{o.merchantAr}</h3>
                     <p className="mw-offer-title">{o.titleAr}</p>
                     <p className="mw-offer-meta">
-                      <span>{cardLine(o)}</span>
-                      {isAbroad(o) ? <span>في {o.countryAr}</span> : null}
-                      <span className={left <= 30 ? "is-soon" : undefined}>{left <= 30 ? (left <= 0 ? "ينتهي اليوم" : `باقي ${left} يوم، ينتهي ${formatDate(o.endsAt)}`) : `ينتهي ${formatDate(o.endsAt)}`}</span>
+                      {byId.get(o.cardIds[0]) ? (
+                        <span className="mw-offer-card" aria-hidden>
+                          <CardArt card={byId.get(o.cardIds[0])!} />
+                        </span>
+                      ) : null}
+                      <span className="mw-sr">{cardLine(o)}</span>
+                      {o.cardIds.length > 1 ? <span aria-hidden>+{o.cardIds.length - 1}</span> : null}
+                      {isAbroad(o) ? <span>{o.countryAr}</span> : null}
+                      <span className={left <= 30 ? "is-soon" : undefined}>{left <= 30 ? (left <= 0 ? "ينتهي اليوم" : `باقي ${left} يوم`) : `لين ${formatDate(o.endsAt)}`}</span>
+                      {o.network ? <span>{o.cardsAr} فقط</span> : null}
+                      {o.codeAr ? <span>الرمز: {o.codeAr}</span> : o.needsCode ? <span>برمز من صفحة العرض</span> : null}
+                      {o.cardOnly ? <span className="is-card">بالبطاقة نفسها</span> : null}
                     </p>
-                    {o.codeAr || o.needsCode || o.cardOnly || o.network ? (
-                      <p className="mw-offer-notes">
-                        {o.network ? <span>{o.cardsAr} فقط</span> : null}
-                        {o.codeAr ? <span>الرمز: {o.codeAr}</span> : null}
-                        {o.needsCode ? <span>يحتاج رمز خصم، تلقاه في صفحة العرض</span> : null}
-                        {o.cardOnly ? <span>ادفع بالبطاقة نفسها، ما يسري بمحفظة الجوال</span> : null}
-                      </p>
-                    ) : null}
                   </div>
-                  <a className="btn-outline mw-offer-go" href={o.url} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("my_wallet_offer_open", { offer: o.id })}>
-                    افتح العرض عند البنك <ExternalLink size={15} aria-hidden />
+                  <a className="btn-outline mw-offer-go" href={o.url} target="_blank" rel="noopener noreferrer" aria-label={`افتح عرض ${o.merchantAr} عند البنك`} onClick={() => trackEvent("my_wallet_offer_open", { offer: o.id })}>
+                    افتح العرض <ExternalLink size={15} aria-hidden />
                   </a>
                 </li>
               );
@@ -537,6 +585,10 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
               شوف {offersAr(Math.min(OFFERS_MORE, list.length - shown))} زيادة
             </button>
           ) : null}
+          <details className="mw-fold">
+            <summary>من وين العروض؟</summary>
+            <p className="mw-basis">قرأناها من صفحة العروض عند البنك وتأكدنا من تاريخ كل عرض في صفحته. الشروط وطريقة الاستخدام في صفحة كل عرض عند البنك.{uncoveredBanksAr.length > 0 ? ` عروض ${listAr(uncoveredBanksAr)} ما قرأناها بعد.` : ""}</p>
+          </details>
         </>
       )}
     </section>
@@ -657,6 +709,9 @@ export default function MyWalletPage() {
   };
   const abroad = abroadFact(held);
   const mine = preview ? "هذي المحفظة" : "محفظتك";
+  // The card Rayyan's paragraph calls the strongest: the same rule as the engine's words (holdings-opinion.ts).
+  const strongest = rows.length > 1 ? [...used].filter(({ r }) => r.rewardsSar > 0).sort((a, b) => b.r.rewardsSar - a.r.rewardsSar)[0] : undefined;
+  const top = strongest && strongest.r.adds >= 0 ? strongest : null;
   const prefKind = h && choice.pref !== "best" ? (h.byKind.find((k) => k.kind === choice.pref) ?? null) : null;
   // Beside the phone: the best rate in the wallet, the offers on its cards, and what Rayyan's wallet would add.
   const chips: StageChip[] = [];
@@ -675,9 +730,9 @@ export default function MyWalletPage() {
           <div className="mw-intro">
             <Breadcrumbs crumbs={[{ label: "محفظتي" }]} tone="onDark" />
             <h1>خلنا نهندس لك محفظتك</h1>
-            <p className="rp-shell-dek">أضف البطاقات اللي معك في جوالك، ونحسب لك كم ترجع لك مع بعض بالسنة، وأي وحدة تدفع فيها على كل نوع صرف، ووش العروض اللي عليها.</p>
+            <p className="rp-shell-dek">أضف بطاقاتك وشوف كم ترجع لك بالسنة.</p>
             <SpendBox choice={choice} onChange={change} />
-            <p className="mw-private">بطاقاتك تنحفظ في متصفحك فقط. ما نطلب رقم بطاقة ولا تسجيل.</p>
+            <p className="mw-private">بدون تسجيل وبدون رقم بطاقة.</p>
           </div>
           <WalletStage fan={held} chips={chips}>
             <WalletPhone
@@ -695,7 +750,7 @@ export default function MyWalletPage() {
               footer={
                 !preview && choice.ids.length === 0 ? (
                   <button type="button" className="mw-link mw-example" onClick={() => void build()} disabled={building || loadingCards} data-testid="button-wallet-build">
-                    ما عندك بطاقة الحين؟ خلّ ريّان يهندس لك محفظة {choice.pref === "best" ? "على صرفك" : KIND_AR[choice.pref]}
+                    ما عندك بطاقة؟ خلّ ريّان يهندس لك محفظة{choice.pref === "best" ? "" : ` ${KIND_AR[choice.pref]}`}
                   </button>
                 ) : null
               }
@@ -713,11 +768,9 @@ export default function MyWalletPage() {
                 <h2 id="mw-preview-title">محفظة ريّان{choice.pref === "best" ? " لصرفك" : `: ${KIND_AR[choice.pref]}`}</h2>
               </div>
               <p className="mw-ry-text" data-testid="text-wallet-built">
-                هذي المحفظة اللي أهندسها لك على صرف {sar(reply.spend.monthlyTotal)} بالشهر:{" "}
-                {prefKind ? `تجمع لك ${kindLineAr(prefKind)} بالسنة، وصافيها بعد الرسوم ${h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net)}` : `ترجع ${sar(h.net)} بالسنة بعد الرسوم`}
+                {prefKind ? `تجمع لك ${kindLineAr(prefKind)} بالسنة. صافيها ${h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net)} بعد الرسوم` : `ترجع ${sar(h.net)} بالسنة بعد الرسوم`}
                 {preview.ownNet == null ? "" : preview.ownNet < 0 ? `، ومحفظتك الحالية تكلّفك ${sar(-preview.ownNet)}` : `، ومحفظتك الحالية ترجع ${sar(preview.ownNet)}`}.
               </p>
-              <p className="mw-basis">{builtBasis(choice.pref)} هذي مو بطاقاتك: هي اقتراح، والتقديم عليها عند البنك.</p>
               <p className="mw-next-actions">
                 <button
                   type="button"
@@ -734,10 +787,24 @@ export default function MyWalletPage() {
                   {choice.ids.length > 0 ? "رجّع محفظتي" : "ابدأ من الصفر"}
                 </button>
               </p>
+              <details className="mw-fold">
+                <summary>كيف اختارها؟</summary>
+                <p className="mw-basis">على صرف {sar(reply.spend.monthlyTotal)} بالشهر. {builtBasis(choice.pref)} هذي مو بطاقاتك: هي اقتراح، والتقديم عليها عند البنك.</p>
+              </details>
             </section>
           ) : opinion ? (
             <RayyanBox
               opinion={opinion}
+              say={{
+                top,
+                idle: idle.map(({ card }) => card),
+                idleFees: h.idleFees,
+                idlePaid: idle.filter(({ r }) => r.fee > 0).length,
+                addition: addition?.card ? { card: addition.card, gain: addition.gain } : null,
+                canAdd: held.length < WALLET_MAX_CARDS,
+                onTryAddition: () => addition && toggle(addition.cardId),
+              }}
+              ownNet={h.net}
               best={reply.best}
               bestCards={bestCards}
               pref={choice.pref}
@@ -749,20 +816,26 @@ export default function MyWalletPage() {
           ) : null}
 
           <section className="mw-sum" aria-labelledby="mw-sum-title">
-            <h2 id="mw-sum-title">{h.net < 0 ? `${mine} تكلّفك ${sar(-h.net)} بالسنة` : `${mine} ترجع لك ${sar(h.net)} بالسنة`}</h2>
+            <h2 id="mw-sum-title">{mine} بالأرقام</h2>
             <dl className="mw-eq">
               <div>
                 <dt>مكافآت السنة</dt>
                 <dd>{sar(h.rewards)}</dd>
               </div>
-              <div>
-                <dt>الرسوم السنوية</dt>
-                <dd>{h.fees === 0 ? "0 ريال" : `ناقص ${sar(h.fees)}`}</dd>
+              <div className="is-minus">
+                <dt>رسوم سنوية</dt>
+                <dd>
+                  <span className="mw-sr">ناقص </span>
+                  {sar(h.fees)}
+                </dd>
               </div>
               {h.fxCost > 0 ? (
-                <div>
+                <div className="is-minus">
                   <dt>رسوم العملة برا</dt>
-                  <dd>ناقص {sar(h.fxCost)}</dd>
+                  <dd>
+                    <span className="mw-sr">ناقص </span>
+                    {sar(h.fxCost)}
+                  </dd>
                 </div>
               ) : null}
               <div className="is-net">
@@ -774,18 +847,19 @@ export default function MyWalletPage() {
               <dl className="mw-kinds" data-testid="wallet-kinds">
                 {h.byKind.map((k) => (
                   <div key={k.kind} className={`is-${k.kind}`}>
-                    <dt>{k.kind === "cash" ? "كاش باك بالسنة" : k.kind === "miles" ? "أميال بالسنة" : "نقاط بالسنة"}</dt>
-                    <dd>{kindLineAr(k)}</dd>
+                    <dt>{k.kind === "cash" ? "كاش باك" : k.kind === "miles" ? "أميال" : "نقاط"}</dt>
+                    <dd>
+                      <b>{k.kind === "cash" ? sar(k.sar) : `${num(k.units)} ${k.unitAr}`}</b>
+                      <span>{k.kind === "cash" ? "تنزل على بطاقتك" : `تعادل ${worthAr(k.sar, k.sarHigh, k.lowAr, k.highAr)}`}</span>
+                    </dd>
                   </div>
                 ))}
               </dl>
             ) : null}
-            <p className="mw-basis">{basisAr(reply, h)}</p>
           </section>
 
-          <section className={preview ? "mw-wide" : undefined} aria-labelledby="mw-pay-title">
+          <section className="mw-wide" aria-labelledby="mw-pay-title">
             <h2 id="mw-pay-title">ادفع بأي بطاقة؟</h2>
-            <p className="mw-lead">كل نوع صرف على البطاقة اللي ترجع لك عليه أكثر من بين هذي البطاقات. النسبة جنب النوع هي اللي يرجع لك من كل 100 ريال.</p>
             <ul className="mw-cards">
               {used.map(({ r, card }) => (
                 <CardRow key={r.cardId} r={r} card={card} lines={h.guide.filter((g) => g.cardId === r.cardId)} alone={rows.length === 1} onRemove={preview ? undefined : remove} />
@@ -793,12 +867,13 @@ export default function MyWalletPage() {
             </ul>
             {idle.length > 0 ? (
               <div className="mw-idle" data-testid="wallet-idle">
-                <h3 className="mw-idle-title">{idle.length === 1 ? "بطاقة ما تحتاج تدفع فيها" : `${cardsAr(idle.length)} ما تحتاج تدفع فيها`}</h3>
-                <p className="mw-lead">
-                  بطاقاتك الثانية ترجع أكثر على كل أنواع صرفك.
-                  {h.idleFees > 0 ? ` رسومها ${idle.length === 1 ? "" : "مع بعض "}${sar(h.idleFees)} بالسنة${idle.some(({ r }) => !r.feeKnown) ? "، غير اللي رسومها غير منشورة" : ""}.` : ""}
-                  {idle.some(({ card }) => hasPerks(card)) ? " هذا على المكافآت فقط: الصالات والتأمين ما تنحسب بالريال، وتلقاها تحت في مزايا بطاقاتك." : ""}
-                </p>
+                <h3 className="mw-idle-title">ما تحتاجها</h3>
+                {h.idleFees > 0 ? (
+                  <p className="mw-lead">
+                    رسومها {idle.length === 1 ? "" : "مع بعض "}
+                    {sar(h.idleFees)} بالسنة{idle.some(({ r }) => !r.feeKnown) ? "، غير اللي رسومها غير منشورة" : ""}.
+                  </p>
+                ) : null}
                 <ul className="mw-cards is-idle">
                   {idle.map(({ r, card }) => (
                     <CardRow key={r.cardId} r={r} card={card} lines={[]} alone={rows.length === 1} onRemove={preview ? undefined : remove} />
@@ -808,47 +883,15 @@ export default function MyWalletPage() {
             ) : null}
           </section>
 
-          {preview ? null : (
-            <section className="mw-next" aria-labelledby="mw-next-title">
-              <div className="mw-next-stick">
-                <h2 id="mw-next-title">بطاقة تزيد محفظتك</h2>
-                {addition?.card ? (
-                  <div className="mw-next-box" data-testid="wallet-addition">
-                    <div className="mw-card-art">
-                      <CardArt card={addition.card} />
-                    </div>
-                    <div className="mw-card-body">
-                      <h3>{addition.card.nameAr}</h3>
-                      <p className="mw-card-bank">{addition.card.bank.nameAr}</p>
-                      <p className="mw-card-line">
-                        لو أضفتها ترجع محفظتك <b>{sar(addition.gain)} أكثر بالسنة</b> بعد رسومها، وتدفع فيها على {listAr(addition.categoriesAr)}.
-                      </p>
-                      <p className="mw-basis">اخترناها لأنها أكثر بطاقة عندنا تزيد صافي محفظتك في سنة عادية، بعد رسومها السنوية ومن غير عرضها الترحيبي.</p>
-                      <p className="mw-next-actions">
-                        <button type="button" className="btn-primary" disabled={held.length >= WALLET_MAX_CARDS} onClick={() => toggle(addition.cardId)} data-testid="button-wallet-try-addition">
-                          جرّبها في محفظتي
-                        </button>
-                        <Link href={`/cards/${addition.card.slug}`} className="btn-outline">
-                          صفحة البطاقة
-                        </Link>
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="mw-lead">ما لقينا بطاقة تزيد صافي محفظتك أكثر من 100 ريال بالسنة على هذا الصرف، بعد رسومها ومن غير عرضها الترحيبي.</p>
-                )}
-              </div>
-            </section>
-          )}
-
           {offers ? <Offers reply={offers} byId={byId} /> : null}
 
           <section className="mw-perks" aria-labelledby="mw-perks-title">
             <h2 id="mw-perks-title">{preview ? "مزايا هذي البطاقات" : "مزايا بطاقاتك"}</h2>
-            <p className="mw-lead">كما ينشرها كل بنك في صفحة البطاقة. تأكد من الشروط عند البنك قبل ما تعتمد عليها.</p>
             <dl className="mw-facts">
               <div>
-                <dt>صالات المطارات</dt>
+                <dt>
+                  <Plane size={20} aria-hidden /> صالات المطارات
+                </dt>
                 <dd>
                   {lounges.length === 0
                     ? "ما فيها بطاقة مسجّل لها دخول صالات."
@@ -860,7 +903,9 @@ export default function MyWalletPage() {
                 </dd>
               </div>
               <div>
-                <dt>الدفع برا السعودية</dt>
+                <dt>
+                  <Globe size={20} aria-hidden /> الدفع برا السعودية
+                </dt>
                 <dd>
                   {abroad == null ? (
                     "رسوم العملة الأجنبية غير منشورة لهذي البطاقات."
@@ -917,6 +962,13 @@ export default function MyWalletPage() {
             </div>
           </section>
 
+          <details className="mw-fold mw-how">
+            <summary>كيف حسبناها؟</summary>
+            <p className="mw-basis">{basisAr(reply, h)}</p>
+            <p className="mw-basis">كل نوع صرف محسوب على البطاقة اللي ترجع عليه أكثر من بين هذي البطاقات، والنسبة جنب النوع هي اللي يرجع لك من كل 100 ريال.</p>
+            {held.some((card) => hasPerks(card)) ? <p className="mw-basis">«ما تحتاجها» و«رسومها أعلى من اللي تضيفه» على المكافآت فقط: الصالات والتأمين ما تنحسب بالريال، وتلقاها في مزايا بطاقاتك.</p> : null}
+            <p className="mw-basis">المزايا كما ينشرها كل بنك في صفحة البطاقة. تأكد من الشروط عند البنك قبل ما تعتمد عليها.</p>
+          </details>
           <p className="mw-disclaimer">{reply.disclaimerAr}</p>
         </div>
       ) : null}
