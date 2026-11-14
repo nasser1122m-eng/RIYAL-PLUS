@@ -593,7 +593,7 @@ export default function CashbackPage() {
                   </ol>
                 </details>
               )}
-              {!mineCard && <p className="cb-ans-foot"><Link href="/offers">اختر بطاقتك</Link> عشان نحسب مكافأتها على فواتيرك، أو <Link href="/rayyan">خل ريّان يرشّح لك</Link>.</p>}
+              {!mineCard && <p className="cb-ans-foot"><Link href="/offers">اختر بطاقتك</Link> عشان نحسب مكافأتها على فواتيرك، أو <Link href="/rayyan">خل ريال بلس يرشّح لك</Link>.</p>}
             </div>
           )}
         </section>

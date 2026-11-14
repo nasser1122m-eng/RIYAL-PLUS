@@ -1,5 +1,5 @@
 /**
- * «ريّان» — one card, two or three? Finds the wallet that leaves the visitor the most money, and
+ * «ريال بلس» — one card, two or three? Finds the wallet that leaves the visitor the most money, and
  * which card to pay with for each kind of spending.
  *
  * Every card is priced with `cardRewards` on the part of the spend it would carry, so caps, fees,

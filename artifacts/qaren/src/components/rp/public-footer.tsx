@@ -12,7 +12,7 @@ import { BUSINESS_ENABLED, CARDS_ONLY, INSURANCE_ENABLED, INVESTMENTS_ENABLED, i
  */
 const allColumns: { title: string; links: string[][] }[] = [
   { title: "البطاقات", links: [["كل البطاقات", "/cards"], ...Object.entries(CARD_CATEGORY_LABELS).map(([key, label]) => [label, `/cards?category=${key}`])] },
-  { title: "الأدوات", links: [["صمّم محفظتك مع ريّان", "/rayyan"], ["أفضل بطاقة لإنفاقك", "/best-card"], ["هل بطاقتك تخسّرك؟", "/current-card"], ["قارن البطاقات", "/compare"], ["أفضل بطاقة لرحلتك", "/travel"], ["وين أدفع اليوم؟", "/where-to-pay"], ["الحاسبات", "/calculators"]] },
+  { title: "الأدوات", links: [["صمّم محفظتك مع ريال بلس", "/rayyan"], ["أفضل بطاقة لإنفاقك", "/best-card"], ["هل بطاقتك تخسّرك؟", "/current-card"], ["قارن البطاقات", "/compare"], ["أفضل بطاقة لرحلتك", "/travel"], ["وين أدفع اليوم؟", "/where-to-pay"], ["الحاسبات", "/calculators"]] },
   { title: "العروض والاستثمار", links: [["العروض", "/offers"], ["الاستثمار", "/investments"], ...Object.entries(INVESTMENT_TYPE_LABELS).map(([key, label]) => [label, `/investments?type=${key}`])] },
   { title: "التأمين والتمويل", links: [...(INSURANCE_ENABLED ? [["التأمين", "/insurance"], ...Object.entries(INSURANCE_TYPE_LABELS).map(([key, label]) => [label, `/insurance?type=${key}`])] : [["التأمين", "soon:insurance"]]), ["التمويل", "/loans"], ...Object.entries(LOAN_TYPE_LABELS).map(([key, label]) => [label, `/loans?type=${key}`]), ["ريال+ الأعمال", BUSINESS_ENABLED ? "/business" : "soon:business"]] },
   { title: "تعلّم", links: [["أدلة البطاقات", "/learn"], ["كيف نقارن؟", "/how-we-compare"], ["البنوك اللي نقارنها", "/banks"], ["البحث", "/search"]] },
@@ -24,7 +24,7 @@ const allColumns: { title: string; links: string[][] }[] = [
  */
 const cardColumns: { title: string; links: string[][] }[] = [
   { title: "البطاقات", links: [["كل البطاقات", "/cards"], ["كاش باك", "/cards?category=cashback"], ["أميال وسفر", "/cards?category=miles"], ["بدون رسوم سنوية", "/cards?category=no_fee"], ["متوافقة مع الشريعة", "/cards?category=islamic"]] },
-  { title: "اختر بطاقتك", links: [["محفظتي", "/my-wallet"], ["اسأل ريّان", "/rayyan"], ["قارن بطاقتين", "/cards/compare"], ["أدلة البطاقات", "/learn"], ["البنوك اللي نقارنها", "/banks"]] },
+  { title: "اختر بطاقتك", links: [["محفظتي", "/my-wallet"], ["اسأل ريال بلس", "/rayyan"], ["قارن بطاقتين", "/cards/compare"], ["أدلة البطاقات", "/learn"], ["البنوك اللي نقارنها", "/banks"]] },
   { title: "ريال+", links: [["من نحن", "/about"], ["كيف نقارن ونكسب؟", "/how-we-compare"], ["تواصل معنا", "/contact"]] },
 ];
 const columns = (CARDS_ONLY ? cardColumns : allColumns)

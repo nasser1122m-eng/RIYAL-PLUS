@@ -188,7 +188,7 @@ export function WalletPhone({
   tagAr?: string;
   /** Miles or points asked for: the big figure is the miles or points, with what they are worth under it. */
   pref?: WalletPref;
-  /** «محفظتي» and «محفظة ريّان» as two tabs in the head of the phone: one tap between them, in place. */
+  /** «محفظتي» and «محفظة ريال بلس» as two tabs in the head of the phone: one tap between them, in place. */
   tabs?: { rayyan: boolean; onMine: () => void; onRayyan: () => void };
   /** Proposed cards: «قدّم الآن» under each one (shown on phone screens), counted under this source. */
   applySource?: ApplySource;
@@ -216,7 +216,7 @@ export function WalletPhone({
               محفظتي
             </button>
             <button type="button" aria-pressed={tabs.rayyan} onClick={tabs.onRayyan} data-testid="tab-wallet-rayyan">
-              محفظة ريّان
+              محفظة ريال بلس
             </button>
           </div>
         ) : (

@@ -341,9 +341,9 @@ export default function CalculatorsHub() {
                 aria-hidden
               />
               <div>
-                <h2 className="text-[17px] font-bold">صمّم محفظتك مع ريّان</h2>
+                <h2 className="text-[17px] font-bold">صمّم محفظتك مع ريال بلس</h2>
                 <p className="mt-1 text-[15px] leading-7 text-[var(--rp-ink-500)]">
-                  قل لريّان كم تصرف وعلى وش، ويحسب لك كم ترجّع لك كل بطاقة بالريال في السنة بعد الرسوم.
+                  قل لريال بلس كم تصرف وعلى وش، ويحسب لك كم ترجّع لك كل بطاقة بالريال في السنة بعد الرسوم.
                 </p>
               </div>
               <Link

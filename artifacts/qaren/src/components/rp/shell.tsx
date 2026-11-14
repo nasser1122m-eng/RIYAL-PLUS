@@ -286,7 +286,7 @@ export function MobileBottomNav() {
     ["الرئيسية", "/", House],
     ["البطاقات", "/cards", CreditCard],
     ["محفظتي", "/my-wallet", Wallet],
-    ["ريّان", "/rayyan", MessageCircle],
+    ["ريال بلس", "/rayyan", MessageCircle],
     ["التمويل", "/loans", Landmark],
     ["العروض", "/offers", Tag],
     ["الاستثمار", "/investments", TrendingUp],

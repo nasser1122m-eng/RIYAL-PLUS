@@ -1,5 +1,5 @@
 /**
- * «رأي ريّان في محفظتك» — the three or four things worth saying about a wallet, in one short paragraph.
+ * «رأي ريال بلس في محفظتك» — the three or four things worth saying about a wallet, in one short paragraph.
  * Every figure is one the engine produced (holdings.ts); this file only chooses what to say and words it.
  * The language model may reword the paragraph, and its wording is kept only when the numbers and the card
  * names in it are the ones given here (`opinionKept`).

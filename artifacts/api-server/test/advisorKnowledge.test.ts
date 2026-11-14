@@ -1,5 +1,5 @@
 /**
- * «ريّان» answering from the whole catalogue (src/lib/advisor/knowledge.ts), on a snapshot of 116 real cards
+ * «ريال بلس» answering from the whole catalogue (src/lib/advisor/knowledge.ts), on a snapshot of 116 real cards
  * (test/fixtures/advisor-cards.json, 3 Nov 2026). Pure: no database, no model.
  *
  * What must hold: a question is routed by what it names (bank, card, programme, trip, balance of miles); every

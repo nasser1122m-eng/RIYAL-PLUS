@@ -428,9 +428,9 @@ function RayyanBox({ opinion, say, best, bestCards, ownNet, pref, onShowBest }: 
     <section className="mw-ry" aria-labelledby="mw-ry-title" data-testid="wallet-rayyan">
       <div className="mw-ry-head">
         <RayyanFace size={44} />
-        <h2 id="mw-ry-title">رأي ريّان</h2>
+        <h2 id="mw-ry-title">رأي ريال بلس</h2>
         <Link href="/rayyan" className="mw-ry-go">
-          اسأل ريّان <ArrowLeft size={14} aria-hidden />
+          اسأل ريال بلس <ArrowLeft size={14} aria-hidden />
         </Link>
       </div>
       <ul className="mw-says">
@@ -467,7 +467,7 @@ function RayyanBox({ opinion, say, best, bestCards, ownNet, pref, onShowBest }: 
         {best && bestCards.length > 0 ? (
           <li className="mw-say is-best">
             {arts(bestCards)}
-            <b className="mw-say-k">محفظة ريّان{pref === "best" ? "" : ` ${KIND_AR[pref]}`}</b>
+            <b className="mw-say-k">محفظة ريال بلس{pref === "best" ? "" : ` ${KIND_AR[pref]}`}</b>
             <span className="mw-say-v">{inUnits ? `${num(inUnits.units)} ${inUnits.unitAr}` : best.net < 0 ? `ناقص ${sar(-best.net)}` : sar(best.net)}</span>
             <span className="mw-say-n">
               {inUnits
@@ -487,7 +487,7 @@ function RayyanBox({ opinion, say, best, bestCards, ownNet, pref, onShowBest }: 
         </p>
         {best && bestCards.length > 0 ? (
           <p className="mw-basis">
-            محفظة ريّان: {listAr(bestCards.map((c) => `«${nameWithBank(c)}»`))}. {builtBasis(pref)}
+            محفظة ريال بلس: {listAr(bestCards.map((c) => `«${nameWithBank(c)}»`))}. {builtBasis(pref)}
           </p>
         ) : null}
       </details>
@@ -671,7 +671,7 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
 export default function MyWalletPage() {
   usePageMeta({
     title: "محفظتي: كم ترجع لك بطاقاتك مع بعض؟",
-    description: "أضف البطاقات الائتمانية اللي معك وشوف كم ترجع لك مع بعض بالسنة بعد رسومها، وأي بطاقة تدفع فيها على كل نوع صرف، ورأي ريّان فيها، والعروض اللي على بطاقاتك من البنك نفسه.",
+    description: "أضف البطاقات الائتمانية اللي معك وشوف كم ترجع لك مع بعض بالسنة بعد رسومها، وأي بطاقة تدفع فيها على كل نوع صرف، ورأي ريال بلس فيها، والعروض اللي على بطاقاتك من البنك نفسه.",
   });
   const { data: all = [], isLoading: loadingCards } = useListCards({ limit: 250 });
   // Cards for companies are not a person's wallet.
@@ -741,7 +741,7 @@ export default function MyWalletPage() {
   const remove = useCallback((id: number) => setChoice((c) => ({ ...c, ids: c.ids.filter((x) => x !== id) })), []);
 
   const toTop = () => document.querySelector(".mw-band")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  /** «خلّ ريّان يهندسها»: his wallet for this spend goes on the phone. */
+  /** «خلّ ريال بلس يهندسها»: his wallet for this spend goes on the phone. */
   const turn = useRef(0);
   const build = useCallback(
     async (known?: number[]) => {
@@ -815,7 +815,7 @@ export default function MyWalletPage() {
     const top = [...h.guide].filter((g) => g.ratePct != null && g.ratePct > 0).sort((a, b) => b.ratePct! - a.ratePct!)[0];
     if (top) chips.push({ label: top.categoryAr, value: formatPercent(top.ratePct!) });
     if (offers && offers.offers.length > 0) chips.push({ label: "عروض على بطاقاتك", value: num(offers.offers.length) });
-    if (!preview && reply?.best && choice.pref === "best") chips.push({ label: "مع محفظة ريّان", value: `+${num(reply.best.net - h.net)} ريال` });
+    if (!preview && reply?.best && choice.pref === "best") chips.push({ label: "مع محفظة ريال بلس", value: `+${num(reply.best.net - h.net)} ريال` });
     else if (h.idleFees > 0) chips.push({ label: "رسوم على الفاضي", value: sar(h.idleFees) });
   }
 
@@ -837,7 +837,7 @@ export default function MyWalletPage() {
               state={building ? "loading" : state}
               reply={reply}
               loadingCards={loadingCards}
-              titleAr={preview ? (choice.ids.length === 0 ? "أنسب بطاقات لصرفك" : "محفظة ريّان") : "محفظتي"}
+              titleAr={preview ? (choice.ids.length === 0 ? "أنسب بطاقات لصرفك" : "محفظة ريال بلس") : "محفظتي"}
               tagAr={preview && choice.ids.length > 0 ? "مقترحة" : undefined}
               pref={choice.pref}
               applySource={preview ? "my_wallet" : undefined}
@@ -883,7 +883,7 @@ export default function MyWalletPage() {
             <section className="mw-ry mw-get" id="mw-get" aria-labelledby="mw-preview-title" data-testid="wallet-preview">
               <div className="mw-ry-head">
                 <RayyanFace size={44} />
-                <h2 id="mw-preview-title">محفظة ريّان{choice.pref === "best" ? " لصرفك" : `: ${KIND_AR[choice.pref]}`}</h2>
+                <h2 id="mw-preview-title">محفظة ريال بلس{choice.pref === "best" ? " لصرفك" : `: ${KIND_AR[choice.pref]}`}</h2>
               </div>
               <p className={`mw-get-figure${preview.ownNet != null && h.net - preview.ownNet > 0 ? " has-gain" : ""}`} data-testid="text-wallet-built">
                 <b>{prefKind && prefKind.kind !== "cash" ? `${num(prefKind.units)} ${prefKind.unitAr}` : h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net)}</b>

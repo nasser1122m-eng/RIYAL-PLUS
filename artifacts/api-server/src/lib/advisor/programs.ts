@@ -1,5 +1,5 @@
 /**
- * «ريّان» — what one point of each bank programme is worth, and the best way to use it.
+ * «ريال بلس» — what one point of each bank programme is worth, and the best way to use it.
  *
  * Each programme has two redemption rates, in points per riyal: cash (cashback onto the card or a
  * wallet) and partner vouchers. Rayyan shows the range between them and ranks cards on the lower one,

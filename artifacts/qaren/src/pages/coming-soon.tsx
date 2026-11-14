@@ -37,7 +37,7 @@ export default function ComingSoon() {
     <h1>{soon ? `${name} قريباً` : `${name} مقفل الحين`}</h1>
     <p>ريال+ الحين للبطاقات: نقول لك أي بطاقة توفّر لك أكثر. تقدر تبدأ من هنا:</p>
     <nav aria-label="صفحات البطاقات">
-      <Link href="/rayyan">صمّم محفظتك مع ريّان</Link>
+      <Link href="/rayyan">صمّم محفظتك مع ريال بلس</Link>
       <Link href="/cards">كل البطاقات</Link>
       <Link href="/">الرئيسية</Link>
     </nav>

@@ -1,5 +1,5 @@
 /**
- * «ريّان» — what a balance of AlFursan miles buys on Saudia's own flights.
+ * «ريال بلس» — what a balance of AlFursan miles buys on Saudia's own flights.
  *
  * AlFursan prices award seats by zone, one way, at two levels: «Reward» (the cheaper one, few seats) and
  * «Reward+» (exactly double, more seats). Figures are the published chart as copied by 10xtravel.com

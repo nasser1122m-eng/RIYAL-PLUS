@@ -1,5 +1,5 @@
 /**
- * «ريّان» — the built-in Saudi-Arabic reader (no language model).
+ * «ريال بلس» — the built-in Saudi-Arabic reader (no language model).
  *
  * Reads what a visitor types: amounts as Saudis write them («اثنعش ألف», «الفين ونص», «٥،٠٠٠», «٦٠ ألف
  * بالسنة», «300 باليوم», «بين 5 و 7 آلاف»), spending categories (whole words and brands, not substrings:

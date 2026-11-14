@@ -277,7 +277,7 @@ export default function CompareHub() {
         <nav className="mt-12 flex flex-wrap gap-x-6 gap-y-2 border-t border-[var(--rp-line)] pt-6 text-[15px] font-semibold">
           {isClosed("/best-card") ? (
             <Link href="/rayyan">
-              صمّم محفظتك مع ريّان
+              صمّم محفظتك مع ريال بلس
               <ChevronLeft className="inline h-4 w-4" aria-hidden />
             </Link>
           ) : (
