@@ -90,9 +90,14 @@ export function useCountUp(target: number, ms = 900): number {
   const [shown, setShown] = useState(target);
   const from = useRef(0);
   useEffect(() => {
-    if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const settle = () => {
       from.current = target;
       setShown(target);
+    };
+    // No counting for visitors who ask for less motion, nor on a page that is not on screen: a browser does not
+    // draw frames for a hidden tab, and a figure stuck on its way up would be a wrong number.
+    if (typeof window === "undefined" || document.visibilityState !== "visible" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      settle();
       return;
     }
     const start = from.current;
@@ -107,7 +112,15 @@ export function useCountUp(target: number, ms = 900): number {
       if (p < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
+    // Whatever happens to the frames, the true figure is on screen shortly after.
+    const sure = window.setTimeout(() => {
+      cancelAnimationFrame(raf);
+      settle();
+    }, ms + 200);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(sure);
+    };
   }, [target, ms]);
   return shown;
 }
@@ -204,7 +217,8 @@ export function WalletPhone({
             <>
               <span className="mw-total-label">تجمع لك بالسنة</span>
               <span className="mw-total-figure" data-testid="text-wallet-net">
-                {num(figure)} <small>{kind.unitAr}</small>
+                <span aria-hidden>{num(figure)}</span>
+                <span className="mw-sr">{num(kind.units)}</span> <small>{kind.unitAr}</small>
               </span>
               <span className="mw-total-sub">
                 تعادل {worthAr(kind.sar, kind.sarHigh, kind.lowAr, kind.highAr)}. {h.net < 0 ? `والمحفظة تكلّفك ${sar(-h.net)} بعد الرسوم` : `وصافي المحفظة ${sar(h.net)} بعد الرسوم`}
@@ -214,7 +228,8 @@ export function WalletPhone({
             <>
               <span className="mw-total-label">{h.net < 0 ? "تكلّفك بالسنة" : "ترجع لك بالسنة بعد الرسوم"}</span>
               <span className="mw-total-figure" data-testid="text-wallet-net">
-                {num(figure)} <small>ريال</small>
+                <span aria-hidden>{num(figure)}</span>
+                <span className="mw-sr">{num(Math.abs(h.net))}</span> <small>ريال</small>
               </span>
               <span className="mw-total-sub">
                 {h.net < 0 ? `رسومها ${sar(h.fees + h.fxCost)} ومكافآتها ${sar(h.rewards)}` : `${sar(h.rewards)} مكافآت، ناقص ${sar(h.fees + h.fxCost)} رسوم`}
