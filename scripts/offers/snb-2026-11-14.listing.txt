@@ -1,0 +1,104 @@
+0|offers/aani-and-dani-mass|آني و داني|2026-12-31|0|0|all|10|flat|مطاعم|
+1|offers/aldenham-school|مدرسة Aldenham School - Riyadh|2026-11-20|0|0|mc|52|flat|Education|
+2|offers/al-bawadi-library|مكتبة البوادي|2027-07-23|1|0|mc|10|flat|التسوق|S
+3|offers/kidzania|كيدزانيا|2026-12-31|1|1|mc|15|flat|ترفيه|F
+4|offers/virgin-connect-roam-travel-esim|Virgin Connect Roam Travel eSIM|2026-12-31|1|1|mc|20|flat||T
+5|offers/nawa-patio|نوى باتيو|2027-02-11|0|0|mc|20|flat|مطاعم|D
+6|offers/luxury-istanbul-yacht|Luxury Istanbul Yacht|2027-03-18|0|0|mc|10|flat|عروض السفر|TF
+7|offers/isim-egypt|ISIM Egypt|2027-01-01|0|0|mc|10|flat|عروض السفر|T
+8|offers/lucky-fish|Lucky Fish|2026-12-31|0|0|mc|12|flat|دولي|D
+9|offers/sls-barcelona|SLS Barcelona|2027-02-02|1|0|mc|20|upto|عروض الفنادق|T
+10|offers/the-untitled-project|The Untitled Project|2026-12-31|1|1|mc|10|flat|Fashion|S
+13|offers/wheekeep|وي كيب|2026-12-31|1|1|mc|15|upto|خدمات|L
+14|offers/ocean-spa|أوشن سبا|2027-02-01|0|0|mc|20|flat|صحة|H
+15|offers/anantara-downtown-dubai-hotel|فندق أنانتارا داون تاون دبي|2027-05-01|0|0|mc|15|flat|عروض الفنادق|T
+16|offers/sun-and-sand-sports-2|الشمس والرمال للرياضة|2026-12-31|1|1|mc|20|upto|التسوق|S
+17|offers/ihg|IHG|2026-12-31|0|0|mc|15|flat|عروض الفنادق|T
+18|offers/wafi-gourmet|Wafi Gourmet|2027-01-01|0|0|mc|15|flat||D
+19|offers/akira-back-dubai|Akira Back - دبي|2027-01-01|0|0|mc|15|flat||D
+20|offers/mohalla|Mohalla|2027-01-01|0|0|mc|15|flat||D
+21|offers/namu|Namu|2027-01-01|0|0|mc|15|flat||D
+22|offers/amazon-prime-offer|Amazon Prime Offer|2026-12-31|0|0|mc||none|التسوق|S
+23|offers/costa-dubai-airports|كوستا في مطارات دبي|2026-12-31|0|0|mc||none|مطاعم+عروض المطارات|D
+24|offers/heathrow-express|Heathrow Express|2026-12-31|1|0|mc|12|flat|عروض المطارات+All Offers|T
+25|offers/yelo|يلو لتأجير السيارات|2027-05-01|1|0|all|10|flat|تأجير السيارات|L
+26|offers/shawarma-house|بيت الشاورما|2026-12-02|1|0|mc|10|flat|مطاعم|D
+27|offers/ferns-n-petals|Ferns N Petals|2026-12-31|1|0|mc|18|flat|التسوق|S
+28|offers/drive7|درايف7|2027-06-10|0|0|mc|20|flat|خدمات|L
+29|offers/baytonia|بيتونيا|2027-05-06|1|0|mc|15|flat|التسوق|S
+30|offers/musalli-jewelry|مجوهرات مصلي|2026-12-01|0|0|mc|5|flat|التسوق|S
+31|offers/amani-boutique|Amani Boutique|2026-12-31|1|0|all|10|flat|التسوق|S
+32|offers/il-migliore|المليوري|2027-12-31|0|0|all|10|flat|مطاعم|D
+34|offers/waha-al-mareefa|واحة المعرفة|2027-07-22|0|0|mc|10|flat||S
+35|offers/lamasat-salons|صالون لمسات|2027-07-21|0|0|all|15|flat|صحة|H
+36|offers/loft|لوفت|2026-12-31|0|1|mc|40|flat|التسوق|S
+37|offers/valeo-health|Valeo Health|2026-12-31|1|1|mc|20|flat|صحة|H
+38|offers/wacafe|Wacafe|2026-12-31|1|1|mc|15|flat|مطاعم|D
+39|offers/costa-coffee|كوستا كوفي|2027-07-01|0|0|mc|20|flat|مطاعم|D
+40|offers/hungerstation-new|هنقرستيشن|2026-12-31|1|1|mc||none|مطاعم|DS
+41|offers/osmanly|مطعم عثمانلي|2026-12-31|0|0|mc|10|flat|مطاعم|D
+42|offers/mutas-cafe|موتا كافيه|2027-02-11|0|0|mc|15|flat|مطاعم|D
+43|offers/cova|كوفا|2027-01-31|0|0|mc|10|flat|مطاعم|D
+44|offers/lalou|لالو إسطنبول|2027-03-30|0|0|mc|15|flat|مطاعم|D
+46|offers/naranj-restaurant-lounge|مطعم ولاونج نارانج|2027-02-25|0|0|mc|15|flat|مطاعم|D
+47|offers/zaatar-w-zeit|زعتر وزيت|2027-08-10|0|0|mc|15|upto|مطاعم|D
+48|offers/overdose|اوفر دوز|2027-06-23|0|0|mc|15|flat|مطاعم|D
+49|offers/pret-a-manger|بريت آ مانجر|2027-03-07|0|0|mc||none||D
+50|offers/noto|نوتو جدة|2027-06-30|0|0|mc|20|flat|مطاعم|D
+51|offers/shangri-la-hotels-and-resorts|Suites and Horizon Club Suites* at selected Shangri-La hotels and resorts|2026-12-30|0|0|all|15|flat|عروض الفنادق|T
+52|offers/flyin|فلاي إن|2027-05-31|0|0|mc||none|عروض الفنادق+عروض الطيران|T
+54|offers/obeikan|العبيكان للنشر|2027-07-19|1|0|mc|20|flat||S
+55|offers/6-street|6th street|2026-12-31|0|1|mc|20|extra|التسوق|S
+56|offers/glam-moda|GLAM MODA|2026-12-31|1|0|mc|15|flat|التسوق|S
+57|offers/via-mon|VIA Mon|2026-12-31|1|0|mc|15|flat|التسوق|S
+60|offers/mirza|مكتبة عبد الوهاب مرزا|2027-07-20|1|0|mc|15|flat|التسوق|S
+62|offers/styli-mc|ستايلي|2026-12-31|1|1|mc|20|flat|Fashion|S
+63|offers/golden-scent|قولدن سنت|2026-12-31|1|1|all|10|flat||S
+64|offers/squatwolf|سكوات وولف|2027-05-10|1|0|mc|15|flat|التسوق|S
+65|offers/ems-box|EMS Box|2027-01-31|0|0|mc|10|flat|نادي|H
+66|offers/tamo|TAMO|2027-05-04|0|0|mc|15|flat|نادي|H
+67|offers/skill-court-academy|Skill Court Academy|2027-06-06|1|1|mc|35|flat|نادي|H
+68|offers/noa-clinic|عيادات نوا|2026-12-31|0|0|mc|15|flat|صحة|H
+69|offers/al-saqeefa|Al Saqeefa|2026-12-31|0|1|mc|10|flat|ترفيه|F
+70|offers/abh-auto|ABH Auto|2029-07-31|1|0|all|20|flat|خدمات+خدمات السيارات|L
+71|offers/drivado|Drivado|2029-12-31|0|0|mc|20|flat|خدمات المواصلات|L
+72|dining-offers/coya|كويا|2027-07-19|0|0|all|20|flat|محلي|K
+73|dining-offers/beefbar|بيف بار|2027-07-19|0|0|all|20|flat|محلي|K
+74|dining-offers/kayzo|Kyazo By Myazu|2026-12-31|0|0|all|20|flat|محلي|K
+75|dining-offers/urth-caffe|Urth Caffe|2027-07-19|0|0|all|15|flat|محلي|K
+76|dining-offers/myazu|MYAZU|2027-07-19|0|0|all|20|flat|محلي|K
+77|dining-offers/agio|Agio|2027-07-19|0|0|all|20|flat|محلي|K
+78|dining-offers/cafe-vienna-plaza-jeddah-hilton|Cafe Vienna Plaza - Jeddah Hilton|2026-12-31|0|0|all|15|flat|محلي|K
+79|dining-offers/robata|Robata|2027-07-19|0|0|all|20|flat|محلي|K
+80|dining-offers/ginger-leaf-jeddah-hilton|Ginger Leaf - Jeddah Hilton|2026-12-31|0|0|all|15|flat|محلي|K
+81|dining-offers/flavours-of-india-ramada-hotel-uae|Flavours Of India - Ramada Hotel & Suites UAE|2026-12-31|0|0|all||none|دولي+الامارات العربية المتحدة|K
+82|dining-offers/fez-movenpick-restaurant|Fez - Movenpick Restaurant|2027-07-19|0|0|all|15|flat|محلي|K
+83|dining-offers/crazy-pizza|Crazy Pizza|2027-07-19|0|0|all|20|flat|محلي|K
+84|dining-offers/signor-sassi|Signor Sassi|2027-07-19|0|0|all|20|flat|محلي|K
+85|dining-offers/aromi-waldorf-astoria|Aromi - Waldorf Astoria|2027-07-19|0|0|all|15|flat|محلي|K
+86|dining-offers/grill-88|Grill 88|2027-07-19|0|0|all|15|flat|دولي+المملكة المتحدة|K
+87|dining-offers/yuu|Yuu Kitchen|2027-07-19|0|0|all|20|flat|دولي+المملكة المتحدة|K
+88|dining-offers/farzi-cafe|Farzi Café|2027-07-19|0|0|all|15|flat|دولي+المملكة المتحدة|K
+89|dining-offers/cafe-biltmore-restaurant-london|Cafe Biltmore Restaurant|2027-07-19|0|0|all|15|flat|دولي+المملكة المتحدة|K
+90|dining-offers/kapara-soho-london|Kapara Restaurant - Soho|2027-07-19|0|0|all|10|flat|دولي+المملكة المتحدة|K
+91|dining-offers/clos-maggiore-london|Clos Maggiore Restaurant|2027-07-19|0|0|all|10|flat|دولي+المملكة المتحدة|K
+92|dining-offers/bustronome-london|Bustronome|2027-07-19|0|0|all|10|flat|دولي+المملكة المتحدة|K
+93|dining-offers/infuse|Infuse Modern Indian Restaurant|2027-07-19|0|0|all|10|flat|دولي+المملكة المتحدة|K
+94|dining-offers/manthan|Manthan|2027-07-19|0|0|all|10|flat|دولي+المملكة المتحدة|K
+95|dining-offers/palm-court-london|Palm Court|2027-07-19|0|0|all|20|flat|دولي+المملكة المتحدة|K
+96|dining-offers/alimento|Alimento|2027-05-31|0|0|mc||none|دولي+فرنسا|K
+97|dining-offers/le-petit-pontoise|Le Petit Pontoise|2027-05-31|0|0|mc||none|دولي+فرنسا|K
+98|dining-offers/ambassade-dauvergne-paris|Ambassade d'Auvergne|2027-05-31|0|0|mc||none|دولي+فرنسا|K
+99|dining-offers/fig-leaf|Fig & Leaf|2027-05-31|0|0|mc|20|flat|محلي|K
+100|dining-offers/dish|Dish|2027-05-31|0|0|all|20|flat|محلي|K
+101|dining-offers/moksh|Moksh Restaurant & Lounge|2027-07-19|0|0|all|15|flat|دولي+الامارات العربية المتحدة|K
+102|dining-offers/freddys-uae|Freddy’s UAE|2027-07-19|0|0|all|10|flat|دولي+الامارات العربية المتحدة|K
+103|dining-offers/chicago-pizza-uae|Chicago Pizza UAE|2027-07-19|0|0|all|10|flat|دولي+الامارات العربية المتحدة|K
+104|dining-offers/lauberge|L'auberge Palace Restaurant|2027-07-19|0|0|all|15|flat|دولي+الامارات العربية المتحدة|K
+105|dining-offers/farsi-restaurant-uae|Farsi Restaurant UAE|2027-07-19|0|0|all|15|flat|دولي+الامارات العربية المتحدة|K
+106|dining-offers/fortune-cafe-uae|Fortune Cafe UAE|2027-07-19|0|0|all|15|flat|دولي+الامارات العربية المتحدة|K
+107|dining-offers/jbr-perk-ramada-hotel-uae|JBR Perk - Ramada Hotel & Suites By Wyndham UAE|2027-07-19|0|0|all|15|flat|دولي+الامارات العربية المتحدة|K
+108|dining-offers/lahore-darbar-uae|Lahore Darbar Restaurant UAE|2027-07-19|0|0|all|15|flat|دولي+الامارات العربية المتحدة|K
+109|dining-offers/nalan|Nalan Restaurant|2027-07-19|0|0|all|10|flat|دولي+الامارات العربية المتحدة|K
+110|dining-offers/nawa-patio|نوى باتيو|2027-05-31|0|0|mc|10|flat|محلي|K
+111|dining-offers/san-carlo-cicchetti|سان كارلو شكيتي|2027-07-19|0|0|all|20|flat|محلي|K

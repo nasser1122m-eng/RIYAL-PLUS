@@ -21,6 +21,8 @@ const alinmaVisa: OfferCard = { id: 8, bankSlug: "alinma", bankNameAr: "مصرف
 const bsfVisa: OfferCard = { id: 9, bankSlug: "bsf", bankNameAr: "البنك السعودي الفرنسي", network: "visa", credit: true };
 const bsfMastercard: OfferCard = { id: 10, bankSlug: "bsf", bankNameAr: "البنك السعودي الفرنسي", network: "mastercard", credit: true };
 const jaziraVisa: OfferCard = { id: 11, bankSlug: "aljazira", bankNameAr: "بنك الجزيرة", network: "visa", credit: true };
+const snbVisa: OfferCard = { id: 12, bankSlug: "snb", bankNameAr: "البنك الأهلي السعودي", network: "visa", credit: true };
+const snbMastercard: OfferCard = { id: 13, bankSlug: "snb", bankNameAr: "البنك الأهلي السعودي", network: "mastercard", credit: true };
 const READ = new Date("2026-11-14T10:00:00Z");
 
 describe("the offers file: what was read from the banks", () => {
@@ -125,6 +127,24 @@ describe("a sixth bank: Bank AlJazira, read 14 Nov 2026", () => {
     const mine = offersForWallet([jaziraVisa], READ);
     assert.deepEqual(mine.offers.map((o) => o.merchantAr).sort(), ["الحميضي", "منتجات لاوني"]);
     assert.deepEqual(mine.uncoveredBanksAr, []);
+  });
+});
+
+describe("a seventh bank: Saudi National Bank, read 14 Nov 2026", () => {
+  it("an offer the bank words «من ماستركارد» is shown on Mastercard cards only", () => {
+    const visa = offersForWallet([snbVisa], READ).offers;
+    const mastercard = offersForWallet([snbMastercard], READ).offers;
+    assert.equal(mastercard.length, 102);
+    assert.equal(visa.length, 42);
+    assert.ok(visa.every((o) => o.network == null));
+    assert.ok(mastercard.every((o) => o.url.startsWith("https://www.alahli.com/ar/")));
+  });
+
+  it("an offer abroad carries the country the bank gives, and none is for Elite or Wessam customers only", () => {
+    const snb = OFFICIAL_OFFERS.filter((o) => o.bankSlug === "snb");
+    assert.equal(snb.find((o) => o.id === "snb:offers/sls-barcelona")?.countryAr, "إسبانيا");
+    assert.ok(snb.filter((o) => o.countryAr === "بريطانيا").length >= 10);
+    assert.ok(!snb.some((o) => /wessam|elite|amazon-prime/.test(o.id)));
   });
 });
 
