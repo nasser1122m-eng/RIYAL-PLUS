@@ -709,3 +709,11 @@
   /* The button's words must win over the page's link colour, on the home page and on «محفظتي». */
   .rp-home .mw-home .mw-phone .mw-tiles a.mw-tile-apply, .rp-public .mw-band .mw-phone .mw-tiles a.mw-tile-apply, .mw-phone .mw-screen .mw-tiles a.mw-tile-apply { color: var(--rp-on-dark); }
 }
+
+/* ---------- the hero, simple (owner, 14 Nov 2026, 19:52): the slogan, the wallet, one button ---------- */
+.mw-hero .mw-home-text > a.mw-home-go { display: inline-flex; min-height: 58px; margin-top: 30px; padding: 0 34px; font-size: 20px; }
+@media (max-width: 899px) {
+  .mw-hero .mw-home-text > a.mw-home-go { display: flex; width: 100%; order: 6; margin-top: 16px; }
+  .mw-hero .mw-stage { order: 5; margin-top: 4px; }
+  .mw-hero .mw-home-inner { padding-bottom: 22px; }
+}

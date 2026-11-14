@@ -84,15 +84,16 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
         reply={reply}
         loadingCards={cards.length === 0 || (!own && built.length === 0)}
         titleAr={own ? "محفظتي" : "محفظة ريّان"}
-        tagAr={own ? undefined : "مثال"}
+        tagAr={own ? undefined : hero ? `مثال: صرف ${num(spend)}` : "مثال"}
         pref={own ? choice.pref : "best"}
-        applySource={own ? undefined : "home"}
         linkTiles={false}
       />
     </WalletStage>
   ) : null;
 
   if (hero) {
+    // Owner, 14 Nov 2026, 19:52: «خله بسيط: ريالك ريالنا ومكسبك مكسبنا، ثم هندس محفظتك، ولا شيء ثاني». The hero is
+    // the slogan, the wallet with its cards and its figure, and one button. The wallet is our own drawing.
     return (
       <section className="mw-home mw-hero" aria-labelledby="mw-home-title" data-testid="home-my-wallet">
         <div className="hf-wrap">
@@ -103,86 +104,9 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
                 <br />
                 <em>ومكسبك مكسبنا.</em>
               </h1>
-              {/* A phone shows the way in three words before anything else. */}
-              {own ? null : (
-                <ol className="mw-steps" aria-label="ثلاث خطوات">
-                  <li>صرفك</li>
-                  <li>بطاقتك</li>
-                  <li>قدّم</li>
-                </ol>
-              )}
-              {detailed ? null : (
-                <>
-                  <p className="mw-hero-q" id="mw-hero-q">
-                    كم تصرف على بطاقاتك بالشهر؟
-                  </p>
-                  <div className="mw-chips" role="group" aria-labelledby="mw-hero-q">
-                    {HERO_TOTALS.map((v) => (
-                      <button type="button" key={v} className={`mw-chip${choice.total === v ? " is-on" : ""}`} aria-pressed={choice.total === v} onClick={() => pick(v)} data-testid={`button-hero-total-${v}`}>
-                        {num(v)}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-              <p className="mw-hero-says" aria-live="polite" data-testid="text-hero-says">
-                {h
-                  ? own
-                    ? h.net < 0
-                      ? `بطاقاتك تكلّفك ${sar(-h.net)} بالسنة: رسومها أعلى من مكافآتها.`
-                      : `بطاقاتك ترجع لك ${sar(h.net)} بالسنة بعد الرسوم.`
-                    : `${held.length === 1 ? "هذي أنسب بطاقة لصرفك" : "هذي أنسب بطاقات لصرفك"}: ترجع لك ${sar(h.net)} بالسنة بعد الرسوم.`
-                  : "نحسب لك أنسب بطاقات لصرفك."}
-              </p>
-              {/* On a phone the answer is the cards themselves, each with the way to get it: nothing to look for. */}
-              {!own && held.length > 0 ? (
-                <ul className="mw-get-cards mw-hero-cards" data-testid="hero-cards">
-                  {held.map((c) => {
-                    const r = byCard.get(c.id);
-                    const apply = cardApplyTarget(c);
-                    return (
-                      <li key={c.id}>
-                        <span className="mw-get-art" aria-hidden>
-                          <CardArt card={c} />
-                        </span>
-                        <div className="mw-get-text">
-                          <b>{c.nameAr}</b>
-                          {r && r.monthlySpend > 0 ? <i>{rewardAr(r)}</i> : null}
-                          <span>
-                            {c.bank.nameAr}
-                            {r ? `، ${feeAr(r)}` : ""}
-                          </span>
-                        </div>
-                        {apply ? (
-                          <a className="btn-primary mw-apply" href={apply.href} target="_blank" rel="noreferrer" data-testid={`link-hero-apply-${c.slug}`} onClick={() => trackCardApplyClick(c, "home", "apply", apply.destination)}>
-                            قدّم الآن <ExternalLink size={16} aria-hidden />
-                          </a>
-                        ) : (
-                          <Link href={`/cards/${c.slug}`} className="btn-outline mw-apply">
-                            صفحة البطاقة
-                          </Link>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : null}
               <Link href="/my-wallet" className="mw-home-go" data-testid="link-home-my-wallet">
-                {own ? "افتح محفظتي" : "شوف البطاقات وقدّم"} <ArrowLeft size={18} aria-hidden />
+                {own ? "افتح محفظتي" : "هندس محفظتك"} <ArrowLeft size={18} aria-hidden />
               </Link>
-              <p className="mw-hero-links">
-                {own ? null : (
-                  <Link href="/my-wallet?mine=1" data-testid="link-hero-mine">
-                    معي بطاقات، قارنها
-                  </Link>
-                )}
-                <Link href="/rayyan" data-testid="link-hero-ask-rayyan">
-                  اسأل ريّان
-                </Link>
-              </p>
-              <p className="mw-home-note" data-testid="text-hero-trust">
-                {cards.length > 0 ? `${num(cards.length)} بطاقة من ${num(new Set(cards.map((c) => c.bank.slug)).size)} بنك، أرقامها من صفحات البنوك. ` : ""}بدون تسجيل وبدون رقم بطاقة.
-              </p>
             </div>
             {stage}
           </div>
