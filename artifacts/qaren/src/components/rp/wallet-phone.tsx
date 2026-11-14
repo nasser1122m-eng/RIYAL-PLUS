@@ -168,6 +168,7 @@ export function WalletPhone({
   titleAr = "محفظتي",
   tagAr,
   pref = "best",
+  tabs,
   onAdd,
   onRemove,
   addRef,
@@ -184,6 +185,8 @@ export function WalletPhone({
   tagAr?: string;
   /** Miles or points asked for: the big figure is the miles or points, with what they are worth under it. */
   pref?: WalletPref;
+  /** «محفظتي» and «محفظة ريّان» as two tabs in the head of the phone: one tap between them, in place. */
+  tabs?: { rayyan: boolean; onMine: () => void; onRayyan: () => void };
   /** Without these two the phone only shows. */
   onAdd?: () => void;
   onRemove?: (id: number) => void;
@@ -200,13 +203,24 @@ export function WalletPhone({
   return (
     <div className="mw-phone" data-testid="wallet-phone">
       <div className="mw-screen" aria-busy={state === "loading"}>
-        <div className="mw-screen-head">
-          <b>
-            {titleAr}
-            {tagAr ? <i>{tagAr}</i> : null}
-          </b>
-          {empty ? null : <span>{cardsAr(held.length)}</span>}
-        </div>
+        {tabs ? (
+          <div className="mw-tabs" role="group" aria-label="أي محفظة على الجوال">
+            <button type="button" aria-pressed={!tabs.rayyan} onClick={tabs.onMine} data-testid="tab-wallet-mine">
+              محفظتي
+            </button>
+            <button type="button" aria-pressed={tabs.rayyan} onClick={tabs.onRayyan} data-testid="tab-wallet-rayyan">
+              محفظة ريّان
+            </button>
+          </div>
+        ) : (
+          <div className="mw-screen-head">
+            <b>
+              {titleAr}
+              {tagAr ? <i>{tagAr}</i> : null}
+            </b>
+            {empty ? null : <span>{cardsAr(held.length)}</span>}
+          </div>
+        )}
         <div className={`mw-total${h && h.net < 0 && !kind ? " is-minus" : ""}${state === "loading" ? " is-busy" : ""}`} aria-live="polite">
           {empty ? (
             <>

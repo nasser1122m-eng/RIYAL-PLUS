@@ -194,17 +194,23 @@ function CardPicker({
 
 // ------------------------------------------------------------------ the monthly spend
 
+/** The number in what was typed: ASCII or Arabic digits (٩٥٠٠), with or without separators. */
+function typedNumber(raw: string): number {
+  const ascii = raw.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+  return Number(ascii.replace(/[^\d.]/g, ""));
+}
+
 function SpendBox({ choice, onChange }: { choice: WalletChoice; onChange: (next: Partial<WalletChoice>) => void }) {
   const [text, setText] = useState(String(choice.total));
   const [detail, setDetail] = useState(Object.keys(choice.amounts).length > 0);
   useEffect(() => setText(String(choice.total)), [choice.total]);
   const commit = (raw: string) => {
-    const n = Number(raw.replace(/[^\d.]/g, ""));
+    const n = typedNumber(raw);
     if (Number.isFinite(n) && n >= WALLET_MIN_TOTAL && n <= WALLET_MAX_TOTAL) onChange({ total: Math.round(n) });
     else setText(String(choice.total));
   };
   const setAmount = (key: CatKey, raw: string) => {
-    const n = Math.round(Number(raw.replace(/[^\d.]/g, "")));
+    const n = Math.round(typedNumber(raw));
     const amounts = { ...choice.amounts };
     if (Number.isFinite(n) && n > 0) amounts[key] = Math.min(n, WALLET_MAX_TOTAL);
     else delete amounts[key];
@@ -229,7 +235,12 @@ function SpendBox({ choice, onChange }: { choice: WalletChoice; onChange: (next:
             id="mw-total"
             inputMode="numeric"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              // The phone follows while he types: an amount inside the limits counts at once.
+              const n = typedNumber(e.target.value);
+              if (Number.isFinite(n) && n >= WALLET_MIN_TOTAL && n <= WALLET_MAX_TOTAL) onChange({ total: Math.round(n) });
+            }}
             onBlur={(e) => commit(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") commit((e.target as HTMLInputElement).value);
@@ -671,11 +682,15 @@ export default function MyWalletPage() {
 
   const toTop = () => document.querySelector(".mw-band")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   /** «خلّ ريّان يهندسها»: his wallet for this spend goes on the phone. */
+  const turn = useRef(0);
   const build = useCallback(
     async (known?: number[]) => {
+      const mine = ++turn.current;
       setBuilding(true);
       try {
         const built = known ?? (await fetchBuiltWallet(total, choice.amounts, choice.pref));
+        // A newer spend asked again while this one was on its way.
+        if (mine !== turn.current) return;
         if (built.length > 0) {
           // What his own wallet returns is kept only while the spend it was measured on stands.
           setPreview((p) => ({ ids: built, ownNet: p ? (p.spend === spendKey ? p.ownNet : null) : (reply?.holdings?.net ?? null), spend: spendKey }));
@@ -684,15 +699,28 @@ export default function MyWalletPage() {
       } catch {
         // The phone keeps what it shows; the button can be pressed again.
       } finally {
-        setBuilding(false);
+        if (mine === turn.current) setBuilding(false);
       }
     },
     [total, choice.amounts, choice.pref, choice.ids.length, reply, spendKey],
   );
-  // The built wallet belongs to the spend it was built for: a new spend builds it again.
+  // The built wallet belongs to the spend it was built for: a new spend or a new kind of reward builds it again,
+  // by itself, after a short wait so typing an amount does not ask once per digit.
   useEffect(() => {
-    if (preview && preview.spend !== spendKey) void build();
+    if (!preview || preview.spend === spendKey) return;
+    const timer = window.setTimeout(() => void build(), 300);
+    return () => window.clearTimeout(timer);
   }, [preview, spendKey, build]);
+  // A visitor with no cards here sees Rayyan's wallet for his spend at once (owner, 14 Nov 2026: «لما أحط صرفيتي
+  // ما يطلع على طول… لازم أنزل تحت وأضغط»). Once only: after that the two tabs on the phone are his to press.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || loadingCards) return;
+    opened.current = true;
+    if (choice.ids.length === 0) void build();
+    // Runs once, when the catalogue has arrived.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadingCards]);
 
   // The results follow the server's order (the card that carries most first) and wait for the catalogue.
   const rows = (h?.cards ?? []).map((r) => ({ r, card: byId.get(r.cardId) })).filter((x): x is { r: HeldResult; card: CreditCard } => x.card != null);
@@ -744,13 +772,32 @@ export default function MyWalletPage() {
               titleAr={preview ? "محفظة ريّان" : "محفظتي"}
               tagAr={preview ? "مقترحة" : undefined}
               pref={choice.pref}
+              tabs={{
+                rayyan: preview != null || (building && choice.ids.length === 0),
+                onMine: () => {
+                  turn.current++;
+                  setBuilding(false);
+                  setPreview(null);
+                },
+                onRayyan: () => {
+                  if (!preview) void build(reply?.best?.cardIds);
+                },
+              }}
               onAdd={preview ? undefined : () => setPicking(true)}
               onRemove={preview ? undefined : remove}
               addRef={addRef}
               footer={
-                !preview && choice.ids.length === 0 ? (
-                  <button type="button" className="mw-link mw-example" onClick={() => void build()} disabled={building || loadingCards} data-testid="button-wallet-build">
-                    ما عندك بطاقة؟ خلّ ريّان يهندس لك محفظة{choice.pref === "best" ? "" : ` ${KIND_AR[choice.pref]}`}
+                preview && choice.ids.length === 0 ? (
+                  <button
+                    type="button"
+                    className="mw-link mw-example"
+                    onClick={() => {
+                      setPreview(null);
+                      setPicking(true);
+                    }}
+                    data-testid="button-wallet-own"
+                  >
+                    معك بطاقات؟ أضفها وشوف كم ترجع
                   </button>
                 ) : null
               }

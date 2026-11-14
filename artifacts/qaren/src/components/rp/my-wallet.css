@@ -287,8 +287,10 @@
 .mw-float span { font-size: 13px; font-weight: 700; color: var(--rp-on-dark-2); }
 .mw-float b { font-size: 18px; font-weight: 800; color: var(--rp-lime); font-variant-numeric: tabular-nums; }
 /* Each is held by the edge nearest the phone, so a long one grows away from the phone and never covers it. */
-.mw-float-1 { top: 340px; inset-inline-start: calc(100% - 12px); max-width: 100px; animation-delay: .7s, 1.3s; }
-.mw-float-2 { top: 190px; inset-inline-end: calc(100% - 12px); animation-delay: .9s, 1.9s; }
+.mw-float-1 { top: 380px; inset-inline-end: calc(100% - 12px); animation-delay: .7s, 1.3s; }
+/* The home section has room on the far side of the phone; the wallet page does not, so there all three sit on the near side. */
+@media (min-width: 900px) { .mw-home .mw-float-1 { top: 340px; inset-inline-end: auto; inset-inline-start: calc(100% - 12px); max-width: 100px; } }
+.mw-float-2 { top: 170px; inset-inline-end: calc(100% - 12px); animation-delay: .9s, 1.9s; }
 .mw-float-3 { bottom: 96px; inset-inline-end: calc(100% - 12px); animation-delay: 1.1s, 2.4s; }
 @keyframes mw-pop { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: scale(1); } }
 @keyframes mw-bob { from { translate: 0 0; } to { translate: 0 -8px; } }
@@ -335,7 +337,7 @@
   .mw-stage::before { inset: 30px -10px 30px; }
   .mw-fan span { width: 132px; left: calc(50% - 66px); transform-origin: 50% 270%; }
   .mw-float { display: none; }
-  .mw-float-1 { display: grid; top: 20px; inset-inline-start: 4px; max-width: 156px; }
+  .mw-float-1 { display: grid; top: 20px; inset-inline-start: 4px; inset-inline-end: auto; max-width: 156px; }
   .mw-stage.is-tilt > .mw-phone { transform: none; }
   .mw-stage.is-tilt .mw-fan { rotate: none; }
   .mw-phone { justify-self: stretch; max-width: none; padding: 6px; border-radius: 30px; }
@@ -519,3 +521,10 @@
   .mw-perk-stats, .mw-perk-cards { grid-template-columns: minmax(0, 1fr); }
   .mw-perk-head { grid-template-columns: 96px minmax(0, 1fr); }
 }
+
+/* ---------- two tabs in the head of the phone (owner, 14 Nov 2026: «ما تقدر تكون أبسط من كذا؟») ----------
+   «محفظتي» and «محفظة ريّان» swap in place: no scrolling down to find a button. */
+.mw-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: var(--rp-surface-2); }
+.mw-band .mw-tabs button, .mw-tabs button { min-height: 40px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--rp-ink-700); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; transition: background .15s, color .15s; }
+.mw-band .mw-tabs button[aria-pressed="true"], .mw-tabs button[aria-pressed="true"] { background: var(--rp-green-900); color: var(--rp-on-dark); }
+.mw-band .mw-tabs button:focus-visible, .mw-tabs button:focus-visible { outline: 2px solid var(--rp-green-700); outline-offset: 2px; }
