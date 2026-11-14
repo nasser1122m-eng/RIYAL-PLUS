@@ -125,17 +125,21 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
                   : "ريّان يهندس لك محفظة على صرفك."}
               </p>
               <Link href="/my-wallet" className="mw-home-go" data-testid="link-home-my-wallet">
-                {own ? "افتح محفظتي" : "أضف بطاقاتك وقارن"} <ArrowLeft size={18} aria-hidden />
+                {own ? "افتح محفظتي" : "شوف البطاقات وقدّم"} <ArrowLeft size={18} aria-hidden />
               </Link>
               <p className="mw-hero-links">
+                {own ? null : (
+                  <Link href="/my-wallet?mine=1" data-testid="link-hero-mine">
+                    معي بطاقات، قارنها
+                  </Link>
+                )}
                 <Link href="/rayyan" data-testid="link-hero-ask-rayyan">
                   اسأل ريّان
                 </Link>
-                <Link href="/cards" data-testid="link-hero-all-cards">
-                  تصفّح كل البطاقات
-                </Link>
               </p>
-              <p className="mw-home-note">بدون تسجيل وبدون رقم بطاقة.</p>
+              <p className="mw-home-note" data-testid="text-hero-trust">
+                {cards.length > 0 ? `${num(cards.length)} بطاقة من ${num(new Set(cards.map((c) => c.bank.slug)).size)} بنك، أرقامها من صفحات البنوك. ` : ""}بدون تسجيل وبدون رقم بطاقة.
+              </p>
             </div>
             {stage}
           </div>

@@ -8,6 +8,7 @@ import { RayyanFace } from "@/components/rp/rayyan-face";
 import { CardArt, WalletPhone, WalletStage, fetchBuiltWallet, useHoldings, type StageChip } from "@/components/rp/wallet-phone";
 import { usePageMeta } from "@/lib/page-meta";
 import { trackEvent } from "@/lib/analytics";
+import { cardApplyTarget, trackCardApplyClick } from "@/lib/apply-link";
 import { formatDate, formatPercent } from "@/lib/format";
 import {
   KIND_AR,
@@ -340,6 +341,26 @@ function CardRow({ r, card, lines, alone, onRemove }: { r: HeldResult; card: Cre
   );
 }
 
+/**
+ * «قدّم الآن» on a card Rayyan proposes: the step the whole page leads to. It opens the bank's own page in a new
+ * tab and counts the click (card and bank only, nothing about the visitor). A card with no link at the bank
+ * leads to its page here instead.
+ */
+function ApplyButton({ card, where }: { card: CreditCard; where: "built" | "addition" }) {
+  const apply = cardApplyTarget(card);
+  if (!apply)
+    return (
+      <Link href={`/cards/${card.slug}`} className="btn-outline mw-apply">
+        صفحة البطاقة
+      </Link>
+    );
+  return (
+    <a className="btn-primary mw-apply" href={apply.href} target="_blank" rel="noreferrer" data-testid={`link-wallet-apply-${card.slug}`} onClick={() => trackCardApplyClick(card, "my_wallet", "apply", apply.destination)} data-where={where}>
+      قدّم الآن <ExternalLink size={16} aria-hidden />
+    </a>
+  );
+}
+
 // ------------------------------------------------------------------ Rayyan in the wallet
 
 /** How Rayyan's wallet is chosen, said next to it every time. */
@@ -430,9 +451,12 @@ function RayyanBox({ opinion, say, best, bestCards, ownNet, pref, onShowBest }: 
             <b className="mw-say-k">بطاقة تزيد محفظتك</b>
             <span className="mw-say-v">+{sar(say.addition.gain)}</span>
             <span className="mw-say-n">بالسنة بعد رسومها: {say.addition.card.nameAr}</span>
-            <button type="button" className="btn-outline" disabled={!say.canAdd} onClick={say.onTryAddition} data-testid="button-wallet-try-addition">
-              جرّبها
-            </button>
+            <span className="mw-say-acts">
+              <ApplyButton card={say.addition.card} where="addition" />
+              <button type="button" className="btn-outline" disabled={!say.canAdd} onClick={say.onTryAddition} data-testid="button-wallet-try-addition">
+                جرّبها
+              </button>
+            </span>
           </li>
         ) : null}
         {best && bestCards.length > 0 ? (
@@ -717,7 +741,14 @@ export default function MyWalletPage() {
   useEffect(() => {
     if (opened.current || loadingCards) return;
     opened.current = true;
-    if (choice.ids.length === 0) void build();
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("mine")) {
+      // «معي بطاقات» on the home page: straight to adding them.
+      params.delete("mine");
+      const rest = params.toString();
+      window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
+      if (choice.ids.length === 0) setPicking(true);
+    } else if (choice.ids.length === 0) void build();
     // Runs once, when the catalogue has arrived.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadingCards]);
@@ -809,30 +840,58 @@ export default function MyWalletPage() {
       {h && reply && rows.length > 0 ? (
         <div className={`rp-container mw-results${state === "loading" ? " is-busy" : ""}`} data-testid="wallet-results">
           {preview ? (
-            <section className="mw-ry" aria-labelledby="mw-preview-title" data-testid="wallet-preview">
+            <section className="mw-ry mw-get" id="mw-get" aria-labelledby="mw-preview-title" data-testid="wallet-preview">
               <div className="mw-ry-head">
                 <RayyanFace size={44} />
                 <h2 id="mw-preview-title">محفظة ريّان{choice.pref === "best" ? " لصرفك" : `: ${KIND_AR[choice.pref]}`}</h2>
               </div>
-              <p className="mw-ry-text" data-testid="text-wallet-built">
-                {prefKind ? `تجمع لك ${kindLineAr(prefKind)} بالسنة. صافيها ${h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net)} بعد الرسوم` : `ترجع ${sar(h.net)} بالسنة بعد الرسوم`}
-                {preview.ownNet == null ? "" : preview.ownNet < 0 ? `، ومحفظتك الحالية تكلّفك ${sar(-preview.ownNet)}` : `، ومحفظتك الحالية ترجع ${sar(preview.ownNet)}`}.
+              <p className="mw-get-figure" data-testid="text-wallet-built">
+                <b>{prefKind && prefKind.kind !== "cash" ? `${num(prefKind.units)} ${prefKind.unitAr}` : h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net)}</b>
+                <span>
+                  {prefKind && prefKind.kind !== "cash" ? `بالسنة، تعادل ${worthAr(prefKind.sar, prefKind.sarHigh, prefKind.lowAr, prefKind.highAr)}. صافيها ${h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net)} بعد الرسوم` : "ترجع لك بالسنة بعد الرسوم"}
+                  {preview.ownNet != null && h.net - preview.ownNet > 0 ? `، ${sar(h.net - preview.ownNet)} أكثر من محفظتك الحالية` : ""}.
+                </span>
               </p>
+              {/* The step the page leads to: each card of the wallet, and the way to get it. */}
+              <ul className="mw-get-cards">
+                {held.map((c) => {
+                  const r = byCard.get(c.id);
+                  return (
+                    <li key={c.id}>
+                      <span className="mw-get-art" aria-hidden>
+                        <CardArt card={c} />
+                      </span>
+                      <div className="mw-get-text">
+                        <b>{c.nameAr}</b>
+                        {r && r.monthlySpend > 0 ? <i>{rewardAr(r)}</i> : null}
+                        <span>
+                          {c.bank.nameAr}
+                          {r ? `، ${feeAr(r)}` : ""}
+                        </span>
+                      </div>
+                      {choice.ids.includes(c.id) ? <span className="mw-get-have">معك</span> : <ApplyButton card={c} where="built" />}
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mw-get-note">«قدّم الآن» يفتح موقع البنك. ما نطلب بياناتك، والموافقة عند البنك.</p>
               <p className="mw-next-actions">
                 <button
                   type="button"
-                  className="btn-primary"
+                  className="btn-outline"
                   onClick={() => {
                     change({ ids: preview.ids });
                     setPreview(null);
                   }}
                   data-testid="button-wallet-keep-built"
                 >
-                  {choice.ids.length > 0 ? "اعتمدها مكان محفظتي" : "اعتمدها محفظتي"}
+                  {choice.ids.length > 0 ? "اعتمدها مكان محفظتي" : "احفظها محفظتي"}
                 </button>
-                <button type="button" className="btn-outline" onClick={() => setPreview(null)} data-testid="button-wallet-back">
-                  {choice.ids.length > 0 ? "رجّع محفظتي" : "ابدأ من الصفر"}
-                </button>
+                {choice.ids.length > 0 ? (
+                  <button type="button" className="btn-outline" onClick={() => setPreview(null)} data-testid="button-wallet-back">
+                    رجّع محفظتي
+                  </button>
+                ) : null}
               </p>
               <details className="mw-fold">
                 <summary>كيف اختارها؟</summary>

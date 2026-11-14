@@ -559,3 +559,29 @@
   .mw-hero .mw-home-text > p.mw-hero-links { order: 7; }
   .mw-hero .mw-home-text > p.mw-home-note { order: 8; }
 }
+
+/* ---------- the step that sells (owner, 14 Nov 2026: «أبغى منتج يبيع») ----------
+   Rayyan's wallet ends in its cards, each with «قدّم الآن» to the bank. One figure, the cards, the button. */
+.mw-get-figure { display: grid; gap: 2px; margin: 0; }
+.mw-get-figure b { font-size: 42px; font-weight: 800; line-height: 1.2; color: var(--rp-green-900); font-variant-numeric: tabular-nums; }
+.mw-get-figure span { max-width: 60ch; font-size: 16px; font-weight: 700; line-height: 1.7; color: var(--rp-ink-900); }
+.mw-get-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.mw-get-cards li { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 16px; border-radius: 18px; background: var(--rp-surface); }
+.mw-get-art { border-radius: 8px; overflow: hidden; box-shadow: 0 10px 18px -12px rgb(11 59 45 / .6); }
+.mw-get-text { display: grid; min-width: 0; }
+.mw-get-text b { font-size: 18px; font-weight: 800; line-height: 1.45; color: var(--rp-ink-900); }
+.mw-get-text span { font-size: 14px; font-weight: 600; line-height: 1.7; color: var(--rp-ink-700); }
+.mw-get-text i { font-style: normal; font-size: 16px; font-weight: 800; line-height: 1.6; color: var(--rp-green-700); }
+.mw-get-have { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: var(--rp-r-pill); background: var(--rp-mint); color: var(--rp-green-900); font-size: 15px; font-weight: 800; }
+.mw-results a.mw-apply { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; padding: 0 22px; font-size: 16px; font-weight: 800; white-space: nowrap; text-decoration: none; }
+.mw-get-note { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.7; color: var(--rp-ink-700); }
+.mw-get .mw-next-actions { margin-top: 0; }
+.mw-say-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.mw-say .mw-say-acts button, .mw-say .mw-say-acts a { margin-top: 0; }
+.mw-say .mw-say-acts a.mw-apply { min-height: 44px; padding: 0 16px; font-size: 15px; }
+@media (max-width: 899px) {
+  .mw-get-figure b { font-size: 34px; }
+  .mw-get-cards li { grid-template-columns: 84px minmax(0, 1fr); }
+  .mw-get-cards li > .mw-apply, .mw-get-cards li > .mw-get-have { grid-column: 1 / -1; justify-content: center; }
+  .mw-say .mw-say-acts { display: grid; width: 100%; }
+}

@@ -2,7 +2,7 @@ import type { CreditCard } from "@workspace/api-client-react";
 import { trackEvent } from "./analytics";
 
 /** Where on the site an outbound click to a bank started. */
-export type ApplySource = "cards_list" | "card_page" | "compare" | "current_card" | "home" | "banks_directory" | "offers_list";
+export type ApplySource = "cards_list" | "card_page" | "compare" | "current_card" | "home" | "banks_directory" | "offers_list" | "my_wallet";
 
 /**
  * Which link was clicked: «قدّم الآن» (apply), «تحقق لدى البنك» (verify), a card's «المصدر الرسمي»
