@@ -635,7 +635,12 @@ router.post("/advisor/holdings/opinion", async (req, res, next) => {
       const phrased = await aiOpinion(opinion.textAr, (text) => {
         const theirs = extractNumbers(text);
         // Nothing invented, nothing dropped, no card but the ones named.
-        return [...theirs].every((n) => said.has(n)) && mine.every((n) => theirs.has(n)) && opinionKept(text, opinion.names);
+        const invented = [...theirs].filter((n) => !said.has(n));
+        const dropped = mine.filter((n) => !theirs.has(n));
+        const names = opinionKept(text, opinion.names);
+        // Which rule failed, so a prompt that keeps failing can be fixed (numbers only; nothing the visitor typed).
+        if (invented.length > 0 || dropped.length > 0 || !names) req.log.info({ invented, dropped, names }, "advisor ai: wallet opinion guard");
+        return invented.length === 0 && dropped.length === 0 && names;
       });
       if (phrased) {
         opinionCache.set(key, { at: Date.now(), text: phrased });

@@ -215,24 +215,26 @@ export async function aiKnow(question: string, draft: { factsAr: string; fullAr:
  * Reword Rayyan's opinion on a wallet («محفظتي»). The opinion is already worked out, figure by figure;
  * the model only says it the way a friend would. `keep` is the guard: wording that drops or changes a
  * number, or names a card the opinion did not, is thrown away and the worked-out text is shown.
+ *
+ * This call has its own instructions instead of PERSONA: PERSONA asks for one or two very short lines,
+ * and a model that obeys it drops figures the visitor needs (seen on the live site, 14 Nov 2026).
  */
+const OPINION_SYSTEM = [
+  "أنت «ريّان»، مساعد موقع ريال+ السعودي لمقارنة البطاقات الائتمانية. تتكلم بلهجة سعودية بيضاء، ودود، بدون إيموجي وبدون مقدمات.",
+  "ما تذكر الراتب أبداً، ولا تخترع أي رقم أو بطاقة أو بنك.",
+  "المطلوب: أعد كتابة الفقرة اللي يرسلها لك المستخدم بأسلوبك كأنك تكلّم صاحبك، جملة مقابل جملة وبنفس الترتيب.",
+  "- كل رقم في الفقرة لازم يظهر في كتابتك كما هو بالضبط، بنفس الخانات والفواصل، ولا تكتب أي رقم غير أرقامها ولا تكتب رقم بالحروف.",
+  "- كل اسم بطاقة بين «» انسخه كما هو بين «»، ولا تضع بين «» أي شي غير أسماء البطاقات.",
+  "- لا تحذف جملة ولا معلومة، ولا تضيف جملة ولا نصيحة من عندك.",
+  "- اكتب الفقرة فقط، بدون عنوان وبدون ترقيم وبدون رموز.",
+].join("\n");
+
 export async function aiOpinion(opinionAr: string, keep: (text: string) => boolean): Promise<string | null> {
-  const text = await complete(
-    [
-      PERSONA,
-      "هذا رأيك المحسوب في محفظة الزائر. أعد صياغته بكلامك كأنك تكلّم صاحبك، بنفس المعنى:",
-      "- لا تحذف أي معلومة ولا تضيف معلومة من عندك.",
-      "- انسخ كل رقم كما هو، واكتب اسم كل بطاقة بين «» كما هو تماماً.",
-      "- أربع جمل قصيرة بالكثير، بدون ترقيم وبدون رموز وبدون إيموجي.",
-    ].join("\n"),
-    opinionAr,
-    420,
-    false,
-  );
+  const text = await complete(OPINION_SYSTEM, opinionAr, 600, false);
   if (!text) return null;
   const clean = text.replace(/[*_#`]/g, "").replace(/\s*\n+\s*/g, " ").trim();
-  if (clean.length === 0 || clean.length > 700 || !keep(clean)) {
-    logger.info({ chars: clean.length }, "advisor ai: wallet opinion wording dropped");
+  if (clean.length === 0 || clean.length > 900 || !keep(clean)) {
+    logger.info({ chars: clean.length, of: opinionAr.length }, "advisor ai: wallet opinion wording dropped");
     return null;
   }
   return clean;
