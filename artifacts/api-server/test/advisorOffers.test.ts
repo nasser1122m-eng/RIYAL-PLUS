@@ -13,6 +13,8 @@ import { offersForWallet, riyadhDay, type OfferCard } from "../src/lib/advisor/o
 const sabVisa: OfferCard = { id: 1, bankSlug: "sab", bankNameAr: "البنك السعودي الأول", network: "visa", credit: true };
 const sabMastercard: OfferCard = { id: 2, bankSlug: "sab", bankNameAr: "البنك السعودي الأول", network: "mastercard", credit: true };
 const rajhi: OfferCard = { id: 3, bankSlug: "alrajhi", bankNameAr: "مصرف الراجحي", network: "visa", credit: true };
+const rajhiMastercard: OfferCard = { id: 15, bankSlug: "alrajhi", bankNameAr: "مصرف الراجحي", network: "mastercard", credit: true };
+const unread: OfferCard = { id: 16, bankSlug: "saib", bankNameAr: "البنك السعودي للاستثمار", network: "visa", credit: true };
 const sabPrepaid: OfferCard = { id: 4, bankSlug: "sab", bankNameAr: "البنك السعودي الأول", network: "visa", credit: false };
 const riyadVisa: OfferCard = { id: 5, bankSlug: "riyad", bankNameAr: "بنك الرياض", network: "visa", credit: true };
 const anbVisa: OfferCard = { id: 6, bankSlug: "anb", bankNameAr: "البنك العربي الوطني", network: "visa", credit: true };
@@ -157,13 +159,24 @@ describe("an eighth bank: Bank Albilad, read 14 Nov 2026", () => {
   });
 });
 
+describe("a ninth bank: Al Rajhi, read 14 Nov 2026", () => {
+  it("its shop offers are there, the museum's on Visa cards only, and no loyalty-points or named-tier offer", () => {
+    const visa = offersForWallet([rajhi], READ).offers;
+    const mastercard = offersForWallet([rajhiMastercard], READ).offers;
+    assert.equal(visa.length, 44);
+    assert.equal(mastercard.length, 43);
+    assert.ok(visa.every((o) => o.url.startsWith("https://www.alrajhibank.com.sa/Personal/Offers/CardsOffers/")));
+    assert.ok(!visa.some((o) => /Hungerstation|VOX|Muvi|GigSky|Louvre|Eiffel|Drybar|Mokafaa/i.test(o.id)));
+  });
+});
+
 describe("the offers a wallet sees", () => {
   it("a bank's offer is shown for that bank's credit cards only", () => {
-    const { offers, sources, uncoveredBanksAr } = offersForWallet([sabVisa, rajhi], READ);
+    const { offers, sources, uncoveredBanksAr } = offersForWallet([sabVisa, unread], READ);
     assert.ok(offers.length > 200);
     assert.ok(offers.every((o) => o.bankSlug === "sab" && o.cardIds.length === 1 && o.cardIds[0] === sabVisa.id));
     assert.deepEqual(sources.map((s) => [s.bankSlug, s.count]), [["sab", offers.length]]);
-    assert.deepEqual(uncoveredBanksAr, ["مصرف الراجحي"]);
+    assert.deepEqual(uncoveredBanksAr, ["البنك السعودي للاستثمار"]);
     assert.equal(offersForWallet([sabPrepaid], READ).offers.length, 0, "a prepaid card is not a credit card");
   });
 
@@ -180,10 +193,12 @@ describe("the offers a wallet sees", () => {
   });
 
   it("a bank we have not read is named, and nothing is invented for it", () => {
-    const r = offersForWallet([rajhi], READ);
+    // The bank here must be one whose offers page has not been read: move it on when that bank is read.
+    assert.ok(!OFFICIAL_OFFER_SOURCES.some((x) => x.bankSlug === unread.bankSlug));
+    const r = offersForWallet([unread], READ);
     assert.equal(r.offers.length, 0);
     assert.equal(r.sources.length, 0);
-    assert.deepEqual(r.uncoveredBanksAr, ["مصرف الراجحي"]);
+    assert.deepEqual(r.uncoveredBanksAr, ["البنك السعودي للاستثمار"]);
   });
 
   it("an offer is gone the day after its last day, so an old snapshot never shows an expired offer", () => {

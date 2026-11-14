@@ -1,0 +1,60 @@
+0|Back-To-School/International-House|انترناشونال هاوس|2027-06-14|0|0|30|upto|1
+1|Summer-offers/Airalo|AIRALO|2026-12-31|1|0|20|flat|1
+2|Food-and-Beverage/Captain-chef|كابتن شيف|2027-05-09|1|0|30|flat|1
+3|Food-and-Beverage/Hungerstation|هنقرستيشن|2026-12-31|1|1||none|0
+4|Health-and-Wellness/Hakeem-Oyoun|حكيم عيون|2028-04-15|1|0|20|upto|1
+5|Health-and-Wellness/Him-Spa|هيم سبا|2027-05-20|1|0|30|flat|1
+73|Fashion-and-Cosmetics/Drybar|دراي بار|2026-12-31|0|0|15|flat|0
+74|Fashion-and-Cosmetics/Kerastase|كيراستاس|2026-12-31|0|0|15|flat|0
+75|Fashion-and-Cosmetics/The-Spa-ans-Nail-Shop|ذا سبا / نيل شوب|2026-12-31|0|0|15|flat|0
+76|Fashion-and-Cosmetics/1Pass|1PASS|2026-12-31|1|0|30|upto|1
+77|Fashion-and-Cosmetics/Printemps-Haussmann|برينتمبس هوسمان|2027-12-31|0|0||none|0
+78|Fashion-and-Cosmetics/N-Bar|ان بار|2027-02-11|0|0|20|flat|1
+79|Furniture-and-Home-Appliances/A2S|A2S|2026-12-31|0|0|7|flat|1
+80|Furniture-and-Home-Appliances/Artistry|ARTISRTY|2026-12-31|0|0|7|flat|1
+81|Furniture-and-Home-Appliances/Ajzaa|أجزاء للصناعة|2026-12-31|0|0|7|flat|1
+82|Furniture-and-Home-Appliances/Sun-Roll|صن رول|2026-12-24|1|0|20|flat|1
+83|Furniture-and-Home-Appliances/Sazar|SAZAR|2026-12-31|0|0|7|flat|1
+84|Travel-and-Entertainment/Redbull-Mobile|ريد بُل موبايل|2027-01-31|1|0|50|upto|0
+85|Travel-and-Entertainment/Six-flags-and-Aquarabia-Qiddiya-City|أكواريبيا و SIX FLAGSمدينة القدية|2026-12-31|1|1|15|flat|1
+86|Travel-and-Entertainment/Aquarabia-Annual-Pass|التذكرة السنوية (ANNUAL PASS)|2026-12-10|0|0||none|0
+87|Travel-and-Entertainment/RedBullMobile-Offer|RED BULL MOBILE عرض|2026-12-31|1|0|50|flat|0
+88|Travel-and-Entertainment/Cristal-Amaken-Hotel|فندق كريستال أماكن|2027-05-30|0|0|15|flat|1
+89|Travel-and-Entertainment/Grab-Transport|GRAB TRANSPORT|2026-12-31|0|0|30|flat|1
+90|Travel-and-Entertainment/Crowne-Plaza-Riyadh|كراون بلازا الرياض التخصصي|2026-12-31|0|1|25|upto|1
+91|Travel-and-Entertainment/GigSky|GIGSKY|2027-04-13|0|0||none|0
+92|Travel-and-Entertainment/Al-Manakha-Rotana-Al-Madinah|فندق المناخة روتانا المدينة|2027-04-11|0|1|20|upto|1
+93|Travel-and-Entertainment/Al-Ahsa-InterContinental|انتركونتيننتال|2026-12-31|0|0|20|upto|1
+94|Travel-and-Entertainment/Darent|دارينت|2027-03-31|1|0||none|0
+95|Travel-and-Entertainment/AquaFast-Pass|تذكرة المسار السريع (AQUAFAST PASS)|2026-12-10|0|0||none|0
+96|Travel-and-Entertainment/Aquarabia|أكواريبيا مدينة القدية|2026-12-10|0|0||none|0
+97|Travel-and-Entertainment/Madareem-Hotel|فندق مداريم الرياض|2026-12-30|1|0|15|flat|1
+98|Travel-and-Entertainment/LAZURE|منتجع رويال لازور|2027-02-01|1|0|15|upto|1
+99|Travel-and-Entertainment/almatar|المطار|2026-12-31|1|1|10|upto|1
+100|Travel-and-Entertainment/Museum-of-the-Future|متحف المستقبل|2027-12-01|0|0|10|flat|1
+101|Travel-and-Entertainment/MakeMyTrip|MAKEMYTRIP|2027-05-16|1|0||none|1
+102|Travel-and-Entertainment/Eiffel-tower-experience|تجربة برج إيفل المثالية في باريس|2026-12-31|0|0||none|0
+103|Travel-and-Entertainment/Musee-du-Louvre|تخط طوابير الانتظار في متحف اللوفر باريس|2028-12-31|0|0||none|0
+104|Travel-and-Entertainment/Vasco-Standard-Visa-Concierge|ONEVASCO|2027-06-30|0|0|25|flat|1
+105|Travel-and-Entertainment/Qatar-Airways|الخطوط الجوية القطرية|2027-03-31|1|1|15|upto|1
+106|Travel-and-Entertainment/Xtreme-zone|اكستريم زون|2027-05-14|0|0|20|flat|1
+107|Travel-and-Entertainment/My-Town|MY TOWN|2027-05-14|0|0|20|flat|1
+108|Travel-and-Entertainment/Xtream-Karting|اكستريم كارتنج|2027-05-14|0|0|20|flat|1
+109|Travel-and-Entertainment/Xtreme-Jump|اكستريم جمب|2027-05-14|0|0|20|flat|1
+110|Travel-and-Entertainment/Xtreme-Bowling|اكستريم بولينج|2027-05-14|0|0|20|flat|1
+111|Travel-and-Entertainment/Snow-City|مدينة الثلج|2027-05-14|0|0|20|flat|1
+112|Travel-and-Entertainment/Saffori-and-Faby-Land|سفوري و فابي لاند|2027-05-14|0|0||none|1
+113|Travel-and-Entertainment/VR|في أر|2027-05-14|0|0|20|flat|1
+114|Travel-and-Entertainment/VOX-CINEMAS1|فوكس سينما|2027-04-15|0|1||none|0
+115|Travel-and-Entertainment/Espot|إيسبوت|2027-05-14|0|0|20|flat|1
+116|Travel-and-Entertainment/Muvi-CINEMAS|موفي سينما|2027-04-15|0|1||none|0
+117|Car-Services/Hexa-Power-Alfalah|هيكسا باور الفلاح|2027-04-01|0|0|55|flat|1
+118|Car-Services/Alfalah|الفلاح لتأجير السيارات|2026-12-31|0|0|50|upto|1
+119|Car-Services/dettaglioAuto|ديتاليواوتو|2027-02-12|1|0|20|upto|1
+120|Car-Services/Xeoex|زيوكس|2026-12-31|0|0|40|flat|1
+121|Car-Services/Sun-Gard|سن جارد|2027-04-11|0|1|50|flat|1
+122|Car-Services/Stily|ستايلي|2026-12-31|0|1|30|flat|1
+126|Others/Florose|فلوروز|2027-07-31|1|0|20|flat|1
+132|Others/Gulf-edu|كليات الخليج|2027-02-02|1|0|50|flat|1
+133|Others/Skill-Court-Academy|سكيل كورت اكاديمي|2026-12-31|0|0|40|flat|1
+136|Others/Ali-Express|ALIEXPRESS|2026-11-20|0|1||none|1
