@@ -235,7 +235,7 @@
    indigo, amber) used as light, never as text. One movement on arrival (the fan opens, the figure counts up); after it only
    a slow drift. All of it stops for visitors who ask for less motion. */
 .rp-public .mw-band, .mw-home-inner { background: color-mix(in srgb, var(--rp-green-900) 50%, #000); }
-.rp-public .rp-shell-band.mw-band::before, .mw-home-inner::before {
+.rp-public .rp-shell-band.mw-band::before, .mw-home-inner::before, .mw-hero::before {
   content: ""; position: absolute; inset: -20%; z-index: -1; pointer-events: none;
   /* The layer is larger than the band (inset -20%), so a place on the band is (place + 20) / 140 here. */
   background:
@@ -389,7 +389,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rp-public .rp-shell-band.mw-band::before, .mw-home-inner::before, .mw-fan, .mw-fan span, .mw-float, .mw-total::after { animation: none; }
+  .rp-public .rp-shell-band.mw-band::before, .mw-home-inner::before, .mw-hero::before, .mw-fan, .mw-fan span, .mw-float, .mw-total::after { animation: none; }
   .mw-total::after { display: none; }
   .mw-total, .mw-results, .mw-tile-art, .mw-card-art { transition: none; }
 }
@@ -530,8 +530,11 @@
 .mw-band .mw-tabs button:focus-visible, .mw-tabs button:focus-visible { outline: 2px solid var(--rp-green-700); outline-offset: 2px; }
 
 /* ---------- the home hero is the wallet (owner, 14 Nov 2026: one place instead of three) ---------- */
-.mw-hero { padding-block: 20px 12px; }
-.mw-hero .mw-home-inner { padding-block: 56px; }
+/* The hero fills the first screen, edge to edge (owner: «ليش الهيرو صغير مربع؟ ليش ما ياخذ الشاشة كاملة؟»):
+   the night and its light belong to the whole band, and the words and the phone sit inside the page's width. */
+.mw-hero { position: relative; isolation: isolate; overflow: clip; padding-block: 0; background: color-mix(in srgb, var(--rp-green-900) 50%, #000); }
+.mw-hero .mw-home-inner { min-height: min(calc(100svh - 73px), 780px); padding-block: 48px; padding-inline: 0 110px; border-radius: 0; background: none; overflow: visible; }
+.mw-hero .mw-home-inner::before { content: none; }
 .rp-home .mw-home .mw-home-inner h1, .mw-home-inner h1 { margin: 0; font-size: 52px; font-weight: 800; line-height: 1.25; color: var(--rp-on-dark); }
 .rp-home .mw-home .mw-home-inner h1 em, .mw-home-inner h1 em { font-style: normal; color: var(--rp-lime); }
 .rp-home .mw-home .mw-home-inner p.mw-hero-q, .mw-home-inner p.mw-hero-q { margin: 26px 0 10px; font-size: 17px; font-weight: 800; color: var(--rp-on-dark); }
@@ -544,8 +547,8 @@
 .rp-home .mw-hero .mw-hero-links a, .mw-hero-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--rp-on-dark); font-size: 16px; font-weight: 800; text-decoration: underline; text-underline-offset: 5px; }
 .mw-hero .mw-stage { max-width: 320px; }
 @media (max-width: 899px) {
-  .mw-hero { padding-block: 12px 4px; }
-  .mw-hero .mw-home-inner { padding-block: 28px; }
+  .mw-hero { padding-block: 0; }
+  .mw-hero .mw-home-inner { min-height: 0; padding: 26px 0 30px; border-radius: 0; }
   .rp-home .mw-home .mw-home-inner h1, .mw-home-inner h1 { font-size: 34px; }
   .rp-home .mw-hero .mw-chip, .mw-hero .mw-chip { min-height: 44px; padding: 0 14px; font-size: 16px; }
   .rp-home .mw-home .mw-home-inner p.mw-hero-says, .mw-home-inner p.mw-hero-says { font-size: 18px; }
