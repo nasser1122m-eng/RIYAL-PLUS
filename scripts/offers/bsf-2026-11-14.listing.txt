@@ -1,0 +1,85 @@
+1|travel/qatar-airways|الخطوط الجوية القطرية|2027-01-31|1|1|all|10|upto|C
+2|restaurants/attach233|أتاشيه|2027-08-01|0|1|all|20|flat|A
+3|travel/darbi|دربي|2026-12-31|1|1|all|20|flat|A
+4|travel/emirates|طيران الإمارات|2026-12-10|1|1|all|7|upto|C
+5|entertainment/moshrfa-equestrian-retreat|منتجع مُشرفة للفروسية|2027-08-15|1|1|all|10|flat|C
+6|shopping/albagshi-gold|البقشي للذهب|2026-12-31|1|1|visa+mastercard|7|flat|C
+7|travel/smart-holidays|سمارت هوليدايز|2027-01-20|1|0|all|12|flat|C
+8|restaurants/namu|Namu|2027-02-01|0|1|all|15|flat|C
+11|restaurants/olive-garden|Olive Garden|2027-02-20|0|0|all|10|flat|C
+12|restaurants/bbeirut|B.Beirut|2027-02-17|0|1|all|30|flat|C
+13|restaurants/paul|Paul|2027-03-01|0|1|all||none|C
+14|restaurants/alkofeia|الكوفية|2027-01-31|0|1|all|15|flat|C
+15|travel/almatar|المطار|2026-12-31|1|1|all|10|flat|A
+16|travel/makemytrip|ميك ماي تريب|2026-12-31|1|1|all|8|flat|A
+17|shopping/-golden-scent|جولدن سنت|2026-12-31|1|1|mastercard|10|flat|C
+18|live-well/-mentes-studio-offer|Mentes Studio Offer|2026-12-31|0|1|mastercard|10|flat|C
+19|restaurants/-alsaqeefa|السقيفة|2026-12-31|0|1|mastercard|10|flat|C
+20|restaurants/-san-pablo|سان بابلو|2026-12-31|0|1|mastercard|10|flat|C
+21|live-well/-valeo-health|فاليو للصحة|2026-12-31|1|1|mastercard|20|flat|C
+22|live-well/squat-wolf|Squat Wolf|2026-12-31|0|1|mastercard|15|flat|C
+23|live-well/-one-shot|ون شوت|2026-12-31|1|1|mastercard|15|flat|C
+24|shopping/esposa|اسبوزا|2027-02-05|1|1|all|20|flat|C
+25|travel/shangri-la-hotels-and-resorts-jeddah|منتجعات وفنادق شانغريلا جدة|2026-12-31|0|1|all|15|flat|C
+26|live-well/eleven-wishes|ايليفن ويشز|2027-02-01|0|1|all|20|flat|C
+27|restaurants/maison-de-zaid|ميزون دار زايد|2027-01-11|0|1|all|15|flat|C
+29|restaurants/nawa-patio|نوا باتيو|2027-02-11|0|1|all|20|flat|C
+30|restaurants/mimosa|ميموزا|2027-01-04|0|1|all|20|flat|C
+31|restaurants/nue-by-nomed|Nue By Nomed|2027-02-26|0|1|all|10|flat|C
+33|live-well/lina-beauty-center|مركز لينا بيوتي|2026-12-16|0|1|all|25|flat|C
+34|shopping/albaroo|ألبارو|2026-12-31|0|1|all|15|flat|C
+36|travel/tilal-alriyadh-hotel|فندق تلال الرياض|2026-12-01|0|1|all|15|flat|C
+38|restaurants/san-carlo-cicchetti|San Carlo Cicchetti|2027-03-31|0|1|all|20|flat|C
+39|shopping/the-beauty-secrets|The Beauty Secrets|2027-01-31|0|1|all|20|flat|C
+40|shopping/natural-touch|Natural Touch|2027-03-24|0|1|all|25|flat|C
+41|shopping/dettaglio-auto|Dettaglio Auto|2027-01-31|0|1|all|15|flat|C
+42|shopping/mazaj|Mazaj|2027-02-20|0|1|all|15|flat|C
+43|restaurants/shamalat|Shamalat|2027-01-31|0|1|all|10|flat|C
+44|restaurants/wadi|WADI|2026-12-30|0|1|all|20|flat|C
+45|restaurants/veloce-cafe|Veloce Cafe|2027-02-05|0|1|all|20|flat|C
+46|restaurants/urth-caffe|URTH CAFFE|2027-03-31|0|1|all|15|flat|C
+47|restaurants/takya|Takya|2027-01-31|0|1|all|10|flat|C
+48|restaurants/sushiah|Sushiah|2027-01-31|0|1|all|20|flat|C
+49|restaurants/sumosan|Sumosan|2026-12-30|0|1|all|20|flat|C
+50|restaurants/sugar-jar|Sugar Jar|2027-01-31|0|1|all|10|flat|C
+51|restaurants/signor-sassi|Signor Sassi|2027-03-31|0|1|all|20|flat|C
+52|restaurants/sarabeths|Sarabeth's|2027-01-31|0|1|all|15|flat|C
+53|restaurants/robata|ROBATA|2027-03-31|0|1|all|20|flat|C
+54|restaurants/rasoi-by-vineet|Rasoi by Vineet|2027-01-20|0|1|all|15|flat|C
+55|restaurants/otium|Otium|2027-02-20|0|1|all|15|flat|C
+56|restaurants/myazu|MYAZU|2027-03-31|0|1|all|20|flat|C
+57|restaurants/long-chim|Long Chim|2027-02-11|0|1|all|15|flat|C
+58|travel/lugano|Lugano|2027-02-20|0|1|all|15|flat|C
+59|travel/rbg-grill-restaurant|RBG GRILL Restaurant|2027-01-31|0|1|all|20|flat|C
+60|travel/radisson-hotel-amp-residence-riyadh-olaya|Radisson Hotel & Residence Riyadh Olaya|2027-01-31|0|1|all|20|flat|C
+61|restaurants/little-mama|Little Mama|2027-01-31|0|1|all|15|flat|C
+62|restaurants/le-bistro|Le Bistro|2027-01-20|0|1|all|20|flat|C
+63|restaurants/ladouh|Ladouh|2027-01-31|0|1|all|10|flat|C
+64|restaurants/la-citta|La Citta|2027-02-20|0|1|all|15|flat|C
+65|restaurants/hocho|Hocho|2027-01-31|0|1|all|20|flat|C
+66|restaurants/g252naydn|Günaydın|2027-01-20|0|1|all|20|flat|C
+67|restaurants/fez|Fez|2027-02-20|0|1|all|15|flat|C
+68|restaurants/crazy-pizza|CRAZY PIZZA|2027-03-31|0|1|all|20|flat|C
+69|restaurants/coya|COYA|2027-03-31|0|1|all|20|flat|C
+70|restaurants/cova|Cova|2027-03-31|0|1|all|15|flat|C
+71|restaurants/cayzo|CAYZO|2027-03-31|0|1|all|20|flat|C
+72|restaurants/beefbar|Beefbar|2027-03-31|0|1|all|20|flat|C
+73|restaurants/bayaz|Bayaz|2027-01-31|0|1|all|10|flat|C
+74|restaurants/bagatelle|Bagatelle|2026-12-30|0|1|all|20|flat|C
+75|restaurants/asador-de-aranda|Asador de Aranda|2027-02-28|0|1|all|20|flat|C
+76|restaurants/agio|AGIO|2027-03-31|0|1|all|20|flat|C
+77|restaurants/santini|SANTINI|2026-12-30|0|1|all|20|flat|C
+78|restaurants/villa-mamas|Villa Mamas|2027-02-19|0|1|all|10|flat|C
+79|restaurants/hakayat-bahar|Hakayat bahar|2027-01-31|0|1|all|15|flat|C
+80|restaurants/caf233-bonnard|Café Bonnard|2027-02-20|0|1|all|15|flat|C
+81|restaurants/zeila|Zeila|2027-01-31|0|1|all|20|flat|C
+82|restaurants/tim-hortons|Tim Hortons|2026-12-30|0|1|all|20|flat|C
+83|live-well/indigo-home|Indigo Home|2026-12-31|0|0|all|15|flat|C
+84|live-well/symphony-clinic|عيادات سيمفوني|2026-12-01|0|0|all|15|upto|C
+85|live-well/lifeways-clinics|مركز لايف وايز|2026-12-31|0|0|all|30|upto|C
+86|entertainment/vox-cinema|VOX Cinema|2026-12-31|0|1|all||none|A
+87|shopping/little-flora|ليتل فلورا|2026-12-31|1|0|all|25|flat|C
+88|shopping/sun-and-sands|Sun and Sands|2026-12-21|1|0|all|20|flat|C
+92|travel/ihg|IHG|2026-12-31|0|0|mastercard|15|flat|C
+93|shopping/farfetch|Farfetch|2026-12-31|1|1|visa||none|C
+94|live-well/the-healthy-home|The healthy home|2026-12-31|1|0|all|15|flat|C

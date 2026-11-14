@@ -18,6 +18,8 @@ const riyadVisa: OfferCard = { id: 5, bankSlug: "riyad", bankNameAr: "بنك ا�
 const anbVisa: OfferCard = { id: 6, bankSlug: "anb", bankNameAr: "البنك العربي الوطني", network: "visa", credit: true };
 const anbMastercard: OfferCard = { id: 7, bankSlug: "anb", bankNameAr: "البنك العربي الوطني", network: "mastercard", credit: true };
 const alinmaVisa: OfferCard = { id: 8, bankSlug: "alinma", bankNameAr: "مصرف الإنماء", network: "visa", credit: true };
+const bsfVisa: OfferCard = { id: 9, bankSlug: "bsf", bankNameAr: "البنك السعودي الفرنسي", network: "visa", credit: true };
+const bsfMastercard: OfferCard = { id: 10, bankSlug: "bsf", bankNameAr: "البنك السعودي الفرنسي", network: "mastercard", credit: true };
 const READ = new Date("2026-11-14T10:00:00Z");
 
 describe("the offers file: what was read from the banks", () => {
@@ -98,6 +100,22 @@ describe("a fourth bank: Alinma, read in part on 14 Nov 2026", () => {
   it("the bank's own products, points vouchers and offers for Signature and Infinite only are not there", () => {
     const ids = OFFICIAL_OFFERS.filter((o) => o.bankSlug === "alinma").map((o) => o.id).join(" ");
     assert.doesNotMatch(ids, /saco|transfer|salary|voucher|claro|ago|coya|beefbar|urth|crazy/);
+  });
+});
+
+describe("a fifth bank: Banque Saudi Fransi, read 14 Nov 2026", () => {
+  it("an offer under one network's logo is shown on that network's cards only", () => {
+    const visa = offersForWallet([bsfVisa], READ).offers;
+    const mastercard = offersForWallet([bsfMastercard], READ).offers;
+    assert.equal(visa.length, 83 - 8);
+    assert.equal(mastercard.length, 83 - 1);
+    assert.deepEqual(visa.filter((o) => o.network === "visa").map((o) => o.merchantAr), ["Farfetch"]);
+    assert.equal(mastercard.filter((o) => o.network === "mastercard").length, 8);
+    assert.ok(visa.every((o) => o.url.startsWith("https://bsf.sa/arabic/personal/cards/offers/")));
+  });
+
+  it("the two offers its pages limit to card tiers are not there", () => {
+    assert.ok(!OFFICIAL_OFFERS.some((o) => o.bankSlug === "bsf" && /vox|eleven/.test(o.id)));
   });
 });
 
