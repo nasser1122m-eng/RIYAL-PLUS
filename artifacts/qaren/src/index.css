@@ -799,3 +799,60 @@
   .rp-public .rp-swipe::-webkit-scrollbar { display: none; }
   .rp-public .rp-swipe > * { flex: 0 0 var(--swipe-w, 84%); width: var(--swipe-w, 84%); max-width: none; min-width: 0; margin-block: 0; scroll-snap-align: start; }
 }
+
+/* ---------- A TRIAL of a dark look (owner, 14 Nov 2026: «نجرب بس») ----------
+   On only for a browser that opened the site with «?theme=dark» (see main.tsx). The public tokens are given night
+   values; the pieces that used a dark green as text on a light surface are named one by one for the home page and
+   «محفظتي». Other pages are not reviewed in this look. */
+html[data-rp-theme="dark"] .rp-public,
+html[data-rp-theme="dark"] .rp-public-portal {
+  color-scheme: dark;
+  --rp-canvas: #07140f;
+  --rp-surface: #0f231c;
+  --rp-surface-2: #16302a;
+  --rp-mint: #133529;
+  --rp-paper: #0f231c;
+  --rp-ink-900: #eef5f0;
+  --rp-ink-700: #c0d0c7;
+  --rp-ink-500: #c0d0c7;
+  --rp-ink-300: #6c8076;
+  --rp-line: #213b32;
+  --rp-line-strong: #3a5a4d;
+  --rp-green-700: #63d3a4;
+  --rp-green-500: #3fb98c;
+  --rp-green-100: #17392d;
+  --rp-indigo-100: #22224a;
+  --rp-sky-100: #0e3040;
+  --rp-amber-100: #3a2a0f;
+  --rp-red-100: #3d1714;
+  --rp-indigo-700: #a7a3f7;
+  --rp-sky-700: #5fc3e6;
+  --rp-amber-700: #f1b75b;
+  --rp-red-600: #ff8a80;
+  --rp-link: #63d3a4;
+  background: #07140f;
+  color: #eef5f0;
+}
+/* The night stage keeps its own light: the colours it mixes stay as they were. */
+html[data-rp-theme="dark"] .mw-hero,
+html[data-rp-theme="dark"] .mw-band,
+html[data-rp-theme="dark"] .mw-home-inner {
+  --rp-indigo-700: #4a46b5;
+  --rp-sky-700: #0f6a8a;
+  --rp-amber-700: #96560b;
+  --rp-green-500: #1f936a;
+}
+/* The bars. */
+html[data-rp-theme="dark"] .rp-public header,
+html[data-rp-theme="dark"] .rp-mobile-nav { background: #0a1a14 !important; border-color: #213b32 !important; color: #eef5f0; }
+html[data-rp-theme="dark"] .rp-public header :is(a, button, span, svg),
+html[data-rp-theme="dark"] .rp-mobile-nav :is(a, span, svg) { color: #c0d0c7; }
+html[data-rp-theme="dark"] .rp-mobile-nav a[aria-current="page"] :is(span, svg),
+html[data-rp-theme="dark"] .rp-mobile-nav a[aria-current="page"] { color: #63d3a4; }
+/* Buttons keep a deep green under white words. */
+html[data-rp-theme="dark"] .rp-public .btn-primary { background: #0c6a4c; border-color: #0c6a4c; color: #fff; }
+html[data-rp-theme="dark"] .rp-public .btn-outline { background: transparent; border-color: #3a5a4d; color: #eef5f0; }
+/* Dark green used as words on a light surface: light green on the night surface. */
+html[data-rp-theme="dark"] :is(.mw-get-figure b, .mw-pay b, .mw-offer-pct, .mw-perk-icon, .mw-get-have, .mw-tile-have, .mw-say.is-best .mw-say-k) { color: #9ee6c4; }
+html[data-rp-theme="dark"] .mw-say.is-best { background: #0b3b2d; }
+html[data-rp-theme="dark"] .mw-phone .mw-screen { background: #0f231c; }
