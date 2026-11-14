@@ -840,6 +840,8 @@ export default function MyWalletPage() {
               titleAr={preview ? (choice.ids.length === 0 ? "أنسب بطاقات لصرفك" : "محفظة ريّان") : "محفظتي"}
               tagAr={preview && choice.ids.length > 0 ? "مقترحة" : undefined}
               pref={choice.pref}
+              applySource={preview ? "my_wallet" : undefined}
+              haveIds={choice.ids}
               // A newcomer has no cards of his own to switch to: no tabs, a plain title, and one link to add cards.
               tabs={choice.ids.length === 0 && (preview != null || building) ? undefined : {
                 rayyan: preview != null || (building && choice.ids.length === 0),

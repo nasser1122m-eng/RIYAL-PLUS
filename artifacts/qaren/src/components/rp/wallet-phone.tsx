@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { Plus, X } from "lucide-react";
+import { ExternalLink, Plus, X } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
 import { CardRender } from "@/components/rp/primitives";
 import { trackEvent } from "@/lib/analytics";
+import { cardApplyTarget, trackCardApplyClick, type ApplySource } from "@/lib/apply-link";
 import { WALLET_MAX_CARDS, cardsAr, num, sar, tileAr, worthAr, type HeldResult, type HoldingsReply, type WalletChoice, type WalletPref } from "@/lib/my-wallet";
 import "./my-wallet.css";
 
@@ -169,6 +170,8 @@ export function WalletPhone({
   tagAr,
   pref = "best",
   tabs,
+  applySource,
+  haveIds,
   onAdd,
   onRemove,
   addRef,
@@ -187,6 +190,10 @@ export function WalletPhone({
   pref?: WalletPref;
   /** «محفظتي» and «محفظة ريّان» as two tabs in the head of the phone: one tap between them, in place. */
   tabs?: { rayyan: boolean; onMine: () => void; onRayyan: () => void };
+  /** Proposed cards: «قدّم الآن» under each one (shown on phone screens), counted under this source. */
+  applySource?: ApplySource;
+  /** Cards the visitor already holds: they say «معك» instead. */
+  haveIds?: number[];
   /** Without these two the phone only shows. */
   onAdd?: () => void;
   onRemove?: (id: number) => void;
@@ -271,6 +278,20 @@ export function WalletPhone({
                   </span>
                 )}
                 <span className="mw-tile-figure">{r ? tileAr(r) : " "}</span>
+                {applySource ? (
+                  haveIds?.includes(card.id) ? (
+                    <span className="mw-tile-have">معك</span>
+                  ) : (
+                    (() => {
+                      const apply = cardApplyTarget(card);
+                      return apply ? (
+                        <a className="mw-tile-apply" href={apply.href} target="_blank" rel="noreferrer" aria-label={`قدّم الآن على ${card.nameAr}`} data-testid={`link-tile-apply-${card.slug}`} onClick={() => trackCardApplyClick(card, applySource, "apply", apply.destination)}>
+                          قدّم الآن <ExternalLink size={15} aria-hidden />
+                        </a>
+                      ) : null;
+                    })()
+                  )
+                ) : null}
                 {onRemove ? (
                   <button type="button" className="mw-tile-x" onClick={() => onRemove(card.id)} aria-label={`شيل ${card.nameAr} من محفظتي`}>
                     <X size={14} aria-hidden />

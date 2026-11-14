@@ -618,11 +618,8 @@
   .mw-band .mw-pref { margin-top: 12px; padding-top: 0; border-top: 0; }
   .mw-band .mw-spend :is(.mw-chip, .mw-link, input):focus-visible { outline-color: var(--rp-focus-on-dark); }
 
-  /* the wallet itself, without a phone drawn around it */
-  .mw-band .mw-stage { margin-top: 16px; padding-top: 0; }
-  .mw-band .mw-stage::before, .mw-band .mw-fan, .mw-band .mw-float { display: none; }
-  .mw-band .mw-phone { padding: 0; border-radius: 0; background: none; box-shadow: none; }
-  .mw-band .mw-screen { min-height: 0; padding: 12px; border-radius: 22px; }
+  /* the wallet keeps its look (owner: «now it's ugly on the phone, I want the wallet thing») */
+  .mw-band .mw-stage { margin-top: 6px; }
 
   /* the results: a short list */
   .mw-results { gap: 12px; padding-block: 16px 48px; }
@@ -655,7 +652,7 @@
   .mw-band .mw-intro > .mw-spend { order: 2; }
   .mw-band .mw-stage { order: 3; }
   /* Rayyan's wallet: the figure once (on the wallet above), then its cards and the way to get them */
-  .mw-band.is-rayyan .mw-tiles { display: none; }
+  .mw-get .mw-get-cards { display: none; }
   .mw-get { gap: 10px; padding: 0; border-radius: 0; background: none; }
   .mw-get .mw-ry-head, .mw-get .mw-get-figure:not(.has-gain), .mw-get .mw-get-figure.has-gain b { display: none; }
   .mw-get-cards li { border: 1px solid var(--rp-line); }
@@ -674,12 +671,9 @@
 
   .mw-hero .mw-home-text > h1 { order: 0; }
   .rp-home .mw-home .mw-home-inner p.mw-hero-q, .mw-home-inner p.mw-hero-q { margin-top: 18px; }
-  .mw-hero .mw-stage { display: none; }
   .mw-hero .mw-chips { flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
   .mw-hero .mw-chips::-webkit-scrollbar { display: none; }
   .mw-hero .mw-chip { flex: none; }
-  .mw-hero .mw-hero-cards { display: grid; order: 5; margin-top: 14px; }
-  .mw-hero .mw-hero-cards li { border: 0; }
   .mw-hero a.mw-apply { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 0 22px; font-size: 17px; font-weight: 800; white-space: nowrap; text-decoration: none; }
   .mw-hero .mw-home-text > a.mw-home-go { display: none; }
   .mw-hero .mw-home-text > p.mw-hero-links { margin-top: 14px; }
@@ -697,4 +691,21 @@
   .mw-band .mw-opts > summary::after { content: ""; width: 8px; height: 8px; margin-top: -4px; border-inline-end: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
   .mw-band .mw-opts[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
   .mw-band .mw-opts > summary:focus-visible { outline: 2px solid var(--rp-focus-on-dark); outline-offset: 2px; border-radius: 6px; }
+}
+
+/* ---------- «قدّم الآن» inside the wallet, under each proposed card (phone screens) ---------- */
+.mw-tile-apply, .mw-tile-have { display: none; }
+@media (max-width: 899px) {
+  .mw-band a.mw-tile-apply, a.mw-tile-apply { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; margin-top: 8px; border-radius: 12px; background: var(--rp-green-900); color: var(--rp-on-dark); font-size: 15px; font-weight: 800; text-decoration: none; }
+  a.mw-tile-apply:focus-visible { outline: 2px solid var(--rp-green-700); outline-offset: 2px; }
+  .mw-tile-have { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 8px; border-radius: 12px; background: var(--rp-mint); color: var(--rp-green-900); font-size: 15px; font-weight: 800; }
+}
+@media (max-width: 899px) {
+  /* The wallet says the figure; the sentence above it would only push «قدّم الآن» off the first screen. */
+  .rp-home .mw-hero .mw-home-inner p.mw-hero-says { display: none; }
+  .mw-hero .mw-stage { margin-top: 2px; }
+}
+@media (max-width: 899px) {
+  /* The button's words must win over the page's link colour, on the home page and on «محفظتي». */
+  .rp-home .mw-home .mw-phone .mw-tiles a.mw-tile-apply, .rp-public .mw-band .mw-phone .mw-tiles a.mw-tile-apply, .mw-phone .mw-screen .mw-tiles a.mw-tile-apply { color: var(--rp-on-dark); }
 }

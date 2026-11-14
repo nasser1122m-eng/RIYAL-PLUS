@@ -86,6 +86,7 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
         titleAr={own ? "محفظتي" : "محفظة ريّان"}
         tagAr={own ? undefined : "مثال"}
         pref={own ? choice.pref : "best"}
+        applySource={own ? undefined : "home"}
         linkTiles={false}
       />
     </WalletStage>
