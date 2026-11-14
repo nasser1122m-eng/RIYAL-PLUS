@@ -487,3 +487,35 @@
 @media (max-width: 380px) {
   .mw-says { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- benefits, presentable (owner, 14 Nov 2026: «مزايا البطاقة خلها بريزنتبل أكثر») ----------
+   The same shape as the offers he liked: a coloured picture square, one large figure, a short label; then one
+   tile per card with its picture, two facts and its first three benefits. The full list opens on the tile. */
+.mw-perk-stats { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.mw-perk-stats li { display: grid; grid-template-columns: 60px minmax(0, 1fr); column-gap: 14px; align-items: center; padding: 16px 18px; border: 1px solid var(--rp-line); border-radius: 18px; background: var(--rp-surface); }
+.mw-perk-icon { grid-row: 1 / span 2; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 16px; background: var(--rp-mint); color: var(--rp-green-900); }
+.mw-perk-stats .is-lounge .mw-perk-icon { background: var(--rp-sky-100); color: var(--rp-sky-700); }
+.mw-perk-stats .is-abroad .mw-perk-icon { background: var(--rp-indigo-100); color: var(--rp-indigo-700); }
+.mw-perk-stats .is-count .mw-perk-icon { background: var(--rp-amber-100); color: var(--rp-amber-700); }
+.mw-perk-stats b { align-self: end; font-size: 24px; font-weight: 800; line-height: 1.3; color: var(--rp-ink-900); font-variant-numeric: tabular-nums; }
+.mw-perk-k { align-self: start; font-size: 14px; font-weight: 700; line-height: 1.6; color: var(--rp-ink-700); }
+.mw-perk-cards { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.mw-perk-card { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--rp-line); border-radius: 18px; background: var(--rp-surface); }
+.mw-perk-head { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 14px; align-items: center; }
+.mw-perk-art { border-radius: 8px; overflow: hidden; box-shadow: 0 10px 18px -12px rgb(11 59 45 / .6); }
+.mw-perk-head h3 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.45; color: var(--rp-ink-900); }
+.mw-perk-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.mw-perk-tags span { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 12px; border-radius: var(--rp-r-pill); background: var(--rp-surface-2); color: var(--rp-ink-900); font-size: 14px; font-weight: 700; line-height: 1.5; }
+.mw-perk-tags span.is-on { background: var(--rp-sky-100); color: var(--rp-sky-700); }
+.mw-perk-tags svg { flex: none; }
+.mw-perk-top { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.mw-perk-top li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; align-items: center; font-size: 15px; font-weight: 600; line-height: 1.7; color: var(--rp-ink-900); }
+.mw-perk-top svg { box-sizing: content-box; padding: 9px; border-radius: 10px; background: var(--rp-mint); color: var(--rp-green-700); }
+.mw-perk-top span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.mw-perk-all h4 { margin: 10px 0 4px; font-size: 15px; font-weight: 800; color: var(--rp-ink-900); }
+.mw-perk-all ul { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; font-size: 15px; font-weight: 600; line-height: 1.75; color: var(--rp-ink-900); }
+.mw-perk-card .mw-perk-source { margin: 0; }
+@media (max-width: 899px) {
+  .mw-perk-stats, .mw-perk-cards { grid-template-columns: minmax(0, 1fr); }
+  .mw-perk-head { grid-template-columns: 96px minmax(0, 1fr); }
+}

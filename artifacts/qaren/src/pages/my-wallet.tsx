@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, Check, ExternalLink, Globe, Plane, Plus, Search, Tag } from "lucide-react";
+import { Armchair, ArrowLeft, Check, ExternalLink, Gift, Globe, Plane, Plus, Search, ShieldCheck, Tag } from "lucide-react";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Breadcrumbs } from "@/components/rp/shell";
@@ -887,67 +887,90 @@ export default function MyWalletPage() {
 
           <section className="mw-perks" aria-labelledby="mw-perks-title">
             <h2 id="mw-perks-title">{preview ? "مزايا هذي البطاقات" : "مزايا بطاقاتك"}</h2>
-            <dl className="mw-facts">
-              <div>
-                <dt>
-                  <Plane size={20} aria-hidden /> صالات المطارات
-                </dt>
-                <dd>
-                  {lounges.length === 0
-                    ? "ما فيها بطاقة مسجّل لها دخول صالات."
-                    : lounges.map((c) => (
-                        <span key={c.id}>
-                          {nameWithBank(c)}: {loungeAr(c)}
-                        </span>
-                      ))}
-                </dd>
-              </div>
-              <div>
-                <dt>
-                  <Globe size={20} aria-hidden /> الدفع برا السعودية
-                </dt>
-                <dd>
-                  {abroad == null ? (
-                    "رسوم العملة الأجنبية غير منشورة لهذي البطاقات."
-                  ) : held.length === 1 ? (
-                    <span>{abroad.lowest === 0 ? "بدون رسوم عملة برا." : `تأخذ ${formatPercent(abroad.lowest)} رسوم عملة برا.`}</span>
-                  ) : abroad.allSame ? (
-                    <span>كل البطاقات اللي نعرف رسومها تأخذ {formatPercent(abroad.lowest)} رسوم عملة برا.</span>
-                  ) : (
-                    <span>
-                      {abroad.lowest === 0 ? "بدون رسوم عملة" : `أقل رسوم عملة فيها ${formatPercent(abroad.lowest)}`}: {listAr(abroad.cardIds.map(named))}.
-                    </span>
-                  )}
-                  {abroad && abroad.unknownIds.length > 0 ? <span>غير منشورة لـ{listAr(abroad.unknownIds.map(named))}.</span> : null}
-                </dd>
-              </div>
-            </dl>
-            <div className="mw-perk-list">
+            {/* Three figures first, then one tile per card: its picture, two facts, and its first three benefits. */}
+            <ul className="mw-perk-stats">
+              <li className="is-lounge">
+                <span className="mw-perk-icon" aria-hidden>
+                  <Armchair size={26} />
+                </span>
+                <b>{lounges.length === 0 ? "ما فيه" : cardsAr(lounges.length)}</b>
+                <span className="mw-perk-k">{lounges.length === 0 ? "بطاقة تدخّلك صالات المطارات" : "تدخّلك صالات المطارات"}</span>
+              </li>
+              <li className="is-abroad">
+                <span className="mw-perk-icon" aria-hidden>
+                  <Globe size={26} />
+                </span>
+                <b>{abroad == null ? "غير منشورة" : abroad.lowest === 0 ? "بدون رسوم" : formatPercent(abroad.lowest)}</b>
+                <span className="mw-perk-k">{held.length === 1 || abroad == null ? "رسوم العملة برا السعودية" : "أقل رسوم عملة برا السعودية"}</span>
+              </li>
+              <li className="is-count">
+                <span className="mw-perk-icon" aria-hidden>
+                  <Gift size={26} />
+                </span>
+                <b>{num(held.reduce((t, c) => t + c.travelBenefitsAr.length + c.insuranceBenefitsAr.length + c.benefitsAr.length, 0))}</b>
+                <span className="mw-perk-k">ميزة منشورة على بطاقاتك</span>
+              </li>
+            </ul>
+            <ul className="mw-perk-cards">
               {held.map((c) => {
-                const groups: [string, string[]][] = [
-                  ["السفر", c.travelBenefitsAr],
-                  ["التأمين والحماية", c.insuranceBenefitsAr],
-                  ["مزايا ثانية", c.benefitsAr],
+                const groups: [string, string[], typeof Plane][] = [
+                  ["السفر", c.travelBenefitsAr, Plane],
+                  ["التأمين والحماية", c.insuranceBenefitsAr, ShieldCheck],
+                  ["مزايا ثانية", c.benefitsAr, Gift],
                 ];
                 const count = groups.reduce((t, [, list]) => t + list.length, 0);
+                // The first benefit of each kind, then the rest in the bank's order: three on the tile.
+                const firsts = groups.filter(([, list]) => list.length > 0).map(([, list, Icon]) => ({ text: list[0], Icon }));
+                const rest = groups.flatMap(([, list, Icon]) => list.slice(1).map((text) => ({ text, Icon })));
+                const top = [...firsts, ...rest].slice(0, 3);
                 return (
-                  <details key={c.id} className="mw-perk">
-                    <summary>
-                      <b>{nameWithBank(c)}</b>
-                      <span>{count === 0 ? "ما عندنا مزايا مسجّلة لها" : count === 1 ? "ميزة واحدة" : count === 2 ? "ميزتين" : count <= 10 ? `${count} مزايا` : `${count} ميزة`}</span>
-                    </summary>
-                    {groups.map(([title, list]) =>
-                      list.length > 0 ? (
-                        <div key={title}>
-                          <h4>{title}</h4>
-                          <ul>
-                            {list.map((t) => (
-                              <li key={t}>{t}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      ) : null,
+                  <li key={c.id} className="mw-perk-card" data-testid={`wallet-perks-${c.slug}`}>
+                    <div className="mw-perk-head">
+                      <span className="mw-perk-art" aria-hidden>
+                        <CardArt card={c} />
+                      </span>
+                      <div>
+                        <h3>{c.nameAr}</h3>
+                        <p className="mw-card-bank">{c.bank.nameAr}</p>
+                      </div>
+                    </div>
+                    <p className="mw-perk-tags">
+                      <span className={c.loungeAccess ? "is-on" : undefined}>
+                        <Armchair size={16} aria-hidden /> {c.loungeAccess ? `صالات: ${loungeAr(c)}` : "بدون صالات"}
+                      </span>
+                      <span>
+                        <Globe size={16} aria-hidden /> {c.foreignTxFee == null ? "رسوم العملة برا غير منشورة" : c.foreignTxFee === 0 ? "بدون رسوم عملة برا" : `${formatPercent(c.foreignTxFee)} رسوم عملة برا`}
+                      </span>
+                    </p>
+                    {top.length > 0 ? (
+                      <ul className="mw-perk-top">
+                        {top.map(({ text, Icon }) => (
+                          <li key={text}>
+                            <Icon size={18} aria-hidden />
+                            <span>{text}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mw-lead">ما عندنا مزايا مسجّلة لها.</p>
                     )}
+                    {count > top.length ? (
+                      <details className="mw-fold mw-perk-all">
+                        <summary>كل المزايا ({num(count)})</summary>
+                        {groups.map(([title, list]) =>
+                          list.length > 0 ? (
+                            <div key={title}>
+                              <h4>{title}</h4>
+                              <ul>
+                                {list.map((t) => (
+                                  <li key={t}>{t}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          ) : null,
+                        )}
+                      </details>
+                    ) : null}
                     <p className="mw-perk-source">
                       {c.sourceUrl ? (
                         <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer">
@@ -956,10 +979,10 @@ export default function MyWalletPage() {
                       ) : null}
                       <span>آخر تحديث عندنا: {formatDate(c.updatedAt)}</span>
                     </p>
-                  </details>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           </section>
 
           <details className="mw-fold mw-how">
