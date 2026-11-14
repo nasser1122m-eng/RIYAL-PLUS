@@ -18,7 +18,9 @@ import {
   WALLET_MAX_TOTAL,
   WALLET_MIN_TOTAL,
   WALLET_PREFS,
+  WALLET_QUESTIONS,
   abroadFact,
+  answersFrom,
   basisAr,
   cardsAr,
   daysLeft,
@@ -36,10 +38,13 @@ import {
   offersAr,
   rewardAr,
   sar,
+  saveAsked,
   saveChoice,
+  loadAsked,
+  spendFrom,
   verdictAr,
   worthAr,
-  type CatKey,
+  type Answers,
   type HeldLine,
   type HeldResult,
   type HoldingsReply,
@@ -61,8 +66,6 @@ import "@/components/rp/my-wallet.css";
  * The phone is our own drawing (components/rp/wallet-phone.tsx). It is not a picture of any company's wallet
  * app and carries no brand of one.
  */
-
-const TOTAL_CHIPS = [3000, 5000, 8000, 12000, 20000];
 
 const fold = (t: string) =>
   t
@@ -193,7 +196,7 @@ function CardPicker({
   );
 }
 
-// ------------------------------------------------------------------ the monthly spend
+// ------------------------------------------------------------------ the questions, one at a time
 
 /** The number in what was typed: ASCII or Arabic digits (٩٥٠٠), with or without separators. */
 function typedNumber(raw: string): number {
@@ -201,102 +204,221 @@ function typedNumber(raw: string): number {
   return Number(ascii.replace(/[^\d.]/g, ""));
 }
 
-function SpendBox({ choice, onChange }: { choice: WalletChoice; onChange: (next: Partial<WalletChoice>) => void }) {
-  const [text, setText] = useState(String(choice.total));
-  const [detail, setDetail] = useState(Object.keys(choice.amounts).length > 0);
-  const wide = useWide();
-  useEffect(() => setText(String(choice.total)), [choice.total]);
-  const commit = (raw: string) => {
-    const n = typedNumber(raw);
-    if (Number.isFinite(n) && n >= WALLET_MIN_TOTAL && n <= WALLET_MAX_TOTAL) onChange({ total: Math.round(n) });
-    else setText(String(choice.total));
+const PREF_STEP = WALLET_QUESTIONS.length;
+const CARDS_STEP = PREF_STEP + 1;
+const DONE_STEP = CARDS_STEP + 1;
+const QUESTION_COUNT = CARDS_STEP + 1;
+
+const PREF_LINE: Record<WalletPref, string> = {
+  best: "اللي يرجع لي أكثر بالريال",
+  cash: "فلوس ترجع على بطاقتي",
+  miles: "أميال للطيران",
+  points: "نقاط أستبدلها",
+};
+
+/**
+ * The questions (owner, 14 Nov 2026): one per screen, the next one once this one is answered, and at the end one
+ * button, «هندس محفظتي». The spend is asked kind by kind and added up, so the total is never asked on its own.
+ */
+function Questions({
+  choice,
+  held,
+  start,
+  onPref,
+  onPick,
+  onFinish,
+}: {
+  choice: WalletChoice;
+  held: CreditCard[];
+  start: number;
+  onPref: (p: WalletPref) => void;
+  onPick: () => void;
+  onFinish: (answers: Answers) => void;
+}) {
+  const [step, setStep] = useState(start);
+  const [answers, setAnswers] = useState<Answers>(() => (loadAsked() ? answersFrom(choice) : {}));
+  const question = step < PREF_STEP ? WALLET_QUESTIONS[step] : null;
+  const [text, setText] = useState("");
+  const input = useRef<HTMLInputElement | null>(null);
+  const head = useRef<HTMLHeadingElement | null>(null);
+  const card = useRef<HTMLDivElement | null>(null);
+  // Each screen starts from its own answer, and the keyboard goes to it (or to the question when there is no box).
+  useEffect(() => {
+    if (question) {
+      const v = answers[question.key];
+      setText(v ? num(v) : "");
+    }
+    const t = window.setTimeout(() => {
+      // A shorter screen after a taller one: bring the card's top back into view before the keyboard moves.
+      const top = card.current?.getBoundingClientRect().top ?? 0;
+      if (top < 0 || top > window.innerHeight * 0.6) card.current?.scrollIntoView({ block: "start", behavior: "auto" });
+      (question ? input.current : head.current)?.focus({ preventScroll: true });
+    }, 30);
+    return () => window.clearTimeout(t);
+    // Only on a new screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
+  const typed = typedNumber(text);
+  const value = Number.isFinite(typed) && typed > 0 ? Math.min(Math.round(typed), WALLET_MAX_TOTAL) : 0;
+  const { total } = spendFrom(question ? { ...answers, [question.key]: value } : answers);
+  const go = (to: number) => setStep(Math.max(0, Math.min(DONE_STEP, to)));
+  const answer = () => {
+    if (!question) return;
+    setAnswers((a) => ({ ...a, [question.key]: value }));
+    trackEvent("my_wallet_answer", { step: step + 1, answered: value > 0 });
+    go(step + 1);
   };
-  const setAmount = (key: CatKey, raw: string) => {
-    const n = Math.round(typedNumber(raw));
-    const amounts = { ...choice.amounts };
-    if (Number.isFinite(n) && n > 0) amounts[key] = Math.min(n, WALLET_MAX_TOTAL);
-    else delete amounts[key];
-    onChange({ amounts });
-  };
-  const named = Object.values(choice.amounts).reduce((t, v) => t + (v ?? 0), 0);
+  const listed = WALLET_QUESTIONS.filter((q) => (answers[q.key] ?? 0) > 0);
+
   return (
-    <div className="mw-spend">
-      <label className="mw-spend-q" htmlFor="mw-total">
-        كم تصرف على بطاقاتك بالشهر؟
-      </label>
-      <div className="mw-spend-row">
-        <div className="mw-chips" role="group" aria-label="مبلغ الصرف الشهري">
-          {TOTAL_CHIPS.map((v) => (
-            <button type="button" key={v} className={`mw-chip${choice.total === v ? " is-on" : ""}`} aria-pressed={choice.total === v} onClick={() => onChange({ total: v })}>
-              {num(v)}
+    <div className="mw-q-card" ref={card} data-testid="wallet-questions">
+      {step < DONE_STEP ? (
+        <div className="mw-q-top">
+          <span>
+            سؤال {step + 1} من {QUESTION_COUNT}
+          </span>
+          {step > 0 ? (
+            <button type="button" className="mw-q-back" onClick={() => go(step - 1)} data-testid="button-wallet-q-back">
+              رجوع
             </button>
-          ))}
-        </div>
-        <span className="mw-amount">
-          <input
-            id="mw-total"
-            inputMode="numeric"
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              // The phone follows while he types: an amount inside the limits counts at once.
-              const n = typedNumber(e.target.value);
-              if (Number.isFinite(n) && n >= WALLET_MIN_TOTAL && n <= WALLET_MAX_TOTAL) onChange({ total: Math.round(n) });
-            }}
-            onBlur={(e) => commit(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") commit((e.target as HTMLInputElement).value);
-            }}
-            data-testid="input-wallet-total"
-          />
-          <span>ريال</span>
-        </span>
-      </div>
-      {/* On a phone the one question is the amount; the kind of reward and the detail wait behind one line. */}
-      <details className="mw-opts" open={wide || undefined}>
-        <summary onClick={wide ? (e) => e.preventDefault() : undefined}>خيارات أكثر</summary>
-      <button type="button" className="mw-link" aria-expanded={detail} onClick={() => setDetail(!detail)} data-testid="button-wallet-detail">
-        {detail ? "اخفِ التفصيل" : "حدّد صرفك بالتفصيل"}
-      </button>
-      {detail ? (
-        <div className="mw-detail">
-          {WALLET_CATS.map((c) => (
-            <label key={c.key}>
-              <span>{c.label}</span>
-              <input
-                inputMode="numeric"
-                placeholder="0"
-                defaultValue={choice.amounts[c.key] ?? ""}
-                onBlur={(e) => setAmount(c.key, e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-                }}
-                data-testid={`input-wallet-${c.key}`}
-              />
-            </label>
-          ))}
-          <p>
-            {named > choice.total
-              ? `مجموع اللي كتبته ${sar(named)}، فحسبنا عليه.`
-              : named > 0
-                ? `الباقي (${sar(choice.total - named)}) نحسبه مصاريف عامة.`
-                : "اكتب المبلغ الشهري لكل نوع تعرفه. اللي تتركه فاضي نحسبه مصاريف عامة."}
-          </p>
+          ) : null}
         </div>
       ) : null}
-      <div className="mw-pref">
-        <p className="mw-spend-q" id="mw-pref-q">
-          وش تبي ترجع لك بطاقاتك؟
-        </p>
-        <div className="mw-chips" role="group" aria-labelledby="mw-pref-q">
-          {WALLET_PREFS.map((p) => (
-            <button type="button" key={p.key} className={`mw-chip${choice.pref === p.key ? " is-on" : ""}`} aria-pressed={choice.pref === p.key} data-kind={p.key} onClick={() => onChange({ pref: p.key })} data-testid={`button-wallet-pref-${p.key}`}>
-              {p.label}
-            </button>
-          ))}
-        </div>
+      <div className="mw-q-bar" aria-hidden>
+        <i style={{ width: `${(Math.min(step, QUESTION_COUNT) / QUESTION_COUNT) * 100}%` }} />
       </div>
-      </details>
+
+      <div className="mw-q-body" key={step}>
+        {question ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              answer();
+            }}
+          >
+            <label className="mw-q" htmlFor="mw-q-in">
+              {question.q}
+            </label>
+            {question.hint ? <p className="mw-q-hint">{question.hint}</p> : null}
+            <div className="mw-q-amount">
+              <input
+                ref={input}
+                id="mw-q-in"
+                size={1}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="0"
+                value={text}
+                onChange={(e) => {
+                  const n = typedNumber(e.target.value);
+                  setText(e.target.value.trim() === "" ? "" : Number.isFinite(n) && n > 0 ? num(Math.min(n, WALLET_MAX_TOTAL)) : e.target.value.replace(/[^\d٠-٩۰-۹,]/g, ""));
+                }}
+                data-testid={`input-wallet-q-${question.key}`}
+              />
+              <span>ريال بالشهر</span>
+            </div>
+            <button type="submit" className={value > 0 ? "btn-primary mw-q-next" : "btn-outline mw-q-next"} data-testid="button-wallet-q-next">
+              {value > 0 ? "التالي" : "ما أصرف عليه"}
+            </button>
+            {total > 0 ? <p className="mw-q-sum">مجموع صرفك إلى الآن: {sar(total)} بالشهر</p> : null}
+          </form>
+        ) : step === PREF_STEP ? (
+          <div>
+            <h2 className="mw-q" tabIndex={-1} ref={head} id="mw-q-pref">
+              وش تبي ترجع لك بطاقاتك؟
+            </h2>
+            <div className="mw-q-choices" role="group" aria-labelledby="mw-q-pref">
+              {WALLET_PREFS.map((p) => (
+                <button
+                  type="button"
+                  key={p.key}
+                  className={`mw-q-choice${choice.pref === p.key ? " is-on" : ""}`}
+                  data-kind={p.key}
+                  aria-pressed={choice.pref === p.key}
+                  onClick={() => {
+                    onPref(p.key);
+                    go(CARDS_STEP);
+                  }}
+                  data-testid={`button-wallet-pref-${p.key}`}
+                >
+                  <b>{p.label}</b>
+                  <span>{PREF_LINE[p.key]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : step === CARDS_STEP ? (
+          <div>
+            <h2 className="mw-q" tabIndex={-1} ref={head}>
+              {held.length > 0 ? `معك ${cardsAr(held.length)}. فيه غيرها؟` : "معك بطاقات ائتمانية الحين؟"}
+            </h2>
+            {held.length > 0 ? (
+              <div className="mw-q-held" aria-hidden>
+                {held.slice(0, 6).map((c) => (
+                  <span key={c.id}>
+                    <CardArt card={c} />
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="mw-q-hint">نحسب كم ترجع لك ونقارنها بأفضل محفظة لصرفك.</p>
+            )}
+            <div className="mw-q-pair">
+              <button type="button" className="btn-outline mw-q-next" onClick={onPick} data-testid="button-wallet-q-add">
+                {held.length > 0 ? "أضف أو شيل بطاقة" : "إيه، أضيفها"}
+              </button>
+              <button type="button" className="btn-primary mw-q-next" onClick={() => go(DONE_STEP)} data-testid="button-wallet-q-cards-next">
+                {held.length > 0 ? "التالي" : "لا، ما عندي"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <h2 className="mw-q" tabIndex={-1} ref={head}>
+              كل شي جاهز
+            </h2>
+            <p className="mw-q-total">
+              <b>{sar(total)}</b>
+              <span>صرفك بالشهر</span>
+            </p>
+            <ul className="mw-q-list">
+                {listed.map((q) => (
+                  <li key={q.key}>
+                    <button type="button" onClick={() => go(WALLET_QUESTIONS.indexOf(q))} aria-label={`عدّل: ${q.key === "other" ? "باقي الصرف" : WALLET_CATS.find((c) => c.key === q.key)?.label}`}>
+                      <span>{q.key === "other" ? "باقي الصرف" : WALLET_CATS.find((c) => c.key === q.key)?.label}</span>
+                      <b>{sar(answers[q.key] ?? 0)}</b>
+                    </button>
+                  </li>
+                ))}
+                <li>
+                  <button type="button" onClick={() => go(PREF_STEP)}>
+                    <span>ترجع لك</span>
+                    <b>{WALLET_PREFS.find((p) => p.key === choice.pref)?.label}</b>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => go(CARDS_STEP)}>
+                    <span>بطاقاتك</span>
+                    <b>{held.length === 0 ? "ما فيه" : cardsAr(held.length)}</b>
+                  </button>
+                </li>
+              </ul>
+            {total < WALLET_MIN_TOTAL ? (
+              <p className="mw-q-hint is-warn">نحتاج صرف {sar(WALLET_MIN_TOTAL)} بالشهر على الأقل عشان نحسب. ارجع وعدّل الأرقام.</p>
+            ) : null}
+            <button
+              type="button"
+              className="btn-primary mw-q-go"
+              disabled={total < WALLET_MIN_TOTAL}
+              onClick={() => onFinish(answers)}
+              data-testid="button-wallet-engineer"
+            >
+              هندس محفظتي
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -684,6 +806,11 @@ export default function MyWalletPage() {
   const [preview, setPreview] = useState<{ ids: number[]; ownNet: number | null; spend: string } | null>(null);
   const [building, setBuilding] = useState(false);
   const addRef = useRef<HTMLButtonElement | null>(null);
+  // The questions come first, once per browser; after «هندس محفظتي» the page opens on the wallet.
+  const [asking, setAsking] = useState(() => !loadAsked());
+  const [askFrom, setAskFrom] = useState(0);
+  // «هندس محفظتي» was pressed: the wallet for the new answers is built as soon as the figures for them are in.
+  const [engineer, setEngineer] = useState(false);
   useEffect(() => saveChoice(choice), [choice]);
   const change = useCallback((next: Partial<WalletChoice>) => setChoice((c) => ({ ...c, ...next })), []);
 
@@ -708,6 +835,14 @@ export default function MyWalletPage() {
   const spendKey = JSON.stringify([total, choice.amounts, choice.pref]);
   const ids = preview?.ids ?? choice.ids;
   const { state, reply } = useHoldings(ids, total, choice.amounts, choice.pref);
+  // The answers the last figures were worked out for: a reply is used only once it belongs to the answers on screen.
+  const holdKey = JSON.stringify([ids, total, choice.amounts, choice.pref]);
+  const doneKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (state === "done") doneKey.current = holdKey;
+    // Only when a reply lands: a new key always passes through "loading" first.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
   // The server did not find a stored card: it leaves the wallet here too.
   const missing = reply?.missingIds.join(",") ?? "";
   useEffect(() => {
@@ -784,10 +919,35 @@ export default function MyWalletPage() {
       const rest = params.toString();
       window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
       if (choice.ids.length === 0) setPicking(true);
-    } else if (choice.ids.length === 0) void build();
+    } else if (choice.ids.length === 0 && !asking) void build();
     // Runs once, when the catalogue has arrived.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadingCards]);
+
+  // After «هندس محفظتي»: with no cards, the wallet for his spend at once; with cards, once his own wallet is
+  // valued on the new answers, the better wallet the engine found for them (none when his is already the best).
+  useEffect(() => {
+    if (!engineer || asking || loadingCards) return;
+    if (choice.ids.length === 0) {
+      setEngineer(false);
+      void build();
+    } else if (state === "done" && doneKey.current === holdKey) {
+      setEngineer(false);
+      if (reply?.best) void build(reply.best.cardIds);
+    } else if (state === "error") setEngineer(false);
+  }, [engineer, asking, loadingCards, choice.ids.length, state, holdKey, reply, build]);
+  const finish = (answers: Answers) => {
+    const spend = spendFrom(answers);
+    turn.current++;
+    setBuilding(false);
+    setPreview(null);
+    setChoice((c) => ({ ...c, total: spend.total, amounts: spend.amounts }));
+    saveAsked();
+    setAsking(false);
+    setEngineer(true);
+    trackEvent("my_wallet_engineer", { total: spend.total, kinds: Object.keys(spend.amounts).length, pref: choice.pref, cards: choice.ids.length });
+    window.scrollTo({ top: 0 });
+  };
 
   // The results follow the server's order (the card that carries most first) and wait for the catalogue.
   const rows = (h?.cards ?? []).map((r) => ({ r, card: byId.get(r.cardId) })).filter((x): x is { r: HeldResult; card: CreditCard } => x.card != null);
@@ -821,13 +981,46 @@ export default function MyWalletPage() {
 
   return (
     <>
+      {asking ? (
+        <section className="rp-shell-band mw-band mw-ask">
+          <div className="rp-container mw-ask-inner">
+            <Breadcrumbs crumbs={[{ label: "محفظتي" }]} tone="onDark" />
+            <h1>خلنا نهندس محفظتك</h1>
+            <Questions
+              choice={choice}
+              held={choice.ids.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null)}
+              start={askFrom}
+              onPref={(pref) => change({ pref })}
+              onPick={() => setPicking(true)}
+              onFinish={finish}
+            />
+            <p className="mw-private">بدون تسجيل وبدون رقم بطاقة.</p>
+          </div>
+        </section>
+      ) : (
       <section className={`rp-shell-band mw-band${preview ? " is-rayyan" : ""}`}>
         <div className="rp-container mw-band-inner">
           <div className="mw-intro">
             <Breadcrumbs crumbs={[{ label: "محفظتي" }]} tone="onDark" />
-            <h1>خلنا نهندس لك محفظتك</h1>
-            <p className="rp-shell-dek">أضف بطاقاتك وشوف كم ترجع لك بالسنة.</p>
-            <SpendBox choice={choice} onChange={change} />
+            <h1>خلنا نهندس محفظتك</h1>
+            <div className="mw-asked" data-testid="wallet-answers">
+              <p>
+                على صرف <b>{sar(total)}</b> بالشهر
+                {choice.pref === "best" ? "" : `، وتبي ${KIND_AR[choice.pref]}`}
+                {choice.ids.length > 0 ? `، ومعك ${cardsAr(choice.ids.length)}` : ""}.
+              </p>
+              <button
+                type="button"
+                className="mw-asked-edit"
+                onClick={() => {
+                  setAskFrom(DONE_STEP);
+                  setAsking(true);
+                }}
+                data-testid="button-wallet-edit-answers"
+              >
+                عدّل إجاباتك
+              </button>
+            </div>
             <p className="mw-private">بدون تسجيل وبدون رقم بطاقة.</p>
           </div>
           <WalletStage fan={held} chips={chips}>
@@ -876,8 +1069,9 @@ export default function MyWalletPage() {
           </WalletStage>
         </div>
       </section>
+      )}
 
-      {h && reply && rows.length > 0 ? (
+      {!asking && h && reply && rows.length > 0 ? (
         <div className={`rp-container mw-results${state === "loading" ? " is-busy" : ""}`} data-testid="wallet-results">
           {preview ? (
             <section className="mw-ry mw-get" id="mw-get" aria-labelledby="mw-preview-title" data-testid="wallet-preview">

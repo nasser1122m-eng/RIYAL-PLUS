@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, abroadFact, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, kindLineAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, type HeldResult, type PerkCard } from "./my-wallet";
+import { WALLET_CATS, WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, WALLET_QUESTIONS, abroadFact, answersFrom, spendFrom, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, kindLineAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, type HeldResult, type PerkCard } from "./my-wallet";
 
 const result = (over: Partial<HeldResult>): HeldResult => ({
   cardId: 1,
@@ -49,6 +49,27 @@ describe("محفظتي: what is kept in the browser", () => {
     assert.equal(effectiveTotal({ total: 5000, amounts: {} }), 5000);
     assert.equal(effectiveTotal({ total: 5000, amounts: { dining: 1000, travel: 2000 } }), 5000);
     assert.equal(effectiveTotal({ total: 5000, amounts: { dining: 4000, travel: 3000 } }), 7000);
+  });
+});
+
+describe("محفظتي: the questions, one at a time", () => {
+  it("asks every kind of spending once, then everything else, and never the salary", () => {
+    const keys = WALLET_QUESTIONS.map((q) => q.key);
+    assert.deepEqual(keys, [...WALLET_CATS.map((c) => c.key), "other"]);
+    assert.ok(WALLET_QUESTIONS.every((q) => !/راتب|دخل/.test(q.q + (q.hint ?? ""))));
+  });
+
+  it("the monthly total is the sum of the answers, and a blank answer counts as nothing", () => {
+    assert.deepEqual(spendFrom({ dining: 1200, fuel: 400, other: 2000 }), { total: 3600, amounts: { dining: 1200, fuel: 400 } });
+    assert.deepEqual(spendFrom({ dining: 0, travel: undefined }), { total: 0, amounts: {} });
+    assert.equal(effectiveTotal(spendFrom({ dining: 1200, other: 800 })), 2000);
+  });
+
+  it("a stored wallet comes back as the same answers", () => {
+    assert.deepEqual(answersFrom({ total: 3600, amounts: { dining: 1200, fuel: 400 } }), { dining: 1200, fuel: 400, other: 2000 });
+    assert.deepEqual(answersFrom({ total: 1600, amounts: { dining: 1200, fuel: 400 } }), { dining: 1200, fuel: 400 });
+    const back = spendFrom(answersFrom({ total: 7000, amounts: { travel: 3000 } }));
+    assert.deepEqual(back, { total: 7000, amounts: { travel: 3000 } });
   });
 });
 

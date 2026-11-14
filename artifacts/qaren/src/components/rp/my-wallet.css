@@ -730,3 +730,91 @@
   .mw-plus li { font-size: 17px; }
   .mw-plus li::before { font-size: 21px; }
 }
+
+/* ---------- the questions, one at a time (owner, 14 Nov 2026) ---------- */
+.mw-ask { padding-block: 28px 64px; }
+.mw-ask-inner { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+.mw-ask-inner > nav { justify-self: start; }
+.mw-ask h1 { margin-block: 18px 22px; }
+.mw-ask .mw-private { margin-top: 18px; }
+.mw-q-card {
+  width: 100%; max-width: 560px; padding: 22px 28px 28px; border-radius: 28px; text-align: start; scroll-margin-top: 96px;
+  background: var(--rp-surface); color: var(--rp-ink-900); box-shadow: 0 30px 60px -36px rgb(0 0 0 / .7);
+}
+.mw-q-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.mw-q-top > span { font-size: 15px; font-weight: 700; color: var(--rp-ink-700); }
+.mw-band .mw-q-back {
+  min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--rp-green-700);
+  font: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+}
+.mw-q-bar { height: 6px; margin-bottom: 26px; border-radius: 999px; background: var(--rp-mint); overflow: hidden; }
+.mw-q-bar i { display: block; height: 100%; border-radius: inherit; background: var(--rp-green-700); transition: width .3s ease; }
+.mw-q-body { animation: mw-q-in .26s ease both; }
+@keyframes mw-q-in { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+.mw-q-body h2:focus { outline: 0; }
+.mw-q { display: block; margin: 0 0 8px; font-size: 26px; font-weight: 800; line-height: 1.35; color: var(--rp-ink-900); }
+.mw-q-hint { margin: 0 0 4px; font-size: 16px; font-weight: 600; line-height: 1.7; color: var(--rp-ink-700); }
+.mw-q-hint.is-warn { margin-top: 14px; color: var(--rp-amber-700); }
+.mw-q-amount {
+  display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 6px 18px; min-height: 76px;
+  border: 2px solid var(--rp-line-strong); border-radius: 20px; background: var(--rp-surface);
+}
+.mw-q-amount:focus-within { border-color: var(--rp-green-700); box-shadow: 0 0 0 4px var(--rp-mint); }
+.mw-q-amount input {
+  flex: 1; width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 40px; font-weight: 800;
+  color: var(--rp-ink-900); font-variant-numeric: tabular-nums; direction: ltr; text-align: right;
+}
+.mw-q-amount input::placeholder { color: var(--rp-line-strong); }
+.mw-q-amount span { flex: none; font-size: 16px; font-weight: 700; color: var(--rp-ink-700); }
+.mw-q-next { width: 100%; min-height: 54px; margin-top: 16px; font-size: 17px; font-weight: 800; border-radius: 16px; }
+.mw-q-sum { margin: 16px 0 0; font-size: 15px; font-weight: 700; color: var(--rp-ink-700); text-align: center; }
+.mw-q-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.mw-band .mw-q-choice {
+  display: grid; gap: 4px; align-content: start; min-height: 96px; padding: 16px; border: 2px solid var(--rp-line-strong); border-radius: 18px;
+  background: var(--rp-surface); color: var(--rp-ink-900); font: inherit; text-align: start; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.mw-q-choice b { font-size: 18px; font-weight: 800; }
+.mw-q-choice span { font-size: 14px; font-weight: 600; line-height: 1.6; color: var(--rp-ink-700); }
+.mw-band .mw-q-choice:hover { border-color: var(--rp-green-700); }
+.mw-band .mw-q-choice.is-on { border-color: var(--rp-green-700); background: var(--rp-mint); }
+.mw-band .mw-q-choice.is-on[data-kind='miles'] { border-color: var(--rp-sky-700); }
+.mw-band .mw-q-choice.is-on[data-kind='points'] { border-color: var(--rp-indigo-700); }
+.mw-band .mw-q-choice:focus-visible, .mw-band .mw-q-back:focus-visible, .mw-q-list button:focus-visible, .mw-band .mw-asked-edit:focus-visible { outline: 2px solid var(--rp-green-700); outline-offset: 2px; }
+.mw-q-held { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 4px; }
+.mw-q-held span { width: 84px; border-radius: 8px; overflow: hidden; box-shadow: 0 8px 16px -10px rgb(11 59 45 / .6); }
+.mw-q-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mw-q-total { display: grid; gap: 2px; margin: 12px 0 14px; padding: 16px 20px; border-radius: 20px; background: var(--rp-green-900); }
+.mw-q-total b { font-size: 34px; font-weight: 800; line-height: 1.25; color: var(--rp-lime); font-variant-numeric: tabular-nums; }
+.mw-q-total span { font-size: 15px; font-weight: 700; color: var(--rp-on-dark-2); }
+.mw-q-list { list-style: none; margin: 0; padding: 0; }
+.mw-q-list li + li { border-top: 1px solid var(--rp-line); }
+.mw-band .mw-q-list button {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 0 2px;
+  border: 0; background: none; color: var(--rp-ink-900); font: inherit; font-size: 16px; font-weight: 700; text-align: start; cursor: pointer;
+}
+.mw-q-list button b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.mw-q-list button:hover span { color: var(--rp-green-700); text-decoration: underline; text-underline-offset: 4px; }
+.mw-q-go { width: 100%; min-height: 60px; margin-top: 18px; font-size: 19px; font-weight: 800; border-radius: 18px; }
+.mw-q-go:disabled { opacity: .5; cursor: not-allowed; }
+/* After the questions: what was answered, in one line, and the way back to them. */
+.mw-asked { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 20px; padding: 16px 20px; border-radius: 20px; background: rgb(255 255 255 / .1); }
+.mw-asked p { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.6; color: var(--rp-on-dark); }
+.mw-asked b { color: var(--rp-lime); font-weight: 800; }
+.mw-band .mw-asked-edit {
+  min-height: 44px; padding: 0 18px; border: 1.5px solid rgb(255 255 255 / .5); border-radius: var(--rp-r-pill);
+  background: transparent; color: var(--rp-on-dark); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+}
+.mw-band .mw-asked-edit:hover { background: rgb(255 255 255 / .12); }
+@media (max-width: 519px) {
+  .mw-q-card { padding: 16px 18px 22px; border-radius: 24px; }
+  .mw-q { font-size: 22px; }
+  .mw-q-amount input { font-size: 34px; }
+  .mw-q-choices { grid-template-columns: 1fr; }
+  .mw-band .mw-q-choice { min-height: 0; }
+  .mw-q-pair { grid-template-columns: 1fr; }
+  .mw-ask h1 { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mw-q-body { animation: none; }
+  .mw-q-bar i { transition: none; }
+}

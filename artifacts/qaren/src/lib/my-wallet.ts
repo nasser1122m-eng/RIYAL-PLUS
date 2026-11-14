@@ -79,6 +79,67 @@ export function saveChoice(choice: WalletChoice): void {
   }
 }
 
+// ------------------------------------------------------------------ the questions, one at a time
+
+/**
+ * The questions «محفظتي» asks first, one per screen (owner, 14 Nov 2026: «أول ما يدخل يجيه سؤال… سؤال بعد سؤال…
+ * ثم في آخر شيء هندس محفظتي»). Each kind of spending, then everything else paid by card; the monthly total is
+ * their sum, so nothing is asked twice.
+ */
+export type AnswerKey = CatKey | "other";
+
+export const WALLET_QUESTIONS: { key: AnswerKey; q: string; hint?: string }[] = [
+  { key: "dining", q: "كم تصرف بالشهر على المطاعم والكافيهات؟" },
+  { key: "groceries", q: "وعلى البقالة والسوبرماركت؟" },
+  { key: "fuel", q: "وعلى البنزين؟" },
+  { key: "online", q: "وعلى الطلبات أونلاين والتوصيل؟" },
+  { key: "shopping", q: "وعلى الملابس والمولات؟" },
+  { key: "travel", q: "وعلى حجوزات الطيران والفنادق؟", hint: "بالمتوسط: لو تصرف 12,000 ريال بالسنة، اكتب 1,000." },
+  { key: "international", q: "وكم تصرف برا السعودية؟", hint: "وأنت مسافر، بالمتوسط على الشهر." },
+  { key: "other", q: "وباقي اللي تدفعه بالبطاقة؟", hint: "فواتير، صيدليات، وأي شي ثاني." },
+];
+
+export type Answers = Partial<Record<AnswerKey, number>>;
+
+/** A stored choice as answers: the kinds he named, and the rest of his total as «other». */
+export function answersFrom(choice: Pick<WalletChoice, "total" | "amounts">): Answers {
+  const out: Answers = { ...choice.amounts };
+  const named = Object.values(choice.amounts).reduce((t, v) => t + (v ?? 0), 0);
+  const rest = choice.total - named;
+  if (rest > 0) out.other = rest;
+  return out;
+}
+
+/** The answers as the spend the server reads: the kinds of spending, and their sum (with «other») as the total. */
+export function spendFrom(answers: Answers): { total: number; amounts: WalletChoice["amounts"] } {
+  const amounts: WalletChoice["amounts"] = {};
+  for (const { key } of WALLET_CATS) {
+    const v = answers[key];
+    if (v != null && v > 0) amounts[key] = Math.min(Math.round(v), WALLET_MAX_TOTAL);
+  }
+  const total = Object.values(answers).reduce<number>((t, v) => t + (v != null && v > 0 ? Math.round(v) : 0), 0);
+  return { total: Math.min(total, WALLET_MAX_TOTAL), amounts };
+}
+
+const ASKED = "rp-my-wallet-asked";
+
+/** Whether this browser already went through the questions once; the page then opens on its wallet. */
+export function loadAsked(): boolean {
+  try {
+    return window.localStorage.getItem(ASKED) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function saveAsked(): void {
+  try {
+    window.localStorage.setItem(ASKED, "1");
+  } catch {
+    // Blocked storage: the questions come again next time, nothing else changes.
+  }
+}
+
 /** The monthly total the server will use: never less than the amounts typed per kind of spending. */
 export function effectiveTotal(choice: Pick<WalletChoice, "total" | "amounts">): number {
   const named = Object.values(choice.amounts).reduce((t, v) => t + (v ?? 0), 0);
