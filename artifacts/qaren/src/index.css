@@ -981,3 +981,38 @@ html[data-rp-theme="dark"] .mw-hero,
 html[data-rp-theme="dark"] .mw-band,
 html[data-rp-theme="dark"] .mw-home-inner { --rp-indigo-700: #2a2d36; --rp-sky-700: #23262e; --rp-amber-700: #1b1e25; --rp-green-500: #2a2d36; }
 html[data-rp-theme="dark"] .rp-public :is(.cp-cta, .cp-go, .mw-cta, .wz-next) { border-radius: 999px; }
+
+/* ---------- Black glass, the finishing pass (owner, 15 Nov 2026: «finalize the design, delete any unnecessary
+   thing, upgrade anything that could be upgraded») ----------
+   What is left of the green look goes: the «+» field on bands and the footer, the grey slope behind page titles,
+   tinted percent tiles, amber on every date, white pills on section headings (they read as buttons) and dashed
+   edges. One accent stays: white. Amber stays only on an offer that ends within a week. */
+html[data-rp-theme="dark"] .rp-public .rp-shell-band::after,
+html[data-rp-theme="dark"] .rp-public .rp-shell-band::before,
+html[data-rp-theme="dark"] .rp-public .rp-shell-footer::before { content: none; }
+html[data-rp-theme="dark"] .rp-public .rp-shell-band { background: #08090c; border-bottom: 1px solid #1c1f26; }
+html[data-rp-theme="dark"] .rp-public .rp-shell-footer { background: #0b0c10; border-top: 1px solid #1c1f26; padding-top: 40px; }
+/* Section headings: words and an icon, no pill. */
+html[data-rp-theme="dark"] .rp-public .cg-tag { min-height: 0; padding: 0; border-radius: 0; background: none; font-size: 19px; font-weight: 800; }
+html[data-rp-theme="dark"] .rp-public .cg-tag, html[data-rp-theme="dark"] .rp-public .cg-tag * { color: #f5f6f8; }
+/* The card page's summary box: a hairline, like every other tile. */
+html[data-rp-theme="dark"] .rp-public .cp-box--win { border: 1px solid #3a3e49; }
+/* No dashed edges. */
+html[data-rp-theme="dark"] .rp-public :is(.crow-acts button, .crow-acts a, .cp-kv, .cp-calc, [class*="border-dashed"]) { border-style: solid; }
+/* Offer tiles: neutral percent tile, neutral date; amber only when the offer ends within a week. */
+html[data-rp-theme="dark"] .rp-public .mw-offer .mw-offer-pct,
+html[data-rp-theme="dark"] .rp-public .mw-offer:is(.is-travel, .is-dine, .is-shop) .mw-offer-pct { background: #23262e; color: #f5f6f8; }
+html[data-rp-theme="dark"] .rp-public .mw-offer .mw-offer-title { color: #c6cad2; }
+html[data-rp-theme="dark"] .rp-public .mw-offer { position: relative; border-radius: 22px; }
+/* The whole tile opens the offer; the button shrinks to a round arrow at its side. */
+html[data-rp-theme="dark"] .rp-public .mw-offer a.mw-offer-go { position: static; grid-column: 3; grid-row: 1; align-self: center; justify-content: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 999px; }
+html[data-rp-theme="dark"] .rp-public .mw-offer a.mw-offer-go::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+html[data-rp-theme="dark"] .rp-public .mw-offer { grid-template-columns: 56px minmax(0, 1fr) 44px; }
+html[data-rp-theme="dark"] .rp-public .mw-offer > .mw-offer-pct { grid-column: 1; grid-row: 1; }
+html[data-rp-theme="dark"] .rp-public .mw-offer > .mw-offer-main { grid-column: 2; grid-row: 1; }
+html[data-rp-theme="dark"] .rp-public .rp-template-summary { border-inline-start: 1px solid var(--rp-line); }
+.mw-offer-go-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-rp-theme="dark"] .rp-public .mw-offer:hover { border-color: #454956; }
+html[data-rp-theme="dark"] .rp-public .mw-offer:focus-within { outline: 2px solid #f5f6f8; outline-offset: 2px; }
+html[data-rp-theme="dark"] .rp-public .mw-offer a.mw-offer-go:focus-visible { outline: none; }
+@media (min-width: 900px) { html[data-rp-theme="dark"] .rp-public .mw-offer { grid-template-columns: 68px minmax(0, 1fr) 44px; } }

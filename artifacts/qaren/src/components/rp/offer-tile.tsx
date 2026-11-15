@@ -31,7 +31,7 @@ export function OfferTile({ offer: o, today, card, bankAr, where }: { offer: Ban
             </span>
           ) : null}
           {bankAr ? <span>{bankAr}</span> : null}
-          <span className={left <= 30 ? "is-soon" : undefined}>{left <= 30 ? (left <= 0 ? "ينتهي اليوم" : `باقي ${left} يوم`) : `لين ${formatDate(o.endsAt)}`}</span>
+          <span className={left <= 7 ? "is-soon" : undefined}>{left <= 30 ? (left <= 0 ? "ينتهي اليوم" : `باقي ${left} يوم`) : `لين ${formatDate(o.endsAt)}`}</span>
           {isAbroad(o) ? <span>{o.countryAr}</span> : null}
           {o.network ? <span>{o.cardsAr} فقط</span> : null}
           {o.codeAr ? <span>الرمز: {o.codeAr}</span> : o.needsCode ? <span>برمز من صفحة العرض</span> : null}
@@ -46,7 +46,7 @@ export function OfferTile({ offer: o, today, card, bankAr, where }: { offer: Ban
         aria-label={`افتح عرض ${o.merchantAr} عند البنك`}
         onClick={() => trackEvent("offer_click", { offer: o.id, bank: o.bankSlug, where })}
       >
-        افتح العرض <ExternalLink size={15} aria-hidden />
+        <span className="mw-offer-go-t">افتح العرض</span> <ExternalLink size={16} aria-hidden />
       </a>
     </li>
   );
