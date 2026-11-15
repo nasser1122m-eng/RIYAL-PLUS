@@ -80,14 +80,24 @@ const CLOSED_ROOTS: [boolean, string[]][] = [
   [!POINTS_ENABLED, ["/points", "/account/points"]],
   [!TOOLS_ENABLED, ["/calculators", "/travel", "/compare"]],
 ];
-/** Old links to a removed tool, and the page that does its job now. */
-const MOVED: [string, string][] = TOOLS_ENABLED
-  ? []
-  : [
-      ["/calculators", "/rayyan"],
-      ["/travel", `/rayyan?q=${encodeURIComponent("وش أفضل بطاقة للسفر؟")}`],
-      ["/compare", "/cards/compare"],
-    ];
+/**
+ * Old links to a removed page, and the page that does its job now. Since 15 Nov 2026 (product review) a switched-off
+ * page never shows «مقفل الحين»: the spending tools go to «محفظتي», loans and investments to the cards. The server
+ * answers the same addresses with a 301 (api-server/src/app.ts).
+ */
+const MOVED: [string, string][] = [
+  ...(TOOLS_ENABLED
+    ? []
+    : ([
+        ["/calculators", "/rayyan"],
+        ["/travel", `/rayyan?q=${encodeURIComponent("وش أفضل بطاقة للسفر؟")}`],
+        ["/compare", "/cards/compare"],
+      ] as [string, string][])),
+  ...(SALARY_QUESTIONS ? [] : ([["/best-card", "/my-wallet"], ["/wallet", "/my-wallet"], ["/current-card", "/my-wallet"]] as [string, string][])),
+  ...(OFFERS_ENABLED ? [] : ([["/where-to-pay", "/my-wallet"]] as [string, string][])),
+  ...(LOANS_ENABLED ? [] : ([["/loans", "/cards"]] as [string, string][])),
+  ...(INVESTMENTS_ENABLED ? [] : ([["/investments", "/cards"]] as [string, string][])),
+];
 /** Where an old link to a removed page should land, or null. */
 export const movedTo = (href: string): string | null => MOVED.find(([root]) => under(href, root))?.[1] ?? null;
 /** Sign-in, the account pages and favourites: closed where sign-in is not set up (ACCOUNTS_OPEN below). */

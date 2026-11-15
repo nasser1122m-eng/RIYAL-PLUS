@@ -818,3 +818,16 @@
   .mw-q-body { animation: none; }
   .mw-q-bar i { transition: none; }
 }
+
+/* ---------- the home hero, 15 Nov 2026: the question, one line, one button; on a phone the button before the drawing ---------- */
+.rp-home .mw-home .mw-home-inner p.mw-hero-line, .mw-home-inner p.mw-hero-line { margin: 16px 0 0; max-width: 34ch; font-size: 20px; font-weight: 700; line-height: 1.7; color: var(--rp-on-dark); }
+.mw-hero .mw-home-text > a.mw-home-go { min-height: 56px; margin-top: 26px; padding: 0 30px; font-size: 18px; }
+@media (max-width: 899px) {
+  .mw-hero .mw-home-inner { padding: 22px 0 26px; }
+  .rp-home .mw-home .mw-home-inner h1, .mw-home-inner h1 { font-size: 32px; }
+  .rp-home .mw-home .mw-home-inner p.mw-hero-line, .mw-home-inner p.mw-hero-line { order: 2; margin-top: 10px; font-size: 17px; }
+  .mw-hero .mw-home-text > h1 { order: 1; }
+  .mw-hero .mw-home-text > a.mw-home-go { order: 3; margin-top: 18px; }
+  .mw-hero .mw-home-text > p.mw-hero-links { order: 4; }
+  .mw-hero .mw-stage { order: 5; width: 100%; max-width: 280px; margin: 26px auto 0; }
+}

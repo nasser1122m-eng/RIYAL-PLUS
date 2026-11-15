@@ -116,6 +116,21 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
       },
     }),
   );
+  // Pages that are switched off on the cards website send their old links, for good, to the page that does
+  // their job now (product review of 15 Nov 2026). Keep in step with MOVED in qaren/src/lib/features.ts.
+  const moved: [string, string][] = [
+    ["/best-card", "/my-wallet"],
+    ["/wallet", "/my-wallet"],
+    ["/current-card", "/my-wallet"],
+    ["/where-to-pay", "/my-wallet"],
+    ["/loans", "/cards"],
+    ["/investments", "/cards"],
+  ];
+  app.get(/^(?!\/api(\/|$)).*/, (req, res, next) => {
+    const to = moved.find(([from]) => req.path === from || req.path.startsWith(`${from}/`))?.[1];
+    if (to) return res.redirect(301, to);
+    next();
+  });
   app.get(/^(?!\/api(\/|$)).*/, (req, res, next) => {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
     res.setHeader("Cache-Control", "no-cache");

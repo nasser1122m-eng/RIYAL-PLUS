@@ -6,6 +6,7 @@ import { trackEvent } from "@/lib/analytics";
 import "@/components/rp/rayyan.css";
 import { RayyanFace } from "@/components/rp/rayyan-face";
 import { AnswerDetails, isKnowReply, type KnowReply } from "@/components/rp/rayyan-answer";
+import { cardsAr, effectiveTotal, loadAsked, loadChoice } from "@/lib/my-wallet";
 
 /**
  * «صمّم محفظتك مع ريال+» — the wallet designer as a conversation (owner, 9 Nov 2026).
@@ -21,7 +22,12 @@ import { AnswerDetails, isKnowReply, type KnowReply } from "@/components/rp/rayy
 
 type CatKey = "dining" | "groceries" | "fuel" | "online" | "shopping" | "travel" | "international";
 type Pref = "cash" | "miles" | "points" | "best";
-type Step = "total" | "cats" | "amount" | "pref" | "loading" | "result";
+/**
+ * "known": the visitor answered «محفظتي» and his spend comes from there; the chat never asks it again (product
+ * review, 15 Nov 2026). "total" is the start for everyone else: no spend chips or slider, the way to give a spend is
+ * «هندس محفظتي» (or typing it).
+ */
+type Step = "known" | "total" | "cats" | "amount" | "pref" | "loading" | "result";
 
 const CATS: { key: CatKey; label: string; ask: string; share: number }[] = [
   { key: "dining", label: "مطاعم وكافيهات", ask: "المطاعم والكافيهات", share: 0.15 },
@@ -42,7 +48,6 @@ const PREFS: { key: Pref; label: string }[] = [
 ];
 const PREF_LABEL = Object.fromEntries(PREFS.map((p) => [p.key, p.label])) as Record<Pref, string>;
 
-const TOTAL_CHIPS = [3000, 5000, 8000, 12000, 20000];
 const TOTAL_MIN = 1000;
 const TOTAL_MAX = 50000;
 
@@ -159,6 +164,18 @@ const filterLabel = (f: Filters) => [f.noFee ? "بدون رسوم سنوية" : 
 const QUICK_QUESTIONS = ["أبغى وحدة بدون رسوم", "وش الفرق بينها؟", "كيف أستفيد من المكافأة؟", "وش العرض الترحيبي؟", "لو صرفي ضعف؟"];
 /** Questions offered before any spend is given: they show that Rayyan answers more than the calculation. */
 const OPEN_QUESTIONS = ["أي بطاقة أقل رسوم عملة برا؟", "أي بطاقة فيها صالات مطارات؟", "عندي 50 ألف ميل الفرسان وين أروح؟"];
+/** With the spend known from «محفظتي»: the first runs the calculation, the other two are answered from the catalogue. */
+const KNOWN_PLAN = "وش أنسب بطاقة لصرفي؟";
+const KNOWN_QUESTIONS = [KNOWN_PLAN, "أي بطاقة أقل رسوم عملة برا؟", "أي بطاقة فيها صالات مطارات؟"];
+
+/** What «محفظتي» already knows: the spend, how it splits, the kind of reward, and how many cards he holds. */
+function fromMyWallet() {
+  if (typeof window === "undefined" || !loadAsked()) return null;
+  const c = loadChoice();
+  const monthly = effectiveTotal(c);
+  if (monthly < TOTAL_MIN) return null;
+  return { monthly, amounts: c.amounts as Partial<Record<CatKey, number>>, pref: c.pref as Pref, held: c.ids.length };
+}
 /** The spend the home page box already computed, handed over for the full conversation. */
 const RAYYAN_HANDOFF_KEY = "rp-rayyan-handoff";
 interface Handoff {
@@ -444,8 +461,24 @@ export default function RayyanAdvisor() {
       .then((r) => (r.ok ? r.json() : { ai: false }))
       .then((s: { ai?: boolean }) => setAiOn(Boolean(s.ai)))
       .catch(() => setAiOn(false));
-    void botSay("هلا والله! أنا ريال+. تعال نسولف شوي، وأقول لك أي بطاقة ترجع لك أكثر بالريال.", "قل لي، كم تصرف على البطاقة بالشهر تقريباً؟");
-    trackEvent("rayyan_start", {});
+    const known = fromMyWallet();
+    // A link that already carries a spend or a question keeps its own way in.
+    const carried = new URLSearchParams(window.location.search).has("total") || readHandoff() != null;
+    if (known && !carried) {
+      setTotal(known.monthly);
+      setAmounts(known.amounts);
+      setPicked(Object.keys(known.amounts) as CatKey[]);
+      setPref(known.pref);
+      setStep("known");
+      void botSay(
+        "هلا والله! أنا ريال+.",
+        `أعرف صرفك من «محفظتي»: ${sar(known.monthly)} بالشهر${known.held > 0 ? `، ومعك ${cardsAr(known.held)}` : ""}. وش تبي تعرف؟`,
+      );
+    } else {
+      void botSay("هلا والله! أنا ريال+. أقول لك أي بطاقة ترجع لك أكثر بالريال، وأجاوبك عن أي بطاقة أو بنك.", "عشان أحسبها على صرفك، جاوب أسئلة «هندس محفظتي»، أو اسألني اللي تبي.");
+    }
+    trackEvent("rayyan_start", { known: known != null });
+    trackEvent("chat_open", { known: known != null });
   }, [botSay]);
 
   useEffect(() => {
@@ -656,9 +689,19 @@ export default function RayyanAdvisor() {
     setAmounts({});
     setPicked([]);
     setQueue([]);
-    setStep("total");
     say("me", "ابدأ من جديد");
-    await botSay("يلا نبدأ. كم مجموع اللي تصرفه على البطاقة بالشهر تقريباً؟");
+    const known = fromMyWallet();
+    if (known) {
+      setTotal(known.monthly);
+      setAmounts(known.amounts);
+      setPicked(Object.keys(known.amounts) as CatKey[]);
+      setPref(known.pref);
+      setStep("known");
+      await botSay(`يلا. صرفك من «محفظتي» ${sar(known.monthly)} بالشهر. وش تبي تعرف؟`);
+    } else {
+      setStep("total");
+      await botSay("يلا نبدأ. جاوب أسئلة «هندس محفظتي» وأحسبها لك على صرفك، أو اسألني اللي تبي.");
+    }
   }, [botSay, say, setFilters]);
 
   // -------------------------------------------------- typed answers
@@ -727,10 +770,12 @@ export default function RayyanAdvisor() {
   /** Where the conversation was before a question interrupted it. */
   const resumeLine = useCallback(
     (askSpend: boolean): string | null =>
-      step === "total"
-        ? askSpend
-          ? "ولو تبي أحسبها على صرفك أنت: كم تصرف على البطاقة بالشهر تقريباً؟"
-          : "وإذا تبي أحسب لك أي بطاقة ترجع لك أكثر: كم تصرف على البطاقة بالشهر تقريباً؟"
+      step === "known"
+        ? null
+        : step === "total"
+          ? askSpend
+            ? "ولو تبي أحسبها على صرفك أنت، جاوب أسئلة «هندس محفظتي»."
+            : null
         : step === "cats"
           ? "نرجع لحسبتك: وين يروح أغلب صرفك؟"
           : step === "amount" && queue[0]
@@ -764,7 +809,7 @@ export default function RayyanAdvisor() {
   );
 
   useEffect(() => {
-    if (pendingQuestion == null || typing || busy || step !== "total" || msgs.length < 2) return;
+    if (pendingQuestion == null || typing || busy || (step !== "total" && step !== "known") || msgs.length < 2) return;
     setPendingQuestion(null);
     void askKnow(pendingQuestion);
   }, [askKnow, busy, msgs.length, pendingQuestion, step, typing]);
@@ -775,7 +820,7 @@ export default function RayyanAdvisor() {
     setText("");
     setBusy(true);
     try {
-      if (step === "result") {
+      if (step === "result" || step === "known") {
         await askFree(value);
         return;
       }
@@ -853,10 +898,10 @@ export default function RayyanAdvisor() {
 
   const inputDisabled = typing || busy || step === "loading";
   const placeholder =
-    step === "result"
+    step === "result" || step === "known"
       ? "اسأل ريال+ عن أي بطاقة أو بنك"
       : step === "total"
-        ? "اكتب صرفك، أو اسأل عن أي بطاقة"
+        ? "اسأل عن أي بطاقة أو بنك"
         : step === "cats"
           ? "أو اكتب: مطاعم 2000 وبنزين 500"
           : step === "amount"
@@ -934,24 +979,37 @@ export default function RayyanAdvisor() {
 
         {step !== "loading" ? (
           <section className={`ry-dock${typing ? " is-waiting" : ""}`} aria-label="جاوب ريال+">
+            {step === "known" ? (
+              <div className="ry-chips ry-wrap" aria-label="اسأل ريال+">
+                {KNOWN_QUESTIONS.map((qq) => (
+                  <button
+                    type="button"
+                    key={qq}
+                    className="ry-chip ry-chip-ask"
+                    onClick={() => {
+                      if (qq === KNOWN_PLAN) {
+                        say("me", qq);
+                        void runPlan(pref, amounts, total);
+                      } else void askKnow(qq);
+                    }}
+                    disabled={inputDisabled}
+                    data-testid={qq === KNOWN_PLAN ? "button-rayyan-known-plan" : undefined}
+                  >
+                    {qq}
+                  </button>
+                ))}
+                <Link href="/my-wallet" className="ry-chip ry-chip-quiet" data-testid="link-rayyan-edit-wallet">
+                  عدّل صرفك
+                </Link>
+              </div>
+            ) : null}
+
             {step === "total" ? (
               <>
-                <div className="ry-chips">
-                  {TOTAL_CHIPS.map((v) => (
-                    <button type="button" key={v} className="ry-chip" onClick={() => void confirmTotal(v)} disabled={inputDisabled}>
-                      {fmt(v)}
-                    </button>
-                  ))}
-                </div>
-                <div className="ry-slider">
-                  <label htmlFor="ry-total">
-                    <span>أو حدّده بالضبط</span>
-                    <b>{sar(total)}</b>
-                  </label>
-                  <input id="ry-total" type="range" min={TOTAL_MIN} max={TOTAL_MAX} step={500} value={Math.min(total, TOTAL_MAX)} onChange={(e) => setTotal(Number(e.target.value))} />
-                  <button type="button" className="ry-go" onClick={() => void confirmTotal(total)} disabled={inputDisabled}>
-                    تمام
-                  </button>
+                <div className="ry-row-actions">
+                  <Link href="/my-wallet" className="ry-go ry-go-link" data-testid="link-rayyan-my-wallet">
+                    هندس محفظتي <ArrowLeft size={16} aria-hidden />
+                  </Link>
                 </div>
                 <div className="ry-chips" aria-label="أو اسأل ريال+">
                   {(nextAsks.length > 0 ? nextAsks : OPEN_QUESTIONS).map((qq) => (

@@ -77,6 +77,7 @@
 .ry-chip-ask { background: var(--rp-mint); border-color: transparent; color: var(--rp-green-900); font-weight: 700; }
 /* categories wrap so all seven are visible at once */
 .ry-dock .ry-chips.ry-wrap { flex-wrap: wrap; overflow: visible; }
+.ry-dock .ry-chips.ry-wrap .ry-chip { white-space: normal; text-align: start; }
 .ry-chips-big { flex-wrap: wrap; overflow: visible; }
 .ry-chips-big .ry-chip { flex: 1 1 calc(50% - 6px); min-height: 44px; font-size: 15px; }
 
@@ -206,3 +207,6 @@
 .ry-answer .ry-bubble { max-width: 92%; }
 .ry-answer .ra { margin-inline-start: 34px; }
 @media (max-width: 419px) { .ry-answer .ra { margin-inline-start: 0; } }
+/* 15 Nov 2026: the way to give a spend is «هندس محفظتي»; link chips look like the buttons beside them. */
+a.ry-go.ry-go-link { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: 48px; background: var(--rp-lime); color: var(--rp-green-900); font-size: 16px; text-decoration: none; }
+a.ry-chip { display: inline-flex; align-items: center; text-decoration: none; }

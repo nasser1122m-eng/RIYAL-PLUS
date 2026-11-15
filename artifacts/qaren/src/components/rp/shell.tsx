@@ -278,9 +278,10 @@ export function MobileBottomNav() {
   // 14 Nov 2026): «pick one for me» and «let me look myself». Rayyan's page opens by asking the same amount the home
   // page asks, so as a third door it was a second path to the same answer; it is in the menu and linked from the
   // home page, like «محفظتي» and «قارن». From any page the first door is one tap back to the path.
+  // 15 Nov 2026: the first door led back to the home page; it now opens the questions themselves.
   const three = [
-    ["أنسب بطاقة لي", "/", House],
-    ["كل البطاقات", "/cards", CreditCard],
+    ["هندس محفظتي", "/my-wallet", Wallet],
+    ["البطاقات", "/cards", CreditCard],
   ] as const;
   const items = CARDS_ONLY ? three : ([
     ["الرئيسية", "/", House],
@@ -301,6 +302,8 @@ export function MobileBottomNav() {
         <Link
           key={h}
           href={h}
+          aria-current={isActive(loc, h) ? "page" : undefined}
+          data-testid={`link-bottom-${h.slice(1).replace(/\//g, "-") || "home"}`}
           className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 whitespace-nowrap text-[13px] font-semibold ${isActive(loc, h) ? "text-[var(--rp-green-700)]" : "text-[var(--rp-ink-500)]"} no-underline`}
         >
           <I className="h-5 w-5" />

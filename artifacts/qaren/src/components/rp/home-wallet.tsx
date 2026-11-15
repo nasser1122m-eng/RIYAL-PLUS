@@ -92,25 +92,20 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
   ) : null;
 
   if (hero) {
-    // Owner, 14 Nov 2026, 19:52: «خله بسيط: ريالك ريالنا ومكسبك مكسبنا، ثم هندس محفظتك، ولا شيء ثاني». The hero is
-    // the slogan, the wallet with its cards and its figure, and one button. The wallet is our own drawing.
+    // 15 Nov 2026 (product review sent back by the owner as the brief): the first screen says what the site does, in
+    // one question and one line, and the one button sits above the drawing on a phone. The slogan of 14 Nov
+    // («ريالك ريالنا، ومكسبك مكسبنا») could be read as "your money is ours" on a money site.
     return (
       <section className="mw-home mw-hero" aria-labelledby="mw-home-title" data-testid="home-my-wallet">
         <div className="hf-wrap">
           <div className="mw-home-inner">
             <div className="mw-home-text">
               <h1 id="mw-home-title">
-                ريالك ريالنا،
-                <br />
-                <em>ومكسبك مكسبنا.</em>
+                أي بطاقة <em>ترجع لك أكثر؟</em>
               </h1>
-              {/* Owner, 14 Nov 2026, 20:07: two lines under each other, each opening with a plus. */}
-              <ul className="mw-plus" data-testid="hero-plus">
-                <li>عظّم مكسبك من بطاقاتك</li>
-                <li>لا تفوّتك عروض بطاقاتك الحصرية</li>
-              </ul>
+              <p className="mw-hero-line">جاوب عن صرفك، ونقول لك بالريال بعد الرسوم.</p>
               <Link href="/my-wallet" className="mw-home-go" data-testid="link-home-my-wallet">
-                {own ? "افتح محفظتي" : "هندس محفظتك"} <ArrowLeft size={18} aria-hidden />
+                {own ? "افتح محفظتي" : "هندس محفظتي"} <ArrowLeft size={18} aria-hidden />
               </Link>
             </div>
             {stage}
