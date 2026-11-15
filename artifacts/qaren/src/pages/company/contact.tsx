@@ -1,5 +1,7 @@
 import { CompanyPage, CompanyDetails, ContactEmail, InlineLink } from "./company-layout";
 import { usePageMeta } from "@/lib/page-meta";
+import { ContactForm } from "@/components/rp/contact-form";
+import { COMPANY } from "@/lib/company";
 
 const listClass = "list-disc space-y-2 ps-6";
 
@@ -9,11 +11,17 @@ export default function ContactPage() {
     <CompanyPage
       testId="page-contact"
       title="تواصل معنا"
-      dek="بلاغ عن رقم تغيّر، أو طلب يخص بياناتك، أو شراكة: هنا تجد كيف تصلنا."
+      dek={COMPANY.email ? "استفسار، أو معلومة تغيّرت، أو شراكة: أرسل لنا من هنا، أو راسلنا على الإيميل." : "استفسار، أو معلومة تغيّرت، أو شراكة: أرسل لنا من هنا."}
       illus="heart"
       lead={
+        <>
+        <section className="rp-template-summary" aria-labelledby="contact-form-title">
+          <h2 id="contact-form-title">أرسل استفسارك</h2>
+          <ContactForm />
+        </section>
+        {COMPANY.email ? (
         <section className="rp-template-summary" aria-labelledby="contact-channel">
-          <h2 id="contact-channel">البريد الإلكتروني</h2>
+          <h2 id="contact-channel">أو راسلنا على الإيميل</h2>
           <p className="text-[17px] leading-8">
             <ContactEmail />
           </p>
@@ -21,6 +29,8 @@ export default function ContactPage() {
             اكتب في عنوان الرسالة نوع طلبك (تصحيح بيانات، خصوصية، شراكة) ليصل إلى المسؤول عنه أسرع.
           </p>
         </section>
+        ) : null}
+        </>
       }
       sections={[
         {

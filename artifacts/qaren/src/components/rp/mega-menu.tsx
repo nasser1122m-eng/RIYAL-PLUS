@@ -42,7 +42,9 @@ const allMenus: Menu[] = [
   { id: "insurance", label: "التأمين", href: "/insurance", links: categoryLinks(INSURANCE_TYPE_LABELS, "/insurance", "type"), tools: [["قدّر تكلفة تأمين سيارتك", "/insurance?type=motor_comprehensive"], ["قارن خطط التأمين", "/insurance/compare"]], guides: guides("التأمين") },
   { id: "loans", label: "التمويل", href: "/loans", links: categoryLinks(LOAN_TYPE_LABELS, "/loans", "type"), tools: [["احسب قسط التمويل", "/loans?type=personal"], ["قارن منتجات التمويل", "/loans/compare"]], guides: guides("التمويل") },
   { id: "business", label: "ريال+ الأعمال", href: "/business", links: [["تمويل سيارات", "/business?type=auto"], ["تمويل عقاري", "/business?type=home"]], tools: [], guides: [] },
-  { id: "learn", label: "الأدلة", href: "/learn", links: guides("البطاقات"), tools: [["كيف نقارن ونرتّب؟", "/how-we-compare"], ["كيف نكسب؟", "/how-we-compare#revenue"], ["عن ريال+", "/about"]], guides: [], titles: ["أدلة البطاقات", "عن الأرقام", ""], plain: true },
+  // 15 Nov 2026 (owner): «الأدلة» left the header for «تواصل معنا»; the guides stay in the footer and the menu below.
+  ...(CARDS_ONLY ? [{ id: "contact", label: "تواصل معنا", href: "/contact", links: [], tools: [], guides: [], plain: true } as Menu] : []),
+  ...(CARDS_ONLY ? [] : [{ id: "learn", label: "الأدلة", href: "/learn", links: guides("البطاقات"), tools: [["كيف نقارن ونرتّب؟", "/how-we-compare"], ["كيف نكسب؟", "/how-we-compare#revenue"], ["عن ريال+", "/about"]], guides: [], titles: ["أدلة البطاقات", "عن الأرقام", ""], plain: true } as Menu]),
 ];
 export const publicMenus: Menu[] = allMenus
   .filter((menu) => !isClosed(menu.href))

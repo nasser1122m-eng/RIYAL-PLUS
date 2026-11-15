@@ -115,6 +115,7 @@ import {
   EmailUnsubscribePage,
   AboutPage,
   ContactPage,
+  ContactInboxPage,
   PrivacyPage,
   TermsPage,
 } from "@/pages/index";
@@ -283,6 +284,7 @@ function Router() {
           <Route path="/market-index" component={MarketIndexPage} />
           <Route path="/market-index/:month" component={MarketIndexPage} />
           <Route path="/about" component={AboutPage} />
+          <Route path="/contact/inbox" component={ContactInboxPage} />
           <Route path="/contact" component={ContactPage} />
           <Route path="/privacy" component={PrivacyPage} />
           <Route path="/email/unsubscribe" component={EmailUnsubscribePage} />

@@ -83,6 +83,7 @@ import PointsMarket from "@/pages/points-market";
 import EmailUnsubscribePage from "@/pages/email-unsubscribe";
 import AboutPage from "@/pages/company/about";
 import ContactPage from "@/pages/company/contact";
+import ContactInboxPage from "@/pages/company/contact-inbox";
 import PrivacyPage from "@/pages/company/privacy";
 import TermsPage from "@/pages/company/terms";
 
@@ -167,6 +168,7 @@ export {
   BanksPage,
   AboutPage,
   ContactPage,
+  ContactInboxPage,
   PrivacyPage,
   TermsPage,
 };

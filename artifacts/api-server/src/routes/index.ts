@@ -18,10 +18,12 @@ import emailDigestRouter from "./email-digest";
 import loyaltyRouter from "./loyalty";
 import advisorRouter from "./advisor";
 import cashbackRouter from "./cashback";
+import contactRouter from "./contact";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(contactRouter);
 router.use(homeRouter);
 router.use(marketIndexRouter);
 router.use(cardsRouter);
