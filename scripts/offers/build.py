@@ -38,7 +38,8 @@ def main():
                 page, picture = line.split("|", 1)
                 images[page] = picture
     for r in rows:
-        r["imageUrl"] = images.get(r["url"])
+        # A line keyed «id:<offer id>» is for banks whose offers all share one page (Amex, anb).
+        r["imageUrl"] = images.get("id:" + r["id"]) or images.get(r["url"])
     assert len({r["id"] for r in rows}) == len(rows)
     notes = "\n".join(f" *  - {m.NOTE}" for m in mods)
     sources = "\n".join(
