@@ -149,3 +149,12 @@ html[data-rp-theme="dark"] .hco-tab.is-on { border-color: #f5f6f8; background: #
 .gh-app { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(160deg, #2a2d36, #0b0c10); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); }
 html[data-rp-theme="dark"] .rp-home .gh a.gh-cta .gh-app svg { color: #f5f6f8; }
 @media (max-width: 899px) { .gh-copy h1 { font-size: 25px; } .gh-copy p { font-size: 15px; } .gh-cta { gap: 8px; padding: 0 12px; font-size: 16px; } .gh-app { width: 30px; height: 30px; border-radius: 9px; } }
+/* The second button in the hero (15 Nov 2026, owner): for the visitor who already holds a card. */
+.gh-second { display: inline-flex; align-items: center; gap: 10px; min-height: 50px; padding: 8px 18px; border: 1px solid rgb(255 255 255 / .28); border-radius: 999px; background: rgb(255 255 255 / .06); font-size: 15px; font-weight: 600; line-height: 1.5; text-decoration: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+html[data-rp-theme="dark"] .rp-home .gh a.gh-second, html[data-rp-theme="dark"] .rp-home .gh a.gh-second :is(span, b, svg) { color: #f5f6f8; }
+.gh-second b { font-weight: 800; }
+.gh-second svg { flex: none; }
+.gh-second:hover { background: rgb(255 255 255 / .12); }
+.gh-second:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@media (max-width: 899px) { .gh-second { width: 100%; padding: 8px 14px; font-size: 14px; gap: 8px; } .gh-second span { flex: 1; } }
+@media (max-width: 899px) { .gh-second { border-radius: 22px; } .gh-second b { display: block; } }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, type CSSProperties } from "react";
 import { CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, isClosed, HOME_EXTRAS } from "@/lib/features";
 import { SoonRibbon } from "@/components/rp/soon";
-import { ArrowLeft, Wallet } from "lucide-react";
+import { ArrowLeft, Wallet, CreditCard as CreditCardIcon } from "lucide-react";
 import { Link } from "wouter";
 import { getGetHomeQueryKey, useGetHome, useListCards, type CreditCard, type Offer } from "@workspace/api-client-react";
 import { ARTICLES } from "@/lib/articles";
@@ -168,7 +168,7 @@ export default function DecisionHome() {
           <h1 id="dh-hero-title">يطلع منك ريال… <span>يرجع لك ريال+</span></h1>
           <p>نصمّم لك محفظة تعصر أقصى قيمة من كل ريال.</p>
           <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet"><span className="gh-app" aria-hidden><Wallet size={20} /></span> صمّم محفظتي <ArrowLeft size={18} aria-hidden /></Link>
-          <Link href="/offers" className="gh-link" data-testid="link-home-offers">وشوف عروض البنوك على بطاقاتها <ArrowLeft size={16} aria-hidden /></Link>
+          <Link href="/offers" className="gh-second" data-testid="link-home-offers"><CreditCardIcon size={20} aria-hidden /><span><b>معك بطاقة؟</b> شوف العروض الحصرية لبطاقتك</span><ArrowLeft size={16} aria-hidden /></Link>
         </div>
         <div className="gh-phone" aria-hidden>
           <span className="gh-phone-notch" />
