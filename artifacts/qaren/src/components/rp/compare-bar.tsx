@@ -45,7 +45,9 @@ function SelectedCardsTray({
   const { data: cards } = useListCards(CATALOGUE_PARAMS, { query: { queryKey: getListCardsQueryKey(CATALOGUE_PARAMS), staleTime: 5 * 60 * 1000 } });
   const reducedMotion = useReducedMotion();
   const byId = new Map((cards ?? []).map((card) => [card.id, card]));
-  const empty = Math.max(0, SLOTS - ids.length);
+  // Cards we no longer list (an old tray in this tab) are left out instead of showing as blank boxes.
+  const shown = cards ? ids.filter((id) => byId.has(id)) : ids;
+  const empty = Math.max(0, SLOTS - shown.length);
 
   return (
     <motion.section
@@ -60,7 +62,7 @@ function SelectedCardsTray({
       <div className="rp-container cbar-in">
         <div className="cbar-slots" aria-label="البطاقات المختارة">
           <AnimatePresence initial={false}>
-            {ids.map((id) => {
+            {shown.map((id) => {
               const card = byId.get(id);
               const name = card?.nameAr ?? "بطاقة";
               return (
@@ -92,9 +94,9 @@ function SelectedCardsTray({
           ))}
         </div>
         <div className="cbar-acts">
-          {ids.length >= 2 ? (
-            <Link href={`/cards/compare?ids=${ids.join(",")}`} data-testid="link-compare-now" className="btn-primary cbar-go">
-              قارن ({ids.length})
+          {shown.length >= 2 ? (
+            <Link href={`/cards/compare?ids=${shown.join(",")}`} data-testid="link-compare-now" className="btn-primary cbar-go">
+              قارن ({shown.length})
             </Link>
           ) : (
             <span className="cbar-hint" aria-live="polite">

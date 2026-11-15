@@ -87,6 +87,13 @@ export function CardRender({
       <motion.img
         src={image}
         alt={`بطاقة ${cardName} — ${bankName}`}
+        // A picture already in the browser cache can finish before React listens, so onLoad never
+        // fires and the card stayed invisible. Check on mount too.
+        ref={(el: HTMLImageElement | null) => {
+          if (!el || !el.complete) return;
+          if (el.naturalWidth > 0) { if (loadedImage !== image) setLoadedImage(image); }
+          else if (failedImage !== image) setFailedImage(image);
+        }}
         onLoad={() => setLoadedImage(image)}
         onError={() => setFailedImage(image)}
         className={`rp-public-card-face relative block h-full w-full object-contain transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`}

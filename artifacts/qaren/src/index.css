@@ -903,3 +903,9 @@ html[data-rp-theme="dark"] .mw-phone .mw-screen { background: #1b3a2f; }
 html[data-rp-theme="dark"] .rp-compare-table :is(.bg-white, th, thead td) { background-color: var(--rp-surface); }
 html[data-rp-theme="dark"] .rp-compare .bg-white { background-color: var(--rp-surface); }
 html[data-rp-theme="dark"] .rp-compare-table tr[class*="surface-2"] th { color: #9ee6c4; background-color: var(--rp-surface-2); }
+
+/* Older Safari (before 15) has no aspect-ratio, so the card picture boxes collapsed to zero height. */
+@supports not (aspect-ratio: 1) {
+  .aspect-\[1\.586\], .cbar-card, .cbar-empty { height: 0 !important; padding-top: 63.05%; }
+  .aspect-\[1\.586\] > *, .cbar-card > img { position: absolute !important; inset: 0; width: 100%; height: 100%; }
+}

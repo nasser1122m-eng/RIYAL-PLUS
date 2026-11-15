@@ -127,6 +127,18 @@ export default function CompareCardsPage() {
     const start = tray.length >= 2 ? tray.slice(0, 4) : groupMembers(catalogue, cardGroup("cashback")).slice(0, 2).map((c) => c.id);
     if (start.length >= 2) setLocation(`/cards/compare?ids=${start.join(",")}`, { replace: true });
   }, [ids.length, tray, catalogue, setLocation]);
+  // An old link or an old tray can hold cards we no longer list. Drop them and top up to two cards,
+  // so the page shows cards instead of an error.
+  useEffect(() => {
+    if (!catalogue.length || ids.length === 0) return;
+    const listed = new Set(catalogue.map((c) => c.id));
+    const kept = ids.filter((id) => listed.has(id));
+    if (kept.length === ids.length) return;
+    const fill = groupMembers(catalogue, cardGroup("cashback")).map((c) => c.id).filter((id) => !kept.includes(id));
+    const next = kept.length >= 2 ? kept : [...kept, ...fill].slice(0, 2);
+    replaceCards(next);
+    setLocation(`/cards/compare?ids=${next.join(",")}`, { replace: true });
+  }, [catalogue, ids, replaceCards, setLocation]);
   const goTo = (next: number[]) => setLocation(`/cards/compare?ids=${next.join(",")}`);
   const addCard = (id: number) => {
     if (ids.includes(id) || ids.length >= 4) return;
