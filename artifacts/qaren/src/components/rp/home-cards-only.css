@@ -71,3 +71,14 @@
 /* 15 Nov 2026, owner: the hero keeps its full drawing on a phone too (the phone, the fanned cards, the figures beside it). */
 /* The hero line breaks into even lines, never one word alone. */
 .mw-home-inner p.mw-hero-line { text-wrap: balance; }
+
+/* The photo hero (back on 15 Nov 2026): the question, one line, the button, the offers link. */
+.rp-home.dh .dh-photo-hero .dh-hero-line { margin: 14px 0 0; max-width: 30ch; font-size: 20px; font-weight: 700; line-height: 1.7; color: #fff; text-wrap: balance; }
+.rp-home.dh .dh-photo-hero .dh-cta { gap: 8px; }
+.rp-home.dh .dh-photo-hero .dh-quiet { margin-top: 16px; }
+.rp-home.dh .dh-photo-hero .dh-quiet a { display: inline-flex; align-items: center; min-height: 44px; color: #fff; font-size: 16px; font-weight: 800; text-decoration: underline; text-underline-offset: 5px; }
+@media (max-width: 767px) {
+  .rp-home.dh .dh-photo-hero .dh-hero-line { font-size: 16px; }
+}
+/* The hero takes «the surface colour» for its words, which is dark in the night look: white, by name. */
+.rp-home.dh .dh-photo-hero, .rp-home.dh .dh-photo-hero h1 { color: #fff; }

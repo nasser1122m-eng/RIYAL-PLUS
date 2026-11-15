@@ -157,7 +157,20 @@ export default function DecisionHome() {
   return <div className={`rp-home hf dh${CARDS_ONLY ? " is-one-path" : ""}`} dir="rtl">
     {/* ---------- HERO: on the cards website the hero is the wallet itself: what he spends, and the phone answers
         (owner, 14 Nov 2026: the hero box, Rayyan's answer and the wallet section said the same thing three times). ---------- */}
-    {CARDS_ONLY ? <HomeWallet cards={activeCards} hero /> : <section className="hf-hero">
+    {/* 15 Nov 2026, owner: «the old one, person with phone»: the photo hero is back, with the wording of 15 Nov
+        (the question, the line about what we save him, one button to «هندس محفظتي», the offers link). */}
+    {CARDS_ONLY ? <section className="hf-hero dh-photo-hero" data-testid="home-my-wallet" aria-labelledby="dh-hero-title">
+      <img className="hf-hero-photo" src={art("home")} alt="صورة توضيحية: رجل سعودي يتصفح هاتفه في منزله، في ضوء النهار" fetchPriority="high" />
+      <div className="hf-hero-shade" aria-hidden />
+      <div className="hf-wrap hf-hero-inner">
+        <div className="hf-hero-copy">
+          <h1 id="dh-hero-title">أي بطاقة <em>ترجع لك أكثر؟</em></h1>
+          <p className="dh-hero-line">جاوب عن صرفك، ونقول لك كم نوفّر لك بالريال كل سنة.</p>
+          <Link href="/my-wallet" className="dh-cta" data-testid="link-home-my-wallet">هندس محفظتي <ArrowLeft size={18} aria-hidden /></Link>
+          <p className="dh-quiet"><Link href="/offers" data-testid="link-home-offers">وشوف عروض البنوك على بطاقاتها</Link></p>
+        </div>
+      </div>
+    </section> : <section className="hf-hero">
       <img className="hf-hero-photo" src={art("home")} alt="صورة توضيحية: رجل سعودي يتصفح هاتفه في منزله، في ضوء النهار" fetchPriority="high" />
       <div className="hf-hero-shade" aria-hidden />
       <div className="hf-wrap hf-hero-inner">
