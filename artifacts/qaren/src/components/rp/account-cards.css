@@ -36,15 +36,15 @@
 /* ---- answer box ---- */
 .ac-box { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 12px; background: var(--rp-surface); border: 1px solid var(--rp-line); border-radius: 18px; box-shadow: var(--rp-shadow-1), var(--rp-shadow-2); color: var(--rp-ink-900); }
 .ac-verdict { margin: 0; font-size: 14px; line-height: 1.6; color: var(--rp-ink-900); }
-.ac-verdict b { color: var(--rp-green-900); font-variant-numeric: tabular-nums; }
+.ac-verdict b { color: var(--rp-green-ink); font-variant-numeric: tabular-nums; }
 .ac-verdict.is-ok { color: var(--rp-green-700); font-weight: 600; }
 .ac-money { margin: 0; display: flex; gap: 8px; }
 .ac-money > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--rp-surface-2); }
 .ac-money dt { font-size: 13px; color: var(--rp-ink-500); }
-.ac-money dd { margin: 0; font-size: 15px; font-weight: 700; color: var(--rp-green-900); font-variant-numeric: tabular-nums; }
+.ac-money dd { margin: 0; font-size: 15px; font-weight: 700; color: var(--rp-green-ink); font-variant-numeric: tabular-nums; }
 .ac-money dd small { display: block; font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--rp-ink-500); }
-.ac-cta { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 12px; font-family: inherit; cursor: pointer; background: var(--rp-surface); color: var(--rp-green-900); border: 1px solid var(--rp-line-strong); font-size: 16px; font-weight: 700; text-decoration: none; }
-.ac-cta:hover { background: var(--rp-surface-2); color: var(--rp-green-900); text-decoration: none; }
+.ac-cta { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 12px; font-family: inherit; cursor: pointer; background: var(--rp-surface); color: var(--rp-green-ink); border: 1px solid var(--rp-line-strong); font-size: 16px; font-weight: 700; text-decoration: none; }
+.ac-cta:hover { background: var(--rp-surface-2); color: var(--rp-green-ink); text-decoration: none; }
 .ac-sub { margin: 0; font-size: 13px; line-height: 1.5; color: var(--rp-ink-500); text-align: center; }
 .ac-sub button { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--rp-green-700); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .ac-retry { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--rp-green-700); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }

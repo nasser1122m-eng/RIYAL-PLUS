@@ -42,7 +42,7 @@
 .pm-offer h3 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.45; color: var(--rp-ink-900); }
 .pm-offer-desc { margin: 0; font-size: 15px; line-height: 1.7; color: var(--rp-ink-700); }
 .pm-offer-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-.pm-offer-cost { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 22px; font-weight: 700; color: var(--rp-green-900); font-variant-numeric: tabular-nums; }
+.pm-offer-cost { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 22px; font-weight: 700; color: var(--rp-green-ink); font-variant-numeric: tabular-nums; }
 .pm-offer-was { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; }
 .pm-offer-was s { color: var(--rp-ink-500); }
 .pm-offer-was span { color: var(--rp-green-700); font-weight: 700; }
@@ -89,15 +89,15 @@
 .pm-hint a { color: var(--rp-link); font-weight: 700; }
 .pm-error { color: var(--rp-red-600); font-weight: 600; }
 .pm-quote { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 12px; padding: 14px 16px; border-radius: var(--rp-r-2); background: var(--rp-mint); box-shadow: inset 0 3px 0 var(--rp-green-700); }
-.pm-quote span { font-size: 14px; font-weight: 600; color: var(--rp-green-900); }
-.pm-quote b { font-size: 26px; font-weight: 700; color: var(--rp-green-900); font-variant-numeric: tabular-nums; }
+.pm-quote span { font-size: 14px; font-weight: 600; color: var(--rp-green-ink); }
+.pm-quote b { font-size: 26px; font-weight: 700; color: var(--rp-green-ink); font-variant-numeric: tabular-nums; }
 .pm-quote small { font-size: 13px; font-weight: 600; color: var(--rp-ink-700); }
 .pm-transfer-panel .btn-primary { margin-top: 12px; }
 
 .pm-done { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .pm-done-icon { color: var(--rp-green-700); }
 .pm-done h3 { margin: 0; }
-.pm-done-big { margin: 0; font-size: 20px; font-weight: 700; color: var(--rp-green-900); }
+.pm-done-big { margin: 0; font-size: 20px; font-weight: 700; color: var(--rp-green-ink); }
 .pm-done-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; margin: 8px 0 0; border-radius: var(--rp-r-2); background: var(--rp-surface-2); }
 .pm-done-facts > div { padding: 10px; }
 .pm-done-facts > div + div { border-inline-start: 1px solid var(--rp-line); }

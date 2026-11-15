@@ -17,7 +17,7 @@
 .rp-public .pr.is-featured:hover { border-color: var(--rp-green-700); }
 .pr-body { padding: 16px; }
 
-.pr-pick { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; margin-bottom: 16px; border-radius: var(--rp-r-1); background: var(--rp-green-100); color: var(--rp-green-900); font-size: 14px; font-weight: 600; line-height: 1.5; }
+.pr-pick { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; margin-bottom: 16px; border-radius: var(--rp-r-1); background: var(--rp-green-100); color: var(--rp-green-ink); font-size: 14px; font-weight: 600; line-height: 1.5; }
 .pr-pick svg { flex: none; }
 .pr-lead { margin: -4px 0 16px; font-size: 15px; line-height: 1.7; color: var(--rp-ink-700); }
 .pr-lead a { color: var(--rp-link); font-weight: 700; }
@@ -29,12 +29,12 @@
 .pr-id :is(h2, h3) a { color: var(--rp-ink-900); text-decoration: none; }
 .pr-id :is(h2, h3) a:hover { color: var(--rp-green-700); text-decoration: underline; text-underline-offset: 4px; }
 .pr-id > p { margin: 2px 0 0; font-size: 15px; color: var(--rp-ink-700); }
-.pr-id > .pr-bestfor { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 15px; font-weight: 600; color: var(--rp-green-900); }
+.pr-id > .pr-bestfor { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 15px; font-weight: 600; color: var(--rp-green-ink); }
 .pr-bestfor svg { flex: none; color: var(--rp-green-700); }
 .pr-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .pr-compare { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: var(--rp-r-1); background: var(--rp-surface-2); border: 1px solid transparent; font-size: 14px; font-weight: 600; color: var(--rp-ink-900); cursor: pointer; white-space: nowrap; user-select: none; }
 .pr-compare:hover { border-color: var(--rp-line-strong); }
-.pr-compare.is-on { background: var(--rp-mint); border-color: var(--rp-green-700); color: var(--rp-green-900); }
+.pr-compare.is-on { background: var(--rp-mint); border-color: var(--rp-green-700); color: var(--rp-green-ink); }
 .pr-compare input { width: 20px; height: 20px; margin: 0; accent-color: var(--rp-green-700); }
 .pr-compare:focus-within { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 .pr .pr-fav { width: 44px; height: 44px; min-height: 44px; border-radius: var(--rp-r-pill); border: 1px solid var(--rp-line-strong); background: var(--rp-surface); color: var(--rp-ink-700); }

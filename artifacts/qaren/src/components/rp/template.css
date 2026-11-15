@@ -46,7 +46,7 @@
 .rp-template-tile svg { color: var(--rp-link); flex-shrink: 0; }
 .rp-template-directory img { width: var(--rp-sp-16); height: var(--rp-sp-16); object-fit: contain; flex-shrink: 0; }
 .rp-template-pick { display: flex; flex-direction: column; align-items: start; border: 1px solid var(--rp-line); border-radius: var(--rp-r-2); padding: var(--rp-sp-6); background: var(--rp-surface); gap: var(--rp-sp-4); }
-.rp-template-pick-label { background: var(--rp-green-100); color: var(--rp-green-900); font-size: var(--rp-fs-micro); font-weight: 600; padding: var(--rp-sp-1) var(--rp-sp-2); border-radius: var(--rp-r-1); }
+.rp-template-pick-label { background: var(--rp-green-100); color: var(--rp-green-ink); font-size: var(--rp-fs-micro); font-weight: 600; padding: var(--rp-sp-1) var(--rp-sp-2); border-radius: var(--rp-r-1); }
 .rp-template-pick-media { display: grid; place-items: center; width: 100%; min-height: calc(var(--rp-sp-20) * 2); }
 .rp-template-pick-media img, .rp-template-verdict-media img { max-width: 100%; max-height: calc(var(--rp-sp-24) * 2); object-fit: contain; }
 .rp-template-pick h3 a { text-decoration: none; color: var(--rp-ink-900); }
@@ -128,7 +128,7 @@
    primary button under it, name / issuer / verdict and the key-figures grid. */
 .rp-template-verdict-kickers { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .rp-template-verdict-kickers .rp-template-kicker { margin: 0; }
-.rp-template-verdict-pick { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--rp-r-1); background: var(--rp-green-100); color: var(--rp-green-900); font-size: 14px; font-weight: 600; line-height: 1.5; }
+.rp-template-verdict-pick { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--rp-r-1); background: var(--rp-green-100); color: var(--rp-green-ink); font-size: 14px; font-weight: 600; line-height: 1.5; }
 .rp-template-verdict-sub { margin-block-start: 2px; font-size: 16px; color: var(--rp-ink-700); }
 .rp-template-verdict--product .rp-template-verdict-top { margin-block-end: 0; }
 .rp-template-verdict--product .rp-template-verdict-media { width: 260px; min-height: 0; display: grid; gap: 12px; }

@@ -3,7 +3,7 @@
 /* ---- hero search ---- */
 .rp-home.dh .hm-search { margin-top: 24px; padding: 12px; background: #fff; border-radius: 22px; box-shadow: 0 24px 50px -28px rgba(0, 0, 0, .55); max-width: 520px; color: var(--rp-ink-900); }
 .rp-home.dh .hm-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
-.rp-home.dh .hm-tabs button { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--rp-green-900); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.rp-home.dh .hm-tabs button { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--rp-green-ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .rp-home.dh .hm-tabs button.is-on { background: var(--rp-green-900); color: #fff; }
 .rp-home.dh .hm-tabs button:disabled { color: var(--rp-ink-700); cursor: default; }
 .rp-home.dh .hm-tabs em { font-style: normal; font-size: 13px; font-weight: 800; background: #f5c518; color: #1f1a05; border-radius: 999px; padding: 0 8px; margin-inline-start: 2px; }
@@ -53,7 +53,7 @@
 .rp-home.dh .hm-loan-logo b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--rp-mint); color: var(--rp-green-700); }
 .rp-home.dh .hm-loan-name { font-size: 14px; font-weight: 700; line-height: 1.35; }
 .rp-home.dh .hm-loan-label { font-size: 13px; color: var(--rp-ink-700); }
-.rp-home.dh .hm-loan strong { font-size: 24px; font-weight: 800; color: var(--rp-green-900); }
+.rp-home.dh .hm-loan strong { font-size: 24px; font-weight: 800; color: var(--rp-green-ink); }
 
 .rp-home.dh .hm-feat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; }
 .rp-home.dh .hm-feat-body { display: grid; justify-items: center; gap: 6px; text-align: center; text-decoration: none; color: var(--rp-ink-900); }

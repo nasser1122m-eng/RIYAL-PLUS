@@ -20,7 +20,7 @@
 .cg-row { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--rp-gutter); padding: 2px var(--rp-gutter) 8px; margin-inline: calc(-1 * var(--rp-gutter)); scrollbar-width: thin; }
 .cg-item { flex: none; scroll-snap-align: start; }
 .cg-more { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 132px; border: 1.5px dashed var(--rp-line-strong); border-radius: 16px; color: var(--rp-ink-700); font-size: 13px; font-weight: 600; text-align: center; }
-.cg-more b { font-size: 24px; font-weight: 700; color: var(--rp-green-900); }
+.cg-more b { font-size: 24px; font-weight: 700; color: var(--rp-green-ink); }
 .cg-more span { margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--rp-green-700); }
 
 /* group card: bigger art, name, bank, the group's figure and two facts */

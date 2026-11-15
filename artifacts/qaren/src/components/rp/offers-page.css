@@ -35,13 +35,13 @@
 
 /* «عروض بطاقتك»: the first section, on its own light-green panel */
 .op-sec--mine { margin: 22px -16px 0; padding: 18px 16px 16px; border-radius: 0; background: var(--rp-green-50, var(--rp-surface-2)); }
-.op-sec--mine .op-sec-h h2 small { color: var(--rp-green-900); }
+.op-sec--mine .op-sec-h h2 small { color: var(--rp-green-ink); }
 
 /* ---- tools on the «كل العروض» head: «على بطاقتك | الكل» and the sort ---- */
 .op-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .op-seg { display: inline-flex; min-width: 0; border: 1px solid var(--rp-line-strong); border-radius: var(--rp-r-pill); background: var(--rp-surface); overflow: hidden; }
 .op-seg button { min-height: 40px; padding: 0 14px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--rp-ink-700); white-space: nowrap; cursor: pointer; }
-.op-seg button.is-on { background: var(--rp-green-100); color: var(--rp-green-900); }
+.op-seg button.is-on { background: var(--rp-green-100); color: var(--rp-green-ink); }
 .op-sort { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; min-width: 0; padding-inline: 12px 8px; border: 1px solid var(--rp-line-strong); border-radius: var(--rp-r-pill); background: var(--rp-surface); font-size: 13px; font-weight: 600; color: var(--rp-ink-900); }
 .op-sort > span { color: var(--rp-ink-700); white-space: nowrap; }
 .op-sort select { appearance: none; -webkit-appearance: none; min-height: 38px; min-width: 0; max-width: 170px; border: 0; background: transparent; font: inherit; font-weight: 700; color: var(--rp-ink-900); padding-inline: 0 22px; text-overflow: ellipsis; cursor: pointer; }

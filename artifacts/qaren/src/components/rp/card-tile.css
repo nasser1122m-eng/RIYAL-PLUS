@@ -32,12 +32,12 @@
 
 /* actions */
 .ct-apply { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 4px; border-radius: 10px; background: var(--rp-lime); color: var(--rp-green-900); font-size: 15px; font-weight: 700; text-decoration: none; transition: filter .15s; }
-.ct-apply:hover { color: var(--rp-green-900); filter: brightness(.96); text-decoration: none; }
+.ct-apply:hover { color: var(--rp-green-ink); filter: brightness(.96); text-decoration: none; }
 .ct-apply.is-off { pointer-events: none; opacity: .5; }
 .ct-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ct-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 42px; padding: 0 8px; border: 1px solid var(--rp-line-strong); border-radius: 10px; background: var(--rp-surface); color: var(--rp-ink-900); font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; transition: border-color .15s, background .15s; }
 .ct-btn:hover { border-color: var(--rp-green-700); color: var(--rp-ink-900); text-decoration: none; }
-.ct-btn.is-on { background: var(--rp-green-100); border-color: var(--rp-green-700); color: var(--rp-green-900); }
+.ct-btn.is-on { background: var(--rp-green-100); border-color: var(--rp-green-700); color: var(--rp-green-ink); }
 .ct :is(a, button):focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 
 /* the full-list grid: two per row on phones, three on desktop */

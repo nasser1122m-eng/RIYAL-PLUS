@@ -3,7 +3,7 @@
 .rp-utility .rp-utility-intent a { font-size: var(--rp-fs-h4); font-weight: 700; }
 .rp-utility .rp-account-header { overflow-wrap: anywhere; }
 .rp-utility .rp-account-main { padding: var(--rp-sp-6); border: 1px solid var(--rp-line); border-radius: var(--rp-r-2); background: var(--rp-surface); }
-.rp-utility .rp-utility-disc { width: 144px; height: 144px; margin-inline: auto; margin-block-end: var(--rp-sp-8); border-radius: var(--rp-r-pill); background: var(--rp-mint); display: grid; place-items: center; color: var(--rp-green-900); font-size: var(--rp-fs-h1); font-weight: 700; }
+.rp-utility .rp-utility-disc { width: 144px; height: 144px; margin-inline: auto; margin-block-end: var(--rp-sp-8); border-radius: var(--rp-r-pill); background: var(--rp-mint); display: grid; place-items: center; color: var(--rp-green-ink); font-size: var(--rp-fs-h1); font-weight: 700; }
 .rp-utility .rp-utility-disc img { width: 112px; height: 112px; object-fit: contain; }
 .rp-utility .rp-utility-search { display: flex; gap: var(--rp-sp-3); max-width: 640px; margin-inline: auto; }
 .rp-utility .rp-utility-search input { min-width: 0; flex: 1; border: 1px solid var(--rp-line-strong); border-radius: var(--rp-r-1); padding-inline: var(--rp-sp-4); background: var(--rp-surface); }

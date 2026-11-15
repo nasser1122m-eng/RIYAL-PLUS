@@ -39,7 +39,7 @@
 .cs-tool--fav { padding-inline-start: 2px; }
 .cs .cs-fav { width: 40px; height: 40px; }
 .cs-compare input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.cs-compare.is-on { background: var(--rp-green-100); border-color: var(--rp-green-700); color: var(--rp-green-900); }
+.cs-compare.is-on { background: var(--rp-green-100); border-color: var(--rp-green-700); color: var(--rp-green-ink); }
 .cs :is(a, button, summary):focus-visible, .cs-compare:has(input:focus-visible) { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 
 @media (min-width: 768px) {

@@ -103,7 +103,7 @@
 .mw-card-body h3 { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.45; color: var(--rp-ink-900); }
 .mw-card-bank { margin: 0; font-size: 14px; font-weight: 600; color: var(--rp-ink-700); }
 .mw-pay { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 14px; font-weight: 700; color: var(--rp-ink-700); }
-.mw-pay b { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: var(--rp-r-pill); background: var(--rp-mint); color: var(--rp-green-900); font-size: 14px; font-weight: 800; }
+.mw-pay b { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: var(--rp-r-pill); background: var(--rp-mint); color: var(--rp-green-ink); font-size: 14px; font-weight: 800; }
 .mw-pay i { font-style: normal; color: var(--rp-green-700); font-variant-numeric: tabular-nums; }
 .mw-card-line { margin: 10px 0 0; font-size: 15px; font-weight: 700; line-height: 1.75; color: var(--rp-ink-900); }
 .mw-verdict { margin: 6px 0 0; font-size: 14px; font-weight: 600; line-height: 1.75; color: var(--rp-ink-700); }
@@ -122,7 +122,7 @@
 .mw-next-box { display: grid; gap: 14px; margin-top: 16px; padding: 20px; border-radius: 22px; background: var(--rp-mint); }
 .mw-next-box .mw-card-art { max-width: 200px; }
 .mw-next-box .mw-card-line { font-weight: 600; }
-.mw-next-box .mw-card-line b { font-weight: 800; color: var(--rp-green-900); }
+.mw-next-box .mw-card-line b { font-weight: 800; color: var(--rp-green-ink); }
 .mw-next-box .mw-basis { margin-top: 8px; }
 .mw-next-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; }
 
@@ -179,7 +179,7 @@
 .mw-ry-best { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px; padding: 18px 20px; border-radius: 18px; background: var(--rp-surface); }
 .mw-ry-best-text { display: grid; gap: 6px; min-width: 0; }
 .mw-ry-best .mw-card-line { margin: 0; font-weight: 600; }
-.mw-ry-best .mw-card-line b { font-weight: 800; color: var(--rp-green-900); }
+.mw-ry-best .mw-card-line b { font-weight: 800; color: var(--rp-green-ink); }
 .mw-ry-best .mw-next-actions { margin-top: 6px; }
 /* The built wallet's cards, fanned like a hand of cards. */
 .mw-ry-arts { display: flex; padding-inline-start: 18px; }
@@ -452,7 +452,7 @@
 /* Offers: the percentage is the picture. */
 .mw-offer-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; border-top: 0; margin-top: 14px; }
 .mw-offer { grid-template-columns: 68px minmax(0, 1fr) auto; gap: 14px; padding: 14px 16px; border: 1px solid var(--rp-line); border-radius: 18px; background: var(--rp-surface); }
-.mw-offer-pct { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 16px; background: var(--rp-mint); color: var(--rp-green-900); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mw-offer-pct { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 16px; background: var(--rp-mint); color: var(--rp-green-ink); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .mw-offer.is-travel .mw-offer-pct { background: var(--rp-sky-100); color: var(--rp-sky-700); }
 .mw-offer.is-dine .mw-offer-pct { background: var(--rp-amber-100); color: var(--rp-amber-700); }
 .mw-offer.is-shop .mw-offer-pct { background: var(--rp-indigo-100); color: var(--rp-indigo-700); }
@@ -495,7 +495,7 @@
    tile per card with its picture, two facts and its first three benefits. The full list opens on the tile. */
 .mw-perk-stats { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .mw-perk-stats li { display: grid; grid-template-columns: 60px minmax(0, 1fr); column-gap: 14px; align-items: center; padding: 16px 18px; border: 1px solid var(--rp-line); border-radius: 18px; background: var(--rp-surface); }
-.mw-perk-icon { grid-row: 1 / span 2; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 16px; background: var(--rp-mint); color: var(--rp-green-900); }
+.mw-perk-icon { grid-row: 1 / span 2; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 16px; background: var(--rp-mint); color: var(--rp-green-ink); }
 .mw-perk-stats .is-lounge .mw-perk-icon { background: var(--rp-sky-100); color: var(--rp-sky-700); }
 .mw-perk-stats .is-abroad .mw-perk-icon { background: var(--rp-indigo-100); color: var(--rp-indigo-700); }
 .mw-perk-stats .is-count .mw-perk-icon { background: var(--rp-amber-100); color: var(--rp-amber-700); }
@@ -566,7 +566,7 @@
 /* ---------- the step that sells (owner, 14 Nov 2026: «أبغى منتج يبيع») ----------
    Rayyan's wallet ends in its cards, each with «قدّم الآن» to the bank. One figure, the cards, the button. */
 .mw-get-figure { display: grid; gap: 2px; margin: 0; }
-.mw-get-figure b { font-size: 42px; font-weight: 800; line-height: 1.2; color: var(--rp-green-900); font-variant-numeric: tabular-nums; }
+.mw-get-figure b { font-size: 42px; font-weight: 800; line-height: 1.2; color: var(--rp-green-ink); font-variant-numeric: tabular-nums; }
 .mw-get-figure span { max-width: 60ch; font-size: 16px; font-weight: 700; line-height: 1.7; color: var(--rp-ink-900); }
 .mw-get-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .mw-get-cards li { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 16px; border-radius: 18px; background: var(--rp-surface); }
@@ -575,7 +575,7 @@
 .mw-get-text b { font-size: 18px; font-weight: 800; line-height: 1.45; color: var(--rp-ink-900); }
 .mw-get-text span { font-size: 14px; font-weight: 600; line-height: 1.7; color: var(--rp-ink-700); }
 .mw-get-text i { font-style: normal; font-size: 16px; font-weight: 800; line-height: 1.6; color: var(--rp-green-700); }
-.mw-get-have { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: var(--rp-r-pill); background: var(--rp-mint); color: var(--rp-green-900); font-size: 15px; font-weight: 800; }
+.mw-get-have { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: var(--rp-r-pill); background: var(--rp-mint); color: var(--rp-green-ink); font-size: 15px; font-weight: 800; }
 .mw-results a.mw-apply { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; padding: 0 22px; font-size: 16px; font-weight: 800; white-space: nowrap; text-decoration: none; }
 .mw-get-note { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.7; color: var(--rp-ink-700); }
 .mw-get .mw-next-actions { margin-top: 0; }
@@ -698,7 +698,7 @@
 @media (max-width: 899px) {
   .mw-band a.mw-tile-apply, a.mw-tile-apply { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; margin-top: 8px; border-radius: 12px; background: var(--rp-green-900); color: var(--rp-on-dark); font-size: 15px; font-weight: 800; text-decoration: none; }
   a.mw-tile-apply:focus-visible { outline: 2px solid var(--rp-green-700); outline-offset: 2px; }
-  .mw-tile-have { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 8px; border-radius: 12px; background: var(--rp-mint); color: var(--rp-green-900); font-size: 15px; font-weight: 800; }
+  .mw-tile-have { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 8px; border-radius: 12px; background: var(--rp-mint); color: var(--rp-green-ink); font-size: 15px; font-weight: 800; }
 }
 @media (max-width: 899px) {
   /* The wallet says the figure; the sentence above it would only push «قدّم الآن» off the first screen. */

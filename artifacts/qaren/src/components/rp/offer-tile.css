@@ -29,7 +29,7 @@
 
 /* the button */
 .otl-cta { display: flex; align-items: center; justify-content: center; min-height: 38px; margin-top: auto; padding-top: 0; border-radius: 10px; background: var(--rp-lime); color: var(--rp-green-900); font-size: 14px; font-weight: 700; text-decoration: none; transition: filter .15s; }
-.otl-cta:hover { color: var(--rp-green-900); filter: brightness(.96); text-decoration: none; }
+.otl-cta:hover { color: var(--rp-green-ink); filter: brightness(.96); text-decoration: none; }
 .otl :is(a):focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 
 /* grids and rows */

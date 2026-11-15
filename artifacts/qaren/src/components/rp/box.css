@@ -40,7 +40,7 @@
 .rp-box-tag {
   display: inline-flex; align-items: center; gap: var(--rp-sp-1);
   min-height: 28px; max-width: 100%; padding: 0 var(--rp-sp-2);
-  border-radius: var(--rp-r-1); background: var(--rp-green-100); color: var(--rp-green-900);
+  border-radius: var(--rp-r-1); background: var(--rp-green-100); color: var(--rp-green-ink);
   font-size: var(--rp-fs-micro); font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
 }
@@ -86,7 +86,7 @@
 
 /* ---- «ليش هذي؟» reasons (computed only) ---- */
 .rp-box-why { display: flex; flex-direction: column; gap: var(--rp-sp-2); padding: var(--rp-sp-3) var(--rp-sp-4); border-radius: var(--rp-r-2); background: var(--rp-green-100); }
-.rp-box-why-t { margin: 0; font-size: var(--rp-fs-micro); font-weight: 700; color: var(--rp-green-900); }
+.rp-box-why-t { margin: 0; font-size: var(--rp-fs-micro); font-weight: 700; color: var(--rp-green-ink); }
 .rp-box-why-r { margin: 0; display: flex; gap: var(--rp-sp-2); align-items: flex-start; font-size: var(--rp-fs-small); line-height: 1.6; color: var(--rp-ink-900); }
 .rp-box-why-r svg { flex: none; margin-top: 4px; color: var(--rp-green-700); }
 .rp-box-why-r.is-note svg { color: var(--rp-amber-700); }
@@ -94,9 +94,9 @@
 
 /* ---- the money line ---- */
 .rp-box-money { display: flex; align-items: center; justify-content: space-between; gap: var(--rp-sp-3); padding: var(--rp-sp-3) var(--rp-sp-4); border-radius: var(--rp-r-2); background: var(--rp-mint); }
-.rp-box-money-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: var(--rp-fs-micro); font-weight: 700; line-height: 1.4; color: var(--rp-green-900); }
+.rp-box-money-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: var(--rp-fs-micro); font-weight: 700; line-height: 1.4; color: var(--rp-green-ink); }
 .rp-box-money-l small { font-size: var(--rp-fs-micro); font-weight: 600; color: var(--rp-green-700); }
-.rp-box-money-n { flex: none; display: flex; align-items: center; font-size: var(--rp-fs-box-figure); line-height: 1; font-weight: 700; color: var(--rp-green-900); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rp-box-money-n { flex: none; display: flex; align-items: center; font-size: var(--rp-fs-box-figure); line-height: 1; font-weight: 700; color: var(--rp-green-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* ---- call to action: one primary, a note, two tools ---- */
 .rp-box-cta { display: flex; flex-direction: column; gap: var(--rp-sp-2); }
@@ -109,8 +109,8 @@
 }
 .rp-box-apply:hover { background: var(--rp-green-900); border-color: var(--rp-green-900); color: var(--rp-surface); }
 .rp-box-apply:active { transform: translateY(1px); }
-.rp-box-apply--line { background: var(--rp-surface); border-color: var(--rp-line-strong); color: var(--rp-green-900); }
-.rp-box-apply--line:hover { background: var(--rp-surface-2); border-color: var(--rp-ink-700); color: var(--rp-green-900); }
+.rp-box-apply--line { background: var(--rp-surface); border-color: var(--rp-line-strong); color: var(--rp-green-ink); }
+.rp-box-apply--line:hover { background: var(--rp-surface-2); border-color: var(--rp-ink-700); color: var(--rp-green-ink); }
 .rp-box-apply.is-off, .rp-box-apply[aria-disabled="true"] { pointer-events: none; background: var(--rp-surface-2); border-color: var(--rp-line); color: var(--rp-ink-500); }
 .rp-box-note { margin: 0; text-align: center; font-size: var(--rp-fs-micro); font-weight: 600; line-height: 1.5; color: var(--rp-ink-500); }
 .rp-box-note a { color: var(--rp-green-700); font-weight: 700; }
@@ -125,7 +125,7 @@
 }
 .rp-box-tool:hover { border-color: var(--rp-ink-700); color: var(--rp-ink-900); background: var(--rp-surface); }
 .rp-box-tool input[type="checkbox"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.rp-box-tool.is-on { background: var(--rp-green-100); border-color: var(--rp-green-700); color: var(--rp-green-900); }
+.rp-box-tool.is-on { background: var(--rp-green-100); border-color: var(--rp-green-700); color: var(--rp-green-ink); }
 .rp-box-tool--dashed { border-style: dashed; }
 .rp-box-tool code { font-family: inherit; font-weight: 700; letter-spacing: .04em; }
 .rp-box-chev { flex: none; transition: transform var(--rp-dur-2) var(--rp-ease); }
@@ -145,7 +145,7 @@
 /* one-line criterion / how-we-ordered strip */
 .rp-box-strip { display: flex; align-items: center; gap: var(--rp-sp-3); padding: var(--rp-sp-3) var(--rp-sp-4); border-radius: var(--rp-r-2); background: var(--rp-surface); border: 1px solid var(--rp-line); font-size: var(--rp-fs-small); line-height: 1.5; color: var(--rp-ink-900); text-decoration: none; }
 .rp-box-strip svg { flex: none; color: var(--rp-green-700); }
-.rp-box-strip b { color: var(--rp-green-900); }
+.rp-box-strip b { color: var(--rp-green-ink); }
 .rp-box-strip small { display: block; font-size: var(--rp-fs-micro); font-weight: 700; color: var(--rp-green-700); }
 .rp-box-strip > span { min-width: 0; flex: 1; }
 a.rp-box-strip:hover { border-color: var(--rp-green-300); box-shadow: var(--rp-shadow-1); }
@@ -194,7 +194,7 @@ a.rp-box-strip:hover { border-color: var(--rp-green-300); box-shadow: var(--rp-s
 .rp-next-dec-tile:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 .rp-next-dec-tile > svg { flex: none; color: var(--rp-green-700); }
 .rp-next-dec-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.rp-next-dec-text b { font-size: var(--rp-fs-body); font-weight: 700; line-height: 1.4; color: var(--rp-green-900); }
+.rp-next-dec-text b { font-size: var(--rp-fs-body); font-weight: 700; line-height: 1.4; color: var(--rp-green-ink); }
 .rp-next-dec-text small { font-size: var(--rp-fs-micro); font-weight: 600; line-height: 1.5; color: var(--rp-ink-500); }
 @media (min-width: 768px) {
   .rp-next-dec-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--rp-sp-4); }

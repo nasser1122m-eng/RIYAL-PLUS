@@ -103,7 +103,7 @@
 .rp-vault-tile-media img { width: 100%; height: 100%; object-fit: cover; }
 .rp-vault-tile-body { display: flex; flex-direction: column; gap: 8px; padding: 16px; flex: 1; }
 .rp-vault-tile h3 { font-size: 17px; font-weight: 700; margin: 0; }
-.rp-vault-cost { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--rp-green-900); }
+.rp-vault-cost { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--rp-green-ink); }
 .rp-vault-bar { height: 8px; border-radius: 999px; background: var(--rp-surface-2); overflow: hidden; }
 .rp-vault-bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--rp-green-500), var(--rp-lime)); border-radius: inherit; transition: width .9s cubic-bezier(.3, .7, .3, 1); }
 .rp-vault-tile.is-draining .rp-vault-bar > span { animation: rp-vault-fill 1s ease forwards; }

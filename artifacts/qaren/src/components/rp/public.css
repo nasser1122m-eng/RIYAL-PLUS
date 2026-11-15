@@ -7,7 +7,7 @@
 .rp-public .btn-primary { background: var(--rp-green-700); color: var(--rp-surface); border-color: var(--rp-green-700); border-radius: var(--rp-r-1); box-shadow: none; }
 .rp-public .btn-primary:hover { background: var(--rp-green-900); }
 /* On deep-green bands the primary action inverts so it stays distinct from the band. */
-.rp-public .rp-green-band .btn-primary { background: var(--rp-surface); color: var(--rp-green-900); border-color: var(--rp-surface); }
+.rp-public .rp-green-band .btn-primary { background: var(--rp-surface); color: var(--rp-green-ink); border-color: var(--rp-surface); }
 .rp-public .rp-green-band .btn-primary:hover { background: var(--rp-mint); border-color: var(--rp-mint); }
 .rp-public .btn-outline { border-radius: var(--rp-r-1); border-color: var(--rp-line-strong); color: var(--rp-ink-900); background: var(--rp-surface); }
 .rp-public .rp-card { border-radius: var(--rp-r-2); border-color: var(--rp-line); box-shadow: none; background: var(--rp-surface); }

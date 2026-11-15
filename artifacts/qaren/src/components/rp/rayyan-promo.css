@@ -13,7 +13,7 @@
   font-size: 15px; font-weight: 500; line-height: 1.75;
   transition: border-color .15s, box-shadow .15s;
 }
-.ryp-bubble b { font-size: 16px; font-weight: 800; color: var(--rp-green-900); }
+.ryp-bubble b { font-size: 16px; font-weight: 800; color: var(--rp-green-ink); }
 .ryp-go { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 14px; font-weight: 800; color: var(--rp-green-800, #0f5a42); }
 .ryp:hover .ryp-bubble { border-color: var(--rp-green-900); box-shadow: 0 8px 22px rgba(11, 59, 45, .12); }
 

@@ -5,7 +5,7 @@
 .rp-compare .rp-compare-grid > div { max-height: 80vh; overflow: auto; border-radius: var(--rp-r-2); }
 .rp-compare .rp-compare-table thead th { position: sticky; top: 0; z-index: 20; background: var(--rp-surface); box-shadow: var(--rp-shadow-1); }
 .rp-compare .rp-compare-table thead th:first-child { z-index: 30; }
-.rp-compare .rp-compare-table th[scope="rowgroup"] { padding-block: var(--rp-sp-4); color: var(--rp-green-900); background: var(--rp-mint); }
+.rp-compare .rp-compare-table th[scope="rowgroup"] { padding-block: var(--rp-sp-4); color: var(--rp-green-ink); background: var(--rp-mint); }
 .rp-compare .rp-compare-table th[scope="row"] { min-width: 140px; max-width: 200px; }
 .rp-compare .rp-template-section { margin-block: var(--rp-section); }
 .rp-compare :is(button,a):focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }

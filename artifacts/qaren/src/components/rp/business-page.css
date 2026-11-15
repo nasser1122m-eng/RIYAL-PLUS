@@ -15,7 +15,7 @@
 .bz-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 168px; padding: 18px 16px; border: 1.5px solid var(--rp-line); border-radius: 22px; background: var(--rp-surface); color: var(--rp-ink-900); text-decoration: none; overflow: hidden; }
 .bz-tile b { font-size: 22px; line-height: 1.25; font-weight: 700; }
 .bz-tile > span:last-child { font-size: 15px; line-height: 1.5; color: var(--rp-ink-900); }
-.bz-ic { display: inline-flex; align-items: center; justify-content: center; width: 58px; height: 58px; margin-bottom: 6px; border-radius: 18px; background: var(--rp-green-100); color: var(--rp-green-900); }
+.bz-ic { display: inline-flex; align-items: center; justify-content: center; width: 58px; height: 58px; margin-bottom: 6px; border-radius: 18px; background: var(--rp-green-100); color: var(--rp-green-ink); }
 .bz-tile.is-on { border: 2px solid var(--rp-green-700); background: var(--rp-green-50); }
 .bz-tile.is-on:hover { text-decoration: none; color: var(--rp-ink-900); box-shadow: 0 10px 24px rgb(21 48 42 / .08); }
 .bz-tile.is-soon { cursor: default; }
@@ -27,7 +27,7 @@
 .bz-kinds { display: grid; grid-template-columns: 1fr; gap: 10px; }
 .bz-kind { position: relative; display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 14px; border: 1.5px solid var(--rp-line-strong); border-radius: 16px; background: var(--rp-surface); font: inherit; text-align: start; color: var(--rp-ink-900); cursor: pointer; }
 .bz-kind b { font-size: 17.5px; font-weight: 700; }
-.bz-kind-ic { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 14px; background: var(--rp-surface-2); color: var(--rp-green-900); flex: none; }
+.bz-kind-ic { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 14px; background: var(--rp-surface-2); color: var(--rp-green-ink); flex: none; }
 .bz-kind-ok { margin-inline-start: auto; color: var(--rp-green-700); }
 .bz-kind:hover { border-color: var(--rp-green-700); }
 .bz-kind.is-on { border: 2px solid var(--rp-green-700); background: var(--rp-green-50); }

@@ -25,10 +25,10 @@
 .ol-title a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .ol-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
 .ol-chip { position: relative; display: inline-flex; align-items: center; flex: none; min-height: 24px; padding: 2px 8px; border: 0; border-radius: var(--rp-r-pill); background: var(--rp-surface-2); color: var(--rp-ink-700); font: inherit; font-size: 13px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
-.ol-chip--ok { background: var(--rp-green-100); color: var(--rp-green-900); }
+.ol-chip--ok { background: var(--rp-green-100); color: var(--rp-green-ink); }
 .ol-chip--soon { background: var(--rp-amber-100); color: var(--rp-amber-700); }
 .ol-chip--btn { cursor: pointer; }
-.ol-chip--btn:hover { background: var(--rp-mint); color: var(--rp-green-900); }
+.ol-chip--btn:hover { background: var(--rp-mint); color: var(--rp-green-ink); }
 /* phones: the minimum-spend chip lives in the sheet so a row stays two lines */
 @media (max-width: 767px) { .ol-chip--min { display: none; } }
 /* a 24px chip stays a 44px target */
@@ -37,12 +37,12 @@
 /* end column: discount, cap or expiry, the one action */
 .ol-end { flex: none; width: 100px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 6px; }
 .ol-disc { display: flex; align-items: baseline; gap: 4px; max-width: 100%; }
-.ol-disc b { font-size: 22px; font-weight: 700; line-height: 1; color: var(--rp-green-900); font-variant-numeric: tabular-nums; }
+.ol-disc b { font-size: 22px; font-weight: 700; line-height: 1; color: var(--rp-green-ink); font-variant-numeric: tabular-nums; }
 .ol-disc small { font-size: 13px; font-weight: 600; color: var(--rp-ink-500); white-space: nowrap; }
 .ol-disc.is-words b { font-size: 14px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ol-cap { font-size: 13px; line-height: 1.4; color: var(--rp-ink-500); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.ol-go { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 14px; border-radius: var(--rp-r-pill); background: var(--rp-green-100); color: var(--rp-green-900); font-size: 13px; font-weight: 700; white-space: nowrap; text-decoration: none; transition: background .15s; }
-.ol-go:hover { background: var(--rp-green-300); color: var(--rp-green-900); }
+.ol-go { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 14px; border-radius: var(--rp-r-pill); background: var(--rp-green-100); color: var(--rp-green-ink); font-size: 13px; font-weight: 700; white-space: nowrap; text-decoration: none; transition: background .15s; }
+.ol-go:hover { background: var(--rp-green-300); color: var(--rp-green-ink); }
 .ol-go::after { content: ""; position: absolute; inset: -4px 0; }
 .ol-exp { display: none; }
 

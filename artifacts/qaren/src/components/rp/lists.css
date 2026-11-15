@@ -14,7 +14,7 @@
 .rp-lists .rp-template-section { margin-block: var(--rp-section); }
 .rp-lists .rp-template-section:first-child { margin-block-start: var(--rp-sp-4); }
 .rp-lists select { max-inline-size: 100%; min-inline-size: 0; border-radius: var(--rp-r-1); }
-.rp-lists .rp-shell-band .rp-value-chip { color: var(--rp-green-900); background: var(--rp-mint); }
+.rp-lists .rp-shell-band .rp-value-chip { color: var(--rp-green-ink); background: var(--rp-mint); }
 .rp-lists :is(.rp-product-row, .rp-offer-row, .rp-platform-row)[data-layout="table"] { display: flex; flex-direction: column; }
 .rp-lists [data-layout="table"] > .rp-row-secondary { order: 3; }
 .rp-lists .rp-list-row-main a, .rp-lists .rp-list-row-main span { overflow-wrap: anywhere; }
@@ -37,7 +37,7 @@
 .rp-lists .rp-list-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rp-lists .rp-list-tool { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: var(--rp-r-1); border: 1px solid var(--rp-line-strong); background: var(--rp-surface); font-size: 15px; font-weight: 600; color: var(--rp-ink-900); cursor: pointer; }
 .rp-lists .rp-list-tool:hover { border-color: var(--rp-ink-500); }
-.rp-lists .rp-list-tool.is-active { border-color: var(--rp-green-700); background: var(--rp-mint); color: var(--rp-green-900); }
+.rp-lists .rp-list-tool.is-active { border-color: var(--rp-green-700); background: var(--rp-mint); color: var(--rp-green-ink); }
 .rp-lists .rp-list-sort { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding-inline: 12px 8px; border: 1px solid var(--rp-line-strong); border-radius: var(--rp-r-1); background: var(--rp-surface); font-size: 15px; font-weight: 600; }
 .rp-lists .rp-list-sort span { color: var(--rp-ink-500); }
 .rp-lists .rp-list-sort select { appearance: none; -webkit-appearance: none; min-height: 40px; border: 0; background: transparent; font: inherit; font-weight: 700; color: var(--rp-ink-900); padding-inline: 0 22px; cursor: pointer; }

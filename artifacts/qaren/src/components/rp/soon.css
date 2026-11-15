@@ -17,6 +17,6 @@
 .rp-soon-page h1 { margin: 0; font-size: 28px; font-weight: 700; color: var(--rp-ink-900); }
 .rp-soon-page p { margin: 12px auto 0; max-width: 460px; font-size: 16px; line-height: 1.7; color: var(--rp-ink-900); }
 .rp-soon-page nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
-.rp-soon-page nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--rp-line-strong); border-radius: var(--rp-r-pill); background: var(--rp-surface); font-size: 15px; font-weight: 700; color: var(--rp-green-900); text-decoration: none; }
+.rp-soon-page nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--rp-line-strong); border-radius: var(--rp-r-pill); background: var(--rp-surface); font-size: 15px; font-weight: 700; color: var(--rp-green-ink); text-decoration: none; }
 .rp-soon-page nav a:hover { background: var(--rp-green-50); }
 .rp-mega-soon { display: inline-flex; align-items: center; color: var(--rp-ink-700); font-weight: 600; cursor: default; }

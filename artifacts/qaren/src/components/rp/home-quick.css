@@ -7,7 +7,7 @@
 .rp-home.dh .hm-asks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .rp-home.dh .hm-asks button {
   min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px;
-  background: var(--rp-mint); color: var(--rp-green-900);
+  background: var(--rp-mint); color: var(--rp-green-ink);
   font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap;
 }
 .rp-home.dh .hm-asks button:disabled, .rp-home.dh .hm-starter .hm-tabs button:disabled, .rp-home.dh .hm-go:disabled { opacity: .6; cursor: default; }
@@ -45,7 +45,7 @@
 .rp-home.dh .hq-top-name h3 { margin: 4px 0 0; font-size: 18px; font-weight: 800; line-height: 1.35; }
 .rp-home.dh .hq-top-name p { margin: 0; font-size: 14px; font-weight: 600; color: var(--rp-ink-700); }
 .rp-home.dh .hq-figure { grid-column: 1 / -1; margin: 4px 0 0; display: grid; gap: 2px; }
-.rp-home.dh .hq-figure b { font-size: 30px; line-height: 1.2; font-weight: 800; color: var(--rp-green-900); font-variant-numeric: tabular-nums; }
+.rp-home.dh .hq-figure b { font-size: 30px; line-height: 1.2; font-weight: 800; color: var(--rp-green-ink); font-variant-numeric: tabular-nums; }
 .rp-home.dh .hq-figure span { font-size: 14px; line-height: 1.6; font-weight: 600; color: var(--rp-ink-900); }
 .rp-home.dh .hq-fee { grid-column: 1 / -1; margin: 0; font-size: 14px; line-height: 1.6; font-weight: 600; color: var(--rp-ink-700); }
 .rp-home.dh .hq-link { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--rp-green-800, #0f5a42); text-decoration: underline; text-underline-offset: 3px; }
@@ -59,7 +59,7 @@
 .rp-home.dh .hq-others a { display: block; font-size: 15px; font-weight: 800; line-height: 1.4; color: var(--rp-ink-900); text-decoration: none; }
 .rp-home.dh .hq-others a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .rp-home.dh .hq-others p { margin: 0; font-size: 14px; line-height: 1.6; font-weight: 600; color: var(--rp-ink-900); }
-.rp-home.dh .hq-note { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--rp-mint); color: var(--rp-green-900); font-size: 14px; line-height: 1.7; font-weight: 600; }
+.rp-home.dh .hq-note { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--rp-mint); color: var(--rp-green-ink); font-size: 14px; line-height: 1.7; font-weight: 600; }
 
 /* Wide screens: the three cards of an answer side by side. */
 @media (min-width: 1100px) { .rp-home.dh .hq .ra-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; } }
@@ -68,7 +68,7 @@
   min-height: 40px; padding: 0 14px; border: 1.5px solid var(--rp-line-strong); border-radius: 999px;
   background: var(--rp-surface); color: var(--rp-ink-900); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
 }
-.rp-home.dh .hq-chips button.is-main { background: var(--rp-mint); border-color: transparent; color: var(--rp-green-900); }
+.rp-home.dh .hq-chips button.is-main { background: var(--rp-mint); border-color: transparent; color: var(--rp-green-ink); }
 .rp-home.dh .hq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .rp-home.dh .hq-go {
   display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 14px;

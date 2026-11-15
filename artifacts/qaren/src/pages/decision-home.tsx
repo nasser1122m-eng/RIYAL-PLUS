@@ -159,15 +159,20 @@ export default function DecisionHome() {
         (owner, 14 Nov 2026: the hero box, Rayyan's answer and the wallet section said the same thing three times). ---------- */}
     {/* 15 Nov 2026, owner: «the old one, person with phone»: the photo hero is back, with the wording of 15 Nov
         (the question, the line about what we save him, one button to «هندس محفظتي», the offers link). */}
-    {CARDS_ONLY ? <section className="hf-hero dh-photo-hero" data-testid="home-my-wallet" aria-labelledby="dh-hero-title">
-      <img className="hf-hero-photo" src={art("home")} alt="صورة توضيحية: رجل سعودي يتصفح هاتفه في منزله، في ضوء النهار" fetchPriority="high" />
-      <div className="hf-hero-shade" aria-hidden />
-      <div className="hf-wrap hf-hero-inner">
-        <div className="hf-hero-copy">
-          <h1 id="dh-hero-title">أي بطاقة <em>ترجع لك أكثر؟</em></h1>
-          <p className="dh-hero-line">جاوب عن صرفك، ونقول لك كم نوفّر لك بالريال كل سنة.</p>
-          <Link href="/my-wallet" className="dh-cta" data-testid="link-home-my-wallet">هندس محفظتي <ArrowLeft size={18} aria-hidden /></Link>
-          <p className="dh-quiet"><Link href="/offers" data-testid="link-home-offers">وشوف عروض البنوك على بطاقاتها</Link></p>
+    {CARDS_ONLY ? <section className="hf-wrap gh" data-testid="home-my-wallet" aria-labelledby="dh-hero-title">
+      {/* 15 Nov 2026, owner: «design the whole website like this» (his black glass screen). The hero is one round
+          glass tile: the words and the white button on one side, three Riyal+ cards in a stack on the other. */}
+      <div className="gh-tile">
+        <div className="gh-copy">
+          <h1 id="dh-hero-title">أي بطاقة ترجع لك أكثر؟</h1>
+          <p>جاوب عن صرفك، ونقول لك كم نوفّر لك بالريال كل سنة.</p>
+          <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet">هندس محفظتي</Link>
+          <Link href="/offers" className="gh-link" data-testid="link-home-offers">وشوف عروض البنوك على بطاقاتها <ArrowLeft size={16} aria-hidden /></Link>
+        </div>
+        <div className="gh-stack" aria-hidden>
+          <span className="gh-card gh-card--a"><b>ريال+</b></span>
+          <span className="gh-card gh-card--b"><b>ريال+</b></span>
+          <span className="gh-card gh-card--c"><b>ريال+</b></span>
         </div>
       </div>
     </section> : <section className="hf-hero">

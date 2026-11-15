@@ -83,7 +83,7 @@
 .rp-home.dh .dh-howfaq h2 { margin: 0 0 18px; font-size: 22px; line-height: 1.3; }
 .rp-home.dh .dh-how ol { list-style: none; margin: 0; padding: 0; counter-reset: dh-step; display: flex; flex-direction: column; gap: 14px; }
 .rp-home.dh .dh-how li { position: relative; padding-inline-start: 38px; counter-increment: dh-step; }
-.rp-home.dh .dh-how li::before { content: counter(dh-step); position: absolute; inset-inline-start: 0; top: 1px; width: 26px; height: 26px; border-radius: var(--rp-r-pill); background: var(--rp-green-100, var(--rp-mint)); color: var(--rp-green-900); font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+.rp-home.dh .dh-how li::before { content: counter(dh-step); position: absolute; inset-inline-start: 0; top: 1px; width: 26px; height: 26px; border-radius: var(--rp-r-pill); background: var(--rp-green-100, var(--rp-mint)); color: var(--rp-green-ink); font-size: 13px; font-weight: 700; display: grid; place-items: center; }
 .rp-home.dh .dh-how li b { display: block; font-size: 15px; margin-bottom: 1px; }
 .rp-home.dh .dh-how li span { font-size: 13px; line-height: 1.6; color: var(--rp-ink-500); }
 .rp-home.dh .dh-faq details { border-top: 1px solid var(--rp-line); }

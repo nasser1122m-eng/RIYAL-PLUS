@@ -82,3 +82,43 @@
 }
 /* The hero takes «the surface colour» for its words, which is dark in the night look: white, by name. */
 .rp-home.dh .dh-photo-hero, .rp-home.dh .dh-photo-hero h1 { color: #fff; }
+
+/* ---------- The glass hero (15 Nov 2026) ---------- */
+.gh { padding-top: 16px; }
+.gh-tile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); align-items: center; gap: 24px; min-height: 380px; padding: 40px 48px; overflow: hidden; border: 1px solid #2c2f38; border-radius: 32px; background: radial-gradient(120% 90% at 0% 0%, #2a2d36 0%, #14161b 46%, #0b0c10 100%); }
+.gh-tile::before { content: ""; position: absolute; inset-inline-end: -18%; top: -70%; width: 80%; aspect-ratio: 1; border-radius: 50%; border: 1px solid rgb(255 255 255 / .16); background: radial-gradient(circle at 70% 70%, rgb(255 255 255 / .07), transparent 60%); pointer-events: none; }
+.gh-copy { position: relative; display: grid; justify-items: start; gap: 14px; }
+.gh-copy h1 { margin: 0; font-size: clamp(34px, 3.6vw, 52px); font-weight: 800; line-height: 1.25; color: #fff; text-wrap: balance; }
+.gh-copy p { margin: 0; max-width: 34ch; font-size: 19px; font-weight: 600; line-height: 1.7; color: #c6cad2; }
+.gh-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; min-width: 240px; margin-top: 8px; padding: 0 30px; border-radius: 999px; background: #f5f6f8; color: #0b0c10; font-size: 18px; font-weight: 800; text-decoration: none; box-shadow: 0 10px 30px rgb(0 0 0 / .45); }
+.gh-cta:hover { background: #fff; color: #0b0c10; }
+.gh-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #f5f6f8; font-size: 16px; font-weight: 700; text-decoration: underline; text-decoration-color: rgb(255 255 255 / .45); text-underline-offset: 7px; }
+.gh-cta:focus-visible, .gh-link:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.gh-stack { position: relative; justify-self: center; width: min(100%, 320px); aspect-ratio: 1 / 1.05; }
+.gh-card { position: absolute; inset-inline: 0; aspect-ratio: 1.586; display: block; padding: 16px 18px; border-radius: 18px; border: 1px solid rgb(255 255 255 / .22); box-shadow: 0 18px 40px rgb(0 0 0 / .55); }
+.gh-card b { font-size: 20px; font-weight: 800; color: #fff; }
+.gh-card--a { top: 0; background: linear-gradient(135deg, #8d929c, #c9ccd3 45%, #6f747e); }
+.gh-card--a b { color: #14161b; }
+.gh-card--b { top: 24%; background: linear-gradient(135deg, #0f3b2e, #1c5a47 55%, #0a2a21); }
+.gh-card--c { top: 48%; background: linear-gradient(135deg, #1d1f26, #0b0c10 60%, #23262e); }
+@media (max-width: 899px) {
+  .gh { padding-top: 10px; }
+  .gh-tile { grid-template-columns: minmax(0, 1fr) 112px; gap: 12px; min-height: 0; padding: 24px 20px; border-radius: 28px; }
+  .gh-copy { gap: 10px; }
+  .gh-copy h1 { font-size: 27px; }
+  .gh-copy p { font-size: 16px; line-height: 1.6; }
+  .gh-cta { min-height: 50px; min-width: 0; width: 100%; padding: 0 18px; font-size: 17px; }
+  .gh-link { font-size: 14px; }
+  .gh-stack { width: 150px; margin-inline-end: -52px; align-self: center; }
+  .gh-card { padding: 10px 12px; border-radius: 12px; }
+  .gh-card b { font-size: 14px; }
+}
+
+/* ---------- Glass tiles under the hero ---------- */
+html[data-rp-theme="dark"] .hco-steps h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html[data-rp-theme="dark"] .hco-steps { padding-top: 20px; }
+html[data-rp-theme="dark"] .hco-steps li { border-color: #2c2f38; border-radius: 22px; background: linear-gradient(180deg, #1a1c22, #111317); }
+html[data-rp-theme="dark"] .hco-step-num { background: #2a2d36; color: #f5f6f8; }
+html[data-rp-theme="dark"] .hco-step-icon { color: #f5f6f8; }
+html[data-rp-theme="dark"] .hco-tab { border: 1px solid #3a3e49; background: #14161b; color: #f5f6f8; font-weight: 700; }
+html[data-rp-theme="dark"] .hco-tab.is-on { border-color: #f5f6f8; background: #f5f6f8; color: #0b0c10; }

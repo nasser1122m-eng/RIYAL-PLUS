@@ -5,7 +5,7 @@
 .rp-shell-actions { display: flex; align-items: center; gap: var(--rp-sp-1); margin-inline-start: auto; }
 .rp-shell-icon, .rp-shell-more { min-width: 40px; height: 44px; display: inline-flex; align-items: center; justify-content: center; color: var(--rp-ink-900); }
 .rp-shell-signin, .rp-shell-signup { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding-inline: var(--rp-sp-3); border-radius: var(--rp-r-1); font-size: var(--rp-fs-small); font-weight: 700; white-space: nowrap; text-decoration: none; }
-.rp-shell-signin { background: var(--rp-mint); color: var(--rp-green-900); }
+.rp-shell-signin { background: var(--rp-mint); color: var(--rp-green-ink); }
 .rp-shell-signup { background: var(--rp-green-700); color: var(--rp-surface); }
 .rp-shell-searchbar { border-top: 1px solid var(--rp-line); background: var(--rp-surface); padding-block: var(--rp-sp-3); }
 .rp-shell-searchbar > div { display: flex; align-items: center; gap: var(--rp-sp-2); max-width: 760px; margin-inline: auto; padding-inline: var(--rp-sp-6); }

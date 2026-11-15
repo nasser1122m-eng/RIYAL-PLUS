@@ -41,6 +41,7 @@
 }
 :root {
   --rp-green-900: #073b2b;
+  --rp-green-ink: #073b2b;
   --rp-green-800: #0a4d37;
   --rp-green-700: #0d6a48;
   --rp-green-600: #12805a;
@@ -125,6 +126,7 @@
 .rp-public-portal {
   /* Greens — one 5-step family in our own hues */
   --rp-green-900: #0b3b2d;
+  --rp-green-ink: #0b3b2d;
   --rp-green-700: #0c6a4c;
   --rp-green-500: #1f936a;
   --rp-green-300: #93d5b4;
@@ -382,7 +384,7 @@
   .rp-public :is(.text-xs, .text-\[12px\], .text-\[12\.5px\], .text-\[13px\], .text-\[13\.5px\]):not(.font-bold) { font-weight: 600; }
   .rp-public .font-medium { font-weight: 600; }
   .rp-public a.btn-primary { color: var(--rp-surface); }
-  .rp-public a.btn-secondary { color: var(--rp-green-900); }
+  .rp-public a.btn-secondary { color: var(--rp-green-ink); }
   .rp-public a.btn-outline { color: var(--rp-ink-900); }
   .rp-public .text-\[var\(--rp-amber-700\)\] { color: var(--rp-amber-700); }
 
@@ -416,7 +418,7 @@
   .rp-public .btn-sm { height: 40px; padding-inline: 16px; font-size: 15px; }
   .rp-public .btn-secondary {
     background: var(--rp-green-50);
-    color: var(--rp-green-900);
+    color: var(--rp-green-ink);
     border: 1px solid var(--rp-green-100);
   }
   .rp-public .btn-secondary:hover { background: var(--rp-green-100); }
@@ -530,7 +532,7 @@
   .rp-public .rp-green-band .rp-h2, .rp-public .rp-green-band h2, .rp-public .rp-green-band h3 { color: var(--rp-surface); }
   .rp-public .rp-green-band .rp-eyebrow { color: var(--rp-accent); }
   .rp-public .rp-green-band .rp-eyebrow::before { background: var(--rp-accent); }
-  .rp-public .rp-green-band .btn-primary { background: var(--rp-surface); color: var(--rp-green-900); box-shadow: none; }
+  .rp-public .rp-green-band .btn-primary { background: var(--rp-surface); color: var(--rp-green-ink); box-shadow: none; }
   .rp-public .rp-green-band .btn-primary:hover { background: var(--rp-mint); }
   .rp-public .rp-green-band .rp-band-muted { color: var(--rp-on-dark-2); }
 
@@ -594,7 +596,7 @@
   .rp-public .rp-hero .rp-eyebrow::before { background: var(--rp-accent); }
   .rp-public .rp-hero h1 { color: var(--rp-surface); }
   .rp-public .rp-hero .rp-hero-dek { color: var(--rp-on-dark-2); }
-  .rp-public .rp-hero .btn-primary { background: var(--rp-surface); color: var(--rp-green-900); box-shadow: none; }
+  .rp-public .rp-hero .btn-primary { background: var(--rp-surface); color: var(--rp-green-ink); box-shadow: none; }
   .rp-public .rp-hero .btn-primary:hover { background: var(--rp-mint); box-shadow: var(--rp-shadow-2); }
   .rp-public .rp-hero .btn-outline { background: transparent; color: var(--rp-surface); border-color: var(--rp-surface); }
   .rp-public .rp-hero .btn-outline:hover { background: var(--rp-surface); border-color: var(--rp-surface); }
@@ -668,7 +670,7 @@
   }
   .rp-public-portal .rp-nav-link { color: var(--rp-ink-700); }
   .rp-public-portal .rp-nav-link:hover { color: var(--rp-ink-900); background: var(--rp-mint); text-decoration: none; }
-  .rp-public-portal .rp-nav-link[aria-current="page"] { color: var(--rp-green-900); background: var(--rp-mint); }
+  .rp-public-portal .rp-nav-link[aria-current="page"] { color: var(--rp-green-ink); background: var(--rp-mint); }
   .rp-public-portal .bg-\[var\(--rp-surface-2\)\] { background-color: var(--rp-mint); }
   .rp-public-portal .text-\[var\(--rp-green-700\)\] { color: var(--rp-green-700); }
   .rp-public-portal .btn-outline { border-radius: var(--rp-r-1); }
@@ -686,7 +688,7 @@
     font-size: 15px; font-weight: 600; color: var(--rp-ink-900); cursor: pointer;
   }
   .rp-public-portal.rp-menu [role="menuitem"]:focus,
-  .rp-public-portal.rp-menu [role="menuitem"][data-highlighted] { background: var(--rp-mint); color: var(--rp-green-900); outline: none; }
+  .rp-public-portal.rp-menu [role="menuitem"][data-highlighted] { background: var(--rp-mint); color: var(--rp-green-ink); outline: none; }
   .rp-public-portal.rp-menu [role="menuitem"] a { color: inherit; text-decoration: none; display: flex; width: 100%; align-items: center; gap: 10px; }
   .rp-public-portal.rp-menu [role="separator"] { background: var(--rp-line); margin-block: 6px; }
 
@@ -769,7 +771,7 @@
   .rp-public .rp-card { border: 1px solid var(--rp-line); }
   .rp-public-portal :is(.btn-primary,.btn-secondary,.btn-outline,.btn-ghost) { height: 48px; padding-inline: 20px; border-radius: var(--rp-r-1); font-size: 16px; font-weight: 700; }
   .rp-public-portal .btn-sm { height: 40px; padding-inline: 16px; font-size: 15px; }
-  .rp-public-portal .btn-secondary { background: var(--rp-mint); color: var(--rp-green-900); }
+  .rp-public-portal .btn-secondary { background: var(--rp-mint); color: var(--rp-green-ink); }
   .rp-public-portal .btn-outline { background: var(--rp-surface); border: 1px solid var(--rp-line-strong); color: var(--rp-ink-900); }
   .rp-public :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible,.rp-public-portal :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
   .rp-public :is(.rp-hero,.rp-green-band,.rp-title-band,footer) :focus-visible { outline-color: var(--rp-focus-on-dark); }
@@ -812,13 +814,13 @@ html[data-rp-theme="dark"] .rp-public-portal {
   --rp-surface-2: #16302a;
   --rp-mint: #133529;
   --rp-paper: #0f231c;
-  --rp-ink-900: #eef5f0;
-  --rp-ink-700: #c0d0c7;
-  --rp-ink-500: #c0d0c7;
+  --rp-ink-900: #f5f6f8;
+  --rp-ink-700: #c6cad2;
+  --rp-ink-500: #c6cad2;
   --rp-ink-300: #6c8076;
   --rp-line: #213b32;
-  --rp-line-strong: #3a5a4d;
-  --rp-green-700: #63d3a4;
+  --rp-line-strong: #454956;
+  --rp-green-700: #f0f1f4;
   --rp-green-500: #3fb98c;
   --rp-green-100: #17392d;
   --rp-indigo-100: #22224a;
@@ -829,9 +831,9 @@ html[data-rp-theme="dark"] .rp-public-portal {
   --rp-sky-700: #5fc3e6;
   --rp-amber-700: #f1b75b;
   --rp-red-600: #ff8a80;
-  --rp-link: #63d3a4;
+  --rp-link: #f0f1f4;
   background: #07140f;
-  color: #eef5f0;
+  color: #f5f6f8;
 }
 /* The night stage keeps its own light: the colours it mixes stay as they were. */
 html[data-rp-theme="dark"] .mw-hero,
@@ -844,17 +846,17 @@ html[data-rp-theme="dark"] .mw-home-inner {
 }
 /* The bars. */
 html[data-rp-theme="dark"] .rp-public header,
-html[data-rp-theme="dark"] .rp-mobile-nav { background: #0a1a14 !important; border-color: #213b32 !important; color: #eef5f0; }
+html[data-rp-theme="dark"] .rp-mobile-nav { background: #0a1a14 !important; border-color: #213b32 !important; color: #f5f6f8; }
 html[data-rp-theme="dark"] .rp-public header :is(a, button, span, svg),
-html[data-rp-theme="dark"] .rp-mobile-nav :is(a, span, svg) { color: #c0d0c7; }
+html[data-rp-theme="dark"] .rp-mobile-nav :is(a, span, svg) { color: #c6cad2; }
 html[data-rp-theme="dark"] .rp-mobile-nav a[aria-current="page"] :is(span, svg),
-html[data-rp-theme="dark"] .rp-mobile-nav a[aria-current="page"] { color: #63d3a4; }
+html[data-rp-theme="dark"] .rp-mobile-nav a[aria-current="page"] { color: #f0f1f4; }
 /* Buttons keep a deep green under white words. */
-html[data-rp-theme="dark"] .rp-public .btn-primary { background: #0c6a4c; border-color: #0c6a4c; color: #fff; }
-html[data-rp-theme="dark"] .rp-public .btn-outline { background: transparent; border-color: #3a5a4d; color: #eef5f0; }
+html[data-rp-theme="dark"] .rp-public .btn-primary { background: #f5f6f8; border-color: #f5f6f8; color: #fff; }
+html[data-rp-theme="dark"] .rp-public .btn-outline { background: transparent; border-color: #454956; color: #f5f6f8; }
 /* Dark green used as words on a light surface: light green on the night surface. */
-html[data-rp-theme="dark"] :is(.mw-get-figure b, .mw-pay b, .mw-offer-pct, .mw-perk-icon, .mw-get-have, .mw-tile-have, .mw-say.is-best .mw-say-k) { color: #9ee6c4; }
-html[data-rp-theme="dark"] .mw-say.is-best { background: #0b3b2d; }
+html[data-rp-theme="dark"] :is(.mw-get-figure b, .mw-pay b, .mw-offer-pct, .mw-perk-icon, .mw-get-have, .mw-tile-have, .mw-say.is-best .mw-say-k) { color: #f5f6f8; }
+html[data-rp-theme="dark"] .mw-say.is-best { background: #0b0c10; }
 html[data-rp-theme="dark"] .mw-phone .mw-screen { background: #0f231c; }
 
 /* Dark look, second pass (it is now the site's look on every screen). Two habits of the light look needed naming:
@@ -862,20 +864,20 @@ html[data-rp-theme="dark"] .mw-phone .mw-screen { background: #0f231c; }
    surface. Found by scanning the main pages for text with contrast under 3. */
 html[data-rp-theme="dark"] .rp-shell-band,
 html[data-rp-theme="dark"] .rp-shell-band a,
-html[data-rp-theme="dark"] .rp-shell-band button { color: #eef5f0; }
+html[data-rp-theme="dark"] .rp-shell-band button { color: #f5f6f8; }
 html[data-rp-theme="dark"] .rp-shell-footer,
 html[data-rp-theme="dark"] .rp-public footer,
 html[data-rp-theme="dark"] .ct-tags,
 html[data-rp-theme="dark"] .ct-art { --rp-surface: #f4f8f5; }
 html[data-rp-theme="dark"] :is(.cp-kvl, .cp-kv, .cp-role, .cp-nm-t, .ry-chip, .ry-slider, .cg-more, .ryp-bubble),
-html[data-rp-theme="dark"] :is(.cp-kvl, .cp-kv, .cp-role, .cp-nm-t, .ry-chip, .ry-slider, .cg-more, .ryp-bubble) :is(b, strong, span, i, dd, dt, p, a, button) { color: #9ee6c4; }
+html[data-rp-theme="dark"] :is(.cp-kvl, .cp-kv, .cp-role, .cp-nm-t, .ry-chip, .ry-slider, .cg-more, .ryp-bubble) :is(b, strong, span, i, dd, dt, p, a, button) { color: #f5f6f8; }
 html[data-rp-theme="dark"] :is(.cp-verdict, .cp-money, .cp-cta--ghost, .cp-go),
 html[data-rp-theme="dark"] .cp-verdict :is(b, strong, span, i, p),
-html[data-rp-theme="dark"] .cp-money * { color: #9ee6c4; }
+html[data-rp-theme="dark"] .cp-money * { color: #f5f6f8; }
 /* Small labels come on mint and on lime: dark words on a light fill reads on both. */
-html[data-rp-theme="dark"] .cg-tag, html[data-rp-theme="dark"] .cg-tag * { color: #0b3b2d; }
-html[data-rp-theme="dark"] .cg-tag { background-color: #9ee6c4; }
-html[data-rp-theme="dark"] .cp-cta--ghost { border-color: #3a5a4d; }
+html[data-rp-theme="dark"] .cg-tag, html[data-rp-theme="dark"] .cg-tag * { color: #0b0c10; }
+html[data-rp-theme="dark"] .cg-tag { background-color: #f5f6f8; }
+html[data-rp-theme="dark"] .cp-cta--ghost { border-color: #454956; }
 
 /* ---------- The night look, one step lighter (owner, 15 Nov 2026: «the dark mode is too dark») ----------
    The canvas was near black (#07140f). Every night surface moves up the same green scale, so the page reads as deep
@@ -902,10 +904,80 @@ html[data-rp-theme="dark"] .mw-phone .mw-screen { background: #1b3a2f; }
 /* The compare table's pinned first column and headers were white under light words in the night look. */
 html[data-rp-theme="dark"] .rp-compare-table :is(.bg-white, th, thead td) { background-color: var(--rp-surface); }
 html[data-rp-theme="dark"] .rp-compare .bg-white { background-color: var(--rp-surface); }
-html[data-rp-theme="dark"] .rp-compare-table tr[class*="surface-2"] th { color: #9ee6c4; background-color: var(--rp-surface-2); }
+html[data-rp-theme="dark"] .rp-compare-table tr[class*="surface-2"] th { color: #f5f6f8; background-color: var(--rp-surface-2); }
 
 /* Older Safari (before 15) has no aspect-ratio, so the card picture boxes collapsed to zero height. */
 @supports not (aspect-ratio: 1) {
   .aspect-\[1\.586\], .cbar-card, .cbar-empty { height: 0 !important; padding-top: 63.05%; }
   .aspect-\[1\.586\] > *, .cbar-card > img { position: absolute !important; inset: 0; width: 100%; height: 100%; }
 }
+
+/* ---------- Black glass (owner, 15 Nov 2026: «design the whole website like this»: his black screen with glass
+   tiles, white pill buttons and pill tabs) ----------
+   One look for every page: a near-black canvas, tiles a shade lighter with a hairline edge and big round corners,
+   white words, and white as the one accent (the main button, the chosen tab, the figure). The greens and the lime
+   of the earlier night look become neutral, so nothing on the page is green. */
+html[data-rp-theme="dark"] .rp-public,
+html[data-rp-theme="dark"] .rp-public-portal {
+  --rp-canvas: #08090c;
+  --rp-surface: #13151a;
+  --rp-surface-2: #1b1e25;
+  --rp-surface-3: #242830;
+  --rp-mint: #1b1e25;
+  --rp-paper: #13151a;
+  --rp-ink-900: #f5f6f8;
+  --rp-ink-700: #c6cad2;
+  --rp-ink-500: #b4b9c3;
+  --rp-ink-300: #737986;
+  --rp-line: #282b34;
+  --rp-line-strong: #454956;
+  --rp-green-900: #13151a;
+  --rp-green-ink: #f5f6f8;
+  --rp-green-800: #f0f1f4;
+  --rp-green-700: #f0f1f4;
+  --rp-green-600: #dfe2e8;
+  --rp-green-500: #c6cad2;
+  --rp-green-300: #8d93a0;
+  --rp-green-100: #1b1e25;
+  --rp-green-50: #1b1e25;
+  --rp-lime: #f5f6f8;
+  --rp-link: #f5f6f8;
+  --rp-focus-on-dark: #ffffff;
+  --rp-r-1: 12px;
+  --rp-r-2: 16px;
+  --rp-r-3: 24px;
+  --rp-radius-control: 14px;
+  background: #08090c;
+  color: #f5f6f8;
+}
+html[data-rp-theme="dark"] body { background: #08090c; }
+html[data-rp-theme="dark"] .rp-public header,
+html[data-rp-theme="dark"] .rp-mobile-nav { background: rgb(8 9 12 / .86) !important; border-color: #23262e !important; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+html[data-rp-theme="dark"] .rp-public header :is(a, button, span, svg),
+html[data-rp-theme="dark"] .rp-mobile-nav :is(a, span, svg) { color: #b4b9c3; }
+html[data-rp-theme="dark"] .rp-mobile-nav a[aria-current="page"],
+html[data-rp-theme="dark"] .rp-mobile-nav a[aria-current="page"] :is(span, svg) { color: #ffffff; }
+/* The main button is the white pill; the second one is glass with a hairline. */
+html[data-rp-theme="dark"] .rp-public :is(.btn-primary, a.btn-primary) { background: #f5f6f8; border-color: #f5f6f8; color: #0b0c10; border-radius: 999px; font-weight: 800; }
+html[data-rp-theme="dark"] .rp-public :is(.btn-primary, a.btn-primary) :is(span, svg, b) { color: #0b0c10; }
+html[data-rp-theme="dark"] .rp-public .btn-primary:hover { background: #ffffff; }
+html[data-rp-theme="dark"] .rp-public :is(.btn-outline, .btn-secondary, a.btn-outline, a.btn-secondary) { background: rgb(255 255 255 / .05); border: 1px solid #454956; color: #f5f6f8; border-radius: 999px; }
+html[data-rp-theme="dark"] .rp-public .mw-band,
+html[data-rp-theme="dark"] .mw-home:not(.mw-hero) .mw-home-inner,
+html[data-rp-theme="dark"] .mw-hero { background: #0d0f13; }
+html[data-rp-theme="dark"] .mw-phone .mw-screen { background: #13151a; }
+html[data-rp-theme="dark"] .mw-say.is-best { background: #1b1e25; }
+html[data-rp-theme="dark"] .rp-compare-table tr[class*="surface-2"] th { color: #f5f6f8; }
+
+/* The chosen chip or tab is the white pill, everywhere. */
+html[data-rp-theme="dark"] .rp-public :is(.hco-tab.is-on, .dbx-chips button[aria-pressed="true"], .hm-tabs button.is-on, .gc-pill.is-on, .mw-chip.is-on, .mw-tabs button[aria-pressed="true"], .pm-chip.is-on, .crow-chip.is-on, .wd-chip.is-on, .wz-pick.is-on) { background: #f5f6f8; border-color: #f5f6f8; color: #0b0c10; }
+html[data-rp-theme="dark"] .rp-public :is(.hco-tab.is-on, .dbx-chips button[aria-pressed="true"], .hm-tabs button.is-on, .gc-pill.is-on, .mw-chip.is-on, .mw-tabs button[aria-pressed="true"], .pm-chip.is-on, .crow-chip.is-on, .wd-chip.is-on, .wz-pick.is-on) :is(span, b, svg) { color: #0b0c10; }
+/* Tailwind's white boxes are glass tiles here. */
+html[data-rp-theme="dark"] .rp-public .bg-white { background-color: var(--rp-surface); }
+html[data-rp-theme="dark"] .rp-home .gh a.gh-cta { color: #0b0c10; }
+html[data-rp-theme="dark"] .rp-home .gh a.gh-link { color: #f5f6f8; white-space: nowrap; }
+/* The stage behind «محفظتي» had blue, violet and amber light; here it is the same black with a grey glow. */
+html[data-rp-theme="dark"] .mw-hero,
+html[data-rp-theme="dark"] .mw-band,
+html[data-rp-theme="dark"] .mw-home-inner { --rp-indigo-700: #2a2d36; --rp-sky-700: #23262e; --rp-amber-700: #1b1e25; --rp-green-500: #2a2d36; }
+html[data-rp-theme="dark"] .rp-public :is(.cp-cta, .cp-go, .mw-cta, .wz-next) { border-radius: 999px; }

@@ -38,7 +38,7 @@
 .rp-market-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--rp-sp-4)}
 .rp-market-tile{display:flex;flex-direction:column;gap:var(--rp-sp-4);padding:var(--rp-sp-6);border:1px solid var(--rp-line);border-radius:var(--rp-r-2);background:var(--rp-surface);min-width:0}
 .rp-market-tile h3{font-size:var(--rp-fs-body);font-weight:600;line-height:1.6}
-.rp-market-figure{font-size:var(--rp-fs-figure);font-weight:700;color:var(--rp-green-900);font-variant-numeric:tabular-nums}
+.rp-market-figure{font-size:var(--rp-fs-figure);font-weight:700;color: var(--rp-green-ink);font-variant-numeric:tabular-nums}
 .rp-market-item{display:flex;gap:var(--rp-sp-3);align-items:center;min-height:64px;color:var(--rp-link);font-size:var(--rp-fs-small);font-weight:600;text-decoration:none}
 .rp-market-item:hover{text-decoration:underline}
 .rp-market-item img{width:64px;max-height:48px;object-fit:contain;border-radius:var(--rp-r-1)}
