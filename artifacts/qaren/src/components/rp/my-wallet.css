@@ -829,7 +829,7 @@
   .mw-hero .mw-home-text > h1 { order: 1; }
   .mw-hero .mw-home-text > a.mw-home-go { order: 3; margin-top: 18px; }
   .mw-hero .mw-home-text > p.mw-hero-links { order: 4; }
-  .mw-hero .mw-stage { order: 5; width: 100%; max-width: 280px; margin: 26px auto 0; }
+  .mw-hero .mw-stage { order: 5; margin-top: 10px; }
 }
 
 /* ---------- offer tiles outside «محفظتي» (card page, /offers), 15 Nov 2026 ---------- */

@@ -49,18 +49,14 @@
   .rp-home.dh .dh-trust.dh-trust--plain { margin-top: 28px; }
   .rp-home.dh .dh-trust--plain .dh-trust-copy { padding: 20px 16px 22px; gap: 10px; }
   .rp-home.dh .dh-howfaq { padding-top: 24px; }
-  .mw-hero .mw-stage { max-width: 230px; margin-top: 20px; }
 }
 @media (max-width: 899px) {
-  /* The example wallet, smaller on a phone: the same drawing at about two thirds of its size. */
-  .mw-hero .mw-stage { max-width: 300px; margin-top: 14px; zoom: .62; }
   .rp-home.dh .dh-trust--plain .dh-trust-copy p { line-height: 1.55; }
   .rp-home.dh .dh-trust--plain .dh-trust-copy h2 { font-size: 22px; }
   .rp-home.dh .dh-fine { margin-top: 12px; }
   .hco-all { margin-top: 2px; }
 }
 @media (max-width: 899px) {
-  .mw-hero .mw-stage { zoom: .55; }
   .rp-home.dh .dh-howfaq { padding-top: 20px; padding-bottom: 8px; }
   .hco-steps li { padding: 10px 6px; }
   .rp-home.dh .dh-trust--plain .dh-trust-copy { padding-block: 18px 18px; gap: 8px; }
@@ -72,15 +68,6 @@
   .rp-home.dh .dh-faq summary { min-height: 46px; padding: 6px 0; font-size: 15px; }
   .rp-home.dh .dh-howfaq h2 { margin-bottom: 10px; }
 }
-@media (max-width: 899px) {
-  /* No scaling (text never under 13px): on a phone the example wallet shows its top, the figure, and fades out. */
-  .mw-hero .mw-stage { zoom: 1; max-width: 300px; margin-top: 18px; }
-  .mw-hero .mw-fan, .mw-hero .mw-float { display: none; }
-  .mw-hero .mw-phone { max-height: 196px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
-}
-@media (max-width: 899px) {
-  .mw-hero .mw-stage { padding-top: 0; }
-  .mw-hero .mw-phone { max-height: 230px; }
-}
+/* 15 Nov 2026, owner: the hero keeps its full drawing on a phone too (the phone, the fanned cards, the figures beside it). */
 /* The hero line breaks into even lines, never one word alone. */
 .mw-home-inner p.mw-hero-line { text-wrap: balance; }
