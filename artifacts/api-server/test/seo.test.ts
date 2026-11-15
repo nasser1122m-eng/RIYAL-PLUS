@@ -61,10 +61,11 @@ describe("sitemap and robots", () => {
     for (const flag of ["OFFERS_ENABLED", "INVESTMENTS_ENABLED", "LOANS_ENABLED", "INSURANCE_ENABLED", "BUSINESS_ENABLED", "SALARY_QUESTIONS", "TOOLS_ENABLED"]) {
       assert.match(source, new RegExp(`export const ${flag} = false;`), `${flag} changed in the web app: update CLOSED_PATH_PREFIXES`);
     }
-    for (const path of ["/offers", "/offers/7", "/offers/cashback", "/companies/noon", "/investments/derayah", "/loans", "/insurance", "/market-index/2026-09", "/best-card", "/wallet", "/current-card", "/calculators", "/travel", "/compare", "/where-to-pay", "/learn/real-return"]) {
+    for (const path of ["/offers/7", "/offers/cashback", "/companies/noon", "/investments/derayah", "/loans", "/insurance", "/market-index/2026-09", "/best-card", "/wallet", "/current-card", "/calculators", "/travel", "/compare", "/where-to-pay", "/learn/real-return"]) {
       assert.equal(isClosedPath(path), true, path);
     }
-    for (const path of ["/", "/cards", "/cards/sab-cashback-visa", "/cards/compare", "/banks", "/rayyan", "/learn", "/learn/choose-cashback-card", "/how-we-compare", "/offerside"]) {
+    for (const path of ["/", "/cards", "/cards/sab-cashback-visa", "/cards/compare", "/banks", "/rayyan", "/learn", "/learn/choose-cashback-card", "/how-we-compare", "/offerside", "/offers"]) {
+      // «/offers» lists the banks' own offers since 15 Nov 2026; the old offer pages under it stay out.
       assert.equal(isClosedPath(path), false, path);
     }
   });
