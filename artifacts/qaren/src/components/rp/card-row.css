@@ -1,0 +1,45 @@
+/* The cards list as rows, 15 Nov 2026: one card per row, top to bottom, on every screen. */
+.crow-list { display: grid; gap: 10px; margin-top: 14px; }
+.crow {
+  display: grid; grid-template-columns: 36px 132px minmax(0, 1fr) minmax(0, 280px) auto; align-items: center; gap: 16px;
+  padding: 14px 18px; border: 1px solid var(--rp-line); border-radius: 18px; background: var(--rp-surface);
+}
+.crow-rank { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: var(--rp-surface-2); color: var(--rp-ink-900); font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.crow-art { display: block; border-radius: 8px; overflow: hidden; }
+.crow-id { min-width: 0; display: grid; gap: 2px; }
+.crow-id h3 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.45; }
+.crow-id h3 a { color: var(--rp-ink-900); text-decoration: none; }
+.crow-id h3 a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.crow-id span { font-size: 15px; font-weight: 600; color: var(--rp-ink-700); }
+.crow-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.crow-facts div { display: grid; gap: 2px; }
+.crow-facts dt { font-size: 13px; font-weight: 700; color: var(--rp-ink-700); }
+.crow-facts dd { margin: 0; font-size: 16px; font-weight: 800; color: var(--rp-ink-900); font-variant-numeric: tabular-nums; }
+.crow-facts dd.is-main { color: var(--rp-green-700); }
+.crow-acts { display: grid; gap: 8px; justify-items: stretch; }
+a.crow-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font-size: 15px; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.crow-compare {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1.5px dashed var(--rp-line-strong);
+  border-radius: 12px; background: transparent; color: var(--rp-ink-900); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.crow-compare.is-on { border-style: solid; border-color: var(--rp-green-700); background: var(--rp-mint); color: var(--rp-green-900); }
+.crow-compare:focus-visible, a.crow-go:focus-visible, .crow-id h3 a:focus-visible { outline: 2px solid var(--rp-green-700); outline-offset: 2px; }
+/* The kind chips and the line that says how the list is ordered. */
+.crow-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.crow-chip {
+  min-height: 44px; padding: 0 16px; border: 1.5px solid var(--rp-line-strong); border-radius: 999px; background: var(--rp-surface);
+  color: var(--rp-ink-900); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; white-space: nowrap;
+}
+.crow-chip.is-on { border-color: var(--rp-green-900); background: var(--rp-green-900); color: var(--rp-on-dark); }
+.crow-chip:focus-visible { outline: 2px solid var(--rp-green-700); outline-offset: 2px; }
+.crow-sort { margin: 14px 0 0; font-size: 15px; font-weight: 700; line-height: 1.7; color: var(--rp-ink-900); }
+.crow-more { display: flex; justify-content: center; width: 100%; min-height: 48px; margin-top: 16px; }
+@media (max-width: 899px) {
+  .crow { grid-template-columns: 96px minmax(0, 1fr); gap: 10px 12px; padding: 12px 14px; }
+  .crow-rank { display: none; }
+  .crow-art { grid-row: span 1; }
+  .crow-facts { grid-column: 1 / -1; }
+  .crow-acts { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .crow-id h3 { font-size: 16px; }
+  .crow-chip { min-height: 42px; padding: 0 14px; font-size: 14px; }
+}

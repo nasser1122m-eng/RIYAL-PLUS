@@ -20,15 +20,18 @@ import {
 } from "@/components/rp/filter-panel";
 import { FilterSheet } from "@/components/rp/filter-sheet";
 import { PageBand } from "@/components/rp/shell";
-import { CardGroups } from "@/components/rp/card-groups";
 import { CardSheet, useCardOpener } from "@/components/rp/card-sheet";
 import { CardTile } from "@/components/rp/card-tile";
 import { RayyanPromo } from "@/components/rp/rayyan-promo";
+import { CardRow, rowFigure } from "@/components/rp/card-row";
 import { useCompare } from "@/hooks/use-compare";
 import { trackEvent } from "@/lib/analytics";
 import { useCardValues } from "@/hooks/use-card-values";
 import { useMySpending } from "@/hooks/use-my-spending";
-import { cardGroup, groupMembers, isCardGroupKey, type CardGroup } from "@/lib/card-groups";
+import { cardGroup, groupMembers, isCardGroupKey, type CardGroup, type CardGroupKey } from "@/lib/card-groups";
+import { formatNumber } from "@/lib/format";
+import { DEFAULT_BUCKET } from "@/lib/wallet-designer";
+import { cardsAr } from "@/lib/my-wallet";
 import { usePageMeta } from "@/lib/page-meta";
 import "@/components/rp/lists.css";
 import "@/components/rp/cards-page.css";
@@ -54,6 +57,10 @@ const CATEGORY_DEK: Record<CardCategory, string> = {
 };
 
 const PAGE_SIZE = 10;
+/** The cards list on its own page (15 Nov 2026): the chips over one list, and how many rows come first. */
+type ListChip = "all" | "islamic" | CardGroupKey;
+const LIST_CHIPS: [ListChip, string][] = [["all", "الكل"], ["cashback", "كاش باك"], ["miles", "أميال"], ["points", "نقاط"], ["no_fee", "بدون رسوم سنوية"], ["islamic", "متوافقة مع الشريعة"]];
+const ROWS_FIRST = 30;
 const CATALOGUE_PARAMS: ListCardsParams = { sort: CardSort.best, limit: 250 };
 
 /** The sort select of a group's full list: the group's own order, then the catalogue sorts. */
@@ -100,6 +107,8 @@ export default function CardsPage() {
 
   const [filters, setFilters] = useState<CardFilters>(DEFAULT_CARD_FILTERS);
   const [islamicOnly, setIslamicOnly] = useState(false);
+  const [chip, setChip] = useState<ListChip>("all");
+  const [rows, setRows] = useState(ROWS_FIRST);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const filtersButtonRef = useRef<HTMLButtonElement>(null);
@@ -124,7 +133,20 @@ export default function CardsPage() {
 
   const all = catalogue.data;
   const bankCount = useMemo(() => new Set((all ?? []).map((c) => c.bankId)).size, [all]);
-  const groupedCatalogue = useMemo(() => (islamicOnly ? (all ?? []).filter((c) => c.isIslamic) : all ?? []), [all, islamicOnly]);
+  // The one list: the whole catalogue in its «الأفضل» order, a group in the group's own order, or the Sharia cards.
+  const chipList = useMemo(() => {
+    const cards = all ?? [];
+    if (chip === "all") return cards;
+    if (chip === "islamic") return cards.filter((c) => c.isIslamic);
+    return groupMembers(cards, cardGroup(chip));
+  }, [all, chip]);
+  const reference = `${formatNumber(DEFAULT_BUCKET)} ريال`;
+  const chipSort =
+    chip === "all" || chip === "islamic"
+      ? `مرتبة بصافي القيمة بعد الرسوم لصرف ${reference} بالشهر. البطاقات اللي ما ينشر بنكها قيمة مكافأتها بالريال، مثل أغلب بطاقات الأميال، بعدها.`
+      : chip === "cashback"
+        ? `مرتبة بصافي القيمة بعد الرسوم لصرف ${reference} بالشهر.`
+        : `${cardGroup(chip).criterion}.`;
 
   // The full list of the current view (group or legacy), filtered and sorted.
   const listed = useMemo<CreditCard[] | undefined>(() => {
@@ -224,19 +246,28 @@ export default function CardsPage() {
         <div className="min-w-0">
           {mode === "home" ? (
             <>
-              <RayyanPromo where="cards" />
+              <RayyanPromo compact where="cards" />
 
               <div className="cl-table-head rp-cards-groups-head" id="all-cards">
                 <h2 data-testid="text-table-title">كل البطاقات</h2>
-                <button
-                  type="button"
-                  className={`rp-islamic-toggle${islamicOnly ? " is-on" : ""}`}
-                  aria-pressed={islamicOnly}
-                  onClick={() => setIslamicOnly(!islamicOnly)}
-                  data-testid="button-islamic-only"
-                >
-                  المتوافقة مع الشريعة فقط
-                </button>
+              </div>
+              <div className="crow-chips" role="group" aria-label="نوع البطاقة">
+                {LIST_CHIPS.map(([key, label]) => (
+                  <button
+                    type="button"
+                    key={key}
+                    className={`crow-chip${chip === key ? " is-on" : ""}`}
+                    aria-pressed={chip === key}
+                    onClick={() => {
+                      setChip(key);
+                      setRows(ROWS_FIRST);
+                      trackEvent("cards_chip", { chip: key });
+                    }}
+                    data-testid={`button-cards-chip-${key}`}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
 
               {catalogue.isLoading ? (
@@ -250,10 +281,26 @@ export default function CardsPage() {
                     <button type="button" className="btn-outline" onClick={() => void catalogue.refetch()}>إعادة المحاولة</button>
                   </div>
                 </NoticeBox>
-              ) : groupedCatalogue.length ? (
-                <CardGroups cards={groupedCatalogue} hrefFor={groupHref} onCardClick={opener.linkClick} />
+              ) : chipList.length ? (
+                <>
+                  <p className="crow-sort" data-testid="text-cards-sort">
+                    {cardsAr(chipList.length)}، {chipSort}
+                  </p>
+                  <div className="crow-list" role="list" aria-label={`قائمة البطاقات: ${chipList.length}`} data-testid="list-cards-rows">
+                    {chipList.slice(0, rows).map((c, i) => (
+                      <div role="listitem" key={c.id}>
+                        <CardRow card={c} rank={i + 1} figure={rowFigure(c)} onLinkClick={opener.linkClick(c)} />
+                      </div>
+                    ))}
+                  </div>
+                  {chipList.length > rows ? (
+                    <button type="button" className="btn-outline crow-more" onClick={() => setRows(rows + ROWS_FIRST)} data-testid="button-cards-more">
+                      أظهر {Math.min(ROWS_FIRST, chipList.length - rows)} زيادة ({chipList.length - rows} باقية)
+                    </button>
+                  ) : null}
+                </>
               ) : (
-                <EmptyState art="search" title={all?.length === 0 ? "لا توجد بطاقات منشورة حالياً" : "لا توجد بطاقات تطابق الفلتر"} text={all?.length === 0 ? "عد لاحقاً." : "شِل فلتر الشريعة لعرض كل البطاقات."} />
+                <EmptyState art="search" title="لا توجد بطاقات منشورة حالياً" text="عد لاحقاً." />
               )}
             </>
           ) : (
