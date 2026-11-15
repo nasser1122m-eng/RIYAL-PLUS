@@ -143,3 +143,9 @@ html[data-rp-theme="dark"] .hco-tab.is-on { border-color: #f5f6f8; background: #
   .gh-card i, .gh-card em { inset-inline-end: 10px; bottom: 8px; transform: scale(.75); transform-origin: bottom left; }
 }
 .gh-cta { gap: 10px; } html[data-rp-theme="dark"] .rp-home .gh a.gh-cta svg { color: #0b0c10; flex: none; }
+/* Hero wording of 15 Nov 2026 (owner): two lines in the title, and the wallet as a small app tile in the button. */
+.gh-copy h1 span { display: block; }
+.gh-copy p { max-width: 40ch; }
+.gh-app { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(160deg, #2a2d36, #0b0c10); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); }
+html[data-rp-theme="dark"] .rp-home .gh a.gh-cta .gh-app svg { color: #f5f6f8; }
+@media (max-width: 899px) { .gh-copy h1 { font-size: 25px; } .gh-copy p { font-size: 15px; } .gh-cta { gap: 8px; padding: 0 12px; font-size: 16px; } .gh-app { width: 30px; height: 30px; border-radius: 9px; } }
