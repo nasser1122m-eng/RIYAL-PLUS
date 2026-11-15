@@ -166,7 +166,7 @@ export default function DecisionHome() {
       <div className="gh-tile">
         <div className="gh-copy">
           <h1 id="dh-hero-title">يطلع منك ريال… <span>يرجع لك ريال+</span></h1>
-          <p>نصمّم لك محفظة تطلّع أقصى قيمة من صرفك: من مقاضي البيت لسفرتك الجاية، كل ريال يرجع لك بأعلى فايدة ممكنة.</p>
+          <p>نصمّم لك محفظة تعصر أقصى قيمة من كل ريال.</p>
           <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet"><span className="gh-app" aria-hidden><Wallet size={20} /></span> صمّم محفظتي <ArrowLeft size={18} aria-hidden /></Link>
           <Link href="/offers" className="gh-link" data-testid="link-home-offers">وشوف عروض البنوك على بطاقاتها <ArrowLeft size={16} aria-hidden /></Link>
         </div>
