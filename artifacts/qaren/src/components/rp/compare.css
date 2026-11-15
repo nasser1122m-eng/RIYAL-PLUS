@@ -24,3 +24,53 @@
   .rp-compare .rp-compare-grid > div:not(:has(thead th:nth-child(5))) { max-height: none; overflow: clip; }
   .rp-compare .rp-compare-grid > div:not(:has(thead th:nth-child(5))) .rp-compare-table thead th { top: 72px; }
 }
+
+/* ---------- Cards compare, 15 Nov 2026 (owner: «the white banner is blocking so much» and «the card pictures are not shown»)
+   The big header (picture, name, value, «قدّم الآن») was pinned on top of a scroll box 80% of the screen tall, so it
+   covered most rows; on a phone the second card sat off screen to the side. Now the big header scrolls with the page,
+   one thin row of names stays pinned under the site header, and on a phone the cards share the width. */
+.rp-compare .has-names { max-height: none !important; overflow: visible !important; }
+/* Four cards are wider than the page on a laptop: that table scrolls sideways in its box (the names then stay at its top). */
+.rp-compare .has-names:has(thead tr.rp-compare-head th:nth-child(5)) { overflow-x: auto !important; }
+.rp-compare .has-names .rp-compare-table thead tr.rp-compare-head th { position: static; box-shadow: none; }
+/* The names strip: one line over the table, pinned under the site header while the rows scroll by. Its columns are
+   the table's: the label column (140px) and one equal share per card. */
+.rp-compare .has-names { position: relative; }
+.rp-compare .rp-compare-names {
+  position: sticky; top: 72px; z-index: 25; display: grid; grid-template-columns: 140px repeat(var(--n), minmax(0, 1fr));
+  background: var(--rp-surface-2); border-bottom: 1px solid var(--rp-line); box-shadow: 0 6px 12px -8px rgb(0 0 0 / .45);
+}
+.rp-compare .rp-compare-names span { padding: 8px 14px; font-size: 14px; font-weight: 800; line-height: 1.45; color: var(--rp-ink-900); border-inline-start: 1px solid var(--rp-line); }
+.rp-compare .rp-compare-names span.rp-compare-names-lead { border: 0; }
+.rp-compare .has-names .rp-compare-art { width: 100%; max-width: 180px; }
+@media (max-width: 767px) {
+  /* Three or four cards: wider than the phone, so the box scrolls sideways. Two cards share the width. */
+  /* Up to three cards share the phone's width; four scroll sideways in their box. */
+  .rp-compare .has-names:has(thead tr.rp-compare-head th:nth-child(5)) { overflow-x: auto !important; }
+  .rp-compare .has-names .rp-compare-table { display: block; min-width: 0; width: 100% !important; }
+  .rp-compare .has-names:has(thead tr.rp-compare-head th:nth-child(5)) .rp-compare-table { width: calc(4 * 165px) !important; }
+  /* thead and tbody step aside, so the names row can stay pinned for the whole table. */
+  .rp-compare .has-names .rp-compare-table thead,
+  .rp-compare .has-names .rp-compare-table tbody { display: block; }
+  /* Each row: its label across the top, then one cell per card side by side. */
+  .rp-compare .has-names .rp-compare-table tr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+  .rp-compare .has-names .rp-compare-table th[scope="row"],
+  .rp-compare .has-names .rp-compare-table th[scope="rowgroup"] { grid-column: 1 / -1; position: static; width: auto; min-width: 0; max-width: none; padding: 10px 12px 2px; font-size: 14px; color: var(--rp-ink-700); background: transparent; }
+  .rp-compare .has-names .rp-compare-table th[scope="rowgroup"] { padding-block: 12px; color: #9ee6c4; background: var(--rp-surface-2); }
+  .rp-compare .has-names .rp-compare-table thead th:first-child { display: none; }
+  .rp-compare .rp-compare-names { top: 64px; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); width: 100%; }
+  .rp-compare .has-names:has(thead tr.rp-compare-head th:nth-child(5)) .rp-compare-names { width: calc(4 * 165px); }
+  .rp-compare .rp-compare-names span { padding: 8px 10px; font-size: 13px; }
+  .rp-compare .rp-compare-names span.rp-compare-names-lead { display: none; }
+  .rp-compare .rp-compare-names span:nth-child(2) { border: 0; }
+  .rp-compare .has-names .rp-compare-table td { padding: 6px 12px 12px; border-inline-start: 0; }
+  .rp-compare .has-names .rp-compare-table td + td, .rp-compare .has-names .rp-compare-table tr > th:not(:first-child) + th { border-inline-start: 1px solid var(--rp-line); }
+  .rp-compare .has-names .rp-compare-table thead tr.rp-compare-head th { padding: 12px; }
+  .rp-compare .has-names .rp-compare-table thead tr.rp-compare-head th > div { min-width: 0 !important; }
+}
+@media (max-width: 767px) {
+  /* index.css gives every compare cell 245px on a phone (for the sideways table); the shared-width cards drop it. */
+  .rp-public .rp-compare .has-names .rp-compare-table :is(th, td) { min-width: 0; }
+  .rp-public .rp-compare .has-names:has(thead tr.rp-compare-head th:nth-child(5)) .rp-compare-table :is(th, td) { min-width: 0; }
+  .rp-compare .has-names .rp-compare-art { width: 100%; max-width: 100%; }
+}

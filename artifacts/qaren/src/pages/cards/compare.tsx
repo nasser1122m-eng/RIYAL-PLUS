@@ -336,6 +336,7 @@ export default function CompareCardsPage() {
                   </div>
                 ))}
                 rows={rows}
+                names={cards.map((card) => card.nameAr)}
               />
             </div>
             <NoticeBox>قد تتغير الرسوم والمزايا وشروط الأهلية. تحقق من أحدث التفاصيل لدى الجهة المصدرة قبل التقديم.</NoticeBox>

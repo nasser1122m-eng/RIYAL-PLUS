@@ -675,17 +675,31 @@ export function BooleanCell({ value }: { value: boolean }) {
 export function CompareTable({
   headers,
   rows,
+  names,
 }: {
   /** One header cell per compared item (render/mark + name + CTA). */
   headers: ReactNode[];
   rows: CompareRow[];
+  /**
+   * The items' short names. When given (cards, 15 Nov 2026), the big header scrolls away with the page and only a
+   * thin row of names stays pinned, so it never covers the rows under it.
+   */
+  names?: string[];
 }) {
   const reduceMotion = useReducedMotion();
   return (
-    <div className="overflow-x-auto border border-[var(--rp-line)]">
-      <table className="rp-compare-table w-full min-w-[900px] border-collapse text-[15px]">
+    <div className={`overflow-x-auto border border-[var(--rp-line)]${names ? " has-names" : ""}`}>
+      {names ? (
+        <div className="rp-compare-names" aria-hidden style={{ "--n": headers.length } as CSSProperties}>
+          <span className="rp-compare-names-lead" />
+          {names.map((n, i) => (
+            <span key={i}>{n}</span>
+          ))}
+        </div>
+      ) : null}
+      <table className="rp-compare-table w-full min-w-[900px] border-collapse text-[15px]" style={{ "--n": headers.length } as CSSProperties}>
         <thead>
-          <tr>
+          <tr className="rp-compare-head">
             <th className="sticky start-0 z-10 w-[200px] bg-white p-4 text-start text-[13px] font-semibold text-[var(--rp-ink-500)]">
               المقارنة
             </th>
