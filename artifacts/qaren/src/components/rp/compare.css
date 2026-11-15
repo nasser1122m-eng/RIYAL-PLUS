@@ -74,3 +74,8 @@
   .rp-public .rp-compare .has-names:has(thead tr.rp-compare-head th:nth-child(5)) .rp-compare-table :is(th, td) { min-width: 0; }
   .rp-compare .has-names .rp-compare-art { width: 100%; max-width: 100%; }
 }
+/* The pinned strip carries each card's picture beside its name, so the cards stay in view down the whole table. */
+.rp-compare .rp-compare-names span { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rp-compare .rp-compare-names span b { min-width: 0; font-weight: 800; }
+.rp-compare .rp-compare-names-art { flex: 0 0 56px; width: 56px; font-style: normal; }
+@media (max-width: 767px) { .rp-compare .rp-compare-names-art { flex-basis: 40px; width: 40px; } .rp-compare .rp-compare-names span { gap: 6px; } }

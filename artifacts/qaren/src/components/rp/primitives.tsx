@@ -683,6 +683,7 @@ export function CompareTable({
   headers,
   rows,
   names,
+  thumbs,
 }: {
   /** One header cell per compared item (render/mark + name + CTA). */
   headers: ReactNode[];
@@ -692,6 +693,8 @@ export function CompareTable({
    * thin row of names stays pinned, so it never covers the rows under it.
    */
   names?: string[];
+  /** A small picture of each card, shown beside its name in the pinned strip. */
+  thumbs?: ReactNode[];
 }) {
   const reduceMotion = useReducedMotion();
   return (
@@ -700,7 +703,7 @@ export function CompareTable({
         <div className="rp-compare-names" aria-hidden style={{ "--n": headers.length } as CSSProperties}>
           <span className="rp-compare-names-lead" />
           {names.map((n, i) => (
-            <span key={i}>{n}</span>
+            <span key={i}>{thumbs?.[i] ? <i className="rp-compare-names-art">{thumbs[i]}</i> : null}<b>{n}</b></span>
           ))}
         </div>
       ) : null}

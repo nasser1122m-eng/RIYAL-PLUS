@@ -22,14 +22,14 @@ export function CompanyPage({
 }: {
   title: string;
   dek: string;
-  illus: BandIllustration;
+  illus?: BandIllustration;
   lead?: ReactNode;
   sections: CompanySection[];
   testId: string;
 }) {
   return (
     <div className="rp-hub" data-testid={testId}>
-      <PageBand art={<BandArt illus={illus} />} disclosure={false} title={title} dek={dek} crumbs={[{ label: title }]} />
+      <PageBand art={illus ? <BandArt illus={illus} /> : undefined} disclosure={false} title={title} dek={dek} crumbs={[{ label: title }]} />
       <div className="rp-container rp-hub-content">
         {lead}
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">

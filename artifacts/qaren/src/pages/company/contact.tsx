@@ -12,7 +12,6 @@ export default function ContactPage() {
       testId="page-contact"
       title="تواصل معنا"
       dek={COMPANY.email ? "استفسار، أو معلومة تغيّرت، أو شراكة: أرسل لنا من هنا، أو راسلنا على الإيميل." : "استفسار، أو معلومة تغيّرت، أو شراكة: أرسل لنا من هنا."}
-      illus="heart"
       lead={
         <>
         <section className="rp-template-summary" aria-labelledby="contact-form-title">

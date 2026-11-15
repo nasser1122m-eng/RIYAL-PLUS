@@ -31,7 +31,6 @@ import {
   CARD_TIER_LABELS,
   SPEND_CATEGORY_LABELS,
 } from "@/lib/labels";
-import { BandArt } from "@/components/rp/band-art";
 import { usePageMeta } from "@/lib/page-meta";
 import { cardApplyTarget, trackCardApplyClick } from "@/lib/apply-link";
 import { CardPointsChip } from "@/components/rp/points";
@@ -296,25 +295,19 @@ export default function CompareCardsPage() {
 
   return (
     <div className="rp-compare">
-      <PageBand art={<BandArt illus="compare" />}
+      <PageBand
         title="مقارنة البطاقات الائتمانية"
         updated={cards.length ? formatDate(cards.map(card => card.updatedAt).sort().at(-1)) : undefined}
         dek="قارن الرسوم والمكافآت ومزايا السفر جنباً إلى جنب. علامة «الأفضل» تخص السطر الرقمي نفسه فقط."
         crumbs={[{ label: "البطاقات", href: "/cards" }, { label: "المقارنة" }]}
       />
-      <div className="rp-container space-y-5 py-8">
+      <div className="rp-container space-y-5 pb-8 pt-4">
         {isLoading ? (
           <div className="h-[600px] animate-pulse bg-[var(--rp-surface-2)]" />
         ) : error || cards.length < 2 ? (
           <NoticeBox tone="error">تعذر تحميل بيانات المقارنة.</NoticeBox>
         ) : (
           <>
-            <CompareVerdict
-              rows={rows}
-              names={cards.map((card) => card.nameAr)}
-              hrefs={cards.map((card) => `/cards/${card.slug}`)}
-              primary={{ label: "احسبها على صرفك: هندس محفظتي", href: "/my-wallet", testId: "link-verdict-best-card" }}
-            />
             <div key={idsKey} className="rp-compare-grid">
               <CompareTable
                 headers={cards.map((card) => (
@@ -349,8 +342,17 @@ export default function CompareCardsPage() {
                 ))}
                 rows={rows}
                 names={cards.map((card) => card.nameAr)}
+                thumbs={cards.map((card) => (
+                  <CardRender key={card.id} size="sm" color={card.cardArtColor} bankName={card.bank.nameAr} bank={card.bank} cardName={card.nameAr} imageUrl={card.imageUrl} network={card.network} tier={card.tier} />
+                ))}
               />
             </div>
+            <CompareVerdict
+              rows={rows}
+              names={cards.map((card) => card.nameAr)}
+              hrefs={cards.map((card) => `/cards/${card.slug}`)}
+              primary={{ label: "احسبها على صرفك: هندس محفظتي", href: "/my-wallet", testId: "link-verdict-best-card" }}
+            />
             <NoticeBox>قد تتغير الرسوم والمزايا وشروط الأهلية. تحقق من أحدث التفاصيل لدى الجهة المصدرة قبل التقديم.</NoticeBox>
             <div className="border border-[var(--rp-line)] p-4">
               {cards.map((card) => (
