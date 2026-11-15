@@ -1,8 +1,14 @@
 import { Link } from "wouter";
-import { X } from "lucide-react";
-import { useListCards } from "@workspace/api-client-react";
+import { Plus, X } from "lucide-react";
+import { CardSort, getListCardsQueryKey, useListCards, type ListCardsParams } from "@workspace/api-client-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { motionTiming } from "@/lib/motion";
+import { CardRender } from "./primitives";
+import "./compare-bar.css";
+
+/** The same catalogue request as the cards page, so the tray reads it from the cache. */
+const CATALOGUE_PARAMS: ListCardsParams = { sort: CardSort.best, limit: 250 };
+const SLOTS = 4;
 
 export function CompareBar({
   ids,
@@ -22,6 +28,11 @@ export function CompareBar({
   );
 }
 
+/**
+ * The compare tray over the cards pages (15 Nov 2026, owner: «the white banner is blocking so much» and «the cards
+ * are not showing»). One low row in the night colours: the chosen cards as pictures, each with ×, the empty places
+ * up to four, and «قارن». It was a white panel of three rows with names only.
+ */
 function SelectedCardsTray({
   ids,
   onClear,
@@ -31,9 +42,10 @@ function SelectedCardsTray({
   onClear: () => void;
   onRemove: (id: number) => void;
 }) {
-  const { data: cards } = useListCards();
+  const { data: cards } = useListCards(CATALOGUE_PARAMS, { query: { queryKey: getListCardsQueryKey(CATALOGUE_PARAMS), staleTime: 5 * 60 * 1000 } });
   const reducedMotion = useReducedMotion();
-  const cardNames = new Map(cards?.map((card) => [card.id, card.nameAr]));
+  const byId = new Map((cards ?? []).map((card) => [card.id, card]));
+  const empty = Math.max(0, SLOTS - ids.length);
 
   return (
     <motion.section
@@ -43,60 +55,55 @@ function SelectedCardsTray({
       animate={{ opacity: 1, y: 0 }}
       exit={reducedMotion ? undefined : { opacity: 0, y: 16 }}
       transition={{ duration: motionTiming.base, ease: motionTiming.easeOut }}
-      className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-[var(--rp-line)] bg-white shadow-[0_-12px_36px_rgba(20,31,26,.10)] md:bottom-0"
+      className="cbar"
     >
-      <div className="rp-container flex flex-col gap-2 py-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <strong className="text-sm text-[var(--rp-ink-900)]">مقارنة البطاقات · {ids.length} من 4</strong>
-            <p aria-live="polite" className="text-[13px] text-[var(--rp-ink-500)]">
-              {ids.length === 1
-                ? "اختر بطاقة أخرى لتبدأ المقارنة"
-                : "البطاقات جاهزة للمقارنة"}
-            </p>
-          </div>
-          <button type="button" className="shrink-0 text-sm font-semibold text-[var(--rp-green-700)] underline" onClick={onClear}>
-            مسح الكل
-          </button>
-        </div>
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1" aria-label="البطاقات المختارة">
-            <AnimatePresence initial={false}>
+      <div className="rp-container cbar-in">
+        <div className="cbar-slots" aria-label="البطاقات المختارة">
+          <AnimatePresence initial={false}>
             {ids.map((id) => {
-              const name = cardNames.get(id) || `بطاقة ${id}`;
+              const card = byId.get(id);
+              const name = card?.nameAr ?? "بطاقة";
               return (
-                <motion.button
-                  type="button"
+                <motion.div
                   key={id}
+                  className="cbar-card"
                   initial={reducedMotion ? false : { opacity: 0, scale: 0.92 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={reducedMotion ? undefined : { opacity: 0, scale: 0.92 }}
                   transition={{ duration: motionTiming.fast, ease: motionTiming.easeOut }}
-                  onClick={() => onRemove(id)}
-                  aria-label={`إزالة ${name} من المقارنة`}
-                  title={`إزالة ${name}`}
-                  className="inline-flex h-9 max-w-[180px] shrink-0 items-center gap-1.5 rounded-full border border-[var(--rp-line-strong)] bg-[var(--rp-surface-2)] px-3 text-[13px] font-semibold text-[var(--rp-ink-900)] hover:border-[var(--rp-ink-700)]"
+                  title={name}
                 >
-                  <span className="truncate">{name}</span>
-                  <X className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                </motion.button>
+                  {card ? (
+                    <CardRender color={card.cardArtColor} bankName={card.bank.nameAr} bank={card.bank} cardName={card.nameAr} imageUrl={card.imageUrl} network={card.network} tier={card.tier} size="sm" className="rp-card-art" />
+                  ) : (
+                    <span className="cbar-card-blank" />
+                  )}
+                  <button type="button" className="cbar-x" onClick={() => onRemove(id)} aria-label={`شيل ${name} من المقارنة`}>
+                    <X size={14} aria-hidden />
+                  </button>
+                </motion.div>
               );
             })}
-            </AnimatePresence>
-          </div>
+          </AnimatePresence>
+          {Array.from({ length: empty }, (_, i) => (
+            <span key={`e${i}`} className="cbar-empty" aria-hidden>
+              {i === 0 ? <Plus size={16} /> : null}
+            </span>
+          ))}
+        </div>
+        <div className="cbar-acts">
           {ids.length >= 2 ? (
-            <Link
-              href={`/cards/compare?ids=${ids.join(",")}`}
-              data-testid="link-compare-now"
-              className="btn-primary inline-flex shrink-0 items-center justify-center whitespace-nowrap no-underline"
-            >
-              قارن الآن ({ids.length})
+            <Link href={`/cards/compare?ids=${ids.join(",")}`} data-testid="link-compare-now" className="btn-primary cbar-go">
+              قارن ({ids.length})
             </Link>
           ) : (
-            <button type="button" disabled className="btn-primary shrink-0 cursor-not-allowed opacity-50">
-              قارن الآن
-            </button>
+            <span className="cbar-hint" aria-live="polite">
+              اختر بطاقة ثانية
+            </span>
           )}
+          <button type="button" className="cbar-clear" onClick={onClear}>
+            مسح
+          </button>
         </div>
       </div>
     </motion.section>

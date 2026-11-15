@@ -41,7 +41,7 @@ export function Shell({ children }: ShellProps) {
         {children}
       </motion.main>
       <SiteFooter />
-      {showCompareTray && <div aria-hidden className="h-[calc(11rem+env(safe-area-inset-bottom))] shrink-0 md:h-28" />}
+      {showCompareTray && <div aria-hidden className="h-[calc(5.5rem+env(safe-area-inset-bottom))] shrink-0 md:h-24" />}
       {!isAdmin && isCardBrowsing && (
         <CompareBar ids={cardIds} onClear={clearCards} onRemove={(id) => toggleCard(id, false)} />
       )}
