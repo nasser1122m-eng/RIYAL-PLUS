@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from "react";
+import { useEffect, useMemo, type CSSProperties } from "react";
 import { CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, isClosed, HOME_EXTRAS } from "@/lib/features";
 import { SoonRibbon } from "@/components/rp/soon";
 import { ArrowLeft } from "lucide-react";
@@ -10,6 +10,7 @@ import { CardRender } from "@/components/rp/primitives";
 import { BrandMarquee } from "@/components/rp/brand-marquee";
 import { BandArt } from "@/components/rp/band-art";
 import { usePageMeta } from "@/lib/page-meta";
+import { trackEvent } from "@/lib/analytics";
 import { weeklyFigures } from "@/lib/home-figures";
 import { HeroSearch, HeroStarter, HomeTrio, QuickAnswer, useQuick } from "@/components/rp/home-merge";
 import { HomeWallet } from "@/components/rp/home-wallet";
@@ -105,6 +106,8 @@ function OfferTile({ offer, hidden = false }: { offer: Offer; hidden?: boolean }
 
 export default function DecisionHome() {
   usePageMeta({});
+  // The funnel's first step (15 Nov 2026): one per visit to the home page.
+  useEffect(() => trackEvent("home_view", {}), []);
   const { data: home } = useGetHome();
   const { data: cards = [] } = useListCards({ limit: 250 });
 

@@ -110,6 +110,8 @@ export function trackCardApplyClick(
   destination: ApplyDestination = cardApplyTarget(card)?.destination ?? "bank_site",
 ): void {
   trackEvent(OUTBOUND_EVENT, { bank: card.bank.slug, card: card.slug, source, link, destination });
+  // The funnel's last step (15 Nov 2026): «قدّم الآن», with the card and the page it was pressed on.
+  if (link === "apply") trackEvent("apply_click", { card: card.id, slug: card.slug, page: source });
   if (link === "apply") notifyPointsOutbound({ productType: "card", productId: card.id, productNameAr: card.nameAr ?? "", source });
 }
 

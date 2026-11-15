@@ -46,6 +46,8 @@ test("every outbound bank click is recorded with its page, link kind and destina
   }
   assert.deepEqual(calls, [
     ["bank_outbound_click", { bank: "alrajhi", card: "rajhi-signature", source: "compare", link: "apply", destination: "apply_page" }],
+    // «قدّم الآن» is also the funnel's last step (15 Nov 2026): the card's id and slug and the page; nothing about the visitor.
+    ["apply_click", { card: 7, slug: "rajhi-signature", page: "compare" }],
     ["bank_outbound_click", { bank: "alrajhi", card: "rajhi-signature", source: "card_page", link: "verify", destination: "bank_site" }],
     ["bank_outbound_click", { bank: "alrajhi", card: "none", source: "banks_directory", link: "website", destination: "bank_site" }],
   ]);

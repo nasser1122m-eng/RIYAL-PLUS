@@ -267,6 +267,8 @@ function Questions({
     if (!question) return;
     setAnswers((a) => ({ ...a, [question.key]: value }));
     trackEvent("my_wallet_answer", { step: step + 1, answered: value > 0 });
+    // The funnel's second step: the first question answered.
+    if (step === 0) trackEvent("wallet_start", { answered: value > 0 });
     go(step + 1);
   };
   const listed = WALLET_QUESTIONS.filter((q) => (answers[q.key] ?? 0) > 0);
@@ -764,7 +766,10 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
                       {o.cardOnly ? <span className="is-card">بالبطاقة نفسها</span> : null}
                     </p>
                   </div>
-                  <a className="btn-outline mw-offer-go" href={o.url} target="_blank" rel="noopener noreferrer" aria-label={`افتح عرض ${o.merchantAr} عند البنك`} onClick={() => trackEvent("my_wallet_offer_open", { offer: o.id })}>
+                  <a className="btn-outline mw-offer-go" href={o.url} target="_blank" rel="noopener noreferrer" aria-label={`افتح عرض ${o.merchantAr} عند البنك`} onClick={() => {
+                      trackEvent("my_wallet_offer_open", { offer: o.id });
+                      trackEvent("offer_click", { offer: o.id, bank: o.bankSlug, where: "my_wallet" });
+                    }}>
                     افتح العرض <ExternalLink size={15} aria-hidden />
                   </a>
                 </li>
@@ -945,6 +950,7 @@ export default function MyWalletPage() {
     saveAsked();
     setAsking(false);
     setEngineer(true);
+    trackEvent("wallet_finish", { total: spend.total, cards: choice.ids.length });
     trackEvent("my_wallet_engineer", { total: spend.total, kinds: Object.keys(spend.amounts).length, pref: choice.pref, cards: choice.ids.length });
     window.scrollTo({ top: 0 });
   };

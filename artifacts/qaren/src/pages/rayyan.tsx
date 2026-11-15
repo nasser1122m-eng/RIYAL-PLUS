@@ -301,7 +301,10 @@ function ResultCard({ card, r, rank }: { card: CardFace; r: Rewards; rank: numbe
 
       <div className="ry-actions">
         {card.applyUrl ? (
-          <a className="ry-apply" href={card.applyUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("rayyan_apply_click", { card: card.slug, rank })}>
+          <a className="ry-apply" href={card.applyUrl} target="_blank" rel="noopener noreferrer" onClick={() => {
+            trackEvent("rayyan_apply_click", { card: card.slug, rank });
+            trackEvent("apply_click", { card: card.id, slug: card.slug, page: "rayyan" });
+          }}>
             قدّم الآن
           </a>
         ) : null}
@@ -360,7 +363,10 @@ function WalletBlock({ w }: { w: WalletPlan }) {
                 </p>
                 <div className="ry-wallet-actions">
                   {c.card.applyUrl ? (
-                    <a href={c.card.applyUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("rayyan_apply_click", { card: c.card.slug, wallet: true })}>
+                    <a href={c.card.applyUrl} target="_blank" rel="noopener noreferrer" onClick={() => {
+                      trackEvent("rayyan_apply_click", { card: c.card.slug, wallet: true });
+                      trackEvent("apply_click", { card: c.card.id, slug: c.card.slug, page: "rayyan_wallet" });
+                    }}>
                       قدّم الآن
                     </a>
                   ) : null}
