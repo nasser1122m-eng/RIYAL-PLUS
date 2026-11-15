@@ -172,3 +172,13 @@
   .cp-cta { transition: none; }
   .cp-skeleton { animation: none; }
 }
+
+/* 15 Nov 2026: one «قدّم الآن» at a time on a phone, the chat in the page, unpublished rows left out. */
+.cp-pin { transition: opacity .2s ease, transform .2s ease; }
+.cp-pin.is-away { opacity: 0; transform: translateY(12px); pointer-events: none; visibility: hidden; }
+.cp-ask { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin-top: 10px; padding: 0 16px; border: 1.5px solid var(--rp-line-strong); border-radius: 14px; color: var(--rp-ink-900); font-size: 15px; font-weight: 800; text-decoration: none; }
+.cp-ask:hover { border-color: var(--rp-green-700); }
+.cp-ask:focus-visible { outline: 2px solid var(--rp-green-700); outline-offset: 2px; }
+.cp-unlisted { margin: 10px 0 0; font-size: 15px; font-weight: 600; line-height: 1.7; color: var(--rp-ink-700); }
+#cp-bank-offers .mw-offer-list { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .cp-pin { transition: none; } }

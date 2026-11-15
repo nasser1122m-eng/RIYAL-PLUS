@@ -1,125 +1,86 @@
-import { useState, type CSSProperties, type MouseEvent, type SyntheticEvent } from "react";
-import { Link } from "wouter";
-import type { Bank, Offer } from "@workspace/api-client-react";
-import { formatPercent, formatSAR } from "@/lib/format";
-import { getBrandLogo } from "@/lib/brand-assets";
-import { offerIsBound } from "@/lib/my-bank";
-import { brandIsLight, eligibleCardsCount, offerUrgency } from "./offer-box";
-import { discountWord, offerOutboundHref, offerPercent, trackOfferOutbound, type OfferOutboundSource } from "./offer-line";
-import "./offer-tile.css";
+import { useEffect, useState } from "react";
+import { ExternalLink, Tag } from "lucide-react";
+import type { CreditCard } from "@workspace/api-client-react";
+import { CardArt } from "@/components/rp/wallet-phone";
+import { trackEvent } from "@/lib/analytics";
+import { formatDate, formatPercent } from "@/lib/format";
+import { daysLeft, isAbroad, type BankOffer, type PublicOffersReply, type WalletOffersReply } from "@/lib/my-wallet";
+import "./my-wallet.css";
+
+/** Riyadh's date, YYYY-MM-DD: an offer's days left are counted from it. */
+export const riyadhToday = (): string => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
 
 /**
- * A logo that is mostly light (a yellow wordmark, white lettering) vanishes on the light panel, so the panel
- * goes dark for it. Read once from the loaded image; a cross-origin image that taints the canvas is left alone.
+ * One bank offer as a tile (15 Nov 2026): the discount as the picture, the shop, the offer, the bank's cards, the
+ * last day, and the button to the offer's page at the bank. The same tile as «عروض على بطاقاتك» in «محفظتي».
  */
-function logoIsLight(e: SyntheticEvent<HTMLImageElement>): boolean {
-  const img = e.currentTarget;
-  try {
-    const w = 24, h = 24;
-    const canvas = document.createElement("canvas");
-    canvas.width = w; canvas.height = h;
-    const g = canvas.getContext("2d", { willReadFrequently: true });
-    if (!g) return false;
-    g.drawImage(img, 0, 0, w, h);
-    const px = g.getImageData(0, 0, w, h).data;
-    let lum = 0, n = 0;
-    for (let i = 0; i < px.length; i += 4) {
-      if (px[i + 3] < 96) continue; // transparent background
-      lum += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
-      n++;
-    }
-    return n > 0 && lum / n > 190;
-  } catch {
-    return false;
-  }
+export function OfferTile({ offer: o, today, card, bankAr, where }: { offer: BankOffer; today: string; card?: CreditCard | null; bankAr?: string | null; where: string }) {
+  const left = daysLeft(o.endsAt, today);
+  return (
+    <li className={`mw-offer is-${o.category}`} data-testid={`offer-${o.id}`}>
+      <div className="mw-offer-pct" aria-hidden>
+        {o.pct != null ? formatPercent(o.pct) : <Tag size={22} />}
+      </div>
+      <div className="mw-offer-main">
+        <h3>{o.merchantAr}</h3>
+        <p className="mw-offer-title">{o.titleAr}</p>
+        <p className="mw-offer-meta">
+          {card ? (
+            <span className="mw-offer-card" aria-hidden>
+              <CardArt card={card} />
+            </span>
+          ) : null}
+          {bankAr ? <span>{bankAr}</span> : null}
+          <span className={left <= 30 ? "is-soon" : undefined}>{left <= 30 ? (left <= 0 ? "ينتهي اليوم" : `باقي ${left} يوم`) : `لين ${formatDate(o.endsAt)}`}</span>
+          {isAbroad(o) ? <span>{o.countryAr}</span> : null}
+          {o.network ? <span>{o.cardsAr} فقط</span> : null}
+          {o.codeAr ? <span>الرمز: {o.codeAr}</span> : o.needsCode ? <span>برمز من صفحة العرض</span> : null}
+          {o.cardOnly ? <span className="is-card">بالبطاقة نفسها</span> : null}
+        </p>
+      </div>
+      <a
+        className="btn-outline mw-offer-go"
+        href={o.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`افتح عرض ${o.merchantAr} عند البنك`}
+        onClick={() => trackEvent("offer_click", { offer: o.id, bank: o.bankSlug, where })}
+      >
+        افتح العرض <ExternalLink size={15} aria-hidden />
+      </a>
+    </li>
+  );
 }
 
-/**
- * The offer tile (offers page, Nov 2026): the merchant's logo big, the figure on a dark pill, one line of what
- * the offer is, the bank it needs, and «استفد». Two per row on phones, four on desktops, or a horizontal row.
- * Nothing small or grey: the «ينتهي» line shows only inside the last week, and the condition is in the one line.
- */
-export function OfferTile({
-  offer,
-  onMyCard,
-  bank,
-  onOpen,
-  linkClick,
-  source = "offers_list",
-}: {
-  offer: Offer;
-  onMyCard: boolean;
-  /** The offer's bank (for its logo and short name); undefined when the offer is open to every card. */
-  bank?: Bank | null;
-  onOpen: (offer: Offer) => void;
-  linkClick: (offer: Offer) => (e: MouseEvent<HTMLAnchorElement>) => void;
-  source?: OfferOutboundSource;
-}) {
-  const href = `/offers/${offer.id}`;
-  const company = offer.company;
-  const pct = offerPercent(offer);
-  const urgency = offerUrgency(offer);
-  const out = offerOutboundHref(offer);
-  const logo = company.logoUrl || getBrandLogo(company.nameAr);
-  const [failed, setFailed] = useState(false);
-  const [lightLogo, setLightLogo] = useState(false);
-  const letter = !logo || failed;
-  const brand = company.brandColor || "var(--rp-green-900)";
-  const style = { ["--ot-brand" as string]: brand } as CSSProperties;
+/** Every live offer (GET /api/advisor/offers); null while it loads, and an empty list when the call fails. */
+export function usePublicOffers(): PublicOffersReply | null {
+  const [reply, setReply] = useState<PublicOffersReply | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/advisor/offers")
+      .then((r) => (r.ok ? (r.json() as Promise<PublicOffersReply>) : Promise.reject(new Error(String(r.status)))))
+      .then((r) => alive && setReply(r))
+      .catch(() => alive && setReply({ offers: [], sources: [] }));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return reply;
+}
 
-  // The one line: the offer's own words, then the cap or the minimum when published.
-  const line = [offer.titleAr, offer.maxDiscount != null ? `سقف ${formatSAR(offer.maxDiscount)}` : offer.minSpend != null ? `حد أدنى ${formatSAR(offer.minSpend)}` : null].filter(Boolean).join(" · ");
-
-  // Who can use it: «على بطاقتك ✓», the bank's logo and name, «واحدة من 3 بطاقات», or «لأي بطاقة».
-  const cards = offer.eligibleCards;
-  const bankName = bank?.shortNameAr || bank?.nameAr || offer.bankNameAr || null;
-  const who = onMyCard
-    ? { text: "على بطاقتك ✓", ok: true }
-    : cards.length === 1
-      ? { text: cards[0].nameAr }
-      : cards.length > 1
-        ? { text: `واحدة من ${eligibleCardsCount(cards.length)}` }
-        : offer.bankId != null
-          ? { text: bankName ?? "بطاقة بنك محدد", logo: bank?.logoUrl ?? null }
-          : offerIsBound(offer)
-            ? { text: "بطاقة محددة" }
-            : { text: "لأي بطاقة" };
-
-  const openFromTile = (e: MouseEvent<HTMLElement>) => {
-    if (e.defaultPrevented) return;
-    if ((e.target as HTMLElement).closest("a, button")) return;
-    onOpen(offer);
-  };
-
-  return (
-    <article
-      className={`otl${onMyCard ? " is-mine" : ""}`}
-      style={style}
-      data-testid={`offer-tile-${offer.id}`}
-      data-on-my-card={onMyCard ? "true" : "false"}
-      aria-label={`${company.nameAr} — ${offer.titleAr}`}
-      onClick={openFromTile}
-    >
-      <Link href={href} className={`otl-lg${letter ? " is-letter" : ""}${letter && brandIsLight(company.brandColor) ? " is-light" : ""}${lightLogo ? " is-dark-panel" : ""}`} tabIndex={-1} aria-hidden onClick={linkClick(offer)}>
-        {letter ? <b>{Array.from(company.nameAr.trim().replace(/^ال(?=.{2,})/, ""))[0] ?? "؟"}</b> : <img src={logo} alt="" loading="lazy" onError={() => setFailed(true)} onLoad={(e) => { if (logoIsLight(e)) setLightLogo(true); }} />}
-        <span className="otl-val">
-          {pct != null ? <><bdi dir="ltr">{formatPercent(pct)}</bdi><small>{discountWord(offer.discountType)}</small></> : <small className="is-words">{offer.discountValueAr || discountWord(offer.discountType)}</small>}
-        </span>
-      </Link>
-      <h3 className="otl-name"><Link href={href} onClick={linkClick(offer)} data-testid={`link-offer-${offer.id}`}>{company.nameAr}</Link></h3>
-      <p className="otl-wh">{line}</p>
-      <p className={`otl-who${who.ok ? " is-ok" : ""}`}>
-        {who.logo && <img src={who.logo} alt="" loading="lazy" />}
-        <span>{who.text}</span>
-      </p>
-      {urgency && <p className="otl-soon">{urgency}</p>}
-      {out ? (
-        <a href={out} target="_blank" rel="noreferrer" className="otl-cta" onClick={() => trackOfferOutbound(source, onMyCard)} data-testid={`link-offer-site-${offer.id}`} aria-label={`استفد من عرض ${company.nameAr} — يفتح موقعاً خارجياً`}>
-          استفد
-        </a>
-      ) : (
-        <Link href={href} className="otl-cta" onClick={linkClick(offer)} data-testid={`link-offer-details-${offer.id}`}>التفاصيل</Link>
-      )}
-    </article>
-  );
+/** The offers one card can be used for (the same matching as «محفظتي»: its bank, and its network when the bank names one). */
+export function useCardOffers(cardId: number | null): WalletOffersReply | null {
+  const [data, setData] = useState<{ id: number; reply: WalletOffersReply } | null>(null);
+  useEffect(() => {
+    if (cardId == null) return;
+    let alive = true;
+    fetch("/api/advisor/holdings/offers", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cardIds: [cardId] }) })
+      .then((r) => (r.ok ? (r.json() as Promise<WalletOffersReply>) : Promise.reject(new Error(String(r.status)))))
+      .then((reply) => alive && setData({ id: cardId, reply }))
+      .catch(() => alive && setData({ id: cardId, reply: { offers: [], sources: [], uncoveredBanksAr: [] } }));
+    return () => {
+      alive = false;
+    };
+  }, [cardId]);
+  return data?.id === cardId ? data.reply : null;
 }

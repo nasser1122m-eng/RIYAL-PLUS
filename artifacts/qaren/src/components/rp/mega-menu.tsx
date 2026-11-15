@@ -1,5 +1,5 @@
 import { PointsPill } from "./points";
-import { ACCOUNTS_OPEN, CARDS_ONLY, POINTS_ENABLED, isClosed, openLinks } from "@/lib/features";
+import { ACCOUNTS_OPEN, CARDS_ONLY, OFFERS_ENABLED, POINTS_ENABLED, isClosed, openLinks } from "@/lib/features";
 import { SoonRibbon } from "./soon";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
@@ -34,8 +34,10 @@ const allMenus: Menu[] = [
   { id: "my-wallet", label: "محفظتي", href: "/my-wallet", links: [], tools: [], guides: [], plain: true },
   { id: "compare", label: "قارن", href: "/cards/compare", links: [], tools: [], guides: [], plain: true },
   { id: "rayyan", label: "اسأل ريال+", href: "/rayyan", links: [], tools: [], guides: [], plain: true },
+  // 15 Nov 2026: the banks' own offers on their cards, one page.
+  ...(OFFERS_ENABLED ? [] : [{ id: "bank-offers", label: "العروض", href: "/offers", links: [], tools: [], guides: [], plain: true } as Menu]),
   { id: "tools", label: "الأدوات", href: "/calculators", links: [["صمّم محفظتك مع ريال+", "/rayyan"], ["أفضل بطاقة لإنفاقك", "/best-card"], ["هل بطاقتك تخسّرك؟", "/current-card"], ["وين أدفع اليوم؟", "/where-to-pay"], ["قارن البطاقات", "/compare"]], tools: calculatorLinks, guides: [["أفضل بطاقة لرحلتك", "/travel"], ["حاسبة الأميال", "/calculators#miles"]], titles: ["اختر بطاقتك", "حاسبات", "للسفر"] },
-  { id: "offers", label: "العروض", href: "/offers", links: categoryLinks(OFFER_CATEGORY_LABELS, "/offers", "category"), tools: [["وين أدفع اليوم؟", "/where-to-pay"], ["عروض بطاقاتي", "/account/offers"], ["دليل الشركات", "/companies"], ["ابحث في العروض", "/search"]], guides: guides("العروض") },
+  ...(!OFFERS_ENABLED ? [] : [{ id: "offers", label: "العروض", href: "/offers", links: categoryLinks(OFFER_CATEGORY_LABELS, "/offers", "category"), tools: [["وين أدفع اليوم؟", "/where-to-pay"], ["عروض بطاقاتي", "/account/offers"], ["دليل الشركات", "/companies"], ["ابحث في العروض", "/search"]], guides: guides("العروض") } as Menu]),
   { id: "investments", label: "الاستثمار", href: "/investments", links: categoryLinks(INVESTMENT_TYPE_LABELS, "/investments", "type"), tools: [["قارن المنصات", "/investments/compare"], ["حاسبة العائد", "/calculators#investment-return"]], guides: guides("الاستثمار") },
   { id: "insurance", label: "التأمين", href: "/insurance", links: categoryLinks(INSURANCE_TYPE_LABELS, "/insurance", "type"), tools: [["قدّر تكلفة تأمين سيارتك", "/insurance?type=motor_comprehensive"], ["قارن خطط التأمين", "/insurance/compare"]], guides: guides("التأمين") },
   { id: "loans", label: "التمويل", href: "/loans", links: categoryLinks(LOAN_TYPE_LABELS, "/loans", "type"), tools: [["احسب قسط التمويل", "/loans?type=personal"], ["قارن منتجات التمويل", "/loans/compare"]], guides: guides("التمويل") },

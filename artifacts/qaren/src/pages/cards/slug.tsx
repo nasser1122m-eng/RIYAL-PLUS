@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, useSyncExternalStore, type ChangeEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent, type ReactNode } from "react";
 import { brandInitial } from "@/lib/brand-initial";
 import {
   CardSort,
@@ -20,7 +20,7 @@ import {
 import { ACCOUNTS_OPEN, OFFERS_ENABLED } from "@/lib/features";
 import { useAuth } from "@clerk/react";
 import { Link, useLocation, useRoute } from "wouter";
-import { ArrowLeftRight, ExternalLink, FileText, Gift, Receipt, Sparkles, Tag, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, ExternalLink, FileText, Gift, MessageCircle, Receipt, Sparkles, Tag, type LucideIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useCompare } from "@/hooks/use-compare";
 import { useCardValues } from "@/hooks/use-card-values";
@@ -49,6 +49,8 @@ import { CardEligibilityBlock } from "@/components/rp/qualify";
 import { FavoriteButton } from "@/components/shared/favorite-button";
 import "@/components/rp/card-groups.css";
 import "@/components/rp/card-page.css";
+import { OfferTile, riyadhToday, useCardOffers } from "@/components/rp/offer-tile";
+import { offersAr } from "@/lib/my-wallet";
 
 const NA = "غير معلن";
 /** The whole published catalogue in «الأفضل» order: the verdict rank and «بدائل أقرب» read it. */
@@ -105,6 +107,23 @@ export default function CardDetail() {
   const addMyCard = useAddMyCard();
   const points = usePoints();
   const opener = useOfferOpener();
+  // The banks' own offers this card can be used for (bank and network), read from the banks' offers pages.
+  const bankOffers = useCardOffers(card?.id ?? null);
+  // On a phone the pinned «قدّم الآن» steps aside while the one in the summary is on screen: one button at a time.
+  const [inlineApplySeen, setInlineApplySeen] = useState(false);
+  const watched = useRef<IntersectionObserver | null>(null);
+  const inlineApplyRef = useCallback((el: HTMLDivElement | null) => {
+    watched.current?.disconnect();
+    watched.current = null;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setInlineApplySeen(false);
+      return;
+    }
+    const io = new IntersectionObserver(([entry]) => setInlineApplySeen(entry.isIntersecting), { threshold: 0.01 });
+    io.observe(el);
+    watched.current = io;
+  }, []);
+  useEffect(() => () => watched.current?.disconnect(), []);
 
   // «يحتاج بطاقة الأهلي» on offer rows and in the sheet: a bank id to its short name.
   const bankById = useMemo(() => new Map((banks ?? []).map((b) => [b.id, b] as const)), [banks]);
@@ -205,6 +224,27 @@ export default function CardDetail() {
   const tools = <Tools card={card} compared={compared} onCompare={toggleCard} owned={owned} onAdd={handleAddMyCard} pending={addMyCard.isPending} />;
   const applyBlock = <ApplyBlock card={card} apply={apply} bankName={bankName} testId="link-verdict-apply" />;
   const sourceBox = <SourceBox card={card} source={source} bankName={bankName} />;
+  // «اسأل ريال+» sits in the page, never floating over it (15 Nov 2026).
+  const askLink = (
+    <Link href={`/rayyan?q=${encodeURIComponent(`وش مزايا ${card.nameAr}؟`)}`} className="cp-ask" data-testid="link-card-ask-rayyan">
+      <MessageCircle size={18} aria-hidden /> اسأل ريال+ عن هذي البطاقة <ArrowLeft size={16} aria-hidden />
+    </Link>
+  );
+  // Fee and terms rows the bank does not publish are left out; one line says so.
+  const feeRows: { label: string; value: string; ink?: boolean }[] = [
+    { label: "الرسوم السنوية", value: fee.sub ? `${fee.value} — ${fee.sub}` : fee.value },
+    { label: "رسوم العملات الأجنبية", value: fxFeeText(card) },
+    { label: "الحد الأدنى للراتب", value: card.minSalary == null ? NA : formatSAR(card.minSalary) },
+    { label: "تحويل الراتب", value: card.salaryTransferRequired == null ? NA : card.salaryTransferRequired ? "مطلوب" : "غير مطلوب" },
+    { label: "من يقدر يقدّم", value: card.applicantResidency == null ? NA : APPLICANT_RESIDENCY_LABELS[card.applicantResidency], ink: true },
+    { label: "جهات العمل المقبولة", value: card.employerTypes?.length ? card.employerTypes.map((e) => EMPLOYER_TYPE_LABELS[e]).join("، ") : NA, ink: true },
+    { label: "الفئة", value: tier || NA },
+  ];
+  const publishedFeeRows = feeRows.filter((r) => !isUnpublished(r.value));
+  const hiddenFeeRows = feeRows.length - publishedFeeRows.length;
+  // Soonest last day first, as the prompt of 15 Nov 2026 asks.
+  const cardOffers = [...(bankOffers?.offers ?? [])].sort((a, b) => a.endsAt.localeCompare(b.endsAt) || (b.pct ?? -1) - (a.pct ?? -1));
+  const today = riyadhToday();
 
   return (
     <div className="cp-page">
@@ -252,9 +292,10 @@ export default function CardDetail() {
                 {!desktop && (
                   <div className="cp-value">
                     <ValueBlock card={card} layout="stack" />
-                    {applyBlock}
+                    <div ref={inlineApplyRef} className="cp-apply-inline">{applyBlock}</div>
                     <CardPointsChip cardId={card.id} size="md" className="cp-points" />
                     {tools}
+                    {askLink}
                   </div>
                 )}
               </div>
@@ -269,16 +310,13 @@ export default function CardDetail() {
               {/* ---- الرسوم والشروط: plain label/value rows, nothing small — a figure the bank does not publish reads «غير معلن» ---- */}
               <SectionHead id="cp-fees" tint="amber" icon={Receipt} title="الرسوم والشروط">
                 <dl className="cp-kvl">
-                  <Row label="الرسوم السنوية" value={fee.sub ? `${fee.value} — ${fee.sub}` : fee.value} />
-                  <Row label="رسوم العملات الأجنبية" value={fxFeeText(card)} />
-                  <Row label="الحد الأدنى للراتب" value={card.minSalary == null ? NA : formatSAR(card.minSalary)} />
-                  <Row label="تحويل الراتب" value={card.salaryTransferRequired == null ? NA : card.salaryTransferRequired ? "مطلوب" : "غير مطلوب"} />
-                  <Row label="من يقدر يقدّم" value={card.applicantResidency == null ? NA : APPLICANT_RESIDENCY_LABELS[card.applicantResidency]} ink />
-                  <Row label="جهات العمل المقبولة" value={card.employerTypes?.length ? card.employerTypes.map((e) => EMPLOYER_TYPE_LABELS[e]).join("، ") : NA} ink />
-                  <Row label="الفئة" value={tier || NA} />
+                  {publishedFeeRows.map((r) => (
+                    <Row key={r.label} label={r.label} value={r.value} ink={r.ink} />
+                  ))}
                   {card.additionalCardFee != null && <Row label="البطاقة الإضافية بالسنة" value={card.additionalCardFee === 0 ? "مجاناً" : formatSAR(card.additionalCardFee)} />}
                   {card.cashWithdrawalFeeAr && <Row label="السحب النقدي" value={card.cashWithdrawalFeeAr} ink />}
                 </dl>
+                {hiddenFeeRows > 0 ? <p className="cp-unlisted" data-testid="text-card-unlisted">بنود ما نشرها البنك ما نعرضها.</p> : null}
                 <CardEligibilityBlock card={card} simple />
                 {card.bank.website && (
                   <a className="cp-verify" href={card.bank.website} target="_blank" rel="noreferrer" data-testid={`link-verify-bank-${card.id}`} onClick={() => trackCardApplyClick(card, "card_page", "verify", "bank_site")}>
@@ -293,8 +331,26 @@ export default function CardDetail() {
               <BenefitRows card={card} />
             </SectionHead>
 
-            {/* ---- عروض على هذي البطاقة ---- */}
-            {(OFFERS_ENABLED || card.currentOfferAr) && <SectionHead
+            {/* ---- عروض هذي البطاقة: the banks' published offers this card can be used for (15 Nov 2026) ---- */}
+            {cardOffers.length > 0 ? (
+              <SectionHead
+                id="cp-bank-offers"
+                tint="sky"
+                icon={Tag}
+                title="عروض هذي البطاقة"
+                sub={`${offersAr(cardOffers.length)} من صفحة عروض البنك، الأقرب انتهاءً أول`}
+                action={{ href: `/offers?bank=${encodeURIComponent(card.bank.slug)}`, label: "كل العروض ←", testId: "link-card-all-offers" }}
+              >
+                <ul className="mw-offer-list ot-list" data-testid="list-card-bank-offers">
+                  {cardOffers.slice(0, 6).map((o) => (
+                    <OfferTile key={o.id} offer={o} today={today} where="card_page" />
+                  ))}
+                </ul>
+              </SectionHead>
+            ) : null}
+
+            {/* ---- عرض البنك على هذي البطاقة (its welcome offer, from the card's page) ---- */}
+            {cardOffers.length === 0 && (OFFERS_ENABLED || card.currentOfferAr) && <SectionHead
               id="cp-offers"
               tint="sky"
               icon={Tag}
@@ -354,6 +410,7 @@ export default function CardDetail() {
                 {applyBlock}
                 <CardPointsChip cardId={card.id} size="md" className="cp-points" />
                 {tools}
+                {askLink}
               </section>
               <section className="cp-box" aria-label="المصدر" data-testid="card-source">
                 <span className="cp-role cp-role--grey">المصدر</span>
@@ -375,7 +432,7 @@ export default function CardDetail() {
       </div>
 
       {!desktop && (
-        <div className="cp-pin" data-testid="card-apply-bar">
+        <div className={`cp-pin${inlineApplySeen ? " is-away" : ""}`} data-testid="card-apply-bar" aria-hidden={inlineApplySeen || undefined}>
           <ApplyBlock card={card} apply={apply} bankName={bankName} testId={`link-apply-card-${card.id}`} />
         </div>
       )}
@@ -582,6 +639,8 @@ function SectionHead({
     </section>
   );
 }
+
+const isUnpublished = (value: string) => value === NA || value.includes("غير معلن");
 
 function Row({ label, hint, value, sub, ltr, ink }: { label: string; hint?: string; value: string; sub?: string; ltr?: boolean; ink?: boolean }) {
   const na = value === NA || value.includes("غير معلن") || value === "غير متاح";

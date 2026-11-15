@@ -24,7 +24,7 @@ import {
 import { ruleAnswer } from "../lib/advisor/answer";
 import { bestAddition, bestWallet, valueHoldings } from "../lib/advisor/holdings";
 import { BEST_WORTH_SAYING, opinionKept, walletOpinion } from "../lib/advisor/holdings-opinion";
-import { offersForWallet, type OfferCard } from "../lib/advisor/offers";
+import { liveOffers, offersForWallet, type OfferCard } from "../lib/advisor/offers";
 import { extractNumbers } from "../ai/llm";
 import { guardWording, know, type KnowResult } from "../lib/advisor/knowledge";
 import { norm } from "../lib/advisor/reader";
@@ -696,6 +696,22 @@ router.post("/advisor/holdings/offers", async (req, res, next) => {
       .map((id) => catalog.cardById.get(id))
       .filter((c): c is CreditCard => c != null);
     res.json(offersForWallet(held.map(offerCard), new Date()));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// The public offers page: every live offer the banks publish, with each bank's name as the site writes it.
+router.get("/advisor/offers", async (_req, res, next) => {
+  try {
+    const catalog = await advisorCatalog();
+    const names = new Map<string, string>();
+    for (const card of catalog.cardById.values()) {
+      const bank = (card as CreditCard & { bank?: { slug?: string; nameAr?: string; shortNameAr?: string | null } | null }).bank;
+      if (bank?.slug && !names.has(bank.slug)) names.set(bank.slug, bank.shortNameAr || bank.nameAr || bank.slug);
+    }
+    res.setHeader("Cache-Control", "public, max-age=600");
+    res.json(liveOffers(names, new Date()));
   } catch (err) {
     next(err);
   }

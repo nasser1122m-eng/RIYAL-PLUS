@@ -402,6 +402,15 @@ export interface WalletOffer {
   cardIds: number[];
 }
 
+/** An offer as the bank publishes it, before it is matched to anyone's cards. */
+export type BankOffer = Omit<WalletOffer, "cardIds">;
+
+/** GET /api/advisor/offers: every live offer, soonest last day first, and one line per bank read. */
+export interface PublicOffersReply {
+  offers: BankOffer[];
+  sources: { bankSlug: string; bankNameAr: string; titleAr: string; url: string; checkedAt: string; count: number }[];
+}
+
 export interface WalletOffersReply {
   offers: WalletOffer[];
   sources: { bankSlug: string; titleAr: string; url: string; checkedAt: string; count: number }[];
@@ -423,7 +432,8 @@ export function daysLeft(endsAt: string, today: string): number {
 /** An offer is abroad when the bank names a country other than Saudi Arabia; «دولي» (online, worldwide) is not. */
 export const isAbroad = (o: Pick<WalletOffer, "countryAr">): boolean => o.countryAr != null && o.countryAr !== "السعودية" && o.countryAr !== "دولي";
 
-const foldName = (t: string) =>
+/** A name folded for search: no diacritics, one form of alef, ta marbuta and ya. */
+export const foldName = (t: string) =>
   t
     .toLowerCase()
     .replace(/[\u064B-\u0652\u0640]/g, "")

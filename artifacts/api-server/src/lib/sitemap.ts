@@ -53,7 +53,6 @@ export const ARTICLE_SLUGS = [
  * file; emptying it brings everything back.
  */
 export const CLOSED_PATH_PREFIXES = [
-  "/offers",
   "/companies",
   "/where-to-pay",
   "/investments",
@@ -72,7 +71,14 @@ export const CLOSED_PATH_PREFIXES = [
 /** The articles written for those sections; the web app holds them back with their section. */
 export const CLOSED_ARTICLE_SLUGS = ["real-return", "default-rate", "stack-offers", "car-insurance-basics", "personal-finance-true-cost"];
 
+/**
+ * Sections whose own page is open but whose pages under it are not: «/offers» lists the banks' offers since
+ * 15 Nov 2026, while «/offers/…» (the old offer pages and shop cashback) stays off.
+ */
+export const CLOSED_SUBPATH_PREFIXES = ["/offers"];
+
 export function isClosedPath(path: string): boolean {
+  if (CLOSED_SUBPATH_PREFIXES.some((p) => path.startsWith(`${p}/`))) return true;
   return CLOSED_PATH_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`)) || CLOSED_ARTICLE_SLUGS.some((slug) => path === `/learn/${slug}`);
 }
 

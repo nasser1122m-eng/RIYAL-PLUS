@@ -24,7 +24,7 @@ const allColumns: { title: string; links: string[][] }[] = [
  */
 const cardColumns: { title: string; links: string[][] }[] = [
   { title: "البطاقات", links: [["كل البطاقات", "/cards"], ["كاش باك", "/cards?category=cashback"], ["أميال وسفر", "/cards?category=miles"], ["بدون رسوم سنوية", "/cards?category=no_fee"], ["متوافقة مع الشريعة", "/cards?category=islamic"]] },
-  { title: "اختر بطاقتك", links: [["محفظتي", "/my-wallet"], ["اسأل ريال+", "/rayyan"], ["قارن بطاقتين", "/cards/compare"], ["أدلة البطاقات", "/learn"], ["البنوك اللي نقارنها", "/banks"]] },
+  { title: "اختر بطاقتك", links: [["محفظتي", "/my-wallet"], ["عروض البطاقات", "/offers"], ["اسأل ريال+", "/rayyan"], ["قارن بطاقتين", "/cards/compare"], ["أدلة البطاقات", "/learn"], ["البنوك اللي نقارنها", "/banks"]] },
   { title: "ريال+", links: [["من نحن", "/about"], ["كيف نقارن ونكسب؟", "/how-we-compare"], ["تواصل معنا", "/contact"]] },
 ];
 const columns = (CARDS_ONLY ? cardColumns : allColumns)

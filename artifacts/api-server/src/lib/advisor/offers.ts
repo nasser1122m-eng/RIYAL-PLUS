@@ -62,3 +62,29 @@ export function offersForWallet(held: OfferCard[], now: Date, all: OfficialOffer
     uncoveredBanksAr: [...banks].filter(([slug]) => !read.has(slug)).map(([, name]) => name),
   };
 }
+
+/** Every live offer, for the public offers page: the banks' offers that have not ended, soonest last day first. */
+export interface PublicOffers {
+  offers: OfficialOffer[];
+  /** One line per bank read: its name on the site, its offers page, the day it was read, and its live offers. */
+  sources: { bankSlug: string; bankNameAr: string; titleAr: string; url: string; checkedAt: string; count: number }[];
+}
+
+export function liveOffers(bankNames: Map<string, string>, now: Date, all: OfficialOffer[] = OFFICIAL_OFFERS): PublicOffers {
+  const today = riyadhDay(now);
+  const offers = all
+    .filter((o) => o.endsAt >= today)
+    .sort((a, b) => a.endsAt.localeCompare(b.endsAt) || (b.pct ?? -1) - (a.pct ?? -1) || a.merchantAr.localeCompare(b.merchantAr, "ar"));
+  return {
+    offers,
+    sources: OFFICIAL_OFFER_SOURCES.map((s) => ({
+      bankSlug: s.bankSlug,
+      // A bank the catalogue has no card of keeps the name its offers page gives.
+      bankNameAr: bankNames.get(s.bankSlug) ?? s.titleAr.replace(/^صفحة (جميع )?عروض (بطاقات )?/, ""),
+      titleAr: s.titleAr,
+      url: s.url,
+      checkedAt: s.checkedAt,
+      count: offers.filter((o) => o.bankSlug === s.bankSlug).length,
+    })).filter((s) => s.count > 0),
+  };
+}

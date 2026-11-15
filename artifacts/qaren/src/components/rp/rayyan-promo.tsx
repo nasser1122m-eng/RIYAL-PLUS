@@ -15,7 +15,7 @@ export function RayyanPromo({ compact = false, where }: { compact?: boolean; whe
       <Link href="/rayyan" className="ryp ryp-compact" data-testid="link-rayyan-compact" onClick={go}>
         <RayyanFace size={36} />
         <span className="ryp-bubble">
-          محتار بينها؟ تعال نسولف، وأقول لك أي وحدة ترجع لك أكثر <ArrowLeft size={16} aria-hidden />
+          محتار بينها؟ اسأل ريال+ عن أي بطاقة <ArrowLeft size={16} aria-hidden />
         </span>
       </Link>
     );
@@ -25,7 +25,7 @@ export function RayyanPromo({ compact = false, where }: { compact?: boolean; whe
       <RayyanFace size={52} />
       <span className="ryp-bubble">
         <b>هلا والله، أنا ريال+!</b>
-        تعال نسولف شوي. قل لي كم تصرف بالشهر، وأنا أقول لك أي بطاقة ترجع لك أكثر بالريال.
+        اسألني عن أي بطاقة أو بنك. ولو جاوبت أسئلة «هندس محفظتي» أحسبها لك على صرفك.
         <span className="ryp-go">
           يلا نسولف <ArrowLeft size={16} aria-hidden />
         </span>

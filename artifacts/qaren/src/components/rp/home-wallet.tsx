@@ -107,6 +107,12 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
               <Link href="/my-wallet" className="mw-home-go" data-testid="link-home-my-wallet">
                 {own ? "افتح محفظتي" : "هندس محفظتي"} <ArrowLeft size={18} aria-hidden />
               </Link>
+              {/* The second promise, back since «عروض البطاقات» exists (15 Nov 2026). */}
+              <p className="mw-hero-links">
+                <Link href="/offers" data-testid="link-home-offers">
+                  وشوف عروض البنوك على بطاقاتها
+                </Link>
+              </p>
             </div>
             {stage}
           </div>

@@ -251,3 +251,19 @@ describe("the offers a wallet sees", () => {
     }
   });
 });
+
+describe("the public offers page", () => {
+  it("lists every offer that has not ended, soonest last day first, with each bank's own name", async () => {
+    const { liveOffers } = await import("../src/lib/advisor/offers");
+    const { OFFICIAL_OFFERS } = await import("../src/data/official-offers");
+    const now = new Date("2026-11-15T09:00:00Z");
+    const page = liveOffers(new Map([["sab", "الأول"]]), now);
+    const live = OFFICIAL_OFFERS.filter((o) => o.endsAt >= "2026-11-15");
+    assert.equal(page.offers.length, live.length);
+    assert.ok(page.offers.every((o, i, all) => i === 0 || all[i - 1].endsAt <= o.endsAt));
+    assert.equal(page.sources.reduce((t, s) => t + s.count, 0), page.offers.length);
+    assert.equal(page.sources.find((s) => s.bankSlug === "sab")?.bankNameAr, "الأول");
+    const later = liveOffers(new Map(), new Date("2027-01-02T09:00:00Z"));
+    assert.ok(later.offers.every((o) => o.endsAt >= "2027-01-02") && later.offers.length < page.offers.length);
+  });
+});

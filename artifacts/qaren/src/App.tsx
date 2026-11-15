@@ -64,6 +64,7 @@ import {
   WalletPlanner,
   RayyanAdvisor,
   MyWalletPage,
+  BankOffersPage,
   WhereToPay,
   CurrentCardCheckPage,
   TravelPage,
@@ -119,7 +120,7 @@ import {
 } from "@/pages/index";
 import { usePrivatePathRobots } from "@/lib/page-meta";
 import { PointsHost } from "@/components/rp/points";
-import { BUSINESS_ENABLED, INSURANCE_ENABLED, POINTS_ENABLED, isClosed, isFriendsPreview, movedTo } from "@/lib/features";
+import { BUSINESS_ENABLED, INSURANCE_ENABLED, OFFERS_ENABLED, POINTS_ENABLED, isClosed, isFriendsPreview, movedTo } from "@/lib/features";
 /** On the friends' link sign-in is not set up yet: account pages show the «قريباً» page instead of an empty screen. */
 const ACCOUNTS_SOON = isFriendsPreview();
 
@@ -262,7 +263,7 @@ function Router() {
           <Route path="/loans" component={LoansPage} />
           <Route path="/loans/compare" component={CompareLoansPage} />
           <Route path="/loans/:slug" component={LoanDetail} />
-          <Route path="/offers" component={OffersPage} />
+          <Route path="/offers" component={OFFERS_ENABLED ? OffersPage : BankOffersPage} />
           <Route path="/offers/cashback" component={CashbackPage} />
           <Route path="/offers/cashback/shop/:key" component={CashbackShopPage} />
           <Route path="/offers/cashback/admin" component={CashbackAdminPage} />

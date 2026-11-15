@@ -106,6 +106,9 @@ const ACCOUNT_ROOTS = ["/account", "/favorites", "/sign-in", "/sign-up"];
 export const isClosed = (href: string): boolean => {
   // Shop cashback lives under /offers but has its own switch.
   if (under(href, "/offers/cashback")) return !CASHBACK_ENABLED;
+  // «عروض البطاقات» (/offers itself): the banks' own offers, open since 15 Nov 2026 while the old offers section
+  // (its offer pages, companies, «وين أدفع اليوم؟») stays off.
+  if (href === "/offers" || href.startsWith("/offers?") || href.startsWith("/offers#")) return false;
   if (!ACCOUNTS_OPEN && ACCOUNT_ROOTS.some((root) => under(href, root))) return true;
   return CLOSED_ROOTS.some(([off, roots]) => off && roots.some((root) => under(href, root)));
 };

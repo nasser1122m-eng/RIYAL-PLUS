@@ -1,0 +1,31 @@
+/* «عروض البطاقات» (/offers), 15 Nov 2026. The tiles are «محفظتي»'s offer tiles (my-wallet.css). */
+.bo-wrap { padding-block: 24px 64px; }
+.bo-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.bo-search input { width: 100%; }
+.bo-search { max-width: 520px; margin-top: 0; background: var(--rp-surface); }
+.bo-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.bo-row .mw-chip { min-height: 44px; padding: 0 14px; font-size: 15px; gap: 6px; }
+.bo-count { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--rp-surface-2); color: var(--rp-ink-900); font-size: 13px; font-weight: 800; }
+.mw-chip.is-on .bo-count { background: rgb(255 255 255 / .2); color: inherit; }
+.bo-line { margin: 18px 0 0; font-size: 16px; font-weight: 700; line-height: 1.7; color: var(--rp-ink-900); }
+.bo-line.is-warn { margin-top: 6px; color: var(--rp-amber-700); }
+.bo-wrap .mw-offer-list { margin-top: 14px; }
+.bo-more { margin-top: 18px; min-height: 48px; }
+.bo-sources { margin-top: 28px; padding: 14px 18px; border: 1px solid var(--rp-line); border-radius: 16px; }
+.bo-sources summary { min-height: 32px; font-size: 16px; font-weight: 800; color: var(--rp-ink-900); cursor: pointer; }
+.bo-sources p, .bo-sources li { font-size: 15px; font-weight: 600; line-height: 1.8; color: var(--rp-ink-900); }
+.bo-sources ul { margin: 6px 0 0; padding-inline-start: 18px; }
+.bo-sources a { color: var(--rp-green-700); font-weight: 800; }
+@media (max-width: 899px) {
+  .bo-row { flex-wrap: wrap; }
+  .bo-search { max-width: none; }
+}
+.bo-select { display: none; }
+@media (max-width: 899px) {
+  .bo-banks { display: none; }
+  .bo-select { display: grid; gap: 6px; font-size: 15px; font-weight: 800; color: var(--rp-ink-900); }
+  .bo-select select { min-height: 48px; padding: 0 12px; border: 1.5px solid var(--rp-line-strong); border-radius: 14px; background: var(--rp-surface); color: var(--rp-ink-900); font: inherit; font-size: 16px; font-weight: 700; }
+  .bo-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .bo-row::-webkit-scrollbar { display: none; }
+  .bo-row .mw-chip { flex: none; }
+}
