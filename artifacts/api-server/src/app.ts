@@ -1,3 +1,5 @@
+import { loadCatalog } from "./lib/catalog";
+import { ARTICLE_SLUGS } from "./lib/sitemap";
 import express, { type Express } from "express";
 import { existsSync } from "fs";
 import path from "path";
@@ -131,8 +133,30 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
     if (to) return res.redirect(301, to);
     next();
   });
-  app.get(/^(?!\/api(\/|$)).*/, (req, res, next) => {
+  // An address that leads to no page answers 404 (the website still shows its own «الصفحة غير موجودة» page), so
+  // search engines do not list addresses that do not exist. Keep the first parts in step with the routes in App.tsx.
+  const knownFirst = new Set(["", "about", "account", "admin", "banks", "best-card", "business", "calculators", "cards", "companies", "compare", "contact", "current-card", "email", "favorites", "how-we-compare", "insurance", "investments", "learn", "loans", "market-index", "my-wallet", "offers", "points", "privacy", "rayyan", "search", "sign-in", "sign-up", "terms", "travel", "v2", "wallet", "where-to-pay"]);
+  let cardSlugs: { at: number; slugs: Set<string> } | null = null;
+  const knownCardSlug = async (slug: string): Promise<boolean> => {
+    if (!cardSlugs || Date.now() - cardSlugs.at > 5 * 60 * 1000) {
+      const catalog = await loadCatalog();
+      cardSlugs = { at: Date.now(), slugs: new Set(catalog.cards.map((card) => card.slug)) };
+    }
+    return cardSlugs.slugs.has(slug);
+  };
+  app.get(/^(?!\/api(\/|$)).*/, async (req, res, next) => {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
+    const parts = req.path.split("/").filter(Boolean);
+    let missing = !knownFirst.has(parts[0] ?? "");
+    if (!missing && parts[0] === "cards" && parts.length === 2 && parts[1] !== "compare") {
+      try {
+        missing = !(await knownCardSlug(decodeURIComponent(parts[1])));
+      } catch {
+        missing = false;
+      }
+    }
+    if (!missing && parts[0] === "learn" && parts.length === 2) missing = !(ARTICLE_SLUGS as readonly string[]).includes(decodeURIComponent(parts[1]));
+    res.status(missing ? 404 : 200);
     res.setHeader("Cache-Control", "no-cache");
     res.sendFile(path.join(webDistDir, "index.html"));
   });

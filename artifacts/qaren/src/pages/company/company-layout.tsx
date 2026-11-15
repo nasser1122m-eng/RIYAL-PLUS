@@ -1,3 +1,4 @@
+import { isClosed } from "@/lib/features";
 import type { ReactNode } from "react";
 import { Link } from "wouter";
 import { NoticeBox, SectionHeading, StickyToc } from "@/components/rp/primitives";
@@ -98,6 +99,8 @@ export function ContactEmail() {
 }
 
 export function InlineLink({ href, children }: { href: string; children: ReactNode }) {
+  // A page that is switched off is named in plain words; a link to it would land on «قريباً».
+  if (isClosed(href.split("#")[0])) return <>{children}</>;
   return (
     <Link href={href} className="font-semibold text-[var(--rp-green-700)] underline underline-offset-4">
       {children}

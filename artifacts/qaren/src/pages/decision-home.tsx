@@ -3,7 +3,7 @@ import { CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, isClosed, HOME_EXTRAS } 
 import { SoonRibbon } from "@/components/rp/soon";
 import { ArrowLeft, Wallet } from "lucide-react";
 import { Link } from "wouter";
-import { useGetHome, useListCards, type CreditCard, type Offer } from "@workspace/api-client-react";
+import { getGetHomeQueryKey, useGetHome, useListCards, type CreditCard, type Offer } from "@workspace/api-client-react";
 import { ARTICLES } from "@/lib/articles";
 import { getBrandLogo } from "@/lib/brand-assets";
 import { CardRender } from "@/components/rp/primitives";
@@ -108,7 +108,8 @@ export default function DecisionHome() {
   usePageMeta({});
   // The funnel's first step (15 Nov 2026): one per visit to the home page.
   useEffect(() => trackEvent("home_view", {}), []);
-  const { data: home } = useGetHome();
+  // The cards website's home page reads the cards list only; the old home feed (it needs the old offers) is not asked for.
+  const { data: home } = useGetHome({ query: { enabled: !CARDS_ONLY, queryKey: getGetHomeQueryKey() } });
   const { data: cards = [] } = useListCards({ limit: 250 });
 
   const activeCards = useMemo(() => cards.filter((card) => card.status === "active"), [cards]);

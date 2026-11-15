@@ -69,7 +69,7 @@ export const CLOSED_PATH_PREFIXES = [
   "/compare",
 ];
 /** The articles written for those sections; the web app holds them back with their section. */
-export const CLOSED_ARTICLE_SLUGS = ["real-return", "default-rate", "stack-offers", "car-insurance-basics", "personal-finance-true-cost"];
+export const CLOSED_ARTICLE_SLUGS = ["real-return", "default-rate", "car-insurance-basics", "personal-finance-true-cost"];
 
 /**
  * Sections whose own page is open but whose pages under it are not: «/offers» lists the banks' offers since

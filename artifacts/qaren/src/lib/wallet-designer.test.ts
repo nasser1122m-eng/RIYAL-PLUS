@@ -47,7 +47,7 @@ test("«الأفضل لي» follows the engine's verdict and explains the count 
   const twoChosen = buildWalletView(response(), "auto", "cash", profile, false);
   assert.equal(twoChosen.shownCount, 2);
   assert.equal(twoChosen.plan?.netValue, 1200);
-  assert.equal(twoChosen.chosenNoteAr, "اخترنا لك بطاقتين: الثانية ترفع صافيك 300 ر.س بالسنة فوق أفضل بطاقة وحدها، والثالثة ما تضيف إلا 50 ر.س — أقل من حدّنا (150 ر.س).");
+  assert.equal(twoChosen.chosenNoteAr, "اخترنا لك بطاقتين: الثانية تزيد توفيرك 300 ر.س بالسنة، والثالثة ما تزيد إلا 50 ر.س، ما تستاهل رسومها.");
   const oneChosen = buildWalletView(response({ verdict: "single", recommended: null, singleBest: { card: c1, netValue: 1150 } }), "auto", "cash", profile, false);
   assert.equal(oneChosen.shownCount, 1);
   assert.match(oneChosen.chosenNoteAr ?? "", /^اخترنا لك بطاقة وحدة: البطاقة الثانية ما ترفع صافيك إلا 50 ر\.س/);

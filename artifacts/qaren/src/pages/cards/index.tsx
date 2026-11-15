@@ -94,7 +94,7 @@ export default function CardsPage() {
   const mode: "home" | "group" | "legacy" = group ? "group" : validCategory || q ? "legacy" : "home";
 
   usePageMeta({
-    title: group ? `بطاقات ${group.title} في السعودية: قارن الرسوم والمكافآت` : "البطاقات الائتمانية في السعودية: قارن الرسوم والمكافآت",
+    title: group ? `بطاقات ${group.title} في السعودية: قارن الرسوم والمكافآت` : validCategory ? `بطاقات ${CARD_CATEGORY_LABELS[validCategory]} في السعودية: قارن الرسوم والمكافآت` : "البطاقات الائتمانية في السعودية: قارن الرسوم والمكافآت",
     description: "قارن البطاقات الائتمانية من البنوك السعودية: الرسوم السنوية، والكاش باك والنقاط والأميال، وشروط الراتب، وصمّم محفظتك حسب إنفاقك.",
   });
 
