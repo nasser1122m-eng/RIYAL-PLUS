@@ -29,6 +29,16 @@ def load(bank: str):
 def main():
     mods = [load(b) for b in BANKS]
     rows = [r for m in mods for r in m.ROWS]
+    # The picture each bank shows for an offer on its own listing (images-*.txt: offer page|picture address, read
+    # in a real browser). The picture stays on the bank's site; an offer without one simply has none.
+    images = {}
+    for f in sorted(HERE.glob("images-*.txt")):
+        for line in f.read_text(encoding="utf8").splitlines():
+            if "|" in line:
+                page, picture = line.split("|", 1)
+                images[page] = picture
+    for r in rows:
+        r["imageUrl"] = images.get(r["url"])
     assert len({r["id"] for r in rows}) == len(rows)
     notes = "\n".join(f" *  - {m.NOTE}" for m in mods)
     sources = "\n".join(
@@ -66,6 +76,8 @@ export interface OfficialOffer {{
   needsCode: boolean;
   /** The terms page says the offer does not apply when paying with a phone wallet. */
   cardOnly: boolean;
+  /** The picture the bank shows for the offer on its own listing, on the bank's site. */
+  imageUrl: string | null;
 }}
 
 export const OFFICIAL_OFFER_SOURCES = [

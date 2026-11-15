@@ -1001,18 +1001,23 @@ html[data-rp-theme="dark"] .rp-public .cp-box--win { border: 1px solid #3a3e49; 
 html[data-rp-theme="dark"] .rp-public :is(.crow-acts button, .crow-acts a, .cp-kv, .cp-calc, [class*="border-dashed"]) { border-style: solid; }
 /* Offer tiles: neutral percent tile, neutral date; amber only when the offer ends within a week. */
 html[data-rp-theme="dark"] .rp-public .mw-offer .mw-offer-pct,
-html[data-rp-theme="dark"] .rp-public .mw-offer:is(.is-travel, .is-dine, .is-shop) .mw-offer-pct { background: #23262e; color: #f5f6f8; }
+html[data-rp-theme="dark"] .rp-public .mw-offer:is(.is-travel, .is-dine, .is-shop) .mw-offer-pct { width: auto; min-width: 52px; height: 40px; padding: 0 10px; border-radius: 12px; background: #f5f6f8; color: #0b0c10; font-size: 16px; }
+/* The shop's picture as its bank shows it: a white plate, so every logo sits on the ground it was drawn for. */
+.mw-offer-pic { display: grid; place-items: center; width: 100%; aspect-ratio: 400 / 219; overflow: hidden; border-radius: 12px; background: #fff; color: #0b0c10; font-size: 26px; font-weight: 800; }
+.mw-offer-pic img { width: 100%; height: 100%; object-fit: cover; }
+.mw-offer-pic.is-letter { background: #23262e; color: #f5f6f8; }
 html[data-rp-theme="dark"] .rp-public .mw-offer .mw-offer-title { color: #c6cad2; }
 html[data-rp-theme="dark"] .rp-public .mw-offer { position: relative; border-radius: 22px; }
 /* The whole tile opens the offer; the button shrinks to a round arrow at its side. */
-html[data-rp-theme="dark"] .rp-public .mw-offer a.mw-offer-go { position: static; grid-column: 3; grid-row: 1; align-self: center; justify-content: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 999px; }
+html[data-rp-theme="dark"] .rp-public .mw-offer a.mw-offer-go { position: absolute; inset: 0; width: auto; height: auto; min-height: 0; padding: 0; border: 0; border-radius: inherit; background: none; opacity: 0; }
 html[data-rp-theme="dark"] .rp-public .mw-offer a.mw-offer-go::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-html[data-rp-theme="dark"] .rp-public .mw-offer { grid-template-columns: 56px minmax(0, 1fr) 44px; }
-html[data-rp-theme="dark"] .rp-public .mw-offer > .mw-offer-pct { grid-column: 1; grid-row: 1; }
+html[data-rp-theme="dark"] .rp-public .mw-offer { grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; }
+html[data-rp-theme="dark"] .rp-public .mw-offer > .mw-offer-pic { grid-column: 1; grid-row: 1; }
 html[data-rp-theme="dark"] .rp-public .mw-offer > .mw-offer-main { grid-column: 2; grid-row: 1; }
+html[data-rp-theme="dark"] .rp-public .mw-offer > .mw-offer-pct { grid-column: 3; grid-row: 1; }
 html[data-rp-theme="dark"] .rp-public .rp-template-summary { border-inline-start: 1px solid var(--rp-line); }
 .mw-offer-go-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html[data-rp-theme="dark"] .rp-public .mw-offer:hover { border-color: #454956; }
 html[data-rp-theme="dark"] .rp-public .mw-offer:focus-within { outline: 2px solid #f5f6f8; outline-offset: 2px; }
 html[data-rp-theme="dark"] .rp-public .mw-offer a.mw-offer-go:focus-visible { outline: none; }
-@media (min-width: 900px) { html[data-rp-theme="dark"] .rp-public .mw-offer { grid-template-columns: 68px minmax(0, 1fr) 44px; } }
+@media (min-width: 900px) { html[data-rp-theme="dark"] .rp-public .mw-offer { grid-template-columns: 124px minmax(0, 1fr) auto; } }

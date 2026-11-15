@@ -415,6 +415,8 @@ export interface WalletOffer {
   codeAr: string | null;
   needsCode: boolean;
   cardOnly: boolean;
+  /** The picture the bank shows for the offer, on the bank's own site. */
+  imageUrl?: string | null;
   cardIds: number[];
 }
 

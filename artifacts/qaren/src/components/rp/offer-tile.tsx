@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ExternalLink, Tag } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
 import { CardArt } from "@/components/rp/wallet-phone";
 import { trackEvent } from "@/lib/analytics";
@@ -18,9 +18,7 @@ export function OfferTile({ offer: o, today, card, bankAr, where }: { offer: Ban
   const left = daysLeft(o.endsAt, today);
   return (
     <li className={`mw-offer is-${o.category}`} data-testid={`offer-${o.id}`}>
-      <div className="mw-offer-pct" aria-hidden>
-        {o.pct != null ? formatPercent(o.pct) : <Tag size={22} />}
-      </div>
+      <OfferPicture src={o.imageUrl} name={o.merchantAr} />
       <div className="mw-offer-main">
         <h3>{o.merchantAr}</h3>
         <p className="mw-offer-title">{o.titleAr}</p>
@@ -38,6 +36,11 @@ export function OfferTile({ offer: o, today, card, bankAr, where }: { offer: Ban
           {o.cardOnly ? <span className="is-card">بالبطاقة نفسها</span> : null}
         </p>
       </div>
+      {o.pct != null ? (
+        <div className="mw-offer-pct" aria-hidden>
+          {formatPercent(o.pct)}
+        </div>
+      ) : null}
       <a
         className="btn-outline mw-offer-go"
         href={o.url}
@@ -49,6 +52,20 @@ export function OfferTile({ offer: o, today, card, bankAr, where }: { offer: Ban
         <span className="mw-offer-go-t">افتح العرض</span> <ExternalLink size={16} aria-hidden />
       </a>
     </li>
+  );
+}
+
+/**
+ * The shop's picture as its bank shows it on the offer (it stays on the bank's site). When the bank shows none, or
+ * the picture does not load, the tile carries the first letter of the shop's name.
+ */
+function OfferPicture({ src, name }: { src?: string | null; name: string }) {
+  const [failed, setFailed] = useState(false);
+  const letter = Array.from(name.trim().replace(/^ال(?=.{2,})/, ""))[0] ?? "";
+  return (
+    <div className={`mw-offer-pic${src && !failed ? "" : " is-letter"}`} aria-hidden>
+      {src && !failed ? <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} /> : letter}
+    </div>
   );
 }
 
