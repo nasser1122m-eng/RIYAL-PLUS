@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { WALLET_CATS, WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, WALLET_QUESTIONS, abroadFact, answersFrom, spendFrom, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, kindLineAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, type HeldResult, type PerkCard } from "./my-wallet";
+import { WALLET_CATS, WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, WALLET_GUESS, WALLET_QUESTIONS, abroadFact, answersFrom, spendFrom, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, kindLineAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, type HeldResult, type PerkCard } from "./my-wallet";
 
 const result = (over: Partial<HeldResult>): HeldResult => ({
   cardId: 1,
@@ -63,6 +63,11 @@ describe("محفظتي: the questions, one at a time", () => {
     assert.deepEqual(spendFrom({ dining: 1200, fuel: 400, other: 2000 }), { total: 3600, amounts: { dining: 1200, fuel: 400 } });
     assert.deepEqual(spendFrom({ dining: 0, travel: undefined }), { total: 0, amounts: {} });
     assert.equal(effectiveTotal(spendFrom({ dining: 1200, other: 800 })), 2000);
+  });
+
+  it("«ما أدري» uses the site's typical month (8,000 riyals, the one every card's net value is worked out on)", () => {
+    assert.deepEqual(Object.keys(WALLET_GUESS).sort(), WALLET_QUESTIONS.map((q) => q.key).sort());
+    assert.equal(Object.values(WALLET_GUESS).reduce((t, v) => t + v, 0), 8000);
   });
 
   it("a stored wallet comes back as the same answers", () => {

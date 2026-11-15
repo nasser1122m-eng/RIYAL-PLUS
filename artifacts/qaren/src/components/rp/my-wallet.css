@@ -837,3 +837,25 @@
 @media (max-width: 899px) {
   .ot-list a.mw-offer-go { grid-column: 1 / -1; justify-content: center; }
 }
+
+/* ---------- 15 Nov 2026: the figure that grows with each answer, «ما أدري», and «تقدير» in the summary ---------- */
+.mw-band .mw-q-dunno {
+  display: block; width: 100%; min-height: 46px; margin-top: 8px; border: 0; background: none; color: var(--rp-green-700);
+  font: inherit; font-size: 16px; font-weight: 800; text-decoration: underline; text-underline-offset: 5px; cursor: pointer;
+}
+.mw-band .mw-q-dunno:focus-visible { outline: 2px solid var(--rp-green-700); outline-offset: 2px; }
+.mw-q-run { margin-top: 16px; text-align: center; }
+.mw-q-run p { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.7; color: var(--rp-ink-700); }
+.mw-q-run p.mw-q-run-net { margin-top: 8px; padding: 12px 14px; border-radius: 16px; background: var(--rp-green-900); color: var(--rp-on-dark); font-size: 16px; }
+.mw-q-run-net b { color: var(--rp-lime); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mw-q-run p.mw-q-run-hint { margin-top: 6px; color: var(--rp-ink-900); }
+.mw-q-guess { font-style: normal; margin-inline-start: 6px; padding: 2px 8px; border-radius: 999px; background: var(--rp-amber-100); color: var(--rp-amber-700); font-size: 13px; font-weight: 800; }
+.mw-next-actions .mw-share { min-height: 44px; padding: 0 20px; }
+@media (max-width: 899px) {
+  /* The result on a phone: the cards and «قدّم الآن» on the first screen, so no fan above the phone. */
+  .mw-band:not(.mw-ask) .mw-stage { padding-top: 0; margin-top: 12px; }
+  .mw-band:not(.mw-ask) .mw-fan, .mw-band:not(.mw-ask) .mw-float { display: none; }
+  .mw-band:not(.mw-ask) .mw-intro h1 { margin-bottom: 0; }
+  .mw-asked { margin-top: 12px; padding: 12px 14px; }
+  .mw-asked p { font-size: 16px; }
+}

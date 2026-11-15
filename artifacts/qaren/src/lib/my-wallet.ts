@@ -101,6 +101,22 @@ export const WALLET_QUESTIONS: { key: AnswerKey; q: string; hint?: string }[] = 
 
 export type Answers = Partial<Record<AnswerKey, number>>;
 
+/**
+ * «ما أدري» (15 Nov 2026): the amount used when the visitor does not know his spend on a kind. It is the site's own
+ * typical month, the one every card's net value is worked out on (8,000 riyals: api-server CATALOG_REFERENCE_PROFILE),
+ * so it is never a number made up for him. The summary marks it «تقدير» and he can change it.
+ */
+export const WALLET_GUESS: Record<AnswerKey, number> = {
+  dining: 1000,
+  groceries: 1500,
+  fuel: 750,
+  online: 1000,
+  shopping: 1000,
+  travel: 1000,
+  international: 750,
+  other: 1000,
+};
+
 /** A stored choice as answers: the kinds he named, and the rest of his total as «other». */
 export function answersFrom(choice: Pick<WalletChoice, "total" | "amounts">): Answers {
   const out: Answers = { ...choice.amounts };

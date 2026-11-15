@@ -5,7 +5,7 @@ import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Breadcrumbs } from "@/components/rp/shell";
 import { RayyanFace } from "@/components/rp/rayyan-face";
-import { CardArt, WalletPhone, WalletStage, fetchBuiltWallet, useHoldings, type StageChip } from "@/components/rp/wallet-phone";
+import { CardArt, WalletPhone, WalletStage, fetchBuiltWallet, useHoldings, type StageChip, useCountUp } from "@/components/rp/wallet-phone";
 import { usePageMeta } from "@/lib/page-meta";
 import { trackEvent } from "@/lib/analytics";
 import { cardApplyTarget, trackCardApplyClick } from "@/lib/apply-link";
@@ -18,6 +18,7 @@ import {
   WALLET_MAX_TOTAL,
   WALLET_MIN_TOTAL,
   WALLET_PREFS,
+  WALLET_GUESS,
   WALLET_QUESTIONS,
   abroadFact,
   answersFrom,
@@ -44,6 +45,7 @@ import {
   spendFrom,
   verdictAr,
   worthAr,
+  type AnswerKey,
   type Answers,
   type HeldLine,
   type HeldResult,
@@ -217,6 +219,79 @@ const PREF_LINE: Record<WalletPref, string> = {
 };
 
 /**
+ * «ارسلها لربعك» (15 Nov 2026): the result in one line and the link to the questions, through the phone's own share
+ * sheet, or WhatsApp where there is none. Only the figure goes out: no card he holds, no amount he typed.
+ */
+function ShareButton({ net }: { net: number }) {
+  const share = async () => {
+    const url = `${window.location.origin}/my-wallet`;
+    const text = net > 0 ? `هندست محفظتي في ريال+: بطاقات ترجع لي ${sar(net)} بالسنة بعد الرسوم. جرّب حقك:` : "هندست محفظتي في ريال+. جرّب حقك:";
+    trackEvent("wallet_share", { net: net > 0 });
+    try {
+      if (navigator.share) {
+        await navigator.share({ text, url });
+        return;
+      }
+    } catch {
+      // Closed the sheet, or the browser refused: WhatsApp below.
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener,noreferrer");
+  };
+  return (
+    <button type="button" className="btn-primary mw-share" onClick={() => void share()} data-testid="button-wallet-share">
+      ارسلها لربعك
+    </button>
+  );
+}
+
+/**
+ * The best wallet's net a year for the answers so far (15 Nov 2026), asked of the engine 600ms after the last change.
+ * Null below the engine's least monthly spend or when the call fails; the line then says only the total.
+ */
+function useRunningNet(answers: Answers, pref: WalletPref): number | null {
+  const { total, amounts } = spendFrom(answers);
+  const key = JSON.stringify([total, amounts, pref]);
+  const [got, setGot] = useState<{ key: string; net: number | null } | null>(null);
+  useEffect(() => {
+    if (total < WALLET_MIN_TOTAL) return;
+    let alive = true;
+    const t = window.setTimeout(() => {
+      fetch("/api/advisor/holdings/best", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ monthlyTotal: total, amounts, preference: pref }) })
+        .then((r) => (r.ok ? (r.json() as Promise<{ net: number | null }>) : Promise.reject(new Error(String(r.status)))))
+        .then((d) => alive && setGot({ key, net: typeof d.net === "number" ? d.net : null }))
+        .catch(() => alive && setGot({ key, net: null }));
+    }, 600);
+    return () => {
+      alive = false;
+      window.clearTimeout(t);
+    };
+    // `key` carries total, amounts and pref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  if (total < WALLET_MIN_TOTAL) return null;
+  // While the next figure is on its way the last one stays, so the number moves instead of blinking.
+  return got?.net ?? null;
+}
+
+/** Under each question: what he spends so far, and what the best cards would return him on it. */
+function RunningFigure({ total, net }: { total: number; net: number | null }) {
+  const shown = useCountUp(Math.max(0, Math.round(net ?? 0)), 700);
+  if (total <= 0) return null;
+  return (
+    <div className="mw-q-run" aria-live="polite" data-testid="text-wallet-running">
+      <p>مجموع صرفك إلى الآن: {sar(total)} بالشهر</p>
+      {net != null && net > 0 ? (
+        <p className="mw-q-run-net">
+          أنسب بطاقات لهذا الصرف ترجع لك حوالي <b>{sar(shown)}</b> بالسنة بعد الرسوم
+        </p>
+      ) : total < WALLET_MIN_TOTAL ? (
+        <p className="mw-q-run-hint">كمّل، ونحسب لك كم ترجع البطاقات من {sar(WALLET_MIN_TOTAL)} بالشهر.</p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * The questions (owner, 14 Nov 2026): one per screen, the next one once this one is answered, and at the end one
  * button, «هندس محفظتي». The spend is asked kind by kind and added up, so the total is never asked on its own.
  */
@@ -237,6 +312,8 @@ function Questions({
 }) {
   const [step, setStep] = useState(start);
   const [answers, setAnswers] = useState<Answers>(() => (loadAsked() ? answersFrom(choice) : {}));
+  // The kinds answered with «ما أدري»: their amount is the site's typical month, marked «تقدير» in the summary.
+  const [guessed, setGuessed] = useState<Set<AnswerKey>>(() => new Set());
   const question = step < PREF_STEP ? WALLET_QUESTIONS[step] : null;
   const [text, setText] = useState("");
   const input = useRef<HTMLInputElement | null>(null);
@@ -263,15 +340,25 @@ function Questions({
   const value = Number.isFinite(typed) && typed > 0 ? Math.min(Math.round(typed), WALLET_MAX_TOTAL) : 0;
   const { total } = spendFrom(question ? { ...answers, [question.key]: value } : answers);
   const go = (to: number) => setStep(Math.max(0, Math.min(DONE_STEP, to)));
-  const answer = () => {
+  const answer = (guess = false) => {
     if (!question) return;
-    setAnswers((a) => ({ ...a, [question.key]: value }));
+    const v = guess ? WALLET_GUESS[question.key] : value;
+    setAnswers((a) => ({ ...a, [question.key]: v }));
+    setGuessed((g) => {
+      const next = new Set(g);
+      if (guess) next.add(question.key);
+      else next.delete(question.key);
+      return next;
+    });
+    if (guess) trackEvent("my_wallet_dont_know", { kind: question.key });
     trackEvent("my_wallet_answer", { step: step + 1, answered: value > 0 });
     // The funnel's second step: the first question answered.
     if (step === 0) trackEvent("wallet_start", { answered: value > 0 });
     go(step + 1);
   };
   const listed = WALLET_QUESTIONS.filter((q) => (answers[q.key] ?? 0) > 0);
+  // The figure that grows with each answer: the best wallet the engine finds for what he said so far.
+  const running = useRunningNet(question ? { ...answers, [question.key]: value } : answers, choice.pref);
 
   return (
     <div className="mw-q-card" ref={card} data-testid="wallet-questions">
@@ -323,7 +410,12 @@ function Questions({
             <button type="submit" className={value > 0 ? "btn-primary mw-q-next" : "btn-outline mw-q-next"} data-testid="button-wallet-q-next">
               {value > 0 ? "التالي" : "ما أصرف عليه"}
             </button>
-            {total > 0 ? <p className="mw-q-sum">مجموع صرفك إلى الآن: {sar(total)} بالشهر</p> : null}
+            {value > 0 ? null : (
+              <button type="button" className="mw-q-dunno" onClick={() => answer(true)} data-testid="button-wallet-q-dunno">
+                ما أدري، حطوا تقدير ({sar(WALLET_GUESS[question.key])})
+              </button>
+            )}
+            <RunningFigure total={total} net={running} />
           </form>
         ) : step === PREF_STEP ? (
           <div>
@@ -389,7 +481,10 @@ function Questions({
                   <li key={q.key}>
                     <button type="button" onClick={() => go(WALLET_QUESTIONS.indexOf(q))} aria-label={`عدّل: ${q.key === "other" ? "باقي الصرف" : WALLET_CATS.find((c) => c.key === q.key)?.label}`}>
                       <span>{q.key === "other" ? "باقي الصرف" : WALLET_CATS.find((c) => c.key === q.key)?.label}</span>
-                      <b>{sar(answers[q.key] ?? 0)}</b>
+                      <b>
+                        {sar(answers[q.key] ?? 0)}
+                        {guessed.has(q.key) ? <em className="mw-q-guess"> تقدير</em> : null}
+                      </b>
                     </button>
                   </li>
                 ))}
@@ -1132,6 +1227,7 @@ export default function MyWalletPage() {
                     رجّع محفظتي
                   </button>
                 ) : null}
+                <ShareButton net={h.net} />
               </p>
               <details className="mw-fold">
                 <summary>كيف اختارها؟</summary>
