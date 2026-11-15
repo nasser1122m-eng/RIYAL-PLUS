@@ -64,7 +64,7 @@ function OfferPicture({ src, name }: { src?: string | null; name: string }) {
   const letter = Array.from(name.trim().replace(/^ال(?=.{2,})/, ""))[0] ?? "";
   return (
     <div className={`mw-offer-pic${src && !failed ? "" : " is-letter"}`} aria-hidden>
-      {src && !failed ? <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} /> : letter}
+      {src && !failed ? <img src={src} alt="" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} /> : letter}
     </div>
   );
 }
