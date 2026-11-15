@@ -142,3 +142,4 @@ html[data-rp-theme="dark"] .hco-tab.is-on { border-color: #f5f6f8; background: #
   .gh-phone .gh-card--a { top: 46px; } .gh-phone .gh-card--b { top: 96px; } .gh-phone .gh-card--c { top: 146px; }
   .gh-card i, .gh-card em { inset-inline-end: 10px; bottom: 8px; transform: scale(.75); transform-origin: bottom left; }
 }
+.gh-cta { gap: 10px; } html[data-rp-theme="dark"] .rp-home .gh a.gh-cta svg { color: #0b0c10; flex: none; }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, type CSSProperties } from "react";
 import { CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, isClosed, HOME_EXTRAS } from "@/lib/features";
 import { SoonRibbon } from "@/components/rp/soon";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Wallet } from "lucide-react";
 import { Link } from "wouter";
 import { useGetHome, useListCards, type CreditCard, type Offer } from "@workspace/api-client-react";
 import { ARTICLES } from "@/lib/articles";
@@ -166,7 +166,7 @@ export default function DecisionHome() {
         <div className="gh-copy">
           <h1 id="dh-hero-title">أي بطاقة ترجع لك أكثر؟</h1>
           <p>جاوب عن صرفك، ونقول لك كم نوفّر لك بالريال كل سنة.</p>
-          <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet">هندس محفظتي</Link>
+          <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet"><Wallet size={22} aria-hidden /> هندس محفظتي</Link>
           <Link href="/offers" className="gh-link" data-testid="link-home-offers">وشوف عروض البنوك على بطاقاتها <ArrowLeft size={16} aria-hidden /></Link>
         </div>
         <div className="gh-phone" aria-hidden>
