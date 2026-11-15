@@ -13,6 +13,7 @@ import { usePageMeta } from "@/lib/page-meta";
 import { weeklyFigures } from "@/lib/home-figures";
 import { HeroSearch, HeroStarter, HomeTrio, QuickAnswer, useQuick } from "@/components/rp/home-merge";
 import { HomeWallet } from "@/components/rp/home-wallet";
+import { HomeSteps, HomeTopCards } from "@/components/rp/home-cards-only";
 import { groupCards, type CardGroupKey } from "@/lib/card-groups";
 
 /**
@@ -173,20 +174,12 @@ export default function DecisionHome() {
       </div>
     </section>}
 
-    {/* ---------- FIVE WAYS IN: five kinds of card (cards website), or the five sections ---------- */}
-    {CARDS_ONLY ? (
-    <section className="hf-wrap dh-decide" aria-labelledby="dh-decide-title">
-      <p className="dh-flash" id="dh-decide-title">وش تبي من <b>بطاقتك</b>؟</p>
-      <div className="dh-decisions dh-decisions--5">
-        {goals.map((goal) => (
-          <Link key={goal.key} href={goal.href} className="dh-dec" data-testid={`link-goal-${goal.key}`}>
-            <span className="dh-dec-art" aria-hidden>{goal.card && face(goal.card)}</span>
-            <b>{goal.label}</b>
-          </Link>
-        ))}
-      </div>
-    </section>
-    ) : (
+    {/* ---------- Cards website (15 Nov 2026): three steps, then the top cards behind one row of tabs ---------- */}
+    {CARDS_ONLY && <HomeSteps />}
+    {CARDS_ONLY && <HomeTopCards cards={activeCards} />}
+
+    {/* ---------- FIVE WAYS IN: the five sections (the five kinds of card repeated the top cards; off since 15 Nov) ---------- */}
+    {!CARDS_ONLY && (
     <section className="hf-wrap dh-decide" aria-labelledby="dh-decide-title">
       <p className="dh-flash" id="dh-decide-title">قرارك <b>الجاي</b> في:</p>
       <div className="dh-decisions dh-decisions--5">
@@ -223,7 +216,7 @@ export default function DecisionHome() {
     )}
 
     {/* ---------- THE TOP CARDS of three kinds (with HOME_EXTRAS or loans: the older trio) ---------- */}
-    <HomeTrio cards={activeCards} />
+    {!CARDS_ONLY && <HomeTrio cards={activeCards} />}
 
 
     {/* ---------- THE BANKS WE COMPARE ---------- */}
@@ -307,8 +300,8 @@ export default function DecisionHome() {
     </section>}
 
     {/* ---------- TRUST: photo + three reasons, then the banks ---------- */}
-    <section className="dh-trust" aria-labelledby="dh-trust-title">
-      <img src={premium("finish-trust.jpg")} alt="" loading="lazy" />
+    <section className={`dh-trust${CARDS_ONLY ? " dh-trust--plain" : ""}`} aria-labelledby="dh-trust-title">
+      {!CARDS_ONLY && <img src={premium("finish-trust.jpg")} alt="" loading="lazy" />}
       <div className="dh-trust-copy">
         <h2 id="dh-trust-title">ليش تثق بالرقم؟</h2>
         <p><b>لأنه من موقع البنك</b>النسبة والسقف والرسوم من صفحة البنك نفسها، وعند كل رقم رابط المصدر وتاريخ التحقق.</p>
@@ -334,18 +327,18 @@ export default function DecisionHome() {
 
     {/* ---------- HOW IT WORKS + QUESTIONS (text only) ---------- */}
     <section className="hf-wrap dh-howfaq">
-      <div className="dh-how" aria-labelledby="dh-how-title">
+      {!CARDS_ONLY && <div className="dh-how" aria-labelledby="dh-how-title">
         <h2 id="dh-how-title">كيف يشتغل ريال+؟</h2>
         <ol>
           <li><b>جاوب عن صرفك</b><span>كم تصرف، على وش، وكم بطاقة تبي. بدون تسجيل.</span></li>
           <li><b>شوف الرقم والسبب</b><span>كم ترجّع لك كل بطاقة بالسنة بعد الرسوم، وليش هذي قبل تلك.</span></li>
           <li><b>قدّم عند البنك مباشرة</b><span>الزر يوديك لصفحة البنك نفسها. ما نطلب بياناتك.</span></li>
         </ol>
-      </div>
+      </div>}
       <div className="dh-faq" aria-labelledby="dh-faq-title">
         <h2 id="dh-faq-title">أسئلة تتكرر</h2>
         {FAQ.map((f, i) => (
-          <details key={f.q} open={i === 0} data-testid={`faq-home-${i + 1}`}>
+          <details key={f.q} open={!CARDS_ONLY && i === 0} data-testid={`faq-home-${i + 1}`}>
             <summary>{f.q}</summary>
             <p>{f.a}</p>
           </details>
@@ -353,6 +346,7 @@ export default function DecisionHome() {
       </div>
     </section>
 
-    <p className="hf-wrap hf-fine dh-fine">الأرقام والشروط قد تتغير. راجع المصدر الرسمي قبل التقديم. المعلومات للمقارنة فقط وليست نصيحة مالية.</p>
+    {/* On the cards website the footer carries the same notice, a few lines below. */}
+    {!CARDS_ONLY && <p className="hf-wrap hf-fine dh-fine">الأرقام والشروط قد تتغير. راجع المصدر الرسمي قبل التقديم. المعلومات للمقارنة فقط وليست نصيحة مالية.</p>}
   </div>;
 }
