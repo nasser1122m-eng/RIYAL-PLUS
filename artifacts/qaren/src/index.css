@@ -1009,7 +1009,7 @@ html[data-rp-theme="dark"] .rp-public .mw-offer:is(.is-travel, .is-dine, .is-sho
 html[data-rp-theme="dark"] .rp-public .mw-offer .mw-offer-title { color: #c6cad2; }
 html[data-rp-theme="dark"] .rp-public .mw-offer { position: relative; border-radius: 22px; }
 /* The whole tile opens the offer; the button shrinks to a round arrow at its side. */
-html[data-rp-theme="dark"] .rp-public .mw-offer a.mw-offer-go { position: absolute; inset: 0; width: auto; height: auto; min-height: 0; padding: 0; border: 0; border-radius: inherit; background: none; opacity: 0; }
+html[data-rp-theme="dark"] .rp-public .mw-offer a.mw-offer-go { position: absolute; inset: 0; grid-area: auto; z-index: 1; justify-self: stretch; align-self: stretch; width: 100%; height: 100%; max-width: none; min-height: 0; padding: 0; border: 0; border-radius: inherit; background: none; opacity: 0; }
 html[data-rp-theme="dark"] .rp-public .mw-offer a.mw-offer-go::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 html[data-rp-theme="dark"] .rp-public .mw-offer { grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; }
 html[data-rp-theme="dark"] .rp-public .mw-offer > .mw-offer-pic { grid-column: 1; grid-row: 1; }
