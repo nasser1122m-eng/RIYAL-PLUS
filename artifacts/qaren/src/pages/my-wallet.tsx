@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link } from "wouter";
-import { Armchair, ArrowLeft, Calculator, Check, ExternalLink, Gift, Globe, MapPin, Plane, Plus, Search, ShieldCheck, Tag } from "lucide-react";
+import { Armchair, ArrowLeft, Calculator, Check, ChevronDown, ExternalLink, Gift, Globe, MapPin, Plane, Plus, Search, ShieldCheck, Tag } from "lucide-react";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Breadcrumbs } from "@/components/rp/shell";
@@ -755,9 +755,52 @@ function Part({ id, tab, title, children }: { id: string; tab: ExploreTab; title
  * cards, offers, and where to use the cards… beautiful and simple for the simple user»). Each tile is one question
  * a visitor has about his wallet, with its one figure; pressing it shows that part below.
  */
+/**
+ * A pill over the bottom of the screen that says there is more under the wallet, and takes the visitor to it
+ * (15 Nov 2026, owner: «how can they know that there is more details they can use below?»). It leaves once the
+ * tiles have been on screen.
+ */
+function ExploreCue() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const tiles = document.querySelector(".mw-explore");
+    if (!tiles) return;
+    let seen = false;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) seen = true;
+        setShow(!seen);
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(tiles);
+    return () => io.disconnect();
+  }, []);
+  if (!show) return null;
+  return (
+    <button
+      type="button"
+      className="mw-cue"
+      onClick={() => {
+        trackEvent("wallet_explore_cue");
+        document.getElementById("mw-explore-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }}
+      data-testid="button-wallet-cue"
+    >
+      <span>استكشف محفظتك: العروض، والمزايا، ووين تستخدمها</span>
+      <ChevronDown size={20} aria-hidden />
+    </button>
+  );
+}
+
 function Explore({ tab, onPick, tiles }: { tab: ExploreTab; onPick: (t: ExploreTab) => void; tiles: { tab: ExploreTab; icon: React.ReactNode; title: string; figure: string; line: string }[] }) {
   return (
-    <div className="mw-explore" role="tablist" aria-label="استكشف محفظتك" data-testid="wallet-explore">
+    <>
+    <div className="mw-explore-head">
+      <h2 id="mw-explore-title">استكشف محفظتك</h2>
+      <p>اضغط أي مربع وشوف تفاصيله.</p>
+    </div>
+    <div className="mw-explore" role="tablist" aria-labelledby="mw-explore-title" data-testid="wallet-explore">
       {tiles.map((t) => (
         <button key={t.tab} type="button" role="tab" id={`mw-tile-${t.tab}`} aria-selected={tab === t.tab} className={`mw-tile2${tab === t.tab ? " is-on" : ""}`} onClick={() => onPick(t.tab)} data-testid={`wallet-tile-${t.tab}`}>
           <span className="mw-tile2-icon" aria-hidden>
@@ -769,6 +812,8 @@ function Explore({ tab, onPick, tiles }: { tab: ExploreTab; onPick: (t: ExploreT
         </button>
       ))}
     </div>
+    <ExploreCue />
+    </>
   );
 }
 

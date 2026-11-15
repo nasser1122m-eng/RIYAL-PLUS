@@ -1021,3 +1021,33 @@ html[data-rp-theme="dark"] .rp-public .mw-offer:hover { border-color: #454956; }
 html[data-rp-theme="dark"] .rp-public .mw-offer:focus-within { outline: 2px solid #f5f6f8; outline-offset: 2px; }
 html[data-rp-theme="dark"] .rp-public .mw-offer a.mw-offer-go:focus-visible { outline: none; }
 @media (min-width: 900px) { html[data-rp-theme="dark"] .rp-public .mw-offer { grid-template-columns: 124px minmax(0, 1fr) auto; } }
+
+/* ---------- Black glass, a shade of grey (owner, 15 Nov 2026: «pure black… mix it with glass grey a little») ----------
+   The canvas moves from near black to a dark graphite with a soft grey light at the top of each page, and the
+   tiles and lines move up with it. Words and the white accent stay as they were. */
+html[data-rp-theme="dark"] .rp-public,
+html[data-rp-theme="dark"] .rp-public-portal {
+  --rp-canvas: #111318;
+  --rp-surface: #1b1e24;
+  --rp-surface-2: #24272f;
+  --rp-surface-3: #2d313a;
+  --rp-mint: #24272f;
+  --rp-paper: #1b1e24;
+  --rp-line: #31353e;
+  --rp-line-strong: #4d525e;
+  --rp-green-900: #1b1e24;
+  --rp-green-100: #24272f;
+  --rp-green-50: #24272f;
+}
+html[data-rp-theme="dark"] .rp-public { background: radial-gradient(1100px 520px at 88% -120px, rgb(150 158 175 / .22), transparent 70%), radial-gradient(900px 600px at -10% 420px, rgb(120 128 145 / .12), transparent 70%), #111318; }
+html[data-rp-theme="dark"] body { background: #111318; }
+html[data-rp-theme="dark"] .rp-public header,
+html[data-rp-theme="dark"] .rp-mobile-nav { background: rgb(17 19 24 / .78) !important; border-color: #2b2f37 !important; }
+html[data-rp-theme="dark"] .rp-public .rp-shell-band { background: transparent; border-bottom-color: #2b2f37; }
+html[data-rp-theme="dark"] .rp-public .rp-shell-footer { background: #0d0f13; border-top-color: #2b2f37; }
+html[data-rp-theme="dark"] .rp-public .mw-band,
+html[data-rp-theme="dark"] .mw-home:not(.mw-hero) .mw-home-inner,
+html[data-rp-theme="dark"] .mw-hero { background: transparent; }
+html[data-rp-theme="dark"] .hco-steps li { border-color: #31353e; background: linear-gradient(180deg, #20232a, #181a20); }
+html[data-rp-theme="dark"] .hco-tab { background: #1b1e24; border-color: #4d525e; }
+.gh-tile { border-color: #3a3e48; background: radial-gradient(120% 90% at 0% 0%, #343842 0%, #1d2026 46%, #14161b 100%); }
