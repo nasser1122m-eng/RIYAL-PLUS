@@ -890,3 +890,4 @@ html[data-rp-theme="dark"] .rp-public .mw-tile2.is-on .mw-tile2-icon svg { color
 html[data-rp-theme="dark"] .rp-public .mw-perk-stats .mw-perk-icon { background: #23262e; color: #f5f6f8; }
 html[data-rp-theme="dark"] .rp-public .mw-perk-tags > * { background: #23262e; color: #f5f6f8; }
 html[data-rp-theme="dark"] .rp-public .mw-perk-tags > * svg { color: #f5f6f8; }
+.mw-fail { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0 0; padding: 14px 16px; border: 1px solid var(--rp-line-strong); border-radius: 18px; background: var(--rp-surface); font-size: 16px; font-weight: 700; color: var(--rp-ink-900); }

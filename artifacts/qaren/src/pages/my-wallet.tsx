@@ -1008,12 +1008,17 @@ export default function MyWalletPage() {
   const toTop = () => document.querySelector(".mw-band")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   /** «خلّ ريال+ يهندسها»: his wallet for this spend goes on the phone. */
   const turn = useRef(0);
+  const [buildFailed, setBuildFailed] = useState(false);
   const build = useCallback(
     async (known?: number[]) => {
       const mine = ++turn.current;
       setBuilding(true);
       try {
-        const built = known ?? (await fetchBuiltWallet(total, choice.amounts, choice.pref));
+        setBuildFailed(false);
+        // One more try after a moment when the server does not answer (a restart, a weak signal): the visitor
+        // was left with an empty wallet and no word about it.
+        const ask = () => fetchBuiltWallet(total, choice.amounts, choice.pref);
+        const built = known ?? (await ask().catch(() => new Promise<number[]>((resolve, reject) => window.setTimeout(() => ask().then(resolve, reject), 1500))));
         // A newer spend asked again while this one was on its way.
         if (mine !== turn.current) return;
         if (built.length > 0) {
@@ -1022,7 +1027,8 @@ export default function MyWalletPage() {
           trackEvent("my_wallet_build", { cards: built.length, total, pref: choice.pref, had: choice.ids.length });
         }
       } catch {
-        // The phone keeps what it shows; the button can be pressed again.
+        // The phone keeps what it shows, and the page says so with a button to try again.
+        if (mine === turn.current) setBuildFailed(true);
       } finally {
         if (mine === turn.current) setBuilding(false);
       }
@@ -1203,6 +1209,16 @@ export default function MyWalletPage() {
       </section>
       )}
 
+      {!asking && buildFailed && !building ? (
+        <div className="rp-container">
+          <p className="mw-fail" role="alert" data-testid="wallet-build-failed">
+            ما قدرنا نحسب محفظتك الحين.{" "}
+            <button type="button" className="btn-primary" onClick={() => void build()}>
+              جرّب مرة ثانية
+            </button>
+          </p>
+        </div>
+      ) : null}
       {!asking && h && reply && rows.length > 0 ? (
         <div className={`rp-container mw-results${state === "loading" ? " is-busy" : ""}`} data-testid="wallet-results">
           {preview ? (
