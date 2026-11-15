@@ -122,3 +122,23 @@ html[data-rp-theme="dark"] .hco-step-num { background: #2a2d36; color: #f5f6f8; 
 html[data-rp-theme="dark"] .hco-step-icon { color: #f5f6f8; }
 html[data-rp-theme="dark"] .hco-tab { border: 1px solid #3a3e49; background: #14161b; color: #f5f6f8; font-weight: 700; }
 html[data-rp-theme="dark"] .hco-tab.is-on { border-color: #f5f6f8; background: #f5f6f8; color: #0b0c10; }
+
+/* The hero's phone (15 Nov 2026, owner: «where is the phone?»): a plain dark phone of our own drawing with three
+   Riyal+ cards on its screen. No maker's mark and no payment brand on it. */
+.gh-phone { position: relative; justify-self: center; align-self: end; width: min(100%, 270px); height: 400px; margin-bottom: -70px; padding: 62px 14px 0; border: 3px solid #5a5e69; border-bottom: 0; border-radius: 44px 44px 0 0; background: linear-gradient(180deg, #0c0d11, #050608); box-shadow: 0 0 0 1px #17191e inset, 0 30px 60px rgb(0 0 0 / .6), -18px 0 40px rgb(255 255 255 / .04); transform: rotate(-7deg); transform-origin: bottom center; }
+.gh-phone-notch { position: absolute; top: 14px; left: 50%; width: 84px; height: 24px; margin-left: -42px; border-radius: 999px; background: #000; box-shadow: 0 0 0 1px #1d2026; }
+.gh-phone-mark { position: absolute; top: 46px; inset-inline-start: 22px; font-size: 15px; font-weight: 800; color: #f5f6f8; display: none; }
+.gh-phone .gh-card { position: absolute; inset-inline: 14px; top: auto; }
+.gh-phone .gh-card--a { top: 62px; }
+.gh-phone .gh-card--b { top: 132px; }
+.gh-phone .gh-card--c { top: 202px; }
+.gh-card i { position: absolute; inset-inline-end: 16px; bottom: 12px; width: 34px; height: 12px; border-radius: 3px; background: rgb(20 22 27 / .55); }
+.gh-card em { position: absolute; inset-inline-end: 16px; bottom: 14px; width: 30px; height: 20px; border-radius: 999px; background: radial-gradient(circle at 32% 50%, #8d929c 0 9px, transparent 10px), radial-gradient(circle at 68% 50%, #c9ccd3 0 9px, transparent 10px); opacity: .9; }
+@media (max-width: 899px) {
+  .gh-tile { grid-template-columns: minmax(0, 1fr) 118px; }
+  .gh-phone { width: 190px; height: 300px; margin: 0 0 -60px; margin-inline-end: -84px; padding-top: 46px; border-radius: 32px 32px 0 0; align-self: end; }
+  .gh-phone-notch { top: 10px; width: 60px; height: 18px; margin-left: -30px; }
+  .gh-phone .gh-card { inset-inline: 10px; }
+  .gh-phone .gh-card--a { top: 46px; } .gh-phone .gh-card--b { top: 96px; } .gh-phone .gh-card--c { top: 146px; }
+  .gh-card i, .gh-card em { inset-inline-end: 10px; bottom: 8px; transform: scale(.75); transform-origin: bottom left; }
+}

@@ -169,10 +169,12 @@ export default function DecisionHome() {
           <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet">هندس محفظتي</Link>
           <Link href="/offers" className="gh-link" data-testid="link-home-offers">وشوف عروض البنوك على بطاقاتها <ArrowLeft size={16} aria-hidden /></Link>
         </div>
-        <div className="gh-stack" aria-hidden>
-          <span className="gh-card gh-card--a"><b>ريال+</b></span>
+        <div className="gh-phone" aria-hidden>
+          <span className="gh-phone-notch" />
+          <span className="gh-phone-mark">ريال+</span>
+          <span className="gh-card gh-card--a"><b>ريال+</b><i /></span>
           <span className="gh-card gh-card--b"><b>ريال+</b></span>
-          <span className="gh-card gh-card--c"><b>ريال+</b></span>
+          <span className="gh-card gh-card--c"><b>ريال+</b><em /></span>
         </div>
       </div>
     </section> : <section className="hf-hero">
