@@ -103,7 +103,7 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
               <h1 id="mw-home-title">
                 أي بطاقة <em>ترجع لك أكثر؟</em>
               </h1>
-              <p className="mw-hero-line">جاوب عن صرفك، ونقول لك بالريال بعد الرسوم.</p>
+              <p className="mw-hero-line">جاوب عن صرفك، ونقول لك كم نوفّر لك بالريال كل سنة.</p>
               <Link href="/my-wallet" className="mw-home-go" data-testid="link-home-my-wallet">
                 {own ? "افتح محفظتي" : "هندس محفظتي"} <ArrowLeft size={18} aria-hidden />
               </Link>
