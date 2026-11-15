@@ -70,19 +70,22 @@ export function OfferPicture({ src, name }: { src?: string | null; name: string 
 }
 
 /** Every live offer (GET /api/advisor/offers); null while it loads, and an empty list when the call fails. */
-export function usePublicOffers(): PublicOffersReply | null {
-  const [reply, setReply] = useState<PublicOffersReply | null>(null);
+export function usePublicOffers(): (PublicOffersReply & { failed?: boolean; retry?: () => void }) | null {
+  const [reply, setReply] = useState<(PublicOffersReply & { failed?: boolean }) | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
-    fetch("/api/advisor/offers")
-      .then((r) => (r.ok ? (r.json() as Promise<PublicOffersReply>) : Promise.reject(new Error(String(r.status)))))
+    const ask = () => fetch("/api/advisor/offers").then((r) => (r.ok ? (r.json() as Promise<PublicOffersReply>) : Promise.reject(new Error(String(r.status)))));
+    // One more try after a moment, then the page says the offers did not arrive (it used to say «0 عروض»).
+    ask()
+      .catch(() => new Promise<PublicOffersReply>((resolve, reject) => window.setTimeout(() => ask().then(resolve, reject), 1500)))
       .then((r) => alive && setReply(r))
-      .catch(() => alive && setReply({ offers: [], sources: [] }));
+      .catch(() => alive && setReply({ offers: [], sources: [], failed: true }));
     return () => {
       alive = false;
     };
-  }, []);
-  return reply;
+  }, [attempt]);
+  return reply ? { ...reply, retry: () => { setReply(null); setAttempt((n) => n + 1); } } : null;
 }
 
 /** The offers one card can be used for (the same matching as «محفظتي»: its bank, and its network when the bank names one). */

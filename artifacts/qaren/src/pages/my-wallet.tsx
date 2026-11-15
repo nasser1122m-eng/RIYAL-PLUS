@@ -292,6 +292,32 @@ function RunningFigure({ total, net }: { total: number; net: number | null }) {
   );
 }
 
+const DRAFT_KEY = "rp-my-wallet-draft";
+function readDraft(): { step: number; answers: Answers; guessed: AnswerKey[] } | null {
+  try {
+    const d: unknown = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null");
+    if (!d || typeof d !== "object") return null;
+    const { step, answers, guessed } = d as { step?: unknown; answers?: unknown; guessed?: unknown };
+    if (typeof step !== "number" || !Number.isFinite(step) || !answers || typeof answers !== "object") return null;
+    const clean: Answers = {};
+    for (const q of WALLET_QUESTIONS) {
+      const v = (answers as Record<string, unknown>)[q.key];
+      if (typeof v === "number" && Number.isFinite(v) && v >= 0) clean[q.key] = Math.min(Math.round(v), WALLET_MAX_TOTAL);
+    }
+    const keys = new Set<string>(WALLET_QUESTIONS.map((q) => q.key));
+    return { step, answers: clean, guessed: Array.isArray(guessed) ? (guessed.filter((k) => typeof k === "string" && keys.has(k)) as AnswerKey[]) : [] };
+  } catch {
+    return null;
+  }
+}
+function clearDraft(): void {
+  try {
+    sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Nothing to clear.
+  }
+}
+
 /**
  * The questions (owner, 14 Nov 2026): one per screen, the next one once this one is answered, and at the end one
  * button, «هندس محفظتي». The spend is asked kind by kind and added up, so the total is never asked on its own.
@@ -311,10 +337,20 @@ function Questions({
   onPick: () => void;
   onFinish: (answers: Answers) => void;
 }) {
-  const [step, setStep] = useState(start);
-  const [answers, setAnswers] = useState<Answers>(() => (loadAsked() ? answersFrom(choice) : {}));
+  // A reload or a step away in the middle of the questions comes back to the same question with the same
+  // answers (kept for this tab only; cleared when he finishes).
+  const draft = useMemo(() => readDraft(), []);
+  const [step, setStep] = useState(draft ? Math.max(0, Math.min(DONE_STEP, draft.step)) : start);
+  const [answers, setAnswers] = useState<Answers>(() => draft?.answers ?? (loadAsked() ? answersFrom(choice) : {}));
   // The kinds answered with «ما أدري»: their amount is the site's typical month, marked «تقدير» in the summary.
-  const [guessed, setGuessed] = useState<Set<AnswerKey>>(() => new Set());
+  const [guessed, setGuessed] = useState<Set<AnswerKey>>(() => new Set(draft?.guessed ?? []));
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ step, answers, guessed: [...guessed] }));
+    } catch {
+      // No storage in this browser: the questions still work, they just start over after a reload.
+    }
+  }, [step, answers, guessed]);
   const question = step < PREF_STEP ? WALLET_QUESTIONS[step] : null;
   const [text, setText] = useState("");
   const input = useRef<HTMLInputElement | null>(null);
@@ -1118,6 +1154,7 @@ export default function MyWalletPage() {
     } else if (state === "error") setEngineer(false);
   }, [engineer, asking, loadingCards, choice.ids.length, state, holdKey, reply, build]);
   const finish = (answers: Answers) => {
+    clearDraft();
     const spend = spendFrom(answers);
     turn.current++;
     setBuilding(false);

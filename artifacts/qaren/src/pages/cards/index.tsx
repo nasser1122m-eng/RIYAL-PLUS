@@ -107,7 +107,19 @@ export default function CardsPage() {
 
   const [filters, setFilters] = useState<CardFilters>(DEFAULT_CARD_FILTERS);
   const [islamicOnly, setIslamicOnly] = useState(false);
-  const [chip, setChip] = useState<ListChip>("all");
+  const [chip, setChip] = useState<ListChip>(() => {
+    const show = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("show");
+    return LIST_CHIPS.some(([key]) => key === show) ? (show as ListChip) : "all";
+  });
+  // The chosen kind stays in the address, so a reload or a shared link opens the same list.
+  useEffect(() => {
+    if (mode !== "home") return;
+    const next = new URLSearchParams(window.location.search);
+    if (chip === "all") next.delete("show");
+    else next.set("show", chip);
+    const url = `${window.location.pathname}${next.toString() ? `?${next}` : ""}`;
+    if (url !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, "", url);
+  }, [chip, mode]);
   const [rows, setRows] = useState(ROWS_FIRST);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [visible, setVisible] = useState(PAGE_SIZE);

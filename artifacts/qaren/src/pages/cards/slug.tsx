@@ -175,11 +175,13 @@ export default function CardDetail() {
     );
   }
   if (error || !card) {
+    // «not found» only when the server says so; anything else is a failed load, and the visitor can try again.
+    const missing = !error || (error as { status?: number }).status === 404;
     return (
       <div className="cp-page">
-        <PageBand title="البطاقة غير متاحة" crumbs={[{ label: "البطاقات", href: "/cards" }]} disclosure={false} />
+        <PageBand title={missing ? "البطاقة غير متاحة" : "ما قدرنا نفتح البطاقة"} crumbs={[{ label: "البطاقات", href: "/cards" }]} disclosure={false} />
         <div className="rp-container py-20">
-          <NoticeBox tone="error">ما لقينا هذي البطاقة.</NoticeBox>
+          <NoticeBox tone="error">{missing ? "ما لقينا هذي البطاقة." : "تعذر تحميل البطاقة مؤقتاً. جرّب مرة ثانية."}</NoticeBox>
           <button type="button" className="btn-outline mt-4" onClick={() => void refetch()}>إعادة المحاولة</button>
           <Link href="/cards" className="btn-primary mt-4 inline-flex no-underline">كل البطاقات</Link>
         </div>

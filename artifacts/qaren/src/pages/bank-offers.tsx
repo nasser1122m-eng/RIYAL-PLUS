@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { PageBand } from "@/components/rp/shell";
 import { OfferTile, riyadhToday, usePublicOffers } from "@/components/rp/offer-tile";
@@ -18,6 +18,11 @@ function bankFromLink(): string | null {
   if (typeof window === "undefined") return null;
   return new URLSearchParams(window.location.search).get("bank");
 }
+function kindFromLink(): OfferCategory | null {
+  if (typeof window === "undefined") return null;
+  const k = new URLSearchParams(window.location.search).get("kind");
+  return k && k in OFFER_CATEGORY_AR ? (k as OfferCategory) : null;
+}
 
 /**
  * «عروض البطاقات» (/offers), open to everyone since 15 Nov 2026: every live offer the banks publish on their cards,
@@ -31,7 +36,17 @@ export default function BankOffersPage() {
   });
   const reply = usePublicOffers();
   const [bank, setBank] = useState<string | null>(bankFromLink);
-  const [kind, setKind] = useState<OfferCategory | null>(null);
+  const [kind, setKind] = useState<OfferCategory | null>(kindFromLink);
+  // The bank and the kind he chose stay in the address, so a reload or a shared link opens the same list.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (bank) params.set("bank", bank);
+    else params.delete("bank");
+    if (kind) params.set("kind", kind);
+    else params.delete("kind");
+    const next = `${window.location.pathname}${params.toString() ? `?${params}` : ""}`;
+    if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, "", next);
+  }, [bank, kind]);
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(FIRST);
   const today = useMemo(riyadhToday, []);
@@ -55,7 +70,7 @@ export default function BankOffersPage() {
       <PageBand
         tone="band"
         title="عروض البطاقات"
-        dek={reply ? `${offersAr(offers.length)} من ${sources.length} جهة، من صفحات العروض عند البنوك.` : undefined}
+        dek={reply && !reply.failed ? `${offersAr(offers.length)} من ${sources.length} جهة، من صفحات العروض عند البنوك.` : undefined}
         crumbs={[{ label: "العروض" }]}
         updated={read ? formatDate(read) : null}
         disclosure={false}
@@ -126,6 +141,13 @@ export default function BankOffersPage() {
 
         {reply == null ? (
           <p className="bo-line" role="status">نجيب العروض…</p>
+        ) : reply.failed ? (
+          <p className="bo-line" role="alert" data-testid="text-offers-failed">
+            ما قدرنا نجيب العروض الحين.{" "}
+            <button type="button" className="btn-outline" onClick={() => reply.retry?.()}>
+              جرّب مرة ثانية
+            </button>
+          </p>
         ) : (
           <>
             <p className="bo-line" data-testid="text-offers-count">

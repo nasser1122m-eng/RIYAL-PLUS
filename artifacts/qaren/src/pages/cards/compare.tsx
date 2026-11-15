@@ -145,7 +145,7 @@ export default function CompareCardsPage() {
     trackEvent("compare_add", { card: id, where: "compare_search" });
     goTo([...ids, id]);
   };
-  const { data, isLoading, error } = useCompareCards(
+  const { data, isLoading, error, refetch } = useCompareCards(
     { ids: idsKey },
     {
       query: {
@@ -305,7 +305,12 @@ export default function CompareCardsPage() {
         {isLoading ? (
           <div className="h-[600px] animate-pulse bg-[var(--rp-surface-2)]" />
         ) : error || cards.length < 2 ? (
-          <NoticeBox tone="error">تعذر تحميل بيانات المقارنة.</NoticeBox>
+          <div>
+            <NoticeBox tone="error">تعذر تحميل بيانات المقارنة.</NoticeBox>
+            <button type="button" className="btn-outline mt-4" onClick={() => void refetch()} data-testid="button-compare-retry">
+              جرّب مرة ثانية
+            </button>
+          </div>
         ) : (
           <>
             <div key={idsKey} className="rp-compare-grid">

@@ -150,7 +150,10 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
     let missing = !knownFirst.has(parts[0] ?? "");
     if (!missing && parts[0] === "cards" && parts.length === 2 && parts[1] !== "compare") {
       try {
-        missing = !(await knownCardSlug(decodeURIComponent(parts[1])));
+        const slug = decodeURIComponent(parts[1]);
+        missing = !(await knownCardSlug(slug));
+        // A link typed or pasted with capital letters goes to the card's real address.
+        if (missing && slug !== slug.toLowerCase() && (await knownCardSlug(slug.toLowerCase()))) return res.redirect(301, `/cards/${slug.toLowerCase()}`);
       } catch {
         missing = false;
       }
