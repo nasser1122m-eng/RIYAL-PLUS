@@ -1,0 +1,17 @@
+.cs-box { max-width: 560px; }
+.cs-field { display: grid; gap: 6px; }
+.cs-label { font-size: 16px; font-weight: 800; color: var(--rp-ink-900); }
+.cs-input { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 14px; border: 1.5px solid var(--rp-line-strong); border-radius: 14px; background: var(--rp-surface); color: var(--rp-ink-700); }
+.cs-input:focus-within { border-color: var(--rp-green-700); }
+.cs-input input { flex: 1; width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; font-weight: 600; color: var(--rp-ink-900); }
+.cs-list { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--rp-line); border-radius: 14px; background: var(--rp-surface); overflow: hidden; }
+.cs-list li + li { border-top: 1px solid var(--rp-line); }
+.cs-list button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 54px; padding: 8px 14px; border: 0; background: none; color: var(--rp-ink-900); font: inherit; text-align: start; cursor: pointer; }
+.cs-list button:hover { background: var(--rp-surface-2); }
+.cs-list button:focus-visible { outline: 2px solid var(--rp-green-700); outline-offset: -2px; }
+.cs-list b { display: block; font-size: 15px; font-weight: 800; }
+.cs-list span span { font-size: 14px; font-weight: 600; color: var(--rp-ink-700); }
+.cs-none { margin: 8px 0 0; font-size: 15px; font-weight: 600; color: var(--rp-ink-900); }
+.cs-remove { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; margin-top: 8px; padding: 0 14px; border: 1.5px solid var(--rp-line-strong); border-radius: 12px; background: transparent; color: var(--rp-ink-900); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.cs-remove:hover { border-color: var(--rp-ink-700); }
+.cs-remove:focus-visible { outline: 2px solid var(--rp-green-700); outline-offset: 2px; }

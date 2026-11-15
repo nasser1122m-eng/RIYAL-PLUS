@@ -7,8 +7,9 @@ import {
   type SpendCategory,
 } from "@workspace/api-client-react";
 import { Link, useLocation, useSearch } from "wouter";
-import { ChevronLeft, ExternalLink, X } from "lucide-react";
-import { groupCards } from "@/lib/card-groups";
+import { ChevronLeft, ExternalLink } from "lucide-react";
+import { cardGroup, groupCards, groupMembers } from "@/lib/card-groups";
+import { CompareSearch } from "@/components/rp/compare-search";
 import {
   BooleanCell,
   CardRender,
@@ -35,7 +36,8 @@ import { usePageMeta } from "@/lib/page-meta";
 import { cardApplyTarget, trackCardApplyClick } from "@/lib/apply-link";
 import { CardPointsChip } from "@/components/rp/points";
 import { usePoints } from "@/hooks/use-points";
-import { isClosed } from "@/lib/features";
+import { OFFERS_ENABLED } from "@/lib/features";
+import { trackEvent } from "@/lib/analytics";
 
 function uniqueWinner(
   cards: CreditCard[],
@@ -101,7 +103,8 @@ export default function CompareCardsPage() {
   usePageMeta({ title: "مقارنة البطاقات الائتمانية", description: "ضع البطاقات الائتمانية جنباً إلى جنب وقارن الرسوم والمكافآت والشروط وصافي القيمة السنوية لإنفاقك." });
   const [, setLocation] = useLocation();
   const search = useSearch();
-  const { toggleCard, replaceCards } = useCompare();
+  const { cardIds: tray, toggleCard, replaceCards } = useCompare();
+  const { data: catalogue = [] } = useListCards({ limit: 250 });
   const ids = useMemo(
     () =>
       Array.from(
@@ -117,6 +120,20 @@ export default function CompareCardsPage() {
   );
   const idsKey = ids.join(",");
   const canCompare = ids.length >= 2;
+  // Never empty (15 Nov 2026): with nothing chosen, the cards already in the compare tray, else the top two cashback
+  // cards (the kind with a riyal figure for every card), in the cards page's order.
+  useEffect(() => {
+    if (ids.length > 0) return;
+    const start = tray.length >= 2 ? tray.slice(0, 4) : groupMembers(catalogue, cardGroup("cashback")).slice(0, 2).map((c) => c.id);
+    if (start.length >= 2) setLocation(`/cards/compare?ids=${start.join(",")}`, { replace: true });
+  }, [ids.length, tray, catalogue, setLocation]);
+  const goTo = (next: number[]) => setLocation(`/cards/compare?ids=${next.join(",")}`);
+  const addCard = (id: number) => {
+    if (ids.includes(id) || ids.length >= 4) return;
+    toggleCard(id, true);
+    trackEvent("compare_add", { card: id, where: "compare_search" });
+    goTo([...ids, id]);
+  };
   const { data, isLoading, error } = useCompareCards(
     { ids: idsKey },
     {
@@ -233,10 +250,8 @@ export default function CompareCardsPage() {
         label: "متوافقة مع الشريعة",
         values: cards.map((card) => <BooleanCell value={card.isIslamic} />),
       },
-      {
-        label: "العروض الحالية",
-        values: cards.map((card) => `${formatNumber(card.offersCount)} عرض`),
-      },
+      // The offers count is the old offers section's (examples); it shows only with that section.
+      ...(OFFERS_ENABLED ? [{ label: "العروض الحالية", values: cards.map((card) => `${formatNumber(card.offersCount)} عرض`) }] : []),
       // Points sit in their own row and never choose a winner.
       ...(points ? [{ label: "نقاط «نجوم ريال+»", values: cards.map((card) => <CardPointsChip cardId={card.id} />) }] : []),
     ];
@@ -245,18 +260,18 @@ export default function CompareCardsPage() {
   if (!canCompare) {
     return (
       <div className="rp-compare"><PageBand title="مقارنة البطاقات الائتمانية" crumbs={[{ label: "المقارنة" }]} /><div className="rp-container py-16">
-        <EmptyState art="search"
-          title="اختر بطاقتين على الأقل للمقارنة"
-          text="يمكنك اختيار حتى 4 بطاقات من صفحة البطاقات."
-          action={
-            <Link
-              href="/cards"
-              className="btn-primary inline-flex no-underline"
-            >
-              تصفح البطاقات الائتمانية
-            </Link>
-          }
-        />
+        {ids.length === 1 ? (
+          <div className="mx-auto max-w-[720px]">
+            <p className="text-[17px] font-bold text-[var(--rp-ink-900)]" data-testid="text-compare-one">
+              معك بطاقة وحدة: {catalogue.find((c) => c.id === ids[0])?.nameAr ?? "…"}. أضف ثانية عشان نقارن.
+            </p>
+            <div className="mt-4">
+              <CompareSearch cards={catalogue} taken={ids} onPick={addCard} label="أضف بطاقة ثانية" />
+            </div>
+          </div>
+        ) : (
+          <div className="h-[200px] animate-pulse bg-[var(--rp-surface-2)]" role="status" aria-label="نجهز المقارنة" />
+        )}
         <ReadyPairs />
       </div></div>
     );
@@ -264,10 +279,7 @@ export default function CompareCardsPage() {
 
   const removeCard = (id: number) => {
     toggleCard(id, false);
-    const next = ids.filter((value) => value !== id);
-    setLocation(
-      next.length >= 2 ? `/cards/compare?ids=${next.join(",")}` : "/cards",
-    );
+    goTo(ids.filter((value) => value !== id));
   };
 
   return (
@@ -289,7 +301,7 @@ export default function CompareCardsPage() {
               rows={rows}
               names={cards.map((card) => card.nameAr)}
               hrefs={cards.map((card) => `/cards/${card.slug}`)}
-              primary={{ label: "احسب الأفضل بمصاريفك", href: isClosed("/best-card") ? "/rayyan" : "/best-card", testId: "link-verdict-best-card" }}
+              primary={{ label: "احسبها على صرفك: هندس محفظتي", href: "/my-wallet", testId: "link-verdict-best-card" }}
             />
             <div key={idsKey} className="rp-compare-grid">
               <CompareTable
@@ -306,23 +318,17 @@ export default function CompareCardsPage() {
                         network={card.network}
                         tier={card.tier}
                       />
-                      <button
-                        type="button"
-                        data-testid={`button-remove-card-${card.id}`}
-                        onClick={() => removeCard(card.id)}
-                        aria-label={`إزالة ${card.nameAr}`}
-                         className="absolute end-0 top-0 grid h-11 w-11 place-items-center rounded-[var(--rp-r-1)] border border-[var(--rp-line-strong)] bg-white text-[var(--rp-ink-700)] hover:border-[var(--rp-ink-700)] hover:text-[var(--rp-ink-900)]"
-                      >
-                        <X className="h-4 w-4" aria-hidden />
-                      </button>
                     </div>
+                    <button type="button" className="cs-remove" data-testid={`button-remove-card-${card.id}`} onClick={() => removeCard(card.id)} aria-label={`شيل ${card.nameAr} من المقارنة`}>
+                      شيلها
+                    </button>
                     <Link
                       href={`/cards/${card.slug}`}
                       className="mt-3 block text-[17px] font-bold text-[var(--rp-ink-900)]"
                     >
                       {card.nameAr}
                     </Link>
-                    <p className="text-[13px] text-[var(--rp-ink-500)]">
+                    <p className="text-[14px] font-semibold text-[var(--rp-ink-700)]">
                       {card.bank.nameAr}
                     </p>
                     <div className="mt-3"><p>قيمتها لك</p><CardValue cardId={card.id} size="compare" /></div>
@@ -350,13 +356,11 @@ export default function CompareCardsPage() {
             </div>
           </>
         )}
-        <Link
-          href={`/cards${ids[0] ? `?compare_start=${ids[0]}` : ""}`}
-          data-testid="link-add-another-card"
-          className="btn-outline inline-flex no-underline"
-        >
-          إضافة بطاقة أخرى
-        </Link>
+        {ids.length < 4 ? (
+          <CompareSearch cards={catalogue} taken={ids} onPick={addCard} label={`أضف بطاقة للمقارنة (${ids.length} من 4)`} />
+        ) : (
+          <p className="text-[15px] font-semibold text-[var(--rp-ink-900)]">المقارنة فيها 4 بطاقات، وهذا الحد. شيل وحدة عشان تضيف غيرها.</p>
+        )}
       </div>
     </div>
   );
