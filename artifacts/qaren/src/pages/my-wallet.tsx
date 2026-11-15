@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link } from "wouter";
-import { Armchair, ArrowLeft, Check, ExternalLink, Gift, Globe, Plane, Plus, Search, ShieldCheck, Tag } from "lucide-react";
+import { Armchair, ArrowLeft, Calculator, Check, ExternalLink, Gift, Globe, MapPin, Plane, Plus, Search, ShieldCheck, Tag } from "lucide-react";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Breadcrumbs } from "@/components/rp/shell";
@@ -56,6 +56,7 @@ import {
   type WalletOffersReply,
   type WalletPref,
 } from "@/lib/my-wallet";
+import { OfferPicture } from "@/components/rp/offer-tile";
 import "@/components/rp/my-wallet.css";
 
 /**
@@ -733,15 +734,41 @@ function useWide(): boolean {
  * is a short list a visitor can read at a glance (owner, 14 Nov 2026: «مربع تحت مربع… أبغاه للناس البسيطة»).
  * On a wide screen it is always open and the line is just its heading.
  */
-function Part({ id, title, note, wide, children }: { id: string; title: string; note?: string | null; wide: boolean; children: React.ReactNode }) {
+type ExploreTab = "pay" | "offers" | "perks" | "sum";
+/** Which part of the results is open: the visitor picks it from the four tiles above the parts. */
+const ExploreCtx = React.createContext<ExploreTab | null>(null);
+
+function Part({ id, tab, title, children }: { id: string; tab: ExploreTab; title: string; note?: string | null; wide?: boolean; children: React.ReactNode }) {
+  const open = React.useContext(ExploreCtx);
   return (
-    <details className="mw-acc" open={wide || undefined}>
-      <summary onClick={wide ? (e) => e.preventDefault() : undefined}>
-        <h2 id={id}>{title}</h2>
-        {note ? <span className="mw-acc-note">{note}</span> : null}
-      </summary>
+    <div className="mw-part" hidden={open != null && open !== tab} role="tabpanel" aria-labelledby={`mw-tile-${tab}`}>
+      <h2 id={id} className="mw-part-title">
+        {title}
+      </h2>
       {children}
-    </details>
+    </div>
+  );
+}
+
+/**
+ * The four doors into the results (15 Nov 2026, owner: «more something to explore the features of the wallet and
+ * cards, offers, and where to use the cards… beautiful and simple for the simple user»). Each tile is one question
+ * a visitor has about his wallet, with its one figure; pressing it shows that part below.
+ */
+function Explore({ tab, onPick, tiles }: { tab: ExploreTab; onPick: (t: ExploreTab) => void; tiles: { tab: ExploreTab; icon: React.ReactNode; title: string; figure: string; line: string }[] }) {
+  return (
+    <div className="mw-explore" role="tablist" aria-label="استكشف محفظتك" data-testid="wallet-explore">
+      {tiles.map((t) => (
+        <button key={t.tab} type="button" role="tab" id={`mw-tile-${t.tab}`} aria-selected={tab === t.tab} className={`mw-tile2${tab === t.tab ? " is-on" : ""}`} onClick={() => onPick(t.tab)} data-testid={`wallet-tile-${t.tab}`}>
+          <span className="mw-tile2-icon" aria-hidden>
+            {t.icon}
+          </span>
+          <b>{t.title}</b>
+          <strong>{t.figure}</strong>
+          <span className="mw-tile2-line">{t.line}</span>
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -797,7 +824,7 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
 
   return (
     <section className="mw-offers" aria-labelledby="mw-offers-title" data-testid="wallet-offers">
-      <Part id="mw-offers-title" title="عروض على بطاقاتك" note={offers.length > 0 ? num(offers.length) : null} wide={wide}>
+      <Part id="mw-offers-title" tab="offers" title="عروض على بطاقاتك" note={offers.length > 0 ? num(offers.length) : null} wide={wide}>
       {offers.length === 0 ? (
         <p className="mw-lead" data-testid="text-wallet-no-offers">
           ما قرأنا عروض {listAr(uncoveredBanksAr)} بعد. ما نعرض عرض ما وثّقناه.
@@ -840,9 +867,12 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
               const left = daysLeft(o.endsAt, today);
               return (
                 <li key={o.id} className={`mw-offer is-${o.category}`}>
-                  <div className="mw-offer-pct" aria-hidden>
-                    {o.pct != null ? formatPercent(o.pct) : <Tag size={22} />}
-                  </div>
+                  <OfferPicture src={o.imageUrl} name={o.merchantAr} />
+                  {o.pct != null ? (
+                    <div className="mw-offer-pct" aria-hidden>
+                      {formatPercent(o.pct)}
+                    </div>
+                  ) : null}
                   <div className="mw-offer-main">
                     <h3>{o.merchantAr}</h3>
                     <p className="mw-offer-title">{o.titleAr}</p>
@@ -855,7 +885,7 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
                       <span className="mw-sr">{cardLine(o)}</span>
                       {o.cardIds.length > 1 ? <span aria-hidden>+{o.cardIds.length - 1}</span> : null}
                       {isAbroad(o) ? <span>{o.countryAr}</span> : null}
-                      <span className={left <= 30 ? "is-soon" : undefined}>{left <= 30 ? (left <= 0 ? "ينتهي اليوم" : `باقي ${left} يوم`) : `لين ${formatDate(o.endsAt)}`}</span>
+                      <span className={left <= 7 ? "is-soon" : undefined}>{left <= 30 ? (left <= 0 ? "ينتهي اليوم" : `باقي ${left} يوم`) : `لين ${formatDate(o.endsAt)}`}</span>
                       {o.network ? <span>{o.cardsAr} فقط</span> : null}
                       {o.codeAr ? <span>الرمز: {o.codeAr}</span> : o.needsCode ? <span>برمز من صفحة العرض</span> : null}
                       {o.cardOnly ? <span className="is-card">بالبطاقة نفسها</span> : null}
@@ -865,7 +895,7 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
                       trackEvent("my_wallet_offer_open", { offer: o.id });
                       trackEvent("offer_click", { offer: o.id, bank: o.bankSlug, where: "my_wallet" });
                     }}>
-                    افتح العرض <ExternalLink size={15} aria-hidden />
+                    <span className="mw-offer-go-t">افتح العرض</span> <ExternalLink size={15} aria-hidden />
                   </a>
                 </li>
               );
@@ -1058,6 +1088,7 @@ export default function MyWalletPage() {
   const bestCards = (reply?.best?.cardIds ?? []).map((id) => byId.get(id)).filter((c): c is CreditCard => c != null);
   const opinion = useOpinion(preview ? [] : ids, total, choice.amounts, choice.pref, preview ? null : (reply?.opinionAr ?? null));
   const offers = useOffers(held.length > 0 ? ids : []);
+  const [tab, setTab] = useState<ExploreTab>("pay");
   const lounges = held.filter((c) => c.loungeAccess);
   const named = (id: number) => {
     const c = byId.get(id);
@@ -1257,8 +1288,24 @@ export default function MyWalletPage() {
             />
           ) : null}
 
+          <Explore
+            tab={tab}
+            onPick={(t) => {
+              setTab(t);
+              trackEvent("wallet_explore", { tab: t });
+              requestAnimationFrame(() => document.getElementById("mw-parts")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+            }}
+            tiles={[
+              { tab: "pay", icon: <MapPin size={22} />, title: "وين تستخدم كل بطاقة؟", figure: cardsAr(rows.length), line: "أي بطاقة تطلّعها في المطعم، والبقالة، والسفر" },
+              { tab: "offers", icon: <Tag size={22} />, title: "عروض بطاقاتك", figure: offers ? `${num(offers.offers.length)} عرض` : "…", line: "خصومات المتاجر والمطاعم على هذي البطاقات" },
+              { tab: "perks", icon: <Gift size={22} />, title: "مزايا بطاقاتك", figure: `${num(held.reduce((t, c) => t + c.travelBenefitsAr.length + c.insuranceBenefitsAr.length + c.benefitsAr.length, 0))} ميزة`, line: "صالات المطار، والتأمين، ورسوم العملة" },
+              { tab: "sum", icon: <Calculator size={22} />, title: "الأرقام", figure: h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net), line: "كم ترجع بالسنة، وكم رسومها" },
+            ]}
+          />
+          <ExploreCtx.Provider value={tab}>
+          <div id="mw-parts" className="mw-parts">
           <section className="mw-sum" aria-labelledby="mw-sum-title">
-            <Part id="mw-sum-title" title={`${mine} بالأرقام`} note={h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net)} wide={wide}>
+            <Part id="mw-sum-title" tab="sum" title={`${mine} بالأرقام`} note={h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net)} wide={wide}>
             <dl className="mw-eq">
               <div>
                 <dt>مكافآت السنة</dt>
@@ -1302,7 +1349,7 @@ export default function MyWalletPage() {
           </section>
 
           <section className="mw-wide" aria-labelledby="mw-pay-title">
-            <Part id="mw-pay-title" title="ادفع بأي بطاقة؟" note={cardsAr(rows.length)} wide={wide}>
+            <Part id="mw-pay-title" tab="pay" title="وين تستخدم كل بطاقة؟" note={cardsAr(rows.length)} wide={wide}>
             <ul className="mw-cards">
               {used.map(({ r, card }) => (
                 <CardRow key={r.cardId} r={r} card={card} lines={h.guide.filter((g) => g.cardId === r.cardId)} alone={rows.length === 1} onRemove={preview ? undefined : remove} />
@@ -1327,10 +1374,10 @@ export default function MyWalletPage() {
             </Part>
           </section>
 
-          {offers ? <Offers reply={offers} byId={byId} /> : null}
+          {offers ? <Offers reply={offers} byId={byId} /> : tab === "offers" ? <p className="mw-lead">نحمّل العروض…</p> : null}
 
           <section className="mw-perks" aria-labelledby="mw-perks-title">
-            <Part id="mw-perks-title" title={preview ? "مزايا هذي البطاقات" : "مزايا بطاقاتك"} note={num(held.reduce((t, c) => t + c.travelBenefitsAr.length + c.insuranceBenefitsAr.length + c.benefitsAr.length, 0))} wide={wide}>
+            <Part id="mw-perks-title" tab="perks" title={preview ? "مزايا هذي البطاقات" : "مزايا بطاقاتك"} note={num(held.reduce((t, c) => t + c.travelBenefitsAr.length + c.insuranceBenefitsAr.length + c.benefitsAr.length, 0))} wide={wide}>
             {/* Three figures first, then one tile per card: its picture, two facts, and its first three benefits. */}
             <ul className="mw-perk-stats">
               <li className="is-lounge">
@@ -1429,6 +1476,8 @@ export default function MyWalletPage() {
             </ul>
             </Part>
           </section>
+          </div>
+          </ExploreCtx.Provider>
 
           <details className="mw-fold mw-how">
             <summary>كيف حسبناها؟</summary>

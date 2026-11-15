@@ -59,7 +59,7 @@ export function OfferTile({ offer: o, today, card, bankAr, where }: { offer: Ban
  * The shop's picture as its bank shows it on the offer (it stays on the bank's site). When the bank shows none, or
  * the picture does not load, the tile carries the first letter of the shop's name.
  */
-function OfferPicture({ src, name }: { src?: string | null; name: string }) {
+export function OfferPicture({ src, name }: { src?: string | null; name: string }) {
   const [failed, setFailed] = useState(false);
   const letter = Array.from(name.trim().replace(/^ال(?=.{2,})/, ""))[0] ?? "";
   return (

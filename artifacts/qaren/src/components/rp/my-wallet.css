@@ -859,3 +859,34 @@
   .mw-asked { margin-top: 12px; padding: 12px 14px; }
   .mw-asked p { font-size: 16px; }
 }
+
+/* ---------- Explore the wallet (15 Nov 2026): four tiles, one part open below them ---------- */
+.mw-explore { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+.mw-tile2 { display: grid; justify-items: start; align-content: start; gap: 4px; min-height: 132px; padding: 16px; border: 1px solid var(--rp-line); border-radius: 22px; background: var(--rp-surface); color: var(--rp-ink-900); font: inherit; text-align: start; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.mw-tile2-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 6px; border-radius: 14px; background: var(--rp-surface-2); }
+.mw-tile2 b { font-size: 16px; font-weight: 800; line-height: 1.4; }
+.mw-tile2 strong { font-size: 22px; font-weight: 800; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.mw-tile2-line { font-size: 14px; font-weight: 600; line-height: 1.5; color: var(--rp-ink-700); }
+.mw-tile2:hover { border-color: var(--rp-line-strong); }
+.mw-tile2:focus-visible { outline: 2px solid var(--rp-ink-900); outline-offset: 2px; }
+html[data-rp-theme="dark"] .rp-public .mw-tile2.is-on { background: #f5f6f8; border-color: #f5f6f8; }
+html[data-rp-theme="dark"] .rp-public .mw-tile2.is-on :is(b, strong, svg) { color: #0b0c10; }
+html[data-rp-theme="dark"] .rp-public .mw-tile2.is-on .mw-tile2-line { color: #3a3e49; }
+html[data-rp-theme="dark"] .rp-public .mw-tile2.is-on .mw-tile2-icon { background: #0b0c10; }
+html[data-rp-theme="dark"] .rp-public .mw-tile2.is-on .mw-tile2-icon svg { color: #f5f6f8; }
+.mw-parts { scroll-margin-top: 84px; margin-top: 20px; }
+.mw-parts > section { margin-top: 0 !important; padding-top: 0 !important; border-top: 0 !important; }
+.mw-parts > section:has(> .mw-part[hidden]) { display: none; }
+.mw-part-title { margin: 0 0 14px; font-size: 24px; font-weight: 800; line-height: 1.35; color: var(--rp-ink-900); }
+@media (max-width: 899px) {
+  .mw-explore { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+  .mw-tile2 { min-height: 0; padding: 14px 12px; border-radius: 20px; }
+  .mw-tile2-icon { width: 40px; height: 40px; border-radius: 12px; }
+  .mw-tile2 b { font-size: 15px; }
+  .mw-tile2 strong { font-size: 19px; }
+  .mw-tile2-line { font-size: 13px; }
+  .mw-part-title { font-size: 21px; }
+}
+html[data-rp-theme="dark"] .rp-public .mw-perk-stats .mw-perk-icon { background: #23262e; color: #f5f6f8; }
+html[data-rp-theme="dark"] .rp-public .mw-perk-tags > * { background: #23262e; color: #f5f6f8; }
+html[data-rp-theme="dark"] .rp-public .mw-perk-tags > * svg { color: #f5f6f8; }
