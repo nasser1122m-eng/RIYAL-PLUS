@@ -876,3 +876,30 @@ html[data-rp-theme="dark"] .cp-money * { color: #9ee6c4; }
 html[data-rp-theme="dark"] .cg-tag, html[data-rp-theme="dark"] .cg-tag * { color: #0b3b2d; }
 html[data-rp-theme="dark"] .cg-tag { background-color: #9ee6c4; }
 html[data-rp-theme="dark"] .cp-cta--ghost { border-color: #3a5a4d; }
+
+/* ---------- The night look, one step lighter (owner, 15 Nov 2026: «the dark mode is too dark») ----------
+   The canvas was near black (#07140f). Every night surface moves up the same green scale, so the page reads as deep
+   green rather than black; the words, the greens and the lime stay as they were, and every pair keeps its contrast. */
+html[data-rp-theme="dark"] .rp-public,
+html[data-rp-theme="dark"] .rp-public-portal {
+  --rp-canvas: #183428;
+  --rp-surface: #204236;
+  --rp-surface-2: #2a4f42;
+  --rp-mint: #265244;
+  --rp-paper: #204236;
+  --rp-line: #36594b;
+  --rp-line-strong: #55796b;
+  --rp-green-100: #265244;
+  background: #183428;
+}
+html[data-rp-theme="dark"] body { background: #183428; }
+html[data-rp-theme="dark"] .rp-public header,
+html[data-rp-theme="dark"] .rp-mobile-nav { background: #14301f !important; border-color: #36594b !important; }
+html[data-rp-theme="dark"] .rp-public .mw-band,
+html[data-rp-theme="dark"] .mw-home:not(.mw-hero) .mw-home-inner,
+html[data-rp-theme="dark"] .mw-hero { background: #123b2d; }
+html[data-rp-theme="dark"] .mw-phone .mw-screen { background: #1b3a2f; }
+/* The compare table's pinned first column and headers were white under light words in the night look. */
+html[data-rp-theme="dark"] .rp-compare-table :is(.bg-white, th, thead td) { background-color: var(--rp-surface); }
+html[data-rp-theme="dark"] .rp-compare .bg-white { background-color: var(--rp-surface); }
+html[data-rp-theme="dark"] .rp-compare-table tr[class*="surface-2"] th { color: #9ee6c4; background-color: var(--rp-surface-2); }

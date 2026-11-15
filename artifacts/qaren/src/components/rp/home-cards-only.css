@@ -82,3 +82,5 @@
   .mw-hero .mw-stage { padding-top: 0; }
   .mw-hero .mw-phone { max-height: 230px; }
 }
+/* The hero line breaks into even lines, never one word alone. */
+.mw-home-inner p.mw-hero-line { text-wrap: balance; }
