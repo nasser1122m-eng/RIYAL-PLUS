@@ -226,7 +226,7 @@ const PREF_LINE: Record<WalletPref, string> = {
 function ShareButton({ net }: { net: number }) {
   const share = async () => {
     const url = `${window.location.origin}/my-wallet`;
-    const text = net > 0 ? `هندست محفظتي في ريال+: بطاقات ترجع لي ${sar(net)} بالسنة بعد الرسوم. جرّب حقك:` : "هندست محفظتي في ريال+. جرّب حقك:";
+    const text = net > 0 ? `صمّمت محفظتي في ريال+: بطاقات ترجع لي ${sar(net)} بالسنة بعد الرسوم. جرّب حقك:` : "صمّمت محفظتي في ريال+. جرّب حقك:";
     trackEvent("wallet_share", { net: net > 0 });
     try {
       if (navigator.share) {
@@ -320,7 +320,7 @@ function clearDraft(): void {
 
 /**
  * The questions (owner, 14 Nov 2026): one per screen, the next one once this one is answered, and at the end one
- * button, «هندس محفظتي». The spend is asked kind by kind and added up, so the total is never asked on its own.
+ * button, «صمّم محفظتي». The spend is asked kind by kind and added up, so the total is never asked on its own.
  */
 function Questions({
   choice,
@@ -548,7 +548,7 @@ function Questions({
               onClick={() => onFinish(answers)}
               data-testid="button-wallet-engineer"
             >
-              هندس محفظتي
+              صمّم محفظتي
             </button>
           </div>
         )}
@@ -1017,10 +1017,10 @@ export default function MyWalletPage() {
   const [preview, setPreview] = useState<{ ids: number[]; ownNet: number | null; spend: string } | null>(null);
   const [building, setBuilding] = useState(false);
   const addRef = useRef<HTMLButtonElement | null>(null);
-  // The questions come first, once per browser; after «هندس محفظتي» the page opens on the wallet.
+  // The questions come first, once per browser; after «صمّم محفظتي» the page opens on the wallet.
   const [asking, setAsking] = useState(() => !loadAsked());
   const [askFrom, setAskFrom] = useState(0);
-  // «هندس محفظتي» was pressed: the wallet for the new answers is built as soon as the figures for them are in.
+  // «صمّم محفظتي» was pressed: the wallet for the new answers is built as soon as the figures for them are in.
   const [engineer, setEngineer] = useState(false);
   useEffect(() => saveChoice(choice), [choice]);
   const change = useCallback((next: Partial<WalletChoice>) => setChoice((c) => ({ ...c, ...next })), []);
@@ -1141,7 +1141,7 @@ export default function MyWalletPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadingCards]);
 
-  // After «هندس محفظتي»: with no cards, the wallet for his spend at once; with cards, once his own wallet is
+  // After «صمّم محفظتي»: with no cards, the wallet for his spend at once; with cards, once his own wallet is
   // valued on the new answers, the better wallet the engine found for them (none when his is already the best).
   useEffect(() => {
     if (!engineer || asking || loadingCards) return;
@@ -1205,7 +1205,7 @@ export default function MyWalletPage() {
         <section className="rp-shell-band mw-band mw-ask">
           <div className="rp-container mw-ask-inner">
             <Breadcrumbs crumbs={[{ label: "محفظتي" }]} tone="onDark" />
-            <h1>خلنا نهندس محفظتك</h1>
+            <h1>خلنا نصمّم محفظتك</h1>
             <Questions
               choice={choice}
               held={choice.ids.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null)}
@@ -1222,7 +1222,7 @@ export default function MyWalletPage() {
         <div className="rp-container mw-band-inner">
           <div className="mw-intro">
             <Breadcrumbs crumbs={[{ label: "محفظتي" }]} tone="onDark" />
-            <h1>خلنا نهندس محفظتك</h1>
+            <h1>خلنا نصمّم محفظتك</h1>
             <div className="mw-asked" data-testid="wallet-answers">
               <p>
                 على صرف <b>{sar(total)}</b> بالشهر

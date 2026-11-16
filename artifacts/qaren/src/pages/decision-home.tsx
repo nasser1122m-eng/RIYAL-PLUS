@@ -159,7 +159,7 @@ export default function DecisionHome() {
     {/* ---------- HERO: on the cards website the hero is the wallet itself: what he spends, and the phone answers
         (owner, 14 Nov 2026: the hero box, Rayyan's answer and the wallet section said the same thing three times). ---------- */}
     {/* 15 Nov 2026, owner: «the old one, person with phone»: the photo hero is back, with the wording of 15 Nov
-        (the question, the line about what we save him, one button to «هندس محفظتي», the offers link). */}
+        (the question, the line about what we save him, one button to «صمّم محفظتي», the offers link). */}
     {CARDS_ONLY ? <section className="hf-wrap gh" data-testid="home-my-wallet" aria-labelledby="dh-hero-title">
       {/* 15 Nov 2026, owner: «design the whole website like this» (his black glass screen). The hero is one round
           glass tile: the words and the white button on one side, three Riyal+ cards in a stack on the other. */}
@@ -282,7 +282,7 @@ export default function DecisionHome() {
           <h2>بطاقتك ترجّع لك فلوس، لو اخترتها صح.</h2>
           <p>كاش باك أو أميال؟ ريال+ يحسب لك كم ترجّع كل بطاقة بالريال في السنة بعد الرسوم، حسب صرفك أنت. ويقول لك ليش هذي قبل تلك.</p>
           <p className="dh-pb-sub">بدون تسجيل.</p>
-          <Link className="dh-pb-cta" href={CARDS_ONLY ? "/my-wallet" : "/rayyan"} data-testid="link-band-cards">{CARDS_ONLY ? "هندس محفظتك" : "صمّم محفظتك"} <ArrowLeft size={18} aria-hidden /></Link>
+          <Link className="dh-pb-cta" href={CARDS_ONLY ? "/my-wallet" : "/rayyan"} data-testid="link-band-cards">{CARDS_ONLY ? "صمّم محفظتك" : "صمّم محفظتك"} <ArrowLeft size={18} aria-hidden /></Link>
         </div>
       </article>
       {PRODUCT_BANDS.map((b) => (
@@ -334,7 +334,7 @@ export default function DecisionHome() {
         <h2 id="dh-trust-title">ليش تثق بالرقم؟</h2>
         <p><b>لأنه من موقع البنك</b>النسبة والسقف والرسوم من صفحة البنك نفسها، وعند كل رقم رابط المصدر وتاريخ التحقق.</p>
         <p><b>لأن المعيار مكتوب</b>«الأفضل» عندنا لها معيار واضح تشوفه قبل القائمة: صافي القيمة بعد الرسوم.</p>
-        <p><b>لأن ما أحد يدفع يطلع فوق</b>إذا قدّمت من عندنا قد نأخذ عمولة من البنك — وما تغيّر الترتيب ولا الرقم.</p>
+        <p><b>لأن ما أحد يدفع يطلع فوق</b>إذا قدّمت من عندنا قد نأخذ عمولة من البنك، وما تغيّر الترتيب ولا الرقم.</p>
         <Link className="hf-link" href="/how-we-compare" data-testid="link-home-methodology">منهجيتنا كاملة ←</Link>
       </div>
     </section>

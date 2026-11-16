@@ -541,7 +541,7 @@ function ValueBlock({ card, layout }: { card: CreditCard; layout: "stack" | "sid
       <>
         <dl className="cp-money cp-money--one">
           <div>
-            <dt>صافي القيمة بالسنة</dt>
+            <dt>ترجّع لك بالسنة</dt>
             <dd className={ddClass} data-testid="text-card-value">{figure}<small>{note}</small></dd>
           </div>
         </dl>

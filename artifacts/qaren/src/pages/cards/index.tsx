@@ -155,9 +155,9 @@ export default function CardsPage() {
   const reference = `${formatNumber(DEFAULT_BUCKET)} ريال`;
   const chipSort =
     chip === "all" || chip === "islamic"
-      ? `مرتبة بصافي القيمة بعد الرسوم لصرف ${reference} بالشهر. البطاقات اللي ما ينشر بنكها قيمة مكافأتها بالريال، مثل أغلب بطاقات الأميال، بعدها.`
+      ? `مرتبة بكم ترجّع لك بالسنة بعد الرسوم، لو تصرف ${reference} بالشهر. البطاقات اللي ما ينشر بنكها قيمة مكافأتها بالريال، مثل أغلب بطاقات الأميال، بعدها.`
       : chip === "cashback"
-        ? `مرتبة بصافي القيمة بعد الرسوم لصرف ${reference} بالشهر.`
+        ? `مرتبة بكم ترجّع لك بالسنة بعد الرسوم، لو تصرف ${reference} بالشهر.`
         : `${cardGroup(chip).criterion}.`;
 
   // The full list of the current view (group or legacy), filtered and sorted.

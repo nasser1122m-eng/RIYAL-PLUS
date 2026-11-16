@@ -70,7 +70,7 @@ export default function BankOffersPage() {
       <PageBand
         tone="band"
         title="عروض البطاقات"
-        dek={reply && !reply.failed ? `${offersAr(offers.length)} من ${sources.length} جهة، من صفحات العروض عند البنوك.` : undefined}
+        dek={reply && !reply.failed ? `${offersAr(offers.length)} على بطاقات ${sources.length} جهة. اختر بنكك وشوف عروضه.` : undefined}
         crumbs={[{ label: "العروض" }]}
         updated={read ? formatDate(read) : null}
         disclosure={false}

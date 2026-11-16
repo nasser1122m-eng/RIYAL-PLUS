@@ -356,7 +356,7 @@ export default function CompareCardsPage() {
               rows={rows}
               names={cards.map((card) => card.nameAr)}
               hrefs={cards.map((card) => `/cards/${card.slug}`)}
-              primary={{ label: "احسبها على صرفك: هندس محفظتي", href: "/my-wallet", testId: "link-verdict-best-card" }}
+              primary={{ label: "احسبها على صرفك: صمّم محفظتي", href: "/my-wallet", testId: "link-verdict-best-card" }}
             />
             <NoticeBox>قد تتغير الرسوم والمزايا وشروط الأهلية. تحقق من أحدث التفاصيل لدى الجهة المصدرة قبل التقديم.</NoticeBox>
             <div className="border border-[var(--rp-line)] p-4">

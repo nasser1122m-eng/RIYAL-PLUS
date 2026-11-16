@@ -280,7 +280,7 @@ export function MobileBottomNav() {
   // home page, like «محفظتي» and «قارن». From any page the first door is one tap back to the path.
   // 15 Nov 2026: the first door led back to the home page; it now opens the questions themselves.
   const three = [
-    ["هندس محفظتي", "/my-wallet", Wallet],
+    ["صمّم محفظتي", "/my-wallet", Wallet],
     ["البطاقات", "/cards", CreditCard],
   ] as const;
   const items = CARDS_ONLY ? three : ([

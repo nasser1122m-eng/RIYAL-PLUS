@@ -10,7 +10,7 @@ import { WALLET_DEFAULT_TOTAL, effectiveTotal, feeAr, loadChoice, num, rewardAr,
 const HERO_TOTALS = [3000, 5000, 8000, 12000, 20000];
 
 /**
- * «خلنا نهندس لك محفظتك» on the home page (owner, 14 Nov 2026): the wallet itself, on the phone.
+ * «خلنا نصمّم لك محفظتك» on the home page (owner, 14 Nov 2026): the wallet itself, on the phone.
  * A visitor who already built his wallet sees his own cards and what they return. Everyone else sees the
  * wallet Rayyan builds for a spend of 5,000 riyals a month, computed by the server like any other, and the
  * phone says «مثال» so nobody takes it for his own.
@@ -105,7 +105,7 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
               </h1>
               <p className="mw-hero-line">جاوب عن صرفك، ونقول لك كم نوفّر لك بالريال كل سنة.</p>
               <Link href="/my-wallet" className="mw-home-go" data-testid="link-home-my-wallet">
-                {own ? "افتح محفظتي" : "هندس محفظتي"} <ArrowLeft size={18} aria-hidden />
+                {own ? "افتح محفظتي" : "صمّم محفظتي"} <ArrowLeft size={18} aria-hidden />
               </Link>
               {/* The second promise, back since «عروض البطاقات» exists (15 Nov 2026). */}
               <p className="mw-hero-links">
@@ -125,7 +125,7 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
     <section className="hf-wrap mw-home" aria-labelledby="mw-home-title" data-testid="home-my-wallet">
       <div className="mw-home-inner">
         <div className="mw-home-text">
-          <h2 id="mw-home-title">{own ? "محفظتك جاهزة" : "خلنا نهندس لك محفظتك"}</h2>
+          <h2 id="mw-home-title">{own ? "محفظتك جاهزة" : "خلنا نصمّم لك محفظتك"}</h2>
           <p>
             {own && h
               ? h.net < 0
@@ -145,7 +145,7 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
             </li>
           </ul>
           <Link href="/my-wallet" className="mw-home-go" data-testid="link-home-my-wallet">
-            {own ? "افتح محفظتي" : "هندس محفظتي"} <ArrowLeft size={18} aria-hidden />
+            {own ? "افتح محفظتي" : "صمّم محفظتي"} <ArrowLeft size={18} aria-hidden />
           </Link>
           {!own && showPhone && held.length > 0 ? <p className="mw-home-note">الجوال يعرض مثال على صرف {sar(WALLET_DEFAULT_TOTAL)} بالشهر. بدون تسجيل.</p> : null}
         </div>

@@ -15,13 +15,13 @@ import "./home-cards-only.css";
  */
 export function HomeSteps() {
   const steps = [
-    { icon: Calculator, title: "جاوب عن صرفك", text: "كم تصرف على كل شي بالشهر. بدون تسجيل." },
-    { icon: ReceiptText, title: "شوف الرقم والسبب", text: "كم ترجع لك كل بطاقة بالسنة بعد الرسوم، وليش." },
-    { icon: Building2, title: "قدّم عند البنك", text: "الزر يوديك لصفحة البنك نفسها. ما نطلب بياناتك." },
+    { icon: Calculator, title: "قل لنا كم تصرف", text: "كم تصرف على كل شي بالشهر. بدون تسجيل." },
+    { icon: ReceiptText, title: "نرتّب لك البطاقات", text: "بكم ترجّع لك كل وحدة بالسنة بعد الرسوم." },
+    { icon: Building2, title: "قدّم من موقع البنك", text: "الزر يوديك لصفحة البنك نفسها. ما نطلب بياناتك." },
   ];
   return (
     <section className="hf-wrap hco-steps" aria-labelledby="hco-steps-title">
-      <h2 id="hco-steps-title">كيف يشتغل ريال+؟</h2>
+      <h2 id="hco-steps-title">كيف نشتغل؟</h2>
       <ol>
         {steps.map((s, i) => (
           <li key={s.title}>
@@ -50,10 +50,10 @@ export function HomeTopCards({ cards }: { cards: CreditCard[] }) {
   const [tab, setTab] = useState<CardGroupKey>("cashback");
   const group = cardGroup(tab);
   const top = useMemo(() => groupMembers(cards, group).slice(0, 3), [cards, group]);
-  const criterion = tab === "cashback" ? `مرتبة بصافي القيمة بعد الرسوم لصرف ${formatNumber(DEFAULT_BUCKET)} ريال بالشهر.` : `${group.criterion}.`;
+  const criterion = tab === "cashback" ? `مرتبة بكم ترجّع لك بالسنة بعد الرسوم، لو تصرف ${formatNumber(DEFAULT_BUCKET)} ريال بالشهر.` : `${group.criterion}.`;
   return (
     <section className="hf-wrap hco-top" aria-labelledby="hco-top-title">
-      <h2 id="hco-top-title">أعلى البطاقات</h2>
+      <h2 id="hco-top-title">البطاقات اللي ترجّع أكثر</h2>
       <div className="hco-tabs" role="tablist" aria-label="نوع البطاقة">
         {TABS.map((t) => (
           <button

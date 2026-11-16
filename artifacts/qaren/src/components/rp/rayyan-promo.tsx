@@ -25,7 +25,7 @@ export function RayyanPromo({ compact = false, where }: { compact?: boolean; whe
       <RayyanFace size={52} />
       <span className="ryp-bubble">
         <b>هلا والله، أنا ريال+!</b>
-        اسألني عن أي بطاقة أو بنك. ولو جاوبت أسئلة «هندس محفظتي» أحسبها لك على صرفك.
+        اسألني عن أي بطاقة أو بنك. ولو جاوبت أسئلة «صمّم محفظتي» أحسبها لك على صرفك.
         <span className="ryp-go">
           يلا نسولف <ArrowLeft size={16} aria-hidden />
         </span>
