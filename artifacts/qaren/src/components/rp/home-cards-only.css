@@ -166,3 +166,7 @@ html[data-rp-theme="dark"] .rp-home .gh a.gh-second, html[data-rp-theme="dark"] 
 @media (max-width: 899px) { .gh-hook { font-size: 14px !important; } .gh-note { font-size: 13px !important; } }
 @media (max-width: 899px) { .gh-cta { white-space: nowrap; } .gh-cta > svg:last-child { display: none; } }
 @media (max-width: 899px) { .gh-cta { font-size: 16px; padding-inline: 10px 16px; } }
+/* 16 Nov 2026 (owner: «with colors»): cashback in mint, points in gold, the figure in white. */
+.gh-copy h1 .gh-cash { color: #7ee8b8; font-weight: 800; }
+.gh-copy h1 .gh-pts { color: #f6c86b; font-weight: 800; }
+.gh-copy p .gh-num { color: #fff; font-weight: 800; white-space: nowrap; }

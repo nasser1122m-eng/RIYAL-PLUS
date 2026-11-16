@@ -120,21 +120,36 @@ export default function DecisionHome() {
   // bigger spender, 25,000 ريال a month spread like the site's typical month, asked from the same engine. The
   // spend is written right under it, so the figure is never read as everyone's.
   const [topReturn, setTopReturn] = useState<string | null>(null);
+  // «ضاعف» is said only while it holds: the best wallet for the typical month (8,000 ريال) returns at least twice
+  // what the middle card in our own ranking returns for the same month.
+  const [doubles, setDoubles] = useState(false);
   useEffect(() => {
     if (!CARDS_ONLY) return;
     let alive = true;
-    const scale = HERO_SPEND / Object.values(WALLET_GUESS).reduce((t, v) => t + v, 0);
-    const amounts = Object.fromEntries(Object.entries(WALLET_GUESS).filter(([k]) => k !== "other").map(([k, v]) => [k, Math.round(v * scale)]));
-    fetch("/api/advisor/holdings/best", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ monthlyTotal: HERO_SPEND, amounts, preference: "best" }) })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { net?: number } | null) => {
-        if (alive && d && typeof d.net === "number" && d.net > 0) setTopReturn(Math.round(d.net).toLocaleString("en-US"));
-      })
-      .catch(() => undefined);
+    const base = Object.values(WALLET_GUESS).reduce((t, v) => t + v, 0);
+    const ask = (total: number) => {
+      const amounts = Object.fromEntries(Object.entries(WALLET_GUESS).filter(([k]) => k !== "other").map(([k, v]) => [k, Math.round((v * total) / base)]));
+      return fetch("/api/advisor/holdings/best", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ monthlyTotal: total, amounts, preference: "best" }) })
+        .then((r) => (r.ok ? (r.json() as Promise<{ net?: number }>) : null))
+        .catch(() => null);
+    };
+    void ask(HERO_SPEND).then((d) => {
+      if (alive && d && typeof d.net === "number" && d.net > 0) setTopReturn(Math.round(d.net).toLocaleString("en-US"));
+    });
+    void ask(base).then((d) => {
+      if (alive && d && typeof d.net === "number") setTypicalWallet(d.net);
+    });
     return () => {
       alive = false;
     };
   }, []);
+  const [typicalWallet, setTypicalWallet] = useState<number | null>(null);
+  useEffect(() => {
+    const nets = activeCards.map((c) => c.catalogNetValue).filter((v): v is number => typeof v === "number").sort((a, b) => a - b);
+    if (!nets.length || typicalWallet == null) return;
+    const middle = nets[Math.floor(nets.length / 2)];
+    setDoubles(middle > 0 && typicalWallet >= 2 * middle);
+  }, [activeCards, typicalWallet]);
   const figures = useMemo(() => weeklyFigures(cards), [cards]);
   const face = (card: CreditCard, size?: "sm") => <CardRender size={size} color={card.cardArtColor} bankName={card.bank.nameAr} bank={card.bank} cardName={card.nameAr} imageUrl={card.imageUrl} network={card.network} tier={card.tier} />;
   // The hero fan: three fixed cards chosen for their art (teal, mosaic, royal blue), the catalogue's first three otherwise.
@@ -192,10 +207,10 @@ export default function DecisionHome() {
           <p className="gh-hook">يطلع منك ريال… يرجع لك ريال+</p>
           {/* 16 Nov 2026 (owner: «still not obvious… not aggressively attracting»): a figure is the promise. It is the
               best card's yearly return after fees in our own ranking (8,000 ريال a month), read from the catalogue. */}
-          <h1 id="dh-hero-title">{topReturn ? <>محفظتك تقدر ترجّع لك <span>لين {topReturn} ريال بالسنة</span></> : <>اعرف أي بطاقة <span>ترجّع لك أكثر</span></>}</h1>
-          <p>نقارن بطاقات البنوك السعودية على صرفك، ونقول لك أي وحدة ترجّع لك أكثر.</p>
+          <h1 id="dh-hero-title">{doubles ? <>ضاعف <b className="gh-cash">الكاش باك</b> و<b className="gh-pts">النقاط</b> من صرفك</> : <>اعرف أي بطاقة <span>ترجّع لك أكثر</span></>}</h1>
+          <p>{topReturn ? <>نختار لك أفضل بطاقات البنوك لصرفك: لين <b className="gh-num">{topReturn} ريال</b> بالسنة.</> : "نختار لك أفضل بطاقات البنوك لصرفك، ونقول لك كم ترجّع لك."}</p>
           <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet"><span className="gh-app" aria-hidden><Wallet size={20} /></span> احسب كم ترجع لك <ArrowLeft size={18} aria-hidden /></Link>
-          <p className="gh-note">مجاناً، دقيقة، بدون تسجيل.{topReturn ? ` الرقم لصرف ${HERO_SPEND.toLocaleString("en-US")} ريال بالشهر.` : ""}</p>
+          <p className="gh-note">مجاناً، بدون تسجيل.{topReturn ? ` الرقم لصرف ${HERO_SPEND.toLocaleString("en-US")} ريال بالشهر.` : ""}</p>
           <Link href="/offers" className="gh-second" data-testid="link-home-offers"><CreditCardIcon size={20} aria-hidden /><span><b>معك بطاقة؟</b> شوف العروض الحصرية لبطاقتك</span><ArrowLeft size={16} aria-hidden /></Link>
         </div>
         <div className="gh-phone" aria-hidden>
