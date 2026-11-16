@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { trackEvent } from "@/lib/analytics";
 import "./contact-form.css";
 
@@ -23,8 +23,16 @@ export function ContactForm() {
   const [error, setError] = useState("");
   const short = message.trim().length < 10;
 
+  const messageBox = useRef<HTMLTextAreaElement | null>(null);
   const send = async () => {
-    if (short || state === "sending") return;
+    if (state === "sending") return;
+    // A short message used to leave «أرسل» grey with no word why; now the button works and says what is missing.
+    if (short) {
+      setState("error");
+      setError(message.trim() ? "اكتب رسالتك بتفصيل أكثر (10 أحرف على الأقل)." : "اكتب رسالتك أول.");
+      messageBox.current?.focus();
+      return;
+    }
     setState("sending");
     setError("");
     try {
@@ -84,7 +92,7 @@ export function ContactForm() {
       </fieldset>
       <label className="cf-field">
         <span>رسالتك</span>
-        <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={5} maxLength={2000} required placeholder="اكتب استفسارك. لو المعلومة غلط، ضع رابط الصفحة وما تراه صحيح." data-testid="input-contact-message" />
+        <textarea ref={messageBox} value={message} onChange={(e) => { setMessage(e.target.value); if (state === "error") setState("idle"); }} rows={5} maxLength={2000} placeholder="اكتب استفسارك. لو المعلومة غلط، ضع رابط الصفحة وما تراه صحيح." data-testid="input-contact-message" />
       </label>
       <label className="cf-field">
         <span>إيميلك أو جوالك عشان نرد عليك (اختياري)</span>
@@ -102,7 +110,7 @@ export function ContactForm() {
           {error}
         </p>
       ) : null}
-      <button type="submit" className="btn-primary cf-send" disabled={short || state === "sending"} data-testid="button-contact-send">
+      <button type="submit" className="btn-primary cf-send" disabled={state === "sending"} data-testid="button-contact-send">
         {state === "sending" ? "نرسل…" : "أرسل"}
       </button>
     </form>
