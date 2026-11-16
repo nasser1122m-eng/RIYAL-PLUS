@@ -113,6 +113,11 @@ export default function DecisionHome() {
   const { data: cards = [] } = useListCards({ limit: 250 });
 
   const activeCards = useMemo(() => cards.filter((card) => card.status === "active"), [cards]);
+  // The hero's promise: the highest yearly return after fees in the catalogue's own ranking (8,000 ريال a month).
+  const topReturn = useMemo(() => {
+    const best = Math.max(...activeCards.map((c) => c.catalogNetValue ?? -Infinity));
+    return Number.isFinite(best) && best > 0 ? Math.round(best).toLocaleString("en-US") : null;
+  }, [activeCards]);
   const figures = useMemo(() => weeklyFigures(cards), [cards]);
   const face = (card: CreditCard, size?: "sm") => <CardRender size={size} color={card.cardArtColor} bankName={card.bank.nameAr} bank={card.bank} cardName={card.nameAr} imageUrl={card.imageUrl} network={card.network} tier={card.tier} />;
   // The hero fan: three fixed cards chosen for their art (teal, mosaic, royal blue), the catalogue's first three otherwise.
@@ -168,10 +173,12 @@ export default function DecisionHome() {
           {/* 16 Nov 2026 (owner: «creative but explanatory»; feedback: new visitors did not know what the site is for).
               The owner's line stays as the hook; the title right under it says plainly what the site does. */}
           <p className="gh-hook">يطلع منك ريال… يرجع لك ريال+</p>
-          <h1 id="dh-hero-title">بطاقتك الائتمانية تشتغل لك… <span>ولا عليك؟</span></h1>
-          <p>نقارن بطاقات البنوك على صرفك، ونقول لك كم ترجّع لك.</p>
-          <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet"><span className="gh-app" aria-hidden><Wallet size={20} /></span> اعرف بطاقتك الأنسب <ArrowLeft size={18} aria-hidden /></Link>
-          <p className="gh-note">دقيقة، بدون تسجيل.</p>
+          {/* 16 Nov 2026 (owner: «still not obvious… not aggressively attracting»): a figure is the promise. It is the
+              best card's yearly return after fees in our own ranking (8,000 ريال a month), read from the catalogue. */}
+          <h1 id="dh-hero-title">{topReturn ? <>بطاقتك تقدر ترجّع لك <span>لين {topReturn} ريال بالسنة</span></> : <>اعرف أي بطاقة <span>ترجّع لك أكثر</span></>}</h1>
+          <p>نقارن بطاقات البنوك السعودية على صرفك، ونقول لك أي وحدة ترجّع لك أكثر.</p>
+          <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet"><span className="gh-app" aria-hidden><Wallet size={20} /></span> احسب كم ترجع لك <ArrowLeft size={18} aria-hidden /></Link>
+          <p className="gh-note">مجاناً، دقيقة، بدون تسجيل.{topReturn ? " الرقم لصرف 8,000 ريال بالشهر." : ""}</p>
           <Link href="/offers" className="gh-second" data-testid="link-home-offers"><CreditCardIcon size={20} aria-hidden /><span><b>معك بطاقة؟</b> شوف العروض الحصرية لبطاقتك</span><ArrowLeft size={16} aria-hidden /></Link>
         </div>
         <div className="gh-phone" aria-hidden>
