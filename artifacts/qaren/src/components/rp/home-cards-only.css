@@ -158,3 +158,11 @@ html[data-rp-theme="dark"] .rp-home .gh a.gh-second, html[data-rp-theme="dark"] 
 .gh-second:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 @media (max-width: 899px) { .gh-second { width: 100%; padding: 8px 14px; font-size: 14px; gap: 8px; } .gh-second span { flex: 1; } }
 @media (max-width: 899px) { .gh-second { border-radius: 22px; } .gh-second b { display: block; } }
+/* 16 Nov 2026: the owner's line as a small hook above a plain title; real bank cards on the phone. */
+.gh-hook { margin: 0 !important; font-size: 16px !important; font-weight: 700 !important; color: #c6cad2 !important; letter-spacing: 0; }
+.gh-note { margin: -4px 0 0 !important; font-size: 14px !important; font-weight: 600 !important; color: #b4b9c3 !important; }
+.gh-card--real { padding: 0 !important; border: 0 !important; background: none !important; overflow: hidden; }
+.gh-card--real > * { display: block; width: 100% !important; max-width: none !important; height: auto; }
+@media (max-width: 899px) { .gh-hook { font-size: 14px !important; } .gh-note { font-size: 13px !important; } }
+@media (max-width: 899px) { .gh-cta { white-space: nowrap; } .gh-cta > svg:last-child { display: none; } }
+@media (max-width: 899px) { .gh-cta { font-size: 16px; padding-inline: 10px 16px; } }

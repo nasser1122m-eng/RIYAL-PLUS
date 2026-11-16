@@ -165,17 +165,21 @@ export default function DecisionHome() {
           glass tile: the words and the white button on one side, three Riyal+ cards in a stack on the other. */}
       <div className="gh-tile">
         <div className="gh-copy">
-          <h1 id="dh-hero-title">يطلع منك ريال… <span>يرجع لك ريال+</span></h1>
-          <p>نصمّم لك محفظة تعصر أقصى قيمة من كل ريال.</p>
-          <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet"><span className="gh-app" aria-hidden><Wallet size={20} /></span> صمّم محفظتي <ArrowLeft size={18} aria-hidden /></Link>
+          {/* 16 Nov 2026 (owner: «creative but explanatory»; feedback: new visitors did not know what the site is for).
+              The owner's line stays as the hook; the title right under it says plainly what the site does. */}
+          <p className="gh-hook">يطلع منك ريال… يرجع لك ريال+</p>
+          <h1 id="dh-hero-title">بطاقتك الائتمانية تشتغل لك… <span>ولا عليك؟</span></h1>
+          <p>نقارن بطاقات البنوك على صرفك، ونقول لك كم ترجّع لك.</p>
+          <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet"><span className="gh-app" aria-hidden><Wallet size={20} /></span> اعرف بطاقتك الأنسب <ArrowLeft size={18} aria-hidden /></Link>
+          <p className="gh-note">دقيقة، بدون تسجيل.</p>
           <Link href="/offers" className="gh-second" data-testid="link-home-offers"><CreditCardIcon size={20} aria-hidden /><span><b>معك بطاقة؟</b> شوف العروض الحصرية لبطاقتك</span><ArrowLeft size={16} aria-hidden /></Link>
         </div>
         <div className="gh-phone" aria-hidden>
           <span className="gh-phone-notch" />
-          <span className="gh-phone-mark">ريال+</span>
-          <span className="gh-card gh-card--a"><b>ريال+</b><i /></span>
-          <span className="gh-card gh-card--b"><b>ريال+</b></span>
-          <span className="gh-card gh-card--c"><b>ريال+</b><em /></span>
+          {/* Real bank cards on the screen: the drawn «ريال+» cards made Riyal+ look like a bank issuing its own card. */}
+          {heroFan.map((c, i) => (
+            <span key={c.key} className={`gh-card gh-card--real gh-card--${"abc"[i]}`}>{c.node}</span>
+          ))}
         </div>
       </div>
     </section> : <section className="hf-hero">
