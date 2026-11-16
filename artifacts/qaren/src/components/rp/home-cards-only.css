@@ -177,18 +177,3 @@ html[data-rp-theme="dark"] .rp-home .gh a.gh-second, html[data-rp-theme="dark"] 
 html[data-rp-theme="dark"] .rp-home .gh a.gh-second b.gh-pts { color: #f6c86b; }
 @media (max-width: 899px) { .gh-lead2 { font-size: 15px !important; } }
 @media (max-width: 899px) { .gh-cta { white-space: normal; text-align: center; line-height: 1.35; padding: 8px 16px; } .gh-cta > .gh-app { display: none; } }
-/* 16 Nov 2026 (owner: «the talk is going out of the box»): on a phone the words take the whole width and the
-   phone with the cards sits under the buttons, its top half showing. */
-@media (max-width: 599px) {
-  .gh-tile { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 24px 20px 0; }
-  .gh-copy { min-width: 0; }
-  .gh-copy h1 { font-size: 30px; }
-  .gh-cta { width: 100%; white-space: nowrap; }
-  .gh-cta > .gh-app { display: grid; }
-  .gh-second { width: 100%; }
-  .gh-phone { justify-self: center; align-self: end; width: 230px; height: 210px; margin: 0 0 -1px; margin-inline-end: 0; transform: none; border-radius: 34px 34px 0 0; padding-top: 44px; overflow: hidden; }
-  .gh-phone .gh-card { inset-inline: 14px; }
-  .gh-phone .gh-card--a { top: 44px; } .gh-phone .gh-card--b { top: 92px; } .gh-phone .gh-card--c { top: 140px; }
-}
-@media (max-width: 359px) { .gh-copy h1 { font-size: 26px; } .gh-cta { white-space: normal; } }
-.gh-second b.gh-pts { display: inline !important; }
