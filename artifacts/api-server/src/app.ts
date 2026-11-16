@@ -1,4 +1,5 @@
 import { loadCatalog } from "./lib/catalog";
+import { compressReplies, compressedAssets } from "./lib/compress";
 import { ARTICLE_SLUGS } from "./lib/sitemap";
 import express, { type Express } from "express";
 import { existsSync } from "fs";
@@ -28,6 +29,8 @@ import {
 const app: Express = express();
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
+// Text replies go out compressed when the browser accepts it (lib/compress.ts).
+app.use(compressReplies);
 
 app.use(
   pinoHttp({
@@ -101,6 +104,7 @@ const webDistDir = path.resolve(
   process.env.WEB_DIST_DIR?.trim() || path.join(process.cwd(), "artifacts/qaren/dist/public"),
 );
 if (existsSync(path.join(webDistDir, "index.html"))) {
+  app.use(compressedAssets(webDistDir));
   app.use(
     express.static(webDistDir, {
       index: false,
