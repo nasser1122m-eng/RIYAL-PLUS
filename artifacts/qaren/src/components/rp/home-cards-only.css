@@ -176,3 +176,4 @@ html[data-rp-theme="dark"] .rp-home .gh a.gh-second, html[data-rp-theme="dark"] 
 .gh-lead2 .gh-cash { color: #7ee8b8; }
 html[data-rp-theme="dark"] .rp-home .gh a.gh-second b.gh-pts { color: #f6c86b; }
 @media (max-width: 899px) { .gh-lead2 { font-size: 15px !important; } }
+@media (max-width: 899px) { .gh-cta { white-space: normal; text-align: center; line-height: 1.35; padding: 8px 16px; } .gh-cta > .gh-app { display: none; } }
