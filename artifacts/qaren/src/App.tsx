@@ -67,6 +67,8 @@ import {
   BankOffersPage,
   ShopsPage,
   ShopPage,
+  RewardsPage,
+  MyPointsPage,
   WhereToPay,
   CurrentCardCheckPage,
   TravelPage,
@@ -281,6 +283,8 @@ function Router() {
           <Route path="/my-wallet" component={MyWalletPage} />
           <Route path="/shops" component={ShopsPage} />
           <Route path="/shops/:slug" component={ShopPage} />
+          <Route path="/rewards" component={RewardsPage} />
+          {!POINTS_ENABLED && <Route path="/points" component={MyPointsPage} />}
           <Route path="/where-to-pay" component={WhereToPay} />
           <Route path="/current-card" component={CurrentCardCheckPage} />
           <Route path="/travel" component={TravelPage} />

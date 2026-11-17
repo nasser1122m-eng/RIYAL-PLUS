@@ -115,6 +115,16 @@ async function resolveUser(clerkId: string, req: Request): Promise<UserRow> {
   return row;
 }
 
+/** The signed-in person, or null (signed out, or sign-in not set up on this host). Never throws. */
+export async function optionalUser(req: Request): Promise<UserRow | null> {
+  try {
+    const clerkId = getAuth(req)?.userId;
+    return clerkId ? await resolveUser(clerkId, req) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function requireAuth(
   req: Request,
   _res: Response,

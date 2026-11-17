@@ -15,7 +15,7 @@ import { trackEvent } from "@/lib/analytics";
 import { weeklyFigures } from "@/lib/home-figures";
 import { HeroSearch, HeroStarter, HomeTrio, QuickAnswer, useQuick } from "@/components/rp/home-merge";
 import { HomeWallet } from "@/components/rp/home-wallet";
-import { HomeShops, HomeSteps, HomeTopCards } from "@/components/rp/home-cards-only";
+import { HomePointsStrip, HomeRewards, HomeShelves, HomeShops, HomeSteps, HomeTopCards } from "@/components/rp/home-cards-only";
 import { groupCards, type CardGroupKey } from "@/lib/card-groups";
 
 /**
@@ -207,7 +207,7 @@ export default function DecisionHome() {
           <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet"><span className="gh-app" aria-hidden><Wallet size={20} /></span> اعرف البطاقات اللي تناسبك <ArrowLeft size={18} aria-hidden /></Link>
           <p className="gh-note">مجاناً، بدون تسجيل.</p>
           <p className="gh-lead2">طلّع <b className="gh-cash">أقصى فايدة</b> من بطاقاتك</p>
-          <Link href="/offers" className="gh-second" data-testid="link-home-offers"><CreditCardIcon size={20} aria-hidden /><span>شوف العروض <b className="gh-pts">الحصرية</b> لبطاقاتك</span><ArrowLeft size={16} aria-hidden /></Link>
+          <Link href="/offers" className="gh-second" data-testid="link-home-offers"><CreditCardIcon size={20} aria-hidden /><span>شوف العروض <b className="gh-cash">الحصرية</b> لبطاقاتك</span><ArrowLeft size={16} aria-hidden /></Link>
         </div>
         <div className="gh-phone" aria-hidden>
           <span className="gh-phone-notch" />
@@ -238,7 +238,10 @@ export default function DecisionHome() {
     </section>}
 
     {/* ---------- Cards website (15 Nov 2026): three steps, then the top cards behind one row of tabs ---------- */}
+    {CARDS_ONLY && <HomePointsStrip />}
+    {CARDS_ONLY && <HomeShelves />}
     {CARDS_ONLY && <HomeShops />}
+    {CARDS_ONLY && <HomeRewards />}
     {CARDS_ONLY && <HomeSteps />}
     {CARDS_ONLY && <HomeTopCards cards={activeCards} />}
 

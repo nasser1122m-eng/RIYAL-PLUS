@@ -4,7 +4,7 @@ import { logger } from "./lib/logger";
 import { seedIfEmpty } from "./seed";
 import { seedAiTeamDefaults } from "./seed/ai-seed";
 import { seedInsuranceAndLoansIfEmpty } from "./seed/insurance-loans";
-import { seedSampleRewards } from "./seed/loyalty-rewards";
+import { seedSampleRewards, seedShopRewards } from "./seed/loyalty-rewards";
 import { startEmailDigestScheduler } from "./lib/email-digest-runner";
 import { warmPublicObjectCache } from "./routes/storage";
 
@@ -37,6 +37,8 @@ seedIfEmpty()
       await seedInsuranceAndLoansIfEmpty();
       const added = await seedSampleRewards();
       if (added > 0) logger.info({ added }, "Example points rewards added");
+      const shop = await seedShopRewards();
+      if (shop > 0) logger.info({ shop }, "Rewards-shop gift cards added (examples until a supplier is signed)");
     } catch (err) {
       logger.error({ err }, "تعذر إضافة البيانات التجريبية للتأمين والتمويل والمكافآت");
     }

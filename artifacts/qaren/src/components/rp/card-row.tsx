@@ -13,7 +13,7 @@ import "./card-row.css";
  * One card as a row of the cards list (15 Nov 2026): the picture, the name, the bank, its net value a year for the
  * reference spend (or its reward when it has no riyal value), the annual fee, «التفاصيل» and «أضف للمقارنة».
  */
-export function CardRow({ card, rank, figure, onLinkClick }: { card: CreditCard; rank: number; figure: { label: string; value: string }; onLinkClick?: (e: MouseEvent<HTMLAnchorElement>) => void }) {
+export function CardRow({ card, rank, figure, onLinkClick }: { card: CreditCard; rank: number; figure: { label: string; value: string; money?: boolean }; onLinkClick?: (e: MouseEvent<HTMLAnchorElement>) => void }) {
   const href = `/cards/${card.slug}`;
   const { cardIds, toggleCard } = useCompare();
   const compared = cardIds.includes(card.id);
@@ -37,7 +37,7 @@ export function CardRow({ card, rank, figure, onLinkClick }: { card: CreditCard;
       <dl className="crow-facts">
         <div>
           <dt>{figure.label}</dt>
-          <dd className="is-main">{figure.value}</dd>
+          <dd className={figure.money ? "is-main is-money" : "is-main"}>{figure.value}</dd>
         </div>
         <div>
           <dt>الرسوم السنوية</dt>
@@ -67,8 +67,8 @@ export function CardRow({ card, rank, figure, onLinkClick }: { card: CreditCard;
 }
 
 /** What a row shows as its main figure: the net value a year when there is one, else the card's reward. */
-export function rowFigure(card: CreditCard): { label: string; value: string } {
-  if (card.catalogNetValue != null) return { label: "ترجّع لك بالسنة", value: `${formatSAR(card.catalogNetValue)}` };
+export function rowFigure(card: CreditCard): { label: string; value: string; money?: true } {
+  if (card.catalogNetValue != null) return { label: "ترجّع لك بالسنة", value: `${formatSAR(card.catalogNetValue)}`, money: true };
   const r = rewardSummary(card);
   if (r.kind === "miles" && r.value) return { label: "الأميال", value: r.value };
   if (r.kind === "points" && r.value) return { label: "النقاط", value: r.value };

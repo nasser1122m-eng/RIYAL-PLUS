@@ -29,23 +29,18 @@ type Menu = { id: string; label: string; href: string; links: MenuLink[]; tools:
  * into a switched-off section drop out of the menus that stay. Today that leaves the three card menus.
  */
 const allMenus: Menu[] = [
-  { id: "cards", label: "البطاقات", href: "/cards", links: categoryLinks(CARD_CATEGORY_LABELS, "/cards", "category").map(([label, href]) => [`أفضل بطاقات ${label}`, href]), tools: [["محفظتي: كم ترجع بطاقاتك؟", "/my-wallet"], ["اسأل ريال+", "/rayyan"], ["قارن بطاقتين", "/cards/compare"], ["البنوك اللي نقارنها", "/banks"]], guides: guides("البطاقات").slice(0, 4), titles: ["الأفضل في…", "ابدأ من هنا", "أدلة"] },
-  // Since 14 Nov 2026 the header is four things: the cards, comparing two of them, Rayyan, and the guides.
+  // 17 Nov 2026 (owner: «do it»): the header is four things: shop, rewards, the wallet, the cards. «قارن» and
+  // «اسأل ريال+» sit under the cards menu, the banks' offers are a tab inside «تسوّق», «تواصل معنا» is in the footer.
+  { id: "shops", label: "تسوّق", href: "/shops", links: [], tools: [], guides: [], plain: true },
+  { id: "rewards", label: "المكافآت", href: "/rewards", links: [], tools: [], guides: [], plain: true },
   { id: "my-wallet", label: "محفظتي", href: "/my-wallet", links: [], tools: [], guides: [], plain: true },
-  // 17 Nov 2026: «وين بتتسوّق؟» — which card to pay with at each online store.
-  { id: "shops", label: "المتاجر", href: "/shops", links: [], tools: [], guides: [], plain: true },
-  { id: "compare", label: "قارن", href: "/cards/compare", links: [], tools: [], guides: [], plain: true },
-  { id: "rayyan", label: "اسأل ريال+", href: "/rayyan", links: [], tools: [], guides: [], plain: true },
-  // 15 Nov 2026: the banks' own offers on their cards, one page.
-  ...(OFFERS_ENABLED ? [] : [{ id: "bank-offers", label: "العروض", href: "/offers", links: [], tools: [], guides: [], plain: true } as Menu]),
+  { id: "cards", label: "البطاقات", href: "/cards", links: categoryLinks(CARD_CATEGORY_LABELS, "/cards", "category").map(([label, href]) => [`أفضل بطاقات ${label}`, href]), tools: [["محفظتي: كم ترجع بطاقاتك؟", "/my-wallet"], ["اسأل ريال+", "/rayyan"], ["قارن بطاقتين", "/cards/compare"], ["البنوك اللي نقارنها", "/banks"]], guides: guides("البطاقات").slice(0, 4), titles: ["الأفضل في…", "ابدأ من هنا", "أدلة"] },
   { id: "tools", label: "الأدوات", href: "/calculators", links: [["صمّم محفظتك مع ريال+", "/rayyan"], ["أفضل بطاقة لإنفاقك", "/best-card"], ["هل بطاقتك تخسّرك؟", "/current-card"], ["وين أدفع اليوم؟", "/where-to-pay"], ["قارن البطاقات", "/compare"]], tools: calculatorLinks, guides: [["أفضل بطاقة لرحلتك", "/travel"], ["حاسبة الأميال", "/calculators#miles"]], titles: ["اختر بطاقتك", "حاسبات", "للسفر"] },
   ...(!OFFERS_ENABLED ? [] : [{ id: "offers", label: "العروض", href: "/offers", links: categoryLinks(OFFER_CATEGORY_LABELS, "/offers", "category"), tools: [["وين أدفع اليوم؟", "/where-to-pay"], ["عروض بطاقاتي", "/account/offers"], ["دليل الشركات", "/companies"], ["ابحث في العروض", "/search"]], guides: guides("العروض") } as Menu]),
   { id: "investments", label: "الاستثمار", href: "/investments", links: categoryLinks(INVESTMENT_TYPE_LABELS, "/investments", "type"), tools: [["قارن المنصات", "/investments/compare"], ["حاسبة العائد", "/calculators#investment-return"]], guides: guides("الاستثمار") },
   { id: "insurance", label: "التأمين", href: "/insurance", links: categoryLinks(INSURANCE_TYPE_LABELS, "/insurance", "type"), tools: [["قدّر تكلفة تأمين سيارتك", "/insurance?type=motor_comprehensive"], ["قارن خطط التأمين", "/insurance/compare"]], guides: guides("التأمين") },
   { id: "loans", label: "التمويل", href: "/loans", links: categoryLinks(LOAN_TYPE_LABELS, "/loans", "type"), tools: [["احسب قسط التمويل", "/loans?type=personal"], ["قارن منتجات التمويل", "/loans/compare"]], guides: guides("التمويل") },
   { id: "business", label: "ريال+ الأعمال", href: "/business", links: [["تمويل سيارات", "/business?type=auto"], ["تمويل عقاري", "/business?type=home"]], tools: [], guides: [] },
-  // 15 Nov 2026 (owner): «الأدلة» left the header for «تواصل معنا»; the guides stay in the footer and the menu below.
-  ...(CARDS_ONLY ? [{ id: "contact", label: "تواصل معنا", href: "/contact", links: [], tools: [], guides: [], plain: true } as Menu] : []),
   ...(CARDS_ONLY ? [] : [{ id: "learn", label: "الأدلة", href: "/learn", links: guides("البطاقات"), tools: [["كيف نقارن ونرتّب؟", "/how-we-compare"], ["كيف نكسب؟", "/how-we-compare#revenue"], ["عن ريال+", "/about"]], guides: [], titles: ["أدلة البطاقات", "عن الأرقام", ""], plain: true } as Menu]),
 ];
 export const publicMenus: Menu[] = allMenus

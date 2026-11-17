@@ -1051,3 +1051,31 @@ html[data-rp-theme="dark"] .mw-hero { background: transparent; }
 html[data-rp-theme="dark"] .hco-steps li { border-color: #31353e; background: linear-gradient(180deg, #20232a, #181a20); }
 html[data-rp-theme="dark"] .hco-tab { background: #1b1e24; border-color: #4d525e; }
 .gh-tile { border-color: #3a3e48; background: radial-gradient(120% 90% at 0% 0%, #343842 0%, #1d2026 46%, #14161b 100%); }
+
+/* ---------- Colour with one meaning each (owner, 17 Nov 2026: «نعتمد الألوان») ----------
+   The graphite base stays. Two colours join it, and each means one thing on every page:
+   green = riyals that come back (bank discount, cashback, a card's value, points in riyals);
+   gold = «نقاط ريال+» and its rewards, nothing else; white = buttons only, so a figure is never a white pill.
+   Colour sits on numbers, not on words or decoration. Warnings are not gold. */
+:root { --rp-money: #0d7a52; --rp-points: #9a6400; }
+html[data-rp-theme="dark"] .rp-public,
+html[data-rp-theme="dark"] .rp-public-portal,
+html[data-rp-theme="dark"] body { --rp-money: #7ee8b8; --rp-points: #f6c86b; }
+.rp-logo-plus { color: var(--rp-money); }
+.crow dd.is-money,
+.cp-money dd,
+.mw-total-figure,
+.rp-money { color: var(--rp-money); }
+.rp-points { color: var(--rp-points); }
+html[data-rp-theme="dark"] .rp-public .mw-offer-pct,
+html[data-rp-theme="dark"] .rp-public .mw-offer.is-travel .mw-offer-pct,
+html[data-rp-theme="dark"] .rp-public .mw-offer.is-dine .mw-offer-pct,
+html[data-rp-theme="dark"] .rp-public .mw-offer.is-shop .mw-offer-pct { background: var(--rp-surface-2); color: var(--rp-money); box-shadow: inset 0 0 0 1px var(--rp-line-strong); }
+html[data-rp-theme="dark"] .rp-public .bo-line.is-warn { color: var(--rp-ink-900); }
+html .rp-shell-logo span,
+html .rp-shell-footer .rp-shell-logo span { color: var(--rp-money); }
+html[data-rp-theme="dark"] .rp-shell-logo span,
+html[data-rp-theme="dark"] .rp-public header .rp-shell-logo span,
+html[data-rp-theme="dark"] .rp-shell-footer .rp-shell-logo span { color: #7ee8b8; }
+html[data-rp-theme="dark"] .rp-public .hco-pts-text h2,
+html[data-rp-theme="dark"] .rp-public .rw-soon h2 { color: var(--rp-points); }

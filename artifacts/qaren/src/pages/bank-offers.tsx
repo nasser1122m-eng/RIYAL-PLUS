@@ -1,3 +1,4 @@
+import { ShopTabs } from "@/pages/shops";
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { PageBand } from "@/components/rp/shell";
@@ -69,13 +70,14 @@ export default function BankOffersPage() {
     <div className="bo-page" dir="rtl">
       <PageBand
         tone="band"
-        title="عروض البطاقات"
+        title="عروض البنوك"
         dek={reply && !reply.failed ? `${offersAr(offers.length)} على بطاقات ${sources.length} جهة. اختر بنكك وشوف عروضه.` : undefined}
-        crumbs={[{ label: "العروض" }]}
+        crumbs={[{ label: "تسوّق", href: "/shops" }, { label: "عروض البنوك" }]}
         updated={read ? formatDate(read) : null}
         disclosure={false}
       />
       <div className="rp-container bo-wrap">
+        <ShopTabs active="bank" />
         <div className="bo-tools">
           <label className="mw-search bo-search">
             <Search size={18} aria-hidden />

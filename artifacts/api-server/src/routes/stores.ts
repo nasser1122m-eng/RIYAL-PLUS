@@ -5,7 +5,8 @@ import { isPersonalCreditCard, loadCatalog } from "../lib/catalog";
 import { cardRewards, type AdvisorSpend } from "../lib/advisor/rewards";
 import { riyadhDay } from "../lib/advisor/offers";
 import { OFFICIAL_OFFERS, type OfficialOffer } from "../data/official-offers";
-import { STORES, storeBySlug, type Store } from "../data/stores";
+import { STORES, STORE_GROUPS, storeBySlug, type Store } from "../data/stores";
+import { storePoints } from "../lib/shop-points";
 import { toScorable } from "./cards";
 
 /**
@@ -105,9 +106,13 @@ const publicStore = (s: Store) => ({
   nameEn: s.nameEn,
   kindAr: s.kindAr,
   category: s.category,
-  url: s.affiliateUrl ?? s.url,
+  group: s.group,
+  /** Every trip to the store goes through /api/go (the click is counted, the affiliate link used when there is one). */
+  url: `/api/go/${s.slug}`,
   /** Riyal+ may earn when the visitor buys through this link; the page says so. */
   affiliate: s.affiliateUrl != null,
+  /** «نقاط ريال+» per riyal (= percent back), or null; `example` only in the local «demo» preview. */
+  points: storePoints(s),
 });
 
 // The list: each store with the most a card returns per 100 riyals there (offer + reward), and its bank offers.
@@ -131,7 +136,7 @@ router.get("/stores", async (_req, res, next) => {
       }
       listCache.at = Date.now();
       listCache.day = day;
-      listCache.value = { stores };
+      listCache.value = { stores, groups: STORE_GROUPS };
     }
     res.setHeader("Cache-Control", "public, max-age=300");
     res.json(listCache.value);

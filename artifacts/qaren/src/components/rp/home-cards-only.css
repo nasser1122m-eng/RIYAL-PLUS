@@ -175,6 +175,7 @@ html[data-rp-theme="dark"] .rp-home .gh a.gh-second, html[data-rp-theme="dark"] 
 .gh-lead2 .gh-cash, .gh-second .gh-pts { font-weight: 800; }
 .gh-lead2 .gh-cash { color: #7ee8b8; }
 html[data-rp-theme="dark"] .rp-home .gh a.gh-second b.gh-pts { color: #f6c86b; }
+html[data-rp-theme="dark"] .rp-home .gh a.gh-second b.gh-cash { color: #7ee8b8; }
 @media (max-width: 899px) { .gh-lead2 { font-size: 15px !important; } }
 @media (max-width: 899px) { .gh-cta { white-space: normal; text-align: center; line-height: 1.35; padding: 8px 16px; } .gh-cta > .gh-app { display: none; } }
 
@@ -185,3 +186,37 @@ html[data-rp-theme="dark"] .rp-home .gh a.gh-second b.gh-pts { color: #f6c86b; }
 .hco-shops-head p { margin: 4px 0 0; font-size: 16px; color: var(--rp-ink-700); }
 .hco-shops-all { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--rp-ink-900); text-decoration: none; }
 .hco-shops-note { margin: 0; font-size: 14px; color: var(--rp-ink-700); }
+
+/* 17 Nov 2026: «نقاط ريال+», the shelves and the rewards on the home page. Gold = Riyal+ points only. */
+.hco-pts { padding-top: 24px; }
+.hco-pts-box { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 22px; background: color-mix(in srgb, var(--rp-points) 8%, transparent); border: 1px solid color-mix(in srgb, var(--rp-points) 38%, transparent); }
+.hco-pts-coin { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--rp-points); color: #0b0c10; font-size: 26px; font-weight: 800; line-height: 1; }
+.hco-pts-text { flex: 1; min-width: 0; }
+.hco-pts-text h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--rp-points); }
+.hco-pts-text p { margin: 4px 0 0; font-size: 15px; line-height: 1.7; color: var(--rp-ink-900); }
+.hco-pts-go { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border-radius: 999px; background: #f5f6f8; color: #0b0c10 !important; font-size: 15px; font-weight: 700; text-decoration: none; }
+@media (max-width: 699px) {
+  .hco-pts-box { flex-wrap: wrap; }
+  .hco-pts-text { flex-basis: calc(100% - 54px); }
+  .hco-pts-go { margin-inline-start: 54px; }
+}
+
+.hco-shelves { padding-top: 32px; }
+.hco-shelves h2, .hco-rewards h2 { margin: 0 0 14px; font-size: 26px; font-weight: 800; line-height: 1.3; color: var(--rp-ink-900); }
+.hco-shelves ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.hco-shelves a { min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px 6px; border-radius: 18px; background: var(--rp-surface); border: 1px solid var(--rp-line); color: var(--rp-ink-900); font-size: 15px; font-weight: 700; text-align: center; text-decoration: none; }
+.hco-shelves a:hover { border-color: var(--rp-line-strong); }
+.hco-shelves a:focus-visible { outline: 2px solid var(--rp-ink-900); outline-offset: 2px; }
+@media (max-width: 899px) { .hco-shelves ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hco-shelves h2, .hco-rewards h2 { font-size: 22px; } }
+
+.hco-rewards { padding-top: 32px; }
+.hco-rw-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.hco-rw { display: flex; flex-direction: column; gap: 6px; color: var(--rp-ink-900); text-decoration: none; }
+.hco-rw-card { aspect-ratio: 1.58; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
+.hco-rw-card b { font-size: 15px; font-weight: 800; }
+.hco-rw-card span { font-size: 17px; font-weight: 800; }
+.hco-rw-name { font-size: 14px; font-weight: 700; line-height: 1.5; }
+.hco-rw-cost { font-size: 14px; font-weight: 800; }
+
+.hco-steps ol.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 899px) { .hco-steps ol.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

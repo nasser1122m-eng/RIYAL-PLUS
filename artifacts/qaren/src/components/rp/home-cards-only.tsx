@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, Calculator, ReceiptText, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Bike, Calculator, Gift, Plane, ReceiptText, Shirt, ShoppingBag, Smartphone, Sofa, Sparkles } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
 import { CardRow, rowFigure } from "@/components/rp/card-row";
 import { cardGroup, groupMembers, type CardGroupKey } from "@/lib/card-groups";
 import { formatNumber } from "@/lib/format";
 import { DEFAULT_BUCKET } from "@/lib/wallet-designer";
 import { trackEvent } from "@/lib/analytics";
-import { OfferPicture } from "@/components/rp/offer-tile";
+import { StoreTileLink, storeTotal, type StoreTileData } from "@/components/rp/store-tile";
+import { fmtPoints, rewardLook, useRewards, useRewardsProgram } from "@/lib/rewards";
 import "./home-cards-only.css";
 import "./my-wallet.css";
 import "./shops.css";
@@ -17,15 +18,17 @@ import "./shops.css";
  * cards behind one row of type tabs, then (in decision-home) why the number can be trusted and the questions.
  */
 export function HomeSteps() {
+  const program = useRewardsProgram();
   const steps = [
     { icon: Calculator, title: "قل لنا كم تصرف", text: "كم تصرف على كل شي بالشهر. بدون تسجيل." },
     { icon: ReceiptText, title: "نصمّم لك محفظتك", text: "البطاقات اللي ترجّع لك أكثر بالسنة بعد الرسوم." },
     { icon: ShoppingBag, title: "ادفع بالبطاقة الصح", text: "قبل ما تشتري، اختر المتجر ونقول لك بأي بطاقة تدفع." },
+    { icon: Gift, title: "واكسب نقاط ريال+", text: program && program !== "failed" && program.mode !== "off" ? "فوق خصم البنك ومكافأة البطاقة، وبدّلها بهدايا." : "قريباً: نقاط فوق خصم البنك ومكافأة البطاقة." },
   ];
   return (
     <section className="hf-wrap hco-steps" aria-labelledby="hco-steps-title">
       <h2 id="hco-steps-title">كيف نشتغل؟</h2>
-      <ol>
+      <ol className="is-four">
         {steps.map((s, i) => (
           <li key={s.title}>
             <span className="hco-step-num" aria-hidden>
@@ -43,23 +46,70 @@ export function HomeSteps() {
   );
 }
 
-interface StoreTile {
-  slug: string;
-  nameAr: string;
-  kindAr: string;
-  imageUrl: string | null;
-  offerCount: number;
-  bankCount: number;
-  bestPer100: number | null;
+const SHELF_ICONS: Record<string, typeof Shirt> = { fashion: Shirt, tech: Smartphone, beauty: Sparkles, travel: Plane, delivery: Bike, home: Sofa };
+
+/** «نقاط ريال+» under the hero: what it is, or «قريباً» while the program is off (17 Nov 2026). */
+export function HomePointsStrip() {
+  const program = useRewardsProgram();
+  if (!program || program === "failed") return null;
+  const live = program.mode !== "off";
+  return (
+    <section className="hf-wrap hco-pts" aria-labelledby="hco-pts-title" data-testid="home-points">
+      <div className="hco-pts-box">
+        <span className="hco-pts-coin" aria-hidden>+</span>
+        <div className="hco-pts-text">
+          <h2 id="hco-pts-title">{live ? "نقاط ريال+" : "قريباً: نقاط ريال+"}</h2>
+          <p>
+            {live
+              ? `تسوّق من ${program.storesWithPoints} متجر عن طريقنا، واكسب نقاط فوق خصم البنك ومكافأة بطاقتك. كل 100 نقطة = 1 ريال.`
+              : "تسوّق من متاجرك عن طريقنا، ونعطيك نص عمولتنا نقاط تبدّلها بهدايا. فوق خصم البنك ومكافأة بطاقتك."}
+          </p>
+        </div>
+        <Link href="/rewards" className="hco-pts-go" data-testid="link-home-rewards">
+          {live ? "متجر المكافآت" : "اعرف أكثر"} <ArrowLeft size={16} aria-hidden />
+        </Link>
+      </div>
+    </section>
+  );
 }
 
-/** «وين بتتسوّق؟» on the home page (17 Nov 2026): the stores with bank offers first, then the rest; all on /shops. */
+/** «وش بتشتري اليوم؟»: the store shelves, each opening «تسوّق» on that shelf. */
+export function HomeShelves() {
+  const shelves = [
+    ["fashion", "أزياء"],
+    ["tech", "إلكترونيات"],
+    ["beauty", "عطور وجمال"],
+    ["travel", "سفر وفنادق"],
+    ["delivery", "توصيل ومشاوير"],
+    ["home", "البيت"],
+  ] as const;
+  return (
+    <section className="hf-wrap hco-shelves" aria-labelledby="hco-shelves-title">
+      <h2 id="hco-shelves-title">وش بتشتري اليوم؟</h2>
+      <ul>
+        {shelves.map(([key, label]) => {
+          const Icon = SHELF_ICONS[key] ?? ShoppingBag;
+          return (
+            <li key={key}>
+              <Link href={`/shops?group=${key}`} onClick={() => trackEvent("home_shelf", { shelf: key })} data-testid={`link-home-shelf-${key}`}>
+                <Icon size={26} strokeWidth={1.8} aria-hidden />
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** «اللي يرجّع لك أكثر»: the stores where the most comes back, all on /shops. */
 export function HomeShops() {
-  const [stores, setStores] = useState<StoreTile[] | null>(null);
+  const [stores, setStores] = useState<StoreTileData[] | null>(null);
   useEffect(() => {
     let alive = true;
     fetch("/api/stores")
-      .then((r) => (r.ok ? (r.json() as Promise<{ stores: StoreTile[] }>) : Promise.reject(new Error(String(r.status)))))
+      .then((r) => (r.ok ? (r.json() as Promise<{ stores: StoreTileData[] }>) : Promise.reject(new Error(String(r.status)))))
       .then((d) => alive && setStores(d.stores))
       .catch(() => alive && setStores([]));
     return () => {
@@ -67,13 +117,13 @@ export function HomeShops() {
     };
   }, []);
   if (stores && stores.length === 0) return null;
-  const shown = (stores ?? []).slice().sort((a, b) => (b.bestPer100 ?? 0) - (a.bestPer100 ?? 0) || b.offerCount - a.offerCount).slice(0, 6);
-  const num = (n: number) => (n % 1 ? n.toFixed(1) : String(n));
+  const shown = (stores ?? []).slice().sort((a, b) => storeTotal(b) - storeTotal(a) || b.offerCount - a.offerCount).slice(0, 6);
+  const withPoints = shown.some((s) => s.points);
   return (
     <section className="hf-wrap hco-shops" aria-labelledby="hco-shops-title" data-testid="home-shops">
       <div className="hco-shops-head">
         <div>
-          <h2 id="hco-shops-title">وين بتتسوّق؟</h2>
+          <h2 id="hco-shops-title">اللي يرجّع لك أكثر</h2>
           <p>اختر المتجر، ونقول لك بأي بطاقة تدفع وكم ترجع لك.</p>
         </div>
         <Link href="/shops" className="hco-shops-all" data-testid="link-home-shops-all">
@@ -84,20 +134,7 @@ export function HomeShops() {
         {stores
           ? shown.map((s) => (
               <li key={s.slug}>
-                <Link href={`/shops/${s.slug}`} className="sh-tile" onClick={() => trackEvent("home_shop", { store: s.slug })} data-testid={`link-home-shop-${s.slug}`}>
-                  <OfferPicture src={s.imageUrl} name={s.nameAr} />
-                  <span className="sh-tile-text">
-                    <b>{s.nameAr}</b>
-                    <span>{s.kindAr}</span>
-                    {s.offerCount > 0 ? <span className="sh-tag">عرض من {s.bankCount === 1 ? "بنك" : `${s.bankCount} بنوك`}</span> : null}
-                  </span>
-                  {s.bestPer100 != null ? (
-                    <span className="sh-best">
-                      <small>يرجع لك حتى</small>
-                      <b dir="ltr">{num(s.bestPer100)}%</b>
-                    </span>
-                  ) : null}
-                </Link>
+                <StoreTileLink s={s} onClick={() => trackEvent("home_shop", { store: s.slug })} testId={`link-home-shop-${s.slug}`} />
               </li>
             ))
           : Array.from({ length: 6 }, (_, i) => (
@@ -106,7 +143,49 @@ export function HomeShops() {
               </li>
             ))}
       </ul>
-      <p className="hco-shops-note">النسبة = أعلى ما ترجّعه بطاقة في المتجر: عرض البنك + مكافأة البطاقة.</p>
+      <p className="hco-shops-note">النسبة = أعلى ما يرجع لك في المتجر: عرض البنك + مكافأة البطاقة{withPoints ? " + نقاط ريال+" : ""}.</p>
+    </section>
+  );
+}
+
+/** «بدّل نقاطك بهدايا»: three rewards from the shop; «قريباً» while the program is off. */
+export function HomeRewards() {
+  const program = useRewardsProgram();
+  const rewards = useRewards();
+  if (!rewards || rewards === "failed" || !program || program === "failed") return null;
+  const shown = rewards.filter((r) => r.pointsCost <= 20_000).slice(0, 3);
+  if (shown.length === 0) return null;
+  const live = program.mode !== "off";
+  return (
+    <section className="hf-wrap hco-rewards" aria-labelledby="hco-rewards-title" data-testid="home-rewards">
+      <div className="hco-shops-head">
+        <div>
+          <h2 id="hco-rewards-title">{live ? "بدّل نقاطك بهدايا" : "هدايا تبدّل فيها نقاطك (قريباً)"}</h2>
+          <p>كل 100 نقطة = 1 ريال.</p>
+        </div>
+        <Link href="/rewards" className="hco-shops-all" data-testid="link-home-rewards-all">
+          متجر المكافآت <ArrowLeft size={16} aria-hidden />
+        </Link>
+      </div>
+      <ul className="hco-rw-list">
+        {shown.map((r) => {
+          const look = rewardLook(r.nameAr);
+          return (
+            <li key={r.id}>
+              <Link href="/rewards" className="hco-rw">
+                <span className="hco-rw-card" style={{ background: look.bg, color: look.fg }} aria-hidden>
+                  <b>{look.brand}</b>
+                  <span>{r.faceValueSar != null ? `${r.faceValueSar.toLocaleString("en-US")} ريال` : ""}</span>
+                </span>
+                <span className="hco-rw-name">{r.nameAr}</span>
+                <span className="hco-rw-cost rp-points">
+                  {fmtPoints(r.pointsCost)} نقطة{r.isExample ? " (مثال)" : ""}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

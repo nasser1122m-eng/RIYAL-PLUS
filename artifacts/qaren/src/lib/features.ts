@@ -77,7 +77,8 @@ const CLOSED_ROOTS: [boolean, string[]][] = [
   [!INSURANCE_ENABLED, ["/insurance"]],
   [!BUSINESS_ENABLED, ["/business"]],
   [!MARKET_INDEX_ENABLED, ["/market-index"]],
-  [!POINTS_ENABLED, ["/points", "/account/points"]],
+  // /points is «نقاطي» of «نقاط ريال+» since 17 Nov 2026 (pages/rewards.tsx); only the old account page stays closed.
+  [!POINTS_ENABLED, ["/account/points", "/points/market"]],
   [!TOOLS_ENABLED, ["/calculators", "/travel", "/compare"]],
 ];
 /**

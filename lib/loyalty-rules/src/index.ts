@@ -145,10 +145,11 @@ export interface LoyaltyLevel {
 }
 
 export const LOYALTY_LEVELS: readonly LoyaltyLevel[] = [
+  // 17 Nov 2026: «نقاط ريال+» from store purchases, 100 points = 1 riyal. Levels follow the points ever earned.
   { key: "bronze", labelAr: "برونزي", min: 0 },
-  { key: "silver", labelAr: "فضي", min: 2000 },
-  { key: "gold", labelAr: "ذهبي", min: 6000 },
-  { key: "platinum", labelAr: "بلاتيني", min: 15000 },
+  { key: "silver", labelAr: "فضي", min: 5000 },
+  { key: "gold", labelAr: "ذهبي", min: 20000 },
+  { key: "platinum", labelAr: "بلاتيني", min: 60000 },
 ];
 
 export function levelFor(lifetimePoints: number): {

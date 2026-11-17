@@ -39,8 +39,8 @@ import { toScorable } from "../routes/cards";
 import { ObjectNotFoundError, ObjectStorageService } from "./objectStorage";
 import { logger } from "./logger";
 
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-type Exec = typeof db | Tx;
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Exec = typeof db | Tx;
 
 export const PROOF_MAX_BYTES = 5 * 1024 * 1024;
 export const PROOF_RETENTION_DAYS = 90;
@@ -260,7 +260,7 @@ export async function findLoyaltyProduct(type: LoyaltyProductType, id: number): 
 /* ------------------------------------------------------------------ */
 
 /** Serialise every balance change of one member inside the current transaction. */
-async function lockMember(tx: Tx, userId: number): Promise<void> {
+export async function lockMember(tx: Tx, userId: number): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext('loyalty-member'), ${userId})`);
 }
 
@@ -269,13 +269,13 @@ export async function balanceOf(exec: Exec, userId: number): Promise<number> {
   return Number(row?.total ?? 0);
 }
 
-async function lifetimeOf(exec: Exec, userId: number): Promise<number> {
+export async function lifetimeOf(exec: Exec, userId: number): Promise<number> {
   const [row] = await exec.select({ total: sql<string>`coalesce(sum(${ledgerT.points}), 0)` }).from(ledgerT)
     .where(and(eq(ledgerT.userId, userId), inArray(ledgerT.kind, ["earn", "reverse"])));
   return Math.max(0, Number(row?.total ?? 0));
 }
 
-async function appendLedger(tx: Tx, entry: {
+export async function appendLedger(tx: Tx, entry: {
   userId: number; kind: LoyaltyLedgerKind; points: number; claimId?: number | null; redemptionId?: number | null; noteAr: string; createdBy?: number | null;
 }): Promise<void> {
   await tx.insert(ledgerT).values({

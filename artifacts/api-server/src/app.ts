@@ -140,7 +140,7 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
   });
   // An address that leads to no page answers 404 (the website still shows its own «الصفحة غير موجودة» page), so
   // search engines do not list addresses that do not exist. Keep the first parts in step with the routes in App.tsx.
-  const knownFirst = new Set(["", "about", "account", "admin", "banks", "best-card", "business", "calculators", "cards", "companies", "compare", "contact", "current-card", "email", "favorites", "how-we-compare", "insurance", "investments", "learn", "loans", "market-index", "my-wallet", "offers", "points", "privacy", "rayyan", "search", "shops", "sign-in", "sign-up", "terms", "travel", "v2", "wallet", "where-to-pay"]);
+  const knownFirst = new Set(["", "about", "account", "admin", "banks", "best-card", "business", "calculators", "cards", "companies", "compare", "contact", "current-card", "email", "favorites", "how-we-compare", "insurance", "investments", "learn", "loans", "market-index", "my-wallet", "offers", "points", "privacy", "rayyan", "rewards", "search", "shops", "sign-in", "sign-up", "terms", "travel", "v2", "wallet", "where-to-pay"]);
   let cardSlugs: { at: number; slugs: Set<string> } | null = null;
   const knownCardSlug = async (slug: string): Promise<boolean> => {
     if (!cardSlugs || Date.now() - cardSlugs.at > 5 * 60 * 1000) {

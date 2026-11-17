@@ -61,3 +61,44 @@ export async function seedSampleRewards(now = new Date()): Promise<number> {
     return rows.length;
   });
 }
+
+/**
+ * «متجر المكافآت» for «نقاط ريال+» (17 Nov 2026): gift cards at face value, 100 points to the riyal. They stay
+ * `isExample` (labelled «مثال») until a rewards supplier (Resal or similar) is signed; the owner switches each one to
+ * real in the admin page then. Seeded once per database. The older «نجوم ريال+» examples (priced for another value
+ * of a point) are paused, never deleted.
+ */
+export const SHOP_REWARDS_SCOPE = "shop_rewards_2026_11_seeded";
+
+export const SHOP_REWARDS: RewardSeed[] = [
+  { nameAr: "بطاقة هدايا نون بقيمة 50 ريال", descriptionAr: "رمز يصلك في «نقاطي» وعلى إيميلك.", category: "shopping", faceValueSar: 50, pointsCost: 5000, stock: 50 },
+  { nameAr: "بطاقة هدايا أمازون بقيمة 100 ريال", descriptionAr: "رمز يصلك في «نقاطي» وعلى إيميلك.", category: "shopping", faceValueSar: 100, pointsCost: 10000, stock: 50 },
+  { nameAr: "بطاقة هدايا جرير بقيمة 200 ريال", descriptionAr: "رمز يصلك في «نقاطي» وعلى إيميلك.", category: "shopping", faceValueSar: 200, pointsCost: 20000, stock: 30 },
+  { nameAr: "بطاقة هدايا إكسترا بقيمة 300 ريال", descriptionAr: "رمز يصلك في «نقاطي» وعلى إيميلك.", category: "shopping", faceValueSar: 300, pointsCost: 30000, stock: 20 },
+  { nameAr: "تذاكر سينما بقيمة 100 ريال", descriptionAr: "رصيد تذاكر يصلك رمزه في «نقاطي».", category: "other", faceValueSar: 100, pointsCost: 10000, stock: 30 },
+  { nameAr: "تبرّع بـ 50 ريال عبر منصة إحسان", descriptionAr: "نتبرّع بقيمتها باسمك، ونرسل لك الإيصال.", category: "other", faceValueSar: 50, pointsCost: 5000, stock: 1000 },
+  { nameAr: "بطاقة هدايا جرير بقيمة 1,000 ريال", descriptionAr: "الهدف الكبير. رمز يصلك في «نقاطي» وعلى إيميلك.", category: "shopping", faceValueSar: 1000, pointsCost: 100000, stock: 5 },
+];
+
+export async function seedShopRewards(): Promise<number> {
+  const [done] = await db.select({ scope: sampleDataStateTable.scope }).from(sampleDataStateTable).where(eq(sampleDataStateTable.scope, SHOP_REWARDS_SCOPE));
+  if (done) return 0;
+  return db.transaction(async (tx) => {
+    const old = new Set(SAMPLE_REWARDS.map((r) => r.nameAr));
+    const existing = await tx.select({ id: loyaltyRewardsTable.id, nameAr: loyaltyRewardsTable.nameAr, isExample: loyaltyRewardsTable.isExample }).from(loyaltyRewardsTable);
+    for (const r of existing) {
+      if (r.isExample && old.has(r.nameAr)) await tx.update(loyaltyRewardsTable).set({ status: "paused", updatedAt: new Date() }).where(eq(loyaltyRewardsTable.id, r.id));
+    }
+    const have = new Set(existing.map((r) => r.nameAr));
+    const rows = SHOP_REWARDS.filter((r) => !have.has(r.nameAr)).map(({ endsInDays: _e, ...r }, index) => ({
+      ...r,
+      isExample: true,
+      status: "active" as const,
+      sortOrder: index,
+      endsAt: null,
+    }));
+    if (rows.length > 0) await tx.insert(loyaltyRewardsTable).values(rows);
+    await tx.insert(sampleDataStateTable).values({ scope: SHOP_REWARDS_SCOPE }).onConflictDoNothing();
+    return rows.length;
+  });
+}

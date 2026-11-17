@@ -81,10 +81,10 @@ describe("points engine", () => {
 
   it("derives levels from lifetime points", () => {
     assert.equal(levelFor(0).level.key, "bronze");
-    assert.equal(levelFor(1999).level.key, "bronze");
-    assert.equal(levelFor(2000).level.key, "silver");
-    assert.equal(levelFor(4000).progress, 0.5);
-    assert.equal(levelFor(15_000).level.key, "platinum");
+    assert.equal(levelFor(4999).level.key, "bronze");
+    assert.equal(levelFor(5000).level.key, "silver");
+    assert.equal(levelFor(12_500).progress, 0.5);
+    assert.equal(levelFor(60_000).level.key, "platinum");
     assert.equal(levelFor(99_000).next, null);
   });
 

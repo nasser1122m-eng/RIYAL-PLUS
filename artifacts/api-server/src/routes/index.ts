@@ -20,6 +20,7 @@ import advisorRouter from "./advisor";
 import cashbackRouter from "./cashback";
 import contactRouter from "./contact";
 import storesRouter from "./stores";
+import shopPointsRouter from "./shop-points";
 
 const router: IRouter = Router();
 
@@ -31,6 +32,7 @@ router.use(cardsRouter);
 router.use(walletRouter);
 router.use(advisorRouter);
 router.use(storesRouter);
+router.use(shopPointsRouter);
 router.use(offersRouter);
 router.use(cashbackRouter);
 router.use(platformsRouter);

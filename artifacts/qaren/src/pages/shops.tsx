@@ -1,8 +1,11 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "wouter";
+import { useAuth } from "@clerk/react";
+import { ACCOUNTS_OPEN } from "@/lib/features";
 import { ArrowLeft, ExternalLink, Search } from "lucide-react";
 import { PageBand } from "@/components/rp/shell";
 import { OfferPicture } from "@/components/rp/offer-tile";
+import { StoreTileLink, storeTotal, type StoreGroup, type StorePoints, type StoreTileData } from "@/components/rp/store-tile";
 import { trackEvent } from "@/lib/analytics";
 import { formatDate } from "@/lib/format";
 import { foldName, loadChoice } from "@/lib/my-wallet";
@@ -20,11 +23,7 @@ interface StoreLite {
   url: string;
   affiliate: boolean;
   imageUrl: string | null;
-}
-interface StoreTile extends StoreLite {
-  offerCount: number;
-  bankCount: number;
-  bestPer100: number | null;
+  points: StorePoints | null;
 }
 interface CardRow {
   cardId: number;
@@ -92,27 +91,60 @@ function Failed({ retry, what }: { retry: () => void; what: string }) {
   );
 }
 
-/** «المتاجر» (/shops): pick a store; each tile says the most a card returns there per 100 riyals. */
+/** «تسوّق» (/shops): online stores by shelf; each tile says the most that comes back there per 100 riyals. */
 export function ShopsPage() {
   usePageMeta({
     title: "وين بتتسوّق؟ أفضل بطاقة لكل متجر",
     description: "اختر المتجر، ونقول لك بأي بطاقة تدفع وكم ترجع لك: عرض البنك في المتجر ومكافأة البطاقة، بالريال.",
   });
-  const { data, retry } = useJson<{ stores: StoreTile[] }>("/api/stores");
+  const { data, retry } = useJson<{ stores: StoreTileData[]; groups: StoreGroup[] }>("/api/stores");
   const [query, setQuery] = useState("");
+  const [group, setGroup] = useState<string>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get("group") ?? "all";
+    } catch {
+      return "all";
+    }
+  });
+  const pickGroup = (key: string) => {
+    setGroup(key);
+    try {
+      const url = new URL(window.location.href);
+      if (key === "all") url.searchParams.delete("group");
+      else url.searchParams.set("group", key);
+      window.history.replaceState(window.history.state, "", url.pathname + url.search);
+    } catch {
+      /* the chip still works without the address */
+    }
+  };
   const q = foldName(query);
-  const stores = data && typeof data === "object" ? data.stores : [];
-  const list = stores.filter((s) => !q || foldName(s.nameAr).includes(q) || s.nameEn.toLowerCase().includes(query.trim().toLowerCase()));
-  const sorted = useMemo(() => [...list].sort((a, b) => (b.bestPer100 ?? 0) - (a.bestPer100 ?? 0) || b.offerCount - a.offerCount), [list]);
+  const reply = data && typeof data === "object" ? data : null;
+  const stores = reply?.stores ?? [];
+  const groups = (reply?.groups ?? []).filter((g) => stores.some((s) => s.group === g.key));
+  const list = stores.filter(
+    (s) => (group === "all" || s.group === group) && (!q || foldName(s.nameAr).includes(q) || s.slug.includes(query.trim().toLowerCase())),
+  );
+  const sorted = useMemo(() => [...list].sort((a, b) => storeTotal(b) - storeTotal(a) || b.offerCount - a.offerCount), [list]);
+  const withPoints = stores.some((s) => s.points);
 
   return (
     <div className="sh-page" dir="rtl">
-      <PageBand tone="band" title="وين بتتسوّق؟" dek="اختر المتجر، ونقول لك بأي بطاقة تدفع وكم ترجع لك." crumbs={[{ label: "المتاجر" }]} disclosure={false} />
+      <PageBand tone="band" title="وين بتتسوّق؟" dek="اختر المتجر: نقول لك أفضل بطاقة، وكم يرجع لك." crumbs={[{ label: "تسوّق" }]} disclosure={false} />
       <div className="rp-container sh-wrap">
+        <ShopTabs active="online" />
         <label className="mw-search sh-search">
           <Search size={18} aria-hidden />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="نون، أمازون، بوكينج..." aria-label="ابحث عن متجر" data-testid="input-shops-search" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="نون، نمشي، بوكينج..." aria-label="ابحث عن متجر" data-testid="input-shops-search" />
         </label>
+        {groups.length > 0 ? (
+          <div className="sh-chips" role="group" aria-label="الفئة">
+            {[{ key: "all", labelAr: "الكل" }, ...groups].map((g) => (
+              <button key={g.key} type="button" className={`mw-chip${group === g.key ? " is-on" : ""}`} aria-pressed={group === g.key} onClick={() => pickGroup(g.key)} data-testid={`chip-group-${g.key}`}>
+                {g.labelAr}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {data === "failed" ? (
           <Failed retry={retry} what="المتاجر" />
         ) : data === null ? (
@@ -125,24 +157,13 @@ export function ShopsPage() {
           <p className="sh-empty">ما لقينا متجر بهذا الاسم.</p>
         ) : (
           <>
-            <p className="sh-criterion">النسبة = أعلى ما ترجّعه بطاقة في المتجر: عرض البنك + مكافأة البطاقة.</p>
+            <p className="sh-criterion">
+              النسبة = عرض البنك + مكافأة أفضل بطاقة{withPoints ? <> + <span className="rp-points">نقاط ريال+</span></> : null}. مرتبة من الأعلى.
+            </p>
             <ul className="sh-grid">
               {sorted.map((s) => (
                 <li key={s.slug}>
-                  <Link href={`/shops/${s.slug}`} className="sh-tile" data-testid={`link-shop-${s.slug}`}>
-                    <OfferPicture src={s.imageUrl} name={s.nameAr} />
-                    <span className="sh-tile-text">
-                      <b>{s.nameAr}</b>
-                      <span>{s.kindAr}</span>
-                      {s.offerCount > 0 ? <span className="sh-tag">عرض من {s.bankCount === 1 ? "بنك" : `${s.bankCount} بنوك`}</span> : null}
-                    </span>
-                    {s.bestPer100 != null ? (
-                      <span className="sh-best">
-                        <small>يرجع لك حتى</small>
-                        <b dir="ltr">{pct(s.bestPer100)}</b>
-                      </span>
-                    ) : null}
-                  </Link>
+                  <StoreTileLink s={s} />
                 </li>
               ))}
             </ul>
@@ -153,17 +174,41 @@ export function ShopsPage() {
   );
 }
 
+/** «تسوّق» has two tabs: online stores here, and the banks' own offers (/offers), which keeps its page. */
+export function ShopTabs({ active }: { active: "online" | "bank" }) {
+  return (
+    <nav className="sh-tabs" aria-label="تسوّق">
+      <Link href="/shops" className={active === "online" ? "is-on" : undefined} aria-current={active === "online" ? "page" : undefined} data-testid="tab-shops-online">
+        متاجر أونلاين
+      </Link>
+      <Link href="/offers" className={active === "bank" ? "is-on" : undefined} aria-current={active === "bank" ? "page" : undefined} data-testid="tab-shops-bank">
+        عروض البنوك
+      </Link>
+    </nav>
+  );
+}
+
 const AMOUNTS = [100, 500, 1000, 3000];
 
 function rewardLine(r: CardRow): { label: string; value: string } {
-  if (r.kind === "cash") return { label: "كاش باك البطاقة", value: sar(r.rewardSar ?? 0) };
-  const label = `+ ${num(r.units)} ${r.unitAr}${r.programAr ? ` ${r.programAr}` : ""}`;
+  if (r.kind === "cash") return { label: "كاش باك", value: sar(r.rewardSar ?? 0) };
+  const label = `${num(r.units)} ${r.unitAr}${r.programAr ? ` «${r.programAr}»` : ""}`;
   if (r.rewardSar == null) return { label, value: "قيمتها غير معلنة" };
   return { label, value: `≈ ${sar(r.rewardSar)}` };
 }
 
-function CardRowView({ r, top, mine }: { r: CardRow; top: boolean; mine: boolean }) {
+/** «نقاط ريال+» on this purchase, the same with any card: points per riyal × amount; 100 points = 1 riyal. */
+interface PointsLine {
+  count: number;
+  sar: number;
+  example: boolean;
+}
+
+function CardRowView({ r, top, mine, pts }: { r: CardRow; top: boolean; mine: boolean; pts: PointsLine | null }) {
   const reward = rewardLine(r);
+  const total = r.totalSar + (pts?.sar ?? 0);
+  const cardSar = r.rewardSar ?? 0;
+  const share = (n: number) => `${Math.max(0, (n / (total || 1)) * 100).toFixed(1)}%`;
   return (
     <article className={`sh-card${top ? " is-top" : ""}`}>
       <div className="sh-card-head">
@@ -178,25 +223,46 @@ function CardRowView({ r, top, mine }: { r: CardRow; top: boolean; mine: boolean
       </div>
       <div className="sh-total">
         <span>ترجع لك</span>
-        <b>{sar(r.totalSar)}</b>
+        <b className="rp-money">{sar(total)}</b>
         {!r.known ? <span>+ النقاط</span> : null}
       </div>
+      {top && pts && total > 0 ? (
+        <div className="sh-stack" aria-hidden>
+          {r.offerSar > 0 ? <span className="is-bank" style={{ flexBasis: share(r.offerSar) }} /> : null}
+          {cardSar > 0 ? <span className="is-card" style={{ flexBasis: share(cardSar) }} /> : null}
+          <span className="is-pts" style={{ flexBasis: share(pts.sar) }} />
+        </div>
+      ) : null}
       <dl className="sh-split">
         {r.offer ? (
           <div>
             <dt>
-              عرض البنك: {r.offer.titleAr}
+              <i className="sh-dot is-bank" aria-hidden />
+              من البنك: {r.offer.titleAr}
               <a href={r.offer.url} target="_blank" rel="noopener noreferrer" className="sh-terms">
                 الشروط
               </a>
             </dt>
-            <dd>{sar(r.offerSar)}</dd>
+            <dd className="rp-money">{sar(r.offerSar)}</dd>
           </div>
         ) : null}
         <div>
-          <dt>{reward.label}</dt>
-          <dd>{reward.value}</dd>
+          <dt>
+            <i className="sh-dot is-card" aria-hidden />
+            من بطاقتك: {reward.label}
+          </dt>
+          <dd className={r.rewardSar == null ? undefined : "rp-money"}>{reward.value}</dd>
         </div>
+        {pts ? (
+          <div>
+            <dt>
+              <i className="sh-dot is-pts" aria-hidden />
+              من ريال+: <b className="rp-points">{num(pts.count)} نقطة</b>
+              {pts.example ? " (مثال)" : ""}
+            </dt>
+            <dd className="rp-money">≈ {sar(pts.sar)}</dd>
+          </div>
+        ) : null}
       </dl>
       <Link href={`/cards/${r.slug}`} className="sh-card-link">
         شوف البطاقة <ArrowLeft size={16} aria-hidden />
@@ -208,6 +274,7 @@ function CardRowView({ r, top, mine }: { r: CardRow; top: boolean; mine: boolean
 /** One store (/shops/:slug): pick an amount, see which card returns most, then go to the store. */
 export function ShopPage() {
   const { slug } = useParams<{ slug: string }>();
+  const { isSignedIn: signedIn } = useAuth();
   const [amount, setAmount] = useState(100);
   const [typed, setTyped] = useState("");
   const [mineIds] = useState(() => {
@@ -243,23 +310,30 @@ export function ShopPage() {
 
   const per100 = amount === 100 && !typed;
   const mineSet = new Set(mineIds);
+  const storePts = reply?.store.points ?? null;
+  const pts: PointsLine | null = storePts ? { count: amount * storePts.rate, sar: (amount * storePts.rate) / 100, example: storePts.example } : null;
   const myBest = reply?.mine.find((r) => r.known) ?? reply?.mine[0] ?? null;
   const go = () => trackEvent("shop_go", { store: slug ?? "", amount });
 
   const goButton = reply ? (
-          <div className="sh-go">
-            <a href={reply.store.url} target="_blank" rel={reply.store.affiliate ? "noopener sponsored" : "noopener noreferrer"} className="sh-go-btn" onClick={go} data-testid="link-shop-go">
-              روح لـ{name} <ExternalLink size={18} aria-hidden />
-            </a>
-            {reply.store.affiliate ? <p>ممكن ياخذ ريال+ عمولة من المتجر لو اشتريت من هذا الرابط. ما يتغيّر سعرك.</p> : null}
-          </div>
+    <div className="sh-go">
+      <a href={reply.store.url} target="_blank" rel={reply.store.affiliate ? "noopener sponsored" : "noopener noreferrer"} className="sh-go-btn" onClick={go} data-testid="link-shop-go">
+        {pts ? `روح لـ${name} واكسب النقاط` : `روح لـ${name}`} <ExternalLink size={18} aria-hidden />
+      </a>
+      {pts && !signedIn && ACCOUNTS_OPEN ? (
+        <p>
+          <Link href={`/sign-in?redirect_url=${encodeURIComponent(`/shops/${slug ?? ""}`)}`}>سجّل دخولك</Link> قبل ما تروح، عشان تنحسب نقاطك.
+        </p>
+      ) : null}
+      {reply.store.affiliate ? <p>ريال+ ياخذ عمولة من المتجر لو اشتريت من هذا الرابط، ونعطيك نصها نقاط. سعرك ما يتغيّر.</p> : null}
+    </div>
   ) : null;
 
   return (
     <div className="sh-page" dir="rtl">
       <div className="rp-container sh-wrap sh-detail">
         <Link href="/shops" className="sh-back">
-          → المتاجر
+          → تسوّق
         </Link>
         <div className="sh-head">
           <OfferPicture src={reply?.store.imageUrl} name={name || "م"} />
@@ -312,26 +386,37 @@ export function ShopPage() {
 
         {myBest ? (
           <p className="sh-mybest">
-            من بطاقاتك: ادفع بـ <b>{myBest.nameAr}</b>، ترجع لك <b>{sar(myBest.totalSar)}</b>
+            من بطاقاتك: ادفع بـ <b>{myBest.nameAr}</b>، ترجع لك <b className="rp-money">{sar(myBest.totalSar + (pts?.sar ?? 0))}</b>
             {!myBest.known ? " + النقاط" : ""}.
           </p>
         ) : null}
 
         <div className="sh-list-head">
           <h2>{per100 ? `من كل 100 ريال تصرفها في ${name}` : `لو صرفت ${sar(amount)} في ${name}`}</h2>
-          <p>مرتبة من الأعلى. الرقم = عرض البنك في المتجر + مكافأة البطاقة.</p>
+          <p>مرتبة من الأعلى. الرقم = عرض البنك في المتجر + مكافأة البطاقة{pts ? " + نقاط ريال+" : ""}.</p>
         </div>
 
         <div className="sh-cards" aria-busy={data === null}>
           {reply
             ? reply.cards.map((r, i) => (
                 <Fragment key={r.cardId}>
-                  <CardRowView r={r} top={i === 0} mine={mineSet.has(r.cardId)} />
+                  <CardRowView r={r} top={i === 0} mine={mineSet.has(r.cardId)} pts={pts} />
                   {i === 0 ? goButton : null}
                 </Fragment>
               ))
             : Array.from({ length: 3 }, (_, i) => <div key={i} className="sh-card is-ghost" />)}
         </div>
+
+        {pts ? (
+          <section className="sh-earn" aria-labelledby="sh-earn-t">
+            <h2 id="sh-earn-t">عشان تنحسب نقاطك</h2>
+            <ol>
+              <li>سجّل دخولك في ريال+.</li>
+              <li>روح للمتجر من الزر اللي فوق، وكمّل الشراء بنفس الزيارة.</li>
+              <li>تظهر النقاط «معلّقة» في <Link href="/points">نقاطي</Link>، وتصير «مؤكدة» لما يعتمد المتجر طلبك بعد مدة الإرجاع.</li>
+            </ol>
+          </section>
+        ) : null}
 
         {reply && reply.offers.length > 0 ? (
           <section className="sh-offers">
