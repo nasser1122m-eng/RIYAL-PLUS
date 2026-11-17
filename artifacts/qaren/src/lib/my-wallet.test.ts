@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { WALLET_CATS, WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, WALLET_GUESS, WALLET_QUESTIONS, abroadFact, answersFrom, spendFrom, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, kindLineAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, walletRoles, quickSplit, QUICK_TOTALS, QUICK_KINDS, type HeldLine, type HeldResult, type PerkCard } from "./my-wallet";
+import { WALLET_CATS, WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, WALLET_GUESS, WALLET_QUESTIONS, abroadFact, answersFrom, spendFrom, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, kindLineAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, walletRoles, quickSplit, QUICK_TOTALS, QUICK_KINDS, upgradeWorth, UPGRADE_MIN_GAIN, type HeldLine, type HeldResult, type PerkCard } from "./my-wallet";
 
 const result = (over: Partial<HeldResult>): HeldResult => ({
   cardId: 1,
@@ -256,5 +256,19 @@ describe("quickSplit: the 30-second entry spreads the monthly total", () => {
   it("offers four totals and six kinds", () => {
     assert.deepEqual(QUICK_TOTALS.map((t) => t.total), [3000, 5000, 8000, 12000]);
     assert.equal(QUICK_KINDS.length, 6);
+  });
+});
+
+describe("upgradeWorth: the 200-riyal rule", () => {
+  it("names a card only when it adds 200 riyals a year or more to the whole wallet", () => {
+    assert.equal(UPGRADE_MIN_GAIN, 200);
+    assert.equal(upgradeWorth({ cardId: 7, gain: 199 }), null);
+    assert.deepEqual(upgradeWorth({ cardId: 7, gain: 200 }), { cardId: 7, gain: 200 });
+    assert.deepEqual(upgradeWorth({ cardId: 9, gain: 1240 }), { cardId: 9, gain: 1240 });
+  });
+  it("says nothing without a suggestion or with a broken figure", () => {
+    assert.equal(upgradeWorth(null), null);
+    assert.equal(upgradeWorth(undefined), null);
+    assert.equal(upgradeWorth({ cardId: 1, gain: Number.NaN }), null);
   });
 });

@@ -19,6 +19,58 @@ interface BankGroup {
   cards: CreditCard[];
 }
 
+/** The cards he holds: his bank, then that bank's cards. Used by the 30-second entry and by a store page. */
+export function CardsPicker({ cards, ids, onToggle }: { cards: CreditCard[]; ids: number[]; onToggle: (id: number) => void }) {
+  const [bank, setBank] = useState<string | null>(null);
+  // Banks with the most cards first; each keeps its own cards in the catalogue's order.
+  const banks = useMemo<BankGroup[]>(() => {
+    const by = new Map<string, BankGroup>();
+    for (const c of cards) {
+      const g = by.get(c.bank.slug) ?? { slug: c.bank.slug, name: c.bank.shortNameAr || c.bank.nameAr, logoUrl: c.bank.logoUrl ?? null, cards: [] };
+      g.cards.push(c);
+      by.set(c.bank.slug, g);
+    }
+    return [...by.values()].sort((a, b) => b.cards.length - a.cards.length);
+  }, [cards]);
+  const open = banks.find((b) => b.slug === bank) ?? null;
+  const heldBanks = new Set(cards.filter((c) => ids.includes(c.id)).map((c) => c.bank.slug));
+  return (
+    <>
+      {banks.length === 0 ? <p className="mw-q-hint">لحظة، نجيب البنوك.</p> : null}
+      <div className="wq-banks" role="group" aria-label="البنوك">
+        {banks.map((b) => (
+          <button
+            key={b.slug}
+            type="button"
+            className={`wq-bank${bank === b.slug ? " is-open" : ""}${heldBanks.has(b.slug) ? " is-held" : ""}`}
+            aria-expanded={bank === b.slug}
+            onClick={() => setBank((now) => (now === b.slug ? null : b.slug))}
+            data-testid={`button-wallet-quick-bank-${b.slug}`}
+          >
+            {b.logoUrl ? <img src={b.logoUrl} alt="" loading="lazy" /> : null}
+            <span>{b.name}</span>
+            {heldBanks.has(b.slug) ? <Check size={16} aria-hidden className="wq-bank-check" /> : null}
+          </button>
+        ))}
+      </div>
+      {open ? (
+        <fieldset className="wq-cards">
+          <legend>بطاقات {open.name}: أي وحدة معك؟</legend>
+          {open.cards.map((c) => (
+            <label key={c.id} className="wq-card" data-testid={`check-wallet-quick-card-${c.slug}`}>
+              <input type="checkbox" checked={ids.includes(c.id)} onChange={() => onToggle(c.id)} />
+              <span className="wq-card-art" aria-hidden>
+                <CardArt card={c} />
+              </span>
+              <span className="wq-card-name">{c.nameAr}</span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+    </>
+  );
+}
+
 export function QuickEntry({
   cards,
   initialIds,
@@ -32,22 +84,8 @@ export function QuickEntry({
 }) {
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [ids, setIds] = useState<number[]>(initialIds);
-  const [bank, setBank] = useState<string | null>(null);
   const [total, setTotal] = useState<number | null>(null);
   const [kinds, setKinds] = useState<CatKey[]>([]);
-
-  // Banks with the most cards first; each keeps its own cards in the catalogue's order.
-  const banks = useMemo<BankGroup[]>(() => {
-    const by = new Map<string, BankGroup>();
-    for (const c of cards) {
-      const g = by.get(c.bank.slug) ?? { slug: c.bank.slug, name: c.bank.shortNameAr || c.bank.nameAr, logoUrl: c.bank.logoUrl ?? null, cards: [] };
-      g.cards.push(c);
-      by.set(c.bank.slug, g);
-    }
-    return [...by.values()].sort((a, b) => b.cards.length - a.cards.length);
-  }, [cards]);
-  const open = banks.find((b) => b.slug === bank) ?? null;
-  const heldBanks = new Set(cards.filter((c) => ids.includes(c.id)).map((c) => c.bank.slug));
 
   const toggle = (id: number) => setIds((now) => (now.includes(id) ? now.filter((x) => x !== id) : now.length >= WALLET_MAX_CARDS ? now : [...now, id]));
   const pickKind = (k: CatKey) => setKinds((now) => (now.includes(k) ? now.filter((x) => x !== k) : now.length >= QUICK_MAX_KINDS ? now : [...now, k]));
@@ -79,37 +117,7 @@ export function QuickEntry({
             وش البطاقات اللي معك؟
           </h2>
           <p className="mw-q-hint">اضغط بنكك واختر بطاقتك. البنوك الرقمية موجودة.</p>
-          {banks.length === 0 ? <p className="mw-q-hint">لحظة، نجيب البنوك.</p> : null}
-          <div className="wq-banks" role="group" aria-label="البنوك">
-            {banks.map((b) => (
-              <button
-                key={b.slug}
-                type="button"
-                className={`wq-bank${bank === b.slug ? " is-open" : ""}${heldBanks.has(b.slug) ? " is-held" : ""}`}
-                aria-expanded={bank === b.slug}
-                onClick={() => setBank((now) => (now === b.slug ? null : b.slug))}
-                data-testid={`button-wallet-quick-bank-${b.slug}`}
-              >
-                {b.logoUrl ? <img src={b.logoUrl} alt="" loading="lazy" /> : null}
-                <span>{b.name}</span>
-                {heldBanks.has(b.slug) ? <Check size={16} aria-hidden className="wq-bank-check" /> : null}
-              </button>
-            ))}
-          </div>
-          {open ? (
-            <fieldset className="wq-cards">
-              <legend>بطاقات {open.name}: أي وحدة معك؟</legend>
-              {open.cards.map((c) => (
-                <label key={c.id} className="wq-card" data-testid={`check-wallet-quick-card-${c.slug}`}>
-                  <input type="checkbox" checked={ids.includes(c.id)} onChange={() => toggle(c.id)} />
-                  <span className="wq-card-art" aria-hidden>
-                    <CardArt card={c} />
-                  </span>
-                  <span className="wq-card-name">{c.nameAr}</span>
-                </label>
-              ))}
-            </fieldset>
-          ) : null}
+          <CardsPicker cards={cards} ids={ids} onToggle={toggle} />
           {ids.length > 0 ? <p className="wq-held">معك: {cardsAr(ids.length)}</p> : null}
           <div className="wq-actions">
             <button type="button" className="btn-primary mw-q-next" onClick={() => setStep(1)} disabled={ids.length === 0} data-testid="button-wallet-quick-cards-next">

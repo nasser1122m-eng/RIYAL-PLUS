@@ -109,3 +109,21 @@
 .sh-earn ol { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.7; color: var(--rp-ink-900); }
 .sh-earn a { color: var(--rp-points); font-weight: 700; }
 .sh-go p a { color: var(--rp-points); font-weight: 700; }
+
+/* Loop 1 (17 Nov 2026): the store page knows the visitor's cards. */
+.sh-yours { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 22px; background: var(--rp-surface); border: 2px solid var(--rp-action, var(--rp-ink-900)); }
+.sh-yours h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--rp-ink-700); }
+.sh-yours-fig { margin: 0; font-size: 16px; line-height: 1.5; }
+.sh-yours-fig b { font-size: 26px; font-weight: 700; }
+.sh-yours-offer { margin: 0; display: flex; gap: 10px; padding: 12px; border-radius: 14px; background: var(--rp-surface-2); font-size: 15px; line-height: 1.5; }
+.sh-yours-offer svg { flex: none; margin-top: 2px; }
+.sh-yours-offer > span { display: flex; flex-direction: column; gap: 2px; }
+.sh-yours-offer > span > span { color: var(--rp-ink-700); }
+.sh-upgrade { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 18px; background: var(--rp-money-bg, var(--rp-surface-2)); }
+.sh-upgrade h2 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.5; }
+.sh-upgrade p { margin: 0; font-size: 15px; line-height: 1.6; }
+.sh-upgrade a { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--rp-ink-900); }
+.sh-picker { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 22px; background: var(--rp-surface); border: 1px solid var(--rp-line); }
+.sh-picker h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.sh-picker > p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--rp-ink-700); }
+.sh-picker-open, .sh-picker-done { min-height: 48px; }

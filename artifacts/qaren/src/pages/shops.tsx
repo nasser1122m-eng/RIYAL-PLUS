@@ -2,13 +2,16 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "wouter";
 import { useAuth } from "@clerk/react";
 import { ACCOUNTS_OPEN } from "@/lib/features";
-import { ArrowLeft, ExternalLink, Search } from "lucide-react";
+import { ArrowLeft, ExternalLink, Search, Tag } from "lucide-react";
+import { getListCardsQueryKey, useListCards } from "@workspace/api-client-react";
 import { PageBand } from "@/components/rp/shell";
 import { OfferPicture } from "@/components/rp/offer-tile";
 import { StoreTileLink, storeTotal, type StoreGroup, type StorePoints, type StoreTileData } from "@/components/rp/store-tile";
 import { trackEvent } from "@/lib/analytics";
 import { formatDate } from "@/lib/format";
-import { foldName, loadChoice } from "@/lib/my-wallet";
+import { effectiveTotal, foldName, loadAsked, loadChoice, saveChoice, upgradeWorth } from "@/lib/my-wallet";
+import { useHoldings } from "@/components/rp/wallet-phone";
+import { CardsPicker } from "@/components/rp/wallet-quick";
 import { usePageMeta } from "@/lib/page-meta";
 import NotFound from "@/pages/not-found";
 import "@/components/rp/my-wallet.css";
@@ -272,19 +275,49 @@ function CardRowView({ r, top, mine, pts }: { r: CardRow; top: boolean; mine: bo
   );
 }
 
+/** A visitor without a wallet: «وش البطاقات اللي معك؟», the same picker as the wallet's first step, right here. */
+function StoreWalletPicker({ onDone }: { onDone: (ids: number[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const [ids, setIds] = useState<number[]>([]);
+  const { data: all = [] } = useListCards({ limit: 250 }, { query: { enabled: open, queryKey: getListCardsQueryKey({ limit: 250 }) } });
+  const cards = useMemo(() => all.filter((c) => !c.slug.endsWith("-business")), [all]);
+  return (
+    <section className="sh-picker" aria-labelledby="sh-picker-t" data-testid="store-wallet-picker">
+      <h2 id="sh-picker-t">وش البطاقات اللي معك؟</h2>
+      <p>اختر بطاقتك، ونقول لك أي وحدة تدفع فيها هنا.</p>
+      {open ? (
+        <>
+          <CardsPicker cards={cards} ids={ids} onToggle={(id) => setIds((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]))} />
+          <button type="button" className="btn-primary sh-picker-done" disabled={ids.length === 0} onClick={() => onDone(ids)} data-testid="button-store-picker-done">
+            ورني بطاقتي الأفضل هنا
+          </button>
+        </>
+      ) : (
+        <button type="button" className="btn-outline sh-picker-open" onClick={() => setOpen(true)} data-testid="button-store-picker-open">
+          اختر بطاقاتك
+        </button>
+      )}
+    </section>
+  );
+}
+
 /** One store (/shops/:slug): pick an amount, see which card returns most, then go to the store. */
 export function ShopPage() {
   const { slug } = useParams<{ slug: string }>();
   const { isSignedIn: signedIn } = useAuth();
   const [amount, setAmount] = useState(100);
   const [typed, setTyped] = useState("");
-  const [mineIds] = useState(() => {
-    try {
-      return loadChoice().ids;
-    } catch {
-      return [] as number[];
-    }
-  });
+  // 17 Nov 2026 (loop 1): the store page knows the visitor's wallet (this browser's «محفظتي»).
+  const [choice, setChoice] = useState(() => loadChoice());
+  const mineIds = choice.ids;
+  // The upgrade line speaks about «صرفك كله», so it needs his answers: cards picked here alone are not enough.
+  const [answered] = useState(() => loadAsked());
+  const { reply: hold } = useHoldings(answered ? mineIds : [], effectiveTotal(choice), choice.amounts, choice.pref, false);
+  // Rule 4: a card is suggested only when it adds 200 riyals a year or more to the whole wallet, after fees.
+  const up = upgradeWorth(hold?.addition);
+  // The suggested card may rank low at this one store, so its name comes from the catalogue (loaded only when needed).
+  const { data: catalogue = [] } = useListCards({ limit: 250 }, { query: { enabled: up != null, queryKey: getListCardsQueryKey({ limit: 250 }) } });
+  const upCard = up ? (catalogue.find((c) => c.id === up.cardId) ?? null) : null;
   const url = `/api/stores/${encodeURIComponent(slug ?? "")}?amount=${amount}${mineIds.length ? `&mine=${mineIds.join(",")}` : ""}`;
   const { data, retry } = useJson<StoreReply>(slug ? url : null);
   const [last, setLast] = useState<StoreReply | null>(null);
@@ -344,6 +377,59 @@ export function ShopPage() {
           </div>
         </div>
 
+        {mineIds.length === 0 ? (
+          <StoreWalletPicker
+            onDone={(ids) => {
+              const next = { ...loadChoice(), ids };
+              saveChoice(next);
+              setChoice(next);
+              trackEvent("store_wallet_cards", { store: slug ?? "", cards: ids.length });
+            }}
+          />
+        ) : myBest ? (
+          <>
+            <section className="sh-yours" aria-labelledby="sh-yours-t" data-testid="store-your-best">
+              <h2 id="sh-yours-t">بطاقتك الأفضل هنا</h2>
+              <div className="sh-card-head">
+                <span className="sh-card-art" style={myBest.cardArtColor ? { background: myBest.cardArtColor } : undefined}>
+                  {myBest.imageUrl ? <img src={myBest.imageUrl} alt="" loading="lazy" decoding="async" /> : null}
+                </span>
+                <span className="sh-card-name">
+                  <b>{myBest.nameAr}</b>
+                  <span>{myBest.bankNameAr}</span>
+                </span>
+              </div>
+              <p className="sh-yours-fig">
+                ترجع لك <b className="rp-money">{sar(myBest.totalSar + (pts?.sar ?? 0))}</b> {per100 ? "من كل 100 ريال" : `لو صرفت ${sar(amount)}`}
+                {!myBest.known ? " + النقاط" : ""}
+              </p>
+              {myBest.offer ? (
+                <p className="sh-yours-offer">
+                  <Tag size={20} aria-hidden />
+                  <span>
+                    <b>{myBest.offer.titleAr}</b>
+                    <span>لين {formatDate(myBest.offer.endsAt)}، حسب شروط البنك</span>
+                  </span>
+                </p>
+              ) : null}
+            </section>
+            {goButton}
+            {up && upCard ? (
+              <section className="sh-upgrade" aria-labelledby="sh-upgrade-t" data-testid="store-upgrade">
+                <h2 id="sh-upgrade-t">
+                  بطاقة تزيد محفظتك <span className="rp-money">{sar(up.gain)}</span> بالسنة
+                </h2>
+                <p>
+                  {upCard.nameAr}، على صرفك كله بعد الرسوم. حسب شروط البنك.
+                </p>
+                <Link href={`/cards/${upCard.slug}`} onClick={() => trackEvent("upgrade_click", { store: slug ?? "", card: upCard.slug, gain: up.gain })} data-testid="link-store-upgrade">
+                  شوف البطاقة <ArrowLeft size={16} aria-hidden />
+                </Link>
+              </section>
+            ) : null}
+          </>
+        ) : null}
+
         <section className="sh-amount" aria-labelledby="sh-amount-q">
           <h2 id="sh-amount-q">كم بتصرف تقريباً؟</h2>
           <div className="sh-chips" role="group" aria-label="المبلغ">
@@ -385,15 +471,8 @@ export function ShopPage() {
           </label>
         </section>
 
-        {myBest ? (
-          <p className="sh-mybest">
-            من بطاقاتك: ادفع بـ <b>{myBest.nameAr}</b>، ترجع لك <b className="rp-money">{sar(myBest.totalSar + (pts?.sar ?? 0))}</b>
-            {!myBest.known ? " + النقاط" : ""}.
-          </p>
-        ) : null}
-
         <div className="sh-list-head">
-          <h2>{per100 ? `من كل 100 ريال تصرفها في ${name}` : `لو صرفت ${sar(amount)} في ${name}`}</h2>
+          <h2>{mineIds.length > 0 && myBest ? `كل البطاقات في ${name}` : per100 ? `من كل 100 ريال تصرفها في ${name}` : `لو صرفت ${sar(amount)} في ${name}`}</h2>
           <p>مرتبة من الأعلى. الرقم = عرض البنك في المتجر + مكافأة البطاقة{pts ? " + نقاط ريال+" : ""}.</p>
         </div>
 
@@ -402,7 +481,7 @@ export function ShopPage() {
             ? reply.cards.map((r, i) => (
                 <Fragment key={r.cardId}>
                   <CardRowView r={r} top={i === 0} mine={mineSet.has(r.cardId)} pts={pts} />
-                  {i === 0 ? goButton : null}
+                  {i === 0 && !(mineIds.length > 0 && myBest) ? goButton : null}
                 </Fragment>
               ))
             : Array.from({ length: 3 }, (_, i) => <div key={i} className="sh-card is-ghost" />)}

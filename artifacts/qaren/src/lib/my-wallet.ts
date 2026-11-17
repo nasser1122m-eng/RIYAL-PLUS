@@ -195,6 +195,16 @@ export function saveEstimate(on: boolean): void {
   }
 }
 
+/**
+ * 17 Nov 2026 (loop 1, rule 4): a card is suggested as an upgrade only when it adds at least this much a year to the
+ * whole wallet, after fees, on the visitor's own spend. Never on one purchase.
+ */
+export const UPGRADE_MIN_GAIN = 200;
+
+export function upgradeWorth(addition: { cardId: number; gain: number } | null | undefined): { cardId: number; gain: number } | null {
+  return addition && Number.isFinite(addition.gain) && addition.gain >= UPGRADE_MIN_GAIN ? { cardId: addition.cardId, gain: addition.gain } : null;
+}
+
 const ASKED = "rp-my-wallet-asked";
 
 /** Whether this browser already went through the questions once; the page then opens on its wallet. */
