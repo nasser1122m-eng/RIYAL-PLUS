@@ -220,3 +220,5 @@ html[data-rp-theme="dark"] .rp-home .gh a.gh-second b.gh-cash { color: #7ee8b8; 
 
 .hco-steps ol.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 899px) { .hco-steps ol.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* On a computer the three gift cards stay card-sized instead of filling the row. */
+@media (min-width: 900px) { .hco-rw-list { grid-template-columns: repeat(3, minmax(0, 230px)); } }
