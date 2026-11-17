@@ -60,7 +60,7 @@ export function ShopNext({ from, title = "وش بتشتري هالأسبوع؟",
       ) : (
         <div className="shop-next-chips">
           {shown.map((s) => (
-            <Link key={s.slug} href={`/shops/${s.slug}`} className="mw-chip shop-next-chip" onClick={() => trackEvent("store_open", { store: s.slug, from })} data-testid={`link-shop-next-${s.slug}`}>
+            <Link key={s.slug} href={`/shops/${s.slug}`} className="mw-chip shop-next-chip" onClick={() => trackEvent("shop_next_pick", { store: s.slug, from })} data-testid={`link-shop-next-${s.slug}`}>
               {s.nameAr}
             </Link>
           ))}

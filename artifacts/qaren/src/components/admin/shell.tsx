@@ -29,7 +29,10 @@ interface NavGroup {
 const NAV_GROUPS: NavGroup[] = [
   {
     title: "نظرة عامة",
-    items: [{ label: "لوحة التحكم", href: "/admin/dashboard" }],
+    items: [
+      { label: "لوحة التحكم", href: "/admin/dashboard" },
+      { label: "سجل الأحداث", href: "/admin/events" },
+    ],
   },
   {
     title: "مساعد المحتوى",

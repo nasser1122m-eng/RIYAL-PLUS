@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { rememberPath } from "@/lib/analytics";
 import { Link, useLocation } from "wouter";
 import { useAuth, useClerk, useUser, SignInButton } from "@clerk/react";
 import { Bell, ChevronDown, ChevronLeft, Heart, Menu, Search, Settings, User, CreditCard, LogOut, TrendingUp, Tag, House, Landmark, Calculator, MessageCircle, Scale, BookOpen, Wallet } from "lucide-react";
@@ -46,6 +47,8 @@ const isActive = (loc: string, h: string) => loc === h || (h !== "/" && loc.star
 
 export function SiteHeader() {
   const [location] = useLocation();
+  // Loop 1 (17 Nov 2026): the event log's «from» on a store page.
+  useEffect(() => rememberPath(location), [location]);
   if (location === "/admin" || location.startsWith("/admin/")) return <LegacyHeader />;
   return <>
     {/* Only offers and loans hold example numbers; with both switched off there is nothing to warn about. */}

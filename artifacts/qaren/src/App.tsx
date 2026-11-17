@@ -110,6 +110,7 @@ import {
   MarketIndexPage,
   AdminMarketIndex,
   AdminEmailDigest,
+  AdminEvents,
   AdminPointsClaims,
   AdminPointsSettings,
   AdminPointsRewards,
@@ -360,6 +361,7 @@ function Router() {
           <Route path="/admin/seo-drafts" component={AdminSeoDrafts} />
           <Route path="/admin/market-index" component={AdminMarketIndex} />
           <Route path="/admin/email-digest" component={AdminEmailDigest} />
+          <Route path="/admin/events" component={AdminEvents} />
           <Route path="/admin/points" component={AdminPointsClaims} />
           <Route path="/admin/points/settings" component={AdminPointsSettings} />
           <Route path="/admin/points/rewards" component={AdminPointsRewards} />

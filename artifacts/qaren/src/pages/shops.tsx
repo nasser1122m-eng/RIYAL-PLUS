@@ -7,7 +7,7 @@ import { getListCardsQueryKey, useListCards } from "@workspace/api-client-react"
 import { PageBand } from "@/components/rp/shell";
 import { OfferPicture } from "@/components/rp/offer-tile";
 import { StoreTileLink, storeTotal, type StoreGroup, type StorePoints, type StoreTileData } from "@/components/rp/store-tile";
-import { trackEvent } from "@/lib/analytics";
+import { cameFrom, trackEvent } from "@/lib/analytics";
 import { formatDate } from "@/lib/format";
 import { effectiveTotal, foldName, loadAsked, loadChoice, saveChoice, upgradeWorth } from "@/lib/my-wallet";
 import { useHoldings } from "@/components/rp/wallet-phone";
@@ -320,6 +320,9 @@ export function ShopPage() {
   const upCard = up ? (catalogue.find((c) => c.id === up.cardId) ?? null) : null;
   const url = `/api/stores/${encodeURIComponent(slug ?? "")}?amount=${amount}${mineIds.length ? `&mine=${mineIds.join(",")}` : ""}`;
   const { data, retry } = useJson<StoreReply>(slug ? url : null);
+  useEffect(() => {
+    if (slug) trackEvent("store_open", { store: slug, from: cameFrom(`/shops/${slug}`), mine: loadChoice().ids.length > 0 });
+  }, [slug]);
   const [last, setLast] = useState<StoreReply | null>(null);
   useEffect(() => {
     if (data && typeof data === "object") setLast(data);
@@ -347,7 +350,10 @@ export function ShopPage() {
   const storePts = reply?.store.points ?? null;
   const pts: PointsLine | null = storePts ? { count: amount * storePts.rate, sar: (amount * storePts.rate) / 100, example: storePts.example } : null;
   const myBest = reply?.mine.find((r) => r.known) ?? reply?.mine[0] ?? null;
-  const go = () => trackEvent("shop_go", { store: slug ?? "", amount });
+  const go = () => {
+    trackEvent("shop_go", { store: slug ?? "", amount });
+    trackEvent("store_click", { store: slug ?? "", amount, mine: mineIds.length > 0, from: cameFrom(`/shops/${slug ?? ""}`) });
+  };
 
   const goButton = reply ? (
     <div className="sh-go">
