@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { Breadcrumbs } from "@/components/rp/shell";
 import { RayyanFace } from "@/components/rp/rayyan-face";
 import { CardArt, WalletPhone, WalletStage, fetchBuiltWallet, useHoldings, type StageChip, useCountUp } from "@/components/rp/wallet-phone";
+import { QuickEntry } from "@/components/rp/wallet-quick";
 import { usePageMeta } from "@/lib/page-meta";
 import { trackEvent } from "@/lib/analytics";
 import { cardApplyTarget, trackCardApplyClick } from "@/lib/apply-link";
@@ -40,6 +41,8 @@ import {
   rewardAr,
   sar,
   saveAsked,
+  saveEstimate,
+  loadEstimate,
   saveChoice,
   loadAsked,
   spendFrom,
@@ -1038,6 +1041,9 @@ export default function MyWalletPage() {
   const addRef = useRef<HTMLButtonElement | null>(null);
   // The questions come first, once per browser; after «صمّم محفظتي» the page opens on the wallet.
   const [asking, setAsking] = useState(() => !loadAsked());
+  // 17 Nov 2026 (loop 1): a first visit answers the 30-second entry; «عدّل» opens the detailed questions.
+  const [quick, setQuick] = useState(() => !loadAsked());
+  const [estimate, setEstimate] = useState(() => loadEstimate());
   // 17 Nov 2026 (design pass): focus mode while answering. Only the logo stays; the menus and the phone bar wait.
   useEffect(() => {
     document.documentElement.classList.toggle("rp-focus", asking);
@@ -1178,8 +1184,24 @@ export default function MyWalletPage() {
       if (reply?.best) void build(reply.best.cardIds);
     } else if (state === "error") setEngineer(false);
   }, [engineer, asking, loadingCards, choice.ids.length, state, holdKey, reply, build]);
+  const finishQuick = (q: Pick<WalletChoice, "ids" | "total" | "amounts">) => {
+    clearDraft();
+    turn.current++;
+    setBuilding(false);
+    setPreview(null);
+    setChoice((c) => ({ ...c, ids: q.ids, total: q.total, amounts: q.amounts, pref: "best" }));
+    saveAsked();
+    saveEstimate(true);
+    setEstimate(true);
+    setAsking(false);
+    setEngineer(true);
+    trackEvent("wallet_finish", { total: q.total, cards: q.ids.length, quick: true });
+    window.scrollTo({ top: 0 });
+  };
   const finish = (answers: Answers) => {
     clearDraft();
+    saveEstimate(false);
+    setEstimate(false);
     const spend = spendFrom(answers);
     turn.current++;
     setBuilding(false);
@@ -1231,14 +1253,18 @@ export default function MyWalletPage() {
           <div className="rp-container mw-ask-inner">
             <Breadcrumbs crumbs={[{ label: "محفظتي" }]} tone="onDark" />
             <h1>خلنا نصمّم محفظتك</h1>
-            <Questions
-              choice={choice}
-              held={choice.ids.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null)}
-              start={askFrom}
-              onPref={(pref) => change({ pref })}
-              onPick={() => setPicking(true)}
-              onFinish={finish}
-            />
+            {quick ? (
+              <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} />
+            ) : (
+              <Questions
+                choice={choice}
+                held={choice.ids.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null)}
+                start={askFrom}
+                onPref={(pref) => change({ pref })}
+                onPick={() => setPicking(true)}
+                onFinish={finish}
+              />
+            )}
             <p className="mw-private">بدون تسجيل وبدون رقم بطاقة.</p>
           </div>
         </section>
@@ -1259,6 +1285,7 @@ export default function MyWalletPage() {
                 type="button"
                 className="mw-asked-edit"
                 onClick={() => {
+                  setQuick(false);
                   setAskFrom(DONE_STEP);
                   setAsking(true);
                 }}
@@ -1267,6 +1294,23 @@ export default function MyWalletPage() {
                 عدّل إجاباتك
               </button>
             </div>
+            {estimate ? (
+              <p className="mw-estimate" data-testid="wallet-estimate">
+                حسبناها على صرف تقديري.{" "}
+                <button
+                  type="button"
+                  className="mw-link"
+                  onClick={() => {
+                    setQuick(false);
+                    setAskFrom(0);
+                    setAsking(true);
+                  }}
+                  data-testid="button-wallet-estimate-edit"
+                >
+                  عدّل الأرقام
+                </button>
+              </p>
+            ) : null}
             <p className="mw-private">بدون تسجيل وبدون رقم بطاقة.</p>
           </div>
           <WalletStage fan={held} chips={chips}>

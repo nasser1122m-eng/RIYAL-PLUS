@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { WALLET_CATS, WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, WALLET_GUESS, WALLET_QUESTIONS, abroadFact, answersFrom, spendFrom, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, kindLineAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, walletRoles, type HeldLine, type HeldResult, type PerkCard } from "./my-wallet";
+import { WALLET_CATS, WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, WALLET_GUESS, WALLET_QUESTIONS, abroadFact, answersFrom, spendFrom, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, kindLineAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, walletRoles, quickSplit, QUICK_TOTALS, QUICK_KINDS, type HeldLine, type HeldResult, type PerkCard } from "./my-wallet";
 
 const result = (over: Partial<HeldResult>): HeldResult => ({
   cardId: 1,
@@ -231,5 +231,30 @@ describe("walletRoles: each card in a wallet has a role", () => {
   });
   it("skips cards with nothing to pay with them", () => {
     assert.equal(walletRoles([line(3, "dining", "المطاعم", 0, 10)]).size, 0);
+  });
+});
+
+describe("quickSplit: the 30-second entry spreads the monthly total", () => {
+  const named = (a: Record<string, number | undefined>) => Object.values(a).reduce<number>((t, v) => t + (v ?? 0), 0);
+  it("keeps the site's typical month when nothing is picked", () => {
+    const { total, amounts } = quickSplit(8000, []);
+    assert.equal(total, 8000);
+    assert.deepEqual(amounts, { dining: 1000, groceries: 1500, fuel: 750, online: 1000, shopping: 1000, travel: 1000, international: 750 });
+  });
+  it("doubles the weight of the picked kinds and never names more than the total", () => {
+    const { amounts } = quickSplit(5000, ["groceries", "dining"]);
+    // Weights: groceries 3,000 and dining 2,000 doubled, the rest as is: 10,500 in all.
+    assert.equal(amounts.groceries, Math.round((5000 * 3000) / 10500 / 10) * 10);
+    assert.ok((amounts.groceries ?? 0) > (amounts.online ?? 0) * 2);
+    assert.ok(named(amounts) <= 5000);
+  });
+  it("uses at most three picked kinds", () => {
+    const three = quickSplit(12000, ["travel", "international", "online"]);
+    const four = quickSplit(12000, ["travel", "international", "online", "fuel"]);
+    assert.deepEqual(four.amounts, three.amounts);
+  });
+  it("offers four totals and six kinds", () => {
+    assert.deepEqual(QUICK_TOTALS.map((t) => t.total), [3000, 5000, 8000, 12000]);
+    assert.equal(QUICK_KINDS.length, 6);
   });
 });

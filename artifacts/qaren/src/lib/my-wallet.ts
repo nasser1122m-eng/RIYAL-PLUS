@@ -137,6 +137,64 @@ export function spendFrom(answers: Answers): { total: number; amounts: WalletCho
   return { total: Math.min(total, WALLET_MAX_TOTAL), amounts };
 }
 
+/**
+ * 17 Nov 2026 (loop 1, the 30-second entry): four chips for the monthly card spend, then up to three kinds where most
+ * of it goes. The total is spread over the kinds from the site's typical month (WALLET_GUESS, the 8,000-riyal profile
+ * every card's value is worked out on): its shares, with each picked kind weighing double, rescaled to the chosen
+ * total. The result says it is an estimate and links to the detailed questions.
+ */
+export const QUICK_TOTALS: { total: number; label: string }[] = [
+  { total: 3000, label: "3,000" },
+  { total: 5000, label: "5,000" },
+  { total: 8000, label: "8,000" },
+  { total: 12000, label: "12,000 أو أكثر" },
+];
+
+export const QUICK_KINDS: { key: CatKey; label: string }[] = [
+  { key: "groceries", label: "البقالة" },
+  { key: "dining", label: "المطاعم والكافيهات" },
+  { key: "online", label: "التسوّق أونلاين" },
+  { key: "fuel", label: "البنزين" },
+  { key: "travel", label: "الطيران والفنادق" },
+  { key: "international", label: "الصرف برا السعودية" },
+];
+
+export const QUICK_MAX_KINDS = 3;
+
+export function quickSplit(total: number, picked: CatKey[]): { total: number; amounts: WalletChoice["amounts"] } {
+  const chosen = new Set(picked.slice(0, QUICK_MAX_KINDS));
+  const weights = (Object.keys(WALLET_GUESS) as AnswerKey[]).map((k) => [k, WALLET_GUESS[k] * (k !== "other" && chosen.has(k) ? 2 : 1)] as const);
+  const sum = weights.reduce((t, [, w]) => t + w, 0);
+  const amounts: WalletChoice["amounts"] = {};
+  for (const [k, w] of weights) {
+    if (k === "other") continue;
+    // Rounded to tens: an estimate should not look more exact than it is. «other» takes what is left.
+    const v = Math.round((total * w) / sum / 10) * 10;
+    if (v > 0) amounts[k] = v;
+  }
+  return { total, amounts };
+}
+
+const ESTIMATE = "rp-my-wallet-estimate";
+
+/** Whether the stored spend came from the quick chips (an estimate), so the result offers the detailed questions. */
+export function loadEstimate(): boolean {
+  try {
+    return window.localStorage.getItem(ESTIMATE) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function saveEstimate(on: boolean): void {
+  try {
+    if (on) window.localStorage.setItem(ESTIMATE, "1");
+    else window.localStorage.removeItem(ESTIMATE);
+  } catch {
+    // Blocked storage: the line just does not show.
+  }
+}
+
 const ASKED = "rp-my-wallet-asked";
 
 /** Whether this browser already went through the questions once; the page then opens on its wallet. */
