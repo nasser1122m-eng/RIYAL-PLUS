@@ -111,6 +111,8 @@ function MobileMenuSection({ item, close }: { item: typeof publicMenus[number]; 
 
 export function PublicHeader() {
   const [loc, setLoc] = useLocation();
+  // «المتاجر» sits under the «العروض» door (17 Nov 2026).
+  const here = (href: string) => loc.startsWith(href) || (href === "/offers" && loc.startsWith("/shops"));
   const [menu, setMenu] = useState("");
   const [sheet, setSheet] = useState(false);
   const [search, setSearch] = useState(false);
@@ -129,7 +131,7 @@ export function PublicHeader() {
       <Link href="/" className="rp-shell-logo" aria-label="ريال+">ريال<span>+</span></Link>
       <Navigation.Root dir="rtl" delayDuration={180} skipDelayDuration={300} value={menu} onValueChange={setMenu} className="rp-mega-nav" aria-label="التنقل الرئيسي">
         <Navigation.List className="rp-mega-triggers">{publicMenus.map(item => item.plain ? <Navigation.Item key={item.id}>
-          <Navigation.Link asChild active={loc.startsWith(item.href)}><Link className="rp-mega-trigger rp-mega-plain" href={item.href} data-testid={`link-nav-${item.id}`} aria-current={loc.startsWith(item.href) ? "page" : undefined}>{item.label}</Link></Navigation.Link>
+          <Navigation.Link asChild active={here(item.href)}><Link className="rp-mega-trigger rp-mega-plain" href={item.href} data-testid={`link-nav-${item.id}`} aria-current={here(item.href) ? "page" : undefined}>{item.label}</Link></Navigation.Link>
         </Navigation.Item> : <Navigation.Item value={item.id} key={item.id}>
           <Navigation.Trigger data-testid={`button-mega-${item.id}`} className="rp-mega-trigger" aria-current={loc.startsWith(item.href) && !publicMenus.some(other => other.plain && loc.startsWith(other.href)) ? "page" : undefined}>{item.label}<ChevronDown size={13} aria-hidden /></Navigation.Trigger>
           <Navigation.Content className="rp-mega-panel"><div className="rp-mega-inner">

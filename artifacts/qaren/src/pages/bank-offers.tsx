@@ -72,7 +72,7 @@ export default function BankOffersPage() {
         tone="band"
         title="عروض البنوك"
         dek={reply && !reply.failed ? `${offersAr(offers.length)} على بطاقات ${sources.length} جهة. اختر بنكك وشوف عروضه.` : undefined}
-        crumbs={[{ label: "تسوّق", href: "/shops" }, { label: "عروض البنوك" }]}
+        crumbs={[{ label: "العروض" }]}
         updated={read ? formatDate(read) : null}
         disclosure={false}
       />

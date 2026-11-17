@@ -804,16 +804,31 @@ function ExploreCue() {
   useEffect(() => {
     const tiles = document.querySelector(".mw-explore");
     if (!tiles) return;
+    // 17 Nov 2026 (design pass): the pill waits until the cards have scrolled away, so it never covers the cards,
+    // their roles or «قدّم الآن» on the first screen.
+    const lineup = document.querySelector(".mw-band .mw-tiles");
     let seen = false;
+    let lineupOn = lineup != null;
+    const update = () => setShow(!seen && !lineupOn);
     const io = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) seen = true;
-        setShow(!seen);
+        update();
       },
       { threshold: 0.25 },
     );
     io.observe(tiles);
-    return () => io.disconnect();
+    const lo = lineup
+      ? new IntersectionObserver(([e]) => {
+          lineupOn = e.isIntersecting;
+          update();
+        })
+      : null;
+    if (lineup && lo) lo.observe(lineup);
+    return () => {
+      io.disconnect();
+      lo?.disconnect();
+    };
   }, []);
   if (!show) return null;
   return (
@@ -1023,6 +1038,11 @@ export default function MyWalletPage() {
   const addRef = useRef<HTMLButtonElement | null>(null);
   // The questions come first, once per browser; after «صمّم محفظتي» the page opens on the wallet.
   const [asking, setAsking] = useState(() => !loadAsked());
+  // 17 Nov 2026 (design pass): focus mode while answering. Only the logo stays; the menus and the phone bar wait.
+  useEffect(() => {
+    document.documentElement.classList.toggle("rp-focus", asking);
+    return () => document.documentElement.classList.remove("rp-focus");
+  }, [asking]);
   const [askFrom, setAskFrom] = useState(0);
   // «صمّم محفظتي» was pressed: the wallet for the new answers is built as soon as the figures for them are in.
   const [engineer, setEngineer] = useState(false);
@@ -1227,7 +1247,8 @@ export default function MyWalletPage() {
         <div className="rp-container mw-band-inner">
           <div className="mw-intro">
             <Breadcrumbs crumbs={[{ label: "محفظتي" }]} tone="onDark" />
-            <h1>خلنا نصمّم محفظتك</h1>
+            {/* 17 Nov 2026 (design pass): once the wallet is built, the title says so. */}
+            <h1>{h && !building && state !== "loading" ? "محفظتك جاهزة" : "خلنا نصمّم محفظتك"}</h1>
             <div className="mw-asked" data-testid="wallet-answers">
               <p>
                 على صرف <b>{sar(total)}</b> بالشهر

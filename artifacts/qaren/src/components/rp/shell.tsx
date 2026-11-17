@@ -42,7 +42,7 @@ const ACCOUNT_LINKS: [string, string, typeof User][] = [
   ["التنبيهات", "/account/alerts", Bell],
   ["الإعدادات", "/account/settings", Settings],
 ];
-const isActive = (loc: string, h: string) => loc === h || (h !== "/" && loc.startsWith(`${h}/`));
+const isActive = (loc: string, h: string) => loc === h || (h !== "/" && loc.startsWith(`${h}/`)) || (h === "/offers" && (loc === "/shops" || loc.startsWith("/shops/")));
 
 export function SiteHeader() {
   const [location] = useLocation();

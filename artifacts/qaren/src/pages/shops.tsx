@@ -129,7 +129,7 @@ export function ShopsPage() {
 
   return (
     <div className="sh-page" dir="rtl">
-      <PageBand tone="band" title="وين بتتسوّق؟" dek="اختر المتجر: نقول لك أفضل بطاقة، وكم يرجع لك." crumbs={[{ label: "تسوّق" }]} disclosure={false} />
+      <PageBand tone="band" title="وين بتتسوّق؟" dek="اختر المتجر: نقول لك أفضل بطاقة، وكم يرجع لك." crumbs={[{ label: "العروض", href: "/offers" }, { label: "المتاجر" }]} disclosure={false} />
       <div className="rp-container sh-wrap">
         <ShopTabs active="online" />
         <label className="mw-search sh-search">
@@ -174,15 +174,16 @@ export function ShopsPage() {
   );
 }
 
-/** «تسوّق» has two tabs: online stores here, and the banks' own offers (/offers), which keeps its page. */
+/** «العروض» (the header's door, 17 Nov 2026) has two tabs: the banks' own offers (/offers) first, then the online
+ * stores (/shops). */
 export function ShopTabs({ active }: { active: "online" | "bank" }) {
   return (
-    <nav className="sh-tabs" aria-label="تسوّق">
-      <Link href="/shops" className={active === "online" ? "is-on" : undefined} aria-current={active === "online" ? "page" : undefined} data-testid="tab-shops-online">
-        متاجر أونلاين
-      </Link>
+    <nav className="sh-tabs" aria-label="العروض">
       <Link href="/offers" className={active === "bank" ? "is-on" : undefined} aria-current={active === "bank" ? "page" : undefined} data-testid="tab-shops-bank">
         عروض البنوك
+      </Link>
+      <Link href="/shops" className={active === "online" ? "is-on" : undefined} aria-current={active === "online" ? "page" : undefined} data-testid="tab-shops-online">
+        المتاجر
       </Link>
     </nav>
   );
@@ -333,7 +334,7 @@ export function ShopPage() {
     <div className="sh-page" dir="rtl">
       <div className="rp-container sh-wrap sh-detail">
         <Link href="/shops" className="sh-back">
-          → تسوّق
+          → المتاجر
         </Link>
         <div className="sh-head">
           <OfferPicture src={reply?.store.imageUrl} name={name || "م"} />

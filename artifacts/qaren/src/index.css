@@ -1188,3 +1188,13 @@ html:not([data-rp-theme="dark"]) .rp-public .mw-asked b { color: var(--rp-money)
 html:not([data-rp-theme="dark"]) .rp-public .mw-total:not(.is-minus) .mw-total-figure { color: #7ee8b8; }
 /* The hero title keeps «بطاقتين أو ثلاث» on one line. */
 #dh-hero-title .gh-cash { white-space: nowrap; }
+
+/* ---------- Design pass (17 Nov 2026, approved «agree») ---------- */
+/* Focus mode while answering the wallet questions: only the logo stays; the menus, search and phone bar wait. */
+html.rp-focus .rp-public :is(.rp-mega-nav, .rp-shell-actions),
+html.rp-focus .rp-mobile-nav,
+html.rp-focus .ryp { display: none !important; }
+/* The phone hero keeps one idea; the rest of the line stays on wider screens. */
+@media (max-width: 699px) { .rp-home .gh .gh-more { display: none; } }
+/* The explore pill in the light look: a white pill with ink words. */
+html:not([data-rp-theme="dark"]) .rp-public .mw-cue { background: #ffffff; color: var(--rp-ink-900); box-shadow: 0 10px 28px rgb(16 32 26 / .22), 0 0 0 1px var(--rp-line); }

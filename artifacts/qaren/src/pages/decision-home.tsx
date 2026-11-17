@@ -174,7 +174,7 @@ export default function DecisionHome() {
           {/* 17 Nov 2026 (owner's brief: the product is a wallet of 2–3 cards, each with a role). The title says the
               product in one line; «4 أضعاف» did not say four times what. */}
           <h1 id="dh-hero-title">نقترح لك <b className="gh-cash">بطاقتين أو ثلاث</b> تناسب صرفك</h1>
-          <p>لكل بطاقة دور: المصاريف اليومية، الطلعات، والسفر. ونقول لك وين تستخدم كل وحدة، وكم ترجع لك بالسنة بعد الرسوم.</p>
+          <p>لكل بطاقة دور: المصاريف اليومية، الطلعات، والسفر.<span className="gh-more"> ونقول لك وين تستخدم كل وحدة، وكم ترجع لك بالسنة بعد الرسوم.</span></p>
           <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet"><span className="gh-app" aria-hidden><Wallet size={20} /></span> صمّم محفظتي <ArrowLeft size={18} aria-hidden /></Link>
           <p className="gh-note">مجاناً، بدون تسجيل.</p>
           <p className="gh-lead2">طلّع <b className="gh-cash">أقصى فايدة</b> من بطاقاتك</p>
