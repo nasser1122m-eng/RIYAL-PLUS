@@ -1134,3 +1134,49 @@ html:not([data-rp-theme="dark"]) .rp-public,
 html:not([data-rp-theme="dark"]) .rp-public-portal { --rp-amber-700: #b3261e; --rp-amber-100: #fbe5e2; }
 html:not([data-rp-theme="dark"]) .rp-public .bo-line.is-warn { color: var(--rp-ink-900); font-weight: 700; }
 html:not([data-rp-theme="dark"]) .rp-public :is(.mw-band, .rp-shell-band, .mw-intro) .mw-private { color: var(--rp-ink-700); }
+
+/* ---------- Brand review (17 Nov 2026, owner: «branding senior expert will review the whole website») ----------
+   One action colour. Every button and every chosen chip is the brand's deep green #0f5a44 with white words (8:1).
+   It replaces the last black on the site (ink buttons, near-black chosen chips, black letter tiles) and the old lime
+   buttons, which washed out on white. Bright green #0a7a50 stays for riyals back, gold for «نقاط ريال+»: a filled
+   button and a green figure never look alike. Decoration is neutral, so the colours keep their meaning. */
+:root { --rp-btn-bg: #0f5a44; --rp-btn-fg: #ffffff; --rp-btn-hover: #0b4a38; }
+html:not([data-rp-theme="dark"]) .rp-public,
+html:not([data-rp-theme="dark"]) .rp-public-portal { --rp-action: #0f5a44; --rp-action-hover: #0b4a38; }
+/* Buttons painted with the old ink (their own rules read --rp-green-700, and --rp-green-900 on hover). */
+html:not([data-rp-theme="dark"]) .rp-public :is(.btn-primary, .cp-cta:not(.cp-cta--ghost), .cb-apply, .ob-apply, .ib-apply, .lb-apply, .cs-apply, .wd-cta, .wb-apply, .lf-go, .lrow-apply, .bp-cta, .hco-pts-go, .rw-btn, .rp-shell-signup, .tr-open, .dh-pb-cta, .hf-cta-solid, .hf-product-link),
+html:not([data-rp-theme="dark"]) .rp-public-portal .btn-primary { --rp-green-700: var(--rp-action); --rp-green-900: var(--rp-action-hover); }
+/* Chosen chips and tabs (they read --rp-green-900). */
+html:not([data-rp-theme="dark"]) .rp-public :is(.hco-tab.is-on, .dbx-chips button[aria-pressed="true"], .hm-tabs button.is-on, .gc-pill.is-on, .mw-chip.is-on, .mw-tabs button[aria-pressed="true"], .pm-chip.is-on, .crow-chip.is-on, .wd-chip.is-on, .wz-pick.is-on) { --rp-green-900: var(--rp-action); --rp-green-700: var(--rp-action); }
+/* The old lime buttons and chips become the same green button. */
+html:not([data-rp-theme="dark"]) .rp-public :is(.ct-apply, .wc-apply, .wz-next, .wz-open, .ry-apply, a.ry-go.ry-go-link, .mw-home-go, .mw-say.is-best button, .hm-go, .hm-wallet-cta, .od-cta, .otl-cta, .br-cta, .cb-btn--lime, .save-go, .ry-chip.is-on, .mw-spend .mw-chip.is-on, .mw-hero .mw-chip.is-on) { background: var(--rp-action); border-color: var(--rp-action); color: #ffffff; filter: none; }
+html:not([data-rp-theme="dark"]) .rp-public :is(.ct-apply, .wc-apply, .wz-next, .wz-open, .ry-apply, a.ry-go.ry-go-link, .mw-home-go, .mw-say.is-best button, .hm-go, .hm-wallet-cta, .od-cta, .otl-cta, .br-cta, .cb-btn--lime, .save-go):hover { background: var(--rp-action-hover); color: #ffffff; }
+html:not([data-rp-theme="dark"]) .rp-public :is(.ct-apply, .wc-apply, .wz-next, .wz-open, .ry-apply, a.ry-go.ry-go-link, .mw-home-go, .mw-say.is-best button, .hm-go, .hm-wallet-cta, .od-cta, .otl-cta, .br-cta, .cb-btn--lime, .save-go, .ry-chip.is-on, .mw-spend .mw-chip.is-on, .mw-hero .mw-chip.is-on) :is(span, b, svg) { color: inherit; }
+/* A store or offer without a logo: a soft tile with its first letter, not a black square. */
+html:not([data-rp-theme="dark"]) .rp-public .mw-offer-pic.is-letter { background: var(--rp-surface-2); color: var(--rp-ink-900); box-shadow: inset 0 0 0 1px var(--rp-line); }
+/* A discount is riyals back: every offer percent is green, whatever the shelf (dining showed red after gold left cautions). */
+html:not([data-rp-theme="dark"]) .rp-public :is(.mw-offer-pct, .mw-offer.is-travel .mw-offer-pct, .mw-offer.is-dine .mw-offer-pct, .mw-offer.is-shop .mw-offer-pct) { background: var(--rp-money-bg); color: var(--rp-money); }
+/* Card page section heads: one calm style, so red, violet, sky and lime stop competing with the figures. */
+html:not([data-rp-theme="dark"]) .rp-public .cg-title[class*="cp-tint--"] { --cg-tint: var(--rp-surface-2); --cg-ink: var(--rp-ink-900); }
+/* «مثال» on a reward card: a white label, not a black one. */
+html:not([data-rp-theme="dark"]) .rp-public .rw-tag { background: #ffffff; color: var(--rp-ink-900); box-shadow: 0 0 0 1px rgb(16 32 26 / .12); }
+/* The footer carries the promise under the logo, instead of a stray methodology link. */
+.rp-shell-footer .rp-shell-footer-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.rp-shell-footer .rp-shell-footer-brand .rp-shell-footer-line { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.6; color: #d8ebe1; }
+/* The hero button's little icon tile: brand green with a white wallet, not a black tile. */
+html:not([data-rp-theme="dark"]) .rp-home .gh a.gh-cta .gh-app { background: linear-gradient(160deg, #157a5b, #0b4433); box-shadow: none; }
+html:not([data-rp-theme="dark"]) .rp-home .gh a.gh-cta .gh-app svg { color: #ffffff; }
+/* «كيف نشتغل؟» numbers: the action green with white figures (the lime was the old accent). */
+html:not([data-rp-theme="dark"]) .hco-step-num { background: var(--rp-action); color: #ffffff; }
+/* Card tiles (alternatives, wallet result): the card sits on a light panel, its figure is a green number on white,
+   and «قيمتها لك» is a green-tinted row, not a dark green block with lime. */
+html:not([data-rp-theme="dark"]) .rp-public .ct-art { background: var(--rp-surface-2); box-shadow: inset 0 0 0 1px var(--rp-line); }
+html:not([data-rp-theme="dark"]) .rp-public .ct-art .rp-art,
+html:not([data-rp-theme="dark"]) .rp-public .ct-art .rp-public-card-face { filter: drop-shadow(0 8px 14px rgb(16 32 26 / .22)); }
+html:not([data-rp-theme="dark"]) .rp-public .ct-tags em { background: #ffffff; color: var(--rp-ink-900); box-shadow: 0 0 0 1px var(--rp-line); backdrop-filter: none; }
+html:not([data-rp-theme="dark"]) .rp-public .ct-tags em.is-money { color: var(--rp-money); }
+html:not([data-rp-theme="dark"]) .rp-public .ct-value { background: var(--rp-money-bg); color: var(--rp-ink-900); }
+html:not([data-rp-theme="dark"]) .rp-public .ct-value :is(span, small) { color: var(--rp-ink-700); }
+html:not([data-rp-theme="dark"]) .rp-public .ct-value b { color: var(--rp-money); }
+/* The header marks the page you are on with the brand green. */
+html:not([data-rp-theme="dark"]) .rp-public :is(.rp-mega-trigger[data-state=open], .rp-mega-trigger[aria-current=page]) { border-bottom-color: var(--rp-action); }

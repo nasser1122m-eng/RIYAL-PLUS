@@ -50,10 +50,10 @@ function ProfileForm() {
     setOpen(false);
   }}>
     {!store.profile && <p className="rp-value-note">بدأنا بأرقام إنفاق نموذجي، عدّلها لتناسبك ثم احفظ.</p>}
-    {SALARY_QUESTIONS && <label className="rp-profile-field">الراتب الشهري (ر.س)<input type="number" inputMode="decimal" dir="ltr" min={0} max={1_000_000} step="any" required value={salary} onChange={e => setSalary(Number(e.target.value))} /></label>}
-    <div className="rp-profile-fields">{SPEND_CATEGORIES.map(k => <label className="rp-profile-field" key={k}>{SPEND_CATEGORY_LABELS[k]} (ر.س)<input type="number" inputMode="decimal" dir="ltr" min={0} max={1_000_000} step="any" required value={spend[k]} onChange={e => setSpend(s => ({ ...s, [k]: Number(e.target.value) }))} /></label>)}</div>
+    {SALARY_QUESTIONS && <label className="rp-profile-field">الراتب الشهري (ريال)<input type="number" inputMode="decimal" dir="ltr" min={0} max={1_000_000} step="any" required value={salary} onChange={e => setSalary(Number(e.target.value))} /></label>}
+    <div className="rp-profile-fields">{SPEND_CATEGORIES.map(k => <label className="rp-profile-field" key={k}>{SPEND_CATEGORY_LABELS[k]} (ريال)<input type="number" inputMode="decimal" dir="ltr" min={0} max={1_000_000} step="any" required value={spend[k]} onChange={e => setSpend(s => ({ ...s, [k]: Number(e.target.value) }))} /></label>)}</div>
     <div className="rp-profile-total"><span>إجمالي الإنفاق الشهري</span><strong>{formatSAR(total)}</strong></div>
-    {total > 1_000_000 && <p role="alert" className="rp-value-error">إجمالي الإنفاق يجب ألا يتجاوز 1,000,000 ر.س.</p>}
+    {total > 1_000_000 && <p role="alert" className="rp-value-error">إجمالي الإنفاق يجب ألا يتجاوز 1,000,000 ريال.</p>}
     {store.syncError && <p role="alert" className="rp-value-error">{store.syncError}</p>}
     <div className="rp-profile-actions"><button type="submit" className="btn-primary" disabled={total > 1_000_000}>احفظ إنفاقي</button><button type="button" className="btn-ghost" onClick={() => { store.clear(); setOpen(false); }}>مسح</button></div>
     <p className="rp-value-note">{isSignedIn ? "يُحفظ في حسابك" : "يُحفظ على هذا الجهاز فقط"} · <Link href="/privacy#spending" className="underline underline-offset-4" data-testid="link-spending-privacy" onClick={() => setOpen(false)}>ما الذي نحفظه وكيف تحذفه</Link></p>

@@ -169,7 +169,7 @@ const PDI = "\u2069";
 const round = (n: number, digits: number) => Math.round(n * 10 ** digits) / 10 ** digits;
 /** Plain-text figure for the shareable summary; Latin figures are isolated so they read correctly in RTL. */
 export function figureText(value: number, unit: MarketTile["unit"]): string {
-  if (unit === "sar") return `${LRI}${Math.round(value).toLocaleString("en-US")}${PDI} ر.س`;
+  if (unit === "sar") return `${LRI}${Math.round(value).toLocaleString("en-US")}${PDI} ريال`;
   if (unit === "percent") return `${LRI}${round(value, 3)}%${PDI}`;
   return `${LRI}${value.toLocaleString("en-US")}${PDI}`;
 }

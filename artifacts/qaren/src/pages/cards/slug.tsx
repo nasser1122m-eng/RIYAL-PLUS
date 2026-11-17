@@ -55,8 +55,8 @@ import { offersAr } from "@/lib/my-wallet";
 const NA = "غير معلن";
 /** The whole published catalogue in «الأفضل» order: the verdict rank and «بدائل أقرب» read it. */
 const CATALOGUE_PARAMS: ListCardsParams = { sort: CardSort.best, limit: 250 };
-/** «8,000 ر.س/شهر»: the fixed reference profile behind every `catalogNetValue` (api-server CATALOG_REFERENCE_PROFILE). */
-const TYPICAL_MONTHLY = `${formatNumber(DEFAULT_BUCKET)} ر.س/شهر`;
+/** «8,000 ريال/شهر»: the fixed reference profile behind every `catalogNetValue` (api-server CATALOG_REFERENCE_PROFILE). */
+const TYPICAL_MONTHLY = `${formatNumber(DEFAULT_BUCKET)} ريال/شهر`;
 const OFFERS_SHOWN = 5;
 const offersCount = (n: number) => formatCountAr(n, ["عرض واحد", "عرضين", "عروض", "عرض"]);
 
@@ -729,7 +729,7 @@ function SourceBox({ card, source, bankName }: { card: CreditCard; source: strin
   );
 }
 
-/** «أقل منها بـ285 ر.س · نفس البنك»: the gap only when both fixed-profile values are known. */
+/** «أقل منها بـ285 ريال · نفس البنك»: the gap only when both fixed-profile values are known. */
 function alternativeFacts(card: CreditCard, alt: CreditCard): [label: string, value: string][] {
   const mine = card.catalogNetValue ?? null;
   const theirs = alt.catalogNetValue ?? null;
@@ -740,7 +740,7 @@ function alternativeFacts(card: CreditCard, alt: CreditCard): [label: string, va
   } else {
     facts.push(["القيمة", "حسب توزيع إنفاقك"]);
   }
-  facts.push(["الرسوم السنوية", alt.annualFee == null ? "غير معلنة" : alt.annualFee === 0 ? "0 ر.س" : formatSAR(alt.annualFee)]);
+  facts.push(["الرسوم السنوية", alt.annualFee == null ? "غير معلنة" : alt.annualFee === 0 ? "0 ريال" : formatSAR(alt.annualFee)]);
   facts.push(["البنك", alt.bankId === card.bankId ? "نفس البنك" : alt.bank.shortNameAr || alt.bank.nameAr]);
   return facts;
 }

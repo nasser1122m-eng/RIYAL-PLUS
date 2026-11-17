@@ -295,7 +295,7 @@ export default function WhereToPay() {
         <label className="rp-pay-amount">
           <span className="sr-only">مبلغ العملية بالريال</span>
           <input type="number" inputMode="decimal" min={1} max={1000000} value={amountText} onChange={(e) => setAmountText(e.target.value)} data-testid="input-pay-amount" />
-          <span aria-hidden>ر.س</span>
+          <span aria-hidden>ريال</span>
         </label>
         <div className="rp-pay-presets">
           {PAY_AMOUNT_PRESETS.map((v) => (

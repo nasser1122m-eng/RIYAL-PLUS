@@ -482,7 +482,7 @@ export default function CashbackPage() {
           {practice && (
             <form className="cb-form cb-manual" onSubmit={submitPractice} data-testid="form-cashback-practice">
               <p className="cb-form-h"><b>فاتورة تجريبية من «{practice.nameAr}»</b>المحل مثال تجريبي، فالفاتورة تجربة للنظام وما لها قيمة حقيقية.</p>
-              <label>مبلغ الفاتورة (ر.س)<input value={pAmount} onChange={(e) => setPAmount(e.target.value)} inputMode="decimal" placeholder="42" autoFocus /></label>
+              <label>مبلغ الفاتورة (ريال)<input value={pAmount} onChange={(e) => setPAmount(e.target.value)} inputMode="decimal" placeholder="42" autoFocus /></label>
               <button type="submit" className="cb-btn cb-btn--dark" disabled={busy}>سجّل الفاتورة</button>
             </form>
           )}
@@ -491,7 +491,7 @@ export default function CashbackPage() {
             <form className="cb-form cb-manual" onSubmit={submitManual} data-testid="form-cashback-manual">
               <p className="cb-form-h"><b>بدون باركود</b>نحسب لك مكافأة بطاقتك على الفاتورة. كاش باك المحل يحتاج صورة الباركود.</p>
               <label>اسم المحل<input value={mName} onChange={(e) => setMName(e.target.value)} placeholder="مثال: مطعم البيت" maxLength={120} /></label>
-              <label>مبلغ الفاتورة (ر.س)<input value={mAmount} onChange={(e) => setMAmount(e.target.value)} inputMode="decimal" placeholder="185" /></label>
+              <label>مبلغ الفاتورة (ريال)<input value={mAmount} onChange={(e) => setMAmount(e.target.value)} inputMode="decimal" placeholder="185" /></label>
               <label>نوع المحل
                 <select value={mType} onChange={(e) => setMType(e.target.value as ShopType)}>{TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</select>
               </label>

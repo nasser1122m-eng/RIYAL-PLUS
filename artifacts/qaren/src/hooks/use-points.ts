@@ -16,7 +16,7 @@ import { POINTS_ENABLED } from "@/lib/features";
 export interface PointsPreview extends PointsResult {
   /** Loans and insurance depend on the amount on the proof, so the number is an example (≈). */
   approx: boolean;
-  /** «لتمويل 100,000 ر.س» / «لقسط 2,400 ر.س»; null for cards and platforms. */
+  /** «لتمويل 100,000 ريال» / «لقسط 2,400 ريال»; null for cards and platforms. */
   amount: number | null;
   kind: LoyaltyProductType;
 }

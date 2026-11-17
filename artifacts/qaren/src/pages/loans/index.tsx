@@ -257,7 +257,7 @@ function NumberInput({ id, value, onChange, min, max, step, placeholder, currenc
   useEffect(() => { setText(value ? formatNumber(value) : ""); }, [value]);
   return (
     <div className={`lf-num${currency ? " lf-num--cur" : ""}`}>
-      {currency && <span className="lf-cur" aria-hidden>ر.س</span>}
+      {currency && <span className="lf-cur" aria-hidden>ريال</span>}
       <input id={id} className="lf-in" inputMode="numeric" dir="ltr" value={text} placeholder={placeholder} aria-label={placeholder} data-testid={testId}
         onChange={(e) => { setText(e.target.value); const n = Number(e.target.value.replace(/[^\d.]/g, "")); if (Number.isFinite(n)) onChange(Math.max(min, Math.min(max, n))); }}
         onBlur={() => setText(value ? formatNumber(value) : "")} step={step} />

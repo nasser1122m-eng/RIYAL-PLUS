@@ -71,7 +71,7 @@ test("awards carry a ribbon title, a short line and the figure they won on, in t
   // Without the server's reference value there is no figure to show (nothing is made up).
   assert.equal(awards.get(4)!.figure, undefined);
   // A miles card is never described with a riyal value.
-  assert.doesNotMatch(awards.get(3)!.reason + awards.get(3)!.label, /صافي|ر\.س سنوياً/);
+  assert.doesNotMatch(awards.get(3)!.reason + awards.get(3)!.label, /صافي|ريال سنوياً/);
 });
 
 test("row labels stay the same text the awards carry", () => {
@@ -103,8 +103,8 @@ test("two cards tied for the top net value give no overall award, while the next
 
 test("the overall award shows the fixed-profile net value it won on, rounded to whole riyals", () => {
   const a = overallAward(OVERALL_PICK, 1523.6);
-  assert.deepEqual(a.figure, { label: OVERALL_FIGURE_LABEL, value: "1,524 ر.س سنوياً" });
-  assert.match(a.reason, /1,524 ر\.س سنوياً/);
+  assert.deepEqual(a.figure, { label: OVERALL_FIGURE_LABEL, value: "1,524 ريال سنوياً" });
+  assert.match(a.reason, /1,524 ريال سنوياً/);
   assert.equal(overallAward(OVERALL_PICK, null).figure, undefined);
 });
 
@@ -113,7 +113,7 @@ test("awards are computed on the whole catalogue, so a card past the first 100 c
     card(i + 1, { catalogNetValue: 1000 - i, earnRates: { dining: i === 104 ? 9 : 2 } }));
   const awards = catalogueAwards(catalogue);
   assert.equal(awards.get(1)?.key, "overall");
-  assert.equal(awards.get(1)?.figure?.value, "1,000 ر.س سنوياً");
+  assert.equal(awards.get(1)?.figure?.value, "1,000 ريال سنوياً");
   assert.equal(awards.get(105)?.key, "dining");
   // The same pool cut to a page of 100 would have named nobody for dining (all tied at 2%).
   assert.equal([...catalogueAwards(catalogue.slice(0, 100)).values()].some((x) => x.key === "dining"), false);

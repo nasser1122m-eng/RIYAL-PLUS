@@ -95,7 +95,7 @@ export function weeklyFigures(cards: CreditCard[]): HomeFigure[] {
     .sort((a, b) => (a.annualFee! - b.annualFee!) || ((b.loungeVisitsPerYear ?? 0) - (a.loungeVisitsPerYear ?? 0)))[0];
   if (lounge) {
     const visits = lounge.loungeVisitsPerYear != null ? `${formatNumber(lounge.loungeVisitsPerYear)} زيارات في السنة` : "العدد غير معلن";
-    out.push({ key: "lounge_fee", value: formatNumber(lounge.annualFee), unit: "ر.س", criterion: "أقل رسوم سنوية مع دخول صالات المطار", who: `${lounge.nameAr} — ${lounge.bank.nameAr} · ${visits}`, slug: lounge.slug });
+    out.push({ key: "lounge_fee", value: formatNumber(lounge.annualFee), unit: "ريال", criterion: "أقل رسوم سنوية مع دخول صالات المطار", who: `${lounge.nameAr} — ${lounge.bank.nameAr} · ${visits}`, slug: lounge.slug });
   }
 
   const miles = list

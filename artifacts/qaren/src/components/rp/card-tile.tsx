@@ -29,9 +29,9 @@ export function CardTile({
   note,
 }: {
   card: CreditCard;
-  /** The group's figure, shown as the second tag on the art panel («1,935 ر.س/سنة», «ميل لكل 3 ريال»). */
+  /** The group's figure, shown as the second tag on the art panel («1,935 ريال/سنة», «ميل لكل 3 ريال»). */
   figure?: string;
-  /** Replaces the fact list, e.g. on a card page's alternatives: [["الفرق", "أقل بـ285 ر.س"], …]. */
+  /** Replaces the fact list, e.g. on a card page's alternatives: [["الفرق", "أقل بـ285 ريال"], …]. */
   facts?: [label: string, value: string][];
   /** Opens the bottom sheet on phones instead of navigating. */
   onOpen?: (card: CreditCard) => void;
@@ -39,7 +39,7 @@ export function CardTile({
   onLinkClick?: (e: MouseEvent<HTMLAnchorElement>) => void;
   applySource?: ApplySource;
   compare?: boolean;
-  /** One prominent row above the facts, e.g. ["قيمتها لك بالسنة", "+1,240 ر.س"] on the wallet result. */
+  /** One prominent row above the facts, e.g. ["قيمتها لك بالسنة", "+1,240 ريال"] on the wallet result. */
   highlight?: [label: string, value: string, sub?: string];
   /** A short note under the facts (the wallet's «ليش هذي»). */
   note?: string;
@@ -58,7 +58,7 @@ export function CardTile({
 
   const facts: [string, string][] = factsOverride ?? (() => {
     const list: [string, string][] = [];
-    list.push(["الرسوم السنوية", card.annualFee == null ? "غير معلنة" : card.annualFee === 0 ? "0 ر.س" : formatSAR(card.annualFee)]);
+    list.push(["الرسوم السنوية", card.annualFee == null ? "غير معلنة" : card.annualFee === 0 ? "0 ريال" : formatSAR(card.annualFee)]);
     if (reward.kind === "cashback" && reward.value) list.push(["الاسترداد النقدي", reward.value]);
     else if (reward.kind === "points" && reward.value) list.push(["النقاط", reward.value]);
     else if (reward.kind === "miles" && reward.value) list.push(["الأميال", reward.value]);
@@ -78,7 +78,7 @@ export function CardTile({
     <article className="ct" data-testid={`card-tile-${card.id}`} aria-label={`${card.nameAr} — ${card.bank.nameAr}`}>
       <Link href={href} className="ct-art" aria-label={card.nameAr} tabIndex={-1} onClick={linkClick}>
         <CardRender color={card.cardArtColor} bankName={card.bank.nameAr} bank={card.bank} cardName={card.nameAr} imageUrl={card.imageUrl} network={card.network} tier={card.tier} size="sm" className="rp-card-art" />
-        {tags.length > 0 && <span className="ct-tags">{tags.map((t) => <em key={t}><bdi dir="auto">{t}</bdi></em>)}</span>}
+        {tags.length > 0 && <span className="ct-tags">{tags.map((t) => <em key={t} className={t === figure ? "is-money" : undefined}><bdi dir="auto">{t}</bdi></em>)}</span>}
       </Link>
       <h3 className="ct-name"><Link href={href} data-testid={`link-card-${card.id}`} onClick={linkClick}>{card.nameAr}</Link></h3>
       <p className="ct-bank">

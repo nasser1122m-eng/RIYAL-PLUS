@@ -90,7 +90,7 @@ const resourceGroups = [
 const money = (n: number | null | undefined) => {
   if (n == null) return "غير معلنة";
   if (n === 0) return "بدون رسوم";
-  return `${new Intl.NumberFormat("en-US").format(n)} ر.س`;
+  return `${new Intl.NumberFormat("en-US").format(n)} ريال`;
 };
 function reward(card: CreditCard) {
   if (card.cashbackRate != null) {

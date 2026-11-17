@@ -3,7 +3,7 @@ import { compressReplies, compressedAssets } from "./lib/compress";
 import { ARTICLE_SLUGS } from "./lib/sitemap";
 import { STORES } from "./data/stores";
 import express, { type Express } from "express";
-import { existsSync } from "fs";
+import { existsSync, readFileSync, statSync } from "fs";
 import path from "path";
 import cors from "cors";
 import pinoHttp from "pino-http";
@@ -16,7 +16,7 @@ import {
 } from "./middlewares/clerkProxyMiddleware";
 import router from "./routes";
 import { DIRECT_UPLOAD_PATH } from "./lib/objectStorage";
-import seoRouter from "./routes/seo";
+import seoRouter, { siteOrigin } from "./routes/seo";
 import { logger } from "./lib/logger";
 import { errorHandler } from "./lib/http";
 import { digestTick } from "./lib/email-digest-runner";
@@ -141,6 +141,17 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
   // An address that leads to no page answers 404 (the website still shows its own «الصفحة غير موجودة» page), so
   // search engines do not list addresses that do not exist. Keep the first parts in step with the routes in App.tsx.
   const knownFirst = new Set(["", "about", "account", "admin", "banks", "best-card", "business", "calculators", "cards", "companies", "compare", "contact", "current-card", "email", "favorites", "how-we-compare", "insurance", "investments", "learn", "loans", "market-index", "my-wallet", "offers", "points", "privacy", "rayyan", "rewards", "search", "shops", "sign-in", "sign-up", "terms", "travel", "v2", "wallet", "where-to-pay"]);
+  // The page shell, read once per build. Share previews (WhatsApp, X) only fetch a picture from a full address, so
+  // «/og.jpg» gets the address the visitor used (or PUBLIC_SITE_URL).
+  const indexFile = path.join(webDistDir, "index.html");
+  let shell: { at: number; html: string } | null = null;
+  const pageShell = (origin: string): string => {
+    const at = statSync(indexFile).mtimeMs;
+    if (!shell || shell.at !== at) shell = { at, html: readFileSync(indexFile, "utf8") };
+    // Only a plain address goes into the page (the host header comes from the request).
+    if (!/^https?:\/\/[A-Za-z0-9.\-]+(:\d+)?$/.test(origin)) return shell.html;
+    return shell.html.replaceAll('content="/og.jpg"', `content="${origin}/og.jpg"`);
+  };
   let cardSlugs: { at: number; slugs: Set<string> } | null = null;
   const knownCardSlug = async (slug: string): Promise<boolean> => {
     if (!cardSlugs || Date.now() - cardSlugs.at > 5 * 60 * 1000) {
@@ -167,7 +178,7 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
     if (!missing && parts[0] === "learn" && parts.length === 2) missing = !(ARTICLE_SLUGS as readonly string[]).includes(decodeURIComponent(parts[1]));
     res.status(missing ? 404 : 200);
     res.setHeader("Cache-Control", "no-cache");
-    res.sendFile(path.join(webDistDir, "index.html"));
+    res.type("html").send(pageShell(siteOrigin(req)));
   });
   logger.info({ webDistDir }, "Serving the website from this server");
 }

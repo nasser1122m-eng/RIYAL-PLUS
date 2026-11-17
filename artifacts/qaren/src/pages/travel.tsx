@@ -284,11 +284,11 @@ export default function TravelPage() {
                         </div>
                         <div>
                           <dt className="text-[var(--rp-ink-500)]">لكل رحلة</dt>
-                          <dd className="font-bold tabular-nums">{perTrip === 0 ? "0 ر.س" : formatSAR(perTrip)}</dd>
+                          <dd className="font-bold tabular-nums">{perTrip === 0 ? "0 ريال" : formatSAR(perTrip)}</dd>
                         </div>
                         <div>
                           <dt className="text-[var(--rp-ink-500)]">في السنة</dt>
-                          <dd className="font-bold tabular-nums">{perYear === 0 ? "0 ر.س" : formatSAR(perYear)}</dd>
+                          <dd className="font-bold tabular-nums">{perYear === 0 ? "0 ريال" : formatSAR(perYear)}</dd>
                         </div>
                       </dl>
                     </div>

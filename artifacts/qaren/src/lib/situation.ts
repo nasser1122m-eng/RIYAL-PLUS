@@ -46,7 +46,7 @@ export function describeSituation(s: ApplicantSituation): string[] {
   if (s.employer) parts.push(EMPLOYER_TYPE_LABELS[s.employer]);
   if (s.canTransferSalary === true) parts.push("أستطيع تحويل راتبي");
   if (s.canTransferSalary === false) parts.push("لا أستطيع تحويل راتبي");
-  if (s.monthlySalary != null && s.monthlySalary > 0) parts.push(`راتب ${Math.round(s.monthlySalary).toLocaleString("en-US")} ر.س`);
+  if (s.monthlySalary != null && s.monthlySalary > 0) parts.push(`راتب ${Math.round(s.monthlySalary).toLocaleString("en-US")} ريال`);
   return parts;
 }
 

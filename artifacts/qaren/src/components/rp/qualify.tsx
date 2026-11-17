@@ -161,7 +161,7 @@ export function SituationSheet({
   const submit = () => {
     const salary = salaryText.trim() === "" ? null : Number(salaryText.replace(/[,،\s]/g, ""));
     if (salary != null && (!Number.isFinite(salary) || salary < 0 || salary > 1_000_000)) {
-      setError("أدخل راتباً شهرياً بين 0 و1,000,000 ر.س، أو اتركه فارغاً.");
+      setError("أدخل راتباً شهرياً بين 0 و1,000,000 ريال، أو اتركه فارغاً.");
       return;
     }
     saved.save({ ...draft, monthlySalary: salary });
@@ -226,7 +226,7 @@ export function SituationSheet({
               ]}
             />
             <label className="rp-qualify-field block">
-              <span className="legend">راتبك الشهري (ر.س)</span>
+              <span className="legend">راتبك الشهري (ريال)</span>
               <input
                 inputMode="numeric"
                 dir="ltr"

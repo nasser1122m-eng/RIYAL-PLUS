@@ -192,7 +192,7 @@ export function computeCardAwards(cards: CreditCard[], reserved?: [number, CardA
   }
   const miles = uniqueBest(cards.filter((c) => c.milesProgram), (c) => c.milesPerRiyal, "max");
   if (miles) {
-    const per = perRiyalText(miles.milesPerRiyal, "ميل") ?? `${formatNumber(miles.milesPerRiyal!)} ميل / ر.س`;
+    const per = perRiyalText(miles.milesPerRiyal, "ميل") ?? `${formatNumber(miles.milesPerRiyal!)} ميل / ريال`;
     give(miles.id, {
       key: "miles",
       label: `الأفضل للأميال — أعلى أميال لكل ريال (${miles.milesProgram})`,

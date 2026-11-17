@@ -23,7 +23,7 @@ import { isNotFoundError, usePageMeta } from "@/lib/page-meta";
 
 /** Published rates are shown as entered (0.155% is a real fee), so up to three decimals. */
 function figure(value: number, unit: MarketTile["unit"] | MarketIndexChangeField["unit"]) {
-  if (unit === "sar") return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value)} ر.س`;
+  if (unit === "sar") return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value)} ريال`;
   if (unit === "percent") return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(value)}%`;
   return formatNumber(value);
 }

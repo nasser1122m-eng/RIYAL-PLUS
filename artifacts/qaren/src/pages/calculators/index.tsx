@@ -413,7 +413,7 @@ export default function CalculatorsHub() {
                     label="الإنفاق الشهري"
                     value={cbSpend}
                     onChange={setCbSpend}
-                    suffix="ر.س"
+                    suffix="ريال"
                     step={100}
                   />
                   <NumberField
@@ -429,7 +429,7 @@ export default function CalculatorsHub() {
                     label="الحد الأقصى الشهري (0 = بلا حد)"
                     value={cbCap}
                     onChange={setCbCap}
-                    suffix="ر.س"
+                    suffix="ريال"
                     step={50}
                   />
                 </>
@@ -493,7 +493,7 @@ export default function CalculatorsHub() {
                     }
                     value={ptAmount}
                     onChange={setPtAmount}
-                    suffix={ptMode === "spend" ? "ر.س" : "نقطة"}
+                    suffix={ptMode === "spend" ? "ريال" : "نقطة"}
                     step={100}
                   />
                   {ptMode === "spend" && (
@@ -510,7 +510,7 @@ export default function CalculatorsHub() {
                     label="قيمة النقطة"
                     value={ptValue}
                     onChange={setPtValue}
-                    suffix="ر.س"
+                    suffix="ريال"
                     step={0.005}
                   />
                 </>
@@ -548,7 +548,7 @@ export default function CalculatorsHub() {
                     label="الإنفاق الشهري"
                     value={miSpend}
                     onChange={setMiSpend}
-                    suffix="ر.س"
+                    suffix="ريال"
                     step={100}
                   />
                   <NumberField
@@ -563,7 +563,7 @@ export default function CalculatorsHub() {
                     label="قيمة الميل"
                     value={miValue}
                     onChange={setMiValue}
-                    suffix="ر.س"
+                    suffix="ريال"
                     step={0.01}
                   />
                 </>
@@ -601,7 +601,7 @@ export default function CalculatorsHub() {
                     label="المبلغ المستثمر"
                     value={irPrincipal}
                     onChange={setIrPrincipal}
-                    suffix="ر.س"
+                    suffix="ريال"
                     step={1000}
                   />
                   <NumberField
@@ -651,7 +651,7 @@ export default function CalculatorsHub() {
                     label="المبلغ الابتدائي"
                     value={ciPrincipal}
                     onChange={setCiPrincipal}
-                    suffix="ر.س"
+                    suffix="ريال"
                     step={1000}
                   />
                   <NumberField
@@ -659,7 +659,7 @@ export default function CalculatorsHub() {
                     label="المساهمة الشهرية"
                     value={ciMonthly}
                     onChange={setCiMonthly}
-                    suffix="ر.س"
+                    suffix="ريال"
                     step={100}
                   />
                   <NumberField

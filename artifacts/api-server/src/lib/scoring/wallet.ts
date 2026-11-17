@@ -391,11 +391,11 @@ function explain(plan: WalletPlan, cardName: (id: number) => string, single: { c
   const reasons: string[] = [];
   for (const card of plan.cards) {
     const cats = card.categories.map((c) => SPEND_CATEGORY_LABELS_AR[c]).join(" و");
-    reasons.push(`${cardName(card.cardId)} ${card.roleAr}: ${cats} بعائد ${fmt(card.yearlyRewards)} ر.س سنوياً${card.annualFee > 0 ? ` مقابل رسوم ${fmt(card.annualFee)} ر.س` : " بلا رسوم سنوية"}.`);
+    reasons.push(`${cardName(card.cardId)} ${card.roleAr}: ${cats} بعائد ${fmt(card.yearlyRewards)} ريال سنوياً${card.annualFee > 0 ? ` مقابل رسوم ${fmt(card.annualFee)} ريال` : " بلا رسوم سنوية"}.`);
   }
   if (plan.totalForeignTxCost > 0) {
     const holder = plan.cards.find((c) => c.categories.includes("international"));
-    if (holder) reasons.push(`رسوم المشتريات الدولية (${fmt(plan.totalForeignTxCost)} ر.س سنوياً) تُحتسب على ${cardName(holder.cardId)} فقط لأنها البطاقة التي تحمل الإنفاق الدولي.`);
+    if (holder) reasons.push(`رسوم المشتريات الدولية (${fmt(plan.totalForeignTxCost)} ريال سنوياً) تُحتسب على ${cardName(holder.cardId)} فقط لأنها البطاقة التي تحمل الإنفاق الدولي.`);
   } else if (plan.assignments.some((a) => a.category === "international")) {
     reasons.push("لا رسوم على المشتريات الدولية في هذه المحفظة.");
   }
@@ -403,7 +403,7 @@ function explain(plan: WalletPlan, cardName: (id: number) => string, single: { c
     const gain = round(plan.netValue - single.netValue);
     reasons.push(
       gain > 0
-        ? `تزيد ${fmt(gain)} ر.س في السنة عن الاكتفاء بـ${cardName(single.cardId)} وحدها.`
+        ? `تزيد ${fmt(gain)} ريال في السنة عن الاكتفاء بـ${cardName(single.cardId)} وحدها.`
         : `لا تزيد عن الاكتفاء بـ${cardName(single.cardId)} وحدها؛ الرسوم الإضافية تلتهم الفرق.`,
     );
   }
@@ -499,7 +499,7 @@ export function planWallet(cards: ScorableCard[], input: SpendingProfileInput, o
     result.recommended = chosen;
     if (verdict === "single" && singleBest) {
       result.reasonsAr.push(
-        `بطاقة واحدة تكفيك: ${cardName(singleBest.cardId)} تحقق ${fmt(singleBest.netValue)} ر.س سنوياً، وأفضل محفظة من بطاقتين لا تزيد عنها بـ${WALLET_MIN_GAIN_SAR} ر.س على الأقل.`,
+        `بطاقة واحدة تكفيك: ${cardName(singleBest.cardId)} تحقق ${fmt(singleBest.netValue)} ريال سنوياً، وأفضل محفظة من بطاقتين لا تزيد عنها بـ${WALLET_MIN_GAIN_SAR} ريال على الأقل.`,
       );
     }
   }

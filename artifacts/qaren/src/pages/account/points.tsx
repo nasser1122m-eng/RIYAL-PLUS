@@ -100,7 +100,7 @@ function ClaimForm({ codes, rules, preselect }: { codes: LoyaltyClaimCode[]; rul
       </label>
       {code?.needsAmount && (
         <label className="grid gap-1.5">
-          <span className="text-[15px] font-bold">{code.productType === "loan" ? "مبلغ التمويل كما في الإثبات (ر.س)" : "القسط السنوي كما في الإثبات (ر.س)"}</span>
+          <span className="text-[15px] font-bold">{code.productType === "loan" ? "مبلغ التمويل كما في الإثبات (ريال)" : "القسط السنوي كما في الإثبات (ريال)"}</span>
           <input inputMode="numeric" dir="ltr" className="h-12 border border-[var(--rp-line-strong)] bg-white px-3 text-end text-[16px]" value={amount} onChange={(e) => setAmount(e.target.value)} data-testid="input-claim-amount" />
         </label>
       )}
@@ -147,7 +147,7 @@ export default function AccountPoints() {
     { key: "product", header: "المنتج", cell: (c) => <>{c.productNameAr}<div className="text-[13px] text-[var(--rp-ink-500)]"><bdi dir="ltr">{c.code}</bdi></div></> },
     { key: "status", header: "الحالة", cell: (c) => <StatusChip tone={CLAIM_TONES[c.status]}>{POINTS_CLAIM_STATUS_LABELS[c.status]}</StatusChip> },
     { key: "pts", header: "النقاط", cell: (c) => c.status === "approved" || c.status === "reversed" ? pointsText(c.awardedPoints ?? 0) : `${pointsText(c.expectedPoints)} متوقعة` },
-    { key: "note", header: "ملاحظة", cell: (c) => c.rejectReason ?? (c.declaredAmount != null ? `المبلغ المعلن ${formatNumber(c.declaredAmount)} ر.س` : "—") },
+    { key: "note", header: "ملاحظة", cell: (c) => c.rejectReason ?? (c.declaredAmount != null ? `المبلغ المعلن ${formatNumber(c.declaredAmount)} ريال` : "—") },
     { key: "date", header: "التاريخ", cell: (c) => formatDate(c.decidedAt ?? c.createdAt) },
   ];
   const ledgerColumns: DataColumn<LoyaltyLedgerEntry>[] = [

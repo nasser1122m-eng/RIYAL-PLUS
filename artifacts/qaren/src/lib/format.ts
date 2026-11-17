@@ -3,7 +3,7 @@ export function formatSAR(n: number | null | undefined): string {
   return `${new Intl.NumberFormat('en-US', {
     maximumFractionDigits: n % 1 === 0 ? 0 : 2,
     minimumFractionDigits: 0,
-  }).format(n)} ر.س`;
+  }).format(n)} ريال`;
 }
 
 export function formatPercent(n: number | null | undefined): string {

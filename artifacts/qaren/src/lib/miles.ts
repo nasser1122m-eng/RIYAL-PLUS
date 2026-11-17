@@ -52,7 +52,7 @@ export function yearlyMiles(
   return known ? Math.round(total) : null;
 }
 
-/** The «≈ … ر.س» companion of a miles total, at the Riyal+ estimate. */
+/** The «≈ … ريال» companion of a miles total, at the Riyal+ estimate. */
 export function milesEstimateSar(miles: number): number {
   return Math.round(miles * MILE_VALUE_SAR);
 }

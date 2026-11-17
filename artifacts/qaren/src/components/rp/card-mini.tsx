@@ -15,9 +15,9 @@ export function CardMini({
   onClick,
 }: {
   card: CreditCard;
-  /** The group's one figure, e.g. «1,935 ر.س/سنة» or «ميل لكل 3 ريال». */
+  /** The group's one figure, e.g. «1,935 ريال/سنة» or «ميل لكل 3 ريال». */
   figure: string;
-  /** Replaces the default facts, e.g. [["مقارنة بهذي", "أقل بـ285 ر.س"], …] on a card page. */
+  /** Replaces the default facts, e.g. [["مقارنة بهذي", "أقل بـ285 ريال"], …] on a card page. */
   facts?: [label: string, value: string][];
   onClick?: (e: MouseEvent<HTMLAnchorElement>) => void;
 }) {

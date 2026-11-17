@@ -164,7 +164,7 @@ export function WalletDesigner({ islamicOnly, onIslamicOnlyChange }: { islamicOn
               <h2 id="wz-q" className="wz-q">{cur.q}</h2>
               <label className="wz-field">
                 <input ref={inputRef} type="number" inputMode="numeric" dir="ltr" min={0} max={cur.max} step={cur.key === "salary" ? 500 : 100} value={draft} enterKeyHint={step === LAST - 1 ? "done" : "next"} onChange={(e) => setDraft(e.target.value)} aria-labelledby="wz-q" data-testid={`input-wallet-${cur.key}`} />
-                <span>ر.س</span>
+                <span>ريال</span>
               </label>
               <div className="wz-picks" role="group" aria-label="اختيار سريع">
                 {cur.picks.map((v, i) => (

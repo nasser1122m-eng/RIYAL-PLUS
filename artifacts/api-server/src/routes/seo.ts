@@ -14,7 +14,7 @@ import { isClosedPath, renderRobots, renderSitemap, sitemapEntries } from "../li
 const router: IRouter = Router();
 
 /** The address the visitor (or crawler) used, so the sitemap is right on any connected domain. */
-function siteOrigin(req: Request): string {
+export function siteOrigin(req: Request): string {
   const explicit = process.env.PUBLIC_SITE_URL?.trim();
   if (explicit) return explicit.replace(/\/$/, "");
   const host = req.get("x-forwarded-host")?.split(",")[0]?.trim() || req.get("host") || "localhost";

@@ -11,7 +11,7 @@ const card = (id: number, over: Record<string, unknown> = {}): CreditCard =>
 
 const profile = profileFromBucket(8000);
 const flat = (rate: number) => ({ dining: rate, travel: rate, groceries: rate, fuel: rate, online: rate, shopping: rate, international: rate, other: rate });
-const milesTravel = card(10, { milesProgram: "الفرسان", milesPerRiyal: 1 / 3, cashbackRate: null, earnRates: { ...flat(1 / 3), travel: 1, international: 1 }, welcomeBonusAr: "25,000 ميل ترحيبي عند إنفاق 10,000 ر.س في أول 90 يوماً" });
+const milesTravel = card(10, { milesProgram: "الفرسان", milesPerRiyal: 1 / 3, cashbackRate: null, earnRates: { ...flat(1 / 3), travel: 1, international: 1 }, welcomeBonusAr: "25,000 ميل ترحيبي عند إنفاق 10,000 ريال في أول 90 يوماً" });
 const milesFlat = card(11, { milesProgram: "الفرسان", milesPerRiyal: 0.5, cashbackRate: null, isIslamic: false });
 const c1 = card(1);
 const c2 = card(2);
@@ -47,10 +47,10 @@ test("«الأفضل لي» follows the engine's verdict and explains the count 
   const twoChosen = buildWalletView(response(), "auto", "cash", profile, false);
   assert.equal(twoChosen.shownCount, 2);
   assert.equal(twoChosen.plan?.netValue, 1200);
-  assert.equal(twoChosen.chosenNoteAr, "اخترنا لك بطاقتين: الثانية تزيد توفيرك 300 ر.س بالسنة، والثالثة ما تزيد إلا 50 ر.س، ما تستاهل رسومها.");
+  assert.equal(twoChosen.chosenNoteAr, "اخترنا لك بطاقتين: الثانية تزيد توفيرك 300 ريال بالسنة، والثالثة ما تزيد إلا 50 ريال، ما تستاهل رسومها.");
   const oneChosen = buildWalletView(response({ verdict: "single", recommended: null, singleBest: { card: c1, netValue: 1150 } }), "auto", "cash", profile, false);
   assert.equal(oneChosen.shownCount, 1);
-  assert.match(oneChosen.chosenNoteAr ?? "", /^اخترنا لك بطاقة وحدة: الثانية ما تزيد إلا 50 ر\.س/);
+  assert.match(oneChosen.chosenNoteAr ?? "", /^اخترنا لك بطاقة وحدة: الثانية ما تزيد إلا 50 ريال/);
   assert.equal(buildWalletView(response(), 2, "cash", profile, false).chosenNoteAr, null, "no note for an asked count");
   assert.equal(buildWalletView(response(), "auto", "miles", profile, false).chosenNoteAr, null, "miles wallets are not the engine's count");
 });
@@ -74,7 +74,7 @@ test("the asked wallet is shown when every extra card earns its fee", () => {
 test("a smaller wallet takes over, with an honest note, when the extra card's gain is under the engine's threshold", () => {
   const threeAsked = buildWalletView(response(), 3, "cash", profile, false);
   assert.equal(threeAsked.shownCount, 2);
-  assert.match(threeAsked.smallerNoteAr ?? "", /^الأفضل بطاقتين، مو ثلاث: البطاقة الإضافية ما ترفع صافيك إلا 50 ر\.س بالسنة/);
+  assert.match(threeAsked.smallerNoteAr ?? "", /^الأفضل بطاقتين، مو ثلاث: البطاقة الإضافية ما ترفع صافيك إلا 50 ريال بالسنة/);
   const twoAsked = buildWalletView(response({ singleBest: { card: c1, netValue: 1150 } }), 2, "cash", profile, false);
   assert.equal(twoAsked.shownCount, 1);
   assert.equal(twoAsked.plan, null);

@@ -39,14 +39,14 @@ export const pointsText = (n: number) => `${formatNumber(n)} نقطة`;
 /* ------------------------------------------------------------------ */
 
 function amountNote(p: PointsPreview): string | null {
-  if (p.kind === "loan") return p.amount != null ? `لتمويل ${formatNumber(p.amount)} ر.س` : null;
-  if (p.kind === "insurance") return p.amount != null ? `لقسط ${formatNumber(p.amount)} ر.س` : null;
+  if (p.kind === "loan") return p.amount != null ? `لتمويل ${formatNumber(p.amount)} ريال` : null;
+  if (p.kind === "insurance") return p.amount != null ? `لقسط ${formatNumber(p.amount)} ريال` : null;
   return null;
 }
 
 /**
  * «+1,200 نقطة» — the points a product earns when opened through Riyal Plus.
- * Loans and insurance show the example amount and the cap: «≈ 1,000 نقطة لتمويل 100,000 ر.س · حتى 3,000».
+ * Loans and insurance show the example amount and the cap: «≈ 1,000 نقطة لتمويل 100,000 ريال · حتى 3,000».
  * Points never change rankings; the chip only links to the program page.
  */
 export function PointsChip({ preview, size = "sm", testId, className = "" }: { preview: PointsPreview; size?: "sm" | "md"; testId?: string; className?: string }) {

@@ -317,7 +317,7 @@ export function estimateCard(
   const top = [...breakdown].sort((a, b) => b.yearlyValue - a.yearlyValue)[0];
   if (top && top.yearlyValue > 0) {
     reasonsAr.push(
-      `أكبر عائد يأتي من ${top.labelAr}: حوالي ${Math.round(top.yearlyValue).toLocaleString("en-US")} ر.س سنوياً بمعدل ${top.ratePercent}%.`,
+      `أكبر عائد يأتي من ${top.labelAr}: حوالي ${Math.round(top.yearlyValue).toLocaleString("en-US")} ريال سنوياً بمعدل ${top.ratePercent}%.`,
     );
   }
   if (yearlyRewards == null) {
@@ -341,7 +341,7 @@ export function estimateCard(
     reasonsAr.push("لا توجد رسوم سنوية؛ يُخصم من القيمة تقدير رسوم المشتريات الدولية.");
   } else if (netValue != null && netValue >= 0) {
     reasonsAr.push(
-      `المكافآت المتوقعة (${yearlyRewards!.toLocaleString("en-US")} ر.س) بعد الرسوم السنوية ورسوم المشتريات الدولية المقدّرة تترك لك ${netValue.toLocaleString("en-US")} ر.س.`,
+      `المكافآت المتوقعة (${yearlyRewards!.toLocaleString("en-US")} ريال) بعد الرسوم السنوية ورسوم المشتريات الدولية المقدّرة تترك لك ${netValue.toLocaleString("en-US")} ريال.`,
     );
   } else {
     reasonsAr.push(
@@ -353,7 +353,7 @@ export function estimateCard(
   }
   if (capped) {
     reasonsAr.push(
-      `تم احتساب الحد الأقصى للكاش باك الشهري (${card.cashbackMaxMonthly!.toLocaleString("en-US")} ر.س)، فإنفاقك يتجاوز السقف.`,
+      `تم احتساب الحد الأقصى للكاش باك الشهري (${card.cashbackMaxMonthly!.toLocaleString("en-US")} ريال)، فإنفاقك يتجاوز السقف.`,
     );
   }
   if (profile.international > 0) {
@@ -362,7 +362,7 @@ export function estimateCard(
         ? "رسوم المشتريات الدولية غير معلنة، لذلك لا يمكن تقدير تكلفتها."
         : foreignTxFee === 0
         ? "لا توجد رسوم على المشتريات الدولية، وهذا مناسب لإنفاقك خارج المملكة."
-        : `تُطبق رسوم ${foreignTxFee}% على المشتريات الدولية، أي حوالي ${round((profile.international * foreignTxFee * 12) / 100).toLocaleString("en-US")} ر.س سنوياً.`,
+        : `تُطبق رسوم ${foreignTxFee}% على المشتريات الدولية، أي حوالي ${round((profile.international * foreignTxFee * 12) / 100).toLocaleString("en-US")} ريال سنوياً.`,
     );
   }
   if (profile.travel > 0 && card.loungeAccess) {
@@ -370,7 +370,7 @@ export function estimateCard(
   }
   if (eligible === false) {
     reasonsAr.push(
-      `الحد الأدنى للراتب لهذه البطاقة ${knownNonNegative(card.minSalary)!.toLocaleString("en-US")} ر.س، وهو أعلى من الراتب المدخل.`,
+      `الحد الأدنى للراتب لهذه البطاقة ${knownNonNegative(card.minSalary)!.toLocaleString("en-US")} ريال، وهو أعلى من الراتب المدخل.`,
     );
   } else if (eligible == null) {
     reasonsAr.push("البنك ما ينشر حداً أدنى للراتب؛ تأكد من شروط الأهلية عنده قبل التقديم.");
@@ -446,5 +446,5 @@ export function describeProfileAr(input: SpendingProfileInput): string {
     share >= 50
       ? `يتركز إنفاقك على ${SPEND_CATEGORY_LABELS_AR[top.c]} (${share}% من الإجمالي)`
       : `إنفاقك متنوع، وأعلى فئة هي ${SPEND_CATEGORY_LABELS_AR[top.c]} (${share}%)`;
-  return `${focus}، بإجمالي ${round(p.total).toLocaleString("en-US")} ر.س شهرياً.`;
+  return `${focus}، بإجمالي ${round(p.total).toLocaleString("en-US")} ريال شهرياً.`;
 }

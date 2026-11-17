@@ -15,7 +15,7 @@ export function useSituation() {
     syncError,
     save(next: ApplicantSituation) {
       const clean = cleanSituation(next);
-      if (!validSituation(clean)) throw new Error("راجع الراتب: بين 0 و1,000,000 ر.س");
+      if (!validSituation(clean)) throw new Error("راجع الراتب: بين 0 و1,000,000 ريال");
       situationStore.set({ situation: clean, updatedAt: new Date().toISOString(), origin: "local" });
     },
     /** Clearing stores an empty situation so a signed-in account is cleared too. */

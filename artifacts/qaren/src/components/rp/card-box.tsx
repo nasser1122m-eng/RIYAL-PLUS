@@ -32,7 +32,7 @@ export function CompactCardBox({
   applySource = "cards_list",
 }: {
   card: CreditCard;
-  /** The reason/figure pill («1,935 ر.س/سنة», «ميل لكل 3 ريال»); the bank name when there is none. */
+  /** The reason/figure pill («1,935 ريال/سنة», «ميل لكل 3 ريال»); the bank name when there is none. */
   figure?: string;
   onOpen?: (card: CreditCard) => void;
   qualification?: CardEligibility | null;

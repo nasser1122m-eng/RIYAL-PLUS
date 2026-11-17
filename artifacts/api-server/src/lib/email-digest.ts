@@ -242,7 +242,7 @@ const LRI = "\u2066";
 const PDI = "\u2069";
 function figure(value: number | null, unit: "sar" | "percent"): string {
   if (value == null) return "غير معلن";
-  if (unit === "sar") return `${LRI}${Math.round(value).toLocaleString("en-US")}${PDI} ر.س`;
+  if (unit === "sar") return `${LRI}${Math.round(value).toLocaleString("en-US")}${PDI} ريال`;
   return `${LRI}${Math.round(value * 1000) / 1000}%${PDI}`;
 }
 function endsAr(o: DigestOffer): string | null {

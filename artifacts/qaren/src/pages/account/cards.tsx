@@ -50,8 +50,8 @@ const OFFERS_SHOWN = 5;
 const offersCount = (n: number) => formatCountAr(n, ["عرض واحد", "عرضين", "عروض", "عرض"]);
 const cardsCount = (n: number) => formatCountAr(n, ["بطاقة وحدة", "بطاقتان", "بطاقات", "بطاقة"]);
 const starsCount = (n: number) => formatCountAr(n, ["نجمة واحدة", "نجمتان", "نجوم", "نجمة"]);
-/** «8,000 ر.س/شهر»: the reference profile the planner reads when the visitor has not saved spending. */
-const TYPICAL_MONTHLY = `${formatNumber(DEFAULT_BUCKET)} ر.س/شهر`;
+/** «8,000 ريال/شهر»: the reference profile the planner reads when the visitor has not saved spending. */
+const TYPICAL_MONTHLY = `${formatNumber(DEFAULT_BUCKET)} ريال/شهر`;
 
 export default function AccountCards() {
   return (

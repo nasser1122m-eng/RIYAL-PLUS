@@ -32,12 +32,12 @@ test("every group states its criterion and a card sits in each group it qualifie
 
 test("the mini pill is a saved figure in words, never an estimate without its label", () => {
   const pill = Object.fromEntries(CARD_GROUPS.map((g) => [g.key, g.pill]));
-  assert.equal(pill.cashback!(catalogue[0]!), "500 ر.س/سنة");
+  assert.equal(pill.cashback!(catalogue[0]!), "500 ريال/سنة");
   assert.equal(pill.cashback!(catalogue[1]!), "2%");
-  assert.equal(pill.points!(catalogue[3]!), "≈ 50 ر.س/سنة");
+  assert.equal(pill.points!(catalogue[3]!), "≈ 50 ريال/سنة");
   assert.equal(pill.points!(catalogue[2]!), "نقطة لكل 2 ريال");
   assert.equal(pill.miles!(catalogue[4]!), "ميل لكل 3 ريال");
   assert.equal(pill.no_fee!(catalogue[0]!), "كاش باك 1%");
-  assert.equal(pill.basic!(catalogue[6]!), "150 ر.س");
+  assert.equal(pill.basic!(catalogue[6]!), "150 ريال");
   assert.equal(pill.basic!(catalogue[7]!), "غير معلن");
 });

@@ -223,7 +223,7 @@ export default function CompareCardsPage() {
           (card.earnRates?.[category] ?? 0) > 0
             ? card.cashbackRate !== null
               ? formatPercent(card.earnRates![category])
-              : `${formatNumber(card.earnRates![category])} / ر.س`
+              : `${formatNumber(card.earnRates![category])} / ريال`
             : "غير متاح",
         ),
       })),

@@ -31,7 +31,7 @@ test("cleaning keeps the four answers and turns a zero salary into «not answere
 
 test("the summary and hidden line read naturally", () => {
   assert.deepEqual(describeSituation({ nationality: "resident", employer: "private", canTransferSalary: false, monthlySalary: 6500 }), [
-    "مقيم", "قطاع خاص", "لا أستطيع تحويل راتبي", "راتب 6,500 ر.س",
+    "مقيم", "قطاع خاص", "لا أستطيع تحويل راتبي", "راتب 6,500 ريال",
   ]);
   assert.equal(hiddenLine(3), "أخفينا 3 بطاقة لا تنطبق شروطها عليك");
 });

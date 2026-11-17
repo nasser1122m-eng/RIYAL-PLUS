@@ -11,7 +11,7 @@ export function useMySpending() {
     monthlyTotal: profile ? profile.monthlySpend ?? (profile.dining + profile.travel + profile.groceries + profile.fuel + profile.online + profile.shopping + profile.international) : 0,
     origin: record?.origin ?? null, isSyncing, syncError,
     save(profile: SpendingProfile) {
-      if (!validSpendingProfile(profile)) throw new Error("أدخل مبالغ بين 0 و1,000,000 ر.س");
+      if (!validSpendingProfile(profile)) throw new Error("أدخل مبالغ بين 0 و1,000,000 ريال");
       spendingStore.set({ profile, updatedAt: new Date().toISOString(), origin: "local" });
     },
     clear() { spendingStore.set(null); },

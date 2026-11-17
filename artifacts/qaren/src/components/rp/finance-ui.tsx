@@ -23,13 +23,13 @@ export const sarWhole = (n: number): string => formatSAR(Math.round(n));
 export const orUnpublished = (value: number | null | undefined, format: (n: number) => string = sarWhole): string =>
   value == null ? UNPUBLISHED : format(value);
 
-/** Large riyal amounts in words a visitor reads at a glance: «10 ملايين ر.س». */
+/** Large riyal amounts in words a visitor reads at a glance: «10 ملايين ريال». */
 export function compactSAR(n: number | null | undefined): string {
   if (n == null) return UNPUBLISHED;
   if (n >= 1_000_000) {
     const m = n / 1_000_000;
     const text = formatNumber(Math.round(m * 10) / 10);
-    return `${text} ${m >= 3 && m <= 10 && Number.isInteger(m) ? "ملايين" : "مليون"} ر.س`;
+    return `${text} ${m >= 3 && m <= 10 && Number.isInteger(m) ? "ملايين" : "مليون"} ريال`;
   }
   return formatSAR(n);
 }
@@ -132,7 +132,7 @@ export function AmountField({
   min,
   max,
   step,
-  unit = "ر.س",
+  unit = "ريال",
   hint,
   testId,
   action,

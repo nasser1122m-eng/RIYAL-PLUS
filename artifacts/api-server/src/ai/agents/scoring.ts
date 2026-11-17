@@ -66,10 +66,10 @@ export function scoreCard(
     card.rating * 100 * weights.ratingWeight +
     (card.isIslamic ? weights.shariaBonus : 0);
   const reasons = [
-    `القيمة السنوية المحسوبة ${Math.round(base)} ر.س.`,
+    `القيمة السنوية المحسوبة ${Math.round(base)} ريال.`,
     card.annualFee === 0
       ? "لا توجد رسوم سنوية."
-      : `خُصمت الرسوم السنوية البالغة ${card.annualFee} ر.س.`,
+      : `خُصمت الرسوم السنوية البالغة ${card.annualFee} ريال.`,
   ];
   return {
     id: card.id,

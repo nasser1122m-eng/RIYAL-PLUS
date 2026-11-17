@@ -42,7 +42,7 @@ function feeCell(p: InvestmentPlatform): string {
   if (t.includes("عمولة التداول")) return "عمولة لكل صفقة";
   if (t.startsWith("أتعاب")) return "أتعاب على كل مشروع";
   const monthly = t.match(/^(\d[\d,.]*)\s*ريال\s*(?:شهرياً|بالشهر)/);
-  if (monthly) return `${monthly[1]} ر.س بالشهر`;
+  if (monthly) return `${monthly[1]} ريال بالشهر`;
   const yearly = t.match(/(?:حوالي\s*)?(\d[\d.]*)\s*%\s*(?:سنوياً|بالسنة|من الأصول)/);
   if (yearly) return `${yearly[1]}% بالسنة`;
   if (p.feePercent != null) return `${p.feePercent}% بالسنة`;
@@ -244,7 +244,7 @@ function GrowthCalc() {
         <p className="gc-q">
           لو حطيت{" "}
           <input aria-label="كم تحط كل شهر بالريال" type="number" inputMode="numeric" dir="ltr" min={0} max={100000} step={100} value={monthly} onChange={(e) => setMonthly(Math.max(0, Math.min(100000, Math.round(Number(e.target.value)) || 0)))} data-testid="input-growth-monthly" style={{ width: `${Math.max(3, String(monthly).length + 1)}ch` }} />
-          {" "}ر.س كل شهر لمدة{" "}
+          {" "}ريال كل شهر لمدة{" "}
           <input aria-label="كم سنة" type="number" inputMode="numeric" dir="ltr" min={1} max={40} step={1} value={years} onChange={(e) => setYears(Math.max(1, Math.min(40, Math.round(Number(e.target.value)) || 1)))} data-testid="input-growth-years" style={{ width: `${Math.max(2, String(years).length + 1)}ch` }} />
           {" "}{yearsWord(years)}
         </p>

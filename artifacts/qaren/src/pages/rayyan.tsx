@@ -52,7 +52,7 @@ const TOTAL_MIN = 1000;
 const TOTAL_MAX = 50000;
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
-const sar = (n: number) => `${fmt(n)} ر.س`;
+const sar = (n: number) => `${fmt(n)} ريال`;
 const roundTo = (n: number, step: number) => Math.round(n / step) * step;
 
 interface Msg {

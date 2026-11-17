@@ -266,7 +266,7 @@ export function createCashbackEngine(opts: EngineOptions) {
       if (t.getTime() - when.at.getTime() > CLAIM_MAX_AGE_HOURS * HOUR)
         throw new CashbackError("too_old", "الفاتورة أقدم من 3 أيام. الكاش باك للفواتير اللي تنرفع خلال 3 أيام من الشراء.", 422);
       if (when.at.getTime() < shop.createdAt.getTime()) throw new CashbackError("before_join", "هذي الفاتورة قبل ما يشترك المحل في ريال+.", 422);
-      if (invoice.total < MIN_BILL_SAR) throw new CashbackError("too_small", `أقل فاتورة عليها كاش باك ${MIN_BILL_SAR} ر.س.`, 422);
+      if (invoice.total < MIN_BILL_SAR) throw new CashbackError("too_small", `أقل فاتورة عليها كاش باك ${MIN_BILL_SAR} ريال.`, 422);
 
       const taken = await store.claimByInvoiceKey(invoice.key);
       if (taken) {
@@ -278,7 +278,7 @@ export function createCashbackEngine(opts: EngineOptions) {
 
     const shop = input.shopId < 0 ? await findShop(input.shopId) : null;
     if (!shop?.demo) throw new CashbackError("needs_qr", "الكاش باك يحتاج صورة باركود الفاتورة.", 422);
-    if (!(input.amount >= MIN_BILL_SAR && input.amount <= 100_000)) throw new CashbackError("bad_amount", `اكتب مبلغ الفاتورة، من ${MIN_BILL_SAR} ر.س.`, 422);
+    if (!(input.amount >= MIN_BILL_SAR && input.amount <= 100_000)) throw new CashbackError("bad_amount", `اكتب مبلغ الفاتورة، من ${MIN_BILL_SAR} ريال.`, 422);
     const state = await customerState(customerId, t);
     return record({
       customerId, shop, state, t, invoiceKey: `demo:${customerId}:${shop.id}:${t.getTime()}`, sellerName: shop.nameAr, vatNumber: null,
@@ -313,7 +313,7 @@ export function createCashbackEngine(opts: EngineOptions) {
   function checkNumbers(base: number, max: number, cap: number | null | undefined) {
     if (!(base >= 1 && base <= 30)) throw new CashbackError("bad_base", "نسبة البداية من 1% إلى 30%.", 422);
     if (!(max >= base && max <= 50)) throw new CashbackError("bad_max", "النسبة الأعلى لازم تكون مثل نسبة البداية أو أكثر، ولين 50%.", 422);
-    if (cap != null && !(cap >= 1 && cap <= 5000)) throw new CashbackError("bad_cap", "الحد الأعلى للفاتورة من 1 إلى 5,000 ر.س.", 422);
+    if (cap != null && !(cap >= 1 && cap <= 5000)) throw new CashbackError("bad_cap", "الحد الأعلى للفاتورة من 1 إلى 5,000 ريال.", 422);
   }
 
   /** A shop signs itself up with its two numbers. It stays «بانتظار التفعيل» until Riyal+ approves it. */

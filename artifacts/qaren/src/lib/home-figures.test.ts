@@ -36,10 +36,10 @@ test("the four figures each take the best card by their written criterion", () =
   ];
   const f = Object.fromEntries(weeklyFigures(cards).map((x) => [x.key, x]));
   assert.equal(f.base_cashback.value + f.base_cashback.unit, "1.5%");
-  assert.equal(f.base_cashback.who, "أ — بنك 1 · رسوم 1,000 ر.س");
+  assert.equal(f.base_cashback.who, "أ — بنك 1 · رسوم 1,000 ريال");
   assert.equal(f.category_cashback.value + f.category_cashback.unit, "10%");
   assert.equal(f.category_cashback.criterion, "أعلى كاش باك على فئة واحدة (مطاعم)");
-  assert.deepEqual([f.lounge_fee.value, f.lounge_fee.unit], ["0", "ر.س"]);
+  assert.deepEqual([f.lounge_fee.value, f.lounge_fee.unit], ["0", "ريال"]);
   assert.equal(f.lounge_fee.who, "ج — بنك 3 · 2 زيارات في السنة");
   assert.deepEqual([f.miles.value, f.miles.unit, f.miles.criterion], ["2.5", "ريال للميل", "أقل ريالات لكل ميل"]);
   assert.equal(f.miles.slug, "c5");

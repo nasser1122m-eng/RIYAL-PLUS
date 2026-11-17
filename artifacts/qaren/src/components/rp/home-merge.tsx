@@ -184,7 +184,7 @@ export function HeroStarter({ quick }: { quick: Quick }) {
   );
 }
 
-const sar = (n: number) => `${formatNumber(Math.round(n))} ر.س`;
+const sar = (n: number) => `${formatNumber(Math.round(n))} ريال`;
 const twoYears = (r: QuickPick["rewards"]) => (r.netFirstYear ?? 0) + (r.netYearly ?? r.netFirstYear ?? 0);
 const feeAr = (r: QuickPick["rewards"]) =>
   r.annualFee == null ? "رسومها السنوية غير معلنة" : r.annualFee === 0 ? "بدون رسوم سنوية" : r.firstYearFee === 0 ? `أول سنة مجانية، بعدها ${sar(r.annualFee)} بالسنة` : `رسومها ${sar(r.annualFee)} بالسنة`;

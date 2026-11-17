@@ -14,7 +14,7 @@ export const UNPUBLISHED = "غير معلن";
 
 const fmt = (n: number): string =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: n % 1 === 0 ? 0 : 2 }).format(n);
-const sar = (n: number): string => `${fmt(n)} ر.س`;
+const sar = (n: number): string => `${fmt(n)} ريال`;
 
 /**
  * The single best item by a numeric criterion. Items without a value are

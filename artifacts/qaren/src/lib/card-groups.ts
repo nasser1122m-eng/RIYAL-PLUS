@@ -38,7 +38,7 @@ function ascNullsLast(a: number | null | undefined, b: number | null | undefined
   return a - b;
 }
 
-/** «1,935 ر.س/سنة» from the catalogue's fixed-profile net value. */
+/** «1,935 ريال/سنة» from the catalogue's fixed-profile net value. */
 function perYear(value: number): string {
   return `${formatSAR(Math.round(value))}/سنة`;
 }

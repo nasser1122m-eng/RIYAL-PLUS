@@ -43,7 +43,7 @@ export function VoucherArt({ reward, size = "md" }: { reward: Pick<LoyaltyReward
       <div className="rp-voucher-bottom">
         <span className="rp-voucher-kind">{kind}</span>
         {reward.faceValueSar != null && (
-          <span className="rp-voucher-value"><bdi>{formatNumber(reward.faceValueSar)}</bdi><small>ر.س</small></span>
+          <span className="rp-voucher-value"><bdi>{formatNumber(reward.faceValueSar)}</bdi><small>ريال</small></span>
         )}
       </div>
     </div>

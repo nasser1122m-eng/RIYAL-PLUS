@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { COMPANY } from "@/lib/company";
 import { CARD_CATEGORY_LABELS, INSURANCE_TYPE_LABELS, INVESTMENT_TYPE_LABELS, LOAN_TYPE_LABELS } from "@/lib/labels";
@@ -19,12 +19,13 @@ const allColumns: { title: string; links: string[][] }[] = [
   { title: "الحساب", links: [["حسابي", "/account"], ["بطاقاتي", "/account/cards"], ["عروض بطاقاتي", "/account/offers"], ["التنبيهات", "/account/alerts"], ["الإعدادات", "/account/settings"], ["المفضلة", "/favorites"], ["تسجيل الدخول", "/sign-in"], ["إنشاء حساب", "/sign-up"]] },
 ];
 /**
- * A cards website needs three short columns (14 Nov 2026): the kinds of card people ask for, the two things to do
- * with them, and who we are. The long sitemap above returns when another section is switched back on.
+ * The footer follows what Riyal+ does (brand review, 17 Nov 2026): shop and earn, the cards, the tools, and who we
+ * are. The long sitemap above returns when another section is switched back on.
  */
 const cardColumns: { title: string; links: string[][] }[] = [
-  { title: "البطاقات", links: [["كل البطاقات", "/cards"], ["كاش باك", "/cards?category=cashback"], ["أميال وسفر", "/cards?category=miles"], ["بدون رسوم سنوية", "/cards?category=no_fee"], ["متوافقة مع الشريعة", "/cards?category=islamic"]] },
-  { title: "اختر بطاقتك", links: [["تسوّق", "/shops"], ["المكافآت", "/rewards"], ["محفظتي", "/my-wallet"], ["عروض البنوك", "/offers"], ["اسأل ريال+", "/rayyan"], ["قارن بطاقتين", "/cards/compare"], ["أدلة البطاقات", "/learn"], ["البنوك اللي نقارنها", "/banks"]] },
+  { title: "تسوّق واكسب", links: [["المتاجر", "/shops"], ["عروض البنوك", "/offers"], ["متجر المكافآت", "/rewards"]] },
+  { title: "البطاقات", links: [["كل البطاقات", "/cards"], ["كاش باك", "/cards?category=cashback"], ["أميال وسفر", "/cards?category=miles"], ["بدون رسوم سنوية", "/cards?category=no_fee"], ["متوافقة مع الشريعة", "/cards?category=islamic"], ["قارن بطاقتين", "/cards/compare"], ["البنوك اللي نقارنها", "/banks"]] },
+  { title: "أدوات ريال+", links: [["صمّم محفظتي", "/my-wallet"], ["اسأل ريال+", "/rayyan"], ["أدلة البطاقات", "/learn"]] },
   { title: "ريال+", links: [["من نحن", "/about"], ["كيف نقارن ونكسب؟", "/how-we-compare"], ["تواصل معنا", "/contact"]] },
 ];
 const columns = (CARDS_ONLY ? cardColumns : allColumns)
@@ -49,7 +50,7 @@ export function PublicFooter() {
       <div className="rp-shell-footer-grid" style={{ "--rp-foot-cols": columns.length } as CSSProperties}>
         <div className="rp-shell-footer-brand">
           <Link className="rp-shell-logo" href="/" aria-label="ريال+">ريال<span>+</span></Link>
-          <Link href="/how-we-compare">منهجية المقارنة <ArrowLeft size={15} aria-hidden /></Link>
+          <p className="rp-shell-footer-line">يطلع منك ريال… يرجع لك ريال+</p>
         </div>
         {columns.map(({ title, links }) => phone
           ? <details key={title} className="rp-shell-footer-fold">

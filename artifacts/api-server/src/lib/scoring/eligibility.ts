@@ -50,7 +50,7 @@ export const EMPLOYER_LABELS_AR: Record<EmployerType, string> = {
   retired: "المتقاعدين",
 };
 
-const fmtSar = (n: number) => `${Math.round(n).toLocaleString("en-US")} ر.س`;
+const fmtSar = (n: number) => `${Math.round(n).toLocaleString("en-US")} ريال`;
 
 /** A salary of 0 reads as "not entered", never as a real salary that fails every minimum. */
 const knownSalary = (n: number | null | undefined): number | null =>

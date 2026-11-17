@@ -33,9 +33,9 @@ export const CHOICE_LABELS: Record<WalletChoice, string> = { auto: "الأفضل
 export const COUNT_HEADING: Record<WalletCount, string> = { 1: "بطاقة وحدة", 2: "بطاقتين", 3: "ثلاث بطاقات" };
 export const FOCUS_LABELS: Record<WalletFocus, string> = { cash: "كاش باك", miles: "أميال وسفر", both: "الاثنين" };
 
-/** «3,000 ر.س» / «12,000+ ر.س» chip text. */
+/** «3,000 ريال» / «12,000+ ريال» chip text. */
 export function bucketLabel(bucket: SpendBucket): string {
-  return bucket === 12000 ? "12,000+ ر.س" : formatSAR(bucket);
+  return bucket === 12000 ? "12,000+ ريال" : formatSAR(bucket);
 }
 
 /**

@@ -129,7 +129,7 @@ export default function CashbackShopPage() {
           <form className="cb-form cs-numbers" onSubmit={save} data-testid="form-shop-numbers">
             <label>كاش باك البداية %<input required inputMode="decimal" dir="ltr" value={form.base} onChange={(e) => setForm({ ...form, base: e.target.value.replace(/[^\d.]/g, "") })} /></label>
             <label>أعلى كاش باك %<input required inputMode="decimal" dir="ltr" value={form.max} onChange={(e) => setForm({ ...form, max: e.target.value.replace(/[^\d.]/g, "") })} /></label>
-            <label>أعلى كاش باك على الفاتورة (ر.س)<input inputMode="decimal" dir="ltr" placeholder="بدون حد" value={form.cap} onChange={(e) => setForm({ ...form, cap: e.target.value.replace(/[^\d.]/g, "") })} /></label>
+            <label>أعلى كاش باك على الفاتورة (ريال)<input inputMode="decimal" dir="ltr" placeholder="بدون حد" value={form.cap} onChange={(e) => setForm({ ...form, cap: e.target.value.replace(/[^\d.]/g, "") })} /></label>
             <ol className="cb-steps cs-steps" aria-label="الكاش باك في كل مستوى">
               {view.levels.map((l, i) => (
                 <li key={l.level}><b><Pct n={steps[i]} /></b><span>{l.nameAr}</span><small>من الفاتورة {l.from}</small></li>

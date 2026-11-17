@@ -65,8 +65,8 @@ export function rewardLook(nameAr: string): { brand: string; bg: string; fg: str
   if (has("جرير")) return { brand: "جرير", bg: "#c8102e", fg: "#ffffff" };
   if (has("إكسترا")) return { brand: "إكسترا", bg: "#0b3b75", fg: "#ffffff" };
   if (has("إحسان") || has("تبرّع")) return { brand: "تبرّع", bg: "#14503d", fg: "#ffffff" };
-  if (has("سينما")) return { brand: "سينما", bg: "#2d313a", fg: "#f5f6f8" };
-  return { brand: "ريال+", bg: "#24272f", fg: "#f5f6f8" };
+  if (has("سينما")) return { brand: "سينما", bg: "#3b2a63", fg: "#ffffff" };
+  return { brand: "ريال+", bg: "#0f5a44", fg: "#ffffff" };
 }
 
 export const fmtPoints = (n: number) => Math.round(n).toLocaleString("en-US");

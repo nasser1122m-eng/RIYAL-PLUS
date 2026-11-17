@@ -58,7 +58,7 @@ test("ineligible products keep their figures and explain every reason", () => {
   );
   assert.equal(q.eligible, false);
   assert.equal(q.reasons.length, 4);
-  assert.match(q.reasons.join("|"), /15,000 ر.س/);
+  assert.match(q.reasons.join("|"), /15,000 ريال/);
   assert.match(q.reasons.join("|"), /تحويل الراتب/);
   assert.match(q.reasons.join("|"), /50,000/);
   assert.match(q.reasons.join("|"), /من 6 إلى 48 شهراً/);
@@ -146,7 +146,7 @@ test("best insurance states its criterion and breaks ties by deductible honestly
   assert.match(insuranceAnswerReason(lead), /تتساوى مع 1 خطة أخرى.*وتحمّلها أقل/);
   const unique = bestInsurance([rows[0]!, { ...rows[1]!, estimate: 950 }])!;
   assert.equal(unique.item.id, 1);
-  assert.match(insuranceAnswerReason(unique), /^أقل تكلفة تقديرية \(900 ر.س\) بين 2 خطط/);
+  assert.match(insuranceAnswerReason(unique), /^أقل تكلفة تقديرية \(900 ريال\) بين 2 خطط/);
   assert.deepEqual(sortInsurance(rows, "deductible").map((r) => r.id), [3, 2, 1]);
   assert.deepEqual(sortInsurance(rows, "premium").map((r) => r.id), [2, 1, 3]);
 });
