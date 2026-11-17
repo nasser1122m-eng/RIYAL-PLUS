@@ -1,17 +1,17 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "wouter";
 import { useAuth } from "@clerk/react";
 import { ACCOUNTS_OPEN } from "@/lib/features";
-import { ArrowLeft, ExternalLink, Search, Tag } from "lucide-react";
+import { ExternalLink, Search } from "lucide-react";
 import { getListCardsQueryKey, useListCards } from "@workspace/api-client-react";
 import { PageBand } from "@/components/rp/shell";
-import { OfferPicture } from "@/components/rp/offer-tile";
+import { riyadhToday } from "@/components/rp/offer-tile";
+import { KButton, KCard, KCardPicture, KCardRow, KChip, KMoney, KOfferRow, KPageHeader, KPic, KSheet } from "@/components/kit";
 import { StoreTileLink, storeTotal, type StoreGroup, type StorePoints, type StoreTileData } from "@/components/rp/store-tile";
 import { cameFrom, trackEvent } from "@/lib/analytics";
-import { formatDate } from "@/lib/format";
 import { effectiveTotal, foldName, loadAsked, loadChoice, saveChoice, upgradeWorth } from "@/lib/my-wallet";
 import { useHoldings } from "@/components/rp/wallet-phone";
-import { CardsPicker } from "@/components/rp/wallet-quick";
+import { CardsPicker, HeldLine } from "@/components/rp/wallet-quick";
 import { usePageMeta } from "@/lib/page-meta";
 import NotFound from "@/pages/not-found";
 import "@/components/rp/my-wallet.css";
@@ -194,13 +194,6 @@ export function ShopTabs({ active }: { active: "online" | "bank" }) {
 
 const AMOUNTS = [100, 500, 1000, 3000];
 
-function rewardLine(r: CardRow): { label: string; value: string } {
-  if (r.kind === "cash") return { label: "كاش باك", value: sar(r.rewardSar ?? 0) };
-  const label = `${num(r.units)} ${r.unitAr}${r.programAr ? ` «${r.programAr}»` : ""}`;
-  if (r.rewardSar == null) return { label, value: "قيمتها غير معلنة" };
-  return { label, value: `≈ ${sar(r.rewardSar)}` };
-}
-
 /** «نقاط ريال+» on this purchase, the same with any card: points per riyal × amount; 100 points = 1 riyal. */
 interface PointsLine {
   count: number;
@@ -208,100 +201,112 @@ interface PointsLine {
   example: boolean;
 }
 
-function CardRowView({ r, top, mine, pts }: { r: CardRow; top: boolean; mine: boolean; pts: PointsLine | null }) {
-  const reward = rewardLine(r);
-  const total = r.totalSar + (pts?.sar ?? 0);
-  const cardSar = r.rewardSar ?? 0;
-  const share = (n: number) => `${Math.max(0, (n / (total || 1)) * 100).toFixed(1)}%`;
+/** The money line of a card at this store: what comes back on the amount, green. */
+function backLine(r: CardRow, pts: PointsLine | null, per100: boolean, amount: number) {
   return (
-    <article className={`sh-card${top ? " is-top" : ""}`}>
-      <div className="sh-card-head">
-        <span className="sh-card-art" style={r.cardArtColor ? { background: r.cardArtColor } : undefined}>
-          {r.imageUrl ? <img src={r.imageUrl} alt="" loading="lazy" decoding="async" /> : null}
-        </span>
-        <span className="sh-card-name">
-          <b>{r.nameAr}</b>
-          <span>{r.bankNameAr}</span>
-        </span>
-        {mine ? <span className="sh-mine">في محفظتك</span> : null}
-      </div>
-      <div className="sh-total">
-        <span>ترجع لك</span>
-        <b className="rp-money">{sar(total)}</b>
-        {!r.known ? <span>+ النقاط</span> : null}
-      </div>
-      {top && pts && total > 0 ? (
-        <div className="sh-stack" aria-hidden>
-          {r.offerSar > 0 ? <span className="is-bank" style={{ flexBasis: share(r.offerSar) }} /> : null}
-          {cardSar > 0 ? <span className="is-card" style={{ flexBasis: share(cardSar) }} /> : null}
-          <span className="is-pts" style={{ flexBasis: share(pts.sar) }} />
-        </div>
-      ) : null}
-      <dl className="sh-split">
-        {r.offer ? (
-          <div>
-            <dt>
-              <i className="sh-dot is-bank" aria-hidden />
-              من البنك: {r.offer.titleAr}
-              <a href={r.offer.url} target="_blank" rel="noopener noreferrer" className="sh-terms">
-                الشروط
-              </a>
-            </dt>
-            <dd className="rp-money">{sar(r.offerSar)}</dd>
-          </div>
-        ) : null}
-        <div>
-          <dt>
-            <i className="sh-dot is-card" aria-hidden />
-            من بطاقتك: {reward.label}
-          </dt>
-          <dd className={r.rewardSar == null ? undefined : "rp-money"}>{reward.value}</dd>
-        </div>
-        {pts ? (
-          <div>
-            <dt>
-              <i className="sh-dot is-pts" aria-hidden />
-              من ريال+: <b className="rp-points">{num(pts.count)} نقطة</b>
-              {pts.example ? " (مثال)" : ""}
-            </dt>
-            <dd className="rp-money">≈ {sar(pts.sar)}</dd>
-          </div>
-        ) : null}
-      </dl>
-      <Link href={`/cards/${r.slug}`} className="sh-card-link">
-        شوف البطاقة <ArrowLeft size={16} aria-hidden />
-      </Link>
-    </article>
+    <>
+      ترجع لك <KMoney sar={r.totalSar + (pts?.sar ?? 0)} per={per100 ? "per100" : undefined} />
+      {per100 ? "" : ` لو صرفت ${sar(amount)}`}
+      {!r.known ? " + النقاط" : ""}
+    </>
   );
 }
 
-/** A visitor without a wallet: «وش البطاقات اللي معك؟», the same picker as the wallet's first step, right here. */
+const storeCardArt = (r: CardRow) => <KCardPicture imageUrl={r.imageUrl} color={r.cardArtColor} name={r.nameAr} />;
+
+/** One card in the store's ranking: a compact card row; «في محفظتك» on his own cards. */
+function RankRow({ r, mine, pts, per100, amount }: { r: CardRow; mine: boolean; pts: PointsLine | null; per100: boolean; amount: number }) {
+  return (
+    <KCardRow
+      size="compact"
+      art={storeCardArt(r)}
+      name={r.nameAr}
+      bank={r.bankNameAr}
+      role={mine ? { label: "في محفظتك" } : null}
+      money={
+        <>
+          {backLine(r, pts, per100, amount)}
+          {r.offer ? <span className="k-cardrow-use">فيها عرض البنك: {r.offer.titleAr}</span> : null}
+        </>
+      }
+      action={
+        <KButton variant="link" href={`/cards/${r.slug}`}>
+          البطاقة
+        </KButton>
+      }
+      testId={`store-rank-${r.slug}`}
+    />
+  );
+}
+
+/**
+ * A visitor without a wallet: «وش البطاقات اللي معك؟» with four bank chips and «بنوك ثانية». It opens the wallet's
+ * first question in a bottom sheet, and he comes back to the same store page with his best card on top.
+ */
 function StoreWalletPicker({ onDone }: { onDone: (ids: number[]) => void }) {
   const [open, setOpen] = useState(false);
+  const [startBank, setStartBank] = useState<string | null>(null);
   const [ids, setIds] = useState<number[]>([]);
-  const { data: all = [] } = useListCards({ limit: 250 }, { query: { enabled: open, queryKey: getListCardsQueryKey({ limit: 250 }) } });
+  const { data: all = [] } = useListCards({ limit: 250 }, { query: { queryKey: getListCardsQueryKey({ limit: 250 }) } });
   const cards = useMemo(() => all.filter((c) => !c.slug.endsWith("-business")), [all]);
+  const banks = useMemo(() => {
+    const by = new Map<string, { slug: string; name: string; count: number }>();
+    for (const c of cards) {
+      const b = by.get(c.bank.slug) ?? { slug: c.bank.slug, name: c.bank.shortNameAr || c.bank.nameAr, count: 0 };
+      b.count++;
+      by.set(c.bank.slug, b);
+    }
+    return [...by.values()].sort((a, b) => b.count - a.count).slice(0, 4);
+  }, [cards]);
+  const openAt = (bank: string | null) => {
+    setStartBank(bank);
+    setOpen(true);
+  };
   return (
-    <section className="sh-picker" aria-labelledby="sh-picker-t" data-testid="store-wallet-picker">
-      <h2 id="sh-picker-t">وش البطاقات اللي معك؟</h2>
-      <p>اختر بطاقتك، ونقول لك أي وحدة تدفع فيها هنا.</p>
-      {open ? (
-        <>
-          <CardsPicker cards={cards} ids={ids} onToggle={(id) => setIds((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]))} />
-          <button type="button" className="btn-primary sh-picker-done" disabled={ids.length === 0} onClick={() => onDone(ids)} data-testid="button-store-picker-done">
-            ورني بطاقتي الأفضل هنا
-          </button>
-        </>
-      ) : (
-        <button type="button" className="btn-outline sh-picker-open" onClick={() => setOpen(true)} data-testid="button-store-picker-open">
-          اختر بطاقاتك
-        </button>
-      )}
-    </section>
+    <KCard labelledBy="sh-picker-t" testId="store-wallet-picker">
+      <h2 id="sh-picker-t" className="k-card-title">
+        وش البطاقات اللي معك؟
+      </h2>
+      <p className="k-card-text">اختر بطاقتك، ونقول لك أي وحدة تدفع فيها هنا.</p>
+      <div className="k-chips" role="group" aria-label="البنوك">
+        {banks.map((b) => (
+          <KChip key={b.slug} onClick={() => openAt(b.slug)} testId={`button-store-picker-bank-${b.slug}`}>
+            {b.name}
+          </KChip>
+        ))}
+        <KChip onClick={() => openAt(null)} testId="button-store-picker-open">
+          بنوك ثانية
+        </KChip>
+      </div>
+      <KSheet
+        open={open}
+        onOpenChange={setOpen}
+        title="وش البطاقات اللي معك؟"
+        line="اضغط بنكك واختر بطاقتك. البنوك الرقمية موجودة."
+        foot={
+          <>
+            <HeldLine cards={cards} ids={ids} />
+            <KButton
+              block
+              disabled={ids.length === 0}
+              onClick={() => {
+                setOpen(false);
+                onDone(ids);
+              }}
+              testId="button-store-picker-done"
+            >
+              ورني بطاقتي الأفضل هنا
+            </KButton>
+          </>
+        }
+      >
+        <CardsPicker key={startBank ?? "all"} cards={cards} ids={ids} onToggle={(id) => setIds((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]))} startBank={startBank} />
+      </KSheet>
+    </KCard>
   );
 }
 
-/** One store (/shops/:slug): pick an amount, see which card returns most, then go to the store. */
+/** One store (/shops/:slug): his best card here first, then the store's link, then every card for any amount. */
 export function ShopPage() {
   const { slug } = useParams<{ slug: string }>();
   const { isSignedIn: signedIn } = useAuth();
@@ -337,10 +342,8 @@ export function ShopPage() {
   if (data === "missing") return <NotFound />;
   if (data === "failed" && !reply) {
     return (
-      <div className="sh-page" dir="rtl">
-        <div className="rp-container sh-wrap">
-          <Failed retry={retry} what="المتجر" />
-        </div>
+      <div className="k k-page" dir="rtl">
+        <Failed retry={retry} what="المتجر" />
       </div>
     );
   }
@@ -350,40 +353,38 @@ export function ShopPage() {
   const storePts = reply?.store.points ?? null;
   const pts: PointsLine | null = storePts ? { count: amount * storePts.rate, sar: (amount * storePts.rate) / 100, example: storePts.example } : null;
   const myBest = reply?.mine.find((r) => r.known) ?? reply?.mine[0] ?? null;
+  const others = (reply?.mine ?? []).filter((r) => r.cardId !== myBest?.cardId);
   const go = () => {
     trackEvent("shop_go", { store: slug ?? "", amount });
     trackEvent("store_click", { store: slug ?? "", amount, mine: mineIds.length > 0, from: cameFrom(`/shops/${slug ?? ""}`) });
   };
 
   const goButton = reply ? (
-    <div className="sh-go">
-      <a href={reply.store.url} target="_blank" rel={reply.store.affiliate ? "noopener sponsored" : "noopener noreferrer"} className="sh-go-btn" onClick={go} data-testid="link-shop-go">
-        {pts ? `روح لـ${name} واكسب النقاط` : `روح لـ${name}`} <ExternalLink size={18} aria-hidden />
-      </a>
+    <div className="k-stack">
+      <KButton block href={reply.store.url} external rel={reply.store.affiliate ? "noopener sponsored" : "noopener noreferrer"} onClick={go} testId="link-shop-go">
+        {pts ? `روح لـ${name} واكسب النقاط` : `روح لـ${name}`} <ExternalLink aria-hidden />
+      </KButton>
       {pts && !signedIn && ACCOUNTS_OPEN ? (
-        <p>
+        <p className="k-text-2">
           <Link href={`/sign-in?redirect_url=${encodeURIComponent(`/shops/${slug ?? ""}`)}`}>سجّل دخولك</Link> قبل ما تروح، عشان تنحسب نقاطك.
         </p>
       ) : null}
-      {reply.store.affiliate ? <p>ريال+ ياخذ عمولة من المتجر لو اشتريت من هذا الرابط، ونعطيك نصها نقاط. سعرك ما يتغيّر.</p> : null}
+      {reply.store.affiliate ? <p className="k-text-2">ريال+ ياخذ عمولة من المتجر لو اشتريت من هذا الرابط، ونعطيك نصها نقاط. سعرك ما يتغيّر.</p> : null}
     </div>
   ) : null;
 
   return (
-    <div className="sh-page" dir="rtl">
-      <div className="rp-container sh-wrap sh-detail">
-        <Link href="/shops" className="sh-back">
-          → المتاجر
-        </Link>
-        <div className="sh-head">
-          <OfferPicture src={reply?.store.imageUrl} name={name || "م"} />
-          <div>
-            <h1>{name || " "}</h1>
-            <p>{reply?.store.kindAr}</p>
-          </div>
-        </div>
+    <div className="k k-page" dir="rtl" data-testid="store-page">
+      <KPageHeader
+        back={{ label: "المتاجر", href: "/shops" }}
+        pic={<KPic src={reply?.store.imageUrl} name={name || "م"} />}
+        title={name || " "}
+        line={reply?.store.kindAr}
+        spend={answered && mineIds.length > 0 ? { total: effectiveTotal(choice), href: "/my-wallet", testId: "store-spend-strip" } : null}
+      />
 
-        {mineIds.length === 0 ? (
+      {mineIds.length === 0 ? (
+        <>
           <StoreWalletPicker
             onDone={(ids) => {
               const next = { ...loadChoice(), ids };
@@ -392,138 +393,153 @@ export function ShopPage() {
               trackEvent("store_wallet_cards", { store: slug ?? "", cards: ids.length });
             }}
           />
-        ) : myBest ? (
-          <>
-            <section className="sh-yours" aria-labelledby="sh-yours-t" data-testid="store-your-best">
-              <h2 id="sh-yours-t">{mineIds.length > 1 ? "بطاقتك الأفضل هنا" : "بطاقتك هنا"}</h2>
-              <div className="sh-card-head">
-                <span className="sh-card-art" style={myBest.cardArtColor ? { background: myBest.cardArtColor } : undefined}>
-                  {myBest.imageUrl ? <img src={myBest.imageUrl} alt="" loading="lazy" decoding="async" /> : null}
-                </span>
-                <span className="sh-card-name">
-                  <b>{myBest.nameAr}</b>
-                  <span>{myBest.bankNameAr}</span>
-                </span>
-              </div>
-              <p className="sh-yours-fig">
-                ترجع لك <b className="rp-money">{sar(myBest.totalSar + (pts?.sar ?? 0))}</b> {per100 ? "من كل 100 ريال" : `لو صرفت ${sar(amount)}`}
-                {!myBest.known ? " + النقاط" : ""}
-                {mineIds.length > 1 && myBest.known ? "، الأعلى بين بطاقاتك" : ""}
-              </p>
-              {myBest.offer ? (
-                <p className="sh-yours-offer">
-                  <Tag size={20} aria-hidden />
-                  <span>
-                    <b>{myBest.offer.titleAr}</b>
-                    <span>لين {formatDate(myBest.offer.endsAt)}، حسب شروط البنك</span>
-                  </span>
-                </p>
-              ) : null}
-            </section>
-            {goButton}
-            {up && upCard ? (
-              <section className="sh-upgrade" aria-labelledby="sh-upgrade-t" data-testid="store-upgrade">
-                <h2 id="sh-upgrade-t">
-                  بطاقة تزيد محفظتك <span className="rp-money">{sar(up.gain)}</span> بالسنة
-                </h2>
-                <p>
-                  {upCard.nameAr}، على صرفك كله بعد الرسوم. حسب شروط البنك.
-                </p>
-                <Link href={`/cards/${upCard.slug}`} onClick={() => trackEvent("upgrade_click", { store: slug ?? "", card: upCard.slug, gain: up.gain })} data-testid="link-store-upgrade">
-                  شوف البطاقة <ArrowLeft size={16} aria-hidden />
-                </Link>
-              </section>
-            ) : null}
-          </>
-        ) : null}
-
-        <section className="sh-amount" aria-labelledby="sh-amount-q">
-          <h2 id="sh-amount-q">كم بتصرف تقريباً؟</h2>
-          <div className="sh-chips" role="group" aria-label="المبلغ">
-            {AMOUNTS.map((v) => {
-              const on = amount === v && !typed;
-              return (
-                <button
-                  type="button"
-                  key={v}
-                  className={`mw-chip${on ? " is-on" : ""}`}
-                  aria-pressed={on}
-                  onClick={() => {
-                    setTyped("");
-                    setAmount(v);
-                  }}
-                >
-                  {v === 100 ? "لكل 100 ريال" : sar(v)}
-                </button>
-              );
-            })}
-          </div>
-          <label className="sh-typed">
-            <span>أو اكتب المبلغ</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              value={typed}
-              placeholder="مثلاً 2,400"
-              onChange={(e) => {
-                const raw = e.target.value;
-                const digits = raw.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9]/g, "");
-                const n = Math.min(Number(digits) || 0, 100_000);
-                setTyped(raw);
-                setAmount(n > 0 ? n : 100);
-              }}
-              data-testid="input-shop-amount"
+          {goButton}
+        </>
+      ) : myBest ? (
+        <>
+          <section className="k-stack" aria-labelledby="sh-yours-t" data-testid="store-your-best">
+            <h2 id="sh-yours-t" className="k-section-title">
+              {mineIds.length > 1 ? "بطاقتك الأفضل هنا" : "بطاقتك هنا"}
+            </h2>
+            <KCardRow
+              as="div"
+              size="standard"
+              framed
+              art={storeCardArt(myBest)}
+              name={myBest.nameAr}
+              bank={myBest.bankNameAr}
+              money={
+                <>
+                  {backLine(myBest, pts, per100, amount)}
+                  {mineIds.length > 1 && myBest.known ? "، الأعلى بين بطاقاتك" : ""}
+                </>
+              }
             />
-            <span>ريال</span>
-          </label>
+            {myBest.offer && reply ? (
+              <ul className="k-offers">
+                <KOfferRow
+                  soft
+                  offer={{ id: `${slug}-${myBest.slug}`, merchantAr: name, titleAr: myBest.offer.titleAr, pct: myBest.offer.pct, endsAt: myBest.offer.endsAt, url: myBest.offer.url, imageUrl: reply.store.imageUrl, bankSlug: "" }}
+                  today={riyadhToday()}
+                  who={myBest.bankNameAr}
+                  where="store_page"
+                />
+              </ul>
+            ) : null}
+          </section>
+          {goButton}
+          {up && upCard ? (
+            <KCard labelledBy="sh-upgrade-t" testId="store-upgrade">
+              <h2 id="sh-upgrade-t" className="k-card-title">
+                بطاقة تزيد محفظتك <KMoney sar={up.gain} per="year" />
+              </h2>
+              <p className="k-card-text">{upCard.nameAr}، على صرفك كله بعد الرسوم. حسب شروط البنك.</p>
+              <div className="k-row">
+                <KButton variant="link" href={`/cards/${upCard.slug}`} onClick={() => trackEvent("upgrade_click", { store: slug ?? "", card: upCard.slug, gain: up.gain })} testId="link-store-upgrade">
+                  شوف البطاقة
+                </KButton>
+              </div>
+            </KCard>
+          ) : null}
+          {others.length > 0 ? (
+            <section className="k-stack" aria-labelledby="sh-others-t" data-testid="store-your-others">
+              <h2 id="sh-others-t" className="k-section-title">
+                بطاقاتك الثانية هنا
+              </h2>
+              <ul className="k-cardrows">
+                {others.map((r) => (
+                  <KCardRow key={r.cardId} size="compact" art={storeCardArt(r)} name={r.nameAr} bank={r.bankNameAr} money={backLine(r, pts, per100, amount)} />
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </>
+      ) : null}
+
+      <section className="k-stack" aria-labelledby="sh-amount-q">
+        <h2 id="sh-amount-q" className="k-section-title">
+          كم بتصرف تقريباً؟
+        </h2>
+        <div className="k-chips" role="radiogroup" aria-labelledby="sh-amount-q">
+          {AMOUNTS.map((v) => (
+            <KChip
+              key={v}
+              as="radio"
+              chosen={amount === v && !typed}
+              onClick={() => {
+                setTyped("");
+                setAmount(v);
+              }}
+            >
+              {v === 100 ? "لكل 100 ريال" : sar(v)}
+            </KChip>
+          ))}
+        </div>
+        <label className="k k-input">
+          <span className="k-text-2">أو اكتب المبلغ</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={typed}
+            placeholder="مثلاً 2,400"
+            onChange={(e) => {
+              const raw = e.target.value;
+              const digits = raw.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9]/g, "");
+              const n = Math.min(Number(digits) || 0, 100_000);
+              setTyped(raw);
+              setAmount(n > 0 ? n : 100);
+            }}
+            data-testid="input-shop-amount"
+          />
+          <span className="k-text-2">ريال</span>
+        </label>
+      </section>
+
+      <section className="k-stack" aria-labelledby="sh-list-t">
+        <h2 id="sh-list-t" className="k-section-title">
+          {mineIds.length > 0 && myBest ? `كل البطاقات في ${name}` : "لكل البطاقات"}
+        </h2>
+        <p className="k-text-2">
+          {per100 ? `من كل 100 ريال تصرفها في ${name}` : `لو صرفت ${sar(amount)} في ${name}`}، مرتبة من الأعلى. الرقم عرض البنك في المتجر ومكافأة البطاقة{pts ? " ونقاط ريال+" : ""}.
+        </p>
+        <ul className="k-cardrows" aria-busy={data === null}>
+          {reply ? reply.cards.map((r) => <RankRow key={r.cardId} r={r} mine={mineSet.has(r.cardId)} pts={pts} per100={per100} amount={amount} />) : <li className="k-text-2">نجيب البطاقات…</li>}
+        </ul>
+      </section>
+
+      {pts ? (
+        <KCard labelledBy="sh-earn-t">
+          <h2 id="sh-earn-t" className="k-card-title">
+            عشان تنحسب نقاطك
+          </h2>
+          <ol className="k-card-text">
+            <li>سجّل دخولك في ريال+.</li>
+            <li>روح للمتجر من الزر اللي فوق، وكمّل الشراء بنفس الزيارة.</li>
+            <li>
+              تظهر النقاط «معلّقة» في <Link href="/points">نقاطي</Link>، وتصير «مؤكدة» لما يعتمد المتجر طلبك بعد مدة الإرجاع.
+            </li>
+          </ol>
+        </KCard>
+      ) : null}
+
+      {reply && reply.offers.length > 0 ? (
+        <section className="k-stack" aria-labelledby="sh-offers-t">
+          <h2 id="sh-offers-t" className="k-section-title">
+            عروض البنوك في {name}
+          </h2>
+          <ul className="k-offers">
+            {reply.offers.map((o) => (
+              <KOfferRow
+                key={o.url}
+                offer={{ id: `${slug}-${o.bankSlug}-${o.endsAt}`, merchantAr: name, titleAr: o.titleAr, pct: o.pct, endsAt: o.endsAt, url: o.url, imageUrl: reply.store.imageUrl, bankSlug: o.bankSlug }}
+                today={riyadhToday()}
+                who={o.cardsAr}
+                where="store_page"
+              />
+            ))}
+          </ul>
         </section>
-
-        <div className="sh-list-head">
-          <h2>{mineIds.length > 0 && myBest ? `كل البطاقات في ${name}` : per100 ? `من كل 100 ريال تصرفها في ${name}` : `لو صرفت ${sar(amount)} في ${name}`}</h2>
-          <p>مرتبة من الأعلى. الرقم = عرض البنك في المتجر + مكافأة البطاقة{pts ? " + نقاط ريال+" : ""}.</p>
-        </div>
-
-        <div className="sh-cards" aria-busy={data === null}>
-          {reply
-            ? reply.cards.map((r, i) => (
-                <Fragment key={r.cardId}>
-                  <CardRowView r={r} top={i === 0} mine={mineSet.has(r.cardId)} pts={pts} />
-                  {i === 0 && !(mineIds.length > 0 && myBest) ? goButton : null}
-                </Fragment>
-              ))
-            : Array.from({ length: 3 }, (_, i) => <div key={i} className="sh-card is-ghost" />)}
-        </div>
-
-        {pts ? (
-          <section className="sh-earn" aria-labelledby="sh-earn-t">
-            <h2 id="sh-earn-t">عشان تنحسب نقاطك</h2>
-            <ol>
-              <li>سجّل دخولك في ريال+.</li>
-              <li>روح للمتجر من الزر اللي فوق، وكمّل الشراء بنفس الزيارة.</li>
-              <li>تظهر النقاط «معلّقة» في <Link href="/points">نقاطي</Link>، وتصير «مؤكدة» لما يعتمد المتجر طلبك بعد مدة الإرجاع.</li>
-            </ol>
-          </section>
-        ) : null}
-
-        {reply && reply.offers.length > 0 ? (
-          <section className="sh-offers">
-            <h2>عروض البنوك في {name}</h2>
-            <ul>
-              {reply.offers.map((o) => (
-                <li key={o.url}>
-                  <a href={o.url} target="_blank" rel="noopener noreferrer">
-                    <b>{o.titleAr}</b>
-                    <span>{o.cardsAr}</span>
-                    <span>ينتهي {formatDate(o.endsAt)}، حسب شروط البنك</span>
-                    <ExternalLink size={16} aria-hidden />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-      </div>
+      ) : null}
     </div>
   );
 }

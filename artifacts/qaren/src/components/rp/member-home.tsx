@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "wouter";
-import { ArrowLeft } from "lucide-react";
 import { getListCardsQueryKey, useListCards } from "@workspace/api-client-react";
-import { CardArt, useHoldings } from "@/components/rp/wallet-phone";
+import { KButton, KCard, KCardRow, KMoney, KOfferRow, KPageHeader, KTotal } from "@/components/kit";
+import { CardArt, ROLE_ICON, useHoldings } from "@/components/rp/wallet-phone";
 import { ShopNext } from "@/components/rp/shop-next";
-import { OfferTile, riyadhToday } from "@/components/rp/offer-tile";
+import { riyadhToday } from "@/components/rp/offer-tile";
 import { trackEvent } from "@/lib/analytics";
-import { effectiveTotal, loadAsked, loadChoice, sar, upgradeWorth, type WalletChoice, type WalletOffer, type WalletOffersReply } from "@/lib/my-wallet";
-import "./my-wallet.css";
+import { effectiveTotal, loadAsked, loadChoice, upgradeWorth, walletRoles, type WalletChoice, type WalletOffer, type WalletOffersReply } from "@/lib/my-wallet";
 
 /**
- * The home page for a returning visitor (17 Nov 2026, loop 1): this browser already has a wallet («محفظتي»), so
- * the home opens on it: the yearly total, «وش بتشتري هالأسبوع؟», this week's offers on his cards (soonest last day
- * first), and «يفوتك» only under the 200-riyal rule. A new visitor keeps today's home page.
+ * The home page for a returning visitor (17 Nov 2026, loop 1; Head of Design's brief §4): this browser already has a
+ * wallet («محفظتي»), so the home opens on it. A title; the total on the dark panel (32 px) with the cards and their
+ * roles and «افتح محفظتي»; «وش بتشتري هالأسبوع؟»; this week's offers on his cards (soonest last day first); and
+ * «يفوتك» only under the 200-riyal rule. A new visitor keeps today's home page.
  */
 export function returningChoice(): WalletChoice | null {
   const choice = loadChoice();
@@ -26,6 +25,7 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
   const [answered] = useState(() => loadAsked());
   const { reply } = useHoldings(ids, effectiveTotal(choice), choice.amounts, choice.pref, false);
   const h = reply?.holdings ?? null;
+  const roles = useMemo(() => walletRoles(h?.guide ?? []), [h]);
   const up = answered ? upgradeWorth(reply?.addition) : null;
   const { data: all = [] } = useListCards({ limit: 250 }, { query: { enabled: ids.length > 0, queryKey: getListCardsQueryKey({ limit: 250 }) } });
   const byId = useMemo(() => new Map(all.map((c) => [c.id, c])), [all]);
@@ -49,70 +49,71 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
   }, [key]);
   useEffect(() => trackEvent("member_home_view", { cards: ids.length }), [ids.length]);
   const today = riyadhToday();
+  const minus = h != null && h.net < 0;
 
   return (
-    <section className="hf-wrap mh" aria-labelledby="mh-title" data-testid="member-home">
-      <h1 id="mh-title">هلا، هذي محفظتك</h1>
+    <div className="k k-page" data-testid="member-home">
+      <KPageHeader title="هلا، هذي محفظتك" titleId="mh-title" />
+
       {ids.length > 0 ? (
-        <div className="mh-wallet">
-          <div className={`mw-total${h && h.net < 0 ? " is-minus" : ""}`} aria-live="polite">
-            <span className="mw-total-label">{h && h.net < 0 ? "تكلّفك بالسنة" : "ترجع لك بالسنة بعد الرسوم"}</span>
-            <span className="mw-total-figure" data-testid="member-home-total">
-              {h ? Math.abs(h.net).toLocaleString("en-US") : "…"} <small>ريال</small>
-            </span>
-          </div>
+        <KTotal label={minus ? "تكلّفك بالسنة" : "ترجع لك بالسنة بعد الرسوم"} sar={h ? h.net : null} minus={minus} testId="member-home-total" busy={!h}>
           {held.length > 0 ? (
-            <ul className="mh-cards">
-              {held.map((c) => (
-                <li key={c.id}>
-                  <span className="mh-card-art" aria-hidden>
-                    <CardArt card={c} />
-                  </span>
-                  <span>{c.nameAr}</span>
-                </li>
-              ))}
+            <ul className="k-cardrows" aria-label="بطاقاتك">
+              {held.map((c) => {
+                const role = held.length > 1 ? roles.get(c.id) : undefined;
+                const Icon = role ? ROLE_ICON[role.key as keyof typeof ROLE_ICON] : undefined;
+                return <KCardRow key={c.id} size="compact" art={<CardArt card={c} />} name={c.nameAr} role={role ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr } : null} />;
+              })}
             </ul>
           ) : null}
-          <Link href="/my-wallet" className="mh-open" data-testid="link-member-home-wallet">
-            افتح محفظتي <ArrowLeft size={16} aria-hidden />
-          </Link>
-        </div>
+          <div className="k-row">
+            <KButton variant="link" onPanel href="/my-wallet" testId="link-member-home-wallet">
+              افتح محفظتي
+            </KButton>
+          </div>
+        </KTotal>
       ) : (
-        <div className="mh-wallet is-empty">
-          <p>محفظتك المقترحة جاهزة.</p>
-          <Link href="/my-wallet" className="btn-primary mh-open-btn" data-testid="link-member-home-wallet">
+        <KCard>
+          <p className="k-card-text">محفظتك المقترحة جاهزة.</p>
+          <KButton href="/my-wallet" testId="link-member-home-wallet">
             افتح محفظتي
-          </Link>
-        </div>
+          </KButton>
+        </KCard>
       )}
 
-      <ShopNext from="member_home" bare />
+      <ShopNext from="member_home" mine={ids} />
 
       {offers.length > 0 ? (
-        <section className="mh-offers" aria-labelledby="mh-offers-title">
-          <h2 id="mh-offers-title">عروض على بطاقاتك هالأسبوع</h2>
-          <ul className="mw-offer-list ot-list">
+        <section className="k-stack" aria-labelledby="mh-offers-title">
+          <h2 id="mh-offers-title" className="k-section-title">
+            عروض على بطاقاتك هالأسبوع
+          </h2>
+          <ul className="k-offers">
             {offers.map((o) => (
-              <OfferTile key={o.id} offer={o} today={today} card={byId.get(o.cardIds[0]) ?? null} where="member_home" />
+              <KOfferRow key={o.id} offer={o} today={today} who={byId.get(o.cardIds[0])?.nameAr ?? null} where="member_home" />
             ))}
           </ul>
-          <Link href="/offers" className="mh-open">
-            كل العروض <ArrowLeft size={16} aria-hidden />
-          </Link>
+          <div className="k-row">
+            <KButton variant="link" href="/offers">
+              كل العروض
+            </KButton>
+          </div>
         </section>
       ) : null}
 
       {up && upCard ? (
-        <section className="mh-miss" aria-labelledby="mh-miss-title" data-testid="member-home-miss">
-          <h2 id="mh-miss-title">
-            يفوتك <span className="rp-money">{sar(up.gain)}</span> بالسنة
+        <KCard labelledBy="mh-miss-title" testId="member-home-miss">
+          <h2 id="mh-miss-title" className="k-card-title">
+            يفوتك <KMoney sar={up.gain} per="year" />
           </h2>
-          <p>{upCard.nameAr} تزيد محفظتك على صرفك كله، بعد الرسوم. حسب شروط البنك.</p>
-          <Link href={`/cards/${upCard.slug}`} className="mh-open" onClick={() => trackEvent("upgrade_click", { from: "member_home", card: upCard.slug, gain: up.gain })}>
-            شوف البطاقة <ArrowLeft size={16} aria-hidden />
-          </Link>
-        </section>
+          <p className="k-card-text">{upCard.nameAr} تزيد محفظتك على صرفك كله، بعد الرسوم. حسب شروط البنك.</p>
+          <div className="k-row">
+            <KButton variant="link" href={`/cards/${upCard.slug}`} onClick={() => trackEvent("upgrade_click", { from: "member_home", card: upCard.slug, gain: up.gain })}>
+              شوف البطاقة
+            </KButton>
+          </div>
+        </KCard>
       ) : null}
-    </section>
+    </div>
   );
 }

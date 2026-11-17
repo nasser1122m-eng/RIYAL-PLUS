@@ -4,6 +4,8 @@ import App from './App';
 import { ErrorBoundary } from '@/components/error-boundary';
 
 import './index.css';
+// 17 Nov 2026 (loop 1): the one token file of the kit (components/kit).
+import './components/kit/tokens.css';
 import './components/rp/public.css';
 import './components/rp/home.css';
 import './components/rp/decision-home.css';

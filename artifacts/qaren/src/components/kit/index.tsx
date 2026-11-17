@@ -1,0 +1,565 @@
+import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { Link } from "wouter";
+import { ArrowRight, Check, ChevronLeft, ExternalLink, Search } from "lucide-react";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { trackEvent } from "@/lib/analytics";
+import { formatDate, formatPercent } from "@/lib/format";
+import { daysLeft, type BankOffer } from "@/lib/my-wallet";
+import "./kit.css";
+
+/**
+ * Riyal+ kit (loop 1, 17 Nov 2026): the 9 shared parts of the Head of Design's brief
+ * (claude/riyal-plus-design-brief-loop-1-2026-11-17.md, section 3). Loop-1 screens are built from these and add
+ * no styles of their own. Values live in tokens.css; the look lives in kit.css.
+ */
+
+const cx = (...parts: (string | false | null | undefined)[]): string => parts.filter(Boolean).join(" ");
+
+/** Latin digits with commas; one decimal only when the figure has one (0.5 ريال من كل 100). */
+export function kNum(n: number): string {
+  const r = Math.round(n * 10) / 10;
+  return r.toLocaleString("en-US", { maximumFractionDigits: Number.isInteger(r) ? 0 : 1 });
+}
+
+// ------------------------------------------------------------------ 1. Button
+
+export function KButton({
+  variant = "primary",
+  size = "page",
+  block = false,
+  onPanel = false,
+  href,
+  external = false,
+  rel,
+  onClick,
+  type = "button",
+  disabled,
+  children,
+  testId,
+  ariaLabel,
+  buttonRef,
+}: {
+  /** primary: filled, one per screen; secondary: white with a border; link: text in the action colour. */
+  variant?: "primary" | "secondary" | "link";
+  /** page: 52 px; row: 44 px, for the one action of a card or offer row. */
+  size?: "page" | "row";
+  block?: boolean;
+  /** A text link on the dark panel. */
+  onPanel?: boolean;
+  href?: string;
+  external?: boolean;
+  rel?: string;
+  onClick?: () => void;
+  type?: "button" | "submit";
+  disabled?: boolean;
+  children: ReactNode;
+  testId?: string;
+  ariaLabel?: string;
+  buttonRef?: Ref<HTMLButtonElement>;
+}) {
+  const className =
+    variant === "link"
+      ? cx("k k-link", onPanel && "k-link--on-panel")
+      : cx("k k-btn", `k-btn--${variant}`, size === "row" && "k-btn--row", block && "k-btn--block");
+  if (href && external) {
+    return (
+      <a className={className} href={href} target="_blank" rel={rel ?? "noopener noreferrer"} onClick={onClick} data-testid={testId} aria-label={ariaLabel}>
+        {children}
+      </a>
+    );
+  }
+  if (href) {
+    return (
+      <Link href={href} className={className} onClick={onClick} data-testid={testId} aria-label={ariaLabel}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <button ref={buttonRef} type={type} className={className} onClick={onClick} disabled={disabled} data-testid={testId} aria-label={ariaLabel}>
+      {children}
+    </button>
+  );
+}
+
+// ------------------------------------------------------------------ 2. Choice: tile and chip
+
+/** A choice tile (banks, spend amounts): 56 px, 14 corners; chosen = action border on a soft green. */
+export function KTile({
+  chosen = false,
+  as = "pressed",
+  check = false,
+  onClick,
+  children,
+  testId,
+  ariaLabel,
+}: {
+  chosen?: boolean;
+  /** pressed: a toggle; radio: one of a group; expand: opens what is under it (a bank's cards). */
+  as?: "pressed" | "radio" | "expand";
+  /** A check icon on a chosen tile (multi-select). */
+  check?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  testId?: string;
+  ariaLabel?: string;
+}) {
+  return (
+    <button
+      type="button"
+      className="k k-tile"
+      role={as === "radio" ? "radio" : undefined}
+      aria-checked={as === "radio" ? chosen : undefined}
+      aria-pressed={as === "pressed" ? chosen : undefined}
+      aria-expanded={as === "expand" ? chosen : undefined}
+      onClick={onClick}
+      data-testid={testId}
+      aria-label={ariaLabel}
+    >
+      {check ? <Check className="k-tile-check" aria-hidden /> : null}
+      {children}
+    </button>
+  );
+}
+
+/** A chip (kinds, filters, amounts): a pill, 44 px; chosen = action fill with white text, a check when multi. */
+export function KChip({
+  chosen = false,
+  multi = false,
+  as = "pressed",
+  onClick,
+  children,
+  testId,
+}: {
+  chosen?: boolean;
+  multi?: boolean;
+  as?: "pressed" | "radio";
+  onClick: () => void;
+  children: ReactNode;
+  testId?: string;
+}) {
+  return (
+    <button
+      type="button"
+      className="k k-chip"
+      role={as === "radio" ? "radio" : undefined}
+      aria-checked={as === "radio" ? chosen : undefined}
+      aria-pressed={as === "pressed" ? chosen : undefined}
+      onClick={onClick}
+      data-testid={testId}
+    >
+      {multi && chosen ? <Check aria-hidden /> : null}
+      {children}
+    </button>
+  );
+}
+
+// ------------------------------------------------------------------ 3. Money line
+
+const PER: Record<"year" | "month" | "per100", string> = { year: "بالسنة", month: "بالشهر", per100: "من كل 100" };
+
+/**
+ * One figure in riyals: green when it comes back to the visitor, ink when it is spend, a fee or a price. The unit
+ * («بالسنة», «بالشهر», «من كل 100») follows in the line's own colour. Never «ر.س» or «/سنة».
+ */
+export function KMoney({ sar, per, back = true, testId }: { sar: number; per?: "year" | "month" | "per100"; back?: boolean; testId?: string }) {
+  return (
+    <>
+      <span className={cx("k-money", back ? "k-money--back" : "k-money--ink")} data-testid={testId}>
+        {kNum(sar)} ريال
+      </span>
+      {per ? ` ${PER[per]}` : null}
+    </>
+  );
+}
+
+/** A line that carries one money figure, in body text. */
+export function KMoneyLine({ children, testId }: { children: ReactNode; testId?: string }) {
+  return (
+    <p className="k k-moneyline" data-testid={testId}>
+      {children}
+    </p>
+  );
+}
+
+// ------------------------------------------------------------------ surfaces: card, soft tile, dark panel, total
+
+export function KCard({
+  children,
+  framed = false,
+  soft = false,
+  as = "section",
+  labelledBy,
+  testId,
+}: {
+  children: ReactNode;
+  framed?: boolean;
+  soft?: boolean;
+  as?: "section" | "div";
+  labelledBy?: string;
+  testId?: string;
+}) {
+  const Tag = as;
+  return (
+    <Tag className={cx("k k-card", framed && "k-card--framed", soft && "k-card--soft")} aria-labelledby={labelledBy} data-testid={testId}>
+      {children}
+    </Tag>
+  );
+}
+
+/** The wallet total on the dark panel: green-on-panel riyals back (or white when the wallet costs). */
+export function KTotal({
+  label,
+  sar,
+  minus = false,
+  unit = "ريال",
+  size = "figure",
+  sub,
+  children,
+  testId,
+  busy = false,
+}: {
+  label: string;
+  sar: number | null;
+  minus?: boolean;
+  unit?: string;
+  /** figure: 32 px (the member home); total: 40 px (the result only). */
+  size?: "figure" | "total";
+  sub?: ReactNode;
+  children?: ReactNode;
+  testId?: string;
+  busy?: boolean;
+}) {
+  return (
+    <div className="k k-panel" aria-live="polite" aria-busy={busy}>
+      <p className="k-total-label">{label}</p>
+      <p className={cx("k-total-figure", size === "total" && "is-total", minus && "is-minus")}>
+        <span data-testid={testId}>{sar == null ? "…" : kNum(Math.abs(sar))}</span>
+        <small>{unit}</small>
+      </p>
+      {sub ? <p className="k-total-sub">{sub}</p> : null}
+      {children}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ 4. Card row
+
+/** A card's picture when there is no catalogue card at hand: the image, or a bank-colour block with its name. */
+export function KCardPicture({ imageUrl, color, name }: { imageUrl?: string | null; color?: string | null; name: string }) {
+  const [failed, setFailed] = useState(false);
+  if (imageUrl && !failed) return <img src={imageUrl} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />;
+  return (
+    <span className="k-cardpic-block" style={{ "--k-cardpic": color ?? "var(--k-panel)" } as CSSProperties}>
+      {name}
+    </span>
+  );
+}
+
+export interface KRole {
+  icon?: ReactNode;
+  label: string;
+  /** Where to pay with it: «البقالة والمطاعم». */
+  use?: string;
+}
+
+/**
+ * One card, one layout in three sizes: compact (lists, the home, «بطاقاتك الثانية هنا»), standard («بطاقتك الأفضل
+ * هنا»), full (the result). The picture, the name and the bank, the role when it is in the wallet, one money line,
+ * one action.
+ */
+export function KCardRow({
+  art,
+  name,
+  bank,
+  role,
+  money,
+  action,
+  size = "compact",
+  framed = false,
+  as = "li",
+  testId,
+}: {
+  art: ReactNode;
+  name: string;
+  bank?: string;
+  role?: KRole | null;
+  money?: ReactNode;
+  action?: ReactNode;
+  size?: "compact" | "standard" | "full";
+  framed?: boolean;
+  /** label: the whole row picks its checkbox (the cards he holds). */
+  as?: "li" | "div" | "label";
+  testId?: string;
+}) {
+  const Tag = as;
+  return (
+    <Tag className={cx("k k-cardrow", `k-cardrow--${size}`, framed && "k-cardrow--framed")} data-testid={testId}>
+      <span className="k-cardrow-art" aria-hidden>
+        {art}
+      </span>
+      <div className="k-cardrow-main">
+        <b className="k-cardrow-name">{name}</b>
+        {bank ? <span className="k-cardrow-bank">{bank}</span> : null}
+        {role ? (
+          <span className="k-cardrow-role">
+            {role.icon}
+            {role.label}
+          </span>
+        ) : null}
+        {role?.use ? <span className="k-cardrow-use">استخدمها في: {role.use}</span> : null}
+        {money ? <p className="k-moneyline">{money}</p> : null}
+      </div>
+      {action ? <div className="k-cardrow-action">{action}</div> : null}
+    </Tag>
+  );
+}
+
+// ------------------------------------------------------------------ 5. Offer row
+
+/** A shop's or merchant's picture, or its first letter on a square tile (never an empty tile). */
+export function KPic({ src, name, small = false }: { src?: string | null; name: string; small?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  const letter = Array.from(name.trim().replace(/^ال(?=.{2,})/, ""))[0] ?? "";
+  return (
+    <span className={cx("k-pic", small && "k-pic--small")} aria-hidden>
+      {src && !failed ? <img src={src} alt="" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} /> : letter}
+    </span>
+  );
+}
+
+/** The offer's words with its figure (a percent or riyals) in green; the percent goes first when the words have none. */
+function offerWords(title: string, pct: number | null): ReactNode {
+  const m = title.match(/\d[\d,.]*\s?(%|٪|ريال)/);
+  if (m && m.index != null) {
+    return (
+      <>
+        {title.slice(0, m.index)}
+        <span className="k-money k-money--back">{m[0]}</span>
+        {title.slice(m.index + m[0].length)}
+      </>
+    );
+  }
+  return pct != null ? (
+    <>
+      <span className="k-money k-money--back">{formatPercent(pct)}</span> {title}
+    </>
+  ) : (
+    title
+  );
+}
+
+/**
+ * One bank offer: the logo or a letter tile, the merchant, the offer with its figure in green, one line with the
+ * card or bank, «لين <date>» and «حسب شروط البنك», and «افتح العرض» written out on every screen.
+ */
+export function KOfferRow({
+  offer: o,
+  today,
+  who,
+  where,
+  soft = false,
+  extra,
+  onOpen,
+}: {
+  offer: Pick<BankOffer, "id" | "merchantAr" | "titleAr" | "pct" | "endsAt" | "url" | "imageUrl" | "bankSlug">;
+  today: string;
+  /** The card or the bank the offer runs on. */
+  who?: string | null;
+  where: string;
+  soft?: boolean;
+  /** More terms on the same line: the country, «بالبطاقة نفسها», the code. */
+  extra?: ReactNode;
+  /** A page's own count of the open, beside «offer_click». */
+  onOpen?: () => void;
+}) {
+  const left = daysLeft(o.endsAt, today);
+  return (
+    <li className={cx("k k-offer", soft && "k-offer--soft")} data-testid={`offer-${o.id}`}>
+      <KPic src={o.imageUrl} name={o.merchantAr} />
+      <div className="k-offer-main">
+        <b className="k-offer-merchant">{o.merchantAr}</b>
+        <p className="k-offer-title">{offerWords(o.titleAr, o.pct)}</p>
+        <p className="k-offer-meta">
+          {who ? <span>{who}</span> : null}
+          {left <= 0 ? <KLabel warning>ينتهي اليوم</KLabel> : <span>لين {formatDate(o.endsAt)}</span>}
+          {extra}
+          <span>حسب شروط البنك</span>
+        </p>
+      </div>
+      <a
+        className="k k-btn k-btn--secondary k-btn--row k-offer-go"
+        href={o.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`افتح العرض: ${o.merchantAr}، عند البنك`}
+        onClick={() => {
+          onOpen?.();
+          trackEvent("offer_click", { offer: o.id, bank: o.bankSlug, where });
+        }}
+      >
+        افتح العرض <ExternalLink aria-hidden />
+      </a>
+    </li>
+  );
+}
+
+// ------------------------------------------------------------------ 6. Store chip
+
+/** A store: the logo or a letter tile and the name; with a wallet, «بطاقتك: <card>». One tap to its page. */
+export function KStoreChip({ slug, nameAr, imageUrl, cardAr, onClick, testId }: { slug: string; nameAr: string; imageUrl?: string | null; cardAr?: string | null; onClick?: () => void; testId?: string }) {
+  return (
+    <li>
+      <Link href={`/shops/${slug}`} className="k k-store" onClick={onClick} data-testid={testId}>
+        <KPic src={imageUrl} name={nameAr} small />
+        <span className="k-store-text">
+          <span className="k-store-name">{nameAr}</span>
+          {cardAr ? <span className="k-store-card">بطاقتك: {cardAr}</span> : null}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/** The search box beside the store chips: 50 px, 14 corners. */
+export function KSearch({ value, onChange, placeholder, label, testId }: { value: string; onChange: (v: string) => void; placeholder: string; label: string; testId?: string }) {
+  return (
+    <label className="k k-input">
+      <Search aria-hidden />
+      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label} data-testid={testId} />
+    </label>
+  );
+}
+
+// ------------------------------------------------------------------ 7. Page header
+
+export interface KCrumb {
+  label: string;
+  href?: string;
+}
+
+/**
+ * Breadcrumb, title (26), one line, and the personal strip («حسب صرفك: 8,000 ريال بالشهر») wherever the figures on the
+ * page depend on spend.
+ */
+export function KPageHeader({
+  crumbs = [],
+  back,
+  title,
+  titleId,
+  pic,
+  line,
+  spend,
+  children,
+}: {
+  crumbs?: KCrumb[];
+  /** One way back instead of a trail: «المتاجر». */
+  back?: KCrumb;
+  title: ReactNode;
+  titleId?: string;
+  /** A picture before the title: a store's logo or letter tile. */
+  pic?: ReactNode;
+  line?: ReactNode;
+  spend?: { total: number; edit?: () => void; href?: string; testId?: string } | null;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="k k-head">
+      {back?.href ? (
+        <nav className="k-crumbs" aria-label="رجوع">
+          <Link href={back.href}>
+            <ArrowRight aria-hidden />
+            {back.label}
+          </Link>
+        </nav>
+      ) : crumbs.length > 0 ? (
+        <nav className="k-crumbs" aria-label="مسار الصفحة">
+          {crumbs.map((c, i) => (
+            <span key={c.label} className="k-row">
+              {i > 0 ? <ChevronLeft aria-hidden /> : null}
+              {c.href ? <Link href={c.href}>{c.label}</Link> : <span aria-current="page">{c.label}</span>}
+            </span>
+          ))}
+        </nav>
+      ) : null}
+      {pic ? (
+        <div className="k-head-title">
+          {pic}
+          <h1 className="k-title" id={titleId}>
+            {title}
+          </h1>
+        </div>
+      ) : (
+        <h1 className="k-title" id={titleId}>
+          {title}
+        </h1>
+      )}
+      {line ? <p className="k-head-line">{line}</p> : null}
+      {spend ? (
+        <p className="k-strip" data-testid={spend.testId}>
+          <span>
+            حسب صرفك: <KMoney sar={spend.total} per="month" back={false} />
+          </span>
+          <KButton variant="link" onClick={spend.edit} href={spend.href}>
+            عدّل
+          </KButton>
+        </p>
+      ) : null}
+      {children}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ 8. Label
+
+/** «تقدير», «مثال», «قريباً», «مُموّل»: one neutral pill. Red only for a real warning («ينتهي اليوم», errors). */
+export function KLabel({ children, warning = false }: { children: ReactNode; warning?: boolean }) {
+  return <span className={cx("k k-label", warning && "k-label--warning")}>{children}</span>;
+}
+
+/** The step count with «رجوع», and a 3-part progress bar in the action colour. */
+export function KSteps({ step, of = 3, onBack, backTestId }: { step: number; of?: number; onBack?: () => void; backTestId?: string }) {
+  return (
+    <div className="k k-stack">
+      <div className="k-steps">
+        <span>
+          {step + 1} من {of}
+        </span>
+        {onBack ? (
+          <KButton variant="link" onClick={onBack} testId={backTestId}>
+            رجوع
+          </KButton>
+        ) : null}
+      </div>
+      <ol className="k-progress" aria-hidden>
+        {Array.from({ length: of }, (_, i) => (
+          <li key={i} className={i <= step ? "is-on" : undefined} />
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** A bottom sheet: a title, one line, a scrolling body, and its action at the foot. */
+export function KSheet({ open, onOpenChange, title, line, children, foot }: { open: boolean; onOpenChange: (v: boolean) => void; title: string; line?: string; children: ReactNode; foot?: ReactNode }) {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="bottom" className="k k-sheet" dir="rtl">
+        <SheetTitle className="k-section-title">{title}</SheetTitle>
+        {line ? <SheetDescription className="k-text-2">{line}</SheetDescription> : null}
+        <div className="k-sheet-body">{children}</div>
+        {foot ? <div className="k-sheet-foot">{foot}</div> : null}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+// ------------------------------------------------------------------ 9. Fixed bars
+
+/**
+ * A page's one action fixed at the bottom (focus mode, where the menu bar is hidden). The page then ends above it
+ * (kit.css: the fixed-bar rule), so it never covers what is under it.
+ */
+export function KBar({ children }: { children: ReactNode }) {
+  return <div className="k k-bar">{children}</div>;
+}

@@ -7,6 +7,8 @@ import { Breadcrumbs } from "@/components/rp/shell";
 import { RayyanFace } from "@/components/rp/rayyan-face";
 import { CardArt, WalletPhone, WalletStage, fetchBuiltWallet, useHoldings, type StageChip, useCountUp } from "@/components/rp/wallet-phone";
 import { QuickEntry } from "@/components/rp/wallet-quick";
+import { WalletResult } from "@/components/rp/wallet-result";
+import { KButton, KChip, KLabel, KOfferRow, KPageHeader, KSearch } from "@/components/kit";
 import { ShopNext } from "@/components/rp/shop-next";
 import { usePageMeta } from "@/lib/page-meta";
 import { trackEvent } from "@/lib/analytics";
@@ -229,8 +231,8 @@ const PREF_LINE: Record<WalletPref, string> = {
  * «ارسلها لربعك» (15 Nov 2026): the result in one line and the link to the questions, through the phone's own share
  * sheet, or WhatsApp where there is none. Only the figure goes out: no card he holds, no amount he typed.
  */
-function ShareButton({ net }: { net: number }) {
-  const share = async () => {
+async function shareWallet(net: number): Promise<void> {
+  {
     const url = `${window.location.origin}/my-wallet`;
     const text = net > 0 ? `صمّمت محفظتي في ريال+: بطاقات ترجع لي ${sar(net)} بالسنة بعد الرسوم. جرّب حقك:` : "صمّمت محفظتي في ريال+. جرّب حقك:";
     trackEvent("wallet_share", { net: net > 0 });
@@ -243,9 +245,12 @@ function ShareButton({ net }: { net: number }) {
       // Closed the sheet, or the browser refused: WhatsApp below.
     }
     window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener,noreferrer");
-  };
+  }
+}
+
+function ShareButton({ net }: { net: number }) {
   return (
-    <button type="button" className="btn-primary mw-share" onClick={() => void share()} data-testid="button-wallet-share">
+    <button type="button" className="btn-primary mw-share" onClick={() => void shareWallet(net)} data-testid="button-wallet-share">
       ارسلها لربعك
     </button>
   );
@@ -565,6 +570,19 @@ function Questions({
 
 // ------------------------------------------------------------------ one card in the results
 
+/** 17 Nov 2026 (loop 1, design brief §5): the yearly figure a card returns is green, like the lists; the rest stays ink. */
+function GreenRiyals({ text }: { text: string }) {
+  const m = text.match(/[\d,]+(\.\d+)? ريال/);
+  if (!m || m.index == null) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, m.index)}
+      <span className="k-money k-money--back">{m[0]}</span>
+      {text.slice(m.index + m[0].length)}
+    </>
+  );
+}
+
 function CardRow({ r, card, lines, alone, onRemove, role }: { r: HeldResult; card: CreditCard; lines: HeldLine[]; alone: boolean; onRemove?: (id: number) => void; role?: CardRole }) {
   const verdict = verdictAr(r, alone, false);
   const reward = rewardAr(r);
@@ -592,7 +610,17 @@ function CardRow({ r, card, lines, alone, onRemove, role }: { r: HeldResult; car
             ))}
           </p>
         ) : null}
-        <p className="mw-card-line">{(atRest ? [feeAr(r)] : [reward, feeAr(r), r.fxCost > 0 ? `ورسوم العملة على صرفك برا ${sar(r.fxCost)}` : null]).filter(Boolean).join("، ")}.</p>
+        <p className="mw-card-line">
+          {(atRest ? [feeAr(r)] : [reward, feeAr(r), r.fxCost > 0 ? `ورسوم العملة على صرفك برا ${sar(r.fxCost)}` : null])
+            .filter((t): t is string => Boolean(t))
+            .map((t, i) => (
+              <React.Fragment key={i}>
+                {i > 0 ? "، " : ""}
+                {t === reward ? <GreenRiyals text={t} /> : t}
+              </React.Fragment>
+            ))}
+          .
+        </p>
         {say ? <p className={`mw-verdict is-${say.tone}`}>{say.text}</p> : null}
         <p className="mw-card-links">
           <Link href={`/cards/${card.slug}`}>
@@ -810,7 +838,7 @@ function ExploreCue() {
     if (!tiles) return;
     // 17 Nov 2026 (design pass): the pill waits until the cards have scrolled away, so it never covers the cards,
     // their roles or «قدّم الآن» on the first screen.
-    const lineup = document.querySelector(".mw-band .mw-tiles");
+    const lineup = document.querySelector(".mw-band .mw-tiles, [data-wallet-lineup]");
     let seen = false;
     let lineupOn = lineup != null;
     const update = () => setShow(!seen && !lineupOn);
@@ -941,23 +969,29 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
             </p>
           ) : null}
           <div className="mw-offer-tools">
-            <label className="mw-search">
-              <Search size={18} aria-hidden />
-              <input type="search" value={query} onChange={(e) => pick(() => setQuery(e.target.value))} placeholder="اسم المتجر أو الفندق" aria-label="ابحث باسم المتجر" data-testid="input-wallet-offer-search" />
-            </label>
-            <div className="mw-offer-chips" role="group" aria-label="نوع العرض">
-              <button type="button" className={`mw-chip${category == null ? " is-on" : ""}`} aria-pressed={category == null} onClick={() => pick(() => setCategory(null))}>
+            <KSearch value={query} onChange={(v) => pick(() => setQuery(v))} placeholder="اسم المتجر أو الفندق" label="ابحث باسم المتجر" testId="input-wallet-offer-search" />
+            <div className="k-chips" role="group" aria-label="نوع العرض">
+              <KChip chosen={category == null} onClick={() => pick(() => setCategory(null))}>
                 الكل
-              </button>
+              </KChip>
               {categories.map((c) => (
-                <button type="button" key={c} className={`mw-chip${category === c ? " is-on" : ""}`} aria-pressed={category === c} onClick={() => pick(() => setCategory(category === c ? null : c))} data-testid={`button-wallet-offers-${c}`}>
+                <KChip key={c} chosen={category === c} onClick={() => pick(() => setCategory(category === c ? null : c))} testId={`button-wallet-offers-${c}`}>
                   {OFFER_CATEGORY_AR[c]}
-                </button>
+                </KChip>
               ))}
               {outside > 0 ? (
-                <button type="button" className={`mw-chip${abroad ? " is-on" : ""}`} aria-pressed={abroad} onClick={() => pick(() => { setAbroad(!abroad); setCategory(null); })} data-testid="button-wallet-offers-abroad">
+                <KChip
+                  chosen={abroad}
+                  onClick={() =>
+                    pick(() => {
+                      setAbroad(!abroad);
+                      setCategory(null);
+                    })
+                  }
+                  testId="button-wallet-offers-abroad"
+                >
                   برا السعودية
-                </button>
+                </KChip>
               ) : null}
             </div>
           </div>
@@ -965,52 +999,31 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
             {offersAr(list.length)}
             {abroad ? " برا السعودية" : ""}، مرتّبة من أعلى خصم.
           </p>
-          <ul className="mw-offer-list">
-            {list.slice(0, shown).map((o) => {
-              const left = daysLeft(o.endsAt, today);
-              return (
-                <li key={o.id} className={`mw-offer is-${o.category}`}>
-                  <OfferPicture src={o.imageUrl} name={o.merchantAr} />
-                  <div className="mw-offer-main">
-                    <h3>{o.merchantAr}</h3>
-                    <p className="mw-offer-title">{o.titleAr}</p>
-                    <p className="mw-offer-meta">
-                      {byId.get(o.cardIds[0]) ? (
-                        <span className="mw-offer-card" aria-hidden>
-                          <CardArt card={byId.get(o.cardIds[0])!} />
-                        </span>
-                      ) : null}
-                      <span className="mw-sr">{cardLine(o)}</span>
-                      {o.cardIds.length > 1 ? <span aria-hidden>+{o.cardIds.length - 1}</span> : null}
-                      {isAbroad(o) ? <span>{o.countryAr}</span> : null}
-                      <span className={left <= 7 ? "is-soon" : undefined}>{left <= 30 ? (left <= 0 ? "ينتهي اليوم" : `باقي ${left} يوم`) : `لين ${formatDate(o.endsAt)}`}</span>
-                      {o.network ? <span>{o.cardsAr} فقط</span> : null}
-                      {o.codeAr ? <span>الرمز: {o.codeAr}</span> : o.needsCode ? <span>برمز من صفحة العرض</span> : null}
-                      {o.cardOnly ? <span className="is-card">بالبطاقة نفسها</span> : null}
-                      <span>حسب شروط البنك</span>
-                    </p>
-                  </div>
-                  {/* 17 Nov 2026: the percent after the words, as in every other offer tile, so the phone grid places it the same way. */}
-                  {o.pct != null ? (
-                    <div className="mw-offer-pct" aria-hidden>
-                      {formatPercent(o.pct)}
-                    </div>
-                  ) : null}
-                  <a className="btn-outline mw-offer-go" href={o.url} target="_blank" rel="noopener noreferrer" aria-label={`افتح العرض: ${o.merchantAr}، عند البنك`} onClick={() => {
-                      trackEvent("my_wallet_offer_open", { offer: o.id });
-                      trackEvent("offer_click", { offer: o.id, bank: o.bankSlug, where: "my_wallet" });
-                    }}>
-                    <span className="mw-offer-go-t">افتح العرض</span> <ExternalLink size={15} aria-hidden />
-                  </a>
-                </li>
-              );
-            })}
+          <ul className="k-offers">
+            {list.slice(0, shown).map((o) => (
+              <KOfferRow
+                key={o.id}
+                offer={o}
+                today={today}
+                who={cardLine(o)}
+                where="my_wallet"
+                onOpen={() => trackEvent("my_wallet_offer_open", { offer: o.id })}
+                extra={
+                  <>
+                    {isAbroad(o) ? <span>{o.countryAr}</span> : null}
+                    {o.network ? <span>{o.cardsAr} فقط</span> : null}
+                    {o.codeAr ? <span>الرمز: {o.codeAr}</span> : o.needsCode ? <span>برمز من صفحة العرض</span> : null}
+                    {o.cardOnly ? <KLabel>بالبطاقة نفسها</KLabel> : null}
+                  </>
+                }
+              />
+            ))}
           </ul>
           {list.length === 0 ? <p className="mw-lead">ما لقينا عرض بهذا الاسم على بطاقاتك.</p> : null}
           {list.length > shown ? (
-            <button type="button" className="btn-outline mw-offer-more" onClick={() => setShown(shown + OFFERS_MORE)} data-testid="button-wallet-offers-more">
+            <KButton variant="secondary" block onClick={() => setShown(shown + OFFERS_MORE)} testId="button-wallet-offers-more">
               شوف {offersAr(Math.min(OFFERS_MORE, list.length - shown))} زيادة
-            </button>
+            </KButton>
           ) : null}
           <details className="mw-fold">
             <summary>من وين العروض؟</summary>
@@ -1238,6 +1251,7 @@ export default function MyWalletPage() {
   const strongest = rows.length > 1 ? [...used].filter(({ r }) => r.rewardsSar > 0).sort((a, b) => b.r.rewardsSar - a.r.rewardsSar)[0] : undefined;
   const top = strongest && strongest.r.adds >= 0 ? strongest : null;
   const prefKind = h && choice.pref !== "best" ? (h.byKind.find((k) => k.kind === choice.pref) ?? null) : null;
+  const resultKind = prefKind && prefKind.kind !== "cash" ? prefKind : null;
   // Beside the phone: the best rate in the wallet, the offers on its cards, and what Rayyan's wallet would add.
   const chips: StageChip[] = [];
   if (h) {
@@ -1250,26 +1264,97 @@ export default function MyWalletPage() {
 
   return (
     <>
-      {asking ? (
+      {asking && quick ? (
+        <div className="k k-page" data-testid="wallet-ask">
+          <KPageHeader crumbs={[{ label: "الرئيسية", href: "/" }, { label: "محفظتي" }]} title="خلنا نصمّم محفظتك" line="بدون تسجيل وبدون رقم بطاقة." />
+          <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} />
+        </div>
+      ) : asking ? (
         <section className="rp-shell-band mw-band mw-ask">
           <div className="rp-container mw-ask-inner">
             <Breadcrumbs crumbs={[{ label: "محفظتي" }]} tone="onDark" />
             <h1>خلنا نصمّم محفظتك</h1>
-            {quick ? (
-              <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} />
-            ) : (
-              <Questions
-                choice={choice}
-                held={choice.ids.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null)}
-                start={askFrom}
-                onPref={(pref) => change({ pref })}
-                onPick={() => setPicking(true)}
-                onFinish={finish}
-              />
-            )}
+            <Questions
+              choice={choice}
+              held={choice.ids.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null)}
+              start={askFrom}
+              onPref={(pref) => change({ pref })}
+              onPick={() => setPicking(true)}
+              onFinish={finish}
+            />
             <p className="mw-private">بدون تسجيل وبدون رقم بطاقة.</p>
           </div>
         </section>
+      ) : !wide ? (
+        <WalletResult
+          title={h && !building && state !== "loading" ? "محفظتك جاهزة" : "خلنا نصمّم محفظتك"}
+          total={total}
+          prefAr={choice.pref === "best" ? "" : `، وتبي ${KIND_AR[choice.pref]}`}
+          ownCount={choice.ids.length}
+          onEditAnswers={() => {
+            setQuick(false);
+            setAskFrom(DONE_STEP);
+            setAsking(true);
+          }}
+          estimate={estimate}
+          onEditEstimate={() => {
+            setQuick(false);
+            setAskFrom(0);
+            setAsking(true);
+          }}
+          cards={held}
+          byCard={byCard}
+          roles={roles}
+          h={h}
+          kind={resultKind}
+          kindWorthAr={resultKind ? worthAr(resultKind.sar, resultKind.sarHigh, resultKind.lowAr, resultKind.highAr) : undefined}
+          busy={building || state === "loading" || loadingCards}
+          failed={state === "error"}
+          empty={held.length === 0}
+          preview={preview != null}
+          tabs={
+            choice.ids.length === 0 && (preview != null || building)
+              ? undefined
+              : {
+                  rayyan: preview != null || (building && choice.ids.length === 0),
+                  onMine: () => {
+                    turn.current++;
+                    setBuilding(false);
+                    setPreview(null);
+                  },
+                  onRayyan: () => {
+                    if (!preview) void build(reply?.best?.cardIds);
+                  },
+                }
+          }
+          haveIds={choice.ids}
+          onAdd={preview ? undefined : () => setPicking(true)}
+          addRef={addRef}
+          onRemove={preview ? undefined : remove}
+          onOwn={
+            preview && choice.ids.length === 0
+              ? () => {
+                  setPreview(null);
+                  setPicking(true);
+                }
+              : undefined
+          }
+          keep={
+            preview
+              ? {
+                  label: choice.ids.length > 0 ? "اعتمدها مكان محفظتي" : "احفظها محفظتي",
+                  onKeep: () => {
+                    change({ ids: preview.ids });
+                    setPreview(null);
+                  },
+                }
+              : undefined
+          }
+          onBack={preview && choice.ids.length > 0 ? () => setPreview(null) : undefined}
+          onShare={preview && h ? () => void shareWallet(h.net) : undefined}
+          basisAr={preview && reply ? `على صرف ${sar(reply.spend.monthlyTotal)} بالشهر. ${builtBasis(choice.pref)} هذي مو بطاقاتك: هي اقتراح، والتقديم عليها عند البنك.` : undefined}
+          gainSar={preview && preview.ownNet != null && h ? h.net - preview.ownNet : null}
+        />
       ) : (
       <section className={`rp-shell-band mw-band${preview ? " is-rayyan" : ""}`}>
         <div className="rp-container mw-band-inner">
@@ -1375,7 +1460,7 @@ export default function MyWalletPage() {
       ) : null}
       {!asking && h && reply && rows.length > 0 ? (
         <div className={`rp-container mw-results${state === "loading" ? " is-busy" : ""}`} data-testid="wallet-results">
-          {preview ? (
+          {preview && !wide ? null : preview ? (
             <section className="mw-ry mw-get" id="mw-get" aria-labelledby="mw-preview-title" data-testid="wallet-preview">
               <div className="mw-ry-head">
                 <RayyanFace size={44} />
@@ -1459,7 +1544,7 @@ export default function MyWalletPage() {
           ) : null}
 
           {/* 17 Nov 2026 (loop 1): the wallet is used in the same visit; one tap to a store that knows his cards. */}
-          {!building ? <ShopNext from="wallet_result" bare /> : null}
+          {!building ? <ShopNext from="wallet_result" mine={choice.ids} /> : null}
 
           <Explore
             tab={tab}

@@ -1,0 +1,153 @@
+/*
+ * Riyal+ kit (loop 1, 17 Nov 2026): the 9 shared parts of the Head of Design's brief, section 3. Every value comes
+ * from tokens.css. Loop-1 screens use these parts and add no styles of their own.
+ */
+/*
+ * Specificity: every kit selector carries «:not(#_)» (no element has that id), so the kit wins over the older,
+ * class-based page styles (.rp-home a, .mw-results h2, the title band…) while keeping its own order. New kit rules
+ * follow the same pattern.
+ */
+:root:not(#_) .k { font-family: var(--k-font); }
+:root:not(#_) .k-sr { position: absolute; width: var(--k-line-w); height: var(--k-line-w); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:root:not(#_) :is(.k-btn, .k-link, .k-tile, .k-chip, .k-store, .k-crumbs a, .k-input):focus-visible { outline: var(--k-chosen-w) solid var(--k-action); outline-offset: var(--k-chosen-w); }
+:root:not(#_) :is(.k-btn, .k-link, .k-chip, .k-tile, .k-label, .k-store, .k-cardrow-role, .k-offer-meta) svg { flex: none; width: var(--k-icon); height: var(--k-icon); }
+/* 1. Button: primary (filled, one per screen), secondary (white, control border), text link. Pills only. */
+:root:not(#_) .k-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--k-s2); min-height: var(--k-h-page); margin: 0; padding: 0 var(--k-s5); border: 0; border-radius: var(--k-r-pill); font-family: var(--k-font); font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); text-align: center; text-decoration: none; cursor: pointer; }
+:root:not(#_) .k-btn.k-btn--row { min-height: var(--k-h-row); padding: 0 var(--k-s4); }
+:root:not(#_) .k-btn.k-btn--block { display: flex; width: 100%; }
+:root:not(#_) .k-btn.k-btn--primary { background: var(--k-action); color: var(--k-on-action); }
+:root:not(#_) .k-btn.k-btn--primary:hover { background: var(--k-panel); color: var(--k-on-action); }
+:root:not(#_) .k-btn.k-btn--primary:disabled { background: var(--k-surface); color: var(--k-ink-2); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-control); cursor: not-allowed; }
+:root:not(#_) .k-btn.k-btn--secondary { background: var(--k-surface); color: var(--k-ink); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-control); }
+:root:not(#_) .k-btn.k-btn--secondary:hover { color: var(--k-ink); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-action); }
+:root:not(#_) .k-link { display: inline-flex; align-items: center; gap: var(--k-s1); min-height: var(--k-tap); margin: 0; padding: 0; border: 0; background: none; color: var(--k-action); font-family: var(--k-font); font-size: var(--k-fs-body); font-weight: var(--k-w-semi); line-height: var(--k-lh-title); text-decoration: underline; text-underline-offset: var(--k-s1); cursor: pointer; }
+:root:not(#_) .k-link.k-link--on-panel { color: var(--k-on-action); }
+/* 2. Choice: tiles (banks, amounts) and chips (kinds, filters). Chosen = action colour. */
+:root:not(#_) .k-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--k-s2); }
+:root:not(#_) .k-tiles.k-tiles--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:root:not(#_) .k-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--k-s1); min-width: 0; min-height: var(--k-h-tile); margin: 0; padding: var(--k-s2) var(--k-s2); border: 0; border-radius: var(--k-r-tile); background: var(--k-surface); color: var(--k-ink); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-control); font-family: var(--k-font); font-size: var(--k-fs-body); font-weight: var(--k-w-semi); line-height: var(--k-lh-title); text-align: center; cursor: pointer; }
+:root:not(#_) .k-tile img { display: block; max-width: 100%; height: var(--k-icon); object-fit: contain; }
+:root:not(#_) .k-tile :is(span, b) { max-width: 100%; overflow-wrap: anywhere; }
+:root:not(#_) .k-tile:is([aria-pressed="true"], [aria-checked="true"], [aria-expanded="true"]) { background: var(--k-chosen); box-shadow: inset 0 0 0 var(--k-chosen-w) var(--k-action); font-weight: var(--k-w-bold); }
+:root:not(#_) .k-tile .k-tile-check { position: absolute; inset-block-start: var(--k-s1); inset-inline-end: var(--k-s1); color: var(--k-action); }
+:root:not(#_) .k-chips { display: flex; flex-wrap: wrap; gap: var(--k-s2); }
+:root:not(#_) .k-chip { display: inline-flex; align-items: center; justify-content: center; gap: var(--k-s2); min-height: var(--k-tap); margin: 0; padding: 0 var(--k-s4); border: 0; border-radius: var(--k-r-pill); background: var(--k-surface); color: var(--k-ink); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-control); font-family: var(--k-font); font-size: var(--k-fs-body); font-weight: var(--k-w-semi); line-height: var(--k-lh-title); text-decoration: none; white-space: nowrap; cursor: pointer; }
+:root:not(#_) .k-chip:is([aria-pressed="true"], [aria-checked="true"]) { background: var(--k-action); color: var(--k-on-action); box-shadow: none; }
+/* 3. Money line: riyals back are green text with no box; spend, fees and prices are ink. */
+:root:not(#_) .k-money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root:not(#_) .k-money.k-money--back { color: var(--k-money); font-weight: var(--k-w-bold); }
+:root:not(#_) .k-money.k-money--ink { color: var(--k-ink); font-weight: var(--k-w-semi); }
+:root:not(#_) .k-moneyline { margin: 0; color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+/* Surfaces: a white card, a soft tile, and the dark panel (the wallet total). */
+:root:not(#_) .k-card { display: flex; flex-direction: column; gap: var(--k-s3); padding: var(--k-s4); border-radius: var(--k-r-card); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); color: var(--k-ink); }
+:root:not(#_) .k-card.k-card--framed { box-shadow: inset 0 0 0 var(--k-chosen-w) var(--k-action); }
+:root:not(#_) .k-card.k-card--soft { background: var(--k-soft); box-shadow: none; }
+:root:not(#_) .k-card :is(h2, h3, p) { margin: 0; }
+:root:not(#_) .k-card-title { color: var(--k-ink); font-size: var(--k-fs-section); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
+:root:not(#_) .k-card-text { color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+:root:not(#_) .k-panel { display: flex; flex-direction: column; gap: var(--k-s2); padding: var(--k-s4); border-radius: var(--k-r-card); background: var(--k-panel); color: var(--k-on-action); }
+:root:not(#_) .k-panel :is(p, h2) { margin: 0; }
+:root:not(#_) .k-total-label { font-size: var(--k-fs-body); font-weight: var(--k-w-semi); line-height: var(--k-lh-title); }
+:root:not(#_) .k-total-figure { display: flex; align-items: baseline; gap: var(--k-s2); margin: 0; color: var(--k-money-on-panel); font-size: var(--k-fs-figure); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); font-variant-numeric: tabular-nums; }
+:root:not(#_) .k-total-figure.is-total { font-size: var(--k-fs-total); }
+:root:not(#_) .k-total-figure.is-minus { color: var(--k-on-action); }
+:root:not(#_) .k-total-figure small { color: var(--k-on-action); font-size: var(--k-fs-strong); font-weight: var(--k-w-semi); }
+:root:not(#_) .k-total-sub { font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+:root:not(#_) .k-panel .k-money.k-money--back { color: var(--k-money-on-panel); }
+:root:not(#_) .k-panel .k-money.k-money--ink { color: var(--k-on-action); font-weight: var(--k-w-regular); }  /* in grey, riyals back (bold) and fees (regular) still differ */
+/* 4. Card row: one layout in three sizes. Picture, name and bank, the role, one money line, one action. */
+:root:not(#_) .k-cardrows { display: flex; flex-direction: column; gap: var(--k-s3); margin: 0; padding: 0; list-style: none; }
+:root:not(#_) .k-cardrow { display: grid; grid-template-columns: var(--k-art-full) minmax(0, 1fr); align-items: start; gap: var(--k-s3); padding: var(--k-s4); border-radius: var(--k-r-card); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); color: var(--k-ink); }
+:root:not(#_) .k-cardrow.k-cardrow--standard { grid-template-columns: var(--k-art-standard) minmax(0, 1fr); }
+:root:not(#_) .k-cardrow.k-cardrow--compact { grid-template-columns: var(--k-art-compact) minmax(0, 1fr) auto; align-items: center; padding: var(--k-s3); border-radius: var(--k-r-tile); }
+:root:not(#_) .k-cardrow.k-cardrow--framed { box-shadow: inset 0 0 0 var(--k-chosen-w) var(--k-action); }
+:root:not(#_) .k-cardrow-art { display: block; aspect-ratio: var(--k-art-ratio); overflow: hidden; border-radius: var(--k-r-art); }
+:root:not(#_) .k-cardrow-art > * { width: 100%; height: 100%; }
+:root:not(#_) .k-cardrow-art :is(img, div) { border-radius: var(--k-r-art); }
+:root:not(#_) .k-cardrow-main { display: flex; flex-direction: column; gap: var(--k-s1); min-width: 0; }
+:root:not(#_) .k-cardrow-name { color: var(--k-ink); font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
+:root:not(#_) .k-cardrow--compact .k-cardrow-name { font-size: var(--k-fs-body); font-weight: var(--k-w-semi); }
+:root:not(#_) .k-cardrow-bank { color: var(--k-ink-2); font-size: var(--k-fs-caption); font-weight: var(--k-w-semi); line-height: var(--k-lh-title); }
+:root:not(#_) .k-cardrow-role { display: inline-flex; align-items: center; gap: var(--k-s1); color: var(--k-ink); font-size: var(--k-fs-body); font-weight: var(--k-w-semi); line-height: var(--k-lh-title); }
+:root:not(#_) .k-cardrow-role svg { color: var(--k-action); }
+:root:not(#_) .k-cardrow-use { color: var(--k-ink-2); font-size: var(--k-fs-caption); line-height: var(--k-lh-text); }
+:root:not(#_) .k-cardrow-action { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-s3); }
+:root:not(#_) .k-cardrow--compact .k-cardrow-action { grid-column: auto; }
+/* 5. Offer row: the logo or a letter tile, the merchant, the offer with its figure in green, one line of terms,
+   and «افتح العرض» always written out. */
+:root:not(#_) .k-offers { display: flex; flex-direction: column; gap: var(--k-s3); margin: 0; padding: 0; list-style: none; }
+:root:not(#_) .k-offer { display: grid; grid-template-columns: var(--k-h-tile) minmax(0, 1fr); align-items: start; gap: var(--k-s3); padding: var(--k-s4); border-radius: var(--k-r-card); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); color: var(--k-ink); }
+:root:not(#_) .k-offer.k-offer--soft { background: var(--k-soft); box-shadow: none; }
+:root:not(#_) .k-pic { flex: none; display: grid; place-items: center; width: var(--k-h-tile); aspect-ratio: 1; overflow: hidden; border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); color: var(--k-ink); font-size: var(--k-fs-section); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
+:root:not(#_) .k-pic img { width: 100%; height: 100%; object-fit: contain; }
+:root:not(#_) .k-pic.k-pic--small { width: var(--k-logo); border-radius: var(--k-r-art); font-size: var(--k-fs-body); }
+:root:not(#_) .k-offer-main { display: flex; flex-direction: column; gap: var(--k-s1); min-width: 0; }
+:root:not(#_) .k-offer-merchant { color: var(--k-ink); font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
+:root:not(#_) .k-offer-title { margin: 0; color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+:root:not(#_) .k-offer-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-s1) var(--k-s2); margin: 0; color: var(--k-ink-2); font-size: var(--k-fs-caption); font-weight: var(--k-w-semi); line-height: var(--k-lh-text); }
+:root:not(#_) .k-offer-go { grid-column: 1 / -1; justify-self: start; }
+/* 6. Store chip: the logo or a letter tile, the name, and with a wallet «بطاقتك: …». */
+:root:not(#_) .k-stores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-s2); margin: 0; padding: 0; list-style: none; }
+:root:not(#_) .k-store { display: flex; align-items: center; gap: var(--k-s2); min-width: 0; min-height: var(--k-h-tile); padding: var(--k-s2) var(--k-s3); border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-control); color: var(--k-ink); text-decoration: none; }
+:root:not(#_) .k-store-text { display: flex; flex-direction: column; min-width: 0; }
+:root:not(#_) .k-store-name { overflow: hidden; color: var(--k-ink); font-size: var(--k-fs-body); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); text-overflow: ellipsis; white-space: nowrap; }
+:root:not(#_) .k-store-card { display: -webkit-box; overflow: hidden; color: var(--k-ink-2); font-size: var(--k-fs-caption); font-weight: var(--k-w-semi); line-height: var(--k-lh-title); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+:root:not(#_) .k-input { display: flex; align-items: center; gap: var(--k-s2); min-height: var(--k-h-input); padding: 0 var(--k-s4); border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-control); color: var(--k-ink-2); }
+:root:not(#_) .k-input input { flex: 1; min-width: 0; height: var(--k-h-input); margin: 0; padding: 0; border: 0; background: none; color: var(--k-ink); font-family: var(--k-font); font-size: var(--k-fs-body); outline: none; }
+:root:not(#_) .k-input input::placeholder { color: var(--k-ink-2); }
+:root:not(#_) .k-input:focus-within { box-shadow: inset 0 0 0 var(--k-chosen-w) var(--k-action); }
+/* 7. Page header: breadcrumb, title, one line, and the personal strip where figures depend on spend. */
+:root:not(#_) .k-head { display: flex; flex-direction: column; gap: var(--k-s2); }
+:root:not(#_) .k-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-s2); margin: 0; color: var(--k-ink-2); font-size: var(--k-fs-caption); font-weight: var(--k-w-semi); }
+:root:not(#_) .k-crumbs a { display: inline-flex; align-items: center; gap: var(--k-s1); min-height: var(--k-tap); color: var(--k-ink-2); text-decoration: none; }
+:root:not(#_) .k-title { margin: 0; color: var(--k-ink); font-size: var(--k-fs-title); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
+:root:not(#_) .k-head-line { margin: 0; color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+:root:not(#_) .k-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--k-s3); margin: 0; color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+:root:not(#_) .k-section-title { margin: 0; color: var(--k-ink); font-size: var(--k-fs-section); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
+:root:not(#_) .k-text { margin: 0; color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+:root:not(#_) .k-text-2 { margin: 0; color: var(--k-ink-2); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+/* 8. Label: one neutral pill; red only for a real warning. */
+:root:not(#_) .k-label { display: inline-flex; align-items: center; gap: var(--k-s1); padding: 0 var(--k-s2); border-radius: var(--k-r-pill); background: var(--k-label-bg); color: var(--k-label-text); font-family: var(--k-font); font-size: var(--k-fs-caption); font-weight: var(--k-w-semi); line-height: var(--k-lh-text); white-space: nowrap; }
+:root:not(#_) .k-label.k-label--warning { background: var(--k-surface); color: var(--k-warning); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-warning); }
+/* Page column for loop-1 screens. */
+:root:not(#_) .k-page { display: flex; flex-direction: column; gap: var(--k-s5); width: 100%; max-width: var(--k-page-w); margin-inline: auto; padding: var(--k-s4) var(--k-s4) var(--k-s6); }
+:root:not(#_) .k-stack { display: flex; flex-direction: column; gap: var(--k-s3); }
+:root:not(#_) .k-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-s3); }
+/* 9. Fixed bars: at most one floating element above the menu bar, and the page ends above the bars. */
+:root:not(#_) .k-bar { position: fixed; inset-inline: 0; bottom: 0; z-index: 46; display: flex; flex-direction: column; align-items: stretch; gap: var(--k-s1); padding: var(--k-s3) var(--k-s4) calc(var(--k-s3) + env(safe-area-inset-bottom)); background: var(--k-surface); box-shadow: inset 0 var(--k-line-w) 0 var(--k-line); }
+:root:not(#_) .k-bar > * { width: 100%; max-width: calc(var(--k-page-w) - 2 * var(--k-s4)); margin-inline: auto; }
+:root:not(#_) .k-bar .k-link { justify-content: center; }
+/* The page ends above the bars: the phone menu bar, or a page's action bar in focus mode (the menu hidden). */
+@media (max-width: 767px) {
+  :root:not(#_) .rp-public { padding-bottom: var(--k-menu-h); }
+  html.rp-focus:not(#_) .rp-public { padding-bottom: 0; }
+  :root:not(#_) .rp-public:has(.k-bar) { padding-bottom: var(--k-action-bar-h); }
+/* The one floating element (the wallet's «استكشف محفظتك» pill) sits above the menu bar, never on it. */
+  :root:not(#_) .rp-public .mw-cue { bottom: calc(var(--k-menu-h) + var(--k-s2)); }
+}
+:root:not(#_) .k-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+:root:not(#_) .k-fieldset > legend { padding: 0; }
+:root:not(#_) .k-cardpic-block { display: grid; place-items: center; width: 100%; height: 100%; padding: var(--k-s1); overflow: hidden; background: var(--k-cardpic, var(--k-panel)); color: var(--k-on-action); font-size: var(--k-fs-caption); font-weight: var(--k-w-semi); line-height: var(--k-lh-title); text-align: center; }
+:root:not(#_) .k-crumbs .k-row { gap: var(--k-s1); }
+/* Choice, in a flow: the step count with «رجوع», a 3-part progress bar in the action colour, and a checkbox row. */
+:root:not(#_) .k-steps { display: flex; align-items: center; justify-content: space-between; gap: var(--k-s3); min-height: var(--k-tap); color: var(--k-ink-2); font-size: var(--k-fs-caption); font-weight: var(--k-w-semi); }
+:root:not(#_) .k-progress { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--k-s1); margin: 0; padding: 0; list-style: none; }
+:root:not(#_) .k-progress li { height: var(--k-s1); border-radius: var(--k-r-pill); background: var(--k-line); }
+:root:not(#_) .k-progress li.is-on { background: var(--k-action); }
+:root:not(#_) .k-question { margin: 0; color: var(--k-ink); font-size: var(--k-fs-section); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
+:root:not(#_) .k-check { flex: none; width: var(--k-icon); height: var(--k-icon); margin: 0; accent-color: var(--k-action); cursor: pointer; }
+:root:not(#_) label.k-cardrow { cursor: pointer; }
+:root:not(#_) label.k-cardrow:has(.k-check:checked) { background: var(--k-chosen); box-shadow: inset 0 0 0 var(--k-chosen-w) var(--k-action); }
+:root:not(#_) label.k-cardrow:has(.k-check:focus-visible) { outline: var(--k-chosen-w) solid var(--k-action); outline-offset: var(--k-chosen-w); }
+/* A bottom sheet (Q1 on a store page): kit surface, a title, a scrolling body, and the action at its foot. */
+:root:not(#_) .k-sheet { display: flex; flex-direction: column; gap: var(--k-s3); max-height: var(--k-sheet-h); padding: var(--k-s4); border-radius: var(--k-r-card) var(--k-r-card) 0 0; background: var(--k-surface); color: var(--k-ink); }
+:root:not(#_) .k-sheet-body { display: flex; flex-direction: column; gap: var(--k-s3); flex: 1; min-height: 0; overflow-y: auto; }
+:root:not(#_) .k-sheet-foot { display: flex; flex-direction: column; gap: var(--k-s1); padding-top: var(--k-s3); box-shadow: inset 0 var(--k-line-w) 0 var(--k-line); }
+:root:not(#_) .k-head-title { display: flex; align-items: center; gap: var(--k-s3); }
+/* A card row inside the dark panel (the member home's total): two to a line, white words, no tile. */
+:root:not(#_) .k-panel .k-cardrows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-s3); }
+:root:not(#_) .k-panel .k-cardrow { grid-template-columns: var(--k-art-compact) minmax(0, 1fr); align-items: center; gap: var(--k-s2); padding: 0; background: none; box-shadow: none; color: var(--k-on-action); }
+:root:not(#_) .k-panel :is(.k-cardrow-name, .k-cardrow-role, .k-cardrow-bank) { color: var(--k-on-action); font-size: var(--k-fs-caption); }
+:root:not(#_) .k-panel .k-cardrow-role svg { color: var(--k-on-action); }
+/* The sheet's close button sits at the far side from the title (it is drawn at the right, where Arabic starts). */
+:root:not(#_) .k-sheet > button.absolute { top: var(--k-s3); right: auto; left: var(--k-s3); display: grid; place-items: center; width: var(--k-tap); height: var(--k-tap); border-radius: var(--k-r-pill); color: var(--k-ink); opacity: 1; }

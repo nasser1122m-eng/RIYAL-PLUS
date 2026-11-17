@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "wouter";
-import { Search } from "lucide-react";
+import { KButton, KSearch, KStoreChip } from "@/components/kit";
 import { storeTotal, type StoreTileData } from "@/components/rp/store-tile";
 import { trackEvent } from "@/lib/analytics";
 
 /**
  * «وش بتشتري هالأسبوع؟» (17 Nov 2026, loop 1): from the wallet result (and the member's home) straight to a store
- * page, where the visitor's own cards are ranked. Four stores to tap, or a search; one tap reaches the store.
+ * page, where the visitor's own cards are ranked. A search (50 px) and four store chips; one tap reaches the store.
+ * With a wallet, each chip says which of his cards to pay with there, from the same ranking as the store page.
  */
 let storesOnce: Promise<StoreTileData[]> | null = null;
 function loadStores(): Promise<StoreTileData[]> {
@@ -21,7 +21,25 @@ function loadStores(): Promise<StoreTileData[]> {
   return storesOnce;
 }
 
-export function ShopNext({ from, title = "وش بتشتري هالأسبوع؟", bare = false }: { from: string; title?: string; bare?: boolean }) {
+/** His best card at a store (the store page's own ranking of his cards), asked once per store and wallet. */
+const bestOnce = new Map<string, Promise<string | null>>();
+function bestCardAt(slug: string, ids: number[]): Promise<string | null> {
+  const key = `${slug}|${ids.join(",")}`;
+  let got = bestOnce.get(key);
+  if (!got) {
+    got = fetch(`/api/stores/${encodeURIComponent(slug)}?amount=100&mine=${ids.join(",")}`)
+      .then((r) => (r.ok ? (r.json() as Promise<{ mine?: { nameAr: string; known: boolean }[] }>) : null))
+      .then((d) => {
+        const mine = d?.mine ?? [];
+        return (mine.find((m) => m.known) ?? mine[0])?.nameAr ?? null;
+      })
+      .catch(() => null);
+    bestOnce.set(key, got);
+  }
+  return got;
+}
+
+export function ShopNext({ from, title = "وش بتشتري هالأسبوع؟", mine = [] }: { from: string; title?: string; bare?: boolean; mine?: number[] }) {
   const [stores, setStores] = useState<StoreTileData[] | null>(null);
   const [query, setQuery] = useState("");
   useEffect(() => {
@@ -40,35 +58,53 @@ export function ShopNext({ from, title = "وش بتشتري هالأسبوع؟",
     const list = q ? stores.filter((s) => s.nameAr.includes(q) || s.slug.includes(q.toLowerCase())) : [...stores].sort((a, b) => storeTotal(b) - storeTotal(a));
     return list.slice(0, q ? 6 : 4);
   }, [stores, query]);
+  const idsKey = mine.join(",");
+  const [cardAt, setCardAt] = useState<Record<string, string | null>>({});
+  const slugs = shown.map((s) => s.slug).join(",");
+  useEffect(() => {
+    if (!idsKey || !slugs) return;
+    let alive = true;
+    for (const slug of slugs.split(",")) {
+      void bestCardAt(slug, idsKey.split(",").map(Number)).then((name) => alive && setCardAt((now) => (now[`${slug}|${idsKey}`] === name ? now : { ...now, [`${slug}|${idsKey}`]: name })));
+    }
+    return () => {
+      alive = false;
+    };
+  }, [slugs, idsKey]);
   if (stores && stores.length === 0) return null;
   return (
-    <section className={bare ? "shop-next" : "rp-container shop-next"} aria-labelledby={`shop-next-${from}`} data-testid={`shop-next-${from}`}>
-      <h2 id={`shop-next-${from}`}>{title}</h2>
-      <p>اختر المتجر، ونقول لك أي بطاقة من محفظتك تدفع فيها.</p>
-      <label className="mw-search shop-next-search">
-        <Search size={18} aria-hidden />
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="اكتب اسم المتجر: نون، جرير…" aria-label="ابحث عن متجر" data-testid={`input-shop-next-${from}`} />
-      </label>
+    <section className="k k-stack" aria-labelledby={`shop-next-${from}`} data-testid={`shop-next-${from}`}>
+      <h2 id={`shop-next-${from}`} className="k-section-title">
+        {title}
+      </h2>
+      <p className="k-text-2">اختر المتجر، ونقول لك أي بطاقة من محفظتك تدفع فيها.</p>
+      <KSearch value={query} onChange={setQuery} placeholder="اكتب اسم المتجر: نون، جرير…" label="ابحث عن متجر" testId={`input-shop-next-${from}`} />
       {stores === null ? (
-        <div className="shop-next-chips" aria-busy>
-          {[0, 1, 2, 3].map((i) => (
-            <span key={i} className="mw-chip is-ghost" />
-          ))}
-        </div>
+        <p className="k-text-2" aria-busy>
+          نجيب المتاجر…
+        </p>
       ) : shown.length === 0 ? (
-        <p className="shop-next-none">ما لقينا متجر بهذا الاسم.</p>
+        <p className="k-text-2">ما لقينا متجر بهذا الاسم.</p>
       ) : (
-        <div className="shop-next-chips">
+        <ul className="k-stores">
           {shown.map((s) => (
-            <Link key={s.slug} href={`/shops/${s.slug}`} className="mw-chip shop-next-chip" onClick={() => trackEvent("shop_next_pick", { store: s.slug, from })} data-testid={`link-shop-next-${s.slug}`}>
-              {s.nameAr}
-            </Link>
+            <KStoreChip
+              key={s.slug}
+              slug={s.slug}
+              nameAr={s.nameAr}
+              imageUrl={s.imageUrl}
+              cardAr={idsKey ? cardAt[`${s.slug}|${idsKey}`] : null}
+              onClick={() => trackEvent("shop_next_pick", { store: s.slug, from })}
+              testId={`link-shop-next-${s.slug}`}
+            />
           ))}
-          <Link href="/shops" className="shop-next-all" data-testid={`link-shop-next-all-${from}`}>
-            كل المتاجر
-          </Link>
-        </div>
+        </ul>
       )}
+      <div className="k-row">
+        <KButton variant="link" href="/shops" testId={`link-shop-next-all-${from}`}>
+          كل المتاجر
+        </KButton>
+      </div>
     </section>
   );
 }

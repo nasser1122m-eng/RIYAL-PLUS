@@ -6,7 +6,7 @@ import { trackEvent } from "@/lib/analytics";
 import { cardApplyTarget, trackCardApplyClick, type ApplySource } from "@/lib/apply-link";
 import { WALLET_MAX_CARDS, cardsAr, num, sar, tileAr, walletRoles, worthAr, type HeldResult, type HoldingsReply, type WalletChoice, type WalletPref } from "@/lib/my-wallet";
 
-const ROLE_ICON = { daily: ShoppingCart, outings: UtensilsCrossed, travel: Plane } as const;
+export const ROLE_ICON = { daily: ShoppingCart, outings: UtensilsCrossed, travel: Plane } as const;
 import "./my-wallet.css";
 
 /**

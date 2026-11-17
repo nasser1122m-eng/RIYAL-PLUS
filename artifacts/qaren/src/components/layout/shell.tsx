@@ -36,7 +36,7 @@ export function Shell({ children }: ShellProps) {
         initial={isAdmin || reducedMotion ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: motionTiming.base, ease: motionTiming.easeOut }}
-        className="flex flex-1 flex-col pb-16 md:pb-0"
+        className="flex flex-1 flex-col"
       >
         {children}
       </motion.main>

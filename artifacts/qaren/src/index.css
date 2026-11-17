@@ -1208,3 +1208,53 @@ html:not([data-rp-theme="dark"]) .rp-public .mw-offer-pic.is-letter { aspect-rat
 @media (min-width: 900px) {
   html:not([data-rp-theme="dark"]) .rp-public :is(.ot-list, .mw-results) a.mw-offer-go { grid-column: 2 / -1; justify-self: start; }
 }
+
+/* ---------- 17 Nov 2026: loop-1 design brief (Head of Design), clean-ups on the pages loop 1 touches ----------
+   Values come from the kit tokens (components/kit/tokens.css). */
+/* §1 (bug): the title band painted every button ink, the questions' main button too: ink on green, 2.1:1. */
+html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band .btn-primary { color: var(--k-on-action); }
+html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band .btn-primary.mw-q-next { border-radius: var(--k-r-pill); background: var(--k-action); }
+html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band .btn-primary.mw-q-next:hover { background: var(--k-panel); }
+html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band .btn-primary.mw-q-next:disabled { background: var(--k-surface); color: var(--k-ink-2); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-control); opacity: 1; }
+/* §5 clean-ups on the parts of the wallet that are not on the kit yet (the detailed questions, the wide result, the
+   explore parts). Selectors carry :not(#_) like the kit, so they win over the older rules. */
+:root:not(#_) .mw-band .mw-q-bar { background: var(--k-line); }
+:root:not(#_) .mw-band .mw-q-bar i { background: var(--k-action); }
+:root:not(#_) .mw-band .mw-q-amount:focus-within { border-color: var(--k-action); box-shadow: 0 0 0 var(--k-s1) var(--k-chosen); }
+:root:not(#_) .mw-band .mw-q-choice.is-on { border-color: var(--k-action); background: var(--k-chosen); }
+:root:not(#_) .mw-band .mw-chip.is-on, :root:not(#_) .mw-chip.is-on { border-color: var(--k-action); background: var(--k-action); color: var(--k-on-action); }
+/* Spend is never green or lime: white on the confirm screen's panel, ink on the wide result. */
+:root:not(#_) .mw-q-total b { color: var(--k-on-action); }
+:root:not(#_) .mw-band .mw-asked b { color: var(--k-ink); }
+/* Riyals back on a panel are mint. */
+:root:not(#_) .mw-q-run-net b { color: var(--k-money-on-panel); }
+/* «تقدير»: the neutral label, not a warning. */
+:root:not(#_) .mw-q-guess { background: var(--k-label-bg); color: var(--k-label-text); font-size: var(--k-fs-caption); font-weight: var(--k-w-semi); }
+/* «قدّم الآن» is the action colour everywhere, in a pill. */
+:root:not(#_) .rp-public :is(a.btn-primary.mw-apply, a.mw-tile-apply) { border-radius: var(--k-r-pill); background: var(--k-action); color: var(--k-on-action); }
+:root:not(#_) .rp-public a.btn-outline.mw-apply { border-radius: var(--k-r-pill); }
+/* Every button in the wallet's title band is a pill (the confirm «صمّم محفظتي» had 4 px corners). */
+:root:not(#_) .rp-public .mw-band :is(.btn-primary, .btn-outline, .btn-secondary) { border-radius: var(--k-r-pill); }
+/* The detailed questions on the kit's type scale: 13 · 15 · 17 · 20 · 26 · 32. */
+:root:not(#_) .rp-public .mw-band.mw-ask h1 { font-size: var(--k-fs-title); }
+:root:not(#_) .rp-public .mw-band.mw-ask nav :is(a, span, li) { font-size: var(--k-fs-caption); }
+:root:not(#_) .rp-public .mw-band .mw-q { font-size: var(--k-fs-section); }
+:root:not(#_) .rp-public .mw-band :is(.mw-q-hint, .mw-q-run-net, .mw-q-amount span, .mw-q-sum) { font-size: var(--k-fs-body); }
+:root:not(#_) .rp-public .mw-band .mw-q-amount input { font-size: var(--k-fs-figure); }
+:root:not(#_) .rp-public .mw-q-total b { font-size: var(--k-fs-figure); }
+/* The result's explore parts on the type scale too. */
+:root:not(#_) .rp-public .mw-results :is(dt, .mw-basis, .mw-kinds dd span) { font-size: var(--k-fs-caption); }
+:root:not(#_) .rp-public .mw-results :is(#mw-explore-title, .mw-tile2 strong, .mw-part-title, .mw-part-title b) { font-size: var(--k-fs-section); }
+:root:not(#_) .rp-public .mw-results .mw-disclaimer { font-size: var(--k-fs-caption); }
+:root:not(#_) .rp-public .mw-results .mw-kinds dd b { font-size: var(--k-fs-section); }
+:root:not(#_) .rp-public .mw-results .mw-card :is(.mw-card-role, .mw-card-bank, .mw-pay b, .mw-pay i, .mw-card-line, .mw-card-links a, .mw-card-links button) { font-size: var(--k-fs-caption); }
+:root:not(#_) .rp-public .mw-results .mw-card h3 { font-size: var(--k-fs-strong); }
+:root:not(#_) .rp-public .mw-results .mw-shops-link b { font-size: var(--k-fs-strong); }
+:root:not(#_) .rp-public .mw-results :is(.mw-verdict, .mw-perk-k, .mw-perk-tags span, .mw-perk-source, .mw-perk-source a, .mw-perk-source span, .mw-card-bank) { font-size: var(--k-fs-caption); }
+:root:not(#_) .rp-public .mw-results .mw-perk-stats b { font-size: var(--k-fs-section); }
+:root:not(#_) .rp-public .mw-results .mw-perk-card h3 { font-size: var(--k-fs-strong); }
+/* No lime on the wide result either: the figures floating by the phone are ink on white; the «مقترحة» tag is the label. */
+:root:not(#_) .rp-public .mw-float { background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); }
+:root:not(#_) .rp-public .mw-float span { color: var(--k-ink-2); }
+:root:not(#_) .rp-public .mw-float b { color: var(--k-ink); }
+:root:not(#_) .rp-public .mw-screen-head b i { background: var(--k-label-bg); color: var(--k-label-text); }
