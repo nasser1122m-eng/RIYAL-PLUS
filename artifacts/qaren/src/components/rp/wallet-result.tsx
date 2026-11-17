@@ -248,7 +248,7 @@ function rowAction(card: CreditCard, { preview, have, onRemove }: { preview: boo
       );
     }
     return (
-      <KButton size="row" href={apply.href} external rel="noreferrer" onClick={() => trackCardApplyClick(card, "my_wallet", "apply", apply.destination)} testId={`link-wallet-apply-${card.slug}`} ariaLabel={`قدّم الآن على ${card.nameAr}`}>
+      <KButton size="row" href={apply.href} external rel="noopener" onClick={() => trackCardApplyClick(card, "my_wallet", "apply", apply.destination)} testId={`link-wallet-apply-${card.slug}`} ariaLabel={`قدّم الآن على ${card.nameAr}`}>
         قدّم الآن <ExternalLink aria-hidden />
       </KButton>
     );

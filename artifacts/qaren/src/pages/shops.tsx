@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "wouter";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "@/lib/auth";
 import { ACCOUNTS_OPEN } from "@/lib/features";
 import { ExternalLink, Search } from "lucide-react";
 import { getListCardsQueryKey, useListCards } from "@workspace/api-client-react";

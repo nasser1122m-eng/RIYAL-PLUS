@@ -133,9 +133,13 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
     ["/loans", "/cards"],
     ["/investments", "/cards"],
   ];
+  // Hidden until points are approved (18 Nov 2026, Architect): /points and /rewards published a commission share,
+  // a welcome bonus and tiers before any store deal. A temporary redirect (302), so they can come back.
+  const hidden = ["/points", "/rewards"];
   app.get(/^(?!\/api(\/|$)).*/, (req, res, next) => {
     const to = moved.find(([from]) => req.path === from || req.path.startsWith(`${from}/`))?.[1];
     if (to) return res.redirect(301, to);
+    if (hidden.some((h) => req.path === h || req.path.startsWith(`${h}/`))) return res.redirect(302, "/");
     next();
   });
   // An address that leads to no page answers 404 (the website still shows its own «الصفحة غير موجودة» page), so

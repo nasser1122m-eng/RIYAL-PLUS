@@ -394,7 +394,7 @@ function CompareApplyLink({ card }: { card: CreditCard }) {
       data-testid={`link-apply-card-${card.id}`}
       href={apply?.href}
       target="_blank"
-      rel="noreferrer"
+      rel="noopener"
       aria-disabled={!apply}
       onClick={apply ? () => trackCardApplyClick(card, "compare", "apply", apply.destination) : undefined}
       className={`btn-primary mt-3 flex w-full items-center justify-center gap-1 no-underline ${!apply ? "pointer-events-none opacity-50" : ""}`}

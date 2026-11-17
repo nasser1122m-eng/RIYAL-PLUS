@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "@/lib/auth";
 import { getMySpendingProfile, saveMySpendingProfile, type SpendingProfile } from "@workspace/api-client-react";
 import { spendingStore, validSpendingProfile } from "@/lib/my-spending";
 

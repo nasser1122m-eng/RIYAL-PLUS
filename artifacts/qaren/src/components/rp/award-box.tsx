@@ -128,7 +128,7 @@ export function AwardBox({
               data-testid={`link-award-apply-${card.id}`}
               href={apply?.href}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener"
               aria-disabled={!apply}
               onClick={apply ? () => trackCardApplyClick(card, "cards_list", "apply", apply.destination) : undefined}
               className={`btn-primary rp-award-btn ${!apply ? "pointer-events-none opacity-50" : ""}`}

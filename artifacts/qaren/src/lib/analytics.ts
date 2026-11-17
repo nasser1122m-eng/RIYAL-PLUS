@@ -9,11 +9,30 @@ declare global {
 }
 
 /**
- * Riyal+'s own event log (17 Nov 2026, loop 1): these events also go to our own database (/api/events), with an
- * anonymous random id kept in this browser, the page, and the event's small data. Nothing else is sent.
+ * Riyal+'s own event log (17 Nov 2026, loop 1; bank clicks 18 Nov 2026): these events also go to our own database
+ * (/api/events), with an anonymous random id kept in this browser, the page, and the event's small data. Nothing else
+ * is sent.
  */
-const OWN_LOG = new Set(["wallet_finish", "store_open", "store_click", "upgrade_click", "apply_click", "member_home_view"]);
+const OWN_LOG = new Set(["wallet_finish", "store_open", "store_click", "upgrade_click", "apply_click", "member_home_view", "bank_outbound_click", "offer_click"]);
 const VISITOR_KEY = "rp-vid";
+/**
+ * The team marks its own browsers with a link ending in `?team=1` (and `?team=0` to undo): their events are still
+ * sent, marked, and the admin counts leave them out.
+ */
+const TEAM_KEY = "rp-team";
+
+function teamBrowser(): boolean {
+  try {
+    const q = new URLSearchParams(window.location.search).get("team");
+    if (q === "1") window.localStorage.setItem(TEAM_KEY, "1");
+    else if (q === "0") window.localStorage.removeItem(TEAM_KEY);
+    return window.localStorage.getItem(TEAM_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+// The first page a team link opens may log nothing, so the mark is taken as soon as the site loads.
+if (typeof window !== "undefined") teamBrowser();
 
 function visitorId(): string | null {
   try {
@@ -31,7 +50,8 @@ function visitorId(): string | null {
 function logOwn(name: string, data?: AnalyticsData): void {
   const visitor = visitorId();
   if (!visitor) return;
-  const body = JSON.stringify({ name, visitor, page: window.location.pathname, data: data ?? {} });
+  const team = teamBrowser();
+  const body = JSON.stringify({ name, visitor, page: window.location.pathname, data: data ?? {}, ...(team ? { team: true } : {}) });
   let sent = false;
   try {
     // A string goes as text/plain: no preflight, and it survives leaving the page (the store link).

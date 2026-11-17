@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "@/lib/auth";
 import { ACCOUNTS_OPEN } from "@/lib/features";
 import { WALLET_SAVED_EVENT } from "@/lib/my-wallet";
 import { WALLET_PULLED_EVENT, accountWallet, readLocalWallet, sameWallet, syncDirection, writeLocalWallet, type WalletSnapshot } from "@/lib/wallet-sync";

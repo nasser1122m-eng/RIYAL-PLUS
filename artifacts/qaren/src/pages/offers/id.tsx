@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "@/lib/auth";
 import { getListMyOffersQueryKey, useGetOffer, useListMyOffers, useRecordOfferView, type Offer } from "@workspace/api-client-react";
 import { Link, useRoute } from "wouter";
 import { NoticeBox } from "@/components/rp/primitives";

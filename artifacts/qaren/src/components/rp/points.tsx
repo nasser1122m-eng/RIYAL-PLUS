@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "@/lib/auth";
 import type { InsurancePlan, LoanProduct, MyPoints } from "@workspace/api-client-react";
 import { getGetMyPointsQueryKey, useIssueLoyaltyCode, useMarkLoyaltyCelebrated } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";

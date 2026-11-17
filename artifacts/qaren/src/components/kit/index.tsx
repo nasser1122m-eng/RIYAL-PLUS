@@ -391,7 +391,7 @@ export function KOfferRow({
         className="k k-btn k-btn--secondary k-btn--row k-offer-go"
         href={o.url}
         target="_blank"
-        rel="noopener noreferrer"
+        rel="noopener"
         aria-label={`افتح العرض: ${o.merchantAr}، عند البنك`}
         onClick={() => {
           onOpen?.();

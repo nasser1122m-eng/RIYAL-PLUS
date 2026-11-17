@@ -147,7 +147,7 @@ export default function BanksPage() {
                   </header>
                   <div className="mt-4 flex items-center justify-between text-[13px] text-[var(--rp-ink-500)]">
                     <span className="inline-flex items-center gap-1"><CreditCardIcon className="h-4 w-4" /> {formatNumber(cards.length)} بطاقة</span>
-                    {bank.website && <a href={bank.website} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center underline" data-testid={`link-bank-website-${bank.id}`} onClick={() => trackBankLinkClick(bank, "banks_directory")}>الموقع الرسمي</a>}
+                    {bank.website && <a href={bank.website} target="_blank" rel="noopener" className="inline-flex min-h-[44px] items-center underline" data-testid={`link-bank-website-${bank.id}`} onClick={() => trackBankLinkClick(bank, "banks_directory")}>الموقع الرسمي</a>}
                   </div>
                   {cards.length ? (
                     <div className="mt-3 grid gap-3">

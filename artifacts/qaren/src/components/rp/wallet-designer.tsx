@@ -380,7 +380,7 @@ export function WalletCardBox({ item, index }: { item: WalletViewCard; index: nu
       {note && <p className="wc-line">{note}</p>}
       <div className="wc-actions">
         {apply ? (
-          <a href={apply.href} target="_blank" rel="noopener noreferrer" className="wc-apply" onClick={() => trackCardApplyClick(card, APPLY_SOURCE, "apply", apply.destination)} data-testid={`button-wallet-apply-${index + 1}`}>قدّم الآن</a>
+          <a href={apply.href} target="_blank" rel="noopener" className="wc-apply" onClick={() => trackCardApplyClick(card, APPLY_SOURCE, "apply", apply.destination)} data-testid={`button-wallet-apply-${index + 1}`}>قدّم الآن</a>
         ) : (
           <span className="wc-apply is-off">قدّم من البنك</span>
         )}

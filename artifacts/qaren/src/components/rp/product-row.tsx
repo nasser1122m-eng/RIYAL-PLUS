@@ -273,7 +273,7 @@ export function ProductRow({
                   data-testid={`link-apply-card-${card.id}`}
                   href={apply?.href}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener"
                   aria-disabled={!apply}
                   onClick={apply ? () => trackCardApplyClick(card, applySource, "apply", apply.destination) : undefined}
                   className={`btn-primary pr-btn ${!apply ? "pointer-events-none opacity-50" : ""}`}
@@ -299,7 +299,7 @@ export function ProductRow({
               <span className="pr-cta-note">
                 تحقق من الشروط لدى البنك قبل التقديم.{" "}
                 {card.bank.website && (
-                  <a data-testid={`link-verify-bank-${card.id}`} href={card.bank.website} target="_blank" rel="noreferrer" onClick={() => trackCardApplyClick(card, applySource, "verify", "bank_site")}>
+                  <a data-testid={`link-verify-bank-${card.id}`} href={card.bank.website} target="_blank" rel="noopener" onClick={() => trackCardApplyClick(card, applySource, "verify", "bank_site")}>
                     تحقق لدى البنك
                   </a>
                 )}

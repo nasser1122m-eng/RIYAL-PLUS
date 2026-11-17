@@ -102,7 +102,7 @@ export function CardTile({
         className={`ct-apply${apply ? "" : " is-off"}`}
         href={apply?.href}
         target="_blank"
-        rel="noreferrer"
+        rel="noopener"
         aria-disabled={!apply}
         data-testid={`link-apply-card-${card.id}`}
         onClick={apply ? () => trackCardApplyClick(card, applySource, "apply", apply.destination) : undefined}

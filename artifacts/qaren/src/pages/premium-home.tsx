@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useGetHome, useListCards, useListMyCards, useListMyOffers, getListMyCardsQueryKey, getListMyOffersQueryKey, type CreditCard } from "@workspace/api-client-react";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "@/lib/auth";
 import { ARTICLES } from "@/lib/articles";
 import { BrandMark, CardRender, EmptyState, NoticeBox } from "@/components/rp/primitives";
 import { FavoriteButton } from "@/components/shared/favorite-button";
@@ -344,7 +344,7 @@ export default function PremiumHome() {
                   {Object.entries(card.earnRates ?? {}).filter(([, rate]) => rate > 0).map(([category, rate]) =>
                     <p key={category}>{earnRateLabels[category] || category} <bdi dir="auto"><b>{card.cashbackRate != null ? `${rate}%` : perRiyalText(rate, card.milesProgram ? "ميل" : "نقطة") ?? rate}</b></bdi></p>)}
                   <p>{card.eligibilityAr || card.limitationsAr || "تختلف الشروط بحسب البنك."}</p>
-                  {card.sourceUrl && <a href={card.sourceUrl} target="_blank" rel="noreferrer" onClick={() => trackCardApplyClick(card, "home", "source", "source_page")}>المصدر الرسمي <ExternalLink size={14} /></a>}
+                  {card.sourceUrl && <a href={card.sourceUrl} target="_blank" rel="noopener" onClick={() => trackCardApplyClick(card, "home", "source", "source_page")}>المصدر الرسمي <ExternalLink size={14} /></a>}
                 </div>
               </details>
               <Link className="hf-product-link" href={`/cards/${card.slug}`}>تفاصيل البطاقة <ArrowLeft size={17} /></Link>

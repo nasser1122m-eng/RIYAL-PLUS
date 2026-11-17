@@ -651,7 +651,7 @@ function ApplyButton({ card, where }: { card: CreditCard; where: "built" | "addi
       </Link>
     );
   return (
-    <a className="btn-primary mw-apply" href={apply.href} target="_blank" rel="noreferrer" data-testid={`link-wallet-apply-${card.slug}`} onClick={() => trackCardApplyClick(card, "my_wallet", "apply", apply.destination)} data-where={where}>
+    <a className="btn-primary mw-apply" href={apply.href} target="_blank" rel="noopener" data-testid={`link-wallet-apply-${card.slug}`} onClick={() => trackCardApplyClick(card, "my_wallet", "apply", apply.destination)} data-where={where}>
       قدّم الآن <ExternalLink size={16} aria-hidden />
     </a>
   );
@@ -1729,7 +1729,7 @@ export default function MyWalletPage() {
                     ) : null}
                     <p className="mw-perk-source">
                       {c.sourceUrl ? (
-                        <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer">
+                        <a href={c.sourceUrl} target="_blank" rel="noopener">
                           المصدر: موقع البنك
                         </a>
                       ) : null}

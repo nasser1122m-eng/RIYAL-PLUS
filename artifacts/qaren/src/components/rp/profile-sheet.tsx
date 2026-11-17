@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "@/lib/auth";
 import { X } from "lucide-react";
 import { Link } from "wouter";
 import { useMySpending } from "@/hooks/use-my-spending";

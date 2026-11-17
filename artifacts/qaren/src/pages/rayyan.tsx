@@ -75,6 +75,7 @@ interface CardFace {
   cardArtColor: string;
   applyUrl: string | null;
   bankNameAr: string | null;
+  bankSlug?: string | null;
 }
 
 interface Rewards {
@@ -301,8 +302,10 @@ function ResultCard({ card, r, rank }: { card: CardFace; r: Rewards; rank: numbe
 
       <div className="ry-actions">
         {card.applyUrl ? (
-          <a className="ry-apply" href={card.applyUrl} target="_blank" rel="noopener noreferrer" onClick={() => {
+          <a className="ry-apply" href={card.applyUrl} target="_blank" rel="noopener" onClick={() => {
             trackEvent("rayyan_apply_click", { card: card.slug, rank });
+            // 18 Nov 2026: the same bank event as every other «قدّم الآن», so Rayyan's clicks count per bank too.
+            trackEvent("bank_outbound_click", { bank: card.bankSlug ?? "unknown", card: card.slug, source: "rayyan", link: "apply", destination: "apply_page" });
             trackEvent("apply_click", { card: card.id, slug: card.slug, page: "rayyan" });
           }}>
             قدّم الآن
@@ -363,8 +366,9 @@ function WalletBlock({ w }: { w: WalletPlan }) {
                 </p>
                 <div className="ry-wallet-actions">
                   {c.card.applyUrl ? (
-                    <a href={c.card.applyUrl} target="_blank" rel="noopener noreferrer" onClick={() => {
+                    <a href={c.card.applyUrl} target="_blank" rel="noopener" onClick={() => {
                       trackEvent("rayyan_apply_click", { card: c.card.slug, wallet: true });
+                      trackEvent("bank_outbound_click", { bank: c.card.bankSlug ?? "unknown", card: c.card.slug, source: "rayyan_wallet", link: "apply", destination: "apply_page" });
                       trackEvent("apply_click", { card: c.card.id, slug: c.card.slug, page: "rayyan_wallet" });
                     }}>
                       قدّم الآن

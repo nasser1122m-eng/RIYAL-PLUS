@@ -35,7 +35,7 @@ function TwinCard({ card, picked, onPick, full }: { card: CreditCard; picked: bo
         <button type="button" className={`tw-pick${picked ? " is-on" : ""}`} onClick={onPick} aria-pressed={picked}>{picked ? "✓ في المقارنة" : "أضف للمقارنة"}</button>
         <Link href={`/cards/${card.slug}`} className="tw-btn tw-btn--soft">تفاصيل البطاقة</Link>
         {apply ? (
-          <a href={apply.href} target="_blank" rel="noopener noreferrer" className="tw-btn tw-btn--dark" onClick={() => trackCardApplyClick(card, "cards_list", "apply", apply.destination)}>قدّم الآن</a>
+          <a href={apply.href} target="_blank" rel="noopener" className="tw-btn tw-btn--dark" onClick={() => trackCardApplyClick(card, "cards_list", "apply", apply.destination)}>قدّم الآن</a>
         ) : (
           <span className="tw-btn tw-btn--dark is-disabled">قدّم من البنك</span>
         )}

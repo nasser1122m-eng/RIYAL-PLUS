@@ -96,7 +96,7 @@ export function CompactCardBox({
         data-testid={`link-apply-card-${card.id}`}
         href={apply?.href}
         target="_blank"
-        rel="noreferrer"
+        rel="noopener"
         aria-disabled={!apply}
         onClick={apply ? () => trackCardApplyClick(card, applySource, "apply", apply.destination) : undefined}
         className={`cb-apply cb-apply--sm${apply ? "" : " is-off"}`}
@@ -223,7 +223,7 @@ export function CardBox({
           data-testid={`link-apply-card-${card.id}`}
           href={apply?.href}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener"
           aria-disabled={!apply}
           onClick={apply ? () => trackCardApplyClick(card, applySource, "apply", apply.destination) : undefined}
           className={`cb-apply${apply ? "" : " is-off"}`}
