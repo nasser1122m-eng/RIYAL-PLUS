@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { Router, type IRouter, type Request } from "express";
 import { z } from "zod";
 import { storeBySlug } from "../data/stores";
+import { ensureShopRewards, shelfState } from "../seed/loyalty-rewards";
 import { currentUser, optionalUser, requireAdmin, requireAuth } from "../lib/auth";
 import { logger } from "../lib/logger";
 import {
@@ -45,9 +46,10 @@ router.get("/go/:slug", async (req, res) => {
   res.redirect(302, target);
 });
 
-router.get("/rewards/program", (_req, res) => {
-  res.setHeader("Cache-Control", "public, max-age=300");
-  res.json(programInfo());
+router.get("/rewards/program", async (_req, res) => {
+  await ensureShopRewards();
+  res.setHeader("Cache-Control", "public, max-age=60");
+  res.json({ ...programInfo(), shelf: shelfState });
 });
 
 router.get("/me/shop-points", requireAuth, async (req, res, next) => {

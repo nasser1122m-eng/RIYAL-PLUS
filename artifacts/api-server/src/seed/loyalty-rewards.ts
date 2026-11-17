@@ -104,15 +104,25 @@ export async function seedShopRewards(): Promise<number> {
 }
 
 let shopSeed: Promise<number> | null = null;
+/** The last attempt, for the program endpoint: added rows, or the (shortened) reason it failed. */
+export const shelfState: { added: number | null; error: string | null; at: string | null } = { added: null, error: null, at: null };
 /**
  * The rewards-shop seed, once per process, on the first request that lists rewards. It does not wait on the
  * start-up chain (a slow or failed earlier seed there must not leave the old examples on the shelf).
  */
 export function ensureShopRewards(): Promise<number> {
-  shopSeed ??= seedShopRewards().catch((err: unknown) => {
-    shopSeed = null;
-    console.warn(`[rewards] could not set up the rewards shop: ${err instanceof Error ? err.message : String(err)}`);
-    return 0;
-  });
+  shopSeed ??= seedShopRewards().then(
+    (added) => {
+      Object.assign(shelfState, { added, error: null, at: new Date().toISOString() });
+      return added;
+    },
+    (err: unknown) => {
+      shopSeed = null;
+      const msg = err instanceof Error ? err.message : String(err);
+      Object.assign(shelfState, { added: null, error: msg.slice(0, 240), at: new Date().toISOString() });
+      console.warn(`[rewards] could not set up the rewards shop: ${msg}`);
+      return 0;
+    },
+  );
   return shopSeed;
 }
