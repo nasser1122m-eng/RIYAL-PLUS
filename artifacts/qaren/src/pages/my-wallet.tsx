@@ -7,6 +7,7 @@ import { Breadcrumbs } from "@/components/rp/shell";
 import { RayyanFace } from "@/components/rp/rayyan-face";
 import { CardArt, WalletPhone, WalletStage, fetchBuiltWallet, useHoldings, type StageChip, useCountUp } from "@/components/rp/wallet-phone";
 import { QuickEntry } from "@/components/rp/wallet-quick";
+import { ShopNext } from "@/components/rp/shop-next";
 import { usePageMeta } from "@/lib/page-meta";
 import { trackEvent } from "@/lib/analytics";
 import { cardApplyTarget, trackCardApplyClick } from "@/lib/apply-link";
@@ -1455,6 +1456,9 @@ export default function MyWalletPage() {
               }}
             />
           ) : null}
+
+          {/* 17 Nov 2026 (loop 1): the wallet is used in the same visit; one tap to a store that knows his cards. */}
+          {!building ? <ShopNext from="wallet_result" bare /> : null}
 
           <Explore
             tab={tab}

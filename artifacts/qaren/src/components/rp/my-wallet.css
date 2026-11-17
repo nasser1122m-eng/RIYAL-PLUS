@@ -969,3 +969,13 @@ html[data-rp-theme="dark"] .rp-public .mw-perk-tags > * svg { color: #f5f6f8; }
 .wq-detailed { align-self: center; min-height: 44px; font-size: 15px; font-weight: 600; }
 .mw-estimate { margin: 8px 0 0; font-size: 15px; font-weight: 600; line-height: 1.6; color: var(--rp-ink-700); }
 .mw-estimate .mw-link { font: inherit; font-weight: 700; }
+/* «وش بتشتري هالأسبوع؟» under the wallet (loop 1). */
+.shop-next { display: flex; flex-direction: column; gap: 10px; padding-block: 18px 6px; }
+.shop-next h2 { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.4; }
+.shop-next > p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--rp-ink-700); }
+.shop-next-search { margin: 0; max-width: 560px; }
+.shop-next-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.shop-next-chip { min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; text-decoration: none; }
+.shop-next-chips .mw-chip.is-ghost { width: 84px; min-height: 44px; background: var(--rp-surface-2); border-color: transparent; }
+.shop-next-all { min-height: 44px; display: inline-flex; align-items: center; padding: 0 8px; font-size: 15px; font-weight: 700; color: var(--rp-ink-900); }
+.shop-next-none { margin: 0; font-size: 15px; }
