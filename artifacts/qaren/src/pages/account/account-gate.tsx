@@ -1,7 +1,7 @@
 // Public account pages: shared page band, plus a sign-in prompt that returns the visitor here.
 // The admin shell keeps the redirecting guard in ./guard, so its signed-out screen stays unchanged.
 import { type ReactNode } from "react";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "@/lib/auth";
 import { Link, useLocation } from "wouter";
 import { PageBand } from "@/components/rp/shell";
 import { EmptyState } from "@/components/rp/primitives";

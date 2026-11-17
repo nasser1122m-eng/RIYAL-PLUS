@@ -18,7 +18,7 @@ import {
   type SpendCategory,
 } from "@workspace/api-client-react";
 import { ACCOUNTS_OPEN, OFFERS_ENABLED } from "@/lib/features";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "@/lib/auth";
 import { Link, useLocation, useRoute } from "wouter";
 import { ArrowLeft, ArrowLeftRight, ExternalLink, FileText, Gift, MessageCircle, Receipt, Sparkles, Tag, type LucideIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -321,7 +321,7 @@ export default function CardDetail() {
                 {hiddenFeeRows > 0 ? <p className="cp-unlisted" data-testid="text-card-unlisted">بنود ما نشرها البنك ما نعرضها.</p> : null}
                 <CardEligibilityBlock card={card} simple />
                 {card.bank.website && (
-                  <a className="cp-verify" href={card.bank.website} target="_blank" rel="noreferrer" data-testid={`link-verify-bank-${card.id}`} onClick={() => trackCardApplyClick(card, "card_page", "verify", "bank_site")}>
+                  <a className="cp-verify" href={card.bank.website} target="_blank" rel="noopener" data-testid={`link-verify-bank-${card.id}`} onClick={() => trackCardApplyClick(card, "card_page", "verify", "bank_site")}>
                     تحقق لدى البنك ↗
                   </a>
                 )}
@@ -570,7 +570,7 @@ function ApplyBlock({ card, apply, bankName, testId }: { card: CreditCard; apply
       <a
         href={apply?.href}
         target="_blank"
-        rel="noreferrer"
+        rel="noopener"
         aria-disabled={!apply}
         className={`cp-cta${apply ? "" : " is-off"}`}
         data-testid={testId}
@@ -713,7 +713,7 @@ function SourceBox({ card, source, bankName }: { card: CreditCard; source: strin
         <BankLogo bank={card.bank} />
         <div className="cp-nm cp-source-name">
           {source ? (
-            <a href={source} target="_blank" rel="noreferrer" className="cp-nm-t" data-testid="link-card-source" onClick={() => trackCardApplyClick(card, "card_page", "source", "source_page")}>
+            <a href={source} target="_blank" rel="noopener" className="cp-nm-t" data-testid="link-card-source" onClick={() => trackCardApplyClick(card, "card_page", "source", "source_page")}>
               صفحة البطاقة عند {bankName} ↗
             </a>
           ) : (

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "@/lib/auth";
 import {
   getListMyCardsQueryKey,
   useAddMyCard,
@@ -312,7 +312,7 @@ function CheckResult({ result, owned, linkQuery, onUseBest }: { result: CurrentC
               <button type="button" className="btn-outline" onClick={compareBoth} data-testid="button-cc-compare">قارن البطاقتين</button>
             )}
             {suggestSwitch && otherApply && (
-              <a href={otherApply.href} target="_blank" rel="noreferrer" className="btn-outline no-underline" onClick={() => { track("apply"); trackCardApplyClick(other!.card, "current_card", "apply", otherApply.destination); }} data-testid="link-cc-apply">
+              <a href={otherApply.href} target="_blank" rel="noopener" className="btn-outline no-underline" onClick={() => { track("apply"); trackCardApplyClick(other!.card, "current_card", "apply", otherApply.destination); }} data-testid="link-cc-apply">
                 قدّم الآن <ExternalLink size={16} aria-hidden />
               </a>
             )}

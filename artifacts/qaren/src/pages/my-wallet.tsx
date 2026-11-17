@@ -619,7 +619,7 @@ function ApplyButton({ card, where }: { card: CreditCard; where: "built" | "addi
       </Link>
     );
   return (
-    <a className="btn-primary mw-apply" href={apply.href} target="_blank" rel="noreferrer" data-testid={`link-wallet-apply-${card.slug}`} onClick={() => trackCardApplyClick(card, "my_wallet", "apply", apply.destination)} data-where={where}>
+    <a className="btn-primary mw-apply" href={apply.href} target="_blank" rel="noopener" data-testid={`link-wallet-apply-${card.slug}`} onClick={() => trackCardApplyClick(card, "my_wallet", "apply", apply.destination)} data-where={where}>
       قدّم الآن <ExternalLink size={16} aria-hidden />
     </a>
   );
@@ -976,7 +976,7 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
                       <span>حسب شروط البنك</span>
                     </p>
                   </div>
-                  <a className="btn-outline mw-offer-go" href={o.url} target="_blank" rel="noopener noreferrer" aria-label={`افتح عرض ${o.merchantAr} عند البنك`} onClick={() => {
+                  <a className="btn-outline mw-offer-go" href={o.url} target="_blank" rel="noopener" aria-label={`افتح عرض ${o.merchantAr} عند البنك`} onClick={() => {
                       trackEvent("my_wallet_offer_open", { offer: o.id });
                       trackEvent("offer_click", { offer: o.id, bank: o.bankSlug, where: "my_wallet" });
                     }}>
@@ -1574,7 +1574,7 @@ export default function MyWalletPage() {
                     ) : null}
                     <p className="mw-perk-source">
                       {c.sourceUrl ? (
-                        <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer">
+                        <a href={c.sourceUrl} target="_blank" rel="noopener">
                           المصدر: موقع البنك
                         </a>
                       ) : null}

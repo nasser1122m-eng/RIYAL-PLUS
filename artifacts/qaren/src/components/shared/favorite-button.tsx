@@ -1,6 +1,6 @@
 import * as React from "react"
 import { ACCOUNTS_OPEN } from "@/lib/features"
-import { useAuth } from "@clerk/react"
+import { useAuth } from "@/lib/auth"
 import { useAddFavorite, useRemoveFavorite, useListFavorites, FavoriteEntityType , getListFavoritesQueryKey} from "@workspace/api-client-react"
 import { Heart } from "lucide-react"
 import { Button } from "@/components/ui/button"

@@ -21,6 +21,7 @@ import cashbackRouter from "./cashback";
 import contactRouter from "./contact";
 import storesRouter from "./stores";
 import shopPointsRouter from "./shop-points";
+import eventsRouter from "./events";
 
 const router: IRouter = Router();
 
@@ -33,6 +34,7 @@ router.use(walletRouter);
 router.use(advisorRouter);
 router.use(storesRouter);
 router.use(shopPointsRouter);
+router.use(eventsRouter);
 router.use(offersRouter);
 router.use(cashbackRouter);
 router.use(platformsRouter);

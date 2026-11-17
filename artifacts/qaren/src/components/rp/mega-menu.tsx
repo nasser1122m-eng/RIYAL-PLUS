@@ -4,7 +4,7 @@ import { SoonRibbon } from "./soon";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import * as Navigation from "@radix-ui/react-navigation-menu";
-import { useAuth, useClerk } from "@clerk/react";
+import { useAuth, useClerk } from "@/lib/auth";
 import { ChevronDown, Heart, Menu, Search, User, X } from "lucide-react";
 import { useGetMarketSnapshot, useListCards } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";

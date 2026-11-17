@@ -241,7 +241,7 @@ export function CardLine({
               data-testid={`link-apply-card-${card.id}`}
               href={apply?.href}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener"
               aria-disabled={!apply}
               onClick={apply ? () => trackCardApplyClick(card, applySource, "apply", apply.destination) : undefined}
               className={`btn-primary cl-apply ${!apply ? "pointer-events-none opacity-50" : ""}`}

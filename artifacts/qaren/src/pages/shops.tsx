@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "wouter";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "@/lib/auth";
 import { ACCOUNTS_OPEN } from "@/lib/features";
 import { ArrowLeft, ExternalLink, Search } from "lucide-react";
 import { PageBand } from "@/components/rp/shell";

@@ -9,6 +9,10 @@ export default function AdminDashboard() {
         title="لوحة التحكم"
         description="انتقل مباشرة إلى المحتوى الذي تريد إدارته."
       />
+      <SectionTitle>القياس</SectionTitle>
+      <div className="grid gap-x-6 sm:grid-cols-2">
+        <QuickLink href="/admin/events" title="سجل الأحداث: ضغطات البنوك كل أسبوع" />
+      </div>
       <SectionTitle>المحتوى</SectionTitle>
       <div className="grid gap-x-6 sm:grid-cols-2">
         <QuickLink href="/admin/cards" title="البطاقات" />

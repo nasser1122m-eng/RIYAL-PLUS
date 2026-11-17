@@ -110,6 +110,7 @@ import {
   MarketIndexPage,
   AdminMarketIndex,
   AdminEmailDigest,
+  AdminEvents,
   AdminPointsClaims,
   AdminPointsSettings,
   AdminPointsRewards,
@@ -125,7 +126,7 @@ import {
 } from "@/pages/index";
 import { usePrivatePathRobots } from "@/lib/page-meta";
 import { PointsHost } from "@/components/rp/points";
-import { BUSINESS_ENABLED, INSURANCE_ENABLED, OFFERS_ENABLED, POINTS_ENABLED, isClosed, isFriendsPreview, movedTo } from "@/lib/features";
+import { ACCOUNTS_OPEN, BUSINESS_ENABLED, INSURANCE_ENABLED, OFFERS_ENABLED, POINTS_ENABLED, isClosed, isFriendsPreview, movedTo } from "@/lib/features";
 /** On the friends' link sign-in is not set up yet: account pages show the «قريباً» page instead of an empty screen. */
 const ACCOUNTS_SOON = isFriendsPreview();
 
@@ -360,6 +361,7 @@ function Router() {
           <Route path="/admin/seo-drafts" component={AdminSeoDrafts} />
           <Route path="/admin/market-index" component={AdminMarketIndex} />
           <Route path="/admin/email-digest" component={AdminEmailDigest} />
+          <Route path="/admin/events" component={AdminEvents} />
           <Route path="/admin/points" component={AdminPointsClaims} />
           <Route path="/admin/points/settings" component={AdminPointsSettings} />
           <Route path="/admin/points/rewards" component={AdminPointsRewards} />
@@ -394,6 +396,29 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 
 function App() {
   const [, setLocation] = useLocation();
+  const tree = (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <CompareProvider>
+          <WouterRouter base={basePath}>
+            <Switch>
+              <Route path="/v2" component={TwinHome} />
+              <Route path="/v2/cards" component={TwinCards} />
+              {!ACCOUNTS_SOON && <Route path="/sign-in/*?" component={SignInPage} />}
+              {!ACCOUNTS_SOON && <Route path="/sign-up/*?" component={SignUpPage} />}
+              <Route path="*" component={Router} />
+            </Switch>
+            <PrivatePathRobots />
+            <PointsHost />
+          </WouterRouter>
+        </CompareProvider>
+        <Toaster />
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+  // 18 Nov 2026 (release A): Clerk only where sign-in is set up. On the Render address it can't work (no domain of
+  // our own) and failed on every page; the hooks there come from lib/auth.tsx as a signed-out visitor.
+  if (!ACCOUNTS_OPEN) return tree;
   return (
     <ClerkProvider
       publishableKey={clerkPubKey}
@@ -423,24 +448,7 @@ function App() {
       routerPush={(to) => setLocation(stripBase(to))}
       routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
     >
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <CompareProvider>
-            <WouterRouter base={basePath}>
-              <Switch>
-                <Route path="/v2" component={TwinHome} />
-                <Route path="/v2/cards" component={TwinCards} />
-                {!ACCOUNTS_SOON && <Route path="/sign-in/*?" component={SignInPage} />}
-                {!ACCOUNTS_SOON && <Route path="/sign-up/*?" component={SignUpPage} />}
-                <Route path="*" component={Router} />
-              </Switch>
-              <PrivatePathRobots />
-              <PointsHost />
-            </WouterRouter>
-          </CompareProvider>
-          <Toaster />
-        </TooltipProvider>
-      </QueryClientProvider>
+      {tree}
     </ClerkProvider>
   );
 }

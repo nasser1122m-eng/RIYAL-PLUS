@@ -1188,3 +1188,10 @@ html:not([data-rp-theme="dark"]) .rp-public .mw-asked b { color: var(--rp-money)
 html:not([data-rp-theme="dark"]) .rp-public .mw-total:not(.is-minus) .mw-total-figure { color: #7ee8b8; }
 /* The hero title keeps «بطاقتين أو ثلاث» on one line. */
 #dh-hero-title .gh-cash { white-space: nowrap; }
+
+/* 18 Nov 2026 (release A; Critic #5, Head of Design §1): the title band painted every button ink, the questions'
+   main button too (ink on green, about 2:1). Primary buttons there keep white text; a disabled one reads as a white
+   button with a border, so it can still be read. */
+html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band .btn-primary { color: #ffffff; }
+html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band .btn-primary:hover { color: #ffffff; }
+html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band .btn-primary:disabled { background: #ffffff; color: #3b4a43; box-shadow: inset 0 0 0 1px #c3cfc7; opacity: 1; }

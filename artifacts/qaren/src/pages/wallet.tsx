@@ -10,7 +10,7 @@ import {
   type WalletPlanResponse,
   type WalletSize,
 } from "@workspace/api-client-react";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "@/lib/auth";
 import { Check, ChevronLeft, Link2, Wallet } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CompareBar } from "@/components/rp/compare-bar";

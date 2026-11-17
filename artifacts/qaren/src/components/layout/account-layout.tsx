@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useUser } from "@clerk/react";
+import { useUser } from "@/lib/auth";
 import { useGetMe } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import { POINTS_ENABLED } from "@/lib/features";

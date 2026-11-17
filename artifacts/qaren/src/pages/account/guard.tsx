@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 
 export default function AccountGuard({ children }: { children: ReactNode }) {

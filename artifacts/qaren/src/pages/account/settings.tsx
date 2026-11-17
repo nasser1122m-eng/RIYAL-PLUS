@@ -1,4 +1,4 @@
-import { useClerk, useUser } from "@clerk/react";
+import { useClerk, useUser } from "@/lib/auth";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   getGetMeQueryKey,

@@ -200,10 +200,12 @@ router.post("/advisor/parse", async (req, res, next) => {
 
 type CardFace = Pick<CreditCard, "id" | "slug" | "nameAr" | "imageUrl" | "imageAltAr" | "cardArtColor" | "isIslamic" | "applyUrl" | "sourceUrl"> & {
   bankNameAr: string | null;
+  /** The bank, for the click count of «قدّم الآن» (18 Nov 2026). */
+  bankSlug: string | null;
 };
 
 function face(card: CreditCard): CardFace {
-  const bank = (card as CreditCard & { bank?: { nameAr?: string } | null }).bank;
+  const bank = (card as CreditCard & { bank?: { nameAr?: string; slug?: string } | null }).bank;
   return {
     id: card.id,
     slug: card.slug,
@@ -215,6 +217,7 @@ function face(card: CreditCard): CardFace {
     applyUrl: card.applyUrl,
     sourceUrl: card.sourceUrl,
     bankNameAr: bank?.nameAr ?? null,
+    bankSlug: bank?.slug ?? null,
   };
 }
 

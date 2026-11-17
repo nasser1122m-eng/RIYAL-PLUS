@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "@/lib/auth";
 import { getMySituation, saveMySituation, type ApplicantSituation } from "@workspace/api-client-react";
 import { cleanSituation, situationAnswered, situationStore, validSituation } from "@/lib/situation";
 

@@ -67,6 +67,9 @@ export const CLOSED_PATH_PREFIXES = [
   "/calculators",
   "/travel",
   "/compare",
+  // «نقاط ريال+» and its rewards shop, hidden until points are approved (18 Nov 2026, Architect).
+  "/points",
+  "/rewards",
 ];
 /** The articles written for those sections; the web app holds them back with their section. */
 export const CLOSED_ARTICLE_SLUGS = ["real-return", "default-rate", "car-insurance-basics", "personal-finance-true-cost"];

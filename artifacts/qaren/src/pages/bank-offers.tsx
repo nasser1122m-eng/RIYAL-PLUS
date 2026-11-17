@@ -183,7 +183,7 @@ export default function BankOffersPage() {
               <ul>
                 {sources.map((s) => (
                   <li key={s.bankSlug}>
-                    <a href={s.url} target="_blank" rel="noopener noreferrer">
+                    <a href={s.url} target="_blank" rel="noopener">
                       {s.titleAr}
                     </a>
                     : {offersAr(s.count)}، قرأناها {formatDate(s.checkedAt)}.

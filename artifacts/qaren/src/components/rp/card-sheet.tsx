@@ -102,7 +102,7 @@ function SheetBody({
         <SheetDescription className="cs-bank">{card.bank.nameAr}</SheetDescription>
         <p className="cs-meta">
           {source && (
-            <a href={source} target="_blank" rel="noreferrer" onClick={() => trackCardApplyClick(card, applySource, "source", "source_page")}>
+            <a href={source} target="_blank" rel="noopener" onClick={() => trackCardApplyClick(card, applySource, "source", "source_page")}>
               المصدر الرسمي <ExternalLink size={13} aria-hidden />
             </a>
           )}
@@ -130,7 +130,7 @@ function SheetBody({
           data-testid={`link-apply-card-${card.id}`}
           href={apply?.href}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener"
           aria-disabled={!apply}
           onClick={apply ? () => trackCardApplyClick(card, applySource, "apply", apply.destination) : undefined}
           className={`cs-apply${apply ? "" : " is-off"}`}

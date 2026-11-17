@@ -303,7 +303,7 @@ export function WalletPhone({
                     (() => {
                       const apply = cardApplyTarget(card);
                       return apply ? (
-                        <a className="mw-tile-apply" href={apply.href} target="_blank" rel="noreferrer" aria-label={`قدّم الآن على ${card.nameAr}`} data-testid={`link-tile-apply-${card.slug}`} onClick={() => trackCardApplyClick(card, applySource, "apply", apply.destination)}>
+                        <a className="mw-tile-apply" href={apply.href} target="_blank" rel="noopener" aria-label={`قدّم الآن على ${card.nameAr}`} data-testid={`link-tile-apply-${card.slug}`} onClick={() => trackCardApplyClick(card, applySource, "apply", apply.destination)}>
                           قدّم الآن <ExternalLink size={15} aria-hidden />
                         </a>
                       ) : null;
