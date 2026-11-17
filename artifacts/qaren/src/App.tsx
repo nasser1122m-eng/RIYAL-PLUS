@@ -126,6 +126,7 @@ import {
 } from "@/pages/index";
 import { usePrivatePathRobots } from "@/lib/page-meta";
 import { PointsHost } from "@/components/rp/points";
+import { WalletSyncHost, useWalletVersion } from "@/components/rp/wallet-sync";
 import { BUSINESS_ENABLED, INSURANCE_ENABLED, OFFERS_ENABLED, POINTS_ENABLED, isClosed, isFriendsPreview, movedTo } from "@/lib/features";
 /** On the friends' link sign-in is not set up yet: account pages show the «قريباً» page instead of an empty screen. */
 const ACCOUNTS_SOON = isFriendsPreview();
@@ -246,6 +247,8 @@ function SignUpPage() {
 function Router() {
   // A section that is switched off (lib/features.ts) answers every one of its addresses with the closed page.
   const [here] = useLocation();
+  // A wallet taken from the signed-in account (loop 1, step 6) re-opens the page so it reads the new wallet.
+  const walletVersion = useWalletVersion();
   // A removed tool sends its old links to the page that does its job now.
   const moved = movedTo(here);
   if (moved) return <Redirect to={moved} replace />;
@@ -253,7 +256,7 @@ function Router() {
   return (
     <RoutedErrorBoundary>
       <Shell>
-        <Switch>
+        <Switch key={walletVersion}>
           <Route path="/" component={Home} />
           <Route path="/cards" component={CardsPage} />
           <Route path="/banks" component={BanksPage} />
@@ -438,6 +441,7 @@ function App() {
               </Switch>
               <PrivatePathRobots />
               <PointsHost />
+              <WalletSyncHost />
             </WouterRouter>
           </CompareProvider>
           <Toaster />

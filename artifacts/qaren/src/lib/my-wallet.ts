@@ -71,11 +71,44 @@ export function loadChoice(): WalletChoice {
   }
 }
 
+/** The same wallet whatever the key order: what «changed» means for the saved time below. */
+export function sameChoice(a: WalletChoice, b: WalletChoice): boolean {
+  const flat = (c: WalletChoice) => JSON.stringify([c.ids, c.total, WALLET_CATS.map(({ key }) => c.amounts[key] ?? 0), c.pref]);
+  return flat(a) === flat(b);
+}
+
 export function saveChoice(choice: WalletChoice): void {
   try {
+    const text = window.localStorage.getItem(KEY);
+    if (sameChoice(text ? cleanChoice(JSON.parse(text)) : EMPTY, cleanChoice(choice))) {
+      // Nothing changed (or the empty default on a first visit): store it, but it is not «newer».
+      if (!text) window.localStorage.setItem(KEY, JSON.stringify(choice));
+      return;
+    }
     window.localStorage.setItem(KEY, JSON.stringify(choice));
+    walletChanged();
   } catch {
     // Private windows and blocked storage: the page still works, it just starts empty next time.
+  }
+}
+
+/**
+ * 17 Nov 2026 (loop 1, step 6): when this browser last changed the wallet, and an event for the account copy
+ * (components/rp/wallet-sync.tsx). Only a real change counts, so opening a page never makes an old wallet «newer».
+ */
+const SAVED_AT = "rp-my-wallet-saved-at";
+export const WALLET_SAVED_EVENT = "rp-wallet-saved";
+
+function walletChanged(): void {
+  try {
+    window.localStorage.setItem(SAVED_AT, String(Date.now()));
+  } catch {
+    // Blocked storage: nothing to copy anyway.
+  }
+  try {
+    window.dispatchEvent(new Event(WALLET_SAVED_EVENT));
+  } catch {
+    // No window (tests): nothing listens.
   }
 }
 
@@ -188,8 +221,10 @@ export function loadEstimate(): boolean {
 
 export function saveEstimate(on: boolean): void {
   try {
+    if (loadEstimate() === on) return;
     if (on) window.localStorage.setItem(ESTIMATE, "1");
     else window.localStorage.removeItem(ESTIMATE);
+    walletChanged();
   } catch {
     // Blocked storage: the line just does not show.
   }
@@ -218,11 +253,16 @@ export function loadAsked(): boolean {
 
 export function saveAsked(): void {
   try {
+    if (loadAsked()) return;
     window.localStorage.setItem(ASKED, "1");
+    walletChanged();
   } catch {
     // Blocked storage: the questions come again next time, nothing else changes.
   }
 }
+
+/** The wallet's keys in this browser, for the account copy (lib/wallet-sync.ts). */
+export const WALLET_KEYS = { choice: KEY, asked: ASKED, estimate: ESTIMATE, savedAt: SAVED_AT } as const;
 
 /** The monthly total the server will use: never less than the amounts typed per kind of spending. */
 export function effectiveTotal(choice: Pick<WalletChoice, "total" | "amounts">): number {
