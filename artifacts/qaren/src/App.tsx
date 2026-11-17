@@ -65,6 +65,8 @@ import {
   RayyanAdvisor,
   MyWalletPage,
   BankOffersPage,
+  ShopsPage,
+  ShopPage,
   WhereToPay,
   CurrentCardCheckPage,
   TravelPage,
@@ -277,6 +279,8 @@ function Router() {
           <Route path="/wallet" component={WalletPlanner} />
           <Route path="/rayyan" component={RayyanAdvisor} />
           <Route path="/my-wallet" component={MyWalletPage} />
+          <Route path="/shops" component={ShopsPage} />
+          <Route path="/shops/:slug" component={ShopPage} />
           <Route path="/where-to-pay" component={WhereToPay} />
           <Route path="/current-card" component={CurrentCardCheckPage} />
           <Route path="/travel" component={TravelPage} />

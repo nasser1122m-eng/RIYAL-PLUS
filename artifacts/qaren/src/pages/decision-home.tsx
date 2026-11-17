@@ -15,7 +15,7 @@ import { trackEvent } from "@/lib/analytics";
 import { weeklyFigures } from "@/lib/home-figures";
 import { HeroSearch, HeroStarter, HomeTrio, QuickAnswer, useQuick } from "@/components/rp/home-merge";
 import { HomeWallet } from "@/components/rp/home-wallet";
-import { HomeSteps, HomeTopCards } from "@/components/rp/home-cards-only";
+import { HomeShops, HomeSteps, HomeTopCards } from "@/components/rp/home-cards-only";
 import { groupCards, type CardGroupKey } from "@/lib/card-groups";
 
 /**
@@ -238,6 +238,7 @@ export default function DecisionHome() {
     </section>}
 
     {/* ---------- Cards website (15 Nov 2026): three steps, then the top cards behind one row of tabs ---------- */}
+    {CARDS_ONLY && <HomeShops />}
     {CARDS_ONLY && <HomeSteps />}
     {CARDS_ONLY && <HomeTopCards cards={activeCards} />}
 

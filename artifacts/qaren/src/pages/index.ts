@@ -33,6 +33,7 @@ import WalletPlanner from "@/pages/wallet";
 import RayyanAdvisor from "@/pages/rayyan";
 import MyWalletPage from "@/pages/my-wallet";
 import BankOffersPage from "@/pages/bank-offers";
+import { ShopsPage, ShopPage } from "@/pages/shops";
 import WhereToPay from "@/pages/where-to-pay";
 import CurrentCardCheckPage from "@/pages/current-card";
 import TravelPage from "@/pages/travel";
@@ -118,6 +119,8 @@ export {
   RayyanAdvisor,
   MyWalletPage,
   BankOffersPage,
+  ShopsPage,
+  ShopPage,
   WhereToPay,
   CurrentCardCheckPage,
   TravelPage,

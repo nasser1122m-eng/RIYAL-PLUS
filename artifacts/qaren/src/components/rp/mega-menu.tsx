@@ -32,6 +32,8 @@ const allMenus: Menu[] = [
   { id: "cards", label: "البطاقات", href: "/cards", links: categoryLinks(CARD_CATEGORY_LABELS, "/cards", "category").map(([label, href]) => [`أفضل بطاقات ${label}`, href]), tools: [["محفظتي: كم ترجع بطاقاتك؟", "/my-wallet"], ["اسأل ريال+", "/rayyan"], ["قارن بطاقتين", "/cards/compare"], ["البنوك اللي نقارنها", "/banks"]], guides: guides("البطاقات").slice(0, 4), titles: ["الأفضل في…", "ابدأ من هنا", "أدلة"] },
   // Since 14 Nov 2026 the header is four things: the cards, comparing two of them, Rayyan, and the guides.
   { id: "my-wallet", label: "محفظتي", href: "/my-wallet", links: [], tools: [], guides: [], plain: true },
+  // 17 Nov 2026: «وين بتتسوّق؟» — which card to pay with at each online store.
+  { id: "shops", label: "المتاجر", href: "/shops", links: [], tools: [], guides: [], plain: true },
   { id: "compare", label: "قارن", href: "/cards/compare", links: [], tools: [], guides: [], plain: true },
   { id: "rayyan", label: "اسأل ريال+", href: "/rayyan", links: [], tools: [], guides: [], plain: true },
   // 15 Nov 2026: the banks' own offers on their cards, one page.

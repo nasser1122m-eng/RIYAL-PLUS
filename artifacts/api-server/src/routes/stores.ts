@@ -1,0 +1,175 @@
+import { Router, type IRouter } from "express";
+import { z } from "zod";
+import type { CreditCard } from "@workspace/api-zod";
+import { isPersonalCreditCard, loadCatalog } from "../lib/catalog";
+import { cardRewards, type AdvisorSpend } from "../lib/advisor/rewards";
+import { riyadhDay } from "../lib/advisor/offers";
+import { OFFICIAL_OFFERS, type OfficialOffer } from "../data/official-offers";
+import { STORES, storeBySlug, type Store } from "../data/stores";
+import { toScorable } from "./cards";
+
+/**
+ * «المتاجر»: for one online store, which card returns most on a purchase of a given amount.
+ *
+ * What comes back = the bank's own offer at that store (when the bank publishes one for the card) + the card's
+ * reward on the purchase, from the same engine as «صمّم محفظتي» (lib/advisor/rewards), so a card is worth the same
+ * here as in the wallet. The reward is the engine's yearly figure for that monthly spend, divided by 12: caps apply,
+ * fees and welcome bonuses do not (they are not earned by one purchase). Points with no published value are shown
+ * as points, never turned into riyals.
+ */
+const router: IRouter = Router();
+
+const norm = (s: string) => s.trim().toLowerCase();
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+function storeOffers(store: Store, today: string): OfficialOffer[] {
+  const names = new Set(store.offerNames.map(norm));
+  return OFFICIAL_OFFERS.filter((o) => o.endsAt >= today && names.has(norm(o.merchantAr))).sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1));
+}
+
+type Bankish = CreditCard & { bank?: { slug?: string; nameAr?: string; shortNameAr?: string | null } | null };
+
+const eligible = (o: OfficialOffer, c: Bankish) => isPersonalCreditCard(c) && c.bank?.slug === o.bankSlug && (o.network == null || c.network === o.network);
+
+function spendFor(store: Store, amount: number): AdvisorSpend {
+  const spend: AdvisorSpend = { monthlyTotal: amount, dining: 0, groceries: 0, fuel: 0, online: 0, shopping: 0, travel: 0, international: 0 };
+  spend[store.category] = amount;
+  return spend;
+}
+
+export interface StoreCardRow {
+  cardId: number;
+  slug: string;
+  nameAr: string;
+  bankNameAr: string;
+  imageUrl: string | null;
+  cardArtColor: string | null;
+  network: string | null;
+  kind: "cash" | "miles" | "points";
+  /** The bank's offer at this store for this card, when there is one. */
+  offer: { titleAr: string; pct: number | null; endsAt: string; url: string } | null;
+  offerSar: number;
+  /** Reward on the purchase in its own unit (riyals for cash). */
+  units: number;
+  unitAr: string;
+  programAr: string | null;
+  /** Riyal value of the reward; null for points whose value no source states. */
+  rewardSar: number | null;
+  /** «تقدير ريال+» for miles, the source's wording for points. */
+  valueBasisAr: string | null;
+  totalSar: number;
+  /** The total is offer + reward in riyals; false when the reward has no stated riyal value. */
+  known: boolean;
+}
+
+async function rank(store: Store, amount: number, now: Date) {
+  const catalog = await loadCatalog();
+  const offers = storeOffers(store, riyadhDay(now));
+  const spend = spendFor(store, amount);
+  const rows: StoreCardRow[] = [];
+  for (const card of catalog.cards as Bankish[]) {
+    if (!isPersonalCreditCard(card)) continue;
+    const r = cardRewards(toScorable(card), spend);
+    if (!r) continue;
+    const offer = offers.find((o) => eligible(o, card)) ?? null;
+    const offerSar = offer?.pct ? (amount * offer.pct) / 100 : 0;
+    const rewardSar = r.yearlySar == null ? null : r.yearlySar / 12;
+    rows.push({
+      cardId: card.id,
+      slug: card.slug,
+      nameAr: card.nameAr,
+      bankNameAr: card.bank?.shortNameAr || card.bank?.nameAr || "",
+      imageUrl: card.imageUrl ?? null,
+      cardArtColor: card.cardArtColor ?? null,
+      network: card.network ?? null,
+      kind: r.kind,
+      offer: offer ? { titleAr: offer.titleAr, pct: offer.pct, endsAt: offer.endsAt, url: offer.url } : null,
+      offerSar: round1(offerSar),
+      units: round1(r.yearlyUnits / 12),
+      unitAr: r.unitAr,
+      programAr: r.programAr,
+      rewardSar: rewardSar == null ? null : round1(rewardSar),
+      valueBasisAr: r.valueBasisAr,
+      totalSar: round1(offerSar + (rewardSar ?? 0)),
+      known: rewardSar != null,
+    });
+  }
+  // Riyal totals first, biggest first; cards whose reward has no riyal value after them.
+  rows.sort((a, b) => Number(b.known) - Number(a.known) || b.totalSar - a.totalSar || b.offerSar - a.offerSar);
+  return { offers, rows };
+}
+
+const publicStore = (s: Store) => ({
+  slug: s.slug,
+  nameAr: s.nameAr,
+  nameEn: s.nameEn,
+  kindAr: s.kindAr,
+  category: s.category,
+  url: s.affiliateUrl ?? s.url,
+  /** Riyal+ may earn when the visitor buys through this link; the page says so. */
+  affiliate: s.affiliateUrl != null,
+});
+
+// The list: each store with the most a card returns per 100 riyals there (offer + reward), and its bank offers.
+const listCache: { at: number; day: string; value: unknown } = { at: 0, day: "", value: null };
+router.get("/stores", async (_req, res, next) => {
+  try {
+    const now = new Date();
+    const day = riyadhDay(now);
+    if (!listCache.value || listCache.day !== day || Date.now() - listCache.at > 10 * 60_000) {
+      const stores = [];
+      for (const s of STORES) {
+        const { offers, rows } = await rank(s, 100, now);
+        const top = rows.find((r) => r.known) ?? null;
+        stores.push({
+          ...publicStore(s),
+          imageUrl: offers.find((o) => o.imageUrl)?.imageUrl ?? null,
+          offerCount: offers.length,
+          bankCount: new Set(offers.map((o) => o.bankSlug)).size,
+          bestPer100: top ? top.totalSar : null,
+        });
+      }
+      listCache.at = Date.now();
+      listCache.day = day;
+      listCache.value = { stores };
+    }
+    res.setHeader("Cache-Control", "public, max-age=300");
+    res.json(listCache.value);
+  } catch (err) {
+    next(err);
+  }
+});
+
+const Query = z.object({
+  amount: z.coerce.number().int().min(1).max(100_000).default(100),
+  /** The visitor's wallet («صمّم محفظتي», kept in his browser): their rows come back even outside the top. */
+  mine: z
+    .string()
+    .optional()
+    .transform((v) => [...new Set((v ?? "").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 12)),
+});
+
+router.get("/stores/:slug", async (req, res, next) => {
+  try {
+    const store = storeBySlug(String(req.params.slug));
+    if (!store) {
+      res.status(404).json({ error: "not_found", messageAr: "ما لقينا هذا المتجر." });
+      return;
+    }
+    const { amount, mine } = Query.parse(req.query);
+    const { offers, rows } = await rank(store, amount, new Date());
+    res.setHeader("Cache-Control", mine.length ? "private, max-age=300" : "public, max-age=300");
+    res.json({
+      store: { ...publicStore(store), imageUrl: offers.find((o) => o.imageUrl)?.imageUrl ?? null },
+      amount,
+      offers: offers.map((o) => ({ bankSlug: o.bankSlug, titleAr: o.titleAr, pct: o.pct, endsAt: o.endsAt, url: o.url, cardsAr: o.cardsAr })),
+      cards: rows.slice(0, 8),
+      mine: rows.filter((r) => mine.includes(r.cardId)),
+      cardsCompared: rows.length,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;

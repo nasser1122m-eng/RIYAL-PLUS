@@ -1453,6 +1453,13 @@ export default function MyWalletPage() {
                 <CardRow key={r.cardId} r={r} card={card} lines={h.guide.filter((g) => g.cardId === r.cardId)} alone={rows.length === 1} onRemove={preview ? undefined : remove} />
               ))}
             </ul>
+            <Link href="/shops" className="mw-shops-link" data-testid="link-wallet-shops">
+              <span>
+                <b>بتتسوّق أونلاين؟</b>
+                اختر المتجر، ونقول لك أي بطاقة من محفظتك تدفع فيها.
+              </span>
+              <ArrowLeft size={18} aria-hidden />
+            </Link>
             {idle.length > 0 ? (
               <div className="mw-idle" data-testid="wallet-idle">
                 <h3 className="mw-idle-title">ما تحتاجها</h3>

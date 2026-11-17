@@ -177,3 +177,11 @@ html[data-rp-theme="dark"] .rp-home .gh a.gh-second, html[data-rp-theme="dark"] 
 html[data-rp-theme="dark"] .rp-home .gh a.gh-second b.gh-pts { color: #f6c86b; }
 @media (max-width: 899px) { .gh-lead2 { font-size: 15px !important; } }
 @media (max-width: 899px) { .gh-cta { white-space: normal; text-align: center; line-height: 1.35; padding: 8px 16px; } .gh-cta > .gh-app { display: none; } }
+
+/* «وين بتتسوّق؟» (17 Nov 2026): the stores, under the hero. */
+.hco-shops { display: flex; flex-direction: column; gap: 14px; padding-block: 28px 8px; }
+.hco-shops-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.hco-shops-head h2 { margin: 0; font-size: 26px; font-weight: 700; line-height: 1.3; }
+.hco-shops-head p { margin: 4px 0 0; font-size: 16px; color: var(--rp-ink-700); }
+.hco-shops-all { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--rp-ink-900); text-decoration: none; }
+.hco-shops-note { margin: 0; font-size: 14px; color: var(--rp-ink-700); }

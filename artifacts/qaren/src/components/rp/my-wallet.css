@@ -904,3 +904,8 @@ html[data-rp-theme="dark"] .rp-public .mw-perk-tags > * svg { color: #f5f6f8; }
 @media (prefers-reduced-motion: reduce) { .mw-cue, .mw-cue svg { animation: none; } }
 /* On a phone the cue is a slim strip sitting on the bottom bar, so it covers as little of the wallet as it can. */
 @media (max-width: 899px) { .mw-cue { bottom: calc(4rem + env(safe-area-inset-bottom)); width: 100%; max-width: none; min-height: 40px; padding: 4px 16px; justify-content: center; border-radius: 16px 16px 0 0; font-size: 14px; box-shadow: 0 -8px 24px rgb(0 0 0 / .45); } }
+
+/* From «وين تستخدم كل بطاقة؟» to the stores (17 Nov 2026). */
+.mw-shops-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 14px 16px; border: 1px solid var(--rp-line-strong); border-radius: 18px; color: var(--rp-ink-900); text-decoration: none; font-size: 15px; line-height: 1.6; }
+.mw-shops-link b { display: block; font-size: 16px; }
+.mw-shops-link:hover { border-color: var(--rp-ink-900); }
