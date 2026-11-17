@@ -29,11 +29,11 @@ type Menu = { id: string; label: string; href: string; links: MenuLink[]; tools:
  * into a switched-off section drop out of the menus that stay. Today that leaves the three card menus.
  */
 const allMenus: Menu[] = [
-  // 17 Nov 2026 (owner: «do it»): the header is four things: shop, rewards, the wallet, the cards. «قارن» and
-  // «اسأل ريال+» sit under the cards menu, the banks' offers are a tab inside «تسوّق», «تواصل معنا» is in the footer.
-  { id: "shops", label: "تسوّق", href: "/shops", links: [], tools: [], guides: [], plain: true },
-  { id: "rewards", label: "المكافآت", href: "/rewards", links: [], tools: [], guides: [], plain: true },
-  { id: "my-wallet", label: "محفظتي", href: "/my-wallet", links: [], tools: [], guides: [], plain: true },
+  // 17 Nov 2026 (owner's brief: the wallet is the product, offers bring people back): three doors, the wallet, the
+  // offers, the cards. «تسوّق» and «المكافآت» come back when points are live; their pages stay. «قارن» and
+  // «اسأل ريال+» sit under the cards menu, «تواصل معنا» is in the footer.
+  { id: "my-wallet", label: "صمّم محفظتي", href: "/my-wallet", links: [], tools: [], guides: [], plain: true },
+  { id: "bank-offers", label: "العروض", href: "/offers", links: [], tools: [], guides: [], plain: true },
   { id: "cards", label: "البطاقات", href: "/cards", links: categoryLinks(CARD_CATEGORY_LABELS, "/cards", "category").map(([label, href]) => [`أفضل بطاقات ${label}`, href]), tools: [["محفظتي: كم ترجع بطاقاتك؟", "/my-wallet"], ["اسأل ريال+", "/rayyan"], ["قارن بطاقتين", "/cards/compare"], ["البنوك اللي نقارنها", "/banks"]], guides: guides("البطاقات").slice(0, 4), titles: ["الأفضل في…", "ابدأ من هنا", "أدلة"] },
   { id: "tools", label: "الأدوات", href: "/calculators", links: [["صمّم محفظتك مع ريال+", "/rayyan"], ["أفضل بطاقة لإنفاقك", "/best-card"], ["هل بطاقتك تخسّرك؟", "/current-card"], ["وين أدفع اليوم؟", "/where-to-pay"], ["قارن البطاقات", "/compare"]], tools: calculatorLinks, guides: [["أفضل بطاقة لرحلتك", "/travel"], ["حاسبة الأميال", "/calculators#miles"]], titles: ["اختر بطاقتك", "حاسبات", "للسفر"] },
   ...(!OFFERS_ENABLED ? [] : [{ id: "offers", label: "العروض", href: "/offers", links: categoryLinks(OFFER_CATEGORY_LABELS, "/offers", "category"), tools: [["وين أدفع اليوم؟", "/where-to-pay"], ["عروض بطاقاتي", "/account/offers"], ["دليل الشركات", "/companies"], ["ابحث في العروض", "/search"]], guides: guides("العروض") } as Menu]),

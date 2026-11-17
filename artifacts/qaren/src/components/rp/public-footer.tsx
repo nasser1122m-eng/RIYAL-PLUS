@@ -19,13 +19,13 @@ const allColumns: { title: string; links: string[][] }[] = [
   { title: "الحساب", links: [["حسابي", "/account"], ["بطاقاتي", "/account/cards"], ["عروض بطاقاتي", "/account/offers"], ["التنبيهات", "/account/alerts"], ["الإعدادات", "/account/settings"], ["المفضلة", "/favorites"], ["تسجيل الدخول", "/sign-in"], ["إنشاء حساب", "/sign-up"]] },
 ];
 /**
- * The footer follows what Riyal+ does (brand review, 17 Nov 2026): shop and earn, the cards, the tools, and who we
+ * The footer follows what Riyal+ does (17 Nov 2026): the wallet and tools, the cards, the offers, and who we
  * are. The long sitemap above returns when another section is switched back on.
  */
 const cardColumns: { title: string; links: string[][] }[] = [
-  { title: "تسوّق واكسب", links: [["المتاجر", "/shops"], ["عروض البنوك", "/offers"], ["متجر المكافآت", "/rewards"]] },
-  { title: "البطاقات", links: [["كل البطاقات", "/cards"], ["كاش باك", "/cards?category=cashback"], ["أميال وسفر", "/cards?category=miles"], ["بدون رسوم سنوية", "/cards?category=no_fee"], ["متوافقة مع الشريعة", "/cards?category=islamic"], ["قارن بطاقتين", "/cards/compare"], ["البنوك اللي نقارنها", "/banks"]] },
   { title: "أدوات ريال+", links: [["صمّم محفظتي", "/my-wallet"], ["اسأل ريال+", "/rayyan"], ["أدلة البطاقات", "/learn"]] },
+  { title: "العروض", links: [["عروض البنوك", "/offers"], ["وين تدفع أونلاين؟", "/shops"]] },
+  { title: "البطاقات", links: [["كل البطاقات", "/cards"], ["كاش باك", "/cards?category=cashback"], ["أميال وسفر", "/cards?category=miles"], ["بدون رسوم سنوية", "/cards?category=no_fee"], ["متوافقة مع الشريعة", "/cards?category=islamic"], ["قارن بطاقتين", "/cards/compare"], ["البنوك اللي نقارنها", "/banks"]] },
   { title: "ريال+", links: [["من نحن", "/about"], ["كيف نقارن ونكسب؟", "/how-we-compare"], ["تواصل معنا", "/contact"]] },
 ];
 const columns = (CARDS_ONLY ? cardColumns : allColumns)

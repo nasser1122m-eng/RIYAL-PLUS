@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, Bike, Calculator, Gift, Plane, ReceiptText, Shirt, ShoppingBag, Smartphone, Sofa, Sparkles } from "lucide-react";
+import { ArrowLeft, Bike, Calculator, Gift, Landmark, Plane, ReceiptText, Shirt, ShoppingBag, Smartphone, Sofa, Sparkles } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
 import { CardRow, rowFigure } from "@/components/rp/card-row";
 import { cardGroup, groupMembers, type CardGroupKey } from "@/lib/card-groups";
@@ -18,17 +18,16 @@ import "./shops.css";
  * cards behind one row of type tabs, then (in decision-home) why the number can be trusted and the questions.
  */
 export function HomeSteps() {
-  const program = useRewardsProgram();
+  // 17 Nov 2026 (owner's brief): three steps that say the product. Points join as a step when they are live.
   const steps = [
-    { icon: Calculator, title: "قل لنا كم تصرف", text: "كم تصرف على كل شي بالشهر. بدون تسجيل." },
-    { icon: ReceiptText, title: "نصمّم لك محفظتك", text: "البطاقات اللي ترجّع لك أكثر بالسنة بعد الرسوم." },
-    { icon: ShoppingBag, title: "ادفع بالبطاقة الصح", text: "قبل ما تشتري، اختر المتجر ونقول لك بأي بطاقة تدفع." },
-    { icon: Gift, title: "واكسب نقاط ريال+", text: program && program !== "failed" && program.mode !== "off" ? "فوق خصم البنك ومكافأة البطاقة، وبدّلها بهدايا." : "قريباً: نقاط فوق خصم البنك ومكافأة البطاقة." },
+    { icon: Calculator, title: "جاوب عن صرفك", text: "كم تصرف على البقالة والمطاعم والسفر. اللي ما تدري عنه نحسبه بمتوسط." },
+    { icon: ReceiptText, title: "نقترح لك بطاقتين أو ثلاث", text: "لكل بطاقة دور، وكم ترجع لك بالسنة بعد الرسوم." },
+    { icon: Landmark, title: "قدّم من موقع البنك", text: "ونقول لك وين تستخدم كل بطاقة، وعروضها حسب شروط البنك." },
   ];
   return (
     <section className="hf-wrap hco-steps" aria-labelledby="hco-steps-title">
       <h2 id="hco-steps-title">كيف نشتغل؟</h2>
-      <ol className="is-four">
+      <ol>
         {steps.map((s, i) => (
           <li key={s.title}>
             <span className="hco-step-num" aria-hidden>
@@ -123,7 +122,7 @@ export function HomeShops() {
     <section className="hf-wrap hco-shops" aria-labelledby="hco-shops-title" data-testid="home-shops">
       <div className="hco-shops-head">
         <div>
-          <h2 id="hco-shops-title">اللي يرجّع لك أكثر</h2>
+          <h2 id="hco-shops-title">وين تدفع أونلاين؟</h2>
           <p>اختر المتجر، ونقول لك بأي بطاقة تدفع وكم ترجع لك.</p>
         </div>
         <Link href="/shops" className="hco-shops-all" data-testid="link-home-shops-all">

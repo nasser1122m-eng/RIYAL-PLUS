@@ -34,6 +34,7 @@ export function OfferTile({ offer: o, today, card, bankAr, where }: { offer: Ban
           {o.network ? <span>{o.cardsAr} فقط</span> : null}
           {o.codeAr ? <span>الرمز: {o.codeAr}</span> : o.needsCode ? <span>برمز من صفحة العرض</span> : null}
           {o.cardOnly ? <span className="is-card">بالبطاقة نفسها</span> : null}
+          <span>حسب شروط البنك</span>
         </p>
       </div>
       {o.pct != null ? (

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth, useClerk, useUser, SignInButton } from "@clerk/react";
-import { Bell, ChevronDown, ChevronLeft, Heart, Menu, Search, Settings, User, CreditCard, LogOut, TrendingUp, Tag, House, Landmark, Calculator, MessageCircle, Scale, BookOpen, Wallet, Gift, ShoppingBag } from "lucide-react";
+import { Bell, ChevronDown, ChevronLeft, Heart, Menu, Search, Settings, User, CreditCard, LogOut, TrendingUp, Tag, House, Landmark, Calculator, MessageCircle, Scale, BookOpen, Wallet } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -279,11 +279,10 @@ export function MobileBottomNav() {
   // page asks, so as a third door it was a second path to the same answer; it is in the menu and linked from the
   // home page, like «محفظتي» and «قارن». From any page the first door is one tap back to the path.
   // 15 Nov 2026: the first door led back to the home page; it now opens the questions themselves.
-  // 17 Nov 2026: four doors, as in the header: shop, rewards, the wallet, the cards.
+  // 17 Nov 2026 (owner's brief): three doors, as in the header: the wallet, the offers, the cards.
   const three = [
-    ["تسوّق", "/shops", ShoppingBag],
-    ["المكافآت", "/rewards", Gift],
     ["صمّم محفظتي", "/my-wallet", Wallet],
+    ["العروض", "/offers", Tag],
     ["البطاقات", "/cards", CreditCard],
   ] as const;
   const items = CARDS_ONLY ? three : ([

@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { WALLET_CATS, WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, WALLET_GUESS, WALLET_QUESTIONS, abroadFact, answersFrom, spendFrom, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, kindLineAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, type HeldResult, type PerkCard } from "./my-wallet";
+import { WALLET_CATS, WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, WALLET_GUESS, WALLET_QUESTIONS, abroadFact, answersFrom, spendFrom, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, kindLineAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, walletRoles, type HeldLine, type HeldResult, type PerkCard } from "./my-wallet";
 
 const result = (over: Partial<HeldResult>): HeldResult => ({
   cardId: 1,
@@ -201,5 +201,35 @@ describe("محفظتي: offers on the held cards", () => {
     assert.deepEqual(filterOffers(all, { category: "travel", abroad: true, query: "" }).map((o) => o.id), ["b"]);
     assert.deepEqual(filterOffers(all, { category: null, abroad: false, query: "BOOK" }).map((o) => o.id), ["a"]);
     assert.deepEqual(filterOffers(all, { category: null, abroad: false, query: "بيتزأ" }).map((o) => o.id), ["c"]);
+  });
+});
+
+describe("walletRoles: each card in a wallet has a role", () => {
+  const line = (cardId: number, category: string, categoryAr: string, monthly: number, ratePct: number | null): HeldLine => ({ cardId, category, categoryAr, monthly, ratePct });
+  // The wallet the default answers give (17 Nov 2026): a flat 1% card with 3% fuel and 2% abroad, and a 10% dining / 5% groceries card.
+  const guide = [
+    line(1, "fuel", "البنزين", 750, 3),
+    line(1, "other", "باقي مصاريفك", 1000, 1),
+    line(1, "online", "التسوّق أونلاين", 1000, 1),
+    line(1, "shopping", "التسوّق", 1000, 1),
+    line(1, "travel", "حجوزات السفر", 1000, 1),
+    line(1, "international", "المشتريات برا السعودية", 750, 2),
+    line(2, "groceries", "البقالة", 1500, 5),
+    line(2, "dining", "المطاعم", 1000, 10),
+  ];
+  it("names each card by the group where it returns the most", () => {
+    const roles = walletRoles(guide);
+    assert.equal(roles.get(2)?.labelAr, "بطاقة الطلعات والتسوّق");
+    assert.equal(roles.get(2)?.useAr, "المطاعم والبقالة");
+    assert.equal(roles.get(1)?.labelAr, "بطاقة المصاريف اليومية");
+    assert.equal(roles.get(1)?.useAr, "البنزين والمشتريات برا السعودية وغيرها");
+  });
+  it("gives a shared role to the card that returns more there, and names the other by its top category", () => {
+    const roles = walletRoles([line(1, "groceries", "البقالة", 2000, 5), line(2, "fuel", "البنزين", 800, 3), line(2, "other", "باقي مصاريفك", 500, 1)]);
+    assert.equal(roles.get(1)?.labelAr, "بطاقة المصاريف اليومية");
+    assert.equal(roles.get(2)?.labelAr, "بطاقة البنزين");
+  });
+  it("skips cards with nothing to pay with them", () => {
+    assert.equal(walletRoles([line(3, "dining", "المطاعم", 0, 10)]).size, 0);
   });
 });

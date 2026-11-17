@@ -427,7 +427,7 @@ export function ShopPage() {
                   <a href={o.url} target="_blank" rel="noopener noreferrer">
                     <b>{o.titleAr}</b>
                     <span>{o.cardsAr}</span>
-                    <span>ينتهي {formatDate(o.endsAt)}</span>
+                    <span>ينتهي {formatDate(o.endsAt)}، حسب شروط البنك</span>
                     <ExternalLink size={16} aria-hidden />
                   </a>
                 </li>

@@ -1180,3 +1180,11 @@ html:not([data-rp-theme="dark"]) .rp-public .ct-value :is(span, small) { color: 
 html:not([data-rp-theme="dark"]) .rp-public .ct-value b { color: var(--rp-money); }
 /* The header marks the page you are on with the brand green. */
 html:not([data-rp-theme="dark"]) .rp-public :is(.rp-mega-trigger[data-state=open], .rp-mega-trigger[aria-current=page]) { border-bottom-color: var(--rp-action); }
+/* The wallet result in the light look: the answers line is ink in a white box with the amount in green, and the
+   yearly total on the dark green panel is light mint (it was green on green). */
+html:not([data-rp-theme="dark"]) .rp-public .mw-asked { background: #ffffff; box-shadow: inset 0 0 0 1px var(--rp-line); }
+html:not([data-rp-theme="dark"]) .rp-public .mw-asked p { color: var(--rp-ink-900); }
+html:not([data-rp-theme="dark"]) .rp-public .mw-asked b { color: var(--rp-money); }
+html:not([data-rp-theme="dark"]) .rp-public .mw-total:not(.is-minus) .mw-total-figure { color: #7ee8b8; }
+/* The hero title keeps «بطاقتين أو ثلاث» on one line. */
+#dh-hero-title .gh-cash { white-space: nowrap; }

@@ -239,6 +239,53 @@ export const num = (n: number): string => Math.round(n).toLocaleString("en-US");
 export const sar = (n: number): string => `${num(n)} ريال`;
 
 /** «بطاقة واحدة», «بطاقتين», «3 بطاقات», «11 بطاقة». */
+/**
+ * 17 Nov 2026 (owner's brief): every card in a wallet has a role. A card's role is the group where it returns the
+ * most (spend × its rate). When two cards land on the same role, the one that returns more in that group keeps it
+ * and the other is named by its own top category («بطاقة المطاعم»).
+ */
+const ROLE_GROUPS: { key: string; labelAr: string; cats: string[] }[] = [
+  { key: "daily", labelAr: "بطاقة المصاريف اليومية", cats: ["groceries", "fuel", "other"] },
+  { key: "outings", labelAr: "بطاقة الطلعات والتسوّق", cats: ["dining", "online", "shopping"] },
+  { key: "travel", labelAr: "بطاقة السفر", cats: ["travel", "international"] },
+];
+
+export interface CardRole {
+  key: string;
+  labelAr: string;
+  /** The categories to pay with it, most rewarding first: «البقالة والمطاعم». */
+  useAr: string;
+}
+
+const andAr = (items: string[]): string => items.join(" و");
+
+export function walletRoles(guide: HeldLine[]): Map<number, CardRole> {
+  const worth = (g: HeldLine) => g.monthly * (g.ratePct ?? 1);
+  const byCard = new Map<number, HeldLine[]>();
+  for (const g of guide) if (g.monthly > 0) byCard.set(g.cardId, [...(byCard.get(g.cardId) ?? []), g]);
+  const tops = [...byCard.entries()].map(([cardId, lines]) => {
+    const ranked = ROLE_GROUPS.map((r) => ({ r, s: lines.filter((g) => r.cats.includes(g.category)).reduce((t, g) => t + worth(g), 0) }))
+      .filter((x) => x.s > 0)
+      .sort((a, b) => b.s - a.s);
+    return { cardId, lines: [...lines].sort((a, b) => worth(b) - worth(a)), top: ranked[0] ?? null };
+  });
+  const taken = new Set<string>();
+  const out = new Map<number, CardRole>();
+  for (const t of [...tops].sort((a, b) => (b.top?.s ?? 0) - (a.top?.s ?? 0))) {
+    const names = t.lines.map((g) => g.categoryAr);
+    const useAr = andAr(names.slice(0, 2)) + (names.length > 2 ? " وغيرها" : "");
+    if (t.top && !taken.has(t.top.r.key)) {
+      taken.add(t.top.r.key);
+      out.set(t.cardId, { key: t.top.r.key, labelAr: t.top.r.labelAr, useAr });
+    } else {
+      const first = t.lines[0];
+      const own = first.category === "other" ? "باقي المصاريف" : first.categoryAr;
+      out.set(t.cardId, { key: first.category, labelAr: `بطاقة ${own}`, useAr });
+    }
+  }
+  return out;
+}
+
 export function cardsAr(n: number): string {
   if (n === 1) return "بطاقة واحدة";
   if (n === 2) return "بطاقتين";

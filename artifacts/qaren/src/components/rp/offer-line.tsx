@@ -170,7 +170,7 @@ export function OfferLine({
         ) : (
           <Link href={href} className="ol-go" data-testid={`link-offer-details-${offer.id}`}>التفاصيل</Link>
         )}
-        {offer.expiresAt && <span className="ol-exp">ينتهي {formatDate(offer.expiresAt)}</span>}
+        <span className="ol-exp">{offer.expiresAt ? `ينتهي ${formatDate(offer.expiresAt)}، ` : ""}حسب شروط البنك</span>
       </div>
     </article>
   );

@@ -909,3 +909,10 @@ html[data-rp-theme="dark"] .rp-public .mw-perk-tags > * svg { color: #f5f6f8; }
 .mw-shops-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 14px 16px; border: 1px solid var(--rp-line-strong); border-radius: 18px; color: var(--rp-ink-900); text-decoration: none; font-size: 15px; line-height: 1.6; }
 .mw-shops-link b { display: block; font-size: 16px; }
 .mw-shops-link:hover { border-color: var(--rp-ink-900); }
+
+/* 17 Nov 2026 (owner's brief): each card's role and where to pay with it, on the result phone and in the rows. */
+.mw-tile-role { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: start; }
+.mw-tile-role b { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; line-height: 1.4; color: var(--rp-ink-900); }
+.mw-tile-role b svg { flex: none; color: var(--rp-ink-700); }
+.mw-tile-role > span { font-size: 13px; line-height: 1.5; color: var(--rp-ink-700); }
+.mw-card-role { margin: 0 0 2px; font-size: 14px; font-weight: 700; line-height: 1.4; color: var(--rp-ink-700); }

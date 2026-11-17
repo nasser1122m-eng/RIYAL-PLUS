@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { WALLET_GUESS } from "@/lib/my-wallet";
+import { useEffect, useMemo, type CSSProperties } from "react";
 import { CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, isClosed, HOME_EXTRAS } from "@/lib/features";
 import { SoonRibbon } from "@/components/rp/soon";
 import { ArrowLeft, Wallet, CreditCard as CreditCardIcon } from "lucide-react";
@@ -15,7 +14,7 @@ import { trackEvent } from "@/lib/analytics";
 import { weeklyFigures } from "@/lib/home-figures";
 import { HeroSearch, HeroStarter, HomeTrio, QuickAnswer, useQuick } from "@/components/rp/home-merge";
 import { HomeWallet } from "@/components/rp/home-wallet";
-import { HomePointsStrip, HomeRewards, HomeShelves, HomeShops, HomeSteps, HomeTopCards } from "@/components/rp/home-cards-only";
+import { HomeShops, HomeSteps, HomeTopCards } from "@/components/rp/home-cards-only";
 import { groupCards, type CardGroupKey } from "@/lib/card-groups";
 
 /**
@@ -117,34 +116,6 @@ export default function DecisionHome() {
   // The hero's promise (owner, 16 Nov 2026: «low for some spenders»): what «صمّم محفظتي» itself returns for a
   // bigger spender, 25,000 ريال a month spread like the site's typical month, asked from the same engine. The
   // spend is written right under it, so the figure is never read as everyone's.
-  // «ضاعف» is said only while it holds: the best wallet for the typical month (8,000 ريال) returns at least twice
-  // what the middle card in our own ranking returns for the same month.
-  const [times, setTimes] = useState(0);
-  useEffect(() => {
-    if (!CARDS_ONLY) return;
-    let alive = true;
-    const base = Object.values(WALLET_GUESS).reduce((t, v) => t + v, 0);
-    const ask = (total: number) => {
-      const amounts = Object.fromEntries(Object.entries(WALLET_GUESS).filter(([k]) => k !== "other").map(([k, v]) => [k, Math.round((v * total) / base)]));
-      return fetch("/api/advisor/holdings/best", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ monthlyTotal: total, amounts, preference: "best" }) })
-        .then((r) => (r.ok ? (r.json() as Promise<{ net?: number }>) : null))
-        .catch(() => null);
-    };
-    void ask(base).then((d) => {
-      if (alive && d && typeof d.net === "number") setTypicalWallet(d.net);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
-  const [typicalWallet, setTypicalWallet] = useState<number | null>(null);
-  useEffect(() => {
-    const nets = activeCards.map((c) => c.catalogNetValue).filter((v): v is number => typeof v === "number").sort((a, b) => a - b);
-    if (!nets.length || typicalWallet == null) return;
-    const middle = nets[Math.floor(nets.length / 2)];
-    // The owner asked for «4 أضعاف»: said as the real multiple, at most 4, and only from 2 up.
-    setTimes(middle > 0 ? Math.min(4, Math.floor(typicalWallet / middle)) : 0);
-  }, [activeCards, typicalWallet]);
   const figures = useMemo(() => weeklyFigures(cards), [cards]);
   const face = (card: CreditCard, size?: "sm") => <CardRender size={size} color={card.cardArtColor} bankName={card.bank.nameAr} bank={card.bank} cardName={card.nameAr} imageUrl={card.imageUrl} network={card.network} tier={card.tier} />;
   // The hero fan: three fixed cards chosen for their art (teal, mosaic, royal blue), the catalogue's first three otherwise.
@@ -200,11 +171,11 @@ export default function DecisionHome() {
           {/* 16 Nov 2026 (owner: «creative but explanatory»; feedback: new visitors did not know what the site is for).
               The owner's line stays as the hook; the title right under it says plainly what the site does. */}
           <p className="gh-hook">يطلع منك ريال… يرجع لك ريال+</p>
-          {/* 16 Nov 2026 (owner: «still not obvious… not aggressively attracting»): a figure is the promise. It is the
-              best card's yearly return after fees in our own ranking (8,000 ريال a month), read from the catalogue. */}
-          <h1 id="dh-hero-title">{times >= 2 ? <>خلّ <b className="gh-cash">الكاش باك</b> و<b className="gh-pts">النقاط</b> ترجع لك <span className="gh-x">{times === 2 ? "ضعفين" : `${times} أضعاف`}</span></> : <>اعرف أي بطاقة <span>ترجّع لك أكثر</span></>}</h1>
-          <p>نختار لك أفضل بطاقات البنوك لصرفك أنت.</p>
-          <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet"><span className="gh-app" aria-hidden><Wallet size={20} /></span> اعرف البطاقات اللي تناسبك <ArrowLeft size={18} aria-hidden /></Link>
+          {/* 17 Nov 2026 (owner's brief: the product is a wallet of 2–3 cards, each with a role). The title says the
+              product in one line; «4 أضعاف» did not say four times what. */}
+          <h1 id="dh-hero-title">نقترح لك <b className="gh-cash">بطاقتين أو ثلاث</b> تناسب صرفك</h1>
+          <p>لكل بطاقة دور: المصاريف اليومية، الطلعات، والسفر. ونقول لك وين تستخدم كل وحدة، وكم ترجع لك بالسنة بعد الرسوم.</p>
+          <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet"><span className="gh-app" aria-hidden><Wallet size={20} /></span> صمّم محفظتي <ArrowLeft size={18} aria-hidden /></Link>
           <p className="gh-note">مجاناً، بدون تسجيل.</p>
           <p className="gh-lead2">طلّع <b className="gh-cash">أقصى فايدة</b> من بطاقاتك</p>
           <Link href="/offers" className="gh-second" data-testid="link-home-offers"><CreditCardIcon size={20} aria-hidden /><span>شوف العروض <b className="gh-cash">الحصرية</b> لبطاقاتك</span><ArrowLeft size={16} aria-hidden /></Link>
@@ -238,12 +209,10 @@ export default function DecisionHome() {
     </section>}
 
     {/* ---------- Cards website (15 Nov 2026): three steps, then the top cards behind one row of tabs ---------- */}
-    {CARDS_ONLY && <HomePointsStrip />}
-    {CARDS_ONLY && <HomeShelves />}
-    {CARDS_ONLY && <HomeShops />}
-    {CARDS_ONLY && <HomeRewards />}
+    {/* 17 Nov 2026, one door: the wallet first. Points and rewards come back to the home page when they are live. */}
     {CARDS_ONLY && <HomeSteps />}
     {CARDS_ONLY && <HomeTopCards cards={activeCards} />}
+    {CARDS_ONLY && <HomeShops />}
 
     {/* ---------- FIVE WAYS IN: the five sections (the five kinds of card repeated the top cards; off since 15 Nov) ---------- */}
     {!CARDS_ONLY && (

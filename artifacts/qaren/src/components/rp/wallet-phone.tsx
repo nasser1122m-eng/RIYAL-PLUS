@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { ExternalLink, Plus, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { ExternalLink, Plane, Plus, ShoppingCart, UtensilsCrossed, X } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
 import { CardRender } from "@/components/rp/primitives";
 import { trackEvent } from "@/lib/analytics";
 import { cardApplyTarget, trackCardApplyClick, type ApplySource } from "@/lib/apply-link";
-import { WALLET_MAX_CARDS, cardsAr, num, sar, tileAr, worthAr, type HeldResult, type HoldingsReply, type WalletChoice, type WalletPref } from "@/lib/my-wallet";
+import { WALLET_MAX_CARDS, cardsAr, num, sar, tileAr, walletRoles, worthAr, type HeldResult, type HoldingsReply, type WalletChoice, type WalletPref } from "@/lib/my-wallet";
+
+const ROLE_ICON = { daily: ShoppingCart, outings: UtensilsCrossed, travel: Plane } as const;
 import "./my-wallet.css";
 
 /**
@@ -207,6 +209,8 @@ export function WalletPhone({
   const empty = held.length === 0;
   const kind = h && (pref === "miles" || pref === "points") ? (h.byKind.find((k) => k.kind === pref) ?? null) : null;
   const figure = useCountUp(kind ? kind.units : h ? Math.abs(h.net) : 0);
+  // 17 Nov 2026 (owner's brief): each card says its role and where to pay with it.
+  const roles = useMemo(() => walletRoles(h?.guide ?? []), [h]);
   return (
     <div className="mw-phone" data-testid="wallet-phone">
       <div className="mw-screen" aria-busy={state === "loading"}>
@@ -225,7 +229,7 @@ export function WalletPhone({
               {titleAr}
               {tagAr ? <i>{tagAr}</i> : null}
             </b>
-            {empty ? null : <span>{cardsAr(held.length)}</span>}
+            {empty ? null : <span>{held.length > 1 && roles.size > 1 ? `${cardsAr(held.length)}، لكل وحدة دور` : cardsAr(held.length)}</span>}
           </div>
         )}
         <div className={`mw-total${h && h.net < 0 && !kind ? " is-minus" : ""}${state === "loading" ? " is-busy" : ""}`} aria-live="polite">
@@ -277,6 +281,20 @@ export function WalletPhone({
                     <CardArt card={card} />
                   </span>
                 )}
+                {(() => {
+                  const role = roles.get(card.id);
+                  if (!role) return null;
+                  const Icon = ROLE_ICON[role.key as keyof typeof ROLE_ICON];
+                  return (
+                    <span className="mw-tile-role" data-testid={`wallet-role-${card.slug}`}>
+                      <b>
+                        {Icon ? <Icon size={16} aria-hidden /> : null}
+                        {role.labelAr}
+                      </b>
+                      <span>استخدمها في: {role.useAr}</span>
+                    </span>
+                  );
+                })()}
                 <span className="mw-tile-figure">{r ? tileAr(r) : " "}</span>
                 {applySource ? (
                   haveIds?.includes(card.id) ? (

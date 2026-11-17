@@ -47,7 +47,9 @@ import {
   worthAr,
   type AnswerKey,
   type Answers,
+  type CardRole,
   type HeldLine,
+  walletRoles,
   type HeldResult,
   type HoldingsReply,
   type OfferCategory,
@@ -559,7 +561,7 @@ function Questions({
 
 // ------------------------------------------------------------------ one card in the results
 
-function CardRow({ r, card, lines, alone, onRemove }: { r: HeldResult; card: CreditCard; lines: HeldLine[]; alone: boolean; onRemove?: (id: number) => void }) {
+function CardRow({ r, card, lines, alone, onRemove, role }: { r: HeldResult; card: CreditCard; lines: HeldLine[]; alone: boolean; onRemove?: (id: number) => void; role?: CardRole }) {
   const verdict = verdictAr(r, alone, false);
   const reward = rewardAr(r);
   const atRest = r.monthlySpend === 0;
@@ -572,6 +574,7 @@ function CardRow({ r, card, lines, alone, onRemove }: { r: HeldResult; card: Cre
         <CardArt card={card} />
       </div>
       <div className="mw-card-body">
+        {role ? <p className="mw-card-role">{role.labelAr}</p> : null}
         <h3>{card.nameAr}</h3>
         <p className="mw-card-bank">{card.bank.nameAr}</p>
         {lines.length > 0 ? (
@@ -970,6 +973,7 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
                       {o.network ? <span>{o.cardsAr} فقط</span> : null}
                       {o.codeAr ? <span>الرمز: {o.codeAr}</span> : o.needsCode ? <span>برمز من صفحة العرض</span> : null}
                       {o.cardOnly ? <span className="is-card">بالبطاقة نفسها</span> : null}
+                      <span>حسب شروط البنك</span>
                     </p>
                   </div>
                   <a className="btn-outline mw-offer-go" href={o.url} target="_blank" rel="noopener noreferrer" aria-label={`افتح عرض ${o.merchantAr} عند البنك`} onClick={() => {
@@ -1063,6 +1067,7 @@ export default function MyWalletPage() {
   }, [missing]);
   const h = reply?.holdings ?? null;
   const byCard = useMemo(() => new Map((h?.cards ?? []).map((r) => [r.cardId, r])), [h]);
+  const roles = useMemo(() => walletRoles(h?.guide ?? []), [h]);
   // On the phone: the cards that carry spend first, in the server's order, then the ones at rest; a card just
   // added keeps its place at the end until its figure arrives.
   const held = useMemo(() => {
@@ -1250,7 +1255,7 @@ export default function MyWalletPage() {
               state={building ? "loading" : state}
               reply={reply}
               loadingCards={loadingCards}
-              titleAr={preview ? (choice.ids.length === 0 ? "أنسب بطاقات لصرفك" : "محفظة ريال+") : "محفظتي"}
+              titleAr={preview ? (choice.ids.length === 0 ? "محفظتك المقترحة" : "محفظة ريال+") : "محفظتي"}
               tagAr={preview && choice.ids.length > 0 ? "مقترحة" : undefined}
               pref={choice.pref}
               applySource={preview ? "my_wallet" : undefined}
@@ -1450,7 +1455,7 @@ export default function MyWalletPage() {
             <Part id="mw-pay-title" tab="pay" title="وين تستخدم كل بطاقة؟" note={cardsAr(rows.length)} wide={wide}>
             <ul className="mw-cards">
               {used.map(({ r, card }) => (
-                <CardRow key={r.cardId} r={r} card={card} lines={h.guide.filter((g) => g.cardId === r.cardId)} alone={rows.length === 1} onRemove={preview ? undefined : remove} />
+                <CardRow key={r.cardId} r={r} card={card} lines={h.guide.filter((g) => g.cardId === r.cardId)} alone={rows.length === 1} onRemove={preview ? undefined : remove} role={rows.length > 1 ? roles.get(r.cardId) : undefined} />
               ))}
             </ul>
             <Link href="/shops" className="mw-shops-link" data-testid="link-wallet-shops">

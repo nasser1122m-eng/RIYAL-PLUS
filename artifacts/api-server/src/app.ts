@@ -16,7 +16,7 @@ import {
 } from "./middlewares/clerkProxyMiddleware";
 import router from "./routes";
 import { DIRECT_UPLOAD_PATH } from "./lib/objectStorage";
-import seoRouter, { siteOrigin } from "./routes/seo";
+import seoRouter from "./routes/seo";
 import { logger } from "./lib/logger";
 import { errorHandler } from "./lib/http";
 import { digestTick } from "./lib/email-digest-runner";
@@ -142,7 +142,8 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
   // search engines do not list addresses that do not exist. Keep the first parts in step with the routes in App.tsx.
   const knownFirst = new Set(["", "about", "account", "admin", "banks", "best-card", "business", "calculators", "cards", "companies", "compare", "contact", "current-card", "email", "favorites", "how-we-compare", "insurance", "investments", "learn", "loans", "market-index", "my-wallet", "offers", "points", "privacy", "rayyan", "rewards", "search", "shops", "sign-in", "sign-up", "terms", "travel", "v2", "wallet", "where-to-pay"]);
   // The page shell, read once per build. Share previews (WhatsApp, X) only fetch a picture from a full address, so
-  // «/og.jpg» gets the address the visitor used (or PUBLIC_SITE_URL).
+  // «/og.jpg» gets the address the page itself was opened on: the picture always comes from the same site as the
+  // link (17 Nov 2026: PUBLIC_SITE_URL pointed at someone else's domain).
   const indexFile = path.join(webDistDir, "index.html");
   let shell: { at: number; html: string } | null = null;
   const pageShell = (origin: string): string => {
@@ -178,7 +179,7 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
     if (!missing && parts[0] === "learn" && parts.length === 2) missing = !(ARTICLE_SLUGS as readonly string[]).includes(decodeURIComponent(parts[1]));
     res.status(missing ? 404 : 200);
     res.setHeader("Cache-Control", "no-cache");
-    res.type("html").send(pageShell(siteOrigin(req)));
+    res.type("html").send(pageShell(`${req.protocol}://${req.get("host") ?? ""}`));
   });
   logger.info({ webDistDir }, "Serving the website from this server");
 }
