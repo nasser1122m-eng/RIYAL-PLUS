@@ -102,3 +102,17 @@ export async function seedShopRewards(): Promise<number> {
     return rows.length;
   });
 }
+
+let shopSeed: Promise<number> | null = null;
+/**
+ * The rewards-shop seed, once per process, on the first request that lists rewards. It does not wait on the
+ * start-up chain (a slow or failed earlier seed there must not leave the old examples on the shelf).
+ */
+export function ensureShopRewards(): Promise<number> {
+  shopSeed ??= seedShopRewards().catch((err: unknown) => {
+    shopSeed = null;
+    console.warn(`[rewards] could not set up the rewards shop: ${err instanceof Error ? err.message : String(err)}`);
+    return 0;
+  });
+  return shopSeed;
+}

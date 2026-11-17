@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { ensureShopRewards } from "../seed/loyalty-rewards";
 import { asc, eq, sql } from "drizzle-orm";
 import {
   db,
@@ -101,6 +102,7 @@ router.get("/loyalty/program", async (_req, res): Promise<void> => {
 });
 
 router.get("/loyalty/rewards", async (_req, res): Promise<void> => {
+  await ensureShopRewards();
   const settings = await loadSettings();
   if (!settings.enabled) {
     res.json([]);
