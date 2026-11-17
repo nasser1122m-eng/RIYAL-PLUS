@@ -20,14 +20,15 @@ createRoot(document.getElementById('root')!, {
   </ErrorBoundary>,
 );
 
-// The dark look is the site's look on every screen (owner, 14 Nov 2026, after trying it: «dark mode even at the
-// website, not only phone»). «?theme=light» brings the light look back in this browser, «?theme=dark» the dark one.
+// The light look is the site's look again (owner, 17 Nov 2026: «the dark grey and the black doesn't fit what we
+// provide»): white pages, ink buttons, green for riyals back, gold for «نقاط ريال+». «?theme=dark» keeps the dark
+// look in this browser, «?theme=light» brings the default back.
 try {
   const asked = new URLSearchParams(window.location.search).get("theme");
   if (asked === "dark" || asked === "light") window.localStorage.setItem("rp-theme", asked);
-  if (window.localStorage.getItem("rp-theme") === "light") document.documentElement.removeAttribute("data-rp-theme");
-  else document.documentElement.setAttribute("data-rp-theme", "dark");
+  if (window.localStorage.getItem("rp-theme") === "dark") document.documentElement.setAttribute("data-rp-theme", "dark");
+  else document.documentElement.removeAttribute("data-rp-theme");
 } catch {
-  // Storage is blocked: the dark look, like everyone else.
-  document.documentElement.setAttribute("data-rp-theme", "dark");
+  // Storage is blocked: the light look, like everyone else.
+  document.documentElement.removeAttribute("data-rp-theme");
 }

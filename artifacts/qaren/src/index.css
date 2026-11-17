@@ -125,23 +125,25 @@
 .rp-public,
 .rp-public-portal {
   /* Greens — one 5-step family in our own hues */
-  --rp-green-900: #0b3b2d;
-  --rp-green-ink: #0b3b2d;
-  --rp-green-700: #0c6a4c;
-  --rp-green-500: #1f936a;
+  --rp-green-900: #0b3d2e;
+  --rp-green-ink: #10201a;
+  /* 17 Nov 2026 (owner: the dark look does not fit): green is for riyals back only, so the old «primary green»
+     becomes the ink of buttons, links and chosen states; the deep green stays for the hero, footer and bands. */
+  --rp-green-700: #10201a;
+  --rp-green-500: #0a7a50;
   --rp-green-300: #93d5b4;
   --rp-green-100: #d8efe3;
   /* Ink */
-  --rp-ink-900: #15302a;
-  --rp-ink-700: #3b4f48;
+  --rp-ink-900: #10201a;
+  --rp-ink-700: #3b4a43;
   /* Nov 2026 review: the light grey text is gone from the public site — «muted» reads in the secondary ink. */
-  --rp-ink-500: #3b4f48;
+  --rp-ink-500: #3b4a43;
   --rp-ink-300: #a8b6ae;
   /* Lines */
-  --rp-line: #dde6e0;
-  --rp-line-strong: #b6c7bd;
+  --rp-line: #e0e7e3;
+  --rp-line-strong: #c3cfc7;
   /* Surfaces, mint, lime, paper */
-  --rp-canvas: #fbfcfa;
+  --rp-canvas: #f6f8f7;
   --rp-surface: #ffffff;
   --rp-surface-2: #f1f6f2;
   --rp-mint: #e9f5ee;
@@ -1057,10 +1059,20 @@ html[data-rp-theme="dark"] .hco-tab { background: #1b1e24; border-color: #4d525e
    green = riyals that come back (bank discount, cashback, a card's value, points in riyals);
    gold = «نقاط ريال+» and its rewards, nothing else; white = buttons only, so a figure is never a white pill.
    Colour sits on numbers, not on words or decoration. Warnings are not gold. */
-:root { --rp-money: #0d7a52; --rp-points: #9a6400; }
+:root {
+  --rp-money: #0a7a50; --rp-money-bg: #e3f4ea;
+  --rp-points: #a15f00; --rp-points-fill: #f4b740; --rp-points-bg: #fff4d9; --rp-points-line: #efd08a;
+  --rp-btn-bg: #10201a; --rp-btn-fg: #ffffff; --rp-btn-hover: #24382f;
+  --rp-track: #e3eae6; --rp-error: #b3261e;
+}
 html[data-rp-theme="dark"] .rp-public,
 html[data-rp-theme="dark"] .rp-public-portal,
-html[data-rp-theme="dark"] body { --rp-money: #7ee8b8; --rp-points: #f6c86b; }
+html[data-rp-theme="dark"] body {
+  --rp-money: #7ee8b8; --rp-money-bg: rgb(126 232 184 / .1);
+  --rp-points: #f6c86b; --rp-points-fill: #f6c86b; --rp-points-bg: rgb(246 200 107 / .08); --rp-points-line: rgb(246 200 107 / .38);
+  --rp-btn-bg: #f5f6f8; --rp-btn-fg: #0b0c10; --rp-btn-hover: #ffffff;
+  --rp-track: rgb(255 255 255 / .1); --rp-error: #ffb4a8;
+}
 .rp-logo-plus { color: var(--rp-money); }
 .crow dd.is-money,
 .cp-money dd,
@@ -1079,3 +1091,46 @@ html[data-rp-theme="dark"] .rp-public header .rp-shell-logo span,
 html[data-rp-theme="dark"] .rp-shell-footer .rp-shell-logo span { color: #7ee8b8; }
 html[data-rp-theme="dark"] .rp-public .hco-pts-text h2,
 html[data-rp-theme="dark"] .rp-public .rw-soon h2 { color: var(--rp-points); }
+
+/* ---------- The light look, v2 (owner, 17 Nov 2026: «the dark grey and the black doesn't fit what we provide») ----------
+   What Riyal+ gives is money back, so the pages are light, open and easy to read in the sun: white tiles on a soft
+   green-grey canvas, ink for words and buttons, green only for riyals back, gold only for «نقاط ريال+». The deep green
+   is kept for the one bold place (the home hero) and the footer. Title bands are light, not dark green. */
+html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band { background: linear-gradient(180deg, #e8f3ec 0%, var(--rp-canvas) 100%); color: var(--rp-ink-900); border-bottom: 1px solid var(--rp-line); }
+html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band :is(h1, a, button) { color: var(--rp-ink-900); }
+html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band :is(.rp-shell-dek, .rp-shell-meta, .rp-shell-meta span) { color: var(--rp-ink-700); }
+html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band .rp-shell-meta > button[data-testid="button-band-disclosure"] { color: var(--rp-ink-900); text-decoration: underline; text-underline-offset: 5px; }
+html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band nav[aria-label="مسار التصفح"] :is(a, span, li, ol) { color: var(--rp-ink-700) !important; }
+html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band nav[aria-label="مسار التصفح"] [aria-current="page"] { color: var(--rp-ink-900) !important; }
+html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band :is(a, button):focus-visible { outline-color: var(--rp-ink-900); }
+
+/* The home hero: the deep green panel with the cards, the site's one dark moment. */
+html:not([data-rp-theme="dark"]) .rp-home .gh-tile { border-color: #0f5240; background: radial-gradient(120% 90% at 0% 0%, #0f5a44 0%, #0b4433 46%, #082c22 100%); }
+html:not([data-rp-theme="dark"]) .rp-home .gh :is(.gh-hook, .gh-note) { color: #d8ebe1 !important; }
+html:not([data-rp-theme="dark"]) .rp-home .gh-tile::before { border-color: rgb(255 255 255 / .14); }
+html:not([data-rp-theme="dark"]) .rp-home .gh-copy p { color: #d3e6dc; }
+
+/* Footer: the plus stays light on the deep green. */
+html:not([data-rp-theme="dark"]) .rp-shell-footer .rp-shell-logo span,
+html:not([data-rp-theme="dark"]) .rp-public footer .rp-shell-logo span { color: #7ee8b8; }
+
+/* «وش بتشتري اليوم؟»: each shelf has its own soft colour, so shopping looks like shopping. */
+html:not([data-rp-theme="dark"]) .hco-shelves li a svg { box-sizing: content-box; padding: 10px; border-radius: 14px; }
+html:not([data-rp-theme="dark"]) .hco-shelves li:nth-child(1) a svg { background: #fde8ef; color: #a8204f; }
+html:not([data-rp-theme="dark"]) .hco-shelves li:nth-child(2) a svg { background: #e5edfb; color: #1f4fa3; }
+html:not([data-rp-theme="dark"]) .hco-shelves li:nth-child(3) a svg { background: #efe6fa; color: #6d35a8; }
+html:not([data-rp-theme="dark"]) .hco-shelves li:nth-child(4) a svg { background: #e0f1f7; color: #0d6585; }
+html:not([data-rp-theme="dark"]) .hco-shelves li:nth-child(5) a svg { background: #ffeddc; color: #a24a07; }
+html:not([data-rp-theme="dark"]) .hco-shelves li:nth-child(6) a svg { background: #ebf0e1; color: #4a6519; }
+/* The hero's second button sits on the deep green: light words. */
+html:not([data-rp-theme="dark"]) .rp-home .gh a.gh-second,
+html:not([data-rp-theme="dark"]) .rp-home .gh a.gh-second :is(span, svg) { color: #ffffff; }
+html:not([data-rp-theme="dark"]) .rp-home .gh a.gh-second b.gh-cash { color: #7ee8b8; }
+/* The wallet's title band is light like every other band; its colour wash belongs to the dark look. */
+html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band.mw-band { background: linear-gradient(180deg, #e8f3ec 0%, var(--rp-canvas) 100%); }
+html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band.mw-band::before { display: none; }
+/* Gold means «نقاط ريال+» only, so cautions and «ينتهي قريب» move from amber to a clear red. */
+html:not([data-rp-theme="dark"]) .rp-public,
+html:not([data-rp-theme="dark"]) .rp-public-portal { --rp-amber-700: #b3261e; --rp-amber-100: #fbe5e2; }
+html:not([data-rp-theme="dark"]) .rp-public .bo-line.is-warn { color: var(--rp-ink-900); font-weight: 700; }
+html:not([data-rp-theme="dark"]) .rp-public :is(.mw-band, .rp-shell-band, .mw-intro) .mw-private { color: var(--rp-ink-700); }

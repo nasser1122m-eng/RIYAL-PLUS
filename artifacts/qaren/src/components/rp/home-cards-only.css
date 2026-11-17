@@ -189,12 +189,12 @@ html[data-rp-theme="dark"] .rp-home .gh a.gh-second b.gh-cash { color: #7ee8b8; 
 
 /* 17 Nov 2026: «نقاط ريال+», the shelves and the rewards on the home page. Gold = Riyal+ points only. */
 .hco-pts { padding-top: 24px; }
-.hco-pts-box { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 22px; background: color-mix(in srgb, var(--rp-points) 8%, transparent); border: 1px solid color-mix(in srgb, var(--rp-points) 38%, transparent); }
-.hco-pts-coin { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--rp-points); color: #0b0c10; font-size: 26px; font-weight: 800; line-height: 1; }
+.hco-pts-box { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 22px; background: var(--rp-points-bg); border: 1px solid var(--rp-points-line); }
+.hco-pts-coin { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--rp-points-fill); color: #0b0c10; font-size: 26px; font-weight: 800; line-height: 1; }
 .hco-pts-text { flex: 1; min-width: 0; }
 .hco-pts-text h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--rp-points); }
 .hco-pts-text p { margin: 4px 0 0; font-size: 15px; line-height: 1.7; color: var(--rp-ink-900); }
-.hco-pts-go { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border-radius: 999px; background: #f5f6f8; color: #0b0c10 !important; font-size: 15px; font-weight: 700; text-decoration: none; }
+.hco-pts-go { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border-radius: 999px; background: var(--rp-btn-bg); color: var(--rp-btn-fg) !important; font-size: 15px; font-weight: 700; text-decoration: none; }
 @media (max-width: 699px) {
   .hco-pts-box { flex-wrap: wrap; }
   .hco-pts-text { flex-basis: calc(100% - 54px); }

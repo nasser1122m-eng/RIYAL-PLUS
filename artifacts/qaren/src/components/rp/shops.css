@@ -79,8 +79,9 @@
 
 /* The way out to the store, right under the best card. */
 .sh-go { display: flex; flex-direction: column; gap: 6px; }
-.sh-go-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; border-radius: 999px; background: #f5f6f8; color: #0b0c10; text-decoration: none; font-size: 17px; font-weight: 700; }
-.sh-go-btn:focus-visible { outline: 2px solid #f5f6f8; outline-offset: 3px; }
+.sh-go-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; border-radius: 999px; background: var(--rp-btn-bg); color: var(--rp-btn-fg) !important; text-decoration: none; font-size: 17px; font-weight: 700; }
+.sh-go-btn:hover { background: var(--rp-btn-hover); }
+.sh-go-btn:focus-visible { outline: 2px solid var(--rp-btn-bg); outline-offset: 3px; }
 .sh-go p { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--rp-surface); font-size: 14px; color: var(--rp-ink-900); }
 
 /* 17 Nov 2026: colour with one meaning. The figure is green text, not a white pill (white = buttons only);
@@ -89,18 +90,18 @@
 .sh-best small { font-size: 13px; font-weight: 600; color: var(--rp-ink-700); }
 .sh-best b { font-size: 21px; font-weight: 700; line-height: 1.2; }
 .sh-best-pts { font-size: 13px; font-weight: 700; }
-.sh-tile .mw-offer-pic { background: #f5f6f8; }
+.sh-tile .mw-offer-pic { background: #ffffff; box-shadow: inset 0 0 0 1px var(--rp-line); }
 
 .sh-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 4px; max-width: 480px; border-radius: 999px; background: var(--rp-surface); border: 1px solid var(--rp-line); }
 .sh-tabs a { min-height: 44px; display: grid; place-items: center; border-radius: 999px; font-size: 15px; font-weight: 700; color: var(--rp-ink-700); text-decoration: none; }
-.sh-tabs a.is-on { background: #f5f6f8; color: #0b0c10; }
+.sh-tabs a.is-on { background: var(--rp-btn-bg); color: var(--rp-btn-fg); }
 .sh-tabs a:focus-visible { outline: 2px solid var(--rp-ink-900); outline-offset: 2px; }
 
 .sh-stack { display: flex; gap: 3px; height: 10px; border-radius: 999px; overflow: hidden; }
 .sh-stack span { flex: 0 0 auto; min-width: 6px; }
 .sh-stack .is-bank, .sh-dot.is-bank { background: var(--rp-money); }
 .sh-stack .is-card, .sh-dot.is-card { background: color-mix(in srgb, var(--rp-money) 45%, transparent); }
-.sh-stack .is-pts, .sh-dot.is-pts { background: var(--rp-points); }
+.sh-stack .is-pts, .sh-dot.is-pts { background: var(--rp-points-fill); }
 .sh-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 8px; vertical-align: 1px; }
 
 .sh-earn { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 20px; border: 1px solid var(--rp-line); }
