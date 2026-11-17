@@ -971,11 +971,6 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
               return (
                 <li key={o.id} className={`mw-offer is-${o.category}`}>
                   <OfferPicture src={o.imageUrl} name={o.merchantAr} />
-                  {o.pct != null ? (
-                    <div className="mw-offer-pct" aria-hidden>
-                      {formatPercent(o.pct)}
-                    </div>
-                  ) : null}
                   <div className="mw-offer-main">
                     <h3>{o.merchantAr}</h3>
                     <p className="mw-offer-title">{o.titleAr}</p>
@@ -995,7 +990,13 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
                       <span>حسب شروط البنك</span>
                     </p>
                   </div>
-                  <a className="btn-outline mw-offer-go" href={o.url} target="_blank" rel="noopener noreferrer" aria-label={`افتح عرض ${o.merchantAr} عند البنك`} onClick={() => {
+                  {/* 17 Nov 2026: the percent after the words, as in every other offer tile, so the phone grid places it the same way. */}
+                  {o.pct != null ? (
+                    <div className="mw-offer-pct" aria-hidden>
+                      {formatPercent(o.pct)}
+                    </div>
+                  ) : null}
+                  <a className="btn-outline mw-offer-go" href={o.url} target="_blank" rel="noopener noreferrer" aria-label={`افتح العرض: ${o.merchantAr}، عند البنك`} onClick={() => {
                       trackEvent("my_wallet_offer_open", { offer: o.id });
                       trackEvent("offer_click", { offer: o.id, bank: o.bankSlug, where: "my_wallet" });
                     }}>

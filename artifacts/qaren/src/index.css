@@ -1198,3 +1198,13 @@ html.rp-focus .ryp { display: none !important; }
 @media (max-width: 699px) { .rp-home .gh .gh-more { display: none; } }
 /* The explore pill in the light look: a white pill with ink words. */
 html:not([data-rp-theme="dark"]) .rp-public .mw-cue { background: #ffffff; color: var(--rp-ink-900); box-shadow: 0 10px 28px rgb(16 32 26 / .22), 0 0 0 1px var(--rp-line); }
+
+/* ---------- 17 Nov 2026 (loop 1): offer tiles in the light look ----------
+   The dark look made the whole tile the link and hid the button's words; in the light look the button stays, so it
+   says what it does («افتح العرض»). A shop without a logo shows its first letter on a square, not a cut strip. */
+html:not([data-rp-theme="dark"]) .rp-public .mw-offer-go-t { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+html:not([data-rp-theme="dark"]) .rp-public .mw-offer-pic.is-letter { aspect-ratio: 1; font-size: 24px; line-height: 1; }
+/* With its words, the button sits under the offer's text on wide screens (the first column only fits the letter). */
+@media (min-width: 900px) {
+  html:not([data-rp-theme="dark"]) .rp-public :is(.ot-list, .mw-results) a.mw-offer-go { grid-column: 2 / -1; justify-self: start; }
+}

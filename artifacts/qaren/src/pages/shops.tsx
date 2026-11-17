@@ -395,7 +395,7 @@ export function ShopPage() {
         ) : myBest ? (
           <>
             <section className="sh-yours" aria-labelledby="sh-yours-t" data-testid="store-your-best">
-              <h2 id="sh-yours-t">بطاقتك الأفضل هنا</h2>
+              <h2 id="sh-yours-t">{mineIds.length > 1 ? "بطاقتك الأفضل هنا" : "بطاقتك هنا"}</h2>
               <div className="sh-card-head">
                 <span className="sh-card-art" style={myBest.cardArtColor ? { background: myBest.cardArtColor } : undefined}>
                   {myBest.imageUrl ? <img src={myBest.imageUrl} alt="" loading="lazy" decoding="async" /> : null}
@@ -408,6 +408,7 @@ export function ShopPage() {
               <p className="sh-yours-fig">
                 ترجع لك <b className="rp-money">{sar(myBest.totalSar + (pts?.sar ?? 0))}</b> {per100 ? "من كل 100 ريال" : `لو صرفت ${sar(amount)}`}
                 {!myBest.known ? " + النقاط" : ""}
+                {mineIds.length > 1 && myBest.known ? "، الأعلى بين بطاقاتك" : ""}
               </p>
               {myBest.offer ? (
                 <p className="sh-yours-offer">

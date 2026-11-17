@@ -91,7 +91,7 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
       {offers.length > 0 ? (
         <section className="mh-offers" aria-labelledby="mh-offers-title">
           <h2 id="mh-offers-title">عروض على بطاقاتك هالأسبوع</h2>
-          <ul className="mw-offer-list">
+          <ul className="mw-offer-list ot-list">
             {offers.map((o) => (
               <OfferTile key={o.id} offer={o} today={today} card={byId.get(o.cardIds[0]) ?? null} where="member_home" />
             ))}

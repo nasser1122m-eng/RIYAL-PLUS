@@ -47,7 +47,7 @@ export function OfferTile({ offer: o, today, card, bankAr, where }: { offer: Ban
         href={o.url}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`افتح عرض ${o.merchantAr} عند البنك`}
+        aria-label={`افتح العرض: ${o.merchantAr}، عند البنك`}
         onClick={() => trackEvent("offer_click", { offer: o.id, bank: o.bankSlug, where })}
       >
         <span className="mw-offer-go-t">افتح العرض</span> <ExternalLink size={16} aria-hidden />
