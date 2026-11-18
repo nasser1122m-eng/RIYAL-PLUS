@@ -33,11 +33,8 @@
 :root:not(#_) .ot-card > svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--k-ink-2, #3B4A43); }
 :root:not(#_) .ot-card-art { flex: none; display: block; width: 32px; margin-top: 2px; border-radius: 4px; overflow: hidden; }
 :root:not(#_) .ot-card-text { flex: 1; min-width: 0; }
-:root:not(#_) .ot-card-text > .ot-label { margin-inline-start: 6px; vertical-align: 1px; }
-:root:not(#_) .ot-label {
-  display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: var(--k-r-pill, 999px);
-  background: var(--k-label-bg, #E7EDE9); color: var(--k-label-text, #3B4A43); font-size: 13px; font-weight: 600;
-}
+:root:not(#_) .ot-cond { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--k-ink, #10201A); }
+:root:not(#_) .ot-cond > svg { flex: none; width: 16px; height: 16px; color: var(--k-ink, #10201A); }
 :root:not(#_) .ot-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; font-size: 13px; color: var(--k-ink-2, #3B4A43); }
 :root:not(#_) .ot-today { color: var(--k-warning, #B3261E); font-weight: 700; }
 :root:not(#_) .ot-open { display: inline-flex; align-items: center; gap: 4px; color: var(--k-action, #0F5A44); font-size: 15px; font-weight: 700; white-space: nowrap; }

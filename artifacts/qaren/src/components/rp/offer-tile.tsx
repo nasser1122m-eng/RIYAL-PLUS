@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CreditCard as CreditCardIcon, ExternalLink } from "lucide-react";
+import { CreditCard as CreditCardIcon, ExternalLink, Info } from "lucide-react";
 import { getListCardsQueryKey, useListCards, type CreditCard } from "@workspace/api-client-react";
 import { CardArt } from "@/components/rp/wallet-phone";
 import { trackEvent } from "@/lib/analytics";
@@ -60,7 +60,8 @@ export function OfferTile({
   const mine = coveredCards(o, held ?? []);
   const where_ = isAbroad(o) && o.countryAr ? (o.countryAr === "دولي" ? "برا السعودية" : `في ${o.countryAr}`) : null;
   const applies = [scope, where_].filter(Boolean).join("، ");
-  const conditions = [o.cardOnly ? "بالبطاقة نفسها، مو بالجوال" : null, o.codeAr ? `الرمز: ${o.codeAr}` : o.needsCode ? "برمز من صفحة العرض" : null].filter((x): x is string => x != null);
+  // «بالبطاقة نفسها» decides whether the offer works for someone who pays by phone, so it gets its own line (Design, 18 Nov).
+  const conditions = [o.codeAr ? `الرمز: ${o.codeAr}` : o.needsCode ? "برمز من صفحة العرض" : null].filter((x): x is string => x != null);
   return (
     <li className="ot-item" data-testid={`offer-${o.id}`}>
       <a
@@ -91,11 +92,15 @@ export function OfferTile({
             ) : (
               <CreditCardIcon aria-hidden />
             )}
-            <span className="ot-card-text">
-              {offerCardLine(o, mine, bankAr)}
-              {mine[0] ? <span className="ot-label">معك</span> : null}
-            </span>
+            {/* The line itself says «على بطاقتك», so no «معك» label (Design, 18 Nov). */}
+            <span className="ot-card-text">{offerCardLine(o, mine, bankAr)}</span>
           </span>
+          {o.cardOnly ? (
+            <span className="ot-cond">
+              <Info aria-hidden />
+              بالبطاقة نفسها، مو بالجوال
+            </span>
+          ) : null}
           <span className="ot-foot">
             <span>
               {left <= 0 ? <b className="ot-today">ينتهي اليوم</b> : `لين ${dayMonthAr(o.endsAt, today)}`} · حسب شروط البنك
