@@ -109,9 +109,11 @@ export function WalletResult({
   const ownTotal = lead === "fine" || (lead === "total" && view?.state !== "gap");
   const kept = held.filter((c) => c.costs == null);
   const handOf = (list: ResultCard[], tag?: string): KHandCard[] => list.map((c) => ({ key: c.card.id, art: <CardArt card={c.card} />, tag }));
-  const mixed = !ownTotal && kept.length > 0 && plan.length > 0;
+  // Architect, 18 Nov 2026 (R1): whenever he holds a card and the hand is the wallet we suggest, every card in it says
+  // whose it is: «معك» or «نقترح». With no card of his, or with his own wallet on the panel, the hand needs no tags.
+  const tagged = !ownTotal && held.length > 0;
   const hand: KHandCard[] =
-    lead === "wait" || !view ? [] : ownTotal ? handOf(held) : [...handOf(kept, mixed ? "معك" : undefined), ...handOf(plan, mixed ? "نقترح" : undefined)];
+    lead === "wait" || !view ? [] : ownTotal ? handOf(held) : [...handOf(kept, tagged ? "معك" : undefined), ...handOf(plan, tagged ? "نقترح" : undefined)];
 
   return (
     <div className="k k-page k-page--result" data-testid="wallet-result" data-state={view ? `${view.state}${view.gapFirst ? "" : "-estimate"}` : "wait"}>
