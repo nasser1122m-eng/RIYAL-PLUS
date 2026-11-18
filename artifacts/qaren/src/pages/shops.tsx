@@ -18,6 +18,7 @@ import { usePageMeta } from "@/lib/page-meta";
 import NotFound from "@/pages/not-found";
 import "@/components/rp/my-wallet.css";
 import "@/components/rp/shops.css";
+import { NAMES } from "@/lib/names";
 
 interface StoreLite {
   slug: string;
@@ -193,7 +194,7 @@ export function ShopTabs({ active }: { active: "online" | "bank" }) {
   return (
     <nav className="sh-tabs" aria-label="العروض">
       <Link href="/offers" className={active === "bank" ? "is-on" : undefined} aria-current={active === "bank" ? "page" : undefined} data-testid="tab-shops-bank">
-        عروض البنوك
+        {NAMES.offers}
       </Link>
       <Link href="/shops" className={active === "online" ? "is-on" : undefined} aria-current={active === "online" ? "page" : undefined} data-testid="tab-shops-online">
         المتاجر
@@ -649,7 +650,7 @@ export function ShopPage() {
           {reply && reply.offers.length > 0 ? (
             <section className="k-stack" aria-labelledby="sh-offers-t">
               <h2 id="sh-offers-t" className="k-section-title">
-                عروض البنوك في {name}
+                العروض في {name}
               </h2>
               {/* 18 Nov 2026 (release A2): the same one-link tile as /offers. */}
               <ul className="ot-tiles" data-testid="list-store-offers">

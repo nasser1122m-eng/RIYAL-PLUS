@@ -60,13 +60,13 @@ export function buildMarketSnapshot(cards: CreditCard[], offers: Offer[], platfo
   });
   const cashback = cards.filter(isCashbackOnly);
   const cardTiles = [
-    marketTile("cashback_rate", "أعلى نسبة كاش باك منشورة لفئة إنفاق", "percent", "higher",
+    marketTile("cashback_rate", "أعلى نسبة كاش باك منشورة لفئة صرف", "percent", "higher",
       "متوسط أعلى نسبة فئة لكل بطاقة كاش باك في ريال+",
       cashback.map((c) => observe(topCashbackRate(c), cardItem(c), c.updatedAt))),
     marketTile("annual_fee", "أقل رسوم سنوية منشورة لبطاقات الكاش باك", "sar", "lower",
       "متوسط الرسوم السنوية المعلنة لبطاقات الكاش باك في ريال+",
       cashback.map((c) => observe(c.annualFee, cardItem(c), c.updatedAt))),
-    marketTile("foreign_fee", "أقل نسبة رسوم مشتريات دولية منشورة", "percent", "lower",
+    marketTile("foreign_fee", "أقل رسوم عملة برا منشورة", "percent", "lower",
       "متوسط نسب رسوم المشتريات الدولية المعلنة في ريال+",
       cards.map((c) => observe(c.foreignTxFee, cardItem(c), c.updatedAt))),
   ].filter((t): t is MarketTile => t != null);

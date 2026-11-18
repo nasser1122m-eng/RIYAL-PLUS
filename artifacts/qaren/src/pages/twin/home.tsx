@@ -164,7 +164,7 @@ export default function TwinHome() {
           <div className="tw-start">
             <div className="tw-start-copy">
               <h2>ابدأ رحلتك المالية بذكاء</h2>
-              <p>قل لنا راتبك وصرفك، ونرتّب لك البطاقات بكم ترجّع لك بالسنة.</p>
+              <p>قل لنا راتبك وصرفك، ونرتّب لك البطاقات بكم ترجع لك بالسنة.</p>
               <Link href="/cards" className="tw-btn tw-btn--green">ابدأ المقارنة الآن <ArrowLeft size={18} /></Link>
             </div>
             <div className="tw-phone" aria-hidden="true"><div className="tw-phone-screen"><Check size={34} strokeWidth={3} /></div></div>

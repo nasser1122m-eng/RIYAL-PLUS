@@ -131,5 +131,5 @@ test("nothing to show carries the engine's own reason", () => {
   const v = buildWalletView(response({ alternatives: { two: null, three: null }, recommended: null, reasonsAr: ["سبب المحرك"] }), 2, "cash", profile, false);
   assert.equal(v.cards.length, 0);
   assert.equal(v.emptyAr, "سبب المحرك");
-  assert.equal(categoriesText(["dining", "other"]), "مطاعم، الباقي");
+  assert.equal(categoriesText(["dining", "other"]), "المطاعم، الباقي");
 });

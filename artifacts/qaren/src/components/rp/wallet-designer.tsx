@@ -55,9 +55,9 @@ const STEPS: { key: NumKey; q: string; picks: number[]; max: number }[] = [
   { key: "salary", q: "كم راتبك بالشهر؟", picks: [8000, 12000, 18000, 25000, 35000], max: SALARY_MAX },
   { key: "groceries", q: "كم تصرف على البقالة بالشهر؟", picks: [500, 1000, 2000, 3000], max: CATEGORY_MAX },
   { key: "dining", q: "والمطاعم والكافيهات؟", picks: [300, 800, 1500, 2500], max: CATEGORY_MAX },
-  { key: "online", q: "والتسوق الإلكتروني؟", picks: [0, 500, 1000, 2000], max: CATEGORY_MAX },
+  { key: "online", q: "والتسوّق أونلاين؟", picks: [0, 500, 1000, 2000], max: CATEGORY_MAX },
   { key: "travel", q: "والسفر، طيران وفنادق، بالمتوسط كل شهر؟", picks: [0, 500, 1500, 3000], max: CATEGORY_MAX },
-  { key: "rest", q: "وباقي صرفك بالبطاقة؟ وقود، محلات، فواتير", picks: [0, 1000, 2000, 4000], max: CATEGORY_MAX },
+  { key: "rest", q: "وباقي صرفك بالبطاقة؟ بنزين، محلات، فواتير", picks: [0, 1000, 2000, 4000], max: CATEGORY_MAX },
 ];
 const LAST = STEPS.length; // the focus question comes after the figures
 const TOTAL_STEPS = STEPS.length + 1;
@@ -147,7 +147,7 @@ export function WalletDesigner({ islamicOnly, onIslamicOnlyChange }: { islamicOn
         <button type="button" className="wz-open" onClick={start} data-testid="button-open-wallet">
           <span className="wz-open-text">
             <b>{asked ? "عدّل إجاباتك" : "صمّم محفظتك"}</b>
-            <span>{asked ? "غيّر أي رقم ونحسب من جديد" : "سبعة أسئلة سريعة، ونقول لك كم ترجّع لك بطاقاتك بالسنة"}</span>
+            <span>{asked ? "غيّر أي رقم ونحسب من جديد" : "سبعة أسئلة سريعة، ونقول لك كم ترجع لك بطاقاتك بالسنة"}</span>
           </span>
           <ArrowLeft size={24} aria-hidden />
         </button>
@@ -245,7 +245,7 @@ function WalletResult({
   islamicOnly: boolean;
   onIslamicOnlyChange: (v: boolean) => void;
 }) {
-  const totalText = `${formatNumber(total)} ريال/شهر`;
+  const totalText = `${formatNumber(total)} ريال بالشهر`;
   const shownCount = view?.shownCount ?? (count === "auto" ? 2 : count);
   const heading = `محفظتك: ${COUNT_HEADING[shownCount]}${focus === "both" && view?.hasMiles ? " + بطاقة أميال" : ""}`;
   const plan = view?.plan ?? null;
@@ -269,7 +269,7 @@ function WalletResult({
 
       <div className="wr-head">
         <h2 id="wr-title" tabIndex={-1} ref={headingRef}>{heading}</h2>
-        {!saved && <p>الأرقام لإنفاق {totalText} موزّع على فئات نموذجية</p>}
+        {!saved && <p>الأرقام لصرف {totalText} موزّع على فئات نموذجية</p>}
       </div>
 
       {error && (
@@ -342,12 +342,12 @@ export function WalletCardBox({ item, index }: { item: WalletViewCard; index: nu
       const { miles, spendTarget, windowDays } = w.welcome;
       const head = `ترحيب ${formatNumber(miles)} ميل`;
       const line = spendTarget == null
-        ? `${head} بدون شرط إنفاق.`
+        ? `${head} بدون شرط صرف.`
         : windowDays == null
-          ? `${head} بشرط إنفاق ${formatSAR(spendTarget)}.`
+          ? `${head} بشرط صرف ${formatSAR(spendTarget)}.`
           : w.reached
-            ? `${head} بشرط إنفاق ${formatSAR(spendTarget)} خلال ${formatNumber(windowDays)} يوم، وبصرفك تحققه.`
-            : `${head} بشرط إنفاق ${formatSAR(spendTarget)} خلال ${formatNumber(windowDays)} يوم، وبصرفك ما تحققه.`;
+            ? `${head} بشرط صرف ${formatSAR(spendTarget)} خلال ${formatNumber(windowDays)} يوم، وبصرفك تحققه.`
+            : `${head} بشرط صرف ${formatSAR(spendTarget)} خلال ${formatNumber(windowDays)} يوم، وبصرفك ما تحققه.`;
       note = note ? `${line} ${note}` : line;
     }
   } else if (item.yearlyRewards != null) {

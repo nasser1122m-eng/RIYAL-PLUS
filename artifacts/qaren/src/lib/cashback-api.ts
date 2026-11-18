@@ -36,7 +36,7 @@ export function guessType(name: string): ShopType {
   if (has("كافي", "قهوة", "كوفي", "coffee", "cafe", "محمصة", "roaster")) return "cafes";
   if (has("مطعم", "مطاعم", "مطبخ", "برجر", "بيتزا", "شاورما", "مشويات", "restaurant", "kitchen", "burger", "pizza", "grill")) return "dining";
   if (has("أسواق", "اسواق", "هايبر", "سوبر", "بقالة", "تموينات", "market", "hyper", "العثيم", "بنده", "الدانوب", "التميمي", "لولو", "كارفور")) return "groceries";
-  if (has("محطة", "محطات", "وقود", "بترول", "petrol", "fuel", "الدريس", "ساسكو", "نفط")) return "fuel";
+  if (has("محطة", "محطات", "بنزين", "بترول", "petrol", "fuel", "الدريس", "ساسكو", "نفط")) return "fuel";
   if (has("صيدلي", "pharmacy", "النهدي", "الدواء")) return "pharmacy";
   if (has("أزياء", "ازياء", "ملابس", "fashion", "apparel", "عبايات")) return "fashion";
   if (has("إلكترون", "الكترون", "جوالات", "electronics", "اكسترا", "جرير")) return "electronics";

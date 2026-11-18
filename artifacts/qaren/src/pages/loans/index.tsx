@@ -211,7 +211,7 @@ export default function LoansPage() {
           </div>
         </section>
 
-        <p className="lr-last">القسط والإجمالي تقديري على معدل النسبة السنوية المعلن، والعرض النهائي من البنك بعد دراسة طلبك. <Link href="/how-we-compare">كيف نرتّب؟</Link></p>
+        <p className="lr-last">القسط والإجمالي تقديري على معدل النسبة السنوية المعلن، والعرض النهائي من البنك بعد دراسة طلبك. <Link href="/how-we-compare">كيف نحسب؟</Link></p>
       </div>
     </div>
   );

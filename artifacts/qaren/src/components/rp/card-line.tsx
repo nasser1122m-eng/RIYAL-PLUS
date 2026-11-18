@@ -288,9 +288,9 @@ export function CardLine({
           <dl className="cl-facts">
             <div><dt>المكافأة الترحيبية</dt><dd className={card.welcomeBonusAr ? undefined : "is-na"}>{card.welcomeBonusAr || NA}</dd></div>
             <div><dt>الحد الأدنى للراتب</dt><dd className={card.minSalary == null ? "is-na" : undefined}><bdi>{card.minSalary == null ? NA : formatSAR(card.minSalary)}</bdi></dd></div>
-            <div><dt>رسوم المشتريات الدولية</dt><dd><bdi>{fxFeeText(card)}</bdi></dd></div>
+            <div><dt>رسوم العملة برا</dt><dd><bdi>{fxFeeText(card)}</bdi></dd></div>
             <div><dt>صالات المطارات</dt><dd>{loungeText(card)}</dd></div>
-            <div><dt>قيمتها لك</dt><dd>{value}</dd></div>
+            <div><dt>ترجع لك</dt><dd>{value}</dd></div>
           </dl>
           <div className="cl-sections">
             <section className="cl-section">
@@ -303,7 +303,7 @@ export function CardLine({
             </section>
             {hasOpinion(card) && (
               <section className="cl-section">
-                <h4>رأي ريال+</h4>
+                <h4>اسأل ريال+ عن البطاقة</h4>
                 <OpinionDetails card={card} />
               </section>
             )}

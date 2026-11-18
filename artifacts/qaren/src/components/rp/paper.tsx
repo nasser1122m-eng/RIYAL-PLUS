@@ -18,7 +18,7 @@ export type ReceiptProps = {
 };
 
 export function Receipt({ heading = "إيصال القيمة السنوية", subject, lines, total,
-  caption = "محسوبة لإنفاقك", footnote, state = "ready", testId }: ReceiptProps) {
+  caption = "محسوبة لصرفك", footnote, state = "ready", testId }: ReceiptProps) {
   return <article className={`rp-receipt rp-paper-object rp-receipt--${state}`} data-testid={testId} aria-busy={state === "loading"}>
     <header className="rp-receipt-header"><p className="rp-paper-kicker">{heading}</p><span>{caption}</span></header>
     <div className="rp-receipt-subject">{subject.art && <div className="rp-receipt-art">{subject.art}</div>}
@@ -65,7 +65,7 @@ export function CouponStub({ offer, href, testId }: { offer: Offer; href?: strin
       <p className="rp-paper-note">{offer.termsAr || "الشروط: غير معلن"}</p>
       <p className={`rp-coupon-expiry ${expiry.soon ? "rp-coupon-expiry--soon" : ""}`}>{expiry.text}</p>
     </div>
-    <aside className="rp-coupon-stub"><span className="rp-paper-kicker">{offer.discountType === "cashback" ? "استرداد نقدي" : "العرض"}</span><strong className={percent == null ? "rp-coupon-benefit-text" : ""}>{benefit}</strong><span className="rp-paper-note">تحقق من الشروط لدى الجهة المصدرة</span></aside>
+    <aside className="rp-coupon-stub"><span className="rp-paper-kicker">{offer.discountType === "cashback" ? "كاش باك" : "العرض"}</span><strong className={percent == null ? "rp-coupon-benefit-text" : ""}>{benefit}</strong><span className="rp-paper-note">تحقق من الشروط لدى الجهة المصدرة</span></aside>
   </article>;
 }
 

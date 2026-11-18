@@ -64,14 +64,14 @@ const articles = ARTICLES.slice(0, 5);
 const resourceGroups = [
   {
     name: "البطاقات",
-    title: "اختر بطاقة تكافئ إنفاقك الحقيقي",
+    title: "اختر بطاقة تكافئ صرفك الحقيقي",
     desc: "قارن الرسوم، سقف المكافآت، وشروط الاستحقاق قبل أن تختار.",
     links: [["كل البطاقات", "/cards"], ["احسب أفضل بطاقة", "/best-card"], ["قارن البطاقات", "/compare"]],
   },
   {
     name: "العروض",
     title: "اعرف قيمة العرض قبل ما تستخدمه",
-    desc: "شوف الأهلية والحد الأدنى للإنفاق وسقف الخصم في مكان واحد.",
+    desc: "شوف الأهلية والحد الأدنى للصرف وسقف الخصم في مكان واحد.",
     links: [["تصفح العروض", "/offers"], ["الشركات", "/companies"], ["عروض بطاقاتك", "/account/offers"]],
   },
   {
@@ -108,11 +108,11 @@ const earnRateLabels: Record<string, string> = {
   dining: "المطاعم",
   restaurants: "المطاعم",
   travel: "السفر",
-  fuel: "الوقود",
-  online: "التسوق الإلكتروني",
-  online_shopping: "التسوق الإلكتروني",
+  fuel: "البنزين",
+  online: "التسوّق أونلاين",
+  online_shopping: "التسوّق أونلاين",
   shopping: "التسوق",
-  international: "المشتريات الدولية",
+  international: "الصرف برا",
 };
 /** Tile card photo: the card icon holds the disc until the photo arrives, so the tile is never empty. */
 function FadeInPhoto({ src }: { src: string }) {
@@ -223,7 +223,7 @@ export default function PremiumHome() {
       </div>
     </section>
 
-    <nav className="hf-wrap hf-tray" aria-label="استكشف ريال+">
+    <nav className="hf-wrap hf-tray" aria-label="شوف ريال+">
       {sections.map(([label, href, kind]) => <Link className="hf-tile" href={href} key={href} data-testid={href === "/offers" ? "link-hero-offers" : undefined}>
         <ArrowUpLeft className="hf-tile-arrow" size={20} aria-hidden />
         {kind === "cards"
@@ -259,9 +259,9 @@ export default function PremiumHome() {
         <ul className="hf-principles">
           <li><span><Check size={16} /></span><p><b>الأرقام لها مصدر</b><small>نوضح ما نعرفه وما لم يُعلن.</small></p></li>
           <li><span><Check size={16} /></span><p><b>الشروط جزء من المقارنة</b><small>الرسوم والسقوف والأهلية ظاهرة.</small></p></li>
-          <li><span><Check size={16} /></span><p><b>قارن وفق احتياجك</b><small>الاختيار يعتمد على إنفاقك وشروط المنتج.</small></p></li>
+          <li><span><Check size={16} /></span><p><b>قارن وفق احتياجك</b><small>الاختيار يعتمد على صرفك وشروط المنتج.</small></p></li>
         </ul>
-        <Link className="hf-link" href="/how-we-compare">كيف نقارن؟ <ArrowLeft size={17} /></Link>
+        <Link className="hf-link" href="/how-we-compare">كيف نحسب؟ <ArrowLeft size={17} /></Link>
       </div>
     </section>
 
@@ -303,7 +303,7 @@ export default function PremiumHome() {
             <h2 id="hf-compare-title">{activeTab === "cards" ? "تفاصيل صغيرة. فرق في اختيارك." : activeTab === "offers" ? "وش وراء العرض؟" : "استثمارك يبدأ بفهم المنصة."}</h2>
             <p>معلومات من دليل ريال+ المحدّث؛ راجع الشروط الأحدث لدى المصدر.</p>
           </div>
-          <Link className="hf-link" href={activeTab === "cards" ? "/cards" : activeTab === "offers" ? "/offers" : "/investments"}>استكشف الكل <ArrowLeft size={17} /></Link>
+          <Link className="hf-link" href={activeTab === "cards" ? "/cards" : activeTab === "offers" ? "/offers" : "/investments"}>شوف الكل <ArrowLeft size={17} /></Link>
         </div>
         <div className="hf-tabs" role="tablist" aria-label="أنواع المقارنة" style={{ "--hf-tab": tabIndex } as CSSProperties}>
           {([["cards", "البطاقات"], ["offers", "العروض"], ["platform", "منصات الاستثمار"]] as const).map(([id, label], index) =>
@@ -404,7 +404,7 @@ export default function PremiumHome() {
               <em>رتّب محفظتي</em>
             </div>
             <div className="hf-frame-result">
-              <b>{walletCards.length ? (ownedWithArt.length ? "بطاقاتك" : "بطاقات من الكتالوج") : "محفظتك تبدأ من إنفاقك"}</b>
+              <b>{walletCards.length ? (ownedWithArt.length ? "بطاقاتك" : "بطاقات من الكتالوج") : "محفظتك تبدأ من صرفك"}</b>
               {walletCards.length ? walletCards.map((card) => {
                 const category = strongestCategory(card);
                 return <div className="hf-frame-row" key={card.id}>
@@ -412,7 +412,7 @@ export default function PremiumHome() {
                   <p><strong>{card.nameAr}</strong><small>{category ? `لمصاريف ${category}` : card.bank.shortNameAr || card.bank.nameAr}</small></p>
                   <span><small>الرسوم السنوية</small>{money(card.annualFee)}</span>
                 </div>;
-              }) : <div className="hf-frame-empty"><Wallet size={26} /><p>أدخل إنفاقك الشهري، ونوزّعه على البطاقات التي تكافئك أكثر.</p></div>}
+              }) : <div className="hf-frame-empty"><Wallet size={26} /><p>أدخل صرفك الشهري، ونوزّعه على البطاقات التي تكافئك أكثر.</p></div>}
             </div>
           </div>
         </div>
@@ -420,7 +420,7 @@ export default function PremiumHome() {
       <div>
         <span className="hf-kicker">ميزة المحفظة</span>
         <h2>بطاقاتك كثيرة؟<br />خلّ كل وحدة في مكانها.</h2>
-        <p className="hf-lead">اجمع البطاقات التي تهمك، قارن مزاياها وشروطها، وابدأ بتصميم محفظة تناسب إنفاقك الفعلي.</p>
+        <p className="hf-lead">اجمع البطاقات التي تهمك، قارن مزاياها وشروطها، وابدأ بتصميم محفظة تناسب صرفك الفعلي.</p>
         <ul className="hf-checks"><li><Check size={17} /> بطاقاتك المضافة في مكان واحد</li><li><Check size={17} /> مزايا ورسوم قابلة للمقارنة</li><li><Check size={17} /> تحكم كامل بقرارك المالي</li></ul>
         <div className="hf-wallet-actions">
           <Link className="hf-cta-solid" href="/wallet">ابدأ بتصميم محفظتك <ArrowLeft size={18} /></Link>

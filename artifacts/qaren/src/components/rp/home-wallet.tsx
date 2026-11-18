@@ -110,7 +110,7 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
               {/* The second promise, back since «عروض البطاقات» exists (15 Nov 2026). */}
               <p className="mw-hero-links">
                 <Link href="/offers" data-testid="link-home-offers">
-                  وشوف عروض البنوك على بطاقاتها
+                  وشوف العروض على بطاقاتها
                 </Link>
               </p>
             </div>
@@ -129,7 +129,7 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
           <p>
             {own && h
               ? h.net < 0
-                ? `بطاقاتك تكلّفك ${sar(-h.net)} بالسنة: رسومها أعلى من مكافآتها. افتحها وشوف رأي ريال+.`
+                ? `بطاقاتك تكلّفك ${sar(-h.net)} بالسنة: رسومها أعلى من مكافآتها. افتحها واسأل ريال+ عنها.`
                 : `بطاقاتك ترجع لك ${sar(h.net)} بالسنة بعد الرسوم.`
               : "أضف بطاقاتك، وريال+ يحسب لك كم ترجع."}
           </p>

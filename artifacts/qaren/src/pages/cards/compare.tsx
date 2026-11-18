@@ -37,6 +37,7 @@ import { CardPointsChip } from "@/components/rp/points";
 import { usePoints } from "@/hooks/use-points";
 import { OFFERS_ENABLED } from "@/lib/features";
 import { trackEvent } from "@/lib/analytics";
+import { COUNT, NAMES, countAr } from "@/lib/names";
 
 function uniqueWinner(
   cards: CreditCard[],
@@ -99,7 +100,7 @@ function ReadyPairs() {
 }
 
 export default function CompareCardsPage() {
-  usePageMeta({ title: "مقارنة البطاقات الائتمانية", description: "ضع البطاقات الائتمانية جنباً إلى جنب وقارن الرسوم والمكافآت والشروط وصافي القيمة السنوية لإنفاقك." });
+  usePageMeta({ title: NAMES.compare, description: "ضع البطاقات الائتمانية جنباً إلى جنب وقارن الرسوم والمكافآت والشروط وكم ترجع لك بالسنة لصرفك." });
   const [, setLocation] = useLocation();
   const search = useSearch();
   const { cardIds: tray, toggleCard, replaceCards } = useCompare();
@@ -180,7 +181,7 @@ export default function CompareCardsPage() {
         values: cards.map((card) => (card.annualFee === 0 ? "بدون رسوم أصلاً" : <BooleanCell value={card.firstYearFree} />)),
       },
       {
-        label: "رسوم العملات الأجنبية",
+        label: "رسوم العملة برا",
         values: cards.map((card) =>
           card.foreignTxFee == null ? "غير معلن" : card.foreignTxFee === 0
             ? "بدون رسوم"
@@ -263,7 +264,7 @@ export default function CompareCardsPage() {
         values: cards.map((card) => <BooleanCell value={card.isIslamic} />),
       },
       // The offers count is the old offers section's (examples); it shows only with that section.
-      ...(OFFERS_ENABLED ? [{ label: "العروض الحالية", values: cards.map((card) => `${formatNumber(card.offersCount)} عرض`) }] : []),
+      ...(OFFERS_ENABLED ? [{ label: "العروض الحالية", values: cards.map((card) => countAr(card.offersCount, COUNT.offer)) }] : []),
       // Points sit in their own row and never choose a winner.
       ...(points ? [{ label: "نقاط «نجوم ريال+»", values: cards.map((card) => <CardPointsChip cardId={card.id} />) }] : []),
     ];
@@ -271,7 +272,7 @@ export default function CompareCardsPage() {
 
   if (!canCompare) {
     return (
-      <div className="rp-compare"><PageBand title="مقارنة البطاقات الائتمانية" crumbs={[{ label: "المقارنة" }]} /><div className="rp-container py-16">
+      <div className="rp-compare"><PageBand title={NAMES.compare} crumbs={[{ label: NAMES.compare }]} /><div className="rp-container py-16">
         {ids.length === 1 ? (
           <div className="mx-auto max-w-[720px]">
             <p className="text-[17px] font-bold text-[var(--rp-ink-900)]" data-testid="text-compare-one">
@@ -297,7 +298,7 @@ export default function CompareCardsPage() {
   return (
     <div className="rp-compare">
       <PageBand
-        title="مقارنة البطاقات الائتمانية"
+        title={NAMES.compare}
         updated={cards.length ? formatDate(cards.map(card => card.updatedAt).sort().at(-1)) : undefined}
         dek="قارن الرسوم والمكافآت ومزايا السفر جنباً إلى جنب. علامة «الأفضل» تخص السطر الرقمي نفسه فقط."
         crumbs={[{ label: "البطاقات", href: "/cards" }, { label: "المقارنة" }]}
@@ -342,7 +343,7 @@ export default function CompareCardsPage() {
                     <p className="text-[14px] font-semibold text-[var(--rp-ink-700)]">
                       {card.bank.nameAr}
                     </p>
-                    <div className="mt-3"><p>قيمتها لك</p><CardValue cardId={card.id} size="compare" /></div>
+                    <div className="mt-3"><p>ترجع لك</p><CardValue cardId={card.id} size="compare" /></div>
                     <CompareApplyLink card={card} />
                   </div>
                 ))}

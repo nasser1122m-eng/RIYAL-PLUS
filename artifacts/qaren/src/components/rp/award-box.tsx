@@ -27,7 +27,7 @@ type Fact = { label: string; value: ReactNode; sub?: string; win?: boolean };
  */
 function awardFacts(card: CreditCard, award: CardAward): Fact[] {
   const fee = annualFeeFact(card);
-  const value: Fact = { label: "قيمتها لك", value: card.milesProgram ? "خارج ترتيب الريالات" : <CardValue cardId={card.id} /> };
+  const value: Fact = { label: "ترجع لك", value: card.milesProgram ? "خارج ترتيب الريالات" : <CardValue cardId={card.id} /> };
   const facts: Fact[] = [{ label: "الرسوم السنوية", value: fee.value, sub: fee.sub }];
   facts.push(award.figure ? { ...award.figure, win: true } : { ...value, win: true });
   let dropped = false;
@@ -39,7 +39,7 @@ function awardFacts(card: CreditCard, award: CardAward): Fact[] {
   }
   facts.push({ label: "الحد الأدنى للراتب", value: card.minSalary == null ? NA : formatSAR(card.minSalary) });
   if (award.key === "international") dropped = true;
-  else facts.push({ label: "رسوم المشتريات الدولية", value: fxFeeText(card) });
+  else facts.push({ label: "رسوم العملة برا", value: fxFeeText(card) });
   // The overall award's figure is the fixed-profile net value; the visitor's own value stays a separate fact.
   if ((dropped || award.key === "overall") && award.figure) facts.push(value);
   // Two rows like the reference box: four facts, then three. The welcome offer closes the first row.
@@ -152,7 +152,7 @@ export function AwardBox({
       <div className="pr-folds rp-award-folds">
         <Fold icon={Gift} title="تفاصيل المكافآت"><EarnDetails card={card} /></Fold>
         <Fold icon={CardIcon} title="تفاصيل البطاقة"><SpecDetails card={card} /></Fold>
-        {hasOpinion(card) && <Fold icon={MessageSquareText} title="رأي ريال+"><OpinionDetails card={card} /></Fold>}
+        {hasOpinion(card) && <Fold icon={MessageSquareText} title="اسأل ريال+ عن البطاقة"><OpinionDetails card={card} /></Fold>}
       </div>
     </article>
   );

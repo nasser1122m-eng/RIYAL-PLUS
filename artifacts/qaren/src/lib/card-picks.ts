@@ -36,14 +36,14 @@ export type CardAward = {
 
 /** The fixed rules, in display order. The methodology page renders this list, so it cannot drift. */
 export const AWARD_RULES: { key: AwardKey; title: string; rule: string }[] = [
-  { key: "overall", title: "أفضل بطاقة إجمالاً", rule: "أعلى صافي قيمة سنوية (المكافآت ناقص الرسوم السنوية ورسوم العملات) لإنفاق نموذجي واحد ثابت. لا تدخل فيه بطاقات الأميال لأننا لا نحوّل الأميال إلى ريالات." },
+  { key: "overall", title: "أفضل بطاقة إجمالاً", rule: "أعلى ما ترجعه بطاقة بالسنة (المكافآت ناقص الرسوم السنوية ورسوم العملات) لصرف نموذجي واحد ثابت. لا تدخل فيه بطاقات الأميال لأننا لا نحوّل الأميال إلى ريالات." },
   { key: "dining", title: "أفضل بطاقة للمطاعم", rule: "أعلى نسبة كاش باك منشورة على فئة المطاعم بين بطاقات الكاش باك." },
   { key: "groceries", title: "أفضل بطاقة للبقالة", rule: "أعلى نسبة كاش باك منشورة على فئة البقالة بين بطاقات الكاش باك." },
-  { key: "online", title: "أفضل بطاقة للتسوق الإلكتروني", rule: "أعلى نسبة كاش باك منشورة على التسوق الإلكتروني بين بطاقات الكاش باك." },
-  { key: "fuel", title: "أفضل بطاقة للوقود", rule: "أعلى نسبة كاش باك منشورة على فئة الوقود بين بطاقات الكاش باك." },
+  { key: "online", title: "أفضل بطاقة للتسوّق أونلاين", rule: "أعلى نسبة كاش باك منشورة على التسوّق أونلاين بين بطاقات الكاش باك." },
+  { key: "fuel", title: "أفضل بطاقة للبنزين", rule: "أعلى نسبة كاش باك منشورة على فئة البنزين بين بطاقات الكاش باك." },
   { key: "travel", title: "أفضل بطاقة للسفر", rule: "أعلى نسبة كاش باك منشورة على فئة السفر بين بطاقات الكاش باك." },
   { key: "no_fee", title: "أفضل بطاقة بدون رسوم سنوية", rule: "أعلى نسبة كاش باك أساسية بين بطاقات الكاش باك التي رسومها السنوية صفر." },
-  { key: "international", title: "أفضل بطاقة للمشتريات الدولية", rule: "أقل رسوم منشورة على المشتريات بالعملات الأجنبية بين كل البطاقات التي تنشر هذه الرسوم." },
+  { key: "international", title: "أفضل بطاقة للصرف برا", rule: "أقل رسوم منشورة على المشتريات بالعملات الأجنبية بين كل البطاقات التي تنشر هذه الرسوم." },
   { key: "lounge", title: "أفضل بطاقة لصالات المطارات", rule: "أقل رسوم سنوية بين البطاقات التي ينشر بنكها أن دخول صالات المطارات غير محدود (بطاقة لا ينشر بنكها عدد الزيارات لا تُعدّ غير محدودة)." },
   { key: "miles", title: "أفضل بطاقة للأميال", rule: "أعلى عدد أميال لكل ريال بين بطاقات الأميال. لا تُقارن بالكاش باك ولا تُحوَّل إلى ريالات." },
 ];
@@ -53,12 +53,12 @@ export const AWARD_ORDER: AwardKey[] = AWARD_RULES.map((r) => r.key);
 const CATEGORY: Record<"dining" | "groceries" | "online" | "fuel" | "travel", { short: string; on: string }> = {
   dining: { short: "الأفضل للمطاعم", on: "المطاعم" },
   groceries: { short: "الأفضل للبقالة", on: "البقالة" },
-  online: { short: "الأفضل للتسوق الإلكتروني", on: "التسوق الإلكتروني" },
-  fuel: { short: "الأفضل للوقود", on: "الوقود" },
+  online: { short: "الأفضل للتسوّق أونلاين", on: "التسوّق أونلاين" },
+  fuel: { short: "الأفضل للبنزين", on: "البنزين" },
   travel: { short: "الأفضل للسفر", on: "السفر" },
 };
 
-export const OVERALL_PICK = "الأفضل إجمالاً — أعلى صافي قيمة لإنفاق نموذجي";
+export const OVERALL_PICK = "الأفضل إجمالاً — اللي ترجع أكثر على صرف نموذجي";
 
 /** A card the riyal ranking can actually rank first (miles cards are never valued in riyals). */
 export function isRiyalRanked(card: Pick<CreditCard, "milesProgram" | "earnRates">): boolean {
@@ -87,7 +87,7 @@ export function overallPick(ranked: CreditCard[] | undefined): [number, string] 
 }
 
 /** Label of the overall award's deciding figure; the visitor's own «قيمتها لك» is a separate fact. */
-export const OVERALL_FIGURE_LABEL = "صافي القيمة لإنفاق نموذجي";
+export const OVERALL_FIGURE_LABEL = "كم ترجع لك على صرف نموذجي";
 
 /**
  * The overall award for the first card of the unfiltered «الأفضل» ranking (caller checks it is riyal-ranked).
@@ -96,15 +96,15 @@ export const OVERALL_FIGURE_LABEL = "صافي القيمة لإنفاق نموذ
  */
 export function overallAward(label = OVERALL_PICK, netValue?: number | null): CardAward {
   const known = netValue != null && Number.isFinite(netValue);
-  const figure = known ? `${formatSAR(Math.round(netValue))} سنوياً` : undefined;
+  const figure = known ? `${formatSAR(Math.round(netValue))} بالسنة` : undefined;
   return {
     key: "overall",
     label,
     short: "الأفضل إجمالاً",
     title: TITLE.overall,
     reason: figure
-      ? `تتصدر لأن صافي قيمتها بعد الرسوم هو الأعلى لإنفاق نموذجي ثابت: ${figure}، لا لأن نسبتها المعلنة أكبر.`
-      : "تتصدر لأن صافي قيمتها بعد الرسوم هو الأعلى لإنفاق نموذجي، لا لأن نسبتها المعلنة أكبر.",
+      ? `تتصدر لأنها ترجع لك أكثر بعد الرسوم على صرف نموذجي ثابت: ${figure}، لا لأن نسبتها المعلنة أكبر.`
+      : "تتصدر لأنها ترجع لك أكثر بعد الرسوم على صرف نموذجي، لا لأن نسبتها المعلنة أكبر.",
     figure: figure ? { label: OVERALL_FIGURE_LABEL, value: figure } : undefined,
   };
 }
@@ -165,13 +165,13 @@ export function computeCardAwards(cards: CreditCard[], reserved?: [number, CardA
     const fee = fx.foreignTxFee === 0 ? "بدون رسوم" : formatPercent(fx.foreignTxFee!);
     give(fx.id, {
       key: "international",
-      label: `الأفضل للمشتريات الدولية — أقل رسوم منشورة (${fee})`,
-      short: "الأفضل للمشتريات الدولية",
+      label: `الأفضل للصرف برا — أقل رسوم منشورة (${fee})`,
+      short: "الأفضل للصرف برا",
       title: TITLE.international,
       reason: fx.foreignTxFee === 0
         ? "لا رسوم على المشتريات بالعملات الأجنبية، وهي أقل رسوم منشورة بين كل البطاقات."
         : `أقل رسوم منشورة على المشتريات بالعملات الأجنبية بين كل البطاقات: ${fee}.`,
-      figure: { label: "رسوم المشتريات الدولية", value: fee },
+      figure: { label: "رسوم العملة برا", value: fee },
     });
   }
   const lounge = uniqueBest(

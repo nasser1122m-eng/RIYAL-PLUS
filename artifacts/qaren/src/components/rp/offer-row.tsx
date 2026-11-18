@@ -40,7 +40,7 @@ export function offerMeta(offer: Offer): string {
   const parts: string[] = [];
   if (offer.maxDiscount) parts.push(`حتى ${formatSAR(offer.maxDiscount)}`);
   if (offer.minSpend)
-    parts.push(`حد أدنى للإنفاق ${formatSAR(offer.minSpend)}`);
+    parts.push(`حد أدنى للصرف ${formatSAR(offer.minSpend)}`);
   const exp = formatRelativeExpiry(offer.daysLeft);
   if (exp) parts.push(exp);
   return parts.join(" · ");

@@ -25,5 +25,5 @@ export function useCardValuesFor(profile: SpendingProfile | null, namespace = "p
 export function useCardValues() { return useValues(useMySpending().profile, "personal"); }
 const typical: SpendingProfile = { ...DEFAULT_SPEND, monthlySalary: DEFAULT_SALARY, monthlySpend: Object.values(DEFAULT_SPEND).reduce((a, b) => a + b, 0) };
 export function useTypicalCardValues() {
-  return { ...useValues(typical, "typical"), monthlyTotal: typical.monthlySpend!, labelAr: `لإنفاق نموذجي ${formatSAR(typical.monthlySpend)} شهرياً` };
+  return { ...useValues(typical, "typical"), monthlyTotal: typical.monthlySpend!, labelAr: `لصرف نموذجي ${formatSAR(typical.monthlySpend)} بالشهر` };
 }

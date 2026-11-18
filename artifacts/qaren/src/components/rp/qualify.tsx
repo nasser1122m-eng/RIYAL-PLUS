@@ -10,6 +10,7 @@ import { describeSituation, hiddenLine } from "@/lib/situation";
 import { trackEvent } from "@/lib/analytics";
 import "./qualify.css";
 import { SALARY_QUESTIONS } from "@/lib/features";
+import { COUNT, countAr } from "@/lib/names";
 
 /**
  * «أتأهل لها» bar: asks for the visitor's situation once, then says how many
@@ -60,7 +61,7 @@ export function QualifyBar({
           ) : (
             <p className="rp-qualify-text" data-testid="text-hidden-count">
               {showHidden
-                ? `أظهرنا ${hiddenCount.toLocaleString("en-US")} بطاقة لا تنطبق شروطها عليك في قسم منفصل بعد النتائج، خارج الترتيب.`
+                ? `أظهرنا ${countAr(hiddenCount, COUNT.card)} لا تنطبق شروطها عليك في قسم منفصل بعد النتائج، خارج الترتيب.`
                 : `${hiddenLine(hiddenCount)}.`}{" "}
               <button
                 type="button"
@@ -161,7 +162,7 @@ export function SituationSheet({
   const submit = () => {
     const salary = salaryText.trim() === "" ? null : Number(salaryText.replace(/[,،\s]/g, ""));
     if (salary != null && (!Number.isFinite(salary) || salary < 0 || salary > 1_000_000)) {
-      setError("أدخل راتباً شهرياً بين 0 و1,000,000 ريال، أو اتركه فارغاً.");
+      setError("أدخل راتباً بالشهر بين 0 و1,000,000 ريال، أو اتركه فارغاً.");
       return;
     }
     saved.save({ ...draft, monthlySalary: salary });

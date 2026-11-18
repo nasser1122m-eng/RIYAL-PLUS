@@ -52,8 +52,8 @@ const VERDICT_TITLE: Record<WalletPlanResponse["verdict"], string> = {
 type AssignmentRow = WalletPlan["assignments"][number] & { cardName: string };
 
 const ASSIGNMENT_COLUMNS: DataColumn<AssignmentRow>[] = [
-  { key: "category", header: "فئة الإنفاق", cell: (r) => <b>{r.labelAr}</b> },
-  { key: "spend", header: "شهرياً", cell: (r) => formatSAR(r.monthlySpend) },
+  { key: "category", header: "فئة الصرف", cell: (r) => <b>{r.labelAr}</b> },
+  { key: "spend", header: "بالشهر", cell: (r) => formatSAR(r.monthlySpend) },
   { key: "card", header: "تدفع بها", cell: (r) => r.cardName },
   {
     key: "rate",
@@ -63,11 +63,11 @@ const ASSIGNMENT_COLUMNS: DataColumn<AssignmentRow>[] = [
         ? `${formatPercent(r.ratePercent)} − رسوم عملات = ${formatPercent(r.effectiveRatePercent)}`
         : formatPercent(r.ratePercent),
   },
-  { key: "yearly", header: "سنوياً", cell: (r) => <b className="tabular-nums">{formatSAR(r.yearlyValue)}</b> },
+  { key: "yearly", header: "بالسنة", cell: (r) => <b className="tabular-nums">{formatSAR(r.yearlyValue)}</b> },
 ];
 
 export default function WalletPlanner() {
-  usePageMeta({ title: "صمّم محفظة بطاقاتك", description: "اختر بطاقتين أو ثلاثاً تكمّل بعضها، ونوزّع إنفاقك بينها لأعلى صافي قيمة سنوية." });
+  usePageMeta({ title: "صمّم محفظة بطاقاتك", description: "اختر بطاقتين أو ثلاثاً تكمّل بعضها، ونوزّع صرفك بينها لأعلى صافي قيمة سنوية." });
   // A shared link (`/wallet?salary=…&dining=…&size=two`) restores the wallet; the
   // query string is read once at mount so later edits flow state → URL only.
   const [restored] = useState(() => parseWalletLink(window.location.search));
@@ -144,12 +144,12 @@ export default function WalletPlanner() {
       <PageBand art={<BandArt illus="wallet" />}
         updated={formatDate(latestUpdate(catalogue.data ?? []))}
         title="صمّم محفظتك"
-        dek="بدل بطاقة واحدة لكل شيء: نوزّع إنفاقك على بطاقتين أو ثلاث، كلٌّ لما تكافئ عليه أكثر، ونحسب الصافي بعد كل الرسوم."
+        dek="بدل بطاقة واحدة لكل شيء: نوزّع صرفك على بطاقتين أو ثلاث، كلٌّ لما تكافئ عليه أكثر، ونحسب الصافي بعد كل الرسوم."
         crumbs={[{ label: "الحاسبات", href: "/calculators" }, { label: "صمّم محفظتك" }]}
       />
       <div className="rp-container py-8">
-        <ToolLayout inputsTitle="راتبك وإنفاقك" resultTitle="محفظتك المقترحة" inputs={<>
-            <p className="rp-dek">فصّل الفئات قدر الإمكان؛ توزيع الإنفاق هو ما يحدد دور كل بطاقة.</p>
+        <ToolLayout inputsTitle="راتبك وصرفك" resultTitle="محفظتك المقترحة" inputs={<>
+            <p className="rp-dek">فصّل الفئات قدر الإمكان؛ توزيع الصرف هو ما يحدد دور كل بطاقة.</p>
             <SpendingFields state={spending} expanded />
             <fieldset className="mt-5">
               <legend className="text-[15px] font-semibold">كم بطاقة تريد؟</legend>
@@ -230,7 +230,7 @@ export default function WalletPlanner() {
                   const assignments = shown.assignments.filter(a => a.cardId === card.id && a.monthlySpend > 0);
                   return assignments.length ? [{ category: assignments.map(a => a.labelAr).join("، "), card }] : [];
                 })} />}
-                {!shown && data.singleBest && <CardFan picks={[{ category: "لإنفاقك الشهري", card: data.singleBest.card }]} />}
+                {!shown && data.singleBest && <CardFan picks={[{ category: "لصرفك الشهري", card: data.singleBest.card }]} />}
                 <section
                   data-testid="wallet-verdict"
                   data-verdict={data.verdict}
@@ -284,7 +284,7 @@ export default function WalletPlanner() {
                       <p data-testid="wallet-gain" className="text-[15px] leading-7">
                         {data.gainOverSingle > 0 ? (
                           <>
-                            أكثر بـ<b className="tabular-nums">{formatSAR(data.gainOverSingle)}</b> سنوياً من أفضل بطاقة واحدة ({data.singleBest.card.nameAr}).
+                            أكثر بـ<b className="tabular-nums">{formatSAR(data.gainOverSingle)}</b> بالسنة من أفضل بطاقة واحدة ({data.singleBest.card.nameAr}).
                           </>
                         ) : (
                           <>لا تزيد عن أفضل بطاقة واحدة ({data.singleBest.card.nameAr})؛ الرسوم الإضافية تلتهم الفرق.</>
@@ -467,7 +467,7 @@ function KeepWallet({ cards, walletUrl, onBeforeCopy }: { cards: CreditCard[]; w
     <section className="mt-8 border border-[var(--rp-line)] p-4 md:p-5" data-testid="wallet-keep">
       <h3 className="text-[17px] font-bold">احتفظ بهذه المحفظة</h3>
       <p className="mt-2 text-[15px] leading-7 text-[var(--rp-ink-700)]">
-        الرابط يحفظ راتبك وتوزيع إنفاقك وعدد البطاقات؛ افتحه لاحقاً أو أرسله لمن تريد فتعود المحفظة نفسها.
+        الرابط يحفظ راتبك وتوزيع صرفك وعدد البطاقات؛ افتحه لاحقاً أو أرسله لمن تريد فتعود المحفظة نفسها.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button type="button" className="btn-outline btn-sm inline-flex items-center gap-2" onClick={copyLink} data-testid="button-wallet-copy-link">
@@ -551,11 +551,11 @@ function CurrentWallet({ current }: { current: NonNullable<WalletPlanResponse["c
       {current.wallet ? (
         <>
           <p className="mt-2 text-[15px] leading-7">
-            بطاقاتك ({names(current.wallet)}) تحقق معاً صافي <b className="tabular-nums">{formatSAR(current.wallet.netValue)}</b> سنوياً بهذا الإنفاق.
+            بطاقاتك ({names(current.wallet)}) تحقق معاً صافي <b className="tabular-nums">{formatSAR(current.wallet.netValue)}</b> بالسنة بهذا الصرف.
           </p>
           {current.bestAddition ? (
             <p className="mt-2 text-[15px] leading-7" data-testid="wallet-best-addition">
-              أفضل إضافة: <b>{current.bestAddition.card.nameAr}</b> ترفع الصافي بـ<b className="tabular-nums">{formatSAR(current.bestAddition.gain)}</b> سنوياً إلى {formatSAR(current.bestAddition.wallet.netValue)}.
+              أفضل إضافة: <b>{current.bestAddition.card.nameAr}</b> ترفع الصافي بـ<b className="tabular-nums">{formatSAR(current.bestAddition.gain)}</b> بالسنة إلى {formatSAR(current.bestAddition.wallet.netValue)}.
             </p>
           ) : (
             <p className="mt-2 text-[15px] leading-7 text-[var(--rp-green-700)]">لا تحتاج بطاقة إضافية؛ لا توجد إضافة تزيد الصافي بما يستحق رسومها.</p>

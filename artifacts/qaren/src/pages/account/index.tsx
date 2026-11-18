@@ -102,7 +102,7 @@ export default function AccountOverview() {
             </section>
             )}
             <nav className="mt-10 flex flex-wrap gap-5 border-t border-[var(--rp-line)] pt-6 text-[15px] font-semibold">
-              <Link href="/cards">استكشف البطاقات</Link>
+              <Link href="/cards">شوف البطاقات</Link>
               <Link href="/favorites">راجع المفضلة</Link>
               <Link href="/account/alerts">إدارة التنبيهات</Link>
             </nav>

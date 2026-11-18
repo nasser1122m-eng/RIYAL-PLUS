@@ -113,7 +113,7 @@ export function SpendingFields({ state, expanded = false }: { state: SpendingSta
       ))}
       <details className="rp-expander mb-5" open={expanded || undefined}>
         <summary data-testid="button-more-spend-categories">
-          فصّل باقي إنفاقك ({SECONDARY_CATEGORIES.length} فئات)
+          فصّل باقي صرفك ({SECONDARY_CATEGORIES.length} فئات)
         </summary>
         <div className="pt-4">
           {SECONDARY_CATEGORIES.map((category) => (
@@ -129,12 +129,12 @@ export function SpendingFields({ state, expanded = false }: { state: SpendingSta
         </div>
       </details>
       <p className="border-t border-[var(--rp-line)] pt-3 text-[13px] text-[var(--rp-ink-500)]">
-        إجمالي الإنفاق الشهري: {formatSAR(total)}
+        إجمالي الصرف الشهري: {formatSAR(total)}
       </p>
       <button type="button" className="btn-secondary mt-4 w-full" data-testid="button-save-my-spending" onClick={() => {
         saved.save(state.profile);
-        toast({ description: "حُفظ إنفاقك لاستخدامه في المقارنات." });
-      }}>احفظه كإنفاقي</button>
+        toast({ description: "حُفظ صرفك لاستخدامه في المقارنات." });
+      }}>احفظه كصرفي</button>
       <p className="mt-2 text-[14px] leading-6 text-[var(--rp-ink-500)]">
         يُحفظ على جهازك، وفي حسابك إن سجّلت الدخول.{" "}
         <Link href="/privacy#spending" className="underline underline-offset-4" data-testid="link-spending-privacy">ما الذي نحفظه وكيف تحذفه</Link>

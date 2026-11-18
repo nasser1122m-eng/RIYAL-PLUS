@@ -25,7 +25,7 @@ import { BandArt } from "@/components/rp/band-art";
 import { usePageMeta } from "@/lib/page-meta";
 
 export default function BestCardCalculator() {
-  usePageMeta({ title: "حاسبة أفضل بطاقة ائتمانية لإنفاقك", description: "أدخل إنفاقك الشهري واعرف البطاقة التي تعطيك أعلى صافي قيمة سنوية بعد الرسوم." });
+  usePageMeta({ title: "حاسبة أفضل بطاقة ائتمانية لصرفك", description: "أدخل صرفك الشهري واعرف البطاقة التي تعطيك أعلى صافي قيمة سنوية بعد الرسوم." });
   const reducedMotion = useReducedMotion();
   const [restored] = useState(() => parseWalletLink(window.location.search));
   const spending = useSpendingProfile(restored.spend, restored.salary);
@@ -79,7 +79,7 @@ export default function BestCardCalculator() {
       <PageBand art={<BandArt illus="calc" />}
         updated={formatDate(latestUpdate(catalogue.data ?? []))}
         title="حاسبة أفضل بطاقة لك"
-        dek="أدخل راتبك وإنفاقك الشهري، ونرتّب البطاقات حسب صافي المكافآت السنوية بعد خصم الرسوم."
+        dek="أدخل راتبك وصرفك الشهري، ونرتّب البطاقات حسب صافي المكافآت السنوية بعد خصم الرسوم."
         crumbs={[
           { label: "الحاسبات", href: "/calculators" },
           { label: "أفضل بطاقة لك" },
@@ -87,8 +87,8 @@ export default function BestCardCalculator() {
       />
 
       <div className="rp-container py-8">
-        <ToolLayout inputsTitle="راتبك وإنفاقك" resultTitle="البطاقات الأنسب لإنفاقك" inputs={<>
-            <p className="rp-dek">استخدم متوسطاً شهرياً قريباً من كشوفك الفعلية.</p>
+        <ToolLayout inputsTitle="راتبك وصرفك" resultTitle="البطاقات الأنسب لصرفك" inputs={<>
+            <p className="rp-dek">استخدم متوسطاً بالشهر قريباً من كشوفك الفعلية.</p>
               <SpendingFields state={spending} />
               <div>
               <button
@@ -140,7 +140,7 @@ export default function BestCardCalculator() {
               <div className="mt-5" data-testid="notice-no-recommendations">
                 <NoticeBox>
                   لا توجد بطاقات يمكن ترتيبها وفق البيانات المتاحة حالياً. جرّب
-                  تعديل أرقام الإنفاق أو الراتب، وتحقّق من الرسوم والمكافآت
+                  تعديل أرقام الصرف أو الراتب، وتحقّق من الرسوم والمكافآت
                   المنشورة لدى البنك.
                 </NoticeBox>
               </div>
@@ -157,9 +157,9 @@ export default function BestCardCalculator() {
                     lines={[
                       ...top.breakdown.map(item => ({ label: item.labelAr, amount: item.yearlyValue, sign: "+" as const })),
                       { label: "الرسوم السنوية", amount: top.annualFee ?? NaN, sign: "-" },
-                      { label: "رسوم العملات الأجنبية", amount: top.fxCost ?? NaN, sign: "-" },
+                      { label: "رسوم العملة برا", amount: top.fxCost ?? NaN, sign: "-" },
                     ]}
-                    total={{ label: "صافي القيمة السنوية", amount: top.netValue ?? NaN }}
+                    total={{ label: "كم ترجع لك بالسنة", amount: top.netValue ?? NaN }}
                     footnote={data.disclaimerAr}
                   />;
                 })()}
@@ -175,7 +175,7 @@ export default function BestCardCalculator() {
                     >
                       <div className="border border-b-0 border-[var(--rp-line)] bg-[var(--rp-surface-2)] p-4 md:p-5">
                         <p className="text-[13px] font-semibold text-[var(--rp-ink-500)]">
-                          الترتيب {result.rank} · صافي القيمة السنوية
+                          الترتيب {result.rank} · كم ترجع لك بالسنة
                         </p>
                         <p
                           className={`mt-1 text-[44px] font-bold leading-none tabular-nums ${result.netValue != null && result.netValue < 0 ? "text-[var(--rp-red-600)]" : "text-[var(--rp-green-700)]"}`}
@@ -267,14 +267,14 @@ export default function BestCardCalculator() {
                         qualification={result.qualification}
                         isCompared={cardIds.includes(result.card.id)}
                         onCompareToggle={toggleCard}
-                        valueOverride={result.netValue == null ? "غير معلن" : <span className="rp-card-value rp-value--row"><strong>{formatSAR(result.netValue)}</strong><small>سنوياً لهذا الإنفاق</small></span>}
+                        valueOverride={result.netValue == null ? "غير معلن" : <span className="rp-card-value rp-value--row"><strong>{formatSAR(result.netValue)}</strong><small>بالسنة لهذا الصرف</small></span>}
                       />
                     </motion.article>
                   ))}
                 </div>
                 {!showAll && data.results.length > TOP && (
                   <button type="button" className="btn-outline mt-5 w-full" data-testid="button-show-more-results" onClick={() => setShowAll(true)}>
-                    أظهر باقي البطاقات ({data.results.length - TOP})
+                    شوف باقي البطاقات ({data.results.length - TOP})
                   </button>
                 )}
                 {qualify.showHidden && (

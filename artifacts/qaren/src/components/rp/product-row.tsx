@@ -126,7 +126,7 @@ export function SpecDetails({ card }: { card: CreditCard }) {
         <div><dt>الفئة</dt><dd>{card.tier ? CARD_TIER_LABELS[card.tier] : NA}</dd></div>
         <div><dt>مناسبة لـ</dt><dd>{card.categories.map((c) => CARD_CATEGORY_LABELS[c]).join("، ") || NA}</dd></div>
         <div><dt>متوافقة مع الشريعة</dt><dd>{card.isIslamic ? "نعم" : "لا"}</dd></div>
-        <div><dt>رسوم المشتريات الدولية</dt><dd>{fxFeeText(card)}</dd></div>
+        <div><dt>رسوم العملة برا</dt><dd>{fxFeeText(card)}</dd></div>
         <div><dt>صالات المطارات</dt><dd>{loungeText(card)}</dd></div>
       </dl>
       {card.benefitsAr.length > 0 && (
@@ -314,13 +314,13 @@ export function ProductRow({
             <Fact label="المكافآت" value={reward.value} sub={reward.sub} ltr={!/[\u0600-\u06FF]/.test(reward.value)} />
             {full && <Fact label="المكافأة الترحيبية" value={card.welcomeBonusAr || NA} more />}
             <Fact label="الحد الأدنى للراتب" value={minSalary} more={full} />
-            {!full && <Fact label="قيمتها لك" value={value} />}
+            {!full && <Fact label="ترجع لك" value={value} />}
           </div>
           {full && (
             <div className="pr-facts-r2">
-              <Fact label="رسوم المشتريات الدولية" value={fxFeeText(card)} more />
+              <Fact label="رسوم العملة برا" value={fxFeeText(card)} more />
               <Fact label="صالات المطارات" value={loungeText(card)} more />
-              <Fact label="قيمتها لك" value={value} />
+              <Fact label="ترجع لك" value={value} />
             </div>
           )}
         </dl>
@@ -335,7 +335,7 @@ export function ProductRow({
             <SpecDetails card={card} />
           </Fold>
           {hasOpinion(card) && (
-            <Fold icon={MessageSquareText} title="رأي ريال+">
+            <Fold icon={MessageSquareText} title="اسأل ريال+ عن البطاقة">
               <OpinionDetails card={card} />
             </Fold>
           )}

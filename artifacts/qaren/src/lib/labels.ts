@@ -86,7 +86,7 @@ export const OFFER_CATEGORY_LABELS: Record<OfferCategory, string> = {
 
 export const OFFER_BADGE_LABELS: Record<OfferBadge, string> = {
   [OfferBadge.new]: 'جديد',
-  [OfferBadge.exclusive]: 'حصري',
+  [OfferBadge.exclusive]: 'لعملاء البنك',
   [OfferBadge.ending_soon]: 'ينتهي قريباً',
   [OfferBadge.top_discount]: 'أعلى خصم',
   [OfferBadge.popular]: 'شائع',
@@ -154,13 +154,13 @@ export const REGULATOR_LABELS: Record<Regulator, string> = {
 };
 
 export const SPEND_CATEGORY_LABELS: Record<SpendCategory, string> = {
-  [SpendCategory.dining]: 'مطاعم',
-  [SpendCategory.travel]: 'سفر',
-  [SpendCategory.groceries]: 'بقالة',
-  [SpendCategory.fuel]: 'وقود',
-  [SpendCategory.online]: 'تسوق إلكتروني',
-  [SpendCategory.shopping]: 'تسوق',
-  [SpendCategory.international]: 'مشتريات دولية',
+  [SpendCategory.dining]: 'المطاعم',
+  [SpendCategory.travel]: 'السفر',
+  [SpendCategory.groceries]: 'البقالة',
+  [SpendCategory.fuel]: 'البنزين',
+  [SpendCategory.online]: 'التسوّق أونلاين',
+  [SpendCategory.shopping]: 'التسوّق',
+  [SpendCategory.international]: 'الصرف برا',
   [SpendCategory.other]: 'أخرى',
 };
 

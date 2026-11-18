@@ -52,7 +52,7 @@ export function BoardingPass({ verdict, trip, cardIds, onCompareToggle }: { verd
               <Plane className="h-4 w-4" aria-hidden />
               بطاقتك لهذه الرحلة
             </p>
-            <span className="text-[13px] text-[var(--rp-ink-500)]">الترتيب {best.rank} حسب صافي القيمة</span>
+            <span className="text-[13px] text-[var(--rp-ink-500)]">الترتيب {best.rank} حسب كم ترجع لك</span>
           </div>
           <div className="mt-5 grid gap-5 sm:grid-cols-[180px_minmax(0,1fr)] sm:items-center">
             <CardRender
@@ -119,7 +119,7 @@ export function BoardingPass({ verdict, trip, cardIds, onCompareToggle }: { verd
         </div>
 
         <aside className="rp-pass-stub relative border-t border-dashed border-[var(--rp-line-strong)] bg-[var(--rp-surface-2)] p-5 md:border-s md:border-t-0 md:p-6">
-          <p className="rp-eyebrow text-[var(--rp-ink-500)]">صافي القيمة السنوية بنمط سفرك</p>
+          <p className="rp-eyebrow text-[var(--rp-ink-500)]">كم ترجع لك بالسنة بنمط سفرك</p>
           <p className={`mt-2 text-[40px] font-bold leading-none tabular-nums ${best.netValue !== null && best.netValue < 0 ? "text-[var(--rp-red-600)]" : "text-[var(--rp-green-700)]"}`}>
             {card.milesProgram ? "خارج ترتيب الريالات" : best.netValue === null ? "غير معلن" : <CountUp value={Math.round(best.netValue)} format={(n) => formatSAR(Math.round(n))} />}
           </p>
@@ -138,11 +138,11 @@ export function BoardingPass({ verdict, trip, cardIds, onCompareToggle }: { verd
               <dd className="font-bold tabular-nums">{trip.tripsPerYear}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-[var(--rp-ink-500)]">الإنفاق بالخارج لكل رحلة</dt>
+              <dt className="text-[var(--rp-ink-500)]">الصرف بالخارج لكل رحلة</dt>
               <dd className="font-bold tabular-nums">{formatSAR(trip.abroadSpend)}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-[var(--rp-ink-500)]">الطيران والفنادق سنوياً</dt>
+              <dt className="text-[var(--rp-ink-500)]">الطيران والفنادق بالسنة</dt>
               <dd className="font-bold tabular-nums">{formatSAR(trip.flightsHotelsPerYear)}</dd>
             </div>
           </dl>
@@ -181,7 +181,7 @@ export function RunnerUpTile({ result, trip, cardIds, onCompareToggle }: { resul
       <div className="mt-4">
         <KeyFacts
           facts={[
-            { label: "صافي القيمة السنوية", value: card.milesProgram ? "خارج ترتيب الريالات" : result.netValue === null ? "غير معلن" : formatSAR(result.netValue) },
+            { label: "كم ترجع لك بالسنة", value: card.milesProgram ? "خارج ترتيب الريالات" : result.netValue === null ? "غير معلن" : formatSAR(result.netValue) },
             { label: "رسوم العملات للرحلة", value: fxLabel(card, trip.abroadSpend) },
             { label: "صالات المطارات", value: loungeText(card) },
           ]}

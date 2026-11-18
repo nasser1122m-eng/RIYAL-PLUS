@@ -9,7 +9,7 @@ export const OFFER_CATEGORIES: { key: LoyaltyRewardCategory; labelAr: string }[]
   { key: "dining", labelAr: "مطاعم ومقاهٍ" },
   { key: "travel", labelAr: "سفر" },
   { key: "telecom", labelAr: "اتصالات" },
-  { key: "fuel", labelAr: "وقود" },
+  { key: "fuel", labelAr: "بنزين" },
   { key: "other", labelAr: "أخرى" },
 ];
 export const categoryLabel = (c: LoyaltyRewardCategory): string => OFFER_CATEGORIES.find((x) => x.key === c)?.labelAr ?? "أخرى";

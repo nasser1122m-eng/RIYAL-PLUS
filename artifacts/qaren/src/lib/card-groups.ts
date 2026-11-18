@@ -40,7 +40,7 @@ function ascNullsLast(a: number | null | undefined, b: number | null | undefined
 
 /** «1,935 ريال/سنة» from the catalogue's fixed-profile net value. */
 function perYear(value: number): string {
-  return `${formatSAR(Math.round(value))}/سنة`;
+  return `${formatSAR(Math.round(value))} بالسنة`;
 }
 
 export function feeText(card: Pick<CreditCard, "annualFee">): string {
@@ -59,7 +59,7 @@ export const CARD_GROUPS: CardGroup[] = [
   {
     key: "cashback",
     title: "كاش باك",
-    criterion: "مرتبة بصافي القيمة لإنفاق نموذجي",
+    criterion: "مرتبة بكم ترجع لك على صرف نموذجي",
     test: isCashback,
     compare: (a, b) => descNullsLast(a.catalogNetValue, b.catalogNetValue),
     pill: (c) => (c.catalogNetValue != null ? perYear(c.catalogNetValue) : rewardSummary(c).value ?? "كاش باك"),

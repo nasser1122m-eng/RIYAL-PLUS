@@ -19,7 +19,7 @@ test("the spend profile keeps the engine's proportions and sums to the monthly f
 });
 
 test("the reason names the two strongest categories, or the flat rate, or the miles rate", () => {
-  assert.equal(answerWhy({ cashbackRate: 0.5, earnRates: { dining: 10, groceries: 5, fuel: 0.5 } as never, pointsProgram: null, pointsPerRiyal: null, milesProgram: null, milesPerRiyal: null }), "10% على مطاعم و5% على بقالة — أهم بندين في صرفك.");
+  assert.equal(answerWhy({ cashbackRate: 0.5, earnRates: { dining: 10, groceries: 5, fuel: 0.5 } as never, pointsProgram: null, pointsPerRiyal: null, milesProgram: null, milesPerRiyal: null }), "10% على المطاعم و5% على البقالة — أهم بندين في صرفك.");
   assert.equal(answerWhy({ cashbackRate: 1.5, earnRates: { other: 1.5 } as never, pointsProgram: null, pointsPerRiyal: null, milesProgram: null, milesPerRiyal: null }), "1.5% كاش باك على كل المشتريات.");
   assert.equal(answerWhy({ cashbackRate: null, earnRates: null, pointsProgram: null, pointsPerRiyal: null, milesProgram: "الفرسان", milesPerRiyal: 0.4 }), "ميل لكل 2.5 ريال في برنامج الفرسان.");
 });
@@ -38,9 +38,9 @@ test("the four figures each take the best card by their written criterion", () =
   assert.equal(f.base_cashback.value + f.base_cashback.unit, "1.5%");
   assert.equal(f.base_cashback.who, "أ — بنك 1 · رسوم 1,000 ريال");
   assert.equal(f.category_cashback.value + f.category_cashback.unit, "10%");
-  assert.equal(f.category_cashback.criterion, "أعلى كاش باك على فئة واحدة (مطاعم)");
+  assert.equal(f.category_cashback.criterion, "أعلى كاش باك على فئة واحدة (المطاعم)");
   assert.deepEqual([f.lounge_fee.value, f.lounge_fee.unit], ["0", "ريال"]);
-  assert.equal(f.lounge_fee.who, "ج — بنك 3 · 2 زيارات في السنة");
+  assert.equal(f.lounge_fee.who, "ج — بنك 3 · زيارتين بالسنة");
   assert.deepEqual([f.miles.value, f.miles.unit, f.miles.criterion], ["2.5", "ريال للميل", "أقل ريالات لكل ميل"]);
   assert.equal(f.miles.slug, "c5");
   assert.deepEqual(catalogueCounts(cards), { cards: 6, banks: 4 });

@@ -115,7 +115,7 @@ test("unknown values are skipped, never read as zero; ties name the most recent 
   assert.equal(fx.best.tiedCount, 1);
   assert.equal(fx.average?.sampleSize, 3, "unknown fee left out of the average");
   assert.equal(tileOf(content, "discount_percent")?.average, null, "one known discount → no average");
-  assert.match(content.summaryLinesAr.find((l) => l.includes("رسوم مشتريات دولية"))!, /، وبالقيمة نفسها بطاقة أخرى\.$/);
+  assert.match(content.summaryLinesAr.find((l) => l.includes("رسوم عملة برا"))!, /، وبالقيمة نفسها بطاقة أخرى\.$/);
 });
 
 test("no-fee and typical-spending lines only use cards that meet their stated criterion", () => {

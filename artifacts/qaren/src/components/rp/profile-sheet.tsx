@@ -25,8 +25,8 @@ export function ProfileSheetHost() {
     <Dialog.Overlay className="rp-public-portal rp-profile-overlay" />
     <Dialog.Content dir="rtl" lang="ar" className="rp-public-portal rp-profile-sheet" onCloseAutoFocus={e => { e.preventDefault(); opener?.focus(); }}>
       <Dialog.Close className="rp-profile-close" aria-label="إغلاق"><X size={20} aria-hidden /></Dialog.Close>
-      <Dialog.Title className="rp-h3">إنفاقك الشهري</Dialog.Title>
-      <Dialog.Description className="rp-profile-description">أدخل إنفاقك لنحسب قيمة البطاقات لك بعد الرسوم.</Dialog.Description>
+      <Dialog.Title className="rp-h3">صرفك الشهري</Dialog.Title>
+      <Dialog.Description className="rp-profile-description">أدخل صرفك لنحسب قيمة البطاقات لك بعد الرسوم.</Dialog.Description>
       {visible && <ProfileForm />}
     </Dialog.Content>
   </Dialog.Portal></Dialog.Root>;
@@ -49,13 +49,13 @@ function ProfileForm() {
     store.save({ monthlySalary: SALARY_QUESTIONS ? salary : SALARY_NOT_ASKED, monthlySpend: total, dining: spend.dining, travel: spend.travel, groceries: spend.groceries, fuel: spend.fuel, online: spend.online, shopping: spend.shopping, international: spend.international });
     setOpen(false);
   }}>
-    {!store.profile && <p className="rp-value-note">بدأنا بأرقام إنفاق نموذجي، عدّلها لتناسبك ثم احفظ.</p>}
+    {!store.profile && <p className="rp-value-note">بدأنا بأرقام صرف نموذجي، عدّلها لتناسبك ثم احفظ.</p>}
     {SALARY_QUESTIONS && <label className="rp-profile-field">الراتب الشهري (ريال)<input type="number" inputMode="decimal" dir="ltr" min={0} max={1_000_000} step="any" required value={salary} onChange={e => setSalary(Number(e.target.value))} /></label>}
     <div className="rp-profile-fields">{SPEND_CATEGORIES.map(k => <label className="rp-profile-field" key={k}>{SPEND_CATEGORY_LABELS[k]} (ريال)<input type="number" inputMode="decimal" dir="ltr" min={0} max={1_000_000} step="any" required value={spend[k]} onChange={e => setSpend(s => ({ ...s, [k]: Number(e.target.value) }))} /></label>)}</div>
-    <div className="rp-profile-total"><span>إجمالي الإنفاق الشهري</span><strong>{formatSAR(total)}</strong></div>
-    {total > 1_000_000 && <p role="alert" className="rp-value-error">إجمالي الإنفاق يجب ألا يتجاوز 1,000,000 ريال.</p>}
+    <div className="rp-profile-total"><span>إجمالي الصرف الشهري</span><strong>{formatSAR(total)}</strong></div>
+    {total > 1_000_000 && <p role="alert" className="rp-value-error">إجمالي الصرف يجب ألا يتجاوز 1,000,000 ريال.</p>}
     {store.syncError && <p role="alert" className="rp-value-error">{store.syncError}</p>}
-    <div className="rp-profile-actions"><button type="submit" className="btn-primary" disabled={total > 1_000_000}>احفظ إنفاقي</button><button type="button" className="btn-ghost" onClick={() => { store.clear(); setOpen(false); }}>مسح</button></div>
+    <div className="rp-profile-actions"><button type="submit" className="btn-primary" disabled={total > 1_000_000}>احفظ صرفي</button><button type="button" className="btn-ghost" onClick={() => { store.clear(); setOpen(false); }}>مسح</button></div>
     <p className="rp-value-note">{isSignedIn ? "يُحفظ في حسابك" : "يُحفظ على هذا الجهاز فقط"} · <Link href="/privacy#spending" className="underline underline-offset-4" data-testid="link-spending-privacy" onClick={() => setOpen(false)}>ما الذي نحفظه وكيف تحذفه</Link></p>
     <p className="rp-value-note">{disclaimerAr || "القيم تقديرية حسب الشروط المنشورة، تحقق من أحدث التفاصيل لدى الجهة المصدرة"}</p>
     {isSignedIn && <p className="rp-value-note">المسح يزيل النسخة من هذا الجهاز فقط، ولا يحذف النسخة المحفوظة في الحساب.</p>}

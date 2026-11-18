@@ -17,6 +17,7 @@ import { PublicHeader } from "./mega-menu";
 import { CARDS_ONLY, LOANS_ENABLED, OFFERS_ENABLED, isClosed, isFriendsPreview, openLinks } from "@/lib/features";
 import "./shell.css";
 import { walletDoorAr } from "@/lib/my-wallet";
+import { NAMES } from "@/lib/names";
 /** Primary destinations — the only links visible in the header bar. */
 const PRIMARY_LINKS: [string, string][] = openLinks<[string, string]>([
   ["البطاقات", "/cards"],
@@ -27,13 +28,13 @@ const PRIMARY_LINKS: [string, string][] = openLinks<[string, string]>([
   ["التمويل", "/loans"],
   ["السفر", "/travel"],
   ["الحاسبات", "/calculators"],
-  ["المعرفة", "/learn"],
+  [NAMES.learn, "/learn"],
   ["البنوك", "/banks"],
 ]);
 /** Everything else lives one tap away inside «المزيد» (and in the footer sitemap). */
 const MORE_LINKS: [string, string][] = openLinks<[string, string]>([
   ["دليل الشركات", "/companies"],
-  ["كيف نقارن؟", "/how-we-compare"],
+  [NAMES.method, "/how-we-compare"],
   ["أداة المقارنة", "/compare"],
   ["المفضلة", "/favorites"],
 ]);
@@ -68,7 +69,7 @@ function LegacyHeader() {
   const isAdmin = loc === "/admin" || loc.startsWith("/admin/");
   const primaryLinks = isAdmin ? PRIMARY_LINKS.filter(([, href]) => ["/cards", "/offers", "/investments", "/travel"].includes(href)) : PRIMARY_LINKS;
   const moreLinks: [string, string][] = isAdmin
-    ? [["الحاسبات", "/calculators"], ["صمّم محفظتك", "/rayyan"], ["البنوك", "/banks"], ["دليل الشركات", "/companies"], ["تعلم", "/learn"], ["كيف نقارن؟", "/how-we-compare"], ["أداة المقارنة", "/compare"], ["المفضلة", "/favorites"]]
+    ? [["الحاسبات", "/calculators"], ["صمّم محفظتك", "/rayyan"], ["البنوك", "/banks"], ["دليل الشركات", "/companies"], [NAMES.learn, "/learn"], [NAMES.method, "/how-we-compare"], ["أداة المقارنة", "/compare"], ["المفضلة", "/favorites"]]
     : MORE_LINKS;
   const portalClass = isAdmin ? "" : "rp-public-portal";
   useEffect(() => {
@@ -325,7 +326,7 @@ export function SiteFooter() {
   const columns: [string, [string, string][]][] = [
     ["المقارنة", [["البطاقات الائتمانية", "/cards"], ["البنوك", "/banks"], ["منصات الاستثمار", "/investments"], ["التأمين", "/insurance"], ["التمويل", "/loans"], ["أداة المقارنة", "/compare"]]],
     ["الاستكشاف", [["العروض", "/offers"], ["جاهز للسفر", "/travel"], ["دليل الشركات", "/companies"], ["الحاسبات", "/calculators"], ["أفضل بطاقة لك", "/best-card"], ["صمّم محفظتك", "/rayyan"]]],
-    ["عن ريال+", [["كيف نقارن؟", "/how-we-compare"], ["تعلم", "/learn"], ["حسابي", "/account"], ["المفضلة", "/favorites"]]],
+    ["عن ريال+", [[NAMES.method, "/how-we-compare"], [NAMES.learn, "/learn"], ["حسابي", "/account"], ["المفضلة", "/favorites"]]],
   ];
   if (!isAdmin) return <PublicFooter />;
   return (
@@ -461,7 +462,7 @@ export function PageBand({
           {(updated || profileLine || disclosure) && <div className="rp-shell-meta">
             {updated && <span data-testid="text-band-updated">آخر تحديث: {updated}</span>}
             {profileLine}
-            {disclosure && <button type="button" data-testid="button-band-disclosure" aria-expanded={disclosed} onClick={() => setDisclosed(!disclosed)}>كيف نرتّب؟ <ChevronDown size={16} aria-hidden /></button>}
+            {disclosure && <button type="button" data-testid="button-band-disclosure" aria-expanded={disclosed} onClick={() => setDisclosed(!disclosed)}>{NAMES.method} <ChevronDown size={16} aria-hidden /></button>}
           </div>}
           {disclosure && disclosed && <div className="rp-shell-disclosure">
             <p>يعتمد ترتيب القوائم على الخصائص المنشورة وقابلية الاستفادة منها، وتعرض الحاسبة ترتيباً شخصياً بصافي المكافآت السنوية بعد خصم الرسوم. ننقل شروط العروض وبيانات الاستثمار كما هي منشورة؛ وما لم يُعلن نعرضه «غير معلن». تحقق من أحدث التفاصيل لدى الجهة المصدرة.</p>

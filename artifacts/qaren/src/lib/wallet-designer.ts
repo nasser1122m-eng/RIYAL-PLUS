@@ -80,10 +80,10 @@ function chosenNote(data: WalletPlanResponse, count: WalletCount): string | null
   const sar = (n: number) => formatSAR(Math.round(n));
   if (count === 1) {
     if (!data.singleBest) return null;
-    if (!two) return "اخترنا لك بطاقة وحدة: ما لقينا بطاقتين مؤهلتين يمكن الجمع بينهما لهذا الإنفاق.";
+    if (!two) return "اخترنا لك بطاقة وحدة: ما لقينا بطاقتين مؤهلتين يمكن الجمع بينهما لهذا الصرف.";
     const gain = singleNet == null ? null : two.netValue - singleNet;
     if (gain == null) return null;
-    if (gain <= 0) return "اخترنا لك بطاقة وحدة: أي بطاقة إضافية رسومها أعلى من مكافآتها على إنفاقك.";
+    if (gain <= 0) return "اخترنا لك بطاقة وحدة: أي بطاقة إضافية رسومها أعلى من مكافآتها على صرفك.";
     return `اخترنا لك بطاقة وحدة: الثانية ما تزيد إلا ${sar(gain)} بالسنة، ما تستاهل رسومها.`;
   }
   if (count === 2) {
@@ -149,7 +149,7 @@ export type WalletView = {
 
 const SINGLE_ROLE = "كل مصاريفك";
 const DAILY_ROLE = "مصاريفك اليومية";
-const MILES_TRAVEL_ROLE = "السفر والمشتريات الدولية";
+const MILES_TRAVEL_ROLE = "السفر والصرف برا";
 const MILES_ALL_ROLE = "الأميال على كل مصاريفك";
 const MILES_EXTRA_ROLE = "إضافة للأميال — السفر والدولي";
 
@@ -188,12 +188,12 @@ function cashWallet(data: WalletPlanResponse, count: WalletCount): CashWallet {
   if (count === 1) {
     return single
       ? { cards: [single], shownCount: 1, plan: null, smallerNoteAr: null, emptyAr: null }
-      : empty("ما لقينا بطاقة معلومة الرسوم والمكافآت تناسب هذا الإنفاق.");
+      : empty("ما لقينا بطاقة معلومة الرسوم والمكافآت تناسب هذا الصرف.");
   }
   const two = data.alternatives.two ?? (data.recommended?.size === 2 ? data.recommended : null);
   const three = data.alternatives.three ?? (data.recommended?.size === 3 ? data.recommended : null);
   const plan = count === 2 ? two : three;
-  if (!plan) return empty(count === 2 ? "ما لقينا بطاقتين مؤهلتين يمكن الجمع بينهما لهذا الإنفاق." : "ما لقينا ثلاث بطاقات مؤهلة يمكن الجمع بينها لهذا الإنفاق.");
+  if (!plan) return empty(count === 2 ? "ما لقينا بطاقتين مؤهلتين يمكن الجمع بينهما لهذا الصرف." : "ما لقينا ثلاث بطاقات مؤهلة يمكن الجمع بينها لهذا الصرف.");
   const minGain = data.minGainSar;
   const singleNet = data.singleBest?.netValue ?? null;
   // Three asked: is the third card worth it against the best two? And are two worth it against one?
@@ -239,7 +239,7 @@ export function buildWalletView(
     ? islamicOnly
       ? "ما عندنا بطاقة أميال معلنة كمتوافقة مع الشريعة بمعدل منشور."
       : "ما عندنا بطاقة أميال بمعدل منشور."
-    : "ما قدرنا نحسب أميال لهذا الإنفاق من المعدلات المنشورة.";
+    : "ما قدرنا نحسب أميال لهذا الصرف من المعدلات المنشورة.";
 
   let view: WalletView;
   if (focus === "miles" && count === 1) {

@@ -29,6 +29,7 @@ import { usePageMeta } from "@/lib/page-meta";
 import type { ReactNode } from "react";
 import { InsurancePointsChip, LoanPointsChip } from "@/components/rp/points";
 import { CARDS_ONLY, INSURANCE_ENABLED, INVESTMENTS_ENABLED, LOANS_ENABLED, OFFERS_ENABLED, isClosed, openLinks } from "@/lib/features";
+import { NAMES } from "@/lib/names";
 
 // Searches into a section that is switched off (lib/features.ts) drop out; the card ones fill the row.
 const POPULAR = openLinks([
@@ -39,7 +40,7 @@ const POPULAR = openLinks([
   ["التمويل الشخصي", "/loans?type=personal"],
   ["بطاقات الأميال", "/cards?category=miles"],
   ["بطاقات السفر", "/cards?category=travel"],
-  ["صمّم محفظتك مع ريال+", "/rayyan"],
+  [NAMES.ask, "/rayyan"],
 ] as const).slice(0, 5);
 
 const WHAT = CARDS_ONLY ? "ابحث باسم البطاقة أو البنك." : "ابحث عن بطاقة أو عرض أو شركة أو منصة استثمار أو تأمين أو تمويل.";

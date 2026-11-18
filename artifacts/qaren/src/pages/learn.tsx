@@ -11,6 +11,7 @@ import "@/components/rp/hubs.css";
 import { BandArt } from "@/components/rp/band-art";
 import { usePageMeta } from "@/lib/page-meta";
 import { CARDS_ONLY } from "@/lib/features";
+import { NAMES } from "@/lib/names";
 
 const ALL_CATEGORIES = ["البطاقات", "الاستثمار", "العروض", "التأمين", "التمويل"] as const;
 // Only the topics that still have articles: a switched-off section takes its articles with it (lib/articles.ts).
@@ -26,14 +27,14 @@ const TOC = CATEGORIES.map((label) => ({ id: CATEGORY_IDS[label], label }));
 
 export default function Learn() {
   usePageMeta(CARDS_ONLY
-    ? { title: "تعلم قبل ما تختار: أدلة البطاقات", description: "مقالات قصيرة عملية تجيب عن أسئلة الناس الحقيقية عن البطاقات: الكاش باك، النقاط، الأميال، الرسوم والسفر." }
-    : { title: "تعلم قبل ما تختار: أدلة البطاقات والاستثمار والعروض", description: "مقالات قصيرة عملية تجيب عن أسئلة الناس الحقيقية عن البطاقات والاستثمار والعروض والتأمين والتمويل." });
+    ? { title: "تعلّم قبل ما تختار", description: "مقالات قصيرة عملية تجيب عن أسئلة الناس الحقيقية عن البطاقات: الكاش باك، النقاط، الأميال، الرسوم والسفر." }
+    : { title: "تعلّم قبل ما تختار", description: "مقالات قصيرة عملية تجيب عن أسئلة الناس الحقيقية عن البطاقات والاستثمار والعروض والتأمين والتمويل." });
   return (
     <div className="rp-hub">
       <PageBand art={<BandArt illus="book" />} disclosure={false}
-        title="تعلم قبل ما تختار"
+        title="تعلّم قبل ما تختار"
         dek={CARDS_ONLY ? "مقالات عملية تساعدك على قراءة الرسوم والمكافآت والشروط بلغة واضحة، قبل ما تختار بطاقتك." : "مقالات عملية تساعدك على قراءة الرسوم والمكافآت والعوائد والشروط بلغة واضحة، قبل أن تتخذ قرارك."}
-        crumbs={[{ label: "تعلم" }]}
+        crumbs={[{ label: NAMES.learn }]}
       />
 
       <div className="rp-container rp-hub-content">
@@ -63,7 +64,7 @@ export default function Learn() {
           ))}
 
           <section className="border-t border-[var(--rp-line)] pt-8">
-            <h2 className="text-[22px] font-bold md:text-[24px]">كيف نقارن؟</h2>
+            <h2 className="text-[22px] font-bold md:text-[24px]">{NAMES.method}</h2>
             <p className="mt-2 max-w-2xl text-[17px] leading-8 text-[var(--rp-ink-700)]">
               {CARDS_ONLY ? "نوضح طريقة حساب قيمة كل بطاقة وحدود المقارنة. تحقق من أحدث التفاصيل لدى البنك المصدر." : "نوضح طريقة حساب القيمة وحدود المقارنة، ولا نفترض عائداً استثمارياً لم تنشره المنصة. تحقق من أحدث التفاصيل لدى الجهة المصدرة."}
             </p>
@@ -72,7 +73,7 @@ export default function Learn() {
               data-testid="link-learn-methodology"
               className="mt-4 inline-flex items-center gap-1 text-[15px] font-semibold"
             >
-              اقرأ منهجية ريال+
+              {NAMES.method}
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </Link>
           </section>

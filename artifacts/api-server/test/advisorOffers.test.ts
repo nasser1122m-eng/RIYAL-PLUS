@@ -267,3 +267,17 @@ describe("the public offers page", () => {
     assert.ok(later.offers.every((o) => o.endsAt >= "2027-01-02") && later.offers.length < page.offers.length);
   });
 });
+
+describe("the home offers box's count (copy release, 19 Nov 2026)", () => {
+  it("counts the live offers and the banks they come from, like the offers page", async () => {
+    const { liveOffers, liveOffersSummary } = await import("../src/lib/advisor/offers");
+    const now = new Date("2026-11-18T09:00:00Z");
+    const page = liveOffers(new Map(), now);
+    const summary = liveOffersSummary(now);
+    assert.equal(summary.offers, page.offers.length);
+    assert.equal(summary.banks, new Set(page.offers.map((o) => o.bankSlug)).size);
+    assert.ok(summary.banks >= 1 && summary.banks <= OFFICIAL_OFFER_SOURCES.length);
+    // Offers past their last day drop out of both.
+    assert.ok(liveOffersSummary(new Date("2027-01-02T09:00:00Z")).offers < summary.offers);
+  });
+});

@@ -230,7 +230,7 @@ export default function OffersPage() {
                 <ul className="tk-list" data-testid="list-offers">{restShown.map((o) => ticket(o))}</ul>
                 {rest.length > visible && (
                   <button type="button" className="ov-more" onClick={() => setVisible((v) => v + PAGE_SIZE)} data-testid="button-offers-more">
-                    أظهر {Math.min(PAGE_SIZE, rest.length - visible)} زيادة
+                    شوف {Math.min(PAGE_SIZE, rest.length - visible)} زيادة
                   </button>
                 )}
               </section>
@@ -240,7 +240,7 @@ export default function OffersPage() {
 
         <p className="ov-foot" data-testid="text-offers-foot">
           ما ندفع لأحد يطلع فوق، وما نأخذ فلوس على الترتيب. الخصم والسقف ومتى ينتهي من إعلان العرض نفسه. إذا قدّمت على بطاقة من هنا قد نأخذ عمولة من البنك، وما تغيّر ترتيب شي.{" "}
-          <Link href="/how-we-compare">كيف نرتّب؟</Link>
+          <Link href="/how-we-compare">كيف نحسب؟</Link>
         </p>
         <div className="op-closing">
           <ComparisonDisclaimer />

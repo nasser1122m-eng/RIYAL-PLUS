@@ -3,6 +3,7 @@ import { DEFAULT_SALARY, DEFAULT_SPEND } from "./spending";
 import { formatNumber, formatPercent, formatSAR } from "./format";
 import { perRiyalText } from "./card-reward";
 import { SPEND_CATEGORY_LABELS } from "./labels";
+import { COUNT, countAr } from "./names";
 
 /**
  * The home page's live facts (Nov 2026): the «لو تصرف بالشهر» profile, the one-line reason under the
@@ -94,7 +95,7 @@ export function weeklyFigures(cards: CreditCard[]): HomeFigure[] {
     .filter((c) => c.loungeAccess && c.annualFee != null)
     .sort((a, b) => (a.annualFee! - b.annualFee!) || ((b.loungeVisitsPerYear ?? 0) - (a.loungeVisitsPerYear ?? 0)))[0];
   if (lounge) {
-    const visits = lounge.loungeVisitsPerYear != null ? `${formatNumber(lounge.loungeVisitsPerYear)} زيارات في السنة` : "العدد غير معلن";
+    const visits = lounge.loungeVisitsPerYear != null ? `${countAr(lounge.loungeVisitsPerYear, COUNT.visit)} بالسنة` : "العدد غير معلن";
     out.push({ key: "lounge_fee", value: formatNumber(lounge.annualFee), unit: "ريال", criterion: "أقل رسوم سنوية مع دخول صالات المطار", who: `${lounge.nameAr} — ${lounge.bank.nameAr} · ${visits}`, slug: lounge.slug });
   }
 

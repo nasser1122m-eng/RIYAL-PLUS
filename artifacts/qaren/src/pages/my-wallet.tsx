@@ -73,6 +73,7 @@ import {
 } from "@/lib/my-wallet";
 import { OfferTile } from "@/components/rp/offer-tile";
 import "@/components/rp/my-wallet.css";
+import { COUNT, countAr } from "@/lib/names";
 
 /**
  * «محفظتي» (owner, 14 Nov 2026): the visitor adds every card he already holds, sees them together on a phone
@@ -150,7 +151,7 @@ function CardPicker({
           <span className="mx-auto block h-1 w-10 rounded-full bg-[var(--rp-line-strong)]" />
           <SheetTitle className="mt-3 text-right text-[20px] font-bold">أضف بطاقاتك</SheetTitle>
           <SheetDescription className="mw-sheet-dek">
-            {full ? `وصلت ${WALLET_MAX_CARDS} بطاقة، وهذا الحد. شيل وحدة عشان تضيف غيرها.` : "اختر كل البطاقات اللي معك. ما نطلب رقم البطاقة."}
+            {full ? `وصلت ${countAr(WALLET_MAX_CARDS, COUNT.card)}، وهذا الحد. شيل وحدة عشان تضيف غيرها.` : "اختر كل البطاقات اللي معك. ما نطلب رقم البطاقة."}
           </SheetDescription>
           <label className="mw-search">
             <Search size={18} aria-hidden />
@@ -737,7 +738,7 @@ function RayyanBox({ opinion, say }: { opinion: string; say: Say }) {
     <section className="mw-ry" aria-labelledby="mw-ry-title" data-testid="wallet-rayyan">
       <div className="mw-ry-head">
         <RayyanFace size={44} />
-        <h2 id="mw-ry-title">رأي ريال+</h2>
+        <h2 id="mw-ry-title">اسأل ريال+ عن محفظتك</h2>
         {ASK_PUBLIC ? (
           <Link href="/rayyan" className="mw-ry-go">
             اسأل ريال+ <ArrowLeft size={14} aria-hidden />
@@ -763,7 +764,7 @@ function RayyanBox({ opinion, say }: { opinion: string; say: Say }) {
         ) : null}
       </ul>
       <details className="mw-fold">
-        <summary>رأيه بالتفصيل</summary>
+        <summary>التفاصيل</summary>
         <p className="mw-ry-text" data-testid="text-wallet-opinion">
           {opinion}
         </p>
@@ -858,7 +859,7 @@ function ExploreCue() {
       }}
       data-testid="button-wallet-cue"
     >
-      <span>استكشف محفظتك: العروض، والمزايا، ووين تستخدمها</span>
+      <span>شوف محفظتك: العروض، والمزايا، ووين تستخدمها</span>
       <ChevronDown size={20} aria-hidden />
     </button>
   );
@@ -868,7 +869,7 @@ function Explore({ tab, onPick, tiles }: { tab: ExploreTab; onPick: (t: ExploreT
   return (
     <>
     <div className="mw-explore-head">
-      <h2 id="mw-explore-title">استكشف محفظتك</h2>
+      <h2 id="mw-explore-title">شوف محفظتك</h2>
       <p>اضغط أي مربع وشوف تفاصيله.</p>
     </div>
     <div className="mw-explore" role="tablist" aria-labelledby="mw-explore-title" data-testid="wallet-explore">
@@ -1018,7 +1019,7 @@ function Offers({ reply, byId, own }: { reply: WalletOffersReply; byId: Map<numb
 export default function MyWalletPage() {
   usePageMeta({
     title: "محفظتي: كم ترجع لك بطاقاتك مع بعض؟",
-    description: "أضف البطاقات الائتمانية اللي معك وشوف كم ترجع لك مع بعض بالسنة بعد رسومها، وأي بطاقة تدفع فيها على كل نوع صرف، ورأي ريال+ فيها، والعروض اللي على بطاقاتك من البنك نفسه.",
+    description: "أضف البطاقات الائتمانية اللي معك وشوف كم ترجع لك مع بعض بالسنة بعد رسومها، وأي بطاقة تدفع فيها على كل نوع صرف، وتقدر تسأل ريال+ عنها، والعروض اللي على بطاقاتك من البنك نفسه.",
   });
   const { data: all = [], isLoading: loadingCards } = useListCards({ limit: 250 });
   // Cards for companies are not a person's wallet.
@@ -1305,7 +1306,7 @@ export default function MyWalletPage() {
             }}
             tiles={[
               { tab: "pay", icon: <MapPin size={22} />, title: "وين تستخدم كل بطاقة؟", figure: cardsAr(rows.length), line: "أي بطاقة تطلّعها في المطعم، والبقالة، والسفر" },
-              { tab: "offers", icon: <Tag size={22} />, title: "عروض بطاقاتك", figure: offers ? `${num(offers.offers.length)} عرض` : "…", line: "خصومات المتاجر والمطاعم على هذي البطاقات" },
+              { tab: "offers", icon: <Tag size={22} />, title: "عروض بطاقاتك", figure: offers ? countAr(offers.offers.length, COUNT.offer) : "…", line: "خصومات المتاجر والمطاعم على هذي البطاقات" },
               { tab: "perks", icon: <Gift size={22} />, title: "مزايا بطاقاتك", figure: `${num(held.reduce((t, c) => t + c.travelBenefitsAr.length + c.insuranceBenefitsAr.length + c.benefitsAr.length, 0))} ميزة`, line: "صالات المطار، والتأمين، ورسوم العملة" },
               { tab: "sum", icon: <Calculator size={22} />, title: "الأرقام", figure: h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net), line: "كم ترجع بالسنة، وكم رسومها" },
             ]}

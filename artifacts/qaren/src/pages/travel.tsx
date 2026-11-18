@@ -49,7 +49,7 @@ import { OFFERS_ENABLED, SALARY_QUESTIONS, isClosed } from "@/lib/features";
 const GUIDE_SLUGS = ["travel-card-guide", "points-vs-cashback"];
 
 export default function TravelPage() {
-  usePageMeta({ title: "أفضل بطاقة ائتمانية للسفر", description: "صف رحلتك، ونحسب لك رسوم العملات، وصالات المطارات، والتأمين، وصافي القيمة السنوية لكل بطاقة بنمط سفرك." });
+  usePageMeta({ title: "أفضل بطاقة ائتمانية للسفر", description: "صف رحلتك، ونحسب لك رسوم العملات، وصالات المطارات، والتأمين، وكم ترجع لك بالسنة لكل بطاقة بنمط سفرك." });
   const { isSignedIn } = useAuth();
   const [trip, setTrip] = useState<Trip>(DEFAULT_TRIP);
   const [myCardsOnly, setMyCardsOnly] = useState(false);
@@ -126,7 +126,7 @@ export default function TravelPage() {
           { label: "حاسبة الأميال", href: "/calculators#miles", icon: Calculator },
         ].filter((item) => !isClosed(item.href))}
       />
-      <PageBand art={<BandArt illus="travel" />} title="أي بطاقة تأخذها معك في رحلتك؟" dek="صف رحلتك، ونحسب لك رسوم العملات، وصالات المطارات، والتأمين، وصافي القيمة السنوية لكل بطاقة بنمط سفرك." crumbs={[{ label: "البطاقات", href: "/cards" }, { label: "جاهز للسفر" }]} updated={cards.data ? formatDate(latestUpdate(cards.data)) : null} />
+      <PageBand art={<BandArt illus="travel" />} title="أي بطاقة تأخذها معك في رحلتك؟" dek="صف رحلتك، ونحسب لك رسوم العملات، وصالات المطارات، والتأمين، وكم ترجع لك بالسنة لكل بطاقة بنمط سفرك." crumbs={[{ label: "البطاقات", href: "/cards" }, { label: "جاهز للسفر" }]} updated={cards.data ? formatDate(latestUpdate(cards.data)) : null} />
       <div className="rp-container">
         <ToolLayout inputsTitle="رحلتك" resultTitle="بطاقتك لهذه الرحلة" resultId="travel-result" inputs={
           <form
@@ -139,7 +139,7 @@ export default function TravelPage() {
           >
             <div className="mt-4">
               <SliderField
-                label="إنفاقك خارج المملكة في الرحلة"
+                label="صرفك خارج المملكة في الرحلة"
                 testId="input-trip-abroad"
                 value={trip.abroadSpend}
                 max={40000}
@@ -186,7 +186,7 @@ export default function TravelPage() {
                 </div>
               </details>
               <p className="border-t border-[var(--rp-line)] pt-3 text-[13px] text-[var(--rp-ink-500)]">
-                إنفاق سفر تقريبي في السنة: {formatSAR(trip.abroadSpend * trip.tripsPerYear + trip.flightsHotelsPerYear)}
+                صرف سفر تقريبي في السنة: {formatSAR(trip.abroadSpend * trip.tripsPerYear + trip.flightsHotelsPerYear)}
               </p>
               <button type="submit" data-testid="button-travel-calculate" className="btn-primary mt-4 w-full" disabled={recommend.isPending}>
                 {recommend.isPending ? "جاري الحساب…" : "اعرف بطاقة سفرك"}
@@ -222,7 +222,7 @@ export default function TravelPage() {
               {(verdict.loungePreferred || verdict.loungeUnavailable) && (
                 <NoticeBox>
                   {verdict.loungePreferred
-                    ? "رتّبنا البطاقات حسب صافي القيمة، ثم قدّمنا أول بطاقة توفر صالات مطارات لأنك تستخدمها."
+                    ? "رتّبنا البطاقات حسب كم ترجع لك، ثم قدّمنا أول بطاقة توفر صالات مطارات لأنك تستخدمها."
                     : "لا توجد بطاقة توفر صالات مطارات ضمن البطاقات التي أمكن ترتيبها لهذه الرحلة."}
                 </NoticeBox>
               )}
@@ -240,7 +240,7 @@ export default function TravelPage() {
                 <HiddenCards items={recommend.data.hiddenResults} cardIds={cardIds} onCompareToggle={toggleCard} />
               )}
               <p className="text-[13px] leading-6 text-[var(--rp-ink-500)]">
-                رسوم العملات لكل رحلة تقدير بسيط: إنفاقك بالخارج × نسبة الرسوم المعلنة، دون فروق أسعار الصرف. {recommend.data?.disclaimerAr}
+                رسوم العملات لكل رحلة تقدير بسيط: صرفك بالخارج × نسبة الرسوم المعلنة، دون فروق أسعار الصرف. {recommend.data?.disclaimerAr}
               </p>
             </div>
           )}
@@ -250,7 +250,7 @@ export default function TravelPage() {
       <div className="rp-container space-y-14 py-10 md:space-y-24 md:py-16">
         <section>
           <SectionHeading
-            title="رسوم العملات الأجنبية"
+            title="رسوم العملة برا"
             description={`ترتيب البطاقات حسب ما تدفعه فعلاً على ${formatSAR(trip.abroadSpend)} خارج المملكة في الرحلة الواحدة.`}
             href="/cards?category=travel"
             linkLabel="كل بطاقات السفر"
@@ -404,7 +404,7 @@ export default function TravelPage() {
               </div>
             )}
             <Link href="/how-we-compare" className="inline-flex items-center gap-1 text-[15px] font-bold text-[var(--rp-green-800)]">
-              كيف نقارن؟
+              كيف نحسب؟
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </Link>
           </div>

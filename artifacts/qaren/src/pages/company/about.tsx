@@ -2,6 +2,7 @@ import { SummaryBox } from "@/components/rp/template";
 import { CompanyPage, CompanyDetails, InlineLink } from "./company-layout";
 import { usePageMeta } from "@/lib/page-meta";
 import { CARDS_ONLY, isClosed } from "@/lib/features";
+import { NAMES } from "@/lib/names";
 
 const listClass = "list-disc space-y-2 ps-6";
 
@@ -17,7 +18,7 @@ export default function AboutPage() {
         <SummaryBox
           title="باختصار"
           points={[
-            CARDS_ONLY ? "نقارن البطاقات الائتمانية في السعودية بالعربية، ونحسب كم ترجّع لك كل بطاقة بالريال." : "نقارن البطاقات الائتمانية والعروض ومنصات الاستثمار والتأمين والتمويل في السعودية بالعربية.",
+            CARDS_ONLY ? "نقارن البطاقات الائتمانية في السعودية بالعربية، ونحسب كم ترجع لك كل بطاقة بالريال." : "نقارن البطاقات الائتمانية والعروض ومنصات الاستثمار والتأمين والتمويل في السعودية بالعربية.",
             "لسنا بنكاً ولا شركة تأمين ولا مستشاراً مالياً، ولا نبيع أي منتج.",
             "لا يدفع أحد ليتقدم في ترتيبنا.",
           ]}
@@ -31,22 +32,22 @@ export default function AboutPage() {
             <>
               <p>
                 الشروط المالية مكتوبة غالباً بلغة يصعب مقارنتها: رسوم في صفحة، ونسبة مكافآت في أخرى، وسقف في ملف شروط. نجمع
-                هذه المعلومات من مصادرها الرسمية، ونضعها في صيغة واحدة، ونحسب ما تعنيه لإنفاقك أنت.
+                هذه المعلومات من مصادرها الرسمية، ونضعها في صيغة واحدة، ونحسب ما تعنيه لصرفك أنت.
               </p>
               <ul className={listClass}>
                 {isClosed("/best-card") ? (
                   <li>
-                    <InlineLink href="/my-wallet">صمّم محفظتك</InlineLink>: صافي القيمة السنوية بعد الرسوم على إنفاقك.
+                    <InlineLink href="/my-wallet">صمّم محفظتك</InlineLink>: كم ترجع لك بالسنة بعد الرسوم على صرفك.
                   </li>
                 ) : (
                   <li>
                     <InlineLink href="/best-card">أفضل بطاقة لك</InlineLink> و
-                    <InlineLink href="/wallet">صمّم محفظتك</InlineLink>: صافي القيمة السنوية بعد الرسوم على إنفاقك.
+                    <InlineLink href="/wallet">{NAMES.wallet}</InlineLink>: كم ترجع لك بالسنة بعد الرسوم على صرفك.
                   </li>
                 )}
                 {CARDS_ONLY && <>
                   <li>
-                    <InlineLink href="/cards">كل البطاقات</InlineLink>: الرسوم والمكافآت والشروط كما ينشرها البنك، مع رابط المصدر.
+                    <InlineLink href="/cards">{NAMES.cards}</InlineLink>: الرسوم والمكافآت والشروط كما ينشرها البنك، مع رابط المصدر.
                   </li>
                   <li>
                     <InlineLink href="/cards/compare">قارن البطاقات</InlineLink>: بطاقتين أو أكثر جنب بعض، صف بصف.
@@ -80,7 +81,7 @@ export default function AboutPage() {
             <p>
               {CARDS_ONLY ? "ندخل بيانات البطاقات يدوياً من مواقع البنوك وملفات شروطها، ونكتب تاريخ آخر تحديث" : "ندخل بيانات البطاقات والعروض والاستثمار يدوياً من مواقع البنوك والشركات وملفات شروطها، ونكتب تاريخ آخر تحديث"}
               بجانب كل منتج. ما لا تعلنه الجهة يظهر «غير معلن» ولا نخمّنه. طريقة الحساب كاملة في{" "}
-              <InlineLink href="/how-we-compare">كيف نقارن؟</InlineLink>.
+              <InlineLink href="/how-we-compare">{NAMES.method}</InlineLink>.
             </p>
           ),
         },

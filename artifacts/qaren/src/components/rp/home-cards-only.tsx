@@ -13,6 +13,7 @@ import "./home-cards-only.css";
 import "./my-wallet.css";
 import "./shops.css";
 import { CardPointsNote } from "@/components/rp/card-shop-points";
+import { COUNT, NAMES, countAr } from "@/lib/names";
 
 /**
  * The home page under the hero on the cards website (product review, 15 Nov 2026): three numbered steps, the top
@@ -61,7 +62,7 @@ export function HomePointsStrip() {
           <h2 id="hco-pts-title">{live ? "نقاط ريال+" : "قريباً: نقاط ريال+"}</h2>
           <p>
             {live
-              ? `تسوّق من ${program.storesWithPoints} متجر عن طريقنا، واكسب نقاط فوق خصم البنك ومكافأة بطاقتك. كل 100 نقطة = 1 ريال.`
+              ? `تسوّق من ${countAr(program.storesWithPoints, COUNT.store)} عن طريقنا، واكسب نقاط فوق خصم البنك ومكافأة بطاقتك. كل 100 نقطة = 1 ريال.`
               : "تسوّق من متاجرك عن طريقنا، ونعطيك نص عمولتنا نقاط تبدّلها بهدايا. فوق خصم البنك ومكافأة بطاقتك."}
           </p>
         </div>
@@ -125,7 +126,7 @@ export function HomeShops() {
     <section className="hf-wrap hco-shops" aria-labelledby="hco-shops-title" data-testid="home-shops">
       <div className="hco-shops-head">
         <div>
-          <h2 id="hco-shops-title">وين تدفع أونلاين؟</h2>
+          <h2 id="hco-shops-title">{NAMES.storesHeadline}</h2>
           <p>اختر المتجر، ونقول لك بأي بطاقة تدفع وكم ترجع لك.</p>
         </div>
         <Link href="/shops" className="hco-shops-all" data-testid="link-home-shops-all">
@@ -202,10 +203,10 @@ export function HomeTopCards({ cards }: { cards: CreditCard[] }) {
   const [tab, setTab] = useState<CardGroupKey>("cashback");
   const group = cardGroup(tab);
   const top = useMemo(() => groupMembers(cards, group).slice(0, 3), [cards, group]);
-  const criterion = tab === "cashback" ? `مرتبة بكم ترجّع لك بالسنة بعد الرسوم، لو تصرف ${formatNumber(DEFAULT_BUCKET)} ريال بالشهر.` : `${group.criterion}.`;
+  const criterion = tab === "cashback" ? `مرتبة بكم ترجع لك بالسنة بعد الرسوم، لو تصرف ${formatNumber(DEFAULT_BUCKET)} ريال بالشهر.` : `${group.criterion}.`;
   return (
     <section className="hf-wrap hco-top" aria-labelledby="hco-top-title">
-      <h2 id="hco-top-title">البطاقات اللي ترجّع أكثر</h2>
+      <h2 id="hco-top-title">البطاقات اللي ترجع أكثر</h2>
       <div className="hco-tabs" role="tablist" aria-label="نوع البطاقة">
         {TABS.map((t) => (
           <button

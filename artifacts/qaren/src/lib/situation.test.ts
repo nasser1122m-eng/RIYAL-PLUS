@@ -33,5 +33,5 @@ test("the summary and hidden line read naturally", () => {
   assert.deepEqual(describeSituation({ nationality: "resident", employer: "private", canTransferSalary: false, monthlySalary: 6500 }), [
     "مقيم", "قطاع خاص", "لا أستطيع تحويل راتبي", "راتب 6,500 ريال",
   ]);
-  assert.equal(hiddenLine(3), "أخفينا 3 بطاقة لا تنطبق شروطها عليك");
+  assert.equal(hiddenLine(3), "أخفينا 3 بطاقات لا تنطبق شروطها عليك");
 });

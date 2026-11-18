@@ -10,6 +10,7 @@ import { ARTICLE_BY_SLUG, ARTICLES } from "@/lib/articles";
 import { formatNumber } from "@/lib/format";
 import "@/components/rp/hubs.css";
 import { usePageMeta } from "@/lib/page-meta";
+import { NAMES } from "@/lib/names";
 
 export default function LearnArticle() {
   const [, params] = useRoute("/learn/:slug");
@@ -20,10 +21,10 @@ export default function LearnArticle() {
   const offers = useListOffers(undefined, { query: { queryKey: getListOffersQueryKey(), enabled: article?.category === "العروض" } });
   const platforms = useListPlatforms(undefined, { query: { queryKey: getListPlatformsQueryKey(), enabled: article?.category === "الاستثمار" } });
   if (!article) return <div className="rp-hub">
-    <PageBand disclosure={false} title="المقال غير موجود" crumbs={[{ label: "المعرفة", href: "/learn" }]} />
+    <PageBand disclosure={false} title="المقال غير موجود" crumbs={[{ label: NAMES.learn, href: "/learn" }]} />
     <div className="rp-container rp-hub-content">
       <NoticeBox tone="error">لم نتمكن من العثور على المقال المطلوب. قد يكون الرابط قد تغيّر.</NoticeBox>
-      <Link href="/learn" data-testid="link-learn-not-found" className="btn-primary mt-4 inline-flex">العودة إلى تعلم</Link>
+      <Link href="/learn" data-testid="link-learn-not-found" className="btn-primary mt-4 inline-flex">العودة إلى تعلّم</Link>
     </div>
   </div>;
   const related = ARTICLES.filter(item => item.slug !== article.slug && item.category === article.category);
@@ -31,7 +32,7 @@ export default function LearnArticle() {
   const query = article.category === "البطاقات" ? cards : article.category === "العروض" ? offers : platforms;
   const toc = article.headings.map((label, index) => ({ id: `section-${index}`, label }));
   return <div className="rp-hub rp-hub--article">
-    <PageBand disclosure={false} title={article.title} dek={article.summary} crumbs={[{ label: "المعرفة", href: "/learn" }, { label: article.title }]}>
+    <PageBand disclosure={false} title={article.title} dek={article.summary} crumbs={[{ label: NAMES.learn, href: "/learn" }, { label: article.title }]}>
       <p>قراءة {formatNumber(article.minutes)} دقائق</p>
     </PageBand>
     <div className="rp-container rp-hub-content">
@@ -43,7 +44,7 @@ export default function LearnArticle() {
           {article.category === "الاستثمار" && <NoticeBox>الاستثمار ينطوي على مخاطر، وقد تنخفض قيمة رأس المال. المعلومات ليست نصيحة استثمارية.</NoticeBox>}
         </article>
       </ArticleLayout>
-      <NextStep title="خطوتك التالية" text="انتقل من قراءة الشروط إلى مقارنة الخيارات المتاحة." action={{ href: article.href, label: article.category === "التأمين" ? "قدّر تكلفة تأمينك" : article.category === "التمويل" ? "احسب قسطك" : "استكشف الخيارات" }} />
+      <NextStep title="خطوتك التالية" text="انتقل من قراءة الشروط إلى مقارنة الخيارات المتاحة." action={{ href: article.href, label: article.category === "التأمين" ? "قدّر تكلفة تأمينك" : article.category === "التمويل" ? "احسب قسطك" : "شوف الخيارات" }} />
       <Link href={article.href} data-testid="link-article-next-step" className="inline-flex min-h-11 items-center">قارن التفاصيل والشروط قبل الاختيار</Link>
       {/* Insurance and finance guides send readers to their hub's estimator instead (NextStep above). */}
       {hasListedOptions && <TemplateSection title="خيارات مرتبطة بهذا الدليل" description="من البيانات المتاحة في الدليل، وليست توصية شخصية.">

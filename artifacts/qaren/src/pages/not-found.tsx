@@ -3,11 +3,12 @@ import { PageBand } from "@/components/rp/shell";
 import "@/components/rp/utility.css";
 import { usePageMeta } from "@/lib/page-meta";
 import { openLinks } from "@/lib/features";
+import { NAMES } from "@/lib/names";
 
 const categories = openLinks([
   ["البطاقات", "/cards"], ["صمّم محفظتك", "/my-wallet"], ["العروض", "/offers"], ["الاستثمار", "/investments"],
   ["السفر", "/travel"], ["الحاسبات", "/calculators"],
-  ["المعرفة", "/learn"], ["المقارنة", "/compare"], ["المفضلة", "/favorites"], ["البنوك", "/banks"],
+  [NAMES.learn, "/learn"], ["المقارنة", "/compare"], ["المفضلة", "/favorites"], ["البنوك", "/banks"],
 ] as const);
 
 export default function NotFound() {
@@ -25,7 +26,7 @@ export default function NotFound() {
         <input name="q" type="search" aria-label="ابحث في ريال+" placeholder="عن ماذا تبحث؟" data-testid="input-notfound-search" />
         <button className="btn-primary" type="submit" data-testid="button-notfound-search">بحث</button>
       </form>
-      <nav className="rp-utility-categories" aria-label="استكشف الأقسام">{categories.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}</nav>
+      <nav className="rp-utility-categories" aria-label="شوف الأقسام">{categories.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}</nav>
       <p className="mt-8 text-center"><Link href="/">العودة للرئيسية</Link></p>
     </div>
   </div>;

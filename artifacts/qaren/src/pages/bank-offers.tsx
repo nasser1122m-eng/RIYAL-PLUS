@@ -12,6 +12,7 @@ import { bankNameAr, coveredCards, dayMonthAr } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
 import "@/components/rp/my-wallet.css";
 import "@/components/rp/bank-offers.css";
+import { NAMES } from "@/lib/names";
 
 const FIRST = 24;
 const MORE = 24;
@@ -135,7 +136,7 @@ export default function BankOffersPage() {
     <div className="bo-page" dir="rtl">
       <PageBand
         tone="band"
-        title="عروض البنوك"
+        title={NAMES.offers}
         dek={reply && !reply.failed && !withWallet ? `${offersAr(offers.length)} على بطاقات ${sources.length} جهة. اختر بنكك وشوف عروضه.` : undefined}
         crumbs={[{ label: "العروض" }]}
         crumbsWide

@@ -169,7 +169,7 @@ export default function InvestmentsPage() {
           <Link href="/cards?category=no_fee" className="save-go" data-testid="link-save-first">شوف بطاقات بدون رسوم</Link>
         </section>
 
-        <p className="iv-last">ريال+ ما يعطي نصيحة استثمارية. الأرقام من صفحات المنصات، والمنصة اللي ما تنشر رقم نكتب «غير معلن». <Link href="/how-we-compare">كيف نرتّب؟</Link></p>
+        <p className="iv-last">ريال+ ما يعطي نصيحة استثمارية. الأرقام من صفحات المنصات، والمنصة اللي ما تنشر رقم نكتب «غير معلن». <Link href="/how-we-compare">كيف نحسب؟</Link></p>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { COUNT, countAr } from "./names";
 /**
  * «محفظتي» (14 Nov 2026) — the cards a visitor already holds, kept in this browser only, and the words the
  * page puts around the figures the server computes (/api/advisor/holdings). No figure is worked out here:
@@ -463,7 +464,7 @@ export function walletRoles(guide: HeldLine[]): Map<number, CardRole> {
 export function cardsAr(n: number): string {
   if (n === 1) return "بطاقة واحدة";
   if (n === 2) return "بطاقتين";
-  return n <= 10 ? `${n} بطاقات` : `${n} بطاقة`;
+  return countAr(n, COUNT.card);
 }
 
 /** The card's name with its bank when the name alone does not say which bank («بطاقة بلاتينيوم الائتمانية»). */
@@ -581,7 +582,7 @@ export function loungeAr(c: PerkCard & { loungeVisitsPerYear: number | null }): 
   if (n == null) return [...c.benefitsAr, ...c.travelBenefitsAr].some((t) => /غير محدود/.test(t)) ? "دخول غير محدود" : "الدخول متاح، والبنك ما ينشر عدد الزيارات";
   if (n === 1) return "زيارة واحدة بالسنة";
   if (n === 2) return "زيارتين بالسنة";
-  return n <= 10 ? `${n} زيارات بالسنة` : `${n} زيارة بالسنة`;
+  return `${countAr(n, COUNT.visit)} بالسنة`;
 }
 
 export interface AbroadFact {
@@ -662,7 +663,7 @@ export interface WalletOffersReply {
 export function offersAr(n: number): string {
   if (n === 1) return "عرض واحد";
   if (n === 2) return "عرضين";
-  return n <= 10 ? `${n} عروض` : `${n} عرض`;
+  return countAr(n, COUNT.offer);
 }
 
 /** Whole days from `today` (YYYY-MM-DD) to the offer's last day; 0 on the last day itself. */

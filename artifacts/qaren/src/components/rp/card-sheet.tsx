@@ -123,7 +123,7 @@ function SheetBody({
       <div className="cs-folds pr-folds">
         <Fold icon={Gift} title="تفاصيل المكافآت"><EarnDetails card={card} /></Fold>
         <Fold icon={CardIcon} title="تفاصيل البطاقة"><SpecDetails card={card} /></Fold>
-        {hasOpinion(card) && <Fold icon={MessageSquareText} title="رأي ريال+"><OpinionDetails card={card} /></Fold>}
+        {hasOpinion(card) && <Fold icon={MessageSquareText} title="اسأل ريال+ عن البطاقة"><OpinionDetails card={card} /></Fold>}
       </div>
 
       <div className="cs-foot">

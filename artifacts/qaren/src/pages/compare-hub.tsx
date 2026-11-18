@@ -15,6 +15,7 @@ import "@/components/rp/compare.css";
 import { BandArt } from "@/components/rp/band-art";
 import { usePageMeta } from "@/lib/page-meta";
 import { CARDS_ONLY, INVESTMENTS_ENABLED, isClosed } from "@/lib/features";
+import { NAMES } from "@/lib/names";
 
 export default function CompareHub() {
   usePageMeta(CARDS_ONLY ? { title: "قارن البطاقات قبل ما تقرر", description: "قارن البطاقات الائتمانية جنب بعض: الرسوم والمكافآت والسفر والحماية." } : { title: "قارن قبل ما تقرر", description: "قارن البطاقات الائتمانية ومنصات الاستثمار وخطط التأمين ومنتجات التمويل جنباً إلى جنب." });
@@ -277,7 +278,7 @@ export default function CompareHub() {
         <nav className="mt-12 flex flex-wrap gap-x-6 gap-y-2 border-t border-[var(--rp-line)] pt-6 text-[15px] font-semibold">
           {isClosed("/best-card") ? (
             <Link href="/rayyan">
-              صمّم محفظتك مع ريال+
+              {NAMES.ask}
               <ChevronLeft className="inline h-4 w-4" aria-hidden />
             </Link>
           ) : (
@@ -287,7 +288,7 @@ export default function CompareHub() {
             </Link>
           )}
           <Link href="/how-we-compare">
-            اقرأ كيف نقارن
+            {NAMES.method}
             <ChevronLeft className="inline h-4 w-4" aria-hidden />
           </Link>
         </nav>

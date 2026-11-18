@@ -72,6 +72,16 @@ export interface PublicOffers {
   sources: { bankSlug: string; bankNameAr: string; titleAr: string; url: string; checkedAt: string; count: number }[];
 }
 
+/**
+ * Copy release (19 Nov 2026): the home offers box says «خصومات من N جهة، حسب شروط البنك». A count of the live offers
+ * and the banks they come from, so the home doesn't fetch every offer for one number.
+ */
+export function liveOffersSummary(now: Date, all: OfficialOffer[] = OFFICIAL_OFFERS): { offers: number; banks: number } {
+  const today = riyadhDay(now);
+  const live = all.filter((o) => o.endsAt >= today);
+  return { offers: live.length, banks: new Set(live.map((o) => o.bankSlug)).size };
+}
+
 export function liveOffers(bankNames: Map<string, string>, now: Date, all: OfficialOffer[] = OFFICIAL_OFFERS): PublicOffers {
   const today = riyadhDay(now);
   const offers = all

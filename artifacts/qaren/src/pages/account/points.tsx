@@ -163,7 +163,7 @@ export default function AccountPoints() {
     {
       key: "voucher", header: "رمز القسيمة", cell: (r) => r.status !== "sent" ? "—" : !r.voucherCode ? "أُرسلت إلى بريدك" : revealed.has(r.id)
         ? <bdi dir="ltr" className="select-all font-bold tabular-nums" data-testid={`text-voucher-${r.id}`}>{r.voucherCode}</bdi>
-        : <button type="button" className="min-h-11 font-bold text-[var(--rp-link)]" onClick={() => setRevealed((s) => new Set(s).add(r.id))} data-testid={`button-reveal-voucher-${r.id}`}>أظهر الرمز</button>,
+        : <button type="button" className="min-h-11 font-bold text-[var(--rp-link)]" onClick={() => setRevealed((s) => new Set(s).add(r.id))} data-testid={`button-reveal-voucher-${r.id}`}>شوف الرمز</button>,
     },
     { key: "date", header: "التاريخ", cell: (r) => formatDate(r.decidedAt ?? r.createdAt) },
   ];
