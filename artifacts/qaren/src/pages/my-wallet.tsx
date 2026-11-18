@@ -12,7 +12,7 @@ import { riyadhToday } from "@/components/rp/offer-tile";
 import { KButton, KChip, KLabel, KPageHeader, KSearch } from "@/components/kit";
 import { useAuth } from "@/lib/auth";
 import { ACCOUNTS_OPEN, ASK_PUBLIC } from "@/lib/features";
-import { WalletPoints, WalletShops } from "@/components/rp/wallet-hub";
+import { WalletOffers, WalletPoints, WalletShops } from "@/components/rp/wallet-hub";
 import { usePageMeta } from "@/lib/page-meta";
 import { countHeldCards, trackEvent } from "@/lib/analytics";
 import { bankNameAr, shortCardName } from "@/lib/offer-words";
@@ -1269,6 +1269,7 @@ export default function MyWalletPage() {
           the shops, side by side on a computer. */}
       {!asking && view ? (
         <div className="k k-page k-page--wide k-page--hub" data-testid="wallet-hub">
+          <WalletOffers offers={offers?.offers ?? null} cards={held} own={heldIds.length > 0} />
           <div className="k-cols">
             <div className="k-col k-col--side">
               <WalletPoints />

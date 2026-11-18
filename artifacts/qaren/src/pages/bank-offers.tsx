@@ -1,4 +1,5 @@
 import { ShopTabs } from "@/pages/shops";
+import { PointsStores } from "@/components/rp/wallet-hub";
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { PageBand } from "@/components/rp/shell";
@@ -125,6 +126,8 @@ export default function BankOffersPage() {
       />
       <div className="rp-container bo-wrap">
         <ShopTabs active="bank" />
+        {/* 18 Nov 2026 (Nasser): Riyal+ points on the offers page too, for anyone shopping, whatever his card. */}
+        <PointsStores from="offers" />
         {withWallet ? (
           <div className="bo-scope" role="group" aria-label="أي عروض تشوف" data-testid="offers-scope">
             <button type="button" className={mine ? "is-on" : undefined} aria-pressed={mine} onClick={() => choose("mine")} data-testid="button-offers-scope-mine">

@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { KButton, KLabel, KSearch } from "@/components/kit";
+import { Link } from "wouter";
+import type { CreditCard } from "@workspace/api-client-react";
+import { KButton, KLabel, KPic, KSearch } from "@/components/kit";
+import { OfferTile, riyadhToday } from "@/components/rp/offer-tile";
 import { StoreTileLink, mineTotal, pctText, storeTotal, storesUrl, type StoreTileData } from "@/components/rp/store-tile";
 import { trackEvent } from "@/lib/analytics";
-import { foldName } from "@/lib/my-wallet";
+import { foldName, type WalletOffer } from "@/lib/my-wallet";
 
 /**
  * «محفظتي» for a visitor who has a wallet (Nasser, 18 Nov 2026: «صفحة ثانية فيها محفظتي… بطاقاتك… نقاطك… ويكون
@@ -124,6 +127,88 @@ export function WalletShops({ from, held }: { from: string; held: number }) {
           كل المتاجر
         </KButton>
       </div>
+    </section>
+  );
+}
+
+const POINT_STORES = 8;
+
+/**
+ * «نقاط ريال+» on the offers page (Nasser, 18 Nov 2026, 20:39: the points aren't tied to a card, people just shop):
+ * the stores where Riyal+ gives points on a purchase, the most points first, each one tap from its store page. The
+ * same with any card. Example rates are marked «مثال» and the section says «قريباً» until a store signs.
+ */
+export function PointsStores({ from }: { from: string }) {
+  const stores = useStores();
+  const list = useMemo(
+    () => (stores ?? []).filter((s) => s.points).sort((a, b) => (b.points?.rate ?? 0) - (a.points?.rate ?? 0) || storeTotal(b) - storeTotal(a)).slice(0, POINT_STORES),
+    [stores],
+  );
+  if (list.length === 0) return null;
+  const example = list.some((s) => s.points?.example);
+  return (
+    <section className="k k-points k-points--stores" aria-labelledby={`pts-${from}`} data-testid={`points-stores-${from}`}>
+      <div className="k-points-head">
+        <h2 id={`pts-${from}`} className="k-section-title">
+          <span className="k-points-coin" aria-hidden /> نقاط ريال+ على مشترياتك
+        </h2>
+        {example ? <KLabel>قريباً</KLabel> : null}
+      </div>
+      <p className="k-text">تسوّق من هالمتاجر عن طريق ريال+ بأي بطاقة، ونعطيك نقاط فوق خصم البنك ومكافأة بطاقتك. كل 100 نقطة = 1 ريال.</p>
+      <ul className="k-points-stores">
+        {list.map((s) => (
+          <li key={s.slug}>
+            <Link href={`/shops/${s.slug}`} className="k-points-store" onClick={() => trackEvent("points_store_pick", { store: s.slug, from })} data-testid={`link-points-store-${s.slug}`}>
+              <KPic src={s.imageUrl} name={s.nameAr} small />
+              <span className="k-points-store-text">
+                <b>{s.nameAr}</b>
+                <span>
+                  <b className="k-points-figure">{fmt(100 * (s.points?.rate ?? 0))} نقطة</b> على 100 ريال
+                </span>
+              </span>
+              {s.points?.example ? <KLabel>مثال</KLabel> : null}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <div className="k-row">
+        <KButton variant="link" href="/shops" testId={`link-points-stores-all-${from}`}>
+          كل المتاجر
+        </KButton>
+      </div>
+    </section>
+  );
+}
+
+const WALLET_OFFERS = 4;
+
+/**
+ * «عروض بطاقاتك» on «محفظتي» (Nasser, 18 Nov 2026, 20:39: «حط عروض خاصة بمحفظتك… ثم نحط باقي المتاجر»): the bank
+ * offers on his wallet's cards, the soonest last day first, right under his cards. With no card of his they are the
+ * suggested wallet's, and the tiles name the bank's cards, never «على بطاقتك».
+ */
+export function WalletOffers({ offers, cards, own }: { offers: WalletOffer[] | null; cards: readonly CreditCard[]; own: boolean }) {
+  if (!offers || offers.length === 0) return null;
+  const today = riyadhToday();
+  const shown = [...offers].sort((a, b) => a.endsAt.localeCompare(b.endsAt)).slice(0, WALLET_OFFERS);
+  const byId = new Map(cards.map((c) => [c.id, c]));
+  return (
+    <section className="k k-stack k-wallet-offers" aria-labelledby="wh-offers-t" data-testid="wallet-offers-top">
+      <h2 id="wh-offers-t" className="k-section-title">
+        {own ? "عروض بطاقاتك" : "عروض على البطاقات اللي نقترحها"}
+      </h2>
+      <ul className="ot-tiles">
+        {shown.map((o) => (
+          <OfferTile key={o.id} offer={o} today={today} held={own ? o.cardIds.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null) : []} where="wallet_top" />
+        ))}
+      </ul>
+      {offers.length > shown.length ? (
+        <div className="k-row">
+          <KButton variant="link" href="/offers" testId="link-wallet-offers-all">
+            {own ? `كل عروض بطاقاتك (${offers.length})` : `كل العروض (${offers.length})`}
+          </KButton>
+        </div>
+      ) : null}
     </section>
   );
 }

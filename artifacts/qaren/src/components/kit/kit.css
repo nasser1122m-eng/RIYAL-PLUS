@@ -271,3 +271,19 @@
   /* On a computer the shops sit two to a row beside the points. */
   :root:not(#_) .k-page--hub .k-shops .sh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* «نقاط ريال+ على مشترياتك» on the offers page: the stores where Riyal+ gives points, gold, four on a phone. */
+:root:not(#_) .k-points--stores { margin-block: var(--k-s4) var(--k-s2); }
+:root:not(#_) .k-points--stores .k-section-title { display: flex; align-items: center; gap: var(--k-s2); }
+:root:not(#_) .k-points--stores .k-section-title .k-points-coin { width: 22px; height: 22px; }
+:root:not(#_) .k-points-stores { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--k-s2); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 600px) { :root:not(#_) .k-points-stores { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { :root:not(#_) .k-points-stores { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 767px) { :root:not(#_) .k-points-stores li:nth-child(n + 5) { display: none; } }
+:root:not(#_) .k-points-store { display: flex; align-items: center; gap: var(--k-s2); min-height: var(--k-h-tile); padding: var(--k-s2) var(--k-s3); border-radius: var(--k-r-tile); background: var(--k-surface); color: var(--k-ink); text-decoration: none; }
+:root:not(#_) .k-points-store:focus-visible { outline: var(--k-chosen-w) solid var(--k-action); outline-offset: 2px; }
+:root:not(#_) .k-points-store-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: var(--k-fs-caption); line-height: var(--k-lh-text); color: var(--k-ink-2); }
+:root:not(#_) .k-points-store-text > b { font-size: var(--k-fs-body); color: var(--k-ink); }
+:root:not(#_) .k-points-store-text > span { white-space: nowrap; }
+:root:not(#_) .k-points-figure { color: var(--k-points-text); }
+/* «عروض بطاقاتك» on «محفظتي»: right under his cards, two to a row on a computer. */
+:root:not(#_) .k-wallet-offers .ot-tiles { margin-top: 0; }
