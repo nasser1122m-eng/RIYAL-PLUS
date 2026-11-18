@@ -209,6 +209,7 @@ export function KCard({
 
 /** The wallet total on the dark panel: green-on-panel riyals back (or white when the wallet costs). */
 export function KTotal({
+  headline,
   label,
   sar,
   minus = false,
@@ -219,6 +220,8 @@ export function KTotal({
   testId,
   busy = false,
 }: {
+  /** 18 Nov 2026 (Design addendum §1, state B): a sentence above the figure, 26 px white, with its icon. */
+  headline?: ReactNode;
   label: string;
   sar: number | null;
   minus?: boolean;
@@ -232,7 +235,8 @@ export function KTotal({
 }) {
   return (
     <div className="k k-panel" aria-live="polite" aria-busy={busy}>
-      <p className="k-total-label">{label}</p>
+      {headline ? <p className="k-total-headline">{headline}</p> : null}
+      {label ? <p className="k-total-label">{label}</p> : null}
       <p className={cx("k-total-figure", size === "total" && "is-total", minus && "is-minus")}>
         <span data-testid={testId}>{sar == null ? "…" : kNum(Math.abs(sar))}</span>
         <small>{unit}</small>
@@ -271,6 +275,7 @@ export interface KRole {
 export function KCardRow({
   art,
   name,
+  tag,
   bank,
   role,
   money,
@@ -282,6 +287,8 @@ export function KCardRow({
 }: {
   art: ReactNode;
   name: string;
+  /** 18 Nov 2026 (Design addendum §2): «معك» on a card he holds, «نقترح» on one the suggested wallet adds. */
+  tag?: string;
   bank?: string;
   role?: KRole | null;
   money?: ReactNode;
@@ -299,6 +306,7 @@ export function KCardRow({
         {art}
       </span>
       <div className="k-cardrow-main">
+        {tag ? <KLabel>{tag}</KLabel> : null}
         <b className="k-cardrow-name">{name}</b>
         {bank ? <span className="k-cardrow-bank">{bank}</span> : null}
         {role ? (

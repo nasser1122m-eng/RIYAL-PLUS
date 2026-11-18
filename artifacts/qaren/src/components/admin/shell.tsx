@@ -32,6 +32,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: "لوحة التحكم", href: "/admin/dashboard" },
       { label: "سجل الأحداث", href: "/admin/events" },
+      { label: "تدقيق البطاقات", href: "/admin/card-checks" },
     ],
   },
   {

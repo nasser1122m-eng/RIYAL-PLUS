@@ -2,18 +2,19 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { sql } from "drizzle-orm";
 import { db } from "@workspace/db";
-import { bankClicks, cardClicks, cleanEventData, ensureEventTable, eventSources, recordEvent, teamEvents, weeklyEventCounts } from "../src/lib/event-log";
+import { bankClicks, cardClicks, cleanEventData, ensureEventTable, eventSources, recordEvent, returningWallets, teamEvents, weeklyEventCounts } from "../src/lib/event-log";
 
 const visitor = `evtest-${Date.now()}`;
 const other = `evtest2-${Date.now()}`;
 const teamer = `evtest3-${Date.now()}`;
+const back = [`evback1-${Date.now()}`, `evback2-${Date.now()}`, `evback3-${Date.now()}`, `evback4-${Date.now()}`];
 
 describe("Riyal+'s own event log (loop 1)", () => {
   before(async () => {
     await ensureEventTable();
   });
   after(async () => {
-    await db.execute(sql`delete from site_events where visitor in (${visitor}, ${other}, ${teamer})`);
+    await db.execute(sql`delete from site_events where visitor in (${visitor}, ${other}, ${teamer}, ${back[0]}, ${back[1]}, ${back[2]}, ${back[3]})`);
   });
 
   it("keeps only small flat values", () => {
@@ -67,5 +68,31 @@ describe("Riyal+'s own event log (loop 1)", () => {
     assert.equal((await bankClicks(1)).some((b) => b.bank === bank), false, "a team click is not a bank click");
     assert.equal((await cardClicks(1)).some((c) => c.bank === bank), false);
     assert.equal(await teamEvents(1), before + 1, "but it is kept, and counted as the team's");
+  });
+
+  it("counts the wallets that come back each week, and their store clicks (Architect's update §2)", async () => {
+    const thisWeek = async () => (await returningWallets(2))[0]!;
+    const before = await thisWeek();
+    // The start of this Saudi week (Sunday, Riyadh), minus some days, as a moment.
+    const at = (days: number) => sql`((date_trunc('week', (now() AT TIME ZONE 'Asia/Riyadh') + interval '1 day') - interval '1 day' - make_interval(days => ${days})) AT TIME ZONE 'Asia/Riyadh')`;
+    const put = (who: string, name: string, when: ReturnType<typeof sql> | null, team = false) =>
+      db.execute(when ? sql`INSERT INTO site_events (name, visitor, page, data, team, created_at) VALUES (${name}, ${who}, '/', '{}'::jsonb, ${team}, ${when})` : sql`INSERT INTO site_events (name, visitor, page, data, team) VALUES (${name}, ${who}, '/', '{}'::jsonb, ${team})`);
+    // Finished 3 days before the week, back this week on the home page, and went to a store twice: returning.
+    await put(back[0]!, "wallet_finish", at(3));
+    await put(back[0]!, "member_home_view", null);
+    await put(back[0]!, "store_click", null);
+    await put(back[0]!, "store_click", null);
+    // Finished this week: new, not returning.
+    await put(back[1]!, "wallet_finish", null);
+    await put(back[1]!, "member_home_view", null);
+    // The team's browser: never counted.
+    await put(back[2]!, "wallet_finish", at(3), true);
+    await put(back[2]!, "member_home_view", null, true);
+    // Finished 40 days before the week: outside the 30 days.
+    await put(back[3]!, "wallet_finish", at(40));
+    await put(back[3]!, "store_open", null);
+    const after = await thisWeek();
+    assert.equal(after.returning - before.returning, 1);
+    assert.equal(after.storeClicks - before.storeClicks, 2);
   });
 });

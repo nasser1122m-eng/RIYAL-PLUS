@@ -73,14 +73,16 @@ export function walletOpinion({ holdings: h, nameOf, addition, best, preference 
     parts.push(`${named(drag.cardId)} رسومها أعلى من اللي تضيفه بـ${sar(-drag.adds)} بالسنة.`);
   }
 
+  // 18 Nov 2026: `best` is the wallet the page suggests, built from his own cards (not from nothing), and it comes
+  // only when it adds 200 riyals a year or more; under that no card is named.
   if (best && preference !== "best" && best.kind) {
-    parts.push(`لو أهندسها لك ${KIND_AR[preference]} من الصفر على نفس صرفك: ${kindAr(best.kind)}، وصافيها بعد الرسوم ${best.net < 0 ? `ناقص ${sar(-best.net)}` : sar(best.net)}.`);
+    parts.push(`المحفظة اللي نقترحها لك (${KIND_AR[preference]}) على نفس صرفك: ${kindAr(best.kind)}، وصافيها بعد الرسوم ${best.net < 0 ? `ناقص ${sar(-best.net)}` : sar(best.net)}.`);
   } else if (best && best.net - h.net > BEST_WORTH_SAYING) {
-    parts.push(`لو أهندسها لك من الصفر على نفس صرفك، ترجع ${sar(best.net)} بالسنة، يعني ${sar(best.net - h.net)} أكثر.`);
+    parts.push(`المحفظة اللي نقترحها لك على نفس صرفك ترجع ${sar(best.net)} بالسنة، يعني ${sar(best.net - h.net)} أكثر.`);
   } else if (addition) {
     parts.push(`ولو أضفت ${named(addition.cardId)} تزيد ${sar(addition.gain)} بالسنة.`);
   } else if (h.net >= 0) {
-    parts.push("ما لقيت بطاقة عندنا تزيدها أكثر من 100 ريال بالسنة، فهي مرتّبة.");
+    parts.push("ما لقينا بطاقة تزيدها 200 ريال بالسنة أو أكثر، فهي مرتّبة لصرفك.");
   }
   return { textAr: parts.join(" "), names };
 }

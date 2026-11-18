@@ -5,9 +5,10 @@ import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Breadcrumbs } from "@/components/rp/shell";
 import { RayyanFace } from "@/components/rp/rayyan-face";
-import { CardArt, WalletPhone, WalletStage, fetchBuiltWallet, useHoldings, type StageChip, useCountUp } from "@/components/rp/wallet-phone";
+import { CardArt, useHoldings, useCountUp } from "@/components/rp/wallet-phone";
 import { QuickEntry } from "@/components/rp/wallet-quick";
-import { WalletResult } from "@/components/rp/wallet-result";
+import { WalletResult, type ResultView } from "@/components/rp/wallet-result";
+import { riyadhToday } from "@/components/rp/offer-tile";
 import { KButton, KChip, KLabel, KOfferRow, KPageHeader, KSearch } from "@/components/kit";
 import { ShopNext } from "@/components/rp/shop-next";
 import { usePageMeta } from "@/lib/page-meta";
@@ -63,6 +64,8 @@ import {
   type WalletOffer,
   type WalletOffersReply,
   type WalletPref,
+  resultState,
+  sameIds,
 } from "@/lib/my-wallet";
 import { OfferPicture } from "@/components/rp/offer-tile";
 import "@/components/rp/my-wallet.css";
@@ -660,10 +663,17 @@ function ApplyButton({ card, where }: { card: CreditCard; where: "built" | "addi
 // ------------------------------------------------------------------ Rayyan in the wallet
 
 /** How Rayyan's wallet is chosen, said next to it every time. */
-function builtBasis(pref: WalletPref): string {
+/**
+ * How the suggested wallet is chosen (18 Nov 2026, Architect's update §1): from his own cards that pay for themselves,
+ * then a card only when it adds 200 riyals a year or more after its fee, up to three cards.
+ */
+function builtBasis(pref: WalletPref, holds: boolean): string {
   const from = pref === "best" ? "من كل بطاقاتنا" : `من بطاقات ${pref === "cash" ? "الكاش باك" : pref === "miles" ? "الأميال" : "النقاط اللي بنكها ينشر قيمة النقطة"} عندنا`;
   const low = pref === "miles" ? " والميل محسوب بأقل قيمة له (سياحي)." : pref === "points" ? " والنقطة محسوبة بأقل قيمة منشورة لها." : "";
-  return `يختارها ${from} على أعلى صافي في سنة عادية بعد الرسوم، بثلاث بطاقات كحد أقصى، ومن غير العروض الترحيبية.${low}`;
+  const start = holds
+    ? "نبدأ من بطاقاتك اللي ترجع لك أكثر من رسومها، ونضيف"
+    : "نختار البطاقة اللي ترجع لك أكثر بعد رسومها، ونضيف";
+  return `${start} ${from} بطاقة بس إذا زادت المحفظة 200 ريال بالسنة أو أكثر بعد رسومها، لين 3 بطاقات. على سنة عادية، ومن غير العروض الترحيبية.${low} هذي اقتراح، والتقديم عند البنك.`;
 }
 
 /** Rayyan's opinion: worked out by the engine, and reworded by the model when its wording passes the guard. */
@@ -699,12 +709,13 @@ interface Say {
   idleFees: number;
   /** How many of the cards at rest carry a fee. */
   idlePaid: number;
-  addition: { card: CreditCard; gain: number } | null;
-  canAdd: boolean;
-  onTryAddition: () => void;
 }
 
-function RayyanBox({ opinion, say, best, bestCards, ownNet, pref, onShowBest }: { opinion: string; say: Say; best: HoldingsReply["best"]; bestCards: CreditCard[]; ownNet: number; pref: WalletPref; onShowBest: () => void }) {
+/**
+ * «رأي ريال+» on his own wallet. 18 Nov 2026: the card to add and the better wallet left this box: the result above
+ * shows the one suggested wallet with its «قدّم الآن», and nothing here puts a card into his wallet for him.
+ */
+function RayyanBox({ opinion, say }: { opinion: string; say: Say }) {
   const arts = (cards: CreditCard[]) => (
     <div className="mw-say-art" aria-hidden>
       {cards.slice(0, 3).map((c) => (
@@ -714,7 +725,6 @@ function RayyanBox({ opinion, say, best, bestCards, ownNet, pref, onShowBest }: 
       ))}
     </div>
   );
-  const inUnits = best?.kind && best.kind.kind !== "cash" ? best.kind : null;
   return (
     <section className="mw-ry" aria-labelledby="mw-ry-title" data-testid="wallet-rayyan">
       <div className="mw-ry-head">
@@ -741,46 +751,12 @@ function RayyanBox({ opinion, say, best, bestCards, ownNet, pref, onShowBest }: 
             <span className="mw-say-n">{say.idleFees > 0 ? (say.idlePaid === say.idle.length ? "رسومها بالسنة، وأنت ما تدفع فيها" : `رسوم ${cardsAr(say.idlePaid)} منها بالسنة`) : "ما تدفع فيها، وبدون رسوم"}</span>
           </li>
         ) : null}
-        {say.addition ? (
-          <li className="mw-say is-add" data-testid="wallet-addition">
-            {arts([say.addition.card])}
-            <b className="mw-say-k">بطاقة تزيد محفظتك</b>
-            <span className="mw-say-v">+{sar(say.addition.gain)}</span>
-            <span className="mw-say-n">بالسنة بعد رسومها: {say.addition.card.nameAr}</span>
-            <span className="mw-say-acts">
-              <ApplyButton card={say.addition.card} where="addition" />
-              <button type="button" className="btn-outline" disabled={!say.canAdd} onClick={say.onTryAddition} data-testid="button-wallet-try-addition">
-                جرّبها
-              </button>
-            </span>
-          </li>
-        ) : null}
-        {best && bestCards.length > 0 ? (
-          <li className="mw-say is-best">
-            {arts(bestCards)}
-            <b className="mw-say-k">محفظة ريال+{pref === "best" ? "" : ` ${KIND_AR[pref]}`}</b>
-            <span className="mw-say-v">{inUnits ? `${num(inUnits.units)} ${inUnits.unitAr}` : best.net < 0 ? `ناقص ${sar(-best.net)}` : sar(best.net)}</span>
-            <span className="mw-say-n">
-              {inUnits
-                ? `تعادل ${worthAr(inUnits.sar, inUnits.sarHigh, inUnits.lowAr, inUnits.highAr)}`
-                : `صافي بالسنة بعد الرسوم${best.net - ownNet > 0 ? `، ${sar(best.net - ownNet)} أكثر من محفظتك` : ""}`}
-            </span>
-            <button type="button" className="btn-primary" onClick={onShowBest} data-testid="button-wallet-show-best">
-              شوفها في الجوال
-            </button>
-          </li>
-        ) : null}
       </ul>
       <details className="mw-fold">
         <summary>رأيه بالتفصيل</summary>
         <p className="mw-ry-text" data-testid="text-wallet-opinion">
           {opinion}
         </p>
-        {best && bestCards.length > 0 ? (
-          <p className="mw-basis">
-            محفظة ريال+: {listAr(bestCards.map((c) => `«${nameWithBank(c)}»`))}. {builtBasis(pref)}
-          </p>
-        ) : null}
       </details>
     </section>
   );
@@ -1050,9 +1026,6 @@ export default function MyWalletPage() {
 
   const [choice, setChoice] = useState<WalletChoice>(() => loadChoice());
   const [picking, setPicking] = useState(false);
-  // The wallet Rayyan builds, shown on the phone in place of the visitor's own until he keeps it or goes back.
-  const [preview, setPreview] = useState<{ ids: number[]; ownNet: number | null; spend: string } | null>(null);
-  const [building, setBuilding] = useState(false);
   const addRef = useRef<HTMLButtonElement | null>(null);
   // The questions come first, once per browser; after «صمّم محفظتي» the page opens on the wallet.
   const [asking, setAsking] = useState(() => !loadAsked());
@@ -1065,12 +1038,10 @@ export default function MyWalletPage() {
     return () => document.documentElement.classList.remove("rp-focus");
   }, [asking]);
   const [askFrom, setAskFrom] = useState(0);
-  // «صمّم محفظتي» was pressed: the wallet for the new answers is built as soon as the figures for them are in.
-  const [engineer, setEngineer] = useState(false);
   useEffect(() => saveChoice(choice), [choice]);
   const change = useCallback((next: Partial<WalletChoice>) => setChoice((c) => ({ ...c, ...next })), []);
 
-  // «/my-wallet?add=12» from a card page: the card goes in, and the address is cleaned.
+  // «/my-wallet?add=12» from a card page («معك هذي البطاقة؟»): the card goes in, and the address is cleaned.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const add = Number(params.get("add"));
@@ -1081,24 +1052,17 @@ export default function MyWalletPage() {
     window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
   }, []);
 
-  // A stored card that left the catalogue is dropped once the catalogue is here.
+  // A stored card that left the catalogue is dropped once the catalogue is here (from his cards and his plan).
   useEffect(() => {
     if (cards.length === 0) return;
-    setChoice((c) => (c.ids.every((id) => byId.has(id)) ? c : { ...c, ids: c.ids.filter((id) => byId.has(id)) }));
+    setChoice((c) => (c.ids.every((id) => byId.has(id)) && c.plan.every((id) => byId.has(id)) ? c : { ...c, ids: c.ids.filter((id) => byId.has(id)), plan: c.plan.filter((id) => byId.has(id)) }));
   }, [cards.length, byId]);
 
   const total = effectiveTotal(choice);
-  const spendKey = JSON.stringify([total, choice.amounts, choice.pref]);
-  const ids = preview?.ids ?? choice.ids;
-  const { state, reply } = useHoldings(ids, total, choice.amounts, choice.pref);
-  // The answers the last figures were worked out for: a reply is used only once it belongs to the answers on screen.
-  const holdKey = JSON.stringify([ids, total, choice.amounts, choice.pref]);
-  const doneKey = useRef<string | null>(null);
-  useEffect(() => {
-    if (state === "done") doneKey.current = holdKey;
-    // Only when a reply lands: a new key always passes through "loading" first.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  const heldIds = choice.ids;
+  // 18 Nov 2026 (Architect's update): one request gives his own wallet and the one we suggest from it; with no cards
+  // held, the wallet suggested from nothing. Asked once the questions are answered.
+  const { state, reply, retry } = useHoldings(heldIds, total, choice.amounts, choice.pref, true, !asking);
   // The server did not find a stored card: it leaves the wallet here too.
   const missing = reply?.missingIds.join(",") ?? "";
   useEffect(() => {
@@ -1106,11 +1070,16 @@ export default function MyWalletPage() {
     const gone = new Set(missing.split(",").map(Number));
     setChoice((c) => (c.ids.some((id) => gone.has(id)) ? { ...c, ids: c.ids.filter((id) => !gone.has(id)) } : c));
   }, [missing]);
-  const h = reply?.holdings ?? null;
+  const sug = reply?.suggested ?? null;
+  const heldH = heldIds.length > 0 ? (reply?.holdings ?? null) : null;
+  const sugH = sug?.holdings ?? null;
+  // The parts under the result describe his own wallet; with no cards held, the one we suggest.
+  const h = heldIds.length > 0 ? heldH : sugH;
+  const ids = heldIds.length > 0 ? heldIds : (sug?.cardIds ?? []);
   const byCard = useMemo(() => new Map((h?.cards ?? []).map((r) => [r.cardId, r])), [h]);
   const roles = useMemo(() => walletRoles(h?.guide ?? []), [h]);
-  // On the phone: the cards that carry spend first, in the server's order, then the ones at rest; a card just
-  // added keeps its place at the end until its figure arrives.
+  // The cards that carry spend first, in the server's order, then the ones at rest; a card just added keeps its place
+  // at the end until its figure arrives.
   const held = useMemo(() => {
     const place = new Map((h?.cards ?? []).map((r, i) => [r.cardId, i]));
     return ids
@@ -1132,84 +1101,28 @@ export default function MyWalletPage() {
   }, []);
   const remove = useCallback((id: number) => setChoice((c) => ({ ...c, ids: c.ids.filter((x) => x !== id) })), []);
 
-  const toTop = () => document.querySelector(".mw-band")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  /** «خلّ ريال+ يهندسها»: his wallet for this spend goes on the phone. */
-  const turn = useRef(0);
-  const [buildFailed, setBuildFailed] = useState(false);
-  const build = useCallback(
-    async (known?: number[]) => {
-      const mine = ++turn.current;
-      setBuilding(true);
-      try {
-        setBuildFailed(false);
-        // One more try after a moment when the server does not answer (a restart, a weak signal): the visitor
-        // was left with an empty wallet and no word about it.
-        const ask = () => fetchBuiltWallet(total, choice.amounts, choice.pref);
-        const built = known ?? (await ask().catch(() => new Promise<number[]>((resolve, reject) => window.setTimeout(() => ask().then(resolve, reject), 1500))));
-        // A newer spend asked again while this one was on its way.
-        if (mine !== turn.current) return;
-        if (built.length > 0) {
-          // What his own wallet returns is kept only while the spend it was measured on stands.
-          setPreview((p) => ({ ids: built, ownNet: p ? (p.spend === spendKey ? p.ownNet : null) : (reply?.holdings?.net ?? null), spend: spendKey }));
-          trackEvent("my_wallet_build", { cards: built.length, total, pref: choice.pref, had: choice.ids.length });
-        }
-      } catch {
-        // The phone keeps what it shows, and the page says so with a button to try again.
-        if (mine === turn.current) setBuildFailed(true);
-      } finally {
-        if (mine === turn.current) setBuilding(false);
-      }
-    },
-    [total, choice.amounts, choice.pref, choice.ids.length, reply, spendKey],
-  );
-  // The built wallet belongs to the spend it was built for: a new spend or a new kind of reward builds it again,
-  // by itself, after a short wait so typing an amount does not ask once per digit.
-  useEffect(() => {
-    if (!preview || preview.spend === spendKey) return;
-    const timer = window.setTimeout(() => void build(), 300);
-    return () => window.clearTimeout(timer);
-  }, [preview, spendKey, build]);
-  // A visitor with no cards here sees Rayyan's wallet for his spend at once (owner, 14 Nov 2026: «لما أحط صرفيتي
-  // ما يطلع على طول… لازم أنزل تحت وأضغط»). Once only: after that the two tabs on the phone are his to press.
+  // «معي بطاقات» on the home page: straight to adding them (once, when the catalogue has arrived).
   const opened = useRef(false);
   useEffect(() => {
     if (opened.current || loadingCards) return;
     opened.current = true;
     const params = new URLSearchParams(window.location.search);
-    if (params.has("mine")) {
-      // «معي بطاقات» on the home page: straight to adding them.
-      params.delete("mine");
-      const rest = params.toString();
-      window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
-      if (choice.ids.length === 0) setPicking(true);
-    } else if (choice.ids.length === 0 && !asking) void build();
+    if (!params.has("mine")) return;
+    params.delete("mine");
+    const rest = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
+    if (choice.ids.length === 0) setPicking(true);
     // Runs once, when the catalogue has arrived.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadingCards]);
 
-  // After «صمّم محفظتي»: with no cards, the wallet for his spend at once; with cards, once his own wallet is
-  // valued on the new answers, the better wallet the engine found for them (none when his is already the best).
-  useEffect(() => {
-    if (!engineer || asking || loadingCards) return;
-    if (choice.ids.length === 0) {
-      setEngineer(false);
-      void build();
-    } else if (state === "done" && doneKey.current === holdKey) {
-      setEngineer(false);
-      if (reply?.best) void build(reply.best.cardIds);
-    } else if (state === "error") setEngineer(false);
-  }, [engineer, asking, loadingCards, choice.ids.length, state, holdKey, reply, build]);
   const finishQuick = (q: Pick<WalletChoice, "ids" | "total" | "amounts">) => {
     clearDraft();
-    turn.current++;
-    setBuilding(false);
-    setPreview(null);
     setChoice((c) => ({ ...c, ids: q.ids, total: q.total, amounts: q.amounts, pref: "best" }));
     saveAsked();
     saveEstimate(true);
     setEstimate(true);
     setAsking(false);
-    setEngineer(true);
     trackEvent("wallet_finish", { total: q.total, cards: q.ids.length, quick: true });
     window.scrollTo({ top: 0 });
   };
@@ -1218,13 +1131,9 @@ export default function MyWalletPage() {
     saveEstimate(false);
     setEstimate(false);
     const spend = spendFrom(answers);
-    turn.current++;
-    setBuilding(false);
-    setPreview(null);
     setChoice((c) => ({ ...c, total: spend.total, amounts: spend.amounts }));
     saveAsked();
     setAsking(false);
-    setEngineer(true);
     trackEvent("wallet_finish", { total: spend.total, cards: choice.ids.length });
     trackEvent("my_wallet_engineer", { total: spend.total, kinds: Object.keys(spend.amounts).length, pref: choice.pref, cards: choice.ids.length });
     window.scrollTo({ top: 0 });
@@ -1234,33 +1143,54 @@ export default function MyWalletPage() {
   const rows = (h?.cards ?? []).map((r) => ({ r, card: byId.get(r.cardId) })).filter((x): x is { r: HeldResult; card: CreditCard } => x.card != null);
   const used = rows.filter(({ r }) => r.monthlySpend > 0);
   const idle = rows.filter(({ r }) => r.monthlySpend === 0);
-  const addition = !preview && reply?.addition ? { ...reply.addition, card: byId.get(reply.addition.cardId) } : null;
-  const bestCards = (reply?.best?.cardIds ?? []).map((id) => byId.get(id)).filter((c): c is CreditCard => c != null);
-  const opinion = useOpinion(preview ? [] : ids, total, choice.amounts, choice.pref, preview ? null : (reply?.opinionAr ?? null));
-  const offers = useOffers(held.length > 0 ? ids : []);
+  const opinion = useOpinion(heldIds, total, choice.amounts, choice.pref, heldIds.length > 0 ? (reply?.opinionAr ?? null) : null);
+  const offers = useOffers(ids);
   const [tab, setTab] = useState<ExploreTab>("pay");
   const lounges = held.filter((c) => c.loungeAccess);
-  const named = (id: number) => {
-    const c = byId.get(id);
-    return c ? `«${nameWithBank(c)}»` : "";
-  };
   const abroad = abroadFact(held);
-  const mine = preview ? "هذي المحفظة" : "محفظتك";
+  const mine = heldIds.length > 0 ? "محفظتك" : "المحفظة اللي نقترحها";
   const wide = useWide();
   // The card Rayyan's paragraph calls the strongest: the same rule as the engine's words (holdings-opinion.ts).
   const strongest = rows.length > 1 ? [...used].filter(({ r }) => r.rewardsSar > 0).sort((a, b) => b.r.rewardsSar - a.r.rewardsSar)[0] : undefined;
   const top = strongest && strongest.r.adds >= 0 ? strongest : null;
   const prefKind = h && choice.pref !== "best" ? (h.byKind.find((k) => k.kind === choice.pref) ?? null) : null;
   const resultKind = prefKind && prefKind.kind !== "cash" ? prefKind : null;
-  // Beside the phone: the best rate in the wallet, the offers on its cards, and what Rayyan's wallet would add.
-  const chips: StageChip[] = [];
-  if (h) {
-    const top = [...h.guide].filter((g) => g.ratePct != null && g.ratePct > 0).sort((a, b) => b.ratePct! - a.ratePct!)[0];
-    if (top) chips.push({ label: top.categoryAr, value: formatPercent(top.ratePct!) });
-    if (offers && offers.offers.length > 0) chips.push({ label: "عروض على بطاقاتك", value: num(offers.offers.length) });
-    if (!preview && reply?.best && choice.pref === "best") chips.push({ label: "مع محفظة ريال+", value: `+${num(reply.best.net - h.net)} ريال` });
-    else if (h.idleFees > 0) chips.push({ label: "رسوم على الفاضي", value: sar(h.idleFees) });
-  }
+
+  // 18 Nov 2026: the result's three states, his cards («معك») and the cards we suggest («نقترح»), from one reply.
+  const view = useMemo<ResultView | null>(() => {
+    if (!reply || (heldIds.length > 0 ? !heldH : !sug)) return null;
+    const { state: at, gapFirst } = resultState(sug, heldIds.length);
+    const heldById = new Map((heldH?.cards ?? []).map((r) => [r.cardId, r]));
+    const sugById = new Map((sugH?.cards ?? []).map((r) => [r.cardId, r]));
+    const costs = new Map((sug?.costly ?? []).map((c) => [c.cardId, c.costs]));
+    const heldRoles = walletRoles(heldH?.guide ?? []);
+    const sugRoles = walletRoles(sugH?.guide ?? []);
+    const place = new Map((heldH?.cards ?? []).map((r, i) => [r.cardId, i]));
+    const mineCards = heldIds
+      .map((id) => byId.get(id))
+      .filter((c): c is CreditCard => c != null)
+      .sort((a, b) => (place.get(a.id) ?? 1000) - (place.get(b.id) ?? 1000));
+    const planIds = heldIds.length > 0 ? (sug?.added ?? []).map((a) => a.cardId) : (sug?.cardIds ?? []);
+    return {
+      state: at,
+      gapFirst,
+      held: mineCards.map((card) => ({ card, r: heldById.get(card.id), costs: costs.get(card.id) ?? null, role: heldRoles.get(card.id) })),
+      plan: planIds
+        .map((id) => byId.get(id))
+        .filter((c): c is CreditCard => c != null)
+        .map((card) => ({ card, r: sugById.get(card.id), role: sugRoles.get(card.id) })),
+      heldH,
+      sugH,
+      heldNet: heldIds.length > 0 ? (sug?.heldNet ?? heldH?.net ?? null) : null,
+      sugNet: sug?.net ?? null,
+      gap: sug?.gap ?? null,
+    };
+    // `heldIds` is a new array each render; its content is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reply, heldIds.join(","), byId, heldH, sug, sugH]);
+  const planCount = view?.plan.length ?? 0;
+  const today = riyadhToday();
+  const fineOffers = offers && heldIds.length > 0 && offers.offers.length > 0 ? { list: [...offers.offers].sort((a, b) => a.endsAt.localeCompare(b.endsAt)).slice(0, 4), today, whoOf: (o: WalletOffer) => byId.get(o.cardIds[0])?.nameAr ?? null } : null;
 
   return (
     <>
@@ -1285,12 +1215,12 @@ export default function MyWalletPage() {
             <p className="mw-private">بدون تسجيل وبدون رقم بطاقة.</p>
           </div>
         </section>
-      ) : !wide ? (
+      ) : (
         <WalletResult
-          title={h && !building && state !== "loading" ? "محفظتك جاهزة" : "خلنا نصمّم محفظتك"}
+          title={view && state !== "loading" ? "محفظتك جاهزة" : "خلنا نصمّم محفظتك"}
           total={total}
           prefAr={choice.pref === "best" ? "" : `، وتبي ${KIND_AR[choice.pref]}`}
-          ownCount={choice.ids.length}
+          ownCount={heldIds.length}
           onEditAnswers={() => {
             setQuick(false);
             setAskFrom(DONE_STEP);
@@ -1302,225 +1232,36 @@ export default function MyWalletPage() {
             setAskFrom(0);
             setAsking(true);
           }}
-          cards={held}
-          byCard={byCard}
-          roles={roles}
-          h={h}
+          view={view}
           kind={resultKind}
           kindWorthAr={resultKind ? worthAr(resultKind.sar, resultKind.sarHigh, resultKind.lowAr, resultKind.highAr) : undefined}
-          busy={building || state === "loading" || loadingCards}
+          busy={state === "loading" || loadingCards}
           failed={state === "error"}
-          empty={held.length === 0}
-          preview={preview != null}
-          tabs={
-            choice.ids.length === 0 && (preview != null || building)
-              ? undefined
-              : {
-                  rayyan: preview != null || (building && choice.ids.length === 0),
-                  onMine: () => {
-                    turn.current++;
-                    setBuilding(false);
-                    setPreview(null);
-                  },
-                  onRayyan: () => {
-                    if (!preview) void build(reply?.best?.cardIds);
-                  },
-                }
-          }
-          haveIds={choice.ids}
-          onAdd={preview ? undefined : () => setPicking(true)}
+          onRetry={retry}
+          offers={fineOffers}
+          onAdd={heldIds.length > 0 ? () => setPicking(true) : undefined}
           addRef={addRef}
-          onRemove={preview ? undefined : remove}
-          onOwn={
-            preview && choice.ids.length === 0
-              ? () => {
-                  setPreview(null);
-                  setPicking(true);
-                }
-              : undefined
-          }
-          keep={
-            preview
+          onOwn={heldIds.length === 0 ? () => setPicking(true) : undefined}
+          save={
+            sug && planCount > 0
               ? {
-                  label: choice.ids.length > 0 ? "اعتمدها مكان محفظتي" : "احفظها محفظتي",
-                  onKeep: () => {
-                    change({ ids: preview.ids });
-                    setPreview(null);
+                  saved: choice.plan.length > 0 && sameIds(choice.plan, sug.cardIds),
+                  onSave: () => {
+                    // «احفظها» keeps the plan; his own cards stay as they are (Architect's update §3).
+                    change({ plan: sug.cardIds });
+                    trackEvent("my_wallet_plan_save", { cards: sug.cardIds.length, held: heldIds.length });
                   },
                 }
-              : undefined
+              : null
           }
-          onBack={preview && choice.ids.length > 0 ? () => setPreview(null) : undefined}
-          onShare={preview && h ? () => void shareWallet(h.net) : undefined}
-          basisAr={preview && reply ? `على صرف ${sar(reply.spend.monthlyTotal)} بالشهر. ${builtBasis(choice.pref)} هذي مو بطاقاتك: هي اقتراح، والتقديم عليها عند البنك.` : undefined}
-          gainSar={preview && preview.ownNet != null && h ? h.net - preview.ownNet : null}
+          onShare={sug && planCount > 0 ? () => void shareWallet(sug.net) : undefined}
+          basisAr={reply ? `على صرف ${sar(reply.spend.monthlyTotal)} بالشهر. ${builtBasis(choice.pref, heldIds.length > 0)}` : undefined}
         />
-      ) : (
-      <section className={`rp-shell-band mw-band${preview ? " is-rayyan" : ""}`}>
-        <div className="rp-container mw-band-inner">
-          <div className="mw-intro">
-            <Breadcrumbs crumbs={[{ label: "محفظتي" }]} tone="onDark" />
-            {/* 17 Nov 2026 (design pass): once the wallet is built, the title says so. */}
-            <h1>{h && !building && state !== "loading" ? "محفظتك جاهزة" : "خلنا نصمّم محفظتك"}</h1>
-            <div className="mw-asked" data-testid="wallet-answers">
-              <p>
-                على صرف <b>{sar(total)}</b> بالشهر
-                {choice.pref === "best" ? "" : `، وتبي ${KIND_AR[choice.pref]}`}
-                {choice.ids.length > 0 ? `، ومعك ${cardsAr(choice.ids.length)}` : ""}.
-              </p>
-              <button
-                type="button"
-                className="mw-asked-edit"
-                onClick={() => {
-                  setQuick(false);
-                  setAskFrom(DONE_STEP);
-                  setAsking(true);
-                }}
-                data-testid="button-wallet-edit-answers"
-              >
-                عدّل إجاباتك
-              </button>
-            </div>
-            {estimate ? (
-              <p className="mw-estimate" data-testid="wallet-estimate">
-                حسبناها على صرف تقديري.{" "}
-                <button
-                  type="button"
-                  className="mw-link"
-                  onClick={() => {
-                    setQuick(false);
-                    setAskFrom(0);
-                    setAsking(true);
-                  }}
-                  data-testid="button-wallet-estimate-edit"
-                >
-                  عدّل الأرقام
-                </button>
-              </p>
-            ) : null}
-            <p className="mw-private">بدون تسجيل وبدون رقم بطاقة.</p>
-          </div>
-          <WalletStage fan={held} chips={chips}>
-            <WalletPhone
-              held={held}
-              byCard={byCard}
-              state={building ? "loading" : state}
-              reply={reply}
-              loadingCards={loadingCards}
-              titleAr={preview ? (choice.ids.length === 0 ? "محفظتك المقترحة" : "محفظة ريال+") : "محفظتي"}
-              tagAr={preview && choice.ids.length > 0 ? "مقترحة" : undefined}
-              pref={choice.pref}
-              applySource={preview ? "my_wallet" : undefined}
-              haveIds={choice.ids}
-              // A newcomer has no cards of his own to switch to: no tabs, a plain title, and one link to add cards.
-              tabs={choice.ids.length === 0 && (preview != null || building) ? undefined : {
-                rayyan: preview != null || (building && choice.ids.length === 0),
-                onMine: () => {
-                  turn.current++;
-                  setBuilding(false);
-                  setPreview(null);
-                },
-                onRayyan: () => {
-                  if (!preview) void build(reply?.best?.cardIds);
-                },
-              }}
-              onAdd={preview ? undefined : () => setPicking(true)}
-              onRemove={preview ? undefined : remove}
-              addRef={addRef}
-              footer={
-                preview && choice.ids.length === 0 ? (
-                  <button
-                    type="button"
-                    className="mw-link mw-example"
-                    onClick={() => {
-                      setPreview(null);
-                      setPicking(true);
-                    }}
-                    data-testid="button-wallet-own"
-                  >
-                    معك بطاقات؟ أضفها وشوف كم ترجع
-                  </button>
-                ) : null
-              }
-            />
-          </WalletStage>
-        </div>
-      </section>
       )}
 
-      {!asking && buildFailed && !building ? (
-        <div className="rp-container">
-          <p className="mw-fail" role="alert" data-testid="wallet-build-failed">
-            ما قدرنا نحسب محفظتك الحين.{" "}
-            <button type="button" className="btn-primary" onClick={() => void build()}>
-              جرّب مرة ثانية
-            </button>
-          </p>
-        </div>
-      ) : null}
       {!asking && h && reply && rows.length > 0 ? (
         <div className={`rp-container mw-results${state === "loading" ? " is-busy" : ""}`} data-testid="wallet-results">
-          {preview && !wide ? null : preview ? (
-            <section className="mw-ry mw-get" id="mw-get" aria-labelledby="mw-preview-title" data-testid="wallet-preview">
-              <div className="mw-ry-head">
-                <RayyanFace size={44} />
-                <h2 id="mw-preview-title">محفظة ريال+{choice.pref === "best" ? " لصرفك" : `: ${KIND_AR[choice.pref]}`}</h2>
-              </div>
-              <p className={`mw-get-figure${preview.ownNet != null && h.net - preview.ownNet > 0 ? " has-gain" : ""}`} data-testid="text-wallet-built">
-                <b>{prefKind && prefKind.kind !== "cash" ? `${num(prefKind.units)} ${prefKind.unitAr}` : h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net)}</b>
-                <span>
-                  {prefKind && prefKind.kind !== "cash" ? `بالسنة، تعادل ${worthAr(prefKind.sar, prefKind.sarHigh, prefKind.lowAr, prefKind.highAr)}. صافيها ${h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net)} بعد الرسوم` : "ترجع لك بالسنة بعد الرسوم"}
-                  {preview.ownNet != null && h.net - preview.ownNet > 0 ? `، ${sar(h.net - preview.ownNet)} أكثر من محفظتك الحالية` : ""}.
-                </span>
-              </p>
-              {/* The step the page leads to: each card of the wallet, and the way to get it. */}
-              <ul className="mw-get-cards">
-                {held.map((c) => {
-                  const r = byCard.get(c.id);
-                  return (
-                    <li key={c.id}>
-                      <span className="mw-get-art" aria-hidden>
-                        <CardArt card={c} />
-                      </span>
-                      <div className="mw-get-text">
-                        <b>{c.nameAr}</b>
-                        {r && r.monthlySpend > 0 ? <i>{rewardAr(r)}</i> : null}
-                        <span>
-                          {c.bank.nameAr}
-                          {r ? `، ${feeAr(r)}` : ""}
-                        </span>
-                      </div>
-                      {choice.ids.includes(c.id) ? <span className="mw-get-have">معك</span> : <ApplyButton card={c} where="built" />}
-                    </li>
-                  );
-                })}
-              </ul>
-              <p className="mw-get-note">«قدّم الآن» يفتح موقع البنك. ما نطلب بياناتك، والموافقة عند البنك.</p>
-              <p className="mw-next-actions">
-                <button
-                  type="button"
-                  className="btn-outline"
-                  onClick={() => {
-                    change({ ids: preview.ids });
-                    setPreview(null);
-                  }}
-                  data-testid="button-wallet-keep-built"
-                >
-                  {choice.ids.length > 0 ? "اعتمدها مكان محفظتي" : "احفظها محفظتي"}
-                </button>
-                {choice.ids.length > 0 ? (
-                  <button type="button" className="btn-outline" onClick={() => setPreview(null)} data-testid="button-wallet-back">
-                    رجّع محفظتي
-                  </button>
-                ) : null}
-                <ShareButton net={h.net} />
-              </p>
-              <details className="mw-fold">
-                <summary>كيف اختارها؟</summary>
-                <p className="mw-basis">على صرف {sar(reply.spend.monthlyTotal)} بالشهر. {builtBasis(choice.pref)} هذي مو بطاقاتك: هي اقتراح، والتقديم عليها عند البنك.</p>
-              </details>
-            </section>
-          ) : opinion ? (
+          {heldIds.length > 0 && opinion ? (
             <RayyanBox
               opinion={opinion}
               say={{
@@ -1528,23 +1269,12 @@ export default function MyWalletPage() {
                 idle: idle.map(({ card }) => card),
                 idleFees: h.idleFees,
                 idlePaid: idle.filter(({ r }) => r.fee > 0).length,
-                addition: addition?.card ? { card: addition.card, gain: addition.gain } : null,
-                canAdd: held.length < WALLET_MAX_CARDS,
-                onTryAddition: () => addition && toggle(addition.cardId),
-              }}
-              ownNet={h.net}
-              best={reply.best}
-              bestCards={bestCards}
-              pref={choice.pref}
-              onShowBest={() => {
-                void build(reply.best?.cardIds);
-                toTop();
               }}
             />
           ) : null}
 
           {/* 17 Nov 2026 (loop 1): the wallet is used in the same visit; one tap to a store that knows his cards. */}
-          {!building ? <ShopNext from="wallet_result" mine={choice.ids} /> : null}
+          <ShopNext from="wallet_result" mine={heldIds} />
 
           <Explore
             tab={tab}
@@ -1610,7 +1340,7 @@ export default function MyWalletPage() {
             <Part id="mw-pay-title" tab="pay" title="وين تستخدم كل بطاقة؟" note={cardsAr(rows.length)} wide={wide}>
             <ul className="mw-cards">
               {used.map(({ r, card }) => (
-                <CardRow key={r.cardId} r={r} card={card} lines={h.guide.filter((g) => g.cardId === r.cardId)} alone={rows.length === 1} onRemove={preview ? undefined : remove} role={rows.length > 1 ? roles.get(r.cardId) : undefined} />
+                <CardRow key={r.cardId} r={r} card={card} lines={h.guide.filter((g) => g.cardId === r.cardId)} alone={rows.length === 1} onRemove={heldIds.length > 0 ? remove : undefined} role={rows.length > 1 ? roles.get(r.cardId) : undefined} />
               ))}
             </ul>
             <Link href="/shops" className="mw-shops-link" data-testid="link-wallet-shops">
@@ -1631,7 +1361,7 @@ export default function MyWalletPage() {
                 ) : null}
                 <ul className="mw-cards is-idle">
                   {idle.map(({ r, card }) => (
-                    <CardRow key={r.cardId} r={r} card={card} lines={[]} alone={rows.length === 1} onRemove={preview ? undefined : remove} />
+                    <CardRow key={r.cardId} r={r} card={card} lines={[]} alone={rows.length === 1} onRemove={heldIds.length > 0 ? remove : undefined} />
                   ))}
                 </ul>
               </div>
@@ -1642,7 +1372,7 @@ export default function MyWalletPage() {
           {offers ? <Offers reply={offers} byId={byId} /> : tab === "offers" ? <p className="mw-lead">نحمّل العروض…</p> : null}
 
           <section className="mw-perks" aria-labelledby="mw-perks-title">
-            <Part id="mw-perks-title" tab="perks" title={preview ? "مزايا هذي البطاقات" : "مزايا بطاقاتك"} note={num(held.reduce((t, c) => t + c.travelBenefitsAr.length + c.insuranceBenefitsAr.length + c.benefitsAr.length, 0))} wide={wide}>
+            <Part id="mw-perks-title" tab="perks" title={heldIds.length > 0 ? "مزايا بطاقاتك" : "مزايا هذي البطاقات"} note={num(held.reduce((t, c) => t + c.travelBenefitsAr.length + c.insuranceBenefitsAr.length + c.benefitsAr.length, 0))} wide={wide}>
             {/* Three figures first, then one tile per card: its picture, two facts, and its first three benefits. */}
             <ul className="mw-perk-stats">
               <li className="is-lounge">

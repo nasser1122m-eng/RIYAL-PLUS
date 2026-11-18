@@ -13,7 +13,7 @@ import { resolve } from "node:path";
 import { describe, it } from "node:test";
 import type { CreditCard } from "@workspace/api-zod";
 import { extractNumbers } from "../src/ai/llm";
-import { bestAddition, bestWallet, valueHoldings } from "../src/lib/advisor/holdings";
+import { SUGGEST_MAX_CARDS, SUGGEST_MIN_GAIN, bestAddition, bestWallet, suggestWallet, valueHoldings } from "../src/lib/advisor/holdings";
 import { opinionKept, walletOpinion } from "../src/lib/advisor/holdings-opinion";
 import { cardRewards, monthlyByCategory, rewardKind, type AdvisorSpend } from "../src/lib/advisor/rewards";
 import { subSpend } from "../src/lib/advisor/wallet";
@@ -308,7 +308,7 @@ describe("رأي ريال+: the words on a wallet", () => {
     for (const slugs of [[FREE_CASHBACK, PAID_CASHBACK, MILES], [FREE_CASHBACK], [NO_MODEL], ["stcbank-visa-infinite", NO_MODEL], ["alrajhi-signature-cashback-plus", FREE_CASHBACK]]) {
       for (const spend of [HOME, AWAY]) {
         const { holdings: h, addition, best, opinion } = opinionOn(slugs, spend);
-        const known = new Set<string>(["100"]);
+        const known = new Set<string>(["100", "200"]);
         const add = (n: number) => known.add(String(Math.abs(Math.round(n))));
         [h.net, h.rewards, h.fees, h.idleFees, best.net, best.net - h.net, addition?.gain ?? 0].forEach(add);
         h.cards.forEach((c) => [c.fee, c.adds, c.net, c.rewardsSar].forEach(add));
@@ -326,11 +326,11 @@ describe("رأي ريال+: the words on a wallet", () => {
     assert.ok(opinion.names.includes(names.get(card(MILES).id)!));
   });
 
-  it("offers the built wallet only when it returns more than the visitor's own", () => {
+  it("speaks of the suggested wallet only when it returns more than the visitor's own", () => {
     const strong = opinionOn(["alrajhi-signature-cashback-plus", FREE_CASHBACK], HOME);
-    assert.doesNotMatch(strong.opinion.textAr, /أهندسها/);
+    assert.doesNotMatch(strong.opinion.textAr, /المحفظة اللي نقترحها/);
     const weak = opinionOn([NO_MODEL], HOME);
-    assert.match(weak.opinion.textAr, /أهندسها لك من الصفر/);
+    assert.match(weak.opinion.textAr, /المحفظة اللي نقترحها لك على نفس صرفك/);
   });
 
   it("a rewording that names another card, or mentions salary, is thrown away", () => {
@@ -392,5 +392,57 @@ describe("محفظتي: كاش باك، أميال، نقاط (what each kind is
     }
     const plain = walletOpinion({ holdings: h, nameOf, addition: null, best: null }).textAr;
     assert.notEqual(said, plain, "asking for a kind changes what is said");
+  });
+});
+
+describe("المحفظة اللي نقترحها: built from the held cards (Architect's update, 18 Nov 2026)", () => {
+  const ids = (cs: ScorableCard[]) => cs.map((c) => c.id);
+
+  it("keeps every held card that pays for itself, and only adds a card worth 200 riyals a year or more", () => {
+    for (const spend of [HOME, AWAY]) {
+      const held = [card(FREE_CASHBACK)];
+      const s = suggestWallet(held, pool, spend);
+      assert.deepEqual(ids(s.cards).slice(0, 1), ids(held), "the held card that pays for itself comes first");
+      assert.equal(s.costly.length, 0);
+      assert.ok(s.cards.length <= SUGGEST_MAX_CARDS);
+      for (const a of s.added) assert.ok(a.gain >= SUGGEST_MIN_GAIN, `added ${a.cardId} for ${a.gain}`);
+      // Each addition adds what it says: the wallet's net grows by exactly the gains.
+      const before = valueHoldings(held, spend)!.net;
+      const after = valueHoldings(s.cards, spend)!.net;
+      assert.equal(after - before, s.added.reduce((t, a) => t + a.gain, 0));
+    }
+  });
+
+  it("leaves out a held card that costs more than it adds, and says what it costs", () => {
+    // The miles card carries nothing next to the free cashback card on a home spend: its 490 a year is a cost.
+    const held = [card(FREE_CASHBACK), card(MILES)];
+    const s = suggestWallet(held, pool, HOME);
+    assert.deepEqual(s.costly, [{ cardId: card(MILES).id, costs: 490 }]);
+    assert.ok(!ids(s.cards).includes(card(MILES).id));
+    assert.ok(ids(s.cards).includes(card(FREE_CASHBACK).id));
+  });
+
+  it("never suggests a card he holds, the ones left out included", () => {
+    const held = [card(FREE_CASHBACK), card(MILES), card(PAID_CASHBACK)];
+    for (const spend of [HOME, AWAY]) {
+      const s = suggestWallet(held, pool, spend);
+      for (const a of s.added) assert.ok(!ids(held).includes(a.cardId));
+    }
+  });
+
+  it("with no cards held, builds from nothing: the strongest card first", () => {
+    const s = suggestWallet([], pool, HOME);
+    assert.ok(s.cards.length >= 1 && s.cards.length <= SUGGEST_MAX_CARDS);
+    assert.equal(s.costly.length, 0);
+    assert.equal(s.cards[0].id, bestWallet(pool, HOME)[0].id);
+    for (const a of s.added.slice(1)) assert.ok(a.gain >= SUGGEST_MIN_GAIN);
+  });
+
+  it("adds nothing once the held cards that pay for themselves fill the wallet", () => {
+    const held = [card(FREE_CASHBACK), card("alrajhi-signature-cashback-plus"), card(FX_FREE)];
+    const s = suggestWallet(held, pool, AWAY);
+    const kept = held.filter((c) => !s.costly.some((x) => x.cardId === c.id));
+    if (kept.length >= SUGGEST_MAX_CARDS) assert.equal(s.added.length, 0);
+    else assert.ok(s.cards.length <= SUGGEST_MAX_CARDS);
   });
 });

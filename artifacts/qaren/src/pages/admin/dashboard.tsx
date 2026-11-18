@@ -12,6 +12,7 @@ export default function AdminDashboard() {
       <SectionTitle>القياس</SectionTitle>
       <div className="grid gap-x-6 sm:grid-cols-2">
         <QuickLink href="/admin/events" title="سجل الأحداث: الحلقة وضغطات البنوك كل أسبوع" />
+        <QuickLink href="/admin/card-checks" title="تدقيق البطاقات: الرسوم والإعفاء والسقف والحد الأدنى" />
       </div>
       <SectionTitle>المحتوى</SectionTitle>
       <div className="grid gap-x-6 sm:grid-cols-2">

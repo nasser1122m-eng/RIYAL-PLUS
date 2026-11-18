@@ -22,8 +22,9 @@ import {
   type ParsedAnswer,
 } from "../lib/advisor/ai";
 import { ruleAnswer } from "../lib/advisor/answer";
-import { bestAddition, bestWallet, valueHoldings } from "../lib/advisor/holdings";
-import { BEST_WORTH_SAYING, opinionKept, walletOpinion } from "../lib/advisor/holdings-opinion";
+import { SUGGEST_MIN_GAIN, suggestWallet, valueHoldings, type Holdings } from "../lib/advisor/holdings";
+import { allChecked } from "../lib/card-checks";
+import { opinionKept, walletOpinion } from "../lib/advisor/holdings-opinion";
 import { liveOffers, offersForWallet, type OfferCard } from "../lib/advisor/offers";
 import { extractNumbers } from "../ai/llm";
 import { guardWording, know, type KnowResult } from "../lib/advisor/knowledge";
@@ -534,7 +535,9 @@ const WalletSpend = {
   /** What the visitor wants back. It steers the wallet Rayyan builds and the card he suggests; the held cards are valued as they are. */
   preference: Preference.default("best"),
 };
-const HoldingsBody = z.object({ cardIds: CardIds, ...WalletSpend });
+/** The held cards; none is allowed (18 Nov 2026): the reply then carries only the wallet suggested from nothing. */
+const HeldIds = z.array(z.number().int().positive()).max(HOLDINGS_MAX_CARDS).default([]);
+const HoldingsBody = z.object({ cardIds: HeldIds, ...WalletSpend });
 
 /** A card's name with its bank when the name alone does not say which bank («بطاقة بلاتينيوم الائتمانية»). */
 function fullName(card: CreditCard): string {
@@ -549,10 +552,14 @@ function poolFor(cards: CreditCard[], preference: AdvisorPreference) {
   return preference === "best" ? pool : pool.filter((c) => rewardKind(c) === preference);
 }
 
-/** The wallet Rayyan would build for a spend. Same for every visitor with that spend and that preference. */
+/**
+ * The wallet Rayyan would build from nothing for a spend (a visitor with no cards): the suggested wallet with nothing
+ * held, so the result, the member home and the store page show the same one. Same for every visitor with that spend
+ * and that preference.
+ */
 async function buildBest(spend: AdvisorSpend, preference: AdvisorPreference) {
   const catalog = await advisorCatalog();
-  const picked = bestWallet(poolFor(catalog.cards, preference), spend);
+  const picked = suggestWallet([], poolFor(catalog.cards, preference), spend).cards;
   const value = valueHoldings(picked, spend);
   if (!value) return null;
   return { cardIds: picked.map((c) => c.id), net: value.net, kind: preference === "best" ? null : (value.byKind.find((k) => k.kind === preference) ?? null) };
@@ -571,23 +578,62 @@ function computeBest(spend: AdvisorSpend, preference: AdvisorPreference) {
   return value;
 }
 
+/**
+ * «المحفظة اللي نقترحها» (18 Nov 2026, Architect's update §1), as the page reads it: the suggested wallet built from
+ * the held cards (lib/advisor/holdings.ts suggestWallet) and valued on the same spend; the held cards it leaves out
+ * and what each costs a year; the gap (suggested minus held, after fees); and whether every card in both wallets is
+ * checked by the Data Analyst («مدقّقة»), without which the page leads with the total and marks the gap «تقدير».
+ */
+export interface SuggestedReply {
+  cardIds: number[];
+  /** The new cards, in the order added, each with what it adds a year after its fee. */
+  added: { cardId: number; gain: number; categoriesAr: string[] }[];
+  costly: { cardId: number; costs: number }[];
+  holdings: Holdings | null;
+  net: number;
+  /** The held wallet's net on the same spend; null with no cards held. */
+  heldNet: number | null;
+  /** net − heldNet; null with no cards held. */
+  gap: number | null;
+  checked: boolean;
+}
+
+async function suggestedFor(held: CreditCard[], pool: ReturnType<typeof poolFor>, spend: AdvisorSpend, heldValue: Holdings | null): Promise<SuggestedReply | null> {
+  const s = suggestWallet(held.map(toScorable), pool, spend);
+  const value = s.cards.length > 0 ? valueHoldings(s.cards, spend) : null;
+  if (!value && held.length === 0) return null;
+  const net = value?.net ?? 0;
+  const heldNet = held.length > 0 ? (heldValue?.net ?? null) : null;
+  const ids = [...new Set([...held.map((c) => c.id), ...s.cards.map((c) => c.id)])];
+  return {
+    cardIds: s.cards.map((c) => c.id),
+    added: s.added,
+    costly: s.costly,
+    holdings: value,
+    net,
+    heldNet,
+    gap: heldNet == null ? null : net - heldNet,
+    checked: await allChecked(ids),
+  };
+}
+
 async function buildHoldings(ids: number[], spend: AdvisorSpend, preference: AdvisorPreference) {
   const catalog = await advisorCatalog();
   const held = ids.map((id) => catalog.cardById.get(id)).filter((c): c is CreditCard => c != null);
   const missingIds = ids.filter((id) => !catalog.cardById.has(id));
-  const value = valueHoldings(held.map(toScorable), spend);
-  // A card to add is suggested from the same pool Rayyan builds from.
-  const addition = value ? bestAddition(held.map(toScorable), poolFor(catalog.cards, preference), spend) : null;
-  const built = value ? await computeBest(spend, preference) : null;
-  // The built wallet is worth showing when it returns more than the visitor's own; when he asked for one kind
-  // of reward, when it earns more of that kind than his own cards do.
-  let best: typeof built = null;
-  if (built && value) {
-    if (preference === "best") best = built.net - value.net > BEST_WORTH_SAYING ? built : null;
-    else if (built.kind) best = built.kind.units > (value.byKind.find((k) => k.kind === preference)?.units ?? 0) * 1.05 ? built : null;
-  }
+  const value = held.length > 0 ? valueHoldings(held.map(toScorable), spend) : null;
+  const pool = poolFor(catalog.cards, preference);
+  const suggested = await suggestedFor(held, pool, spend, value);
+  // One wallet everywhere (18 Nov 2026): the card Rayyan names and the better wallet he speaks of are the suggested
+  // wallet's, and only when it adds 200 riyals a year or more; under that no card is pushed.
+  const worth = suggested != null && suggested.gap != null && suggested.gap >= SUGGEST_MIN_GAIN;
+  const addition = value && worth ? (suggested.added[0] ?? null) : null;
+  const best =
+    value && worth && suggested.holdings
+      ? { cardIds: suggested.cardIds, net: suggested.net, kind: preference === "best" ? null : (suggested.holdings.byKind.find((k) => k.kind === preference) ?? null) }
+      : null;
   const opinion = value ? walletOpinion({ holdings: value, nameOf: (id) => fullName(catalog.cardById.get(id)!), addition, best, preference }) : null;
-  return { value, addition, missingIds, best, opinion };
+  return { value, addition, missingIds, best, opinion, suggested };
 }
 
 const holdingsCache = new Map<string, { at: number; value: ReturnType<typeof buildHoldings> }>();
@@ -611,7 +657,7 @@ router.post("/advisor/holdings", async (req, res, next) => {
   try {
     const body = HoldingsBody.parse(req.body);
     const { spend, mixed } = spendFrom(Math.round(body.monthlyTotal), body.amounts ?? {});
-    const { value, addition, missingIds, best, opinion } = await computeHoldings(sortedIds(body.cardIds), spend, body.preference);
+    const { value, addition, missingIds, best, opinion, suggested } = await computeHoldings(sortedIds(body.cardIds), spend, body.preference);
     res.json({
       spend,
       // Named so the visitor knows the split was ours, not theirs.
@@ -620,6 +666,7 @@ router.post("/advisor/holdings", async (req, res, next) => {
       holdings: value,
       addition,
       best,
+      suggested,
       opinionAr: opinion?.textAr ?? null,
       missingIds,
       disclaimerAr: DISCLAIMER_AR,

@@ -360,3 +360,61 @@ export function bestWallet(pool: ScorableCard[], spend: AdvisorSpend, max = 3, m
   }
   return picked;
 }
+
+export interface CostlyCard {
+  cardId: number;
+  /** What the wallet loses in a normal year by keeping this card, after its fee (positive riyals). */
+  costs: number;
+}
+
+export interface SuggestedWallet {
+  /** The held cards it keeps, then the cards it adds, in that order. */
+  cards: ScorableCard[];
+  /** The cards it adds (none of them held), each with what it adds a year after its fee, in the order added. */
+  added: HeldAddition[];
+  /** The held cards it leaves out, because each one costs more a year than it adds. */
+  costly: CostlyCard[];
+}
+
+/** 18 Nov 2026 (Architect's update §1): the least a new card must add a year, after its fee, to be suggested. */
+export const SUGGEST_MIN_GAIN = 200;
+/** …and the most cards the suggested wallet grows to by adding (held cards that pay for themselves always stay). */
+export const SUGGEST_MAX_CARDS = 3;
+
+/**
+ * «المحفظة اللي نقترحها» (18 Nov 2026, Architect's update §1): the one wallet Riyal+ suggests, built from what the
+ * visitor holds, the same on the result, the member home and the store page. It keeps every held card that pays for
+ * itself, and leaves out, one at a time, the card that costs the wallet most until none is left that costs more than
+ * it adds (each is named with what it costs; nobody is told to cancel anything). Then it adds the card that adds the
+ * most, only while that card adds `minGain` riyals a year or more after its fee, and only while the wallet has fewer
+ * than `max` cards. With no card held it is built from nothing: the first card is the one that returns the most.
+ * Same yardstick as valueHoldings (a normal year, fees counted, no welcome offers).
+ */
+export function suggestWallet(held: ScorableCard[], pool: ScorableCard[], spend: AdvisorSpend, max = SUGGEST_MAX_CARDS, minGain = SUGGEST_MIN_GAIN): SuggestedWallet {
+  let keep = [...held];
+  const costly: CostlyCard[] = [];
+  while (keep.length > 0) {
+    const v = valueHoldings(keep, spend);
+    if (!v) break;
+    const worst = [...v.cards].sort((a, b) => a.adds - b.adds)[0];
+    if (!worst || worst.adds >= 0) break;
+    costly.push({ cardId: worst.cardId, costs: -worst.adds });
+    keep = keep.filter((c) => c.id !== worst.cardId);
+  }
+  // A card he holds is never suggested to him, the ones left out included.
+  const heldIds = new Set(held.map((c) => c.id));
+  const others = pool.filter((c) => !heldIds.has(c.id));
+  const byId = new Map(others.map((c) => [c.id, c]));
+  const cards = [...keep];
+  const added: HeldAddition[] = [];
+  while (cards.length < max) {
+    // bestAddition names a card only when it adds more than its `minGain`: whole riyals, so `minGain - 1` means
+    // «minGain or more». From nothing, the first card only has to return something.
+    const next = bestAddition(cards, others, spend, held.length === 0 && cards.length === 0 ? 0 : minGain - 1);
+    const card = next ? byId.get(next.cardId) : undefined;
+    if (!next || !card) break;
+    cards.push(card);
+    added.push(next);
+  }
+  return { cards, added, costly };
+}

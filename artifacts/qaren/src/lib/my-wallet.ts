@@ -34,14 +34,20 @@ export const WALLET_PREFS: { key: WalletPref; label: string }[] = [
 export const KIND_AR: Record<Exclude<WalletPref, "best">, string> = { cash: "كاش باك", miles: "أميال", points: "نقاط" };
 
 export interface WalletChoice {
+  /** The cards he holds: only he says so («معك هذي البطاقة؟», the cards question, «أضف بطاقة»). */
   ids: number[];
+  /**
+   * 18 Nov 2026 (Architect's update §3): the suggested wallet he kept with «احفظها». Saving keeps the plan and never
+   * marks a card as his, so its new cards keep «نقترح» and «قدّم الآن».
+   */
+  plan: number[];
   total: number;
   amounts: Partial<Record<CatKey, number>>;
   pref: WalletPref;
 }
 
 const KEY = "rp-my-wallet";
-const EMPTY: WalletChoice = { ids: [], total: WALLET_DEFAULT_TOTAL, amounts: {}, pref: "best" };
+const EMPTY: WalletChoice = { ids: [], plan: [], total: WALLET_DEFAULT_TOTAL, amounts: {}, pref: "best" };
 
 const wholeBetween = (v: unknown, min: number, max: number): number | null =>
   typeof v === "number" && Number.isFinite(v) && v >= min && v <= max ? Math.round(v) : null;
@@ -50,7 +56,9 @@ const wholeBetween = (v: unknown, min: number, max: number): number | null =>
 export function cleanChoice(raw: unknown): WalletChoice {
   if (typeof raw !== "object" || raw === null) return { ...EMPTY };
   const r = raw as Partial<Record<keyof WalletChoice, unknown>>;
-  const ids = Array.isArray(r.ids) ? [...new Set(r.ids.filter((v): v is number => Number.isSafeInteger(v) && (v as number) > 0))].slice(0, WALLET_MAX_CARDS) : [];
+  const idList = (v: unknown): number[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is number => Number.isSafeInteger(x) && (x as number) > 0))].slice(0, WALLET_MAX_CARDS) : []);
+  const ids = idList(r.ids);
+  const plan = idList(r.plan);
   const amounts: WalletChoice["amounts"] = {};
   if (typeof r.amounts === "object" && r.amounts !== null) {
     for (const { key } of WALLET_CATS) {
@@ -59,7 +67,7 @@ export function cleanChoice(raw: unknown): WalletChoice {
     }
   }
   const pref = WALLET_PREFS.some((x) => x.key === r.pref) ? (r.pref as WalletPref) : "best";
-  return { ids, total: wholeBetween(r.total, WALLET_MIN_TOTAL, WALLET_MAX_TOTAL) ?? WALLET_DEFAULT_TOTAL, amounts, pref };
+  return { ids, plan, total: wholeBetween(r.total, WALLET_MIN_TOTAL, WALLET_MAX_TOTAL) ?? WALLET_DEFAULT_TOTAL, amounts, pref };
 }
 
 export function loadChoice(): WalletChoice {
@@ -73,7 +81,7 @@ export function loadChoice(): WalletChoice {
 
 /** The same wallet whatever the key order: what «changed» means for the saved time below. */
 export function sameChoice(a: WalletChoice, b: WalletChoice): boolean {
-  const flat = (c: WalletChoice) => JSON.stringify([c.ids, c.total, WALLET_CATS.map(({ key }) => c.amounts[key] ?? 0), c.pref]);
+  const flat = (c: WalletChoice) => JSON.stringify([c.ids, c.plan ?? [], c.total, WALLET_CATS.map(({ key }) => c.amounts[key] ?? 0), c.pref]);
   return flat(a) === flat(b);
 }
 
@@ -236,8 +244,31 @@ export function saveEstimate(on: boolean): void {
  */
 export const UPGRADE_MIN_GAIN = 200;
 
-export function upgradeWorth(addition: { cardId: number; gain: number } | null | undefined): { cardId: number; gain: number } | null {
-  return addition && Number.isFinite(addition.gain) && addition.gain >= UPGRADE_MIN_GAIN ? { cardId: addition.cardId, gain: addition.gain } : null;
+/**
+ * 18 Nov 2026 (Architect's update §1): «يفوتك» on the member home and the upgrade line on a store page, from the same
+ * suggested wallet and the same gap as the result. Only when the gap is 200 riyals a year or more and the suggested
+ * wallet has a card to apply for; `estimate` while any card in the two wallets is not checked («تقدير»).
+ */
+export function walletUpgrade(s: SuggestedWallet | null | undefined): { cardIds: number[]; gap: number; estimate: boolean } | null {
+  if (!s || s.gap == null || !Number.isFinite(s.gap) || s.gap < UPGRADE_MIN_GAIN || s.added.length === 0) return null;
+  return { cardIds: s.added.map((a) => a.cardId), gap: s.gap, estimate: !s.checked };
+}
+
+/** The same cards in any order. */
+export const sameIds = (a: number[], b: number[]): boolean => a.length === b.length && [...a].sort((x, y) => x - y).join(",") === [...b].sort((x, y) => x - y).join(",");
+
+/**
+ * The result's three states (Architect's update §1; Head of Design's addendum §1): «gap» when the suggested wallet
+ * returns 200 riyals a year or more than his own, «fine» under that, «none» with no cards held. The panel leads with
+ * the gap («يفوتك») or with «بطاقاتك ممتازة لصرفك» only on checked numbers (`gapFirst`); otherwise it leads with the
+ * total and the gap comes lower, marked «تقدير».
+ */
+export type ResultState = "gap" | "fine" | "none";
+
+export function resultState(s: SuggestedWallet | null | undefined, heldCount: number): { state: ResultState; gapFirst: boolean } {
+  if (heldCount === 0 || !s || s.gap == null) return { state: "none", gapFirst: false };
+  const state: ResultState = s.gap >= UPGRADE_MIN_GAIN ? "gap" : "fine";
+  return { state, gapFirst: s.checked };
 }
 
 const ASKED = "rp-my-wallet-asked";
@@ -328,13 +359,31 @@ export interface Holdings {
   lowEstimate: boolean;
 }
 
+/**
+ * «المحفظة اللي نقترحها» (18 Nov 2026, Architect's update §1), worked out on the server from the held cards: it keeps
+ * the held cards that pay for themselves, leaves out the ones that cost more than they add (`costly`), and adds a card
+ * only when it adds 200 riyals a year or more, up to 3 cards. The gap is suggested minus held, after fees, on the same
+ * spend. `checked`: every card in both wallets is checked by the Data Analyst.
+ */
+export interface SuggestedWallet {
+  cardIds: number[];
+  added: { cardId: number; gain: number; categoriesAr: string[] }[];
+  costly: { cardId: number; costs: number }[];
+  holdings: Holdings | null;
+  net: number;
+  heldNet: number | null;
+  gap: number | null;
+  checked: boolean;
+}
+
 export interface HoldingsReply {
   spend: Record<CatKey | "monthlyTotal", number>;
   mixed: boolean;
   holdings: Holdings | null;
   addition: { cardId: number; gain: number; categoriesAr: string[] } | null;
-  /** The wallet Rayyan would build for the same spend, when it returns more than this one. */
+  /** The suggested wallet when it returns 200 riyals a year or more than this one (for Rayyan's words). */
   best: { cardIds: number[]; net: number; kind: KindTotal | null } | null;
+  suggested: SuggestedWallet | null;
   /** Rayyan's opinion, worked out on the server; the model's rewording replaces it when it passes the guard. */
   opinionAr: string | null;
   missingIds: number[];

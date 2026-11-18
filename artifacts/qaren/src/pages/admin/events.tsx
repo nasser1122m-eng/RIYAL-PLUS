@@ -7,9 +7,9 @@ import { DataTable, EmptyState, type DataColumn } from "@/components/rp/primitiv
 import { formatNumber } from "@/lib/format";
 
 /**
- * «سجل الأحداث» (17 Nov 2026, loop 1; bank clicks 18 Nov 2026): our own count of the events that tell whether the loop
- * works and which banks we send people to, per Saudi week (Sunday first). Read from GET /api/admin/events. The team's
- * own browsers (?team=1) are left out of every number.
+ * «سجل الأحداث» (17 Nov 2026, loop 1; bank clicks and returning wallets 18 Nov 2026): our own count of the events that
+ * tell whether the loop works and which banks we send people to, per Saudi week (Sunday first). Read from
+ * GET /api/admin/events. The team's own browsers (?team=1) are left out of every number.
  */
 interface WeekRow {
   week: string;
@@ -36,6 +36,11 @@ interface CardRow {
   clicks: number;
   visitors: number;
 }
+interface ReturnRow {
+  week: string;
+  returning: number;
+  storeClicks: number;
+}
 interface EventsReply {
   weeks: number;
   rows: WeekRow[];
@@ -43,6 +48,7 @@ interface EventsReply {
   banks?: BankRow[];
   cards?: CardRow[];
   team?: number;
+  returning?: ReturnRow[];
 }
 
 const EVENTS: { name: string; label: string }[] = [
@@ -150,6 +156,18 @@ export default function AdminEvents() {
     { key: "visitors", header: "زوار مختلفين", align: "center", cell: (c) => formatNumber(c.visitors) },
   ];
 
+  const returnColumns: DataColumn<ReturnRow>[] = [
+    { key: "week", header: "الأسبوع", cell: (r) => weekLabel(r.week) },
+    { key: "returning", header: "محافظ رجعت", align: "center", cell: (r) => formatNumber(r.returning) },
+    { key: "clicks", header: "ضغطات «روح للمتجر» منها", align: "center", cell: (r) => formatNumber(r.storeClicks) },
+    {
+      key: "per",
+      header: "لكل محفظة رجعت",
+      align: "center",
+      cell: (r) => (r.returning > 0 ? (r.storeClicks / r.returning).toLocaleString("en-US", { maximumFractionDigits: 1 }) : "0"),
+    },
+  ];
+
   const sourceColumns: DataColumn<SourceRow>[] = [
     { key: "event", header: "الحدث", cell: (s) => EVENTS.find((e) => e.name === s.name)?.label ?? s.name },
     { key: "from", header: "جاء من", cell: (s) => <bdi>{fromLabel(s.from)}</bdi> },
@@ -171,6 +189,13 @@ export default function AdminEvents() {
         <EmptyState title="ما فيه أحداث للحين" text="أول ما يضغط زائر «قدّم الآن» أو يكمّل «صمّم محفظتي»، يظهر هنا رقمه في أسبوعه." />
       ) : (
         <>
+          <SectionTitle>المحافظ اللي رجعت</SectionTitle>
+          <p className="mb-3 text-[15px] leading-7">
+            متصفح كمّل «صمّم محفظتي» في آخر 30 يوم قبل الأسبوع، ورجع خلال الأسبوع للرئيسية أو لصفحة متجر. وجنبه كم مرة ضغط «روح للمتجر». الرقم حد أدنى واتجاه: سفاري يمسح بيانات
+            الموقع بعد 7 أيام بدون زيارة، فبعض اللي رجعوا يبانون جدد.
+          </p>
+          <DataTable columns={returnColumns} rows={q.data.returning ?? []} rowKey={(r) => r.week} empty="ما فيه محافظ رجعت للحين." />
+
           <SectionTitle>كل أسبوع</SectionTitle>
           <DataTable columns={weekColumns} rows={EVENTS} rowKey={(e) => e.name} caption="عدد المرات وعدد الزوار المختلفين لكل حدث في كل أسبوع" />
 
@@ -182,12 +207,9 @@ export default function AdminEvents() {
           <p className="mb-3 text-[15px] leading-7">آخر {formatNumber(WEEKS_SHOWN)} أسابيع، الأكثر أولاً.</p>
           <DataTable columns={cardColumns} rows={q.data.cards ?? []} rowKey={(c) => `${c.bank}|${c.card}`} empty="ما فيه ضغطات على «قدّم الآن» للحين." />
 
-          {(q.data.sources ?? []).length > 0 ? (
-            <>
-              <SectionTitle>صفحة المتجر: من وين جا الزائر؟</SectionTitle>
-              <DataTable columns={sourceColumns} rows={q.data.sources} rowKey={(s) => `${s.name}|${s.from}`} />
-            </>
-          ) : null}
+          <SectionTitle>صفحة المتجر: من وين جا الزائر؟</SectionTitle>
+          <p className="mb-3 text-[15px] leading-7">الصفحة اللي كان فيها قبل صفحة المتجر، آخر {formatNumber(WEEKS_SHOWN)} أسابيع. نتيجة «صمّم محفظتي» والرئيسية هي الحلقة اللي نقيسها.</p>
+          <DataTable columns={sourceColumns} rows={q.data.sources ?? []} rowKey={(s) => `${s.name}|${s.from}`} empty="ما فيه زيارات لصفحات المتاجر للحين." />
 
           {q.data.team ? <p className="mt-6 text-[15px] leading-7">أحداث متصفحات الفريق بنفس المدة (ما انحسبت فوق): {formatNumber(q.data.team)}.</p> : null}
         </>

@@ -1198,6 +1198,10 @@ html.rp-focus .ryp { display: none !important; }
 @media (max-width: 699px) { .rp-home .gh .gh-more { display: none; } }
 /* The explore pill in the light look: a white pill with ink words. */
 html:not([data-rp-theme="dark"]) .rp-public .mw-cue { background: #ffffff; color: var(--rp-ink-900); box-shadow: 0 10px 28px rgb(16 32 26 / .22), 0 0 0 1px var(--rp-line); }
+/* 18 Nov 2026: the explore cue is a pill on phones too (Design: every button is a pill), floating just above the menu. */
+@media (max-width: 899px) {
+  :root:not(#_) .rp-public .mw-cue { inset-inline: var(--k-s3); width: auto; bottom: calc(4rem + env(safe-area-inset-bottom) + var(--k-s2)); border-radius: var(--k-r-pill); }
+}
 
 /* ---------- 17 Nov 2026 (loop 1): offer tiles in the light look ----------
    The dark look made the whole tile the link and hid the button's words; in the light look the button stays, so it

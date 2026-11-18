@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { WALLET_CATS, WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, WALLET_GUESS, WALLET_QUESTIONS, abroadFact, answersFrom, spendFrom, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, kindLineAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, walletRoles, quickSplit, QUICK_TOTALS, QUICK_KINDS, upgradeWorth, UPGRADE_MIN_GAIN, type HeldLine, type HeldResult, type PerkCard } from "./my-wallet";
+import { WALLET_CATS, WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, WALLET_GUESS, WALLET_QUESTIONS, abroadFact, answersFrom, spendFrom, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, kindLineAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, walletRoles, quickSplit, QUICK_TOTALS, QUICK_KINDS, walletUpgrade, resultState, sameIds, UPGRADE_MIN_GAIN, type SuggestedWallet, type HeldLine, type HeldResult, type PerkCard } from "./my-wallet";
 
 const result = (over: Partial<HeldResult>): HeldResult => ({
   cardId: 1,
@@ -34,8 +34,10 @@ const perk = (over: Partial<PerkCard & { loungeVisitsPerYear: number | null }>) 
 
 describe("محفظتي: what is kept in the browser", () => {
   it("anything stored is made safe before it is used", () => {
-    assert.deepEqual(cleanChoice(null), { ids: [], total: WALLET_DEFAULT_TOTAL, amounts: {}, pref: "best" });
-    assert.deepEqual(cleanChoice("x"), { ids: [], total: WALLET_DEFAULT_TOTAL, amounts: {}, pref: "best" });
+    assert.deepEqual(cleanChoice(null), { ids: [], plan: [], total: WALLET_DEFAULT_TOTAL, amounts: {}, pref: "best" });
+    assert.deepEqual(cleanChoice("x"), { ids: [], plan: [], total: WALLET_DEFAULT_TOTAL, amounts: {}, pref: "best" });
+    // 18 Nov 2026: the saved plan is its own list, cleaned the same way, and never joins the held cards.
+    assert.deepEqual(cleanChoice({ ids: [4], plan: [9, 9, -2, 11] }), { ids: [4], plan: [9, 11], total: WALLET_DEFAULT_TOTAL, amounts: {}, pref: "best" });
     assert.equal(cleanChoice({ pref: "miles" }).pref, "miles");
     assert.equal(cleanChoice({ pref: "salary" }).pref, "best");
     const c = cleanChoice({ ids: [3, 3, -1, 2.5, "7", 9], total: 12, amounts: { dining: 800, fuel: -5, salary: 9000, travel: "x" } });
@@ -259,16 +261,39 @@ describe("quickSplit: the 30-second entry spreads the monthly total", () => {
   });
 });
 
-describe("upgradeWorth: the 200-riyal rule", () => {
-  it("names a card only when it adds 200 riyals a year or more to the whole wallet", () => {
-    assert.equal(UPGRADE_MIN_GAIN, 200);
-    assert.equal(upgradeWorth({ cardId: 7, gain: 199 }), null);
-    assert.deepEqual(upgradeWorth({ cardId: 7, gain: 200 }), { cardId: 7, gain: 200 });
-    assert.deepEqual(upgradeWorth({ cardId: 9, gain: 1240 }), { cardId: 9, gain: 1240 });
+describe("one suggested wallet: the 200-riyal rule and the three states (18 Nov 2026)", () => {
+  const sug = (gap: number | null, added: number[], checked = false): SuggestedWallet => ({
+    cardIds: added,
+    added: added.map((cardId) => ({ cardId, gain: 300, categoriesAr: [] })),
+    costly: [],
+    holdings: null,
+    net: 1000,
+    heldNet: gap == null ? null : 1000 - gap,
+    gap,
+    checked,
   });
-  it("says nothing without a suggestion or with a broken figure", () => {
-    assert.equal(upgradeWorth(null), null);
-    assert.equal(upgradeWorth(undefined), null);
-    assert.equal(upgradeWorth({ cardId: 1, gain: Number.NaN }), null);
+  it("names the suggested cards only when the gap is 200 riyals a year or more", () => {
+    assert.equal(UPGRADE_MIN_GAIN, 200);
+    assert.equal(walletUpgrade(sug(199, [7])), null);
+    assert.deepEqual(walletUpgrade(sug(200, [7])), { cardIds: [7], gap: 200, estimate: true });
+    assert.deepEqual(walletUpgrade(sug(1240, [9, 12], true)), { cardIds: [9, 12], gap: 1240, estimate: false });
+  });
+  it("says nothing without a suggestion, without a card to apply for, or with a broken figure", () => {
+    assert.equal(walletUpgrade(null), null);
+    assert.equal(walletUpgrade(undefined), null);
+    assert.equal(walletUpgrade(sug(500, [])), null, "a gap from a card that costs, with nothing to apply for");
+    assert.equal(walletUpgrade(sug(Number.NaN, [1])), null);
+    assert.equal(walletUpgrade(sug(null, [1])), null, "no cards held: no gap");
+  });
+  it("puts the result in one of three states, and leads with the gap only on checked numbers", () => {
+    assert.deepEqual(resultState(sug(null, [1, 2]), 0), { state: "none", gapFirst: false });
+    assert.deepEqual(resultState(sug(650, [3]), 2), { state: "gap", gapFirst: false });
+    assert.deepEqual(resultState(sug(650, [3], true), 2), { state: "gap", gapFirst: true });
+    assert.deepEqual(resultState(sug(120, [], true), 1), { state: "fine", gapFirst: true });
+    assert.deepEqual(resultState(null, 1), { state: "none", gapFirst: false });
+  });
+  it("compares two lists of cards in any order", () => {
+    assert.equal(sameIds([3, 1], [1, 3]), true);
+    assert.equal(sameIds([3], [1, 3]), false);
   });
 });

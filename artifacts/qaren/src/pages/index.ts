@@ -77,6 +77,7 @@ import MarketIndexPage from "@/pages/market-index";
 import AdminMarketIndex from "@/pages/admin/market-index";
 import AdminEmailDigest from "@/pages/admin/email-digest";
 import AdminEvents from "@/pages/admin/events";
+import AdminCardChecks from "@/pages/admin/card-checks";
 import AdminPointsClaims from "@/pages/admin/points-claims";
 import AdminPointsSettings from "@/pages/admin/points-settings";
 import AdminPointsRewards from "@/pages/admin/points-rewards";
@@ -160,6 +161,7 @@ export {
   AdminMarketIndex,
   AdminEmailDigest,
   AdminEvents,
+  AdminCardChecks,
   AdminPointsClaims,
   AdminPointsSettings,
   AdminPointsRewards,

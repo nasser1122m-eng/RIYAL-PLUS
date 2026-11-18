@@ -19,7 +19,8 @@ type Cat = (typeof CATS)[number];
 type Pref = (typeof PREFS)[number];
 
 export interface AccountWallet {
-  choice: { ids: number[]; total: number; amounts: Partial<Record<Cat, number>>; pref: Pref };
+  /** ids: the cards he holds. plan: the suggested wallet he kept with «احفظها» (18 Nov 2026); it never adds to ids. */
+  choice: { ids: number[]; plan: number[]; total: number; amounts: Partial<Record<Cat, number>>; pref: Pref };
   /** He went through the questions (the page opens on his wallet). */
   asked: boolean;
   /** His spend came from the quick chips, so the result offers the detailed questions. */
@@ -37,7 +38,9 @@ export function cleanAccountWallet(raw: unknown, now = Date.now()): AccountWalle
   const r = raw as Record<string, unknown>;
   if (typeof r.choice !== "object" || r.choice === null || Array.isArray(r.choice)) return null;
   const c = r.choice as Record<string, unknown>;
-  const ids = Array.isArray(c.ids) ? [...new Set(c.ids.filter((v): v is number => Number.isSafeInteger(v) && (v as number) > 0))].slice(0, MAX_CARDS) : [];
+  const idList = (v: unknown): number[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is number => Number.isSafeInteger(x) && (x as number) > 0))].slice(0, MAX_CARDS) : []);
+  const ids = idList(c.ids);
+  const plan = idList(c.plan);
   const amounts: Partial<Record<Cat, number>> = {};
   if (typeof c.amounts === "object" && c.amounts !== null) {
     for (const k of CATS) {
@@ -47,7 +50,7 @@ export function cleanAccountWallet(raw: unknown, now = Date.now()): AccountWalle
   }
   const pref = (PREFS as readonly unknown[]).includes(c.pref) ? (c.pref as Pref) : "best";
   const savedAt = typeof r.savedAt === "number" && Number.isFinite(r.savedAt) && r.savedAt > 0 ? Math.min(Math.round(r.savedAt), now) : now;
-  return { choice: { ids, total: whole(c.total, MIN_TOTAL, MAX_TOTAL) ?? DEFAULT_TOTAL, amounts, pref }, asked: r.asked === true, estimate: r.estimate === true, savedAt };
+  return { choice: { ids, plan, total: whole(c.total, MIN_TOTAL, MAX_TOTAL) ?? DEFAULT_TOTAL, amounts, pref }, asked: r.asked === true, estimate: r.estimate === true, savedAt };
 }
 
 let ready: Promise<void> | null = null;

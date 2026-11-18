@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { ExternalLink, Plane, Plus, ShoppingCart, UtensilsCrossed, X } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
 import { CardRender } from "@/components/rp/primitives";
@@ -21,14 +21,19 @@ import "./my-wallet.css";
 export type WalletState = "idle" | "loading" | "done" | "error";
 
 /** One valuation at a time; a newer wallet replaces an older request still on its way. */
-export function useHoldings(ids: number[], total: number, amounts: WalletChoice["amounts"], pref: WalletPref = "best", track = true) {
+/**
+ * The server's figures for the held cards and the wallet it suggests from them. With `askEmpty` a visitor with no cards
+ * is asked about too (18 Nov 2026): the reply then carries only the wallet suggested from nothing. `retry` asks again.
+ */
+export function useHoldings(ids: number[], total: number, amounts: WalletChoice["amounts"], pref: WalletPref = "best", track = true, askEmpty = false) {
   const [state, setState] = useState<WalletState>("idle");
   const [reply, setReply] = useState<HoldingsReply | null>(null);
+  const [again, setAgain] = useState(0);
   const turn = useRef(0);
-  const key = JSON.stringify([ids, total, amounts, pref]);
+  const key = JSON.stringify([ids, total, amounts, pref, askEmpty, again]);
   useEffect(() => {
     const mine = ++turn.current;
-    if (ids.length === 0) {
+    if (ids.length === 0 && !askEmpty) {
       setState("idle");
       setReply(null);
       return;
@@ -54,10 +59,11 @@ export function useHoldings(ids: number[], total: number, amounts: WalletChoice[
         });
     }, 250);
     return () => window.clearTimeout(timer);
-    // `key` stands for ids, total, amounts and pref.
+    // `key` stands for ids, total, amounts, pref, askEmpty and the retries.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return { state, reply };
+  const retry = useCallback(() => setAgain((n) => n + 1), []);
+  return { state, reply, retry };
 }
 
 /** The wallet Rayyan would build from nothing for a spend and a kind of reward (/api/advisor/holdings/best). */

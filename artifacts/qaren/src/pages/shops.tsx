@@ -6,10 +6,10 @@ import { ExternalLink, Search } from "lucide-react";
 import { getListCardsQueryKey, useListCards } from "@workspace/api-client-react";
 import { PageBand } from "@/components/rp/shell";
 import { riyadhToday } from "@/components/rp/offer-tile";
-import { KButton, KCard, KCardPicture, KCardRow, KChip, KMoney, KOfferRow, KPageHeader, KPic, KSheet } from "@/components/kit";
+import { KButton, KCard, KCardPicture, KCardRow, KChip, KLabel, KMoney, KOfferRow, KPageHeader, KPic, KSheet } from "@/components/kit";
 import { StoreTileLink, storeTotal, type StoreGroup, type StorePoints, type StoreTileData } from "@/components/rp/store-tile";
 import { cameFrom, trackEvent } from "@/lib/analytics";
-import { effectiveTotal, foldName, loadAsked, loadChoice, saveChoice, upgradeWorth } from "@/lib/my-wallet";
+import { effectiveTotal, foldName, loadAsked, loadChoice, saveChoice, walletUpgrade } from "@/lib/my-wallet";
 import { useHoldings } from "@/components/rp/wallet-phone";
 import { CardsPicker, HeldLine } from "@/components/rp/wallet-quick";
 import { usePageMeta } from "@/lib/page-meta";
@@ -318,11 +318,12 @@ export function ShopPage() {
   // The upgrade line speaks about «صرفك كله», so it needs his answers: cards picked here alone are not enough.
   const [answered] = useState(() => loadAsked());
   const { reply: hold } = useHoldings(answered ? mineIds : [], effectiveTotal(choice), choice.amounts, choice.pref, false);
-  // Rule 4: a card is suggested only when it adds 200 riyals a year or more to the whole wallet, after fees.
-  const up = upgradeWorth(hold?.addition);
+  // 18 Nov 2026 (Architect's update §1): the upgrade line names a card of the result's suggested wallet, with the
+  // result's gap, only at 200 riyals a year or more; «تقدير» while any card in the two wallets is not checked.
+  const up = walletUpgrade(hold?.suggested);
   // The suggested card may rank low at this one store, so its name comes from the catalogue (loaded only when needed).
   const { data: catalogue = [] } = useListCards({ limit: 250 }, { query: { enabled: up != null, queryKey: getListCardsQueryKey({ limit: 250 }) } });
-  const upCard = up ? (catalogue.find((c) => c.id === up.cardId) ?? null) : null;
+  const upCard = up ? (catalogue.find((c) => c.id === up.cardIds[0]) ?? null) : null;
   const url = `/api/stores/${encodeURIComponent(slug ?? "")}?amount=${amount}${mineIds.length ? `&mine=${mineIds.join(",")}` : ""}`;
   const { data, retry } = useJson<StoreReply>(slug ? url : null);
   useEffect(() => {
@@ -430,12 +431,13 @@ export function ShopPage() {
           {goButton}
           {up && upCard ? (
             <KCard labelledBy="sh-upgrade-t" testId="store-upgrade">
+              {up.estimate ? <KLabel>تقدير</KLabel> : null}
               <h2 id="sh-upgrade-t" className="k-card-title">
-                بطاقة تزيد محفظتك <KMoney sar={up.gain} per="year" />
+                يفوتك <KMoney sar={up.gap} per="year" />
               </h2>
-              <p className="k-card-text">{upCard.nameAr}، على صرفك كله بعد الرسوم. حسب شروط البنك.</p>
+              <p className="k-card-text">مع {upCard.nameAr} في المحفظة اللي نقترحها لك، على صرفك كله بعد الرسوم. حسب شروط البنك.</p>
               <div className="k-row">
-                <KButton variant="link" href={`/cards/${upCard.slug}`} onClick={() => trackEvent("upgrade_click", { store: slug ?? "", card: upCard.slug, gain: up.gain })} testId="link-store-upgrade">
+                <KButton variant="link" href={`/cards/${upCard.slug}`} onClick={() => trackEvent("upgrade_click", { store: slug ?? "", card: upCard.slug, gain: up.gap })} testId="link-store-upgrade">
                   شوف البطاقة
                 </KButton>
               </div>

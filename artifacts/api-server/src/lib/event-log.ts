@@ -140,3 +140,38 @@ export async function teamEvents(weeks = 8): Promise<number> {
   const [row] = rowsOf(await db.execute(sql`SELECT count(*)::int AS n FROM site_events WHERE team AND created_at > now() - make_interval(weeks => ${span(weeks)})`));
   return Number(row?.n ?? 0);
 }
+
+/**
+ * «المحافظ اللي رجعت» (18 Nov 2026, Architect's update §2), the weekly measure until purchases are reported: browsers
+ * that finished a wallet in the 30 days before the week, and came back in the week to the home page with it
+ * (`member_home_view`) or to a store page (`store_open`; the finished wallet is what makes it «with a wallet»). Next to
+ * it, how many times those browsers pressed «روح للمتجر» in the week. The team's browsers are left out. A floor and a
+ * trend: Safari clears a site's saved data after 7 days without a visit, so some returns look new.
+ */
+export async function returningWallets(weeks = 8): Promise<{ week: string; returning: number; storeClicks: number }[]> {
+  await ensureEventTable();
+  const n = span(weeks);
+  const res = await db.execute(sql`WITH weeks AS (
+      SELECT generate_series(
+        date_trunc('week', (now() AT TIME ZONE 'Asia/Riyadh') + interval '1 day') - interval '1 day' - make_interval(weeks => ${n - 1}),
+        date_trunc('week', (now() AT TIME ZONE 'Asia/Riyadh') + interval '1 day') - interval '1 day',
+        interval '1 week') AS ws
+    ),
+    ev AS (
+      SELECT visitor, name, (created_at AT TIME ZONE 'Asia/Riyadh') AS t FROM site_events
+      WHERE NOT team AND created_at > now() - make_interval(weeks => ${n}) - interval '31 days'
+        AND name IN ('wallet_finish', 'member_home_view', 'store_open', 'store_click')
+    ),
+    back AS (
+      SELECT DISTINCT w.ws, e.visitor
+      FROM weeks w JOIN ev e ON e.t >= w.ws AND e.t < w.ws + interval '1 week'
+      WHERE e.name IN ('member_home_view', 'store_open')
+        AND EXISTS (SELECT 1 FROM ev f WHERE f.visitor = e.visitor AND f.name = 'wallet_finish' AND f.t >= w.ws - interval '30 days' AND f.t < w.ws)
+    )
+    SELECT to_char(w.ws, 'YYYY-MM-DD') AS week,
+      (SELECT count(*) FROM back b WHERE b.ws = w.ws)::int AS returning,
+      (SELECT count(*) FROM ev e JOIN back b ON b.visitor = e.visitor AND b.ws = w.ws
+        WHERE e.name = 'store_click' AND e.t >= w.ws AND e.t < w.ws + interval '1 week')::int AS store_clicks
+    FROM weeks w ORDER BY 1 DESC`);
+  return rowsOf(res).map((r) => ({ week: String(r.week), returning: Number(r.returning), storeClicks: Number(r.store_clicks) }));
+}

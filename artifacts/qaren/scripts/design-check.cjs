@@ -2,7 +2,10 @@
 //  1. contrast ≥ 4.5:1 for all text;  2. at most 7 font sizes (first screen, and the page's main content);
 //  3. buttons are pills, none #0B3D2E;  4. green only on money back, red only on warnings (listed for review), no lime;
 //  5. nothing covered by fixed bars (the page's end sits above them; at most one floating element);
-//  6. screenshots, and greyscale ones of the result and the store page.
+//  6. screenshots, and greyscale ones of the result and the store page;
+//  7. (18 Nov 2026, Design addendum §1) the result's three states, each in colour and greyscale: the headline figure on
+//     the first screen, and no red on the result. Which state shows depends on the cards checked in /admin/card-checks
+//     (all checked: «يفوتك» or «بطاقاتك ممتازة لصرفك»; otherwise the total first, marked «-estimate» in the name).
 // Run against a local server: BASE_URL=http://localhost:5188 node artifacts/qaren/scripts/design-check.cjs
 // (needs Playwright with Chromium). Screenshots and report.json go to OUT_DIR (default ./design-check-out).
 const { chromium } = require('playwright');
@@ -141,6 +144,20 @@ const coverage = () => {
   await check('3-store-wallet', { grey: true });
   await p.goto(H + '/', { waitUntil: 'networkidle' }); await p.waitForTimeout(3500);
   await check('4-member-home');
+  // The result's three states (Design addendum §1), built from the server's own suggestion so they work on any data:
+  // no cards (C); one card of the suggested wallet (the rest is the gap); the whole suggested wallet held (no gap).
+  const api = await p.evaluate(async () => (await fetch('/api/advisor/holdings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cardIds: [], monthlyTotal: 8000 }) })).json());
+  const sugIds = (api.suggested && api.suggested.cardIds) || [];
+  for (const [name, ids] of [['5-state-none', []], ['5-state-gap', sugIds.slice(0, 1)], ['5-state-fine', sugIds]]) {
+    await p.evaluate((ids) => { localStorage.setItem('rp-my-wallet', JSON.stringify({ ids, plan: [], total: 8000, amounts: {}, pref: 'best' })); localStorage.setItem('rp-my-wallet-asked', '1'); localStorage.removeItem('rp-my-wallet-estimate'); }, ids);
+    await p.goto(H + '/my-wallet', { waitUntil: 'networkidle' }); await p.waitForTimeout(3000);
+    const st = await p.evaluate(() => { const f = document.querySelector('[data-testid="text-wallet-gap"], [data-testid="text-wallet-net"]'); const r = f && f.getBoundingClientRect(); return { state: document.querySelector('[data-testid="wallet-result"]')?.getAttribute('data-state'), figure: f && f.textContent, onFirst: r ? r.bottom <= innerHeight : false }; });
+    await check(`${name}-${st.state}`, { grey: true });
+    const last = report[report.length - 1];
+    last.headlineOnFirstScreen = st.onFirst;
+    console.log(`  ${st.onFirst ? 'ok  ' : 'FAIL'} the headline figure (${st.figure}) is on the first screen`);
+    console.log(`  ${last.reds.length === 0 ? 'ok  ' : 'FAIL'} no red on the result`);
+  }
   // A visitor without a wallet on a store page.
   await p.evaluate(() => localStorage.clear());
   await p.goto(H + '/shops/noon', { waitUntil: 'networkidle' }); await p.waitForTimeout(2500);

@@ -21,8 +21,9 @@ describe("«محفظتي» in the account (loop 1, step 6)", () => {
 
   it("cleans what a browser sends, with the page's limits", () => {
     const now = 1_800_000_000_000;
-    const w = cleanAccountWallet({ choice: { ids: [3, 3, -1, 2.5, 7], total: 9_999_999, amounts: { dining: 0, fuel: 400, junk: 5 }, pref: "gold" }, asked: "yes", estimate: true, savedAt: now + 60_000 }, now)!;
-    assert.deepEqual(w.choice, { ids: [3, 7], total: 5000, amounts: { fuel: 400 }, pref: "best" });
+    const w = cleanAccountWallet({ choice: { ids: [3, 3, -1, 2.5, 7], plan: [7, 9, 9, 0], total: 9_999_999, amounts: { dining: 0, fuel: 400, junk: 5 }, pref: "gold" }, asked: "yes", estimate: true, savedAt: now + 60_000 }, now)!;
+    assert.deepEqual(w.choice, { ids: [3, 7], plan: [7, 9], total: 5000, amounts: { fuel: 400 }, pref: "best" });
+    assert.deepEqual(cleanAccountWallet({ choice: { ids: [3] } }, now)!.choice.plan, [], "an older browser sends no plan");
     assert.equal(w.asked, false, "only true is true");
     assert.equal(w.estimate, true);
     assert.equal(w.savedAt, now, "a time in the future is cut to now");
