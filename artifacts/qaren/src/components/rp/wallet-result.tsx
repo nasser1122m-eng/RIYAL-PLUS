@@ -29,6 +29,18 @@ import { WALLET_MAX_CARDS, cardsAr, num, type CardRole, type HeldResult, type Ho
  * بالسنة» in ink (never red, never «cancel»). A card the suggested wallet adds says «نقترح» and carries «قدّم الآن»,
  * before and after «احفظها»: saving keeps the plan and never marks a card as his.
  */
+/** «بطاقتك» for one card, «بطاقاتك» for more (the Copywriter's counting rule). */
+const yours = (n: number): string => (n === 1 ? "بطاقتك" : "بطاقاتك");
+
+/**
+ * Head of Design (round 4, R1; launch list, option a), 19 Nov 2026: whenever the panel names the suggested wallet and he
+ * holds a card (the gap, cost and dropped states), the panel's small line is his own figure, and the rewards-and-fees
+ * line moves into the «تقدير» card. Miles and points keep their own small line.
+ */
+function ownOnPanel(lead: string, view: ResultView | null, kind: KindTotal | null): view is ResultView & { heldNet: number } {
+  return lead === "total" && view != null && view.state === "gap" && view.held.length > 0 && view.heldNet != null && !kind;
+}
+
 export interface ResultCard {
   card: CreditCard;
   /** Its figures on this spend, from the wallet it sits in. */
@@ -153,14 +165,14 @@ export function WalletResult({
       {lead === "gap" ? (
         <>
           {plan.length > 0 ? <PlanRows cards={plan} label="البطاقات اللي نقترحها" /> : null}
-          <HeldRows cards={held} size="compact" title="بطاقاتك الحين" />
+          <HeldRows cards={held} size="compact" title={`${yours(held.length)} الحين`} />
         </>
       ) : null}
 
       {lead === "fine" ? (
         <>
           <OfferRows offers={offers} />
-          <HeldRows cards={held} size="compact" title="بطاقاتك الحين" />
+          <HeldRows cards={held} size="compact" title={`${yours(held.length)} الحين`} />
         </>
       ) : null}
 
@@ -173,12 +185,24 @@ export function WalletResult({
             <KCard labelledBy="wr-gap-t" testId="wallet-gap">
               <KLabel>تقدير</KLabel>
               <h2 id="wr-gap-t" className="k-card-title">
-                يرجع لك زيادة <KMoney sar={view.gap} per="year" plus /> عن بطاقاتك الحين
+                يرجع لك زيادة <KMoney sar={view.gap} per="year" plus /> عن {yours(held.length)} الحين
               </h2>
-              <Compare heldNet={view.heldNet} sugNet={view.sugNet} onPanel={false} />
+              <Compare
+                heldNet={view.heldNet}
+                sugNet={view.sugNet}
+                heldCount={held.length}
+                onPanel={false}
+                sugDetail={
+                  ownOnPanel(lead, view, kind) && view.sugH ? (
+                    <>
+                      <KMoney sar={view.sugH.rewards} /> مكافآت، ناقص <KMoney sar={view.sugH.fees + view.sugH.fxCost} back={false} /> رسوم
+                    </>
+                  ) : null
+                }
+              />
               <p className="k-text-2">بعض أرقام البطاقات ما تحققنا منها بعد.</p>
             </KCard>
-            <HeldRows cards={held} size="compact" title="بطاقاتك الحين" />
+            <HeldRows cards={held} size="compact" title={`${yours(held.length)} الحين`} />
           </>
         ) : (
           <>
@@ -282,7 +306,7 @@ function Panel({
   }
   if (lead === "gap" && view.gap != null) {
     return (
-      <KTotal label="يرجع لك زيادة" sar={view.gap} plus unit="ريال بالسنة" size="total" testId="text-wallet-gap" busy={busy} countAfterMs={countAfterMs} sub={<Compare heldNet={view.heldNet} sugNet={view.sugNet} onPanel />}>
+      <KTotal label="يرجع لك زيادة" sar={view.gap} plus unit="ريال بالسنة" size="total" testId="text-wallet-gap" busy={busy} countAfterMs={countAfterMs} sub={<Compare heldNet={view.heldNet} sugNet={view.sugNet} heldCount={view.held.length} onPanel />}>
         {children}
       </KTotal>
     );
@@ -293,7 +317,7 @@ function Panel({
       <KTotal
         headline={
           <>
-            <Check aria-hidden /> بطاقاتك ممتازة لصرفك
+            <Check aria-hidden /> {yours(view.held.length)} ممتازة لصرفك
           </>
         }
         label={net < 0 ? "تكلّفك" : "ترجع لك"}
@@ -326,15 +350,17 @@ function Panel({
         ? "صرفك يقدر يجمع لك بالسنة"
         : sug
           ? "المحفظة اللي نقترحها تجمع لك بالسنة"
-          : "بطاقاتك تجمع لك بالسنة"
+          : `${yours(view.held.length)} تجمع لك بالسنة`
       : lead === "none"
         ? "صرفك يقدر يرجع لك"
         : sug
           ? "المحفظة اللي نقترحها ترجع لك"
           : minus
             ? "تكلّفك"
-            : "بطاقاتك ترجع لك";
-  const sub = !h ? null : kind ? (
+            : `${yours(view.held.length)} ترجع لك`;
+  const sub = !h ? null : ownOnPanel(lead, view, kind) ? (
+    <OwnLine heldNet={view.heldNet} count={view.held.length} />
+  ) : kind ? (
     <>
       تعادل {kindWorthAr}. صافي المحفظة {net != null && net < 0 ? `ناقص ${num(-net)} ريال` : `${num(net ?? 0)} ريال`} بعد الرسوم
     </>
@@ -355,7 +381,7 @@ function Panel({
 }
 
 /** «بطاقاتك الحين: …» and «اللي نقترحها: …». On the panel: mint for money back, white for a wallet that costs. */
-function Compare({ heldNet, sugNet, onPanel }: { heldNet: number | null; sugNet: number | null; onPanel: boolean }) {
+function Compare({ heldNet, sugNet, heldCount, onPanel, sugDetail }: { heldNet: number | null; sugNet: number | null; heldCount: number; onPanel: boolean; sugDetail?: ReactNode }) {
   const line = (n: number | null) =>
     n == null ? null : n < 0 ? (
       <span className={onPanel ? "is-cost" : "k-money k-money--ink"}>تكلّفك {num(-n)} ريال بالسنة</span>
@@ -370,8 +396,38 @@ function Compare({ heldNet, sugNet, onPanel }: { heldNet: number | null; sugNet:
     );
   return (
     <span className={onPanel ? "k-total-compare" : "k-stack"} data-testid="wallet-compare">
-      <span>بطاقاتك الحين: {line(heldNet)}</span>
-      <span>اللي نقترحها: {line(sugNet)}</span>
+      <span>
+        {yours(heldCount)} الحين: {line(heldNet)}
+      </span>
+      {sugDetail ? (
+        <span className="k-moneyline-two">
+          <span>اللي نقترحها: {line(sugNet)}</span>
+          <span className="k-moneyline-fee" data-testid="wallet-sug-breakdown">
+            {sugDetail}
+          </span>
+        </span>
+      ) : (
+        <span>اللي نقترحها: {line(sugNet)}</span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * Option a (Head of Design): the panel's small line when it names the suggested wallet and he holds a card. White at
+ * 13 px; his cost at weight 700 with no minus, no mint and no red; money back in mint.
+ */
+function OwnLine({ heldNet, count }: { heldNet: number; count: number }) {
+  return (
+    <span className="k-total-own" data-testid="wallet-own-line">
+      {yours(count)} الحين:{" "}
+      {heldNet < 0 ? (
+        <span className="is-cost">تكلّفك {num(-heldNet)} ريال بالسنة</span>
+      ) : (
+        <>
+          ترجع لك <span className="is-back">{num(heldNet)} ريال بالسنة</span>
+        </>
+      )}
     </span>
   );
 }
@@ -451,43 +507,56 @@ function OfferRows({ offers }: { offers?: { list: WalletOffer[]; today: string; 
   );
 }
 
-/** A suggested card's line: what it returns a year (green), in its own unit for miles and points. */
+/**
+ * R4 (Head of Product; Design round 4, 18 Nov 2026): every row's figure is after its own fees, so the rows add up to the
+ * panel. Two lines beside the button: «ترجع لك 2,680 ريال بالسنة», and under it «بعد رسومها 200 ريال» at 13 px in the
+ * secondary ink (fees are ink, never red). A card with no fee keeps one line. Miles and points keep their own unit, and
+ * the fee line says what the card costs a year.
+ */
+function feeLine(r: HeldResult): ReactNode {
+  const fees = Math.round(r.fee + r.fxCost);
+  if (fees <= 0) return null;
+  return <span className="k-moneyline-fee">{r.kind === "miles" || r.kind === "points" ? `رسومها ${num(fees)} ريال بالسنة` : `بعد رسومها ${num(fees)} ريال`}</span>;
+}
+
+function afterFees(r: HeldResult): ReactNode {
+  const fee = feeLine(r);
+  if ((r.kind === "miles" || r.kind === "points") && r.unitAr) {
+    return (
+      <span className="k-moneyline-two">
+        <span>
+          {num(r.yearlyUnits)} {r.unitAr} بالسنة، تعادل <KMoney sar={r.rewardsSar} />
+        </span>
+        {fee}
+      </span>
+    );
+  }
+  if (r.net < 0) return <span className="k-money k-money--ink">تكلّفك {num(-r.net)} ريال بالسنة</span>;
+  return (
+    <span className="k-moneyline-two">
+      <span>
+        ترجع لك <KMoney sar={r.net} per="year" />
+      </span>
+      {fee}
+    </span>
+  );
+}
+
+/** A suggested card's line: what it leaves him a year after its fees (green). */
 function planMoney(r: HeldResult | undefined): ReactNode {
   if (!r) return " ";
   if (r.monthlySpend === 0) return <span className="k-text-2">ما تحتاجها على صرفك</span>;
   if (!r.priced) return <span className="k-text-2">غير محسوبة</span>;
-  if ((r.kind === "miles" || r.kind === "points") && r.unitAr) {
-    return (
-      <>
-        {num(r.yearlyUnits)} {r.unitAr} بالسنة، تعادل <KMoney sar={r.rewardsSar} />
-      </>
-    );
-  }
-  return (
-    <>
-      ترجع لك <KMoney sar={r.rewardsSar} per="year" />
-    </>
-  );
+  return afterFees(r);
 }
 
-/** A held card's line: what it leaves him after its fee (green), or «تكلّفك X ريال بالسنة» in ink. */
+/** A held card's line: what it leaves him after its fees (green), or «تكلّفك X ريال بالسنة» in ink. */
 function heldMoney(r: HeldResult | undefined, costs: number | null | undefined): ReactNode {
   if (costs != null && costs > 0) return <span className="k-money k-money--ink">تكلّفك {num(costs)} ريال بالسنة</span>;
   if (!r) return " ";
   if (r.monthlySpend === 0) return <span className="k-text-2">ما تحتاجها على صرفك</span>;
   if (!r.priced) return <span className="k-text-2">غير محسوبة</span>;
-  if ((r.kind === "miles" || r.kind === "points") && r.unitAr) {
-    return (
-      <>
-        {num(r.yearlyUnits)} {r.unitAr} بالسنة، تعادل <KMoney sar={r.rewardsSar} />
-      </>
-    );
-  }
-  return (
-    <>
-      ترجع لك <KMoney sar={Math.max(0, r.net)} per="year" /> بعد رسومها
-    </>
-  );
+  return afterFees(r);
 }
 
 /** «قدّم الآن» on a suggested card (the bank's page), or its card page when we have no bank link. */

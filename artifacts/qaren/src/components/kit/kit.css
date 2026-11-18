@@ -40,6 +40,9 @@
 :root:not(#_) .k-money.k-money--back { color: var(--k-money); font-weight: var(--k-w-bold); }
 :root:not(#_) .k-money.k-money--ink { color: var(--k-ink); font-weight: var(--k-w-semi); }
 :root:not(#_) .k-moneyline { margin: 0; color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+/* R4 (Design round 4): the after-fee figure, and under it «بعد رسومها 200 ريال» at 13 px in the secondary ink. */
+:root:not(#_) .k-moneyline-two { display: inline-flex; flex-direction: column; gap: 0; line-height: 1.45; }
+:root:not(#_) .k-moneyline-fee { color: var(--k-ink-2); font-size: var(--k-fs-caption); font-weight: var(--k-w-regular); }
 /* Surfaces: a white card, a soft tile, and the dark panel (the wallet total). */
 :root:not(#_) .k-card { display: flex; flex-direction: column; gap: var(--k-s3); padding: var(--k-s4); border-radius: var(--k-r-card); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); color: var(--k-ink); }
 :root:not(#_) .k-card.k-card--framed { box-shadow: inset 0 0 0 var(--k-chosen-w) var(--k-action); }
@@ -61,6 +64,9 @@
 :root:not(#_) .k-total-compare { display: flex; flex-direction: column; gap: var(--k-s1); margin: 0; }
 :root:not(#_) .k-total-compare .is-back { color: var(--k-money-on-panel); font-weight: var(--k-w-bold); }
 :root:not(#_) .k-total-compare .is-cost { color: var(--k-on-action); font-weight: var(--k-w-semi); }
+/* Option a (Head of Design, 19 Nov 2026): his own figure as the panel's small line; his cost white at 700, money back mint. */
+:root:not(#_) .k-total-own .is-back { color: var(--k-money-on-panel); font-weight: var(--k-w-bold); }
+:root:not(#_) .k-total-own .is-cost { color: var(--k-on-action); font-weight: var(--k-w-bold); }
 :root:not(#_) .k-panel .k-money.k-money--back { color: var(--k-money-on-panel); }
 :root:not(#_) .k-panel .k-money.k-money--ink { color: var(--k-on-action); font-weight: var(--k-w-regular); }  /* in grey, riyals back (bold) and fees (regular) still differ */
 /* 4. Card row: one layout in three sizes. Picture, name and bank, the role, one money line, one action. */
