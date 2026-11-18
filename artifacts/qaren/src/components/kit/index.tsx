@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { Link } from "wouter";
 import { ArrowRight, Check, ChevronLeft, ExternalLink, Search } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -209,6 +209,44 @@ export function KCard({
 }
 
 /** The wallet total on the dark panel: green-on-panel riyals back (or white when the wallet costs). */
+/**
+ * A figure that counts up once from zero, after a pause (Design board 7, 18 Nov 2026). No counting for visitors who ask
+ * for less motion, nor on a page that isn't on screen; whatever happens to the frames, the true figure ends on screen.
+ * The money itself never depends on this.
+ */
+function useKCount(target: number | null, afterMs: number | undefined, ms = 700): { value: number | null; counting: boolean } {
+  const [shown, setShown] = useState<{ value: number | null; counting: boolean }>({ value: target, counting: false });
+  useEffect(() => {
+    const still =
+      target == null || afterMs == null || typeof window === "undefined" || document.visibilityState !== "visible" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still) {
+      setShown({ value: target, counting: false });
+      return;
+    }
+    let raf = 0;
+    setShown({ value: 0, counting: true });
+    const begin = window.setTimeout(() => {
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const p = Math.min(1, (now - t0) / ms);
+        setShown({ value: p < 1 ? Math.round(target * (1 - Math.pow(1 - p, 3))) : target, counting: p < 1 });
+        if (p < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    }, afterMs);
+    const sure = window.setTimeout(() => {
+      cancelAnimationFrame(raf);
+      setShown({ value: target, counting: false });
+    }, afterMs + ms + 200);
+    return () => {
+      window.clearTimeout(begin);
+      window.clearTimeout(sure);
+      cancelAnimationFrame(raf);
+    };
+  }, [target, afterMs, ms]);
+  return shown;
+}
+
 export function KTotal({
   headline,
   label,
@@ -221,6 +259,7 @@ export function KTotal({
   children,
   testId,
   busy = false,
+  countAfterMs,
 }: {
   /** 18 Nov 2026 (Design addendum §1, state B): a sentence above the figure, 26 px white, with its icon. */
   headline?: ReactNode;
@@ -236,14 +275,18 @@ export function KTotal({
   children?: ReactNode;
   testId?: string;
   busy?: boolean;
+  /** 18 Nov 2026 (Design board 7): the figure counts up once, starting this long after the panel appears (when the
+   * hand's last card has landed). Still for visitors who ask for less motion. */
+  countAfterMs?: number;
 }) {
+  const count = useKCount(sar, countAfterMs);
   return (
-    <div className="k k-panel" aria-live="polite" aria-busy={busy}>
+    <div className="k k-panel" aria-live="polite" aria-busy={busy || count.counting}>
       {headline ? <p className="k-total-headline">{headline}</p> : null}
       {label ? <p className="k-total-label">{label}</p> : null}
       <p className={cx("k-total-figure", size === "total" && "is-total", minus && "is-minus")}>
         <span data-testid={testId} dir={plus && sar != null ? "ltr" : undefined}>
-          {sar == null ? "…" : `${plus ? "+" : ""}${kNum(Math.abs(sar))}`}
+          {count.value == null ? "…" : `${plus ? "+" : ""}${kNum(Math.abs(count.value))}`}
         </span>
         <small>{unit}</small>
       </p>
@@ -299,13 +342,41 @@ export function KCardRow({
   role?: KRole | null;
   money?: ReactNode;
   action?: ReactNode;
-  size?: "compact" | "standard" | "full";
+  /** short (18 Nov 2026, Design board 7): the result's rows. The picture, the label, the name, «<bank> · <job>» on one
+   * line, then the figure and the action on one line. */
+  size?: "compact" | "standard" | "full" | "short";
   framed?: boolean;
   /** label: the whole row picks its checkbox (the cards he holds). */
   as?: "li" | "div" | "label";
   testId?: string;
 }) {
   const Tag = as;
+  if (size === "short") {
+    const meta = [bank, role?.label].filter(Boolean).join(" · ");
+    return (
+      <Tag className={cx("k k-cardrow", "k-cardrow--short", framed && "k-cardrow--framed")} data-testid={testId}>
+        <span className="k-cardrow-art" aria-hidden>
+          {art}
+        </span>
+        <div className="k-cardrow-main">
+          {tag ? <KLabel>{tag}</KLabel> : null}
+          <b className="k-cardrow-name">{name}</b>
+          {meta ? (
+            <span className="k-cardrow-meta">
+              {role?.icon}
+              <span>{meta}</span>
+            </span>
+          ) : null}
+        </div>
+        {money || action ? (
+          <div className="k-cardrow-foot">
+            {money ? <p className="k-moneyline">{money}</p> : null}
+            {action}
+          </div>
+        ) : null}
+      </Tag>
+    );
+  }
   return (
     <Tag className={cx("k k-cardrow", `k-cardrow--${size}`, framed && "k-cardrow--framed")} data-testid={testId}>
       <span className="k-cardrow-art" aria-hidden>
@@ -326,6 +397,42 @@ export function KCardRow({
       </div>
       {action ? <div className="k-cardrow-action">{action}</div> : null}
     </Tag>
+  );
+}
+
+// ------------------------------------------------------------------ 4b. The hand (the result opens on the cards)
+
+/** One card in the hand: its picture, and «معك» or «نقترح» only when the hand mixes the two. */
+export interface KHandCard {
+  key: string | number;
+  art: ReactNode;
+  tag?: string;
+}
+
+/** The time the hand takes to land, so the panel's figure can count up after it. */
+export const handLandsMs = (cards: number): number => (cards > 0 ? 350 + 150 * (Math.min(cards, 3) - 1) : 0);
+
+/**
+ * Design board 7 (18 Nov 2026), Nasser's yes: the result opens on the cards. Up to three cards fanned like a hand, the
+ * top of it above the panel's edge; they arrive one by one, then the figure counts up. Screen readers skip the hand,
+ * because the rows carry the same cards. Nothing moves for visitors who ask for less motion.
+ */
+export function KReveal({ cards, children }: { cards: KHandCard[]; children: ReactNode }) {
+  const shown = cards.slice(0, 3);
+  if (shown.length === 0) return <>{children}</>;
+  const tags = shown.some((c) => c.tag);
+  return (
+    <div className={cx("k k-reveal", tags && "k-reveal--tags")} data-testid="wallet-reveal">
+      <div className="k-hand" data-n={shown.length} aria-hidden>
+        {shown.map((c, i) => (
+          <span key={c.key} className="k-hand-card" style={{ "--k-i": i } as CSSProperties}>
+            <span className="k-hand-pic">{c.art}</span>
+            {c.tag ? <span className="k-hand-tag">{c.tag}</span> : null}
+          </span>
+        ))}
+      </div>
+      {children}
+    </div>
   );
 }
 

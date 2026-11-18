@@ -401,14 +401,32 @@ export const sar = (n: number): string => `${num(n)} ريال`;
  * most (spend × its rate). When two cards land on the same role, the one that returns more in that group keeps it
  * and the other is named by its own top category («بطاقة المطاعم»).
  */
-const ROLE_GROUPS: { key: string; labelAr: string; cats: string[] }[] = [
-  { key: "daily", labelAr: "بطاقة المصاريف اليومية", cats: ["groceries", "fuel", "other"] },
-  { key: "outings", labelAr: "بطاقة الطلعات والتسوّق", cats: ["dining", "online", "shopping"] },
-  { key: "travel", labelAr: "بطاقة السفر", cats: ["travel", "international"] },
-];
+/**
+ * Head of Product's card labels (loop-1 words §3, 18 Nov 2026): a card is named by its top two categories in the
+ * wallet, «لل<A> و<B>» («للمطاعم والبقالة», «للبنزين والصرف برا»). [alone, as the second].
+ */
+export const CATEGORY_JOB_AR: Record<string, readonly [string, string]> = {
+  groceries: ["للبقالة", "والبقالة"],
+  fuel: ["للبنزين", "والبنزين"],
+  dining: ["للمطاعم", "والمطاعم"],
+  online: ["للأونلاين", "والأونلاين"],
+  shopping: ["للمولات", "والمولات"],
+  travel: ["للسفر", "والسفر"],
+  international: ["للصرف برا", "والصرف برا"],
+  other: ["لباقي مصاريفك", "وباقي مصاريفك"],
+};
+
+/** «للمطاعم والبقالة» from a card's categories, most rewarding first; null when none is known. */
+export function cardJobAr(categories: string[]): string | null {
+  const [a, b] = categories.filter((c) => CATEGORY_JOB_AR[c] != null);
+  if (!a) return null;
+  return b ? `${CATEGORY_JOB_AR[a][0]} ${CATEGORY_JOB_AR[b][1]}` : CATEGORY_JOB_AR[a][0];
+}
 
 export interface CardRole {
+  /** The card's top category, for its icon (one icon per category on every screen, Design addendum §3). */
   key: string;
+  /** Its job: its top two categories, «للمطاعم والبقالة». */
   labelAr: string;
   /** The categories to pay with it, most rewarding first: «البقالة والمطاعم». */
   useAr: string;
@@ -416,29 +434,20 @@ export interface CardRole {
 
 const andAr = (items: string[]): string => items.join(" و");
 
+/**
+ * Each card's job in a wallet: the categories the wallet pays with it, ranked by what they return (spend × rate). The
+ * engine gives each category to one card, so two cards never share a label.
+ */
 export function walletRoles(guide: HeldLine[]): Map<number, CardRole> {
   const worth = (g: HeldLine) => g.monthly * (g.ratePct ?? 1);
   const byCard = new Map<number, HeldLine[]>();
   for (const g of guide) if (g.monthly > 0) byCard.set(g.cardId, [...(byCard.get(g.cardId) ?? []), g]);
-  const tops = [...byCard.entries()].map(([cardId, lines]) => {
-    const ranked = ROLE_GROUPS.map((r) => ({ r, s: lines.filter((g) => r.cats.includes(g.category)).reduce((t, g) => t + worth(g), 0) }))
-      .filter((x) => x.s > 0)
-      .sort((a, b) => b.s - a.s);
-    return { cardId, lines: [...lines].sort((a, b) => worth(b) - worth(a)), top: ranked[0] ?? null };
-  });
-  const taken = new Set<string>();
   const out = new Map<number, CardRole>();
-  for (const t of [...tops].sort((a, b) => (b.top?.s ?? 0) - (a.top?.s ?? 0))) {
-    const names = t.lines.map((g) => g.categoryAr);
+  for (const [cardId, lines] of byCard) {
+    const ranked = [...lines].sort((a, b) => worth(b) - worth(a));
+    const names = ranked.map((g) => g.categoryAr);
     const useAr = andAr(names.slice(0, 2)) + (names.length > 2 ? " وغيرها" : "");
-    if (t.top && !taken.has(t.top.r.key)) {
-      taken.add(t.top.r.key);
-      out.set(t.cardId, { key: t.top.r.key, labelAr: t.top.r.labelAr, useAr });
-    } else {
-      const first = t.lines[0];
-      const own = first.category === "other" ? "باقي المصاريف" : first.categoryAr;
-      out.set(t.cardId, { key: first.category, labelAr: `بطاقة ${own}`, useAr });
-    }
+    out.set(cardId, { key: ranked[0].category, labelAr: cardJobAr(ranked.map((g) => g.category)) ?? `ل${names[0]}`, useAr });
   }
   return out;
 }

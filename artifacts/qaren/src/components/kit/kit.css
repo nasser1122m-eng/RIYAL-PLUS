@@ -173,11 +173,64 @@
 
 /* Under the result's panel (Design, 18 Nov 2026): the pay-in-full line in 13 px secondary ink, then «عدّل الأرقام»,
    close to the panel so the first card shows on the first screen. */
-:root:not(#_) .k-basis { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--k-s2); margin-top: calc(var(--k-s3) - var(--k-s5)); }
-:root:not(#_) .k-basis-text { margin: 0; color: var(--k-ink-2); font-size: var(--k-fs-caption); font-weight: var(--k-w-regular); line-height: var(--k-lh-text); }
-:root:not(#_) .k-basis .k-link { font-size: var(--k-fs-caption); }
+:root:not(#_) .k-basis { margin: calc(var(--k-s3) - var(--k-s5)) 0 0; color: var(--k-ink-2); font-size: var(--k-fs-caption); font-weight: var(--k-w-regular); line-height: var(--k-lh-text); }
+/* A link inside a line of text: it keeps the line's height, and its padding still gives a 44 px tap area. */
+:root:not(#_) .k-link.k-link--inline { display: inline; min-height: 0; padding-block: var(--k-s3); margin-block: calc(-1 * var(--k-s3)); font-size: inherit; font-weight: var(--k-w-bold); }
 
 /* Menu pages (the result, /offers, /cards): on phones the menu bar says where you are, so no trail (Design, 18 Nov 2026). */
 @media (max-width: 899px) {
   :root:not(#_) .k-crumbs--wide { display: none; }
 }
+
+/* 4b. The result opens on the cards (Design board 7, 18 Nov 2026, Nasser's yes). Up to three cards fanned like a hand,
+   the top of it above the panel's edge; under it the panel's words, centred. The hand sits above the panel. */
+:root:not(#_) .k-reveal { display: flex; flex-direction: column; }
+:root:not(#_) .k-hand { position: relative; z-index: 1; width: min(100%, var(--k-hand-w)); height: var(--k-hand-h); margin: 0 auto calc(var(--k-hand-above) - var(--k-hand-h)); pointer-events: none; }
+:root:not(#_) .k-hand[data-n="3"] { width: min(100%, var(--k-hand-w-3)); }
+:root:not(#_) .k-reveal--tags .k-hand { height: calc(var(--k-hand-h) + var(--k-hand-tags)); margin-bottom: calc(var(--k-hand-above) - var(--k-hand-h) - var(--k-hand-tags)); }
+:root:not(#_) .k-reveal > .k-panel { position: relative; z-index: 0; align-items: center; padding-top: calc(var(--k-hand-h) - var(--k-hand-above) + var(--k-s2)); text-align: center; }
+:root:not(#_) .k-reveal--tags > .k-panel { padding-top: calc(var(--k-hand-h) + var(--k-hand-tags) - var(--k-hand-above) + var(--k-s2)); }
+:root:not(#_) .k-reveal > .k-panel .k-total-figure { justify-content: center; }
+:root:not(#_) .k-hand-card { position: absolute; width: var(--k-hand-card); --k-hand-x: calc(50% - var(--k-hand-card) / 2); --k-hand-y: var(--k-s3); --k-hand-turn: -4deg; left: var(--k-hand-x); top: var(--k-hand-y); }
+:root:not(#_) .k-hand-pic { display: block; overflow: hidden; border-radius: var(--k-hand-r); box-shadow: var(--k-hand-shadow); transform: rotate(var(--k-hand-turn)); }
+:root:not(#_) .k-hand-pic > * { display: block; width: 100%; }
+/* Two cards: −7° and +6°, the second on top. Three: −11°, 0°, +11°, the middle one on top. */
+:root:not(#_) .k-hand[data-n="2"] .k-hand-card:nth-child(1) { --k-hand-x: 6px; --k-hand-y: 16px; --k-hand-turn: -7deg; }
+:root:not(#_) .k-hand[data-n="2"] .k-hand-card:nth-child(2) { --k-hand-x: calc(100% - var(--k-hand-card) - 6px); --k-hand-y: 8px; --k-hand-turn: 6deg; }
+:root:not(#_) .k-hand[data-n="3"] .k-hand-card { width: var(--k-hand-card-3); }
+:root:not(#_) .k-hand[data-n="3"] .k-hand-card:nth-child(1) { --k-hand-x: 0px; --k-hand-y: 22px; --k-hand-turn: -11deg; }
+:root:not(#_) .k-hand[data-n="3"] .k-hand-card:nth-child(2) { --k-hand-x: calc(50% - var(--k-hand-card-3) / 2); --k-hand-y: 6px; --k-hand-turn: 0deg; z-index: 2; }
+:root:not(#_) .k-hand[data-n="3"] .k-hand-card:nth-child(3) { --k-hand-x: calc(100% - var(--k-hand-card-3)); --k-hand-y: 22px; --k-hand-turn: 11deg; }
+:root:not(#_) .k-hand-tag { position: absolute; top: calc(100% - var(--k-s4)); left: 50%; transform: translateX(-50%); padding: 0 var(--k-s3); border-radius: var(--k-r-pill); background: var(--k-surface); color: var(--k-ink); font-size: var(--k-fs-caption); font-weight: var(--k-w-semi); line-height: var(--k-lh-text); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(#_) .k-hand-card { animation: k-hand-in var(--k-hand-in) var(--k-hand-ease) both; animation-delay: calc(var(--k-i, 0) * var(--k-hand-step)); }
+}
+@keyframes k-hand-in {
+  from { opacity: 0; transform: translateY(var(--k-s6)); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The result's shorter card rows (Design board 7): the picture, the label, the name, «<bank> · <job>» on one line;
+   then the figure in green and «قدّم الآن» on one line. */
+:root:not(#_) .k-cardrow.k-cardrow--short { grid-template-columns: var(--k-art-short) minmax(0, 1fr); align-items: center; gap: var(--k-s2) var(--k-s3); padding: var(--k-s3) var(--k-s4); }
+:root:not(#_) .k-cardrow--short .k-cardrow-name { font-size: var(--k-fs-body); }
+:root:not(#_) .k-cardrow-meta { display: flex; align-items: center; gap: var(--k-s1); min-width: 0; color: var(--k-ink-2); font-size: var(--k-fs-caption); font-weight: var(--k-w-semi); line-height: var(--k-lh-title); }
+:root:not(#_) .k-cardrow-meta svg { flex: none; width: var(--k-fs-body); height: var(--k-fs-body); color: var(--k-action); }
+:root:not(#_) .k-cardrow-meta > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:not(#_) .k-cardrow-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--k-s2) var(--k-s3); }
+:root:not(#_) .k-cardrow-foot .k-moneyline { margin: 0; }
+
+/* A store's kind with its category's icon (Design addendum §3: one icon per category on every screen). */
+:root:not(#_) .k-kind { gap: var(--k-s1); }
+:root:not(#_) .k-kind svg { flex: none; width: var(--k-fs-strong); height: var(--k-fs-strong); color: var(--k-action); }
+
+/* The result's first screen (Design board 7): tighter at the top, so the hand, the number and the first «قدّم الآن» fit
+   above the menu bar at 390 × 664. The rest of the page keeps the kit's spacing. */
+:root:not(#_) .k-page--result { padding-top: var(--k-s3); }
+:root:not(#_) .k-page--result > .k-head { gap: var(--k-s1); }
+:root:not(#_) .k-page--result > .k-head .k-head-line { font-size: var(--k-fs-caption); }
+:root:not(#_) .k-page--result > .k-reveal { margin-top: calc(var(--k-s2) - var(--k-s5)); }
+:root:not(#_) .k-page--result > .k-basis { margin-top: calc(var(--k-s2) - var(--k-s5)); }
+:root:not(#_) .k-page--result > .k-basis + * { margin-top: calc(var(--k-s2) - var(--k-s5)); }
+:root:not(#_) .k-reveal > .k-panel { gap: var(--k-s1); padding-bottom: var(--k-s3); }
+:root:not(#_) .k-reveal > .k-panel .k-total-sub { font-size: var(--k-fs-caption); }

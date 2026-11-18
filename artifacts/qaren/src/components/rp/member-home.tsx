@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { getListCardsQueryKey, useListCards } from "@workspace/api-client-react";
 import { KButton, KCard, KCardRow, KLabel, KMoney, KPageHeader, KTotal } from "@/components/kit";
-import { CardArt, ROLE_ICON, useHoldings } from "@/components/rp/wallet-phone";
+import { CardArt, useHoldings } from "@/components/rp/wallet-phone";
+import { categoryIcon } from "@/components/rp/category-icon";
 import { ShopNext } from "@/components/rp/shop-next";
 import { OfferTile, riyadhToday } from "@/components/rp/offer-tile";
 import { trackEvent } from "@/lib/analytics";
@@ -72,8 +73,8 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
           {held.length > 0 ? (
             <ul className="k-cardrows" aria-label="بطاقاتك">
               {held.map((c) => {
-                const role = held.length > 1 ? roles.get(c.id) : undefined;
-                const Icon = role ? ROLE_ICON[role.key as keyof typeof ROLE_ICON] : undefined;
+                const role = roles.get(c.id);
+                const Icon = categoryIcon(role?.key);
                 return <KCardRow key={c.id} size="compact" art={<CardArt card={c} />} tag="معك" name={shortCardName(c.nameAr)} role={role ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr } : null} />;
               })}
             </ul>

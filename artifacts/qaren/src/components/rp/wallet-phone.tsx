@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { ExternalLink, Plane, Plus, ShoppingCart, UtensilsCrossed, X } from "lucide-react";
+import { ExternalLink, Plus, X } from "lucide-react";
+import { categoryIcon } from "@/components/rp/category-icon";
 import type { CreditCard } from "@workspace/api-client-react";
 import { CardRender } from "@/components/rp/primitives";
 import { trackEvent } from "@/lib/analytics";
 import { cardApplyTarget, trackCardApplyClick, type ApplySource } from "@/lib/apply-link";
 import { WALLET_MAX_CARDS, cardsAr, num, sar, tileAr, walletRoles, worthAr, type HeldResult, type HoldingsReply, type WalletChoice, type WalletPref } from "@/lib/my-wallet";
 
-export const ROLE_ICON = { daily: ShoppingCart, outings: UtensilsCrossed, travel: Plane } as const;
 import "./my-wallet.css";
 
 /**
@@ -290,7 +290,7 @@ export function WalletPhone({
                 {(() => {
                   const role = roles.get(card.id);
                   if (!role) return null;
-                  const Icon = ROLE_ICON[role.key as keyof typeof ROLE_ICON];
+                  const Icon = categoryIcon(role.key);
                   return (
                     <span className="mw-tile-role" data-testid={`wallet-role-${card.slug}`}>
                       <b>

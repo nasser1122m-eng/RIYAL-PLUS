@@ -12,6 +12,7 @@ import { StoreTileLink, storeTotal, type StoreGroup, type StorePoints, type Stor
 import { cameFrom, trackEvent } from "@/lib/analytics";
 import { effectiveTotal, foldName, loadAsked, loadChoice, saveChoice, walletUpgrade, type BankOffer } from "@/lib/my-wallet";
 import { useHoldings } from "@/components/rp/wallet-phone";
+import { categoryIcon } from "@/components/rp/category-icon";
 import { CardsPicker, HeldLine } from "@/components/rp/wallet-quick";
 import { usePageMeta } from "@/lib/page-meta";
 import NotFound from "@/pages/not-found";
@@ -218,6 +219,17 @@ function backLine(r: CardRow, pts: PointsLine | null, per100: boolean, amount: n
 
 const storeCardArt = (r: CardRow) => <KCardPicture imageUrl={r.imageUrl} color={r.cardArtColor} name={r.nameAr} />;
 
+/** The store's kind with its category's icon, the same icon as on the wallet's screens (Design addendum §3). */
+function StoreKind({ category, kindAr }: { category: string; kindAr: string }) {
+  const Icon = categoryIcon(category);
+  return (
+    <span className="k-row k-kind" data-testid="store-kind">
+      {Icon ? <Icon aria-hidden /> : null}
+      {kindAr}
+    </span>
+  );
+}
+
 /** One card in the store's ranking: a compact card row; «معك» on his own cards (Design, 18 Nov 2026). */
 function RankRow({ r, mine, pts, per100, amount }: { r: CardRow; mine: boolean; pts: PointsLine | null; per100: boolean; amount: number }) {
   return (
@@ -388,7 +400,7 @@ export function ShopPage() {
         back={{ label: "المتاجر", href: "/shops" }}
         pic={<KPic src={reply?.store.imageUrl} name={name || "م"} />}
         title={name || " "}
-        line={reply?.store.kindAr}
+        line={reply ? <StoreKind category={reply.store.category} kindAr={reply.store.kindAr} /> : undefined}
         spend={answered && mineIds.length > 0 ? { total: effectiveTotal(choice), href: "/my-wallet", testId: "store-spend-strip" } : null}
       />
 

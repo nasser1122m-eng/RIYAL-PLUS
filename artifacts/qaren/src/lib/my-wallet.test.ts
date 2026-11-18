@@ -219,17 +219,21 @@ describe("walletRoles: each card in a wallet has a role", () => {
     line(2, "groceries", "البقالة", 1500, 5),
     line(2, "dining", "المطاعم", 1000, 10),
   ];
-  it("names each card by the group where it returns the most", () => {
+  it("names each card by its top two categories, by what they return (Head of Product's labels)", () => {
     const roles = walletRoles(guide);
-    assert.equal(roles.get(2)?.labelAr, "بطاقة الطلعات والتسوّق");
+    // Card 2: dining 1,000 × 10% beats groceries 1,500 × 5%.
+    assert.equal(roles.get(2)?.labelAr, "للمطاعم والبقالة");
+    assert.equal(roles.get(2)?.key, "dining");
     assert.equal(roles.get(2)?.useAr, "المطاعم والبقالة");
-    assert.equal(roles.get(1)?.labelAr, "بطاقة المصاريف اليومية");
+    // Card 1: fuel 750 × 3%, then abroad 750 × 2%.
+    assert.equal(roles.get(1)?.labelAr, "للبنزين والصرف برا");
+    assert.equal(roles.get(1)?.key, "fuel");
     assert.equal(roles.get(1)?.useAr, "البنزين والمشتريات برا السعودية وغيرها");
   });
-  it("gives a shared role to the card that returns more there, and names the other by its top category", () => {
+  it("names a one-category card by that category alone, and the rest of the spend by «باقي مصاريفك»", () => {
     const roles = walletRoles([line(1, "groceries", "البقالة", 2000, 5), line(2, "fuel", "البنزين", 800, 3), line(2, "other", "باقي مصاريفك", 500, 1)]);
-    assert.equal(roles.get(1)?.labelAr, "بطاقة المصاريف اليومية");
-    assert.equal(roles.get(2)?.labelAr, "بطاقة البنزين");
+    assert.equal(roles.get(1)?.labelAr, "للبقالة");
+    assert.equal(roles.get(2)?.labelAr, "للبنزين وباقي مصاريفك");
   });
   it("skips cards with nothing to pay with them", () => {
     assert.equal(walletRoles([line(3, "dining", "المطاعم", 0, 10)]).size, 0);

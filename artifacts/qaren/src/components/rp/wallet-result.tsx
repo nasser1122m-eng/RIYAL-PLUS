@@ -1,10 +1,11 @@
 import type { ReactNode, RefObject } from "react";
 import { Check, ExternalLink, Plus } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
-import { KButton, KCard, KCardRow, KLabel, KMoney, KPageHeader, KTotal } from "@/components/kit";
+import { KButton, KCard, KCardRow, KLabel, KMoney, KPageHeader, KReveal, KTotal, handLandsMs, type KHandCard } from "@/components/kit";
 import { OfferTile } from "@/components/rp/offer-tile";
 import { bankNameAr, shortCardName } from "@/lib/offer-words";
-import { CardArt, ROLE_ICON } from "@/components/rp/wallet-phone";
+import { CardArt } from "@/components/rp/wallet-phone";
+import { categoryIcon } from "@/components/rp/category-icon";
 import { cardApplyTarget, trackCardApplyClick } from "@/lib/apply-link";
 import { ACCOUNTS_OPEN } from "@/lib/features";
 import { WALLET_MAX_CARDS, cardsAr, num, type CardRole, type HeldResult, type Holdings, type KindTotal, type ResultState, type WalletOffer } from "@/lib/my-wallet";
@@ -17,7 +18,12 @@ import { WALLET_MAX_CARDS, cardsAr, num, type CardRole, type HeldResult, type Ho
  * - Gap of 200 riyals or more, every card checked (A): «يفوتك» and the gap; under it the cards to apply for, then
  *   «بطاقاتك الحين».
  * - Gap under 200, every card checked (B): «بطاقاتك ممتازة لصرفك» and his total; under it the offers on his cards.
- * - Otherwise (any card not checked): his total first, his cards, then the gap lower in a white card marked «تقدير».
+ * - Otherwise (any card not checked): a total first, and the gap lower in a white card marked «تقدير». When the
+ *   suggested wallet adds a card, that total is the suggested wallet's («المحفظة اللي نقترحها ترجع لك», Head of
+ *   Product's words §2), because the hand above it shows the suggested cards; otherwise it is his own.
+ *
+ * 18 Nov 2026 (Design board 7, Nasser's yes): the result opens on the cards. The cards the panel's figure is about are
+ * fanned like a hand above its edge, arriving one by one; then the figure counts up. Under it, shorter rows.
  *
  * His own cards say «معك» and have no button; a card he holds that costs more than it adds says «تكلّفك X ريال
  * بالسنة» in ink (never red, never «cancel»). A card the suggested wallet adds says «نقترح» and carries «قدّم الآن»,
@@ -99,9 +105,16 @@ export function WalletResult({
   const lead: "wait" | "none" | "gap" | "fine" | "total" = !view || (busy && !view) ? "wait" : view.state === "none" ? "none" : view.gapFirst ? view.state : "total";
   const plan = view?.plan ?? [];
   const held = view?.held ?? [];
+  // The panel's figure is about the suggested wallet unless it leaves his cards as they are.
+  const ownTotal = lead === "fine" || (lead === "total" && view?.state !== "gap");
+  const kept = held.filter((c) => c.costs == null);
+  const handOf = (list: ResultCard[], tag?: string): KHandCard[] => list.map((c) => ({ key: c.card.id, art: <CardArt card={c.card} />, tag }));
+  const mixed = !ownTotal && kept.length > 0 && plan.length > 0;
+  const hand: KHandCard[] =
+    lead === "wait" || !view ? [] : ownTotal ? handOf(held) : [...handOf(kept, mixed ? "معك" : undefined), ...handOf(plan, mixed ? "نقترح" : undefined)];
 
   return (
-    <div className="k k-page" data-testid="wallet-result" data-state={view ? `${view.state}${view.gapFirst ? "" : "-estimate"}` : "wait"}>
+    <div className="k k-page k-page--result" data-testid="wallet-result" data-state={view ? `${view.state}${view.gapFirst ? "" : "-estimate"}` : "wait"}>
       <KPageHeader
         crumbs={[{ label: "الرئيسية", href: "/" }, { label: "محفظتي" }]}
         crumbsWide
@@ -114,17 +127,18 @@ export function WalletResult({
         }
       />
 
-      <Panel lead={lead} view={view} kind={kind} kindWorthAr={kindWorthAr} busy={busy} failed={failed} onRetry={onRetry} empty={held.length === 0 && plan.length === 0} />
+      <KReveal cards={hand}>
+        <Panel lead={lead} view={view} kind={kind} kindWorthAr={kindWorthAr} busy={busy} failed={failed} onRetry={onRetry} empty={held.length === 0 && plan.length === 0} countAfterMs={hand.length > 0 ? handLandsMs(hand.length) : undefined} />
+      </KReveal>
       {/* Head of Product's words §2: one line under every panel, and the way to change the numbers. Design, 18 Nov 2026:
           under the panel, not in it, so the first card shows on the first screen; and «عدّل الأرقام» is the only edit link. */}
-      <div className="k-basis">
-        <p className="k-basis-text" data-testid="text-wallet-basis">
-          {estimate ? "حسبناها على صرف تقديري، ولو تسدد المبلغ كامل كل شهر." : "حسبناها على صرفك اللي كتبته، ولو تسدد المبلغ كامل كل شهر."}
-        </p>
-        <KButton variant="link" onClick={estimate ? onEditEstimate : onEditAnswers} testId="button-wallet-estimate-edit">
+      <p className="k-basis" data-testid="text-wallet-basis">
+        {estimate ? "حسبناها على صرف تقديري، ولو تسدد المبلغ كامل كل شهر." : "حسبناها على صرفك اللي كتبته، ولو تسدد المبلغ كامل كل شهر."}{" "}
+        {/* In the line, as on Design's board 7; its tap area still reaches 44 px. */}
+        <button type="button" className="k k-link k-link--inline" onClick={estimate ? onEditEstimate : onEditAnswers} data-testid="button-wallet-estimate-edit">
           عدّل الأرقام
-        </KButton>
-      </div>
+        </button>
+      </p>
 
       {lead === "none" && plan.length > 0 ? <PlanRows cards={plan} label="بطاقات المحفظة اللي نقترحها" /> : null}
 
@@ -143,24 +157,27 @@ export function WalletResult({
       ) : null}
 
       {lead === "total" && view ? (
-        <>
-          <HeldRows cards={held} size="full" />
-          {view.state === "gap" && view.gap != null ? (
-            <>
-              <KCard labelledBy="wr-gap-t" testId="wallet-gap">
-                <KLabel>تقدير</KLabel>
-                <h2 id="wr-gap-t" className="k-card-title">
-                  يرجع لك زيادة <KMoney sar={view.gap} per="year" plus /> عن بطاقاتك الحين
-                </h2>
-                <Compare heldNet={view.heldNet} sugNet={view.sugNet} onPanel={false} />
-                <p className="k-text-2">بعض أرقام البطاقات ما تحققنا منها بعد.</p>
-              </KCard>
-              {plan.length > 0 ? <PlanRows cards={plan} label="البطاقات اللي نقترحها" /> : null}
-            </>
-          ) : view.state === "fine" ? (
-            <OfferRows offers={offers} />
-          ) : null}
-        </>
+        view.state === "gap" && view.gap != null ? (
+          // The suggested wallet leads: the cards to apply for first (the first «قدّم الآن» on the first screen), then
+          // the gap against his cards, marked «تقدير», then his cards.
+          <>
+            {plan.length > 0 ? <PlanRows cards={plan} label="البطاقات اللي نقترحها" /> : null}
+            <KCard labelledBy="wr-gap-t" testId="wallet-gap">
+              <KLabel>تقدير</KLabel>
+              <h2 id="wr-gap-t" className="k-card-title">
+                يرجع لك زيادة <KMoney sar={view.gap} per="year" plus /> عن بطاقاتك الحين
+              </h2>
+              <Compare heldNet={view.heldNet} sugNet={view.sugNet} onPanel={false} />
+              <p className="k-text-2">بعض أرقام البطاقات ما تحققنا منها بعد.</p>
+            </KCard>
+            <HeldRows cards={held} size="compact" title="بطاقاتك الحين" />
+          </>
+        ) : (
+          <>
+            <HeldRows cards={held} size="short" />
+            {view.state === "fine" ? <OfferRows offers={offers} /> : null}
+          </>
+        )
       ) : null}
 
       {onAdd && held.length < WALLET_MAX_CARDS ? (
@@ -226,6 +243,7 @@ function Panel({
   onRetry,
   empty,
   children,
+  countAfterMs,
 }: {
   lead: "wait" | "none" | "gap" | "fine" | "total";
   view: ResultView | null;
@@ -236,6 +254,7 @@ function Panel({
   onRetry?: () => void;
   empty: boolean;
   children?: ReactNode;
+  countAfterMs?: number;
 }) {
   if (lead === "wait" || !view) {
     return (
@@ -253,7 +272,7 @@ function Panel({
   }
   if (lead === "gap" && view.gap != null) {
     return (
-      <KTotal label="يرجع لك زيادة" sar={view.gap} plus unit="ريال بالسنة" size="total" testId="text-wallet-gap" busy={busy} sub={<Compare heldNet={view.heldNet} sugNet={view.sugNet} onPanel />}>
+      <KTotal label="يرجع لك زيادة" sar={view.gap} plus unit="ريال بالسنة" size="total" testId="text-wallet-gap" busy={busy} countAfterMs={countAfterMs} sub={<Compare heldNet={view.heldNet} sugNet={view.sugNet} onPanel />}>
         {children}
       </KTotal>
     );
@@ -275,18 +294,36 @@ function Panel({
         sub="ما لقينا بطاقة تزيدها 200 ريال بالسنة أو أكثر."
         testId="text-wallet-net"
         busy={busy}
+        countAfterMs={countAfterMs}
       >
         {children}
       </KTotal>
     );
   }
-  // «none» leads with the suggested wallet's total; «total» with his own.
-  const h = lead === "none" ? view.sugH : view.heldH;
-  const net = lead === "none" ? view.sugNet : view.heldNet;
+  // «none» leads with the suggested wallet's total; «total» with the suggested wallet's when it adds a card (the hand
+  // shows those cards), and with his own when it doesn't.
+  const sug = lead === "none" || view.state === "gap";
+  const h = sug ? view.sugH : view.heldH;
+  const net = sug ? view.sugNet : view.heldNet;
   const minus = net != null && net < 0 && !kind;
-  // Head of Product's words §2: «صرفك يقدر يرجع لك … بالبطاقات اللي نقترحها لك» with no cards; his own total
-  // («بطاقاتك ترجع لك», or «تكلّفك» in white with no mint when they cost more than they return) otherwise.
-  const label = empty ? "محفظتك فاضية" : kind ? (lead === "none" ? "صرفك يقدر يجمع لك بالسنة" : "بطاقاتك تجمع لك بالسنة") : lead === "none" ? "صرفك يقدر يرجع لك" : minus ? "تكلّفك" : "بطاقاتك ترجع لك";
+  // Head of Product's words §2: «صرفك يقدر يرجع لك … بالبطاقات اللي نقترحها لك» with no cards; «المحفظة اللي نقترحها
+  // ترجع لك» when a card isn't checked; his own total («بطاقاتك ترجع لك», or «تكلّفك» in white with no mint when they
+  // cost more than they return) when nothing is added.
+  const label = empty
+    ? "محفظتك فاضية"
+    : kind
+      ? lead === "none"
+        ? "صرفك يقدر يجمع لك بالسنة"
+        : sug
+          ? "المحفظة اللي نقترحها تجمع لك بالسنة"
+          : "بطاقاتك تجمع لك بالسنة"
+      : lead === "none"
+        ? "صرفك يقدر يرجع لك"
+        : sug
+          ? "المحفظة اللي نقترحها ترجع لك"
+          : minus
+            ? "تكلّفك"
+            : "بطاقاتك ترجع لك";
   const sub = !h ? null : kind ? (
     <>
       تعادل {kindWorthAr}. صافي المحفظة {net != null && net < 0 ? `ناقص ${num(-net)} ريال` : `${num(net ?? 0)} ريال`} بعد الرسوم
@@ -301,7 +338,7 @@ function Panel({
     </>
   );
   return (
-    <KTotal label={label} sar={empty ? null : kind ? kind.units : net} minus={minus || kind != null} unit={kind ? kind.unitAr : "ريال بالسنة"} size="total" sub={sub} testId="text-wallet-net" busy={busy}>
+    <KTotal label={label} sar={empty ? null : kind ? kind.units : net} minus={minus || kind != null} unit={kind ? kind.unitAr : "ريال بالسنة"} size="total" sub={sub} testId="text-wallet-net" busy={busy} countAfterMs={countAfterMs}>
       {children}
     </KTotal>
   );
@@ -334,16 +371,16 @@ function PlanRows({ cards, label }: { cards: ResultCard[]; label: string }) {
   return (
     <ul className="k-cardrows" data-wallet-lineup aria-label={label} data-testid="wallet-plan">
       {cards.map(({ card, r, role }) => {
-        const Icon = role ? ROLE_ICON[role.key as keyof typeof ROLE_ICON] : undefined;
+        const Icon = categoryIcon(role?.key);
         return (
           <KCardRow
             key={card.id}
-            size="full"
+            size="short"
             art={<CardArt card={card} />}
             tag="نقترح"
             name={shortCardName(card.nameAr)}
             bank={bankNameAr(card.bank.slug, card.bank.nameAr)}
-            role={role && cards.length > 1 ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr, use: role.useAr } : null}
+            role={role ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr } : null}
             money={planMoney(r)}
             action={<ApplyAction card={card} />}
             testId={`wallet-row-${card.slug}`}
@@ -355,12 +392,12 @@ function PlanRows({ cards, label }: { cards: ResultCard[]; label: string }) {
 }
 
 /** His own cards: «معك», no button; the figure is what each leaves him on this spend, or what it costs. */
-function HeldRows({ cards, size, title }: { cards: ResultCard[]; size: "compact" | "full"; title?: string }) {
+function HeldRows({ cards, size, title }: { cards: ResultCard[]; size: "compact" | "short"; title?: string }) {
   if (cards.length === 0) return null;
   const list = (
     <ul className="k-cardrows" aria-label={title ?? "بطاقاتك"} data-testid="wallet-held">
       {cards.map(({ card, r, costs, role }) => {
-        const Icon = role ? ROLE_ICON[role.key as keyof typeof ROLE_ICON] : undefined;
+        const Icon = categoryIcon(role?.key);
         return (
           <KCardRow
             key={card.id}
@@ -368,8 +405,8 @@ function HeldRows({ cards, size, title }: { cards: ResultCard[]; size: "compact"
             art={<CardArt card={card} />}
             tag="معك"
             name={shortCardName(card.nameAr)}
-            bank={size === "full" ? bankNameAr(card.bank.slug, card.bank.nameAr) : undefined}
-            role={size === "full" && role && cards.length > 1 ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr, use: role.useAr } : null}
+            bank={size === "short" ? bankNameAr(card.bank.slug, card.bank.nameAr) : undefined}
+            role={size === "short" && role && costs == null ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr } : null}
             money={heldMoney(r, costs)}
             testId={`wallet-row-${card.slug}`}
           />

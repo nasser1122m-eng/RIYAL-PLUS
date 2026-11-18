@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CreditCard } from "@workspace/api-client-react";
 import { CardArt } from "@/components/rp/wallet-phone";
+import { categoryIcon } from "@/components/rp/category-icon";
 import { KBar, KButton, KCardRow, KChip, KSteps, KTile } from "@/components/kit";
 import { trackEvent } from "@/lib/analytics";
 import { QUICK_KINDS, QUICK_MAX_KINDS, QUICK_TOTALS, WALLET_MAX_CARDS, quickSplit, type CatKey, type WalletChoice } from "@/lib/my-wallet";
@@ -180,11 +181,16 @@ export function QuickEntry({
           </h2>
           <p className="k-text-2">اختر لين ثلاث. الباقي نحسبه بمتوسط، وتقدر تعدّل الأرقام بعدين.</p>
           <div className="k-chips" role="group" aria-labelledby="wq-kinds">
-            {QUICK_KINDS.map((k) => (
-              <KChip key={k.key} multi chosen={kinds.includes(k.key)} onClick={() => pickKind(k.key)} testId={`button-wallet-quick-kind-${k.key}`}>
-                {k.label}
-              </KChip>
-            ))}
+            {QUICK_KINDS.map((k) => {
+              const Icon = categoryIcon(k.key);
+              return (
+                <KChip key={k.key} multi chosen={kinds.includes(k.key)} onClick={() => pickKind(k.key)} testId={`button-wallet-quick-kind-${k.key}`}>
+                  {/* A chosen chip shows the kit's check instead, so a chip never carries two icons. */}
+                  {Icon && !kinds.includes(k.key) ? <Icon aria-hidden /> : null}
+                  {k.label}
+                </KChip>
+              );
+            })}
           </div>
           <KBar>
             <KButton block onClick={done} testId="button-wallet-quick-done">

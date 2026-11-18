@@ -71,6 +71,21 @@
   --k-art-compact: 56px;
   --k-art-standard: 80px;
   --k-art-full: 104px;
+  --k-art-short: 64px;          /* the result's shorter rows (Design board 7) */
+
+  /* The hand above the result's panel (Design board 7, 18 Nov 2026) */
+  --k-hand-w: 300px;            /* one or two cards */
+  --k-hand-w-3: 330px;          /* three cards */
+  --k-hand-h: 140px;
+  --k-hand-above: 46px;         /* how far the hand rises above the panel's edge */
+  --k-hand-tags: 4px;           /* «معك» / «نقترح» sit on the cards' lower edge, so they need little room */
+  --k-hand-card: 192px;         /* about Design's 204 × 129, a little smaller so the first «قدّم الآن» fits at 390 × 664 */
+  --k-hand-card-3: 170px;
+  --k-hand-r: 12px;
+  --k-hand-shadow: 0 10px 22px rgb(0 0 0 / 0.3);
+  --k-hand-in: 350ms;           /* each card slides up */
+  --k-hand-step: 150ms;         /* the next card follows */
+  --k-hand-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Fixed bars (the fixed-bar rule): the phone menu, and the questions' action bar in focus mode */
   --k-menu-h: calc(64px + env(safe-area-inset-bottom));

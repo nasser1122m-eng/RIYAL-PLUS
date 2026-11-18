@@ -16,6 +16,7 @@ import { ShopNext } from "@/components/rp/shop-next";
 import { usePageMeta } from "@/lib/page-meta";
 import { countHeldCards, trackEvent } from "@/lib/analytics";
 import { bankNameAr, shortCardName } from "@/lib/offer-words";
+import { categoryIcon } from "@/components/rp/category-icon";
 import { cardApplyTarget, trackCardApplyClick } from "@/lib/apply-link";
 import { formatDate, formatPercent } from "@/lib/format";
 import {
@@ -608,12 +609,16 @@ function CardRow({ r, card, lines, alone, onRemove, role }: { r: HeldResult; car
         {lines.length > 0 ? (
           <p className="mw-pay">
             <span className="mw-sr">ادفع فيها على</span>
-            {lines.map((g) => (
-              <b key={g.category}>
-                {g.categoryAr}
-                {g.ratePct != null && g.ratePct > 0 ? <i>{formatPercent(g.ratePct)}</i> : null}
-              </b>
-            ))}
+            {lines.map((g) => {
+              const Icon = categoryIcon(g.category);
+              return (
+                <b key={g.category}>
+                  {Icon ? <Icon size={16} aria-hidden /> : null}
+                  {g.categoryAr}
+                  {g.ratePct != null && g.ratePct > 0 ? <i>{formatPercent(g.ratePct)}</i> : null}
+                </b>
+              );
+            })}
           </p>
         ) : null}
         <p className="mw-card-line">
