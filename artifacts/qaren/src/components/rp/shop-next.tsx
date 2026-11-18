@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { KButton, KSearch, KStoreChip } from "@/components/kit";
 import { storeTotal, type StoreTileData } from "@/components/rp/store-tile";
 import { trackEvent } from "@/lib/analytics";
+import { shortCardName } from "@/lib/offer-words";
 
 /**
  * «وش بتشتري هالأسبوع؟» (17 Nov 2026, loop 1): from the wallet result (and the member's home) straight to a store
@@ -31,7 +32,9 @@ function bestCardAt(slug: string, ids: number[]): Promise<string | null> {
       .then((r) => (r.ok ? (r.json() as Promise<{ mine?: { nameAr: string; known: boolean }[] }>) : null))
       .then((d) => {
         const mine = d?.mine ?? [];
-        return (mine.find((m) => m.known) ?? mine[0])?.nameAr ?? null;
+        const name = (mine.find((m) => m.known) ?? mine[0])?.nameAr;
+        // Short names in every row (Design's sign-off fix 2, 18 Nov 2026).
+        return name ? shortCardName(name) : null;
       })
       .catch(() => null);
     bestOnce.set(key, got);

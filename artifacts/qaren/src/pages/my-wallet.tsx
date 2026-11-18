@@ -15,6 +15,7 @@ import { ACCOUNTS_OPEN } from "@/lib/features";
 import { ShopNext } from "@/components/rp/shop-next";
 import { usePageMeta } from "@/lib/page-meta";
 import { countHeldCards, trackEvent } from "@/lib/analytics";
+import { shortCardName } from "@/lib/offer-words";
 import { cardApplyTarget, trackCardApplyClick } from "@/lib/apply-link";
 import { formatDate, formatPercent } from "@/lib/format";
 import {
@@ -602,7 +603,7 @@ function CardRow({ r, card, lines, alone, onRemove, role }: { r: HeldResult; car
       </div>
       <div className="mw-card-body">
         {role ? <p className="mw-card-role">{role.labelAr}</p> : null}
-        <h3>{card.nameAr}</h3>
+        <h3>{shortCardName(card.nameAr)}</h3>
         <p className="mw-card-bank">{card.bank.nameAr}</p>
         {lines.length > 0 ? (
           <p className="mw-pay">
@@ -742,7 +743,7 @@ function RayyanBox({ opinion, say }: { opinion: string; say: Say }) {
             {arts([say.top.card])}
             <b className="mw-say-k">أكثر بطاقة ترجع لك</b>
             <span className="mw-say-v">{sar(say.top.r.rewardsSar)}</span>
-            <span className="mw-say-n">بالسنة: {say.top.card.nameAr}</span>
+            <span className="mw-say-n">بالسنة: {shortCardName(say.top.card.nameAr)}</span>
           </li>
         ) : null}
         {say.idle.length > 0 ? (
@@ -1414,7 +1415,7 @@ export default function MyWalletPage() {
                         <CardArt card={c} />
                       </span>
                       <div>
-                        <h3>{c.nameAr}</h3>
+                        <h3>{shortCardName(c.nameAr)}</h3>
                         <p className="mw-card-bank">{c.bank.nameAr}</p>
                       </div>
                     </div>
