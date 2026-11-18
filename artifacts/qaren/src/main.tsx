@@ -2,6 +2,8 @@ import { createRoot } from 'react-dom/client';
 
 import App from './App';
 import { ErrorBoundary } from '@/components/error-boundary';
+// Release A3: the visit (and the ?src= of its link) is logged as soon as the site loads, on any page.
+import '@/lib/analytics';
 
 import './index.css';
 import './components/rp/public.css';

@@ -2,7 +2,7 @@ import express, { Router, type IRouter } from "express";
 import { z } from "zod";
 import { requireAdmin } from "../lib/auth";
 import { logger } from "../lib/logger";
-import { bankClicks, cardClicks, eventSources, recordEvent, teamEvents, weeklyEventCounts } from "../lib/event-log";
+import { bankClicks, cardClicks, channelCounts, eventSources, recordEvent, teamEvents, weeklyEventCounts } from "../lib/event-log";
 
 /**
  * POST /api/events — Riyal+'s own event log (17 Nov 2026, loop 1). The browser sends a few anonymous events
@@ -29,8 +29,8 @@ router.get("/admin/events", requireAdmin, async (req, res, next) => {
   try {
     const weeks = z.coerce.number().int().min(1).max(52).catch(8).parse(req.query.weeks);
     res.setHeader("Cache-Control", "private, no-store");
-    const [rows, sources, banks, cards, team] = await Promise.all([weeklyEventCounts(weeks), eventSources(weeks), bankClicks(weeks), cardClicks(weeks), teamEvents(weeks)]);
-    res.json({ weeks, rows, sources, banks, cards, team });
+    const [rows, sources, banks, cards, channels, team] = await Promise.all([weeklyEventCounts(weeks), eventSources(weeks), bankClicks(weeks), cardClicks(weeks), channelCounts(weeks), teamEvents(weeks)]);
+    res.json({ weeks, rows, sources, banks, cards, channels, team });
   } catch (err) {
     next(err);
   }

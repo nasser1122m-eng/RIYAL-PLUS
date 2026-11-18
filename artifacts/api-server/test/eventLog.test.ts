@@ -2,18 +2,19 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { sql } from "drizzle-orm";
 import { db } from "@workspace/db";
-import { bankClicks, cardClicks, cleanEventData, ensureEventTable, eventSources, recordEvent, teamEvents, weeklyEventCounts } from "../src/lib/event-log";
+import { bankClicks, cardClicks, channelCounts, cleanEventData, ensureEventTable, eventSources, recordEvent, teamEvents, weeklyEventCounts } from "../src/lib/event-log";
 
 const visitor = `evtest-${Date.now()}`;
 const other = `evtest2-${Date.now()}`;
 const teamer = `evtest3-${Date.now()}`;
+const late = `evtest4-${Date.now()}`;
 
 describe("Riyal+'s own event log (loop 1)", () => {
   before(async () => {
     await ensureEventTable();
   });
   after(async () => {
-    await db.execute(sql`delete from site_events where visitor in (${visitor}, ${other}, ${teamer})`);
+    await db.execute(sql`delete from site_events where visitor in (${visitor}, ${other}, ${teamer}, ${late})`);
   });
 
   it("keeps only small flat values", () => {
@@ -67,5 +68,25 @@ describe("Riyal+'s own event log (loop 1)", () => {
     assert.equal((await bankClicks(1)).some((b) => b.bank === bank), false, "a team click is not a bank click");
     assert.equal((await cardClicks(1)).some((c) => c.bank === bank), false);
     assert.equal(await teamEvents(1), before + 1, "but it is kept, and counted as the team's");
+  });
+
+  it("counts visits and saved wallets per ?src= (release A3)", async () => {
+    const x = `evsrc${Date.now()}`;
+    // Two visits from x by one visitor, one by another; a team visit from x is left out.
+    assert.equal(await recordEvent({ name: "visit_start", visitor, page: "/", data: { src: x, first: x } }), true);
+    assert.equal(await recordEvent({ name: "visit_start", visitor, page: "/my-wallet", data: { src: x, first: x } }), true);
+    assert.equal(await recordEvent({ name: "visit_start", visitor: other, page: "/", data: { src: x, first: x } }), true);
+    assert.equal(await recordEvent({ name: "visit_start", visitor: teamer, page: "/", data: { src: x, first: x }, team: true }), true);
+    // One wallet saved in a visit from x; one saved later, in a direct visit, by someone who first came from x.
+    assert.equal(await recordEvent({ name: "wallet_finish", visitor, page: "/my-wallet", data: { src: x, first: x, total: 8000, cards: 1 } }), true);
+    assert.equal(await recordEvent({ name: "wallet_finish", visitor: late, page: "/my-wallet", data: { src: "direct", first: x, total: 5000, cards: 0 } }), true);
+    const row = (await channelCounts(1)).find((c) => c.src === x);
+    assert.ok(row, "the source is listed");
+    assert.deepEqual({ visits: row!.visits, visitors: row!.visitors, wallets: row!.wallets, walletsFirst: row!.walletsFirst }, { visits: 3, visitors: 2, wallets: 1, walletsFirst: 2 });
+    // A wallet saved before A3 carries no source, so it isn't counted as direct.
+    const directBefore = (await channelCounts(1)).find((c) => c.src === "direct")?.wallets ?? 0;
+    assert.equal(await recordEvent({ name: "wallet_finish", visitor: late, page: "/my-wallet", data: { total: 5000, cards: 0 } }), true);
+    const directAfter = (await channelCounts(1)).find((c) => c.src === "direct")?.wallets ?? 0;
+    assert.equal(directAfter, directBefore);
   });
 });

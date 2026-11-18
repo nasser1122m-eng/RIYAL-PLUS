@@ -51,6 +51,7 @@ import "@/components/rp/card-groups.css";
 import "@/components/rp/card-page.css";
 import { OfferTile, riyadhToday, useCardOffers, useHeldCards } from "@/components/rp/offer-tile";
 import { offersAr } from "@/lib/my-wallet";
+import { unstoredCapAr } from "@/lib/card-cap";
 
 const NA = "غير معلن";
 /** The whole published catalogue in «الأفضل» order: the verdict rank and «بدائل أقرب» read it. */
@@ -221,7 +222,7 @@ export default function CardDetail() {
   const facts: { label: string; value: string; ltr?: boolean }[] = [
     { label: rewardWord, value: reward.value ?? NA, ltr: reward.kind === "cashback" && reward.value != null },
     { label: "الرسوم السنوية", value: fee.sub ? `${fee.value} (الأولى مجاناً)` : fee.value },
-    { label: reward.kind === "cashback" ? "سقف الكاش باك" : "السقف الشهري", value: card.cashbackMaxMonthly == null ? NA : `${formatSAR(card.cashbackMaxMonthly)}/شهر` },
+    { label: reward.kind === "cashback" ? "سقف الكاش باك" : "السقف الشهري", value: card.cashbackMaxMonthly == null ? unstoredCapAr(card) : `${formatSAR(card.cashbackMaxMonthly)}/شهر` },
     { label: "رسوم العملات", value: fxFeeText(card) },
   ];
 
@@ -677,7 +678,7 @@ function RewardRows({ card }: { card: CreditCard }) {
       ) : (
         <div><dt>معدل المكافآت</dt><dd className="is-na">{NA}</dd></div>
       )}
-      <Row label={capLabel} value={card.cashbackMaxMonthly == null ? NA : formatSAR(card.cashbackMaxMonthly)} />
+      <Row label={capLabel} value={card.cashbackMaxMonthly == null ? unstoredCapAr(card) : formatSAR(card.cashbackMaxMonthly)} />
       {card.pointValueSar != null && <Row label="قيمة النقطة" value={formatSAR(card.pointValueSar)} />}
       {card.welcomeBonusAr && <Row label="المكافأة الترحيبية" value={card.welcomeBonusAr} ink />}
     </dl>

@@ -92,6 +92,13 @@ export function serializeBank(row: BankRow, cardsCount: number): Bank {
   };
 }
 
+/**
+ * Release A3 (19 Nov 2026, Data Analyst E3): «السنة الأولى مجاناً» means nothing on a card with no annual fee; on
+ * three SAB cards it sat next to «مجانية مدى الحياة». A card whose fee is 0 is never marked first-year free; a card
+ * whose fee isn't published keeps the bank's first-year line.
+ */
+export const firstYearFreeOf = (row: { firstYearFree: boolean; annualFee: number | null }): boolean => row.firstYearFree && row.annualFee !== 0;
+
 export function serializeCard(
   row: CreditCardRow,
   bank: Bank,
@@ -101,7 +108,7 @@ export function serializeCard(
     id: row.id,
     nameAr: row.nameAr,
     annualFee: row.annualFee,
-    firstYearFree: row.firstYearFree,
+    firstYearFree: firstYearFreeOf(row),
     minSalary: row.minSalary,
     cashbackRate: row.cashbackRate,
     cashbackMaxMonthly: row.cashbackMaxMonthly,
@@ -131,7 +138,7 @@ export function serializeCard(
     tier: row.tier,
     cardArtColor: row.cardArtColor,
     annualFee: row.annualFee,
-    firstYearFree: row.firstYearFree,
+    firstYearFree: firstYearFreeOf(row),
     minSalary: row.minSalary,
     cashbackRate: row.cashbackRate,
     cashbackMaxMonthly: row.cashbackMaxMonthly,

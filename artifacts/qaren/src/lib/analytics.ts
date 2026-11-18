@@ -13,7 +13,7 @@ declare global {
  * (/api/events), with an anonymous random id kept in this browser, the page, and the event's small data. Nothing else
  * is sent.
  */
-const OWN_LOG = new Set(["wallet_finish", "store_open", "store_click", "upgrade_click", "apply_click", "member_home_view", "bank_outbound_click", "offer_click"]);
+const OWN_LOG = new Set(["wallet_finish", "store_open", "store_click", "upgrade_click", "apply_click", "member_home_view", "bank_outbound_click", "offer_click", "visit_start"]);
 const VISITOR_KEY = "rp-vid";
 /**
  * The team marks its own browsers with a link ending in `?team=1` (and `?team=0` to undo): their events are still
@@ -33,6 +33,47 @@ function teamBrowser(): boolean {
 }
 // The first page a team link opens may log nothing, so the mark is taken as soon as the site loads.
 if (typeof window !== "undefined") teamBrowser();
+
+/**
+ * Release A3 (19 Nov 2026, Growth's channels): our posts' links end in `?src=x`, `?src=tt`, `?src=wa`. The source of
+ * this visit is kept for the tab (sessionStorage), and the first source this browser ever came with is kept
+ * (localStorage), so a wallet saved days later still says where the visitor first came from. A visit with no source is
+ * «direct». Nothing else about the link is kept.
+ */
+const SRC_VISIT_KEY = "rp-src";
+const SRC_FIRST_KEY = "rp-src-first";
+const VISIT_KEY = "rp-visit";
+
+/** A source name from a link: letters, digits, «-» and «_», at most 24, in lower case; anything else is no source. */
+export function cleanSource(raw: string | null | undefined): string | null {
+  const s = (raw ?? "").trim().toLowerCase();
+  return /^[a-z0-9_-]{1,24}$/.test(s) ? s : null;
+}
+
+/** This visit's source and the first source this browser came with («direct» when there was none). */
+export function visitSource(): { src: string; first: string } {
+  try {
+    const fromLink = cleanSource(new URLSearchParams(window.location.search).get("src"));
+    if (fromLink) window.sessionStorage.setItem(SRC_VISIT_KEY, fromLink);
+    const src = window.sessionStorage.getItem(SRC_VISIT_KEY) ?? "direct";
+    if (!window.localStorage.getItem(SRC_FIRST_KEY)) window.localStorage.setItem(SRC_FIRST_KEY, src);
+    return { src, first: window.localStorage.getItem(SRC_FIRST_KEY) ?? src };
+  } catch {
+    return { src: "direct", first: "direct" };
+  }
+}
+
+/** One «visit_start» per tab: the first page it opens, with the visit's source. */
+function startVisit(): void {
+  try {
+    const { src, first } = visitSource();
+    if (window.sessionStorage.getItem(VISIT_KEY)) return;
+    window.sessionStorage.setItem(VISIT_KEY, "1");
+    logOwn("visit_start", { src, first });
+  } catch {
+    // Never in the visitor's way.
+  }
+}
 
 function visitorId(): string | null {
   try {
@@ -75,8 +116,18 @@ export function trackEvent(name: string, data?: AnalyticsData): void {
   } catch {
     // Measurement must never interrupt a user's financial comparison.
   }
-  if (OWN_LOG.has(name)) logOwn(name, data);
+  if (!OWN_LOG.has(name)) return;
+  // A saved wallet says which channel it came from: this visit's source, and the first one (release A3).
+  if (name === "wallet_finish") {
+    const { src, first } = visitSource();
+    logOwn(name, { src, first, ...data });
+    return;
+  }
+  logOwn(name, data);
 }
+
+// Last, once everything above exists: the visit is logged as soon as the site loads.
+if (typeof window !== "undefined") startVisit();
 
 /** The page the visitor came from to `here` (this tab), for «from» on a store page; «direct» for a first page. */
 export function cameFrom(here: string): string {

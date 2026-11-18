@@ -20,6 +20,8 @@ export const LOGGED_EVENTS = [
   // 18 Nov 2026 (release A): every bank link («قدّم الآن», «تحقق لدى البنك», a bank's site) and «افتح العرض».
   "bank_outbound_click",
   "offer_click",
+  // 19 Nov 2026 (release A3): the first page of each visit, with the `?src=` its link carried (Growth's channels).
+  "visit_start",
 ] as const;
 export type LoggedEvent = (typeof LOGGED_EVENTS)[number];
 
@@ -132,6 +134,32 @@ export async function cardClicks(weeks = 8): Promise<{ bank: string; card: strin
     WHERE NOT team AND name = 'bank_outbound_click' AND data->>'link' = 'apply' AND created_at > now() - make_interval(weeks => ${span(weeks)})
     GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 60`);
   return rowsOf(res).map((r) => ({ bank: String(r.bank), card: String(r.card), clicks: Number(r.clicks), visitors: Number(r.visitors) }));
+}
+
+/**
+ * Release A3 (19 Nov 2026, Growth's channels): per `?src=` in the landing link, how many visits and different visitors,
+ * how many visitors saved a wallet in a visit that came from it (`src`), and how many saved one after first coming from
+ * it (`first`, kept in the browser). Visits without a source count as «direct». Wallets saved before A3 carry neither
+ * key, so they are left out rather than counted as direct.
+ */
+export async function channelCounts(weeks = 8): Promise<{ src: string; visits: number; visitors: number; wallets: number; walletsFirst: number }[]> {
+  await ensureEventTable();
+  const since = sql`created_at > now() - make_interval(weeks => ${span(weeks)})`;
+  const res = await db.execute(sql`WITH v AS (
+      SELECT coalesce(data->>'src', 'direct') AS src, count(*)::int AS visits, count(DISTINCT visitor)::int AS visitors
+      FROM site_events WHERE NOT team AND name = 'visit_start' AND ${since} GROUP BY 1
+    ), w AS (
+      SELECT data->>'src' AS src, count(DISTINCT visitor)::int AS wallets
+      FROM site_events WHERE NOT team AND name = 'wallet_finish' AND data ? 'src' AND ${since} GROUP BY 1
+    ), f AS (
+      SELECT data->>'first' AS src, count(DISTINCT visitor)::int AS wallets_first
+      FROM site_events WHERE NOT team AND name = 'wallet_finish' AND data ? 'first' AND ${since} GROUP BY 1
+    ), s AS (SELECT src FROM v UNION SELECT src FROM w UNION SELECT src FROM f)
+    SELECT s.src, coalesce(v.visits, 0) AS visits, coalesce(v.visitors, 0) AS visitors,
+      coalesce(w.wallets, 0) AS wallets, coalesce(f.wallets_first, 0) AS wallets_first
+    FROM s LEFT JOIN v ON v.src = s.src LEFT JOIN w ON w.src = s.src LEFT JOIN f ON f.src = s.src
+    ORDER BY 2 DESC, 4 DESC, 1 LIMIT 40`);
+  return rowsOf(res).map((r) => ({ src: String(r.src), visits: Number(r.visits), visitors: Number(r.visitors), wallets: Number(r.wallets), walletsFirst: Number(r.wallets_first) }));
 }
 
 /** How many events the team's own browsers sent over the same weeks (kept out of every count above). */

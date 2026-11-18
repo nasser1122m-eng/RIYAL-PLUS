@@ -8,6 +8,7 @@ import { useCompare } from "@/hooks/use-compare";
 import { formatDate, formatSAR } from "@/lib/format";
 import { rewardSummary } from "@/lib/card-reward";
 import { loungeText } from "@/lib/card-lounge";
+import { unstoredCapAr } from "@/lib/card-cap";
 import { cardApplyTarget, trackCardApplyClick, type ApplySource } from "@/lib/apply-link";
 import { CardRender } from "./primitives";
 import { EarnDetails, Fold, OpinionDetails, SpecDetails, annualFeeFact, fxFeeText, hasOpinion } from "./product-row";
@@ -113,7 +114,7 @@ function SheetBody({
       <dl className="cs-facts">
         <div><dt>{reward.type || "المكافآت"}</dt><dd><bdi dir="auto">{reward.value ?? NA}</bdi></dd></div>
         <div><dt>الرسوم السنوية</dt><dd>{fee.value}{fee.sub && <small>{fee.sub}</small>}</dd></div>
-        <div><dt>السقف الشهري</dt><dd>{card.cashbackMaxMonthly == null ? NA : formatSAR(card.cashbackMaxMonthly)}</dd></div>
+        <div><dt>السقف الشهري</dt><dd>{card.cashbackMaxMonthly == null ? unstoredCapAr(card) : formatSAR(card.cashbackMaxMonthly)}</dd></div>
         <div><dt>رسوم العملات</dt><dd>{fxFeeText(card)}</dd></div>
         <div><dt>صالات المطارات</dt><dd>{loungeText(card)}</dd></div>
         <div><dt>الحد الأدنى للراتب</dt><dd>{card.minSalary == null ? NA : formatSAR(card.minSalary)}</dd></div>
