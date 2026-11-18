@@ -60,6 +60,8 @@
   --k-h-tile: 56px;             /* a choice tile */
   --k-h-input: 50px;            /* a search input */
   --k-page-w: 640px;            /* the loop-1 page column */
+  --k-wide-w: 1200px;           /* a page on a computer: the site's container (loop 1.1) */
+  --k-side-w: 440px;            /* its side column: his cards, the way to the store, the amount */
   --k-sheet-h: 88dvh;           /* a bottom sheet's most height */
   --k-line-w: 1px;
   --k-chosen-w: 2px;

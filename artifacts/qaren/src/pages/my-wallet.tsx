@@ -12,7 +12,7 @@ import { riyadhToday } from "@/components/rp/offer-tile";
 import { KButton, KChip, KLabel, KPageHeader, KSearch } from "@/components/kit";
 import { useAuth } from "@/lib/auth";
 import { ACCOUNTS_OPEN, ASK_PUBLIC } from "@/lib/features";
-import { ShopNext } from "@/components/rp/shop-next";
+import { WalletPoints, WalletShops } from "@/components/rp/wallet-hub";
 import { usePageMeta } from "@/lib/page-meta";
 import { countHeldCards, trackEvent } from "@/lib/analytics";
 import { bankNameAr, shortCardName } from "@/lib/offer-words";
@@ -1265,6 +1265,21 @@ export default function MyWalletPage() {
         />
       )}
 
+      {/* 18 Nov 2026 (loop 1.1, Nasser: «محفظتي… بطاقاتك… نقاطك… ويكون في شوب»): under his cards, his Riyal+ points and
+          the shops, side by side on a computer. */}
+      {!asking && view ? (
+        <div className="k k-page k-page--wide k-page--hub" data-testid="wallet-hub">
+          <div className="k-cols">
+            <div className="k-col k-col--side">
+              <WalletPoints />
+            </div>
+            <div className="k-col">
+              <WalletShops from="wallet_result" held={heldIds.length} />
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       {!asking && h && reply && rows.length > 0 ? (
         <div className={`rp-container mw-results${state === "loading" ? " is-busy" : ""}`} data-testid="wallet-results">
           {heldIds.length > 0 && opinion ? (
@@ -1279,8 +1294,6 @@ export default function MyWalletPage() {
             />
           ) : null}
 
-          {/* 17 Nov 2026 (loop 1): the wallet is used in the same visit; one tap to a store that knows his cards. */}
-          <ShopNext from="wallet_result" mine={heldIds} />
 
           <Explore
             tab={tab}

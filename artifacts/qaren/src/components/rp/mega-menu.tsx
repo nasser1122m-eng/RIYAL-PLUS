@@ -17,6 +17,7 @@ import { useCardValues, useTypicalCardValues } from "@/hooks/use-card-values";
 import { BrandMark, CardRender } from "./primitives";
 import { openProfileSheet } from "./profile-sheet";
 import { SearchSuggest } from "./search-suggest";
+import { walletDoorAr } from "@/lib/my-wallet";
 
 type MenuLink = [string, string];
 export const calculatorLinks: MenuLink[] = [["الكاش باك", "/calculators#cashback"], ["النقاط", "/calculators#points"], ["الأميال", "/calculators#miles"], ["العائد الاستثماري", "/calculators#investment-return"], ["الفائدة المركبة", "/calculators#compound-interest"]];
@@ -131,7 +132,7 @@ export function PublicHeader() {
       <Link href="/" className="rp-shell-logo" aria-label="ريال+">ريال<span>+</span></Link>
       <Navigation.Root dir="rtl" delayDuration={180} skipDelayDuration={300} value={menu} onValueChange={setMenu} className="rp-mega-nav" aria-label="التنقل الرئيسي">
         <Navigation.List className="rp-mega-triggers">{publicMenus.map(item => item.plain ? <Navigation.Item key={item.id}>
-          <Navigation.Link asChild active={here(item.href)}><Link className="rp-mega-trigger rp-mega-plain" href={item.href} data-testid={`link-nav-${item.id}`} aria-current={here(item.href) ? "page" : undefined}>{item.label}</Link></Navigation.Link>
+          <Navigation.Link asChild active={here(item.href)}><Link className="rp-mega-trigger rp-mega-plain" href={item.href} data-testid={`link-nav-${item.id}`} aria-current={here(item.href) ? "page" : undefined}>{item.id === "my-wallet" ? walletDoorAr() : item.label}</Link></Navigation.Link>
         </Navigation.Item> : <Navigation.Item value={item.id} key={item.id}>
           <Navigation.Trigger data-testid={`button-mega-${item.id}`} className="rp-mega-trigger" aria-current={loc.startsWith(item.href) && !publicMenus.some(other => other.plain && loc.startsWith(other.href)) ? "page" : undefined}>{item.label}<ChevronDown size={13} aria-hidden /></Navigation.Trigger>
           <Navigation.Content className="rp-mega-panel"><div className="rp-mega-inner">
@@ -156,7 +157,7 @@ export function PublicHeader() {
       <SheetTitle className="rp-shell-logo">ريال<span>+</span></SheetTitle>
       <Link className="rp-shell-sheet-main" href="/" onClick={() => setSheet(false)}>الرئيسية</Link>
       {publicMenus.map(item => item.plain
-        ? <Link key={item.id} className="rp-shell-sheet-main" href={item.href} onClick={() => setSheet(false)} data-testid={`link-mobile-${item.id}`}>{item.label}</Link>
+        ? <Link key={item.id} className="rp-shell-sheet-main" href={item.href} onClick={() => setSheet(false)} data-testid={`link-mobile-${item.id}`}>{item.id === "my-wallet" ? walletDoorAr() : item.label}</Link>
         : <MobileMenuSection key={item.id} item={item} close={() => setSheet(false)} />)}
       <div className="rp-shell-sheet-account">{isSignedIn ? <>{accountLinks.map(([label, href]) => <Link key={href} href={href} onClick={() => setSheet(false)}>{label}</Link>)}<button onClick={() => signOut({ redirectUrl: "/" })}>تسجيل الخروج</button></> : ACCOUNTS_OPEN ? <><Link href={`/sign-in${redirect}`} onClick={() => setSheet(false)}>تسجيل الدخول</Link><Link data-testid="button-sign-up" href={`/sign-up${redirect}`} onClick={() => setSheet(false)}>إنشاء حساب</Link></> : null}{POINTS_ENABLED && <><Link href="/points" onClick={() => setSheet(false)}>خزنة النقاط</Link><Link href="/points/market" onClick={() => setSheet(false)}>سوق النقاط</Link></>}</div>
     </SheetContent></Sheet>

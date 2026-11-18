@@ -116,7 +116,7 @@ export function WalletResult({
     lead === "wait" || !view ? [] : ownTotal ? handOf(held) : [...handOf(kept, tagged ? "معك" : undefined), ...handOf(plan, tagged ? "نقترح" : undefined)];
 
   return (
-    <div className="k k-page k-page--result" data-testid="wallet-result" data-state={view ? `${view.state}${view.gapFirst ? "" : "-estimate"}` : "wait"}>
+    <div className="k k-page k-page--result k-page--wide" data-testid="wallet-result" data-state={view ? `${view.state}${view.gapFirst ? "" : "-estimate"}` : "wait"}>
       <KPageHeader
         crumbs={[{ label: "الرئيسية", href: "/" }, { label: "محفظتي" }]}
         crumbsWide
@@ -129,6 +129,10 @@ export function WalletResult({
         }
       />
 
+      {/* 18 Nov 2026 (loop 1.1, «the computer view»): on a computer the cards and the total sit on one side and the
+          rows on the other; on a phone the columns are not there and the order is the same. */}
+      <div className="k-cols">
+      <div className="k-col k-col--side">
       <KReveal cards={hand} reserve={lead === "wait" && !failed}>
         <Panel lead={lead} view={view} kind={kind} kindWorthAr={kindWorthAr} busy={busy} failed={failed} onRetry={onRetry} empty={held.length === 0 && plan.length === 0} countAfterMs={hand.length > 0 ? handLandsMs(hand.length) : undefined} />
       </KReveal>
@@ -141,6 +145,8 @@ export function WalletResult({
           عدّل الأرقام
         </button>
       </p>
+      </div>
+      <div className="k-col">
 
       {lead === "none" && plan.length > 0 ? <PlanRows cards={plan} label="بطاقات المحفظة اللي نقترحها" /> : null}
 
@@ -230,6 +236,8 @@ export function WalletResult({
           ) : null}
         </div>
       ) : null}
+      </div>
+      </div>
     </div>
   );
 }

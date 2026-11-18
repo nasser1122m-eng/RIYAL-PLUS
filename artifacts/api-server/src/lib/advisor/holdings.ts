@@ -99,7 +99,7 @@ export interface Holdings {
  */
 const UNKNOWN_FX_GUARD_PCT = 5;
 
-interface Priced {
+export interface Priced {
   fee: number;
   feeKnown: boolean;
   canPrice: boolean;
@@ -113,7 +113,7 @@ interface Priced {
   detail: (CardRewards | null)[];
 }
 
-function price(card: ScorableCard, spend: AdvisorSpend, cats: SpendCategory[], monthly: Map<SpendCategory, number>): Priced {
+export function price(card: ScorableCard, spend: AdvisorSpend, cats: SpendCategory[], monthly: Map<SpendCategory, number>): Priced {
   const full = (1 << cats.length) - 1;
   // Whole riyals, like every other figure here, so the parts always add up to the total on screen.
   const fee = card.annualFee != null && card.annualFee >= 0 ? Math.round(card.annualFee) : 0;
@@ -153,7 +153,7 @@ function price(card: ScorableCard, spend: AdvisorSpend, cats: SpendCategory[], m
 }
 
 /** The split of the categories between these cards that scores highest: the subset each card takes. */
-function assign(priced: Priced[], full: number): number[] {
+export function assign(priced: Priced[], full: number): number[] {
   const n = priced.length;
   let prev = new Float64Array(full + 1).fill(-Infinity);
   prev[0] = 0;
@@ -198,9 +198,9 @@ function highSar(card: ScorableCard, r: CardRewards | null): number | null {
 }
 
 /** The yearly net of a split, with only what is known counted. */
-const netOf = (priced: Priced[], masks: number[]): number => priced.reduce((t, p, i) => t + p.rewards[masks[i]] - p.fee - p.fx[masks[i]], 0);
+export const netOf = (priced: Priced[], masks: number[]): number => priced.reduce((t, p, i) => t + p.rewards[masks[i]] - p.fee - p.fx[masks[i]], 0);
 
-function spendCats(spend: AdvisorSpend): { cats: SpendCategory[]; monthly: Map<SpendCategory, number> } {
+export function spendCats(spend: AdvisorSpend): { cats: SpendCategory[]; monthly: Map<SpendCategory, number> } {
   const monthly = new Map(monthlyByCategory(spend));
   return { cats: [...monthly].filter(([, v]) => v > 0).map(([c]) => c), monthly };
 }
@@ -403,18 +403,129 @@ export function suggestWallet(held: ScorableCard[], pool: ScorableCard[], spend:
   }
   // A card he holds is never suggested to him, the ones left out included.
   const heldIds = new Set(held.map((c) => c.id));
-  const others = pool.filter((c) => !heldIds.has(c.id));
-  const byId = new Map(others.map((c) => [c.id, c]));
-  const cards = [...keep];
-  const added: HeldAddition[] = [];
-  while (cards.length < max) {
-    // bestAddition names a card only when it adds more than its `minGain`: whole riyals, so `minGain - 1` means
-    // «minGain or more». From nothing, the first card only has to return something.
-    const next = bestAddition(cards, others, spend, held.length === 0 && cards.length === 0 ? 0 : minGain - 1);
-    const card = next ? byId.get(next.cardId) : undefined;
-    if (!next || !card) break;
-    cards.push(card);
-    added.push(next);
+  const others = pool.filter((c) => !heldIds.has(c.id) && c.annualFee != null);
+  const { cards: addedCards, added } = bestAdditions(keep, others, spend, Math.max(0, max - keep.length), minGain, held.length === 0);
+  return { cards: [...keep, ...addedCards], added, costly };
+}
+
+/** How many of the strongest cards (on the whole spend, and on each kind of spending alone) the search tries. */
+const ADD_TOP = 16;
+const ADD_TOP_PER_CATEGORY = 5;
+
+/**
+ * 18 Nov 2026 (loop 1.1, Nasser: «make sure the suggesting engine gets the best value even with more than one card»).
+ * The cards to add are no longer picked one at a time (the best single card, then the best card next to it): every
+ * set of up to `room` cards among the strongest is tried with his kept cards, each with its best split of the
+ * spending, and the wallet that returns the most is kept, as long as every card added earns its place: it adds
+ * `minGain` riyals a year or more after its fee (from nothing, a wallet of one card only has to return something).
+ * Only shares whose rewards can be put in riyals, with a known foreign-currency fee, may go to an added card.
+ * The added cards come back with what each adds, biggest first.
+ */
+function bestAdditions(keep: ScorableCard[], others: ScorableCard[], spend: AdvisorSpend, room: number, minGain: number, fromNothing: boolean): { cards: ScorableCard[]; added: HeldAddition[] } {
+  const { cats, monthly } = spendCats(spend);
+  if (cats.length === 0 || room === 0 || others.length === 0) return { cards: [], added: [] };
+  const full = (1 << cats.length) - 1;
+  const combine = (a: Float64Array, b: Float64Array) => {
+    const out = new Float64Array(full + 1).fill(-Infinity);
+    for (let mask = 0; mask <= full; mask++) {
+      for (let sub = mask; ; sub = (sub - 1) & mask) {
+        const t = a[sub] + b[mask ^ sub];
+        if (t > out[mask]) out[mask] = t;
+        if (sub === 0) break;
+      }
+    }
+    return out;
+  };
+  // His kept cards as one: what they score on each part of the spending (nothing kept: only the empty part).
+  let base = new Float64Array(full + 1).fill(-Infinity);
+  base[0] = 0;
+  const keptPriced = keep.map((c) => price(c, spend, cats, monthly));
+  for (const p of keptPriced) base = combine(base, p.score);
+
+  // The candidates: the strongest cards on the whole spend and on each kind of spending alone.
+  const yearly = (c: ScorableCard, s: AdvisorSpend) => cardRewards(c, s)?.netYearly ?? -Infinity;
+  const ids = new Set<number>();
+  const top = (s: AdvisorSpend, n: number) =>
+    others
+      .map((c) => ({ c, v: yearly(c, s) }))
+      .filter((x) => x.v > -Infinity)
+      .sort((a, b) => b.v - a.v)
+      .slice(0, n)
+      .forEach((x) => ids.add(x.c.id));
+  top(spend, ADD_TOP);
+  for (const cat of cats) top(subSpend(spend, [cat]), ADD_TOP_PER_CATEGORY);
+  const cand = others.filter((c) => ids.has(c.id));
+  const priced = cand.map((c) => price(c, spend, cats, monthly));
+  const usable = priced.map((p) => {
+    const out = new Float64Array(full + 1);
+    for (let m = 0; m <= full; m++) out[m] = m === 0 ? p.score[0] : p.priced[m] === 1 && p.fxKnown[m] === 1 ? p.score[m] : -Infinity;
+    return out;
+  });
+
+  // The score of his kept cards with each set of 1..room candidates (sets as sorted index lists).
+  const value = new Map<string, number>();
+  const keyOf = (set: number[]) => set.join(",");
+  value.set("", base[full]);
+  const withOne = usable.map((u) => combine(base, u));
+  const sets: number[][] = [];
+  for (let i = 0; i < cand.length; i++) {
+    value.set(keyOf([i]), withOne[i][full]);
+    sets.push([i]);
   }
-  return { cards, added, costly };
+  if (room >= 2) {
+    for (let i = 0; i < cand.length; i++) {
+      for (let j = i + 1; j < cand.length; j++) {
+        const two = combine(withOne[i], usable[j]);
+        value.set(keyOf([i, j]), two[full]);
+        sets.push([i, j]);
+        if (room >= 3) {
+          for (let k = j + 1; k < cand.length; k++) {
+            let t = -Infinity;
+            const u = usable[k];
+            for (let sub = full; ; sub = (sub - 1) & full) {
+              const v = two[sub] + u[full ^ sub];
+              if (v > t) t = v;
+              if (sub === 0) break;
+            }
+            value.set(keyOf([i, j, k]), t);
+            sets.push([i, j, k]);
+          }
+        }
+      }
+    }
+  }
+  // Every card added has to earn its place, both ways: the wallet would lose `minGain` or more without it, and,
+  // added in order (the one that adds most on its own first), each step adds `minGain` or more. Then the wallet that
+  // returns the most wins, fewer cards on a tie.
+  const v = (set: number[]) => value.get(keyOf([...set].sort((a, b) => a - b)))!;
+  const orderOf = (set: number[]) => [...set].sort((a, b) => v([b]) - v([a]) || a - b);
+  const first = fromNothing && keep.length === 0;
+  const earns = (gain: number, alone: boolean) => (alone ? gain > 0 : Math.round(gain) >= minGain);
+  let pick: number[] | null = null;
+  let pickValue = -Infinity;
+  for (const set of sets) {
+    const total = v(set);
+    if (!(total > -Infinity)) continue;
+    const alone = first && set.length === 1;
+    const without = set.every((x) => earns(total - v(set.filter((y) => y !== x)), alone));
+    const order = orderOf(set);
+    const steps = order.every((_, n) => earns(v(order.slice(0, n + 1)) - v(order.slice(0, n)), first && n === 0));
+    if (without && steps && total > pickValue + 1e-9) {
+      pick = order;
+      pickValue = total;
+    }
+  }
+  if (!pick) return { cards: [], added: [] };
+  // What each added card adds, in that order (the gains add up to what the wallet gains), and its share of the spending.
+  const wallet = [...keptPriced, ...pick.map((i) => priced[i])];
+  const masks = assign(wallet, full);
+  const netWith = (n: number) => {
+    const part = wallet.slice(0, keep.length + n);
+    return part.length === 0 ? 0 : netOf(part, assign(part, full));
+  };
+  const added: HeldAddition[] = pick.map((i, n) => {
+    const m = masks[keep.length + n];
+    return { cardId: cand[i].id, gain: Math.round(netWith(n + 1)) - Math.round(netWith(n)), categoriesAr: cats.filter((_, k) => m & (1 << k)).map((k) => CATEGORY_AR[k]) };
+  });
+  return { cards: pick.map((i) => cand[i]), added };
 }

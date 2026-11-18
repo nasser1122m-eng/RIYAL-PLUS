@@ -295,6 +295,14 @@ export function saveAsked(): void {
 /** The wallet's keys in this browser, for the account copy (lib/wallet-sync.ts). */
 export const WALLET_KEYS = { choice: KEY, asked: ASKED, estimate: ESTIMATE, savedAt: SAVED_AT } as const;
 
+/**
+ * The header's door to the wallet (loop 1.1, 18 Nov 2026): «صمّم محفظتي» until this browser has a wallet, then
+ * «محفظتي», the page with his cards, his points and the shops.
+ */
+export function walletDoorAr(): string {
+  return loadAsked() || loadChoice().ids.length > 0 ? "محفظتي" : "صمّم محفظتي";
+}
+
 /** The monthly total the server will use: never less than the amounts typed per kind of spending. */
 export function effectiveTotal(choice: Pick<WalletChoice, "total" | "amounts">): number {
   const named = Object.values(choice.amounts).reduce((t, v) => t + (v ?? 0), 0);

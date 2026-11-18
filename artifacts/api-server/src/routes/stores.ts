@@ -33,6 +33,12 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
  */
 export const ownPicture = (url: string | null | undefined): string | null => (url && url.startsWith("/") ? url : null);
 
+/**
+ * 18 Nov 2026 (loop 1.1, Nasser: «add all images for all shops»): the store's logo, a file on our own site
+ * (public/assets/brands, sources in sources.json there). No logo: null, and the page shows the store's letter.
+ */
+export const storeLogo = (s: Pick<Store, "logo">): string | null => (s.logo ? ownPicture(`/assets/brands/${s.logo}`) : null);
+
 export const shownTotal = (offerSar: number, rewardSar: number | null): number => round1(round1(offerSar) + (rewardSar == null ? 0 : round1(rewardSar)));
 
 function storeOffers(store: Store, today: string): OfficialOffer[] {
@@ -130,36 +136,6 @@ const publicStore = (s: Store) => ({
   points: storePoints(s),
 });
 
-// The list: each store with the most a card returns per 100 riyals there (offer + reward), and its bank offers.
-const listCache: { at: number; day: string; value: unknown } = { at: 0, day: "", value: null };
-router.get("/stores", async (_req, res, next) => {
-  try {
-    const now = new Date();
-    const day = riyadhDay(now);
-    if (!listCache.value || listCache.day !== day || Date.now() - listCache.at > 10 * 60_000) {
-      const stores = [];
-      for (const s of STORES) {
-        const { offers, rows } = await rank(s, 100, now);
-        const top = rows.find((r) => r.known) ?? null;
-        stores.push({
-          ...publicStore(s),
-          imageUrl: ownPicture(offers.find((o) => o.imageUrl)?.imageUrl),
-          offerCount: offers.length,
-          bankCount: new Set(offers.map((o) => o.bankSlug)).size,
-          bestPer100: top ? top.totalSar : null,
-        });
-      }
-      listCache.at = Date.now();
-      listCache.day = day;
-      listCache.value = { stores, groups: STORE_GROUPS };
-    }
-    res.setHeader("Cache-Control", "public, max-age=300");
-    res.json(listCache.value);
-  } catch (err) {
-    next(err);
-  }
-});
-
 const Query = z.object({
   amount: z.coerce.number().int().min(1).max(100_000).default(100),
   /** The visitor's wallet («صمّم محفظتي», kept in his browser): their rows come back even outside the top. */
@@ -168,6 +144,71 @@ const Query = z.object({
     .optional()
     .transform((v) => [...new Set((v ?? "").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 12)),
 });
+
+// The list: each store with the most a card returns per 100 riyals there (offer + reward), and its bank offers.
+interface ListStore {
+  slug: string;
+  [key: string]: unknown;
+}
+const listCache: { at: number; day: string; value: { stores: ListStore[]; groups: typeof STORE_GROUPS } | null; rows: Map<string, StoreCardRow[]> } = {
+  at: 0,
+  day: "",
+  value: null,
+  rows: new Map(),
+};
+
+/** The list and every store's ranking on 100 riyals, worked out once per day (and at most every 10 minutes). */
+async function storeList(now: Date) {
+  const day = riyadhDay(now);
+  if (!listCache.value || listCache.day !== day || Date.now() - listCache.at > 10 * 60_000) {
+    const stores: ListStore[] = [];
+    const rowsBy = new Map<string, StoreCardRow[]>();
+    for (const s of STORES) {
+      const { offers, rows } = await rank(s, 100, now);
+      rowsBy.set(s.slug, rows);
+      const top = rows.find((r) => r.known) ?? null;
+      stores.push({
+        ...publicStore(s),
+        imageUrl: storeLogo(s),
+        offerCount: offers.length,
+        bankCount: new Set(offers.map((o) => o.bankSlug)).size,
+        bestPer100: top ? top.totalSar : null,
+      });
+    }
+    listCache.at = Date.now();
+    listCache.day = day;
+    listCache.value = { stores, groups: STORE_GROUPS };
+    listCache.rows = rowsBy;
+  }
+  return { list: listCache.value, rows: listCache.rows };
+}
+
+/**
+ * 18 Nov 2026 (loop 1.1, «ببطاقتك»): with the visitor's cards (`?mine=`, kept in his browser), each store also says what
+ * his best card there returns on 100 riyals, from the same ranking as the store page.
+ */
+export function mineAt(rows: StoreCardRow[], mine: number[]): { per100: number | null; nameAr: string; slug: string; known: boolean } | null {
+  const his = rows.filter((r) => mine.includes(r.cardId));
+  const best = his.find((r) => r.known) ?? his[0];
+  return best ? { per100: best.known ? best.totalSar : null, nameAr: best.nameAr, slug: best.slug, known: best.known } : null;
+}
+
+router.get("/stores", async (req, res, next) => {
+  try {
+    const { mine } = Query.parse(req.query);
+    const { list, rows } = await storeList(new Date());
+    if (mine.length === 0) {
+      res.setHeader("Cache-Control", "public, max-age=300");
+      res.json(list);
+      return;
+    }
+    res.setHeader("Cache-Control", "private, max-age=300");
+    res.json({ ...list, stores: list.stores.map((s) => ({ ...s, mine: mineAt(rows.get(s.slug) ?? [], mine) })) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 
 router.get("/stores/:slug", async (req, res, next) => {
   try {
@@ -180,7 +221,7 @@ router.get("/stores/:slug", async (req, res, next) => {
     const { offers, rows } = await rank(store, amount, new Date());
     res.setHeader("Cache-Control", mine.length ? "private, max-age=300" : "public, max-age=300");
     res.json({
-      store: { ...publicStore(store), imageUrl: ownPicture(offers.find((o) => o.imageUrl)?.imageUrl) },
+      store: { ...publicStore(store), imageUrl: storeLogo(store) },
       amount,
       // 18 Nov 2026 (release A2): the whole offer, so the page shows the same one-link tile as /offers (its card line,
       // last day and conditions). Not the bank's picture: we don't load pictures from bank sites.

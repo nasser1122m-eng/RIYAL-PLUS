@@ -430,12 +430,39 @@ describe("المحفظة اللي نقترحها: built from the held cards (Arc
     }
   });
 
-  it("with no cards held, builds from nothing: the strongest card first", () => {
+  it("with no cards held, builds from nothing, and every card after the first adds 200 riyals a year or more", () => {
     const s = suggestWallet([], pool, HOME);
     assert.ok(s.cards.length >= 1 && s.cards.length <= SUGGEST_MAX_CARDS);
     assert.equal(s.costly.length, 0);
-    assert.equal(s.cards[0].id, bestWallet(pool, HOME)[0].id);
+    assert.ok(s.added[0].gain > 0);
     for (const a of s.added.slice(1)) assert.ok(a.gain >= SUGGEST_MIN_GAIN);
+    assert.equal(valueHoldings(s.cards, HOME)!.net, s.added.reduce((t, a) => t + a.gain, 0), "the gains add up to the wallet");
+  });
+
+  it("finds a wallet that returns at least as much as adding the best card one at a time (18 Nov 2026, loop 1.1)", () => {
+    // The pick before loop 1.1: the strongest single card, then the card that adds most next to it, and so on.
+    const oneAtATime = (spend: AdvisorSpend): ScorableCard[] => {
+      const picked: ScorableCard[] = [];
+      while (picked.length < SUGGEST_MAX_CARDS) {
+        const next = bestAddition(picked, pool, spend, picked.length === 0 ? 0 : SUGGEST_MIN_GAIN - 1);
+        const c = next ? pool.find((x) => x.id === next.cardId) : undefined;
+        if (!c) break;
+        picked.push(c);
+      }
+      return picked;
+    };
+    const spends: AdvisorSpend[] = [HOME, AWAY];
+    for (const total of [3000, 8000, 12000, 20000]) {
+      spends.push({ monthlyTotal: total, dining: total * 0.15, groceries: total * 0.2, fuel: total * 0.1, online: total * 0.2, shopping: total * 0.1, travel: total * 0.1, international: total * 0.15 });
+      spends.push({ monthlyTotal: total, dining: 0, groceries: total * 0.12, fuel: total * 0.22, online: 0, shopping: total * 0.22, travel: total * 0.12, international: total * 0.24 });
+    }
+    for (const spend of spends) {
+      const now = suggestWallet([], pool, spend);
+      const before = oneAtATime(spend);
+      const netNow = valueHoldings(now.cards, spend)?.net ?? 0;
+      const netBefore = valueHoldings(before, spend)?.net ?? 0;
+      assert.ok(netNow >= netBefore, `${spend.monthlyTotal}: ${netNow} < ${netBefore}`);
+    }
   });
 
   it("adds nothing once the held cards that pay for themselves fill the wallet", () => {

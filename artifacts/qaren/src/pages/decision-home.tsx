@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, type CSSProperties } from "react";
 import { CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, isClosed, HOME_EXTRAS } from "@/lib/features";
 import { SoonRibbon } from "@/components/rp/soon";
 import { ArrowLeft, Wallet, CreditCard as CreditCardIcon } from "lucide-react";
@@ -15,7 +15,6 @@ import { weeklyFigures } from "@/lib/home-figures";
 import { HeroSearch, HeroStarter, HomeTrio, QuickAnswer, useQuick } from "@/components/rp/home-merge";
 import { HomeWallet } from "@/components/rp/home-wallet";
 import { HomeShops, HomeSteps, HomeTopCards } from "@/components/rp/home-cards-only";
-import { MemberHome, returningChoice } from "@/components/rp/member-home";
 import { groupCards, type CardGroupKey } from "@/lib/card-groups";
 
 /**
@@ -159,15 +158,14 @@ export default function DecisionHome() {
   // The hero box and Rayyan's answer under the hero share one question at a time.
   const quick = useQuick();
 
-  // 17 Nov 2026 (loop 1): a returning visitor (a wallet in this browser) lands on his wallet, not the marketing home.
-  const [returning] = useState(() => (CARDS_ONLY ? returningChoice() : null));
+  // 18 Nov 2026 (loop 1.1, Nasser: «أبي صفحة رئيسية عادية نفس اللي قبل»): one home page for everyone, hero first.
+  // A returning visitor's cards, points and shops live on «محفظتي» (/my-wallet), not here.
   return <div className={`rp-home hf dh${CARDS_ONLY ? " is-one-path" : ""}`} dir="rtl">
-    {returning ? <MemberHome choice={returning} /> : null}
     {/* ---------- HERO: on the cards website the hero is the wallet itself: what he spends, and the phone answers
         (owner, 14 Nov 2026: the hero box, Rayyan's answer and the wallet section said the same thing three times). ---------- */}
     {/* 15 Nov 2026, owner: «the old one, person with phone»: the photo hero is back, with the wording of 15 Nov
         (the question, the line about what we save him, one button to «صمّم محفظتي», the offers link). */}
-    {returning ? null : CARDS_ONLY ? <section className="hf-wrap gh" data-testid="home-my-wallet" aria-labelledby="dh-hero-title">
+    {CARDS_ONLY ? <section className="hf-wrap gh" data-testid="home-my-wallet" aria-labelledby="dh-hero-title">
       {/* 15 Nov 2026, owner: «design the whole website like this» (his black glass screen). The hero is one round
           glass tile: the words and the white button on one side, three Riyal+ cards in a stack on the other. */}
       <div className="gh-tile">
@@ -214,10 +212,9 @@ export default function DecisionHome() {
 
     {/* ---------- Cards website (15 Nov 2026): three steps, then the top cards behind one row of tabs ---------- */}
     {/* 17 Nov 2026, one door: the wallet first. Points and rewards come back to the home page when they are live. */}
-    {CARDS_ONLY && !returning && <HomeSteps />}
-    {/* 18 Nov 2026 (decision 3): a returning visitor's home ends after his wallet; no top cards, trust or questions. */}
-    {CARDS_ONLY && !returning && <HomeTopCards cards={activeCards} />}
-    {CARDS_ONLY && !returning && <HomeShops />}
+    {CARDS_ONLY && <HomeSteps />}
+    {CARDS_ONLY && <HomeTopCards cards={activeCards} />}
+    {CARDS_ONLY && <HomeShops />}
 
     {/* ---------- FIVE WAYS IN: the five sections (the five kinds of card repeated the top cards; off since 15 Nov) ---------- */}
     {!CARDS_ONLY && (
@@ -341,7 +338,7 @@ export default function DecisionHome() {
     </section>}
 
     {/* ---------- TRUST: photo + three reasons, then the banks ---------- */}
-    {!returning && <section className={`dh-trust${CARDS_ONLY ? " dh-trust--plain" : ""}`} aria-labelledby="dh-trust-title">
+    {<section className={`dh-trust${CARDS_ONLY ? " dh-trust--plain" : ""}`} aria-labelledby="dh-trust-title">
       {!CARDS_ONLY && <img src={premium("finish-trust.jpg")} alt="" loading="lazy" />}
       <div className="dh-trust-copy">
         <h2 id="dh-trust-title">ليش تثق بالرقم؟</h2>
@@ -367,7 +364,7 @@ export default function DecisionHome() {
     </section>}
 
     {/* ---------- HOW IT WORKS + QUESTIONS (text only) ---------- */}
-    {!returning && <section className="hf-wrap dh-howfaq">
+    {<section className="hf-wrap dh-howfaq">
       {!CARDS_ONLY && <div className="dh-how" aria-labelledby="dh-how-title">
         <h2 id="dh-how-title">كيف يشتغل ريال+؟</h2>
         <ol>

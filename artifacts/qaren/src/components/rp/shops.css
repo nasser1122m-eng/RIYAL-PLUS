@@ -131,3 +131,51 @@
 .sh-picker h2 { margin: 0; font-size: 18px; font-weight: 700; }
 .sh-picker > p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--rp-ink-700); }
 .sh-picker-open, .sh-picker-done { min-height: 48px; }
+
+/* ---------- Loop 1.1 (18 Nov 2026) ---------- */
+/* Store logos (our own files): on white, with room around the mark. */
+.sh-tile .mw-offer-pic img { box-sizing: border-box; padding: 6px; }
+/* «ببطاقتك: 2%»: his own best card at the store, under the store's best figure. */
+.sh-best .sh-best-mine { font-size: 13px; font-weight: 600; color: var(--rp-ink-700); white-space: nowrap; }
+.sh-best .sh-best-mine b { font-size: 15px; }
+
+/* A card at a store, in parts: the bank's discount, the card's reward, real Riyal+ points, then the total. */
+.sh-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--k-s3); }
+.sh-row { display: flex; flex-direction: column; gap: var(--k-s3); padding: var(--k-s4); border-radius: var(--k-r-card); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); color: var(--k-ink); }
+.sh-row.is-top { box-shadow: inset 0 0 0 var(--k-chosen-w) var(--k-action); }
+.sh-row-head { display: flex; align-items: center; gap: var(--k-s3); }
+.sh-row-art { flex: none; width: var(--k-art-compact); aspect-ratio: var(--k-art-ratio); border-radius: var(--k-r-art); overflow: hidden; background: var(--k-panel); }
+.sh-row-art > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sh-row-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sh-row-name b { font-size: var(--k-fs-body); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
+.sh-row-name span { font-size: var(--k-fs-caption); color: var(--k-ink-2); }
+.sh-row-parts { margin: 0; display: flex; flex-direction: column; gap: var(--k-s2); }
+.sh-row-parts > div { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--k-s3); }
+.sh-row-parts dt { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: var(--k-fs-body); font-weight: var(--k-w-semi); line-height: var(--k-lh-text); }
+.sh-row-parts dd { margin: 0; flex: none; font-size: var(--k-fs-body); font-weight: var(--k-w-bold); line-height: var(--k-lh-text); white-space: nowrap; }
+.sh-row-label { display: inline-flex; align-items: baseline; }
+.sh-row-meta { font-size: var(--k-fs-caption); font-weight: var(--k-w-regular); color: var(--k-ink-2); }
+/* In the line of the date and terms; its padding still gives a 44 px tap area. */
+.sh-row-offer { display: inline-flex; align-items: center; gap: var(--k-s1); padding-block: 12px; margin-block: -12px; font-size: var(--k-fs-caption); font-weight: var(--k-w-bold); color: var(--k-action); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.sh-row-namelink { font-size: var(--k-fs-body); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); color: var(--k-ink); text-decoration: underline; text-underline-offset: 3px; }
+.sh-row-offer svg { width: 14px; height: 14px; }
+.sh-row-parts .is-total { padding-top: var(--k-s2); box-shadow: inset 0 var(--k-line-w) 0 var(--k-line); align-items: baseline; }
+.sh-row-parts .is-total dt { font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); }
+.sh-row-parts .is-total dd { font-size: var(--k-fs-section); }
+.sh-row-parts .is-pts dd { color: var(--k-points-text); }
+.sh-row-link { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--k-s1); min-height: var(--k-tap); margin-block: calc(-1 * var(--k-s2)); font-size: var(--k-fs-body); font-weight: var(--k-w-bold); color: var(--k-ink); text-decoration: none; }
+.sh-row-link svg { width: 16px; height: 16px; }
+.sh-row .sh-stack { height: 8px; }
+/* Riyal+ points on this purchase, once for the page (the same with any card), gold. */
+.k.sh-pts-line { display: flex; align-items: center; gap: var(--k-s2); margin: 0; padding: var(--k-s3) var(--k-s4); border-radius: var(--k-r-tile); background: var(--rp-points-bg); box-shadow: inset 0 0 0 var(--k-line-w) var(--rp-points-line); color: var(--k-points-text); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+.sh-pts-coin { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--k-points-coin); box-shadow: inset 0 0 0 2px var(--k-points-ring); }
+@media (min-width: 1024px) {
+  /* On a computer every card at the store sits two to a row, still ordered by what comes back. */
+  .k-page--wide .k-col:not(.k-col--side) .sh-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root:not(#_) .k-page--wide .k-col .ot-tiles { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  /* The parts bar is for a computer: on a phone it would push «روح لـ…» under the menu bar. */
+  .sh-row .sh-stack { display: none; }
+}
+.sh-tile-text .sh-tag { white-space: nowrap; }

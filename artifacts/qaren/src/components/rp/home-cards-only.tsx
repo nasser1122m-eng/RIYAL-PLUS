@@ -7,7 +7,7 @@ import { cardGroup, groupMembers, type CardGroupKey } from "@/lib/card-groups";
 import { formatNumber } from "@/lib/format";
 import { DEFAULT_BUCKET } from "@/lib/wallet-designer";
 import { trackEvent } from "@/lib/analytics";
-import { StoreTileLink, storeTotal, type StoreTileData } from "@/components/rp/store-tile";
+import { StoreTileLink, storeTotal, storesUrl, type StoreTileData } from "@/components/rp/store-tile";
 import { fmtPoints, rewardLook, useRewards, useRewardsProgram } from "@/lib/rewards";
 import "./home-cards-only.css";
 import "./my-wallet.css";
@@ -107,7 +107,7 @@ export function HomeShops() {
   const [stores, setStores] = useState<StoreTileData[] | null>(null);
   useEffect(() => {
     let alive = true;
-    fetch("/api/stores")
+    fetch(storesUrl())
       .then((r) => (r.ok ? (r.json() as Promise<{ stores: StoreTileData[] }>) : Promise.reject(new Error(String(r.status)))))
       .then((d) => alive && setStores(d.stores))
       .catch(() => alive && setStores([]));
@@ -117,7 +117,7 @@ export function HomeShops() {
   }, []);
   if (stores && stores.length === 0) return null;
   const shown = (stores ?? []).slice().sort((a, b) => storeTotal(b) - storeTotal(a) || b.offerCount - a.offerCount).slice(0, 6);
-  const withPoints = shown.some((s) => s.points);
+  const withPoints = shown.some((s) => s.points && !s.points.example);
   return (
     <section className="hf-wrap hco-shops" aria-labelledby="hco-shops-title" data-testid="home-shops">
       <div className="hco-shops-head">
@@ -142,7 +142,7 @@ export function HomeShops() {
               </li>
             ))}
       </ul>
-      <p className="hco-shops-note">النسبة = أعلى ما يرجع لك في المتجر: عرض البنك + مكافأة البطاقة{withPoints ? " + نقاط ريال+" : ""}.</p>
+      <p className="hco-shops-note">النسبة = أعلى ما يرجع لك في المتجر: خصم البنك + مكافأة البطاقة{withPoints ? " + نقاط ريال+" : ""}.</p>
     </section>
   );
 }

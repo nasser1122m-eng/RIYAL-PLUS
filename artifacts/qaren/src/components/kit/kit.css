@@ -235,8 +235,39 @@
 :root:not(#_) .k-page--result { padding-top: var(--k-s3); }
 :root:not(#_) .k-page--result > .k-head { gap: var(--k-s1); }
 :root:not(#_) .k-page--result > .k-head .k-head-line { font-size: var(--k-fs-caption); }
-:root:not(#_) .k-page--result > .k-reveal { margin-top: calc(var(--k-s2) - var(--k-s5)); }
-:root:not(#_) .k-page--result > .k-basis { margin-top: calc(var(--k-s2) - var(--k-s5)); }
-:root:not(#_) .k-page--result > .k-basis + * { margin-top: calc(var(--k-s2) - var(--k-s5)); }
+:root:not(#_) .k-page--result > .k-reveal, :root:not(#_) .k-page--result .k-col--side > .k-reveal { margin-top: calc(var(--k-s2) - var(--k-s5)); }
+:root:not(#_) .k-page--result > .k-basis, :root:not(#_) .k-page--result .k-col--side > .k-basis { margin-top: calc(var(--k-s2) - var(--k-s5)); }
+:root:not(#_) .k-page--result > .k-basis + *, :root:not(#_) .k-page--result .k-col--side + .k-col > :first-child { margin-top: calc(var(--k-s2) - var(--k-s5)); }
+@media (min-width: 1024px) {
+  /* Side by side, the rows start level with the panel. */
+  :root:not(#_) .k-page--result.k-page--wide .k-col--side + .k-col > :first-child { margin-top: 0; }
+}
 :root:not(#_) .k-reveal > .k-panel { gap: var(--k-s1); padding-bottom: var(--k-s3); }
 :root:not(#_) .k-reveal > .k-panel .k-total-sub { font-size: var(--k-fs-caption); }
+
+/* 18 Nov 2026 (loop 1.1, Nasser: «improve the computer view»): on a computer a page uses the site's width, in two
+   columns: a side column (his cards, the way to the store, the amount) and the main one. On a phone the columns are
+   not there (display: contents), so the page is exactly the one column it was. */
+:root:not(#_) .k-cols, :root:not(#_) .k-col { display: contents; }
+@media (min-width: 1024px) {
+  :root:not(#_) .k-page.k-page--wide { max-width: var(--k-wide-w); padding-inline: var(--k-s5); }
+  :root:not(#_) .k-page--wide .k-cols { display: grid; grid-template-columns: minmax(0, var(--k-side-w)) minmax(0, 1fr); gap: var(--k-s6); align-items: start; }
+  :root:not(#_) .k-page--wide .k-col { display: flex; flex-direction: column; gap: var(--k-s5); min-width: 0; }
+}
+/* Store logos are our own files on white: a little room so a mark never touches the tile's edge. */
+:root:not(#_) .k-pic img { box-sizing: border-box; padding: var(--k-s1); }
+:root:not(#_) .k-pic.k-pic--small img { padding: 2px; }
+/* «نقاطك» on «محفظتي» (loop 1.1): Riyal+ points, gold, «قريباً» until a store signs; examples marked «مثال». */
+:root:not(#_) .k-points { display: flex; flex-direction: column; gap: var(--k-s3); padding: var(--k-s4); border-radius: var(--k-r-card); background: var(--rp-points-bg, #FFF4D9); box-shadow: inset 0 0 0 var(--k-line-w) var(--rp-points-line, #EFD08A); color: var(--k-ink); }
+:root:not(#_) .k-points-head { display: flex; align-items: center; justify-content: space-between; gap: var(--k-s2); }
+:root:not(#_) .k-points-balance { display: flex; align-items: center; gap: var(--k-s2); margin: 0; color: var(--k-points-text); font-size: var(--k-fs-strong); font-weight: var(--k-w-semi); }
+:root:not(#_) .k-points-balance b { font-size: var(--k-fs-figure); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
+:root:not(#_) .k-points-coin { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--k-points-coin); box-shadow: inset 0 0 0 3px var(--k-points-ring); }
+:root:not(#_) .k-points-list { display: flex; flex-direction: column; gap: var(--k-s2); margin: 0; padding: 0; list-style: none; }
+:root:not(#_) .k-points-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--k-s2); padding: var(--k-s2) var(--k-s3); border-radius: var(--k-r-tile); background: var(--k-surface); font-size: var(--k-fs-body); }
+:root:not(#_) .k-points-list b { color: var(--k-points-text); }
+:root:not(#_) .k-page--hub { padding-top: 0; }
+@media (min-width: 1024px) {
+  /* On a computer the shops sit two to a row beside the points. */
+  :root:not(#_) .k-page--hub .k-shops .sh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -3,7 +3,8 @@
   "notes": [
     "Artwork is bundled locally so logos do not depend on third-party runtime requests.",
     "Direct assets are downloaded from the organization's public website/CDN. Proxy-favicon assets are the real favicon served for the organization's official domain; image-search assets are real brand marks selected from logo search results when the official site blocked direct media access. No initials or generated marks are used.",
-    "The Aseel platform is now published at investaseel.sa; the seed website still contains the historical aseel.sa URL."
+    "The Aseel platform is now published at investaseel.sa; the seed website still contains the historical aseel.sa URL.",
+    "18 Nov 2026 (Riyal+ loop 1.1): ten store logos added for the stores pages, fetched once from each store's own site (or the official-domain favicon where the site would not load) and hosted here. Logo use: verify with a professional; the founder decided to show them."
   ],
   "unavailable": [],
   "officialFullLogoUnavailable": [
@@ -315,6 +316,106 @@
       "officialSite": "https://www.alfransi.com.sa",
       "sourceType": "wikimedia-commons",
       "fetchedAt": "2026-10-20"
+    },
+    {
+      "key": "agoda",
+      "nameAr": "أجودا",
+      "nameEn": "Agoda",
+      "file": "agoda.png",
+      "source": "https://cdn6.agoda.net/images/mvc/default/agoda-logo-flat-2019.png",
+      "officialSite": "https://www.agoda.com/",
+      "sourceType": "official-logo (cropped from the site's share image)",
+      "fetchedAt": "2026-11-18"
+    },
+    {
+      "key": "halalbooking",
+      "nameAr": "حلال بوكينج",
+      "nameEn": "HalalBooking",
+      "file": "halalbooking.png",
+      "source": "https://cdn2.halalstatic.com/assets/vite/entrypoints/favicon-512x512-BCu3fDtD.png",
+      "officialSite": "https://halalbooking.com/",
+      "sourceType": "official-app-icon (resized to 256)",
+      "fetchedAt": "2026-11-18"
+    },
+    {
+      "key": "shein",
+      "nameAr": "شي إن",
+      "nameEn": "SHEIN",
+      "file": "shein.png",
+      "source": "https://sc.ltwebstatic.com/she_dist/images/touch-icon-ipad-144-47ceee2d97.png",
+      "officialSite": "https://ar.shein.com/",
+      "sourceType": "official-app-icon",
+      "fetchedAt": "2026-11-18"
+    },
+    {
+      "key": "trendyol",
+      "nameAr": "ترينديول",
+      "nameEn": "Trendyol",
+      "file": "trendyol.png",
+      "source": "https://cdn.dsmcdn.com/sfweb/images/apple-icon-180.png",
+      "officialSite": "https://www.trendyol.sa/",
+      "sourceType": "official-app-icon",
+      "fetchedAt": "2026-11-18"
+    },
+    {
+      "key": "farfetch",
+      "nameAr": "فارفيتش",
+      "nameEn": "Farfetch",
+      "file": "farfetch.png",
+      "source": "https://cdn-static.farfetch-contents.com/assets/portal-core-appportal/desktop/public/images/favicon/Farfetch/apple-touch-icon-180x180.png",
+      "officialSite": "https://www.farfetch.com/sa/",
+      "sourceType": "official-app-icon",
+      "fetchedAt": "2026-11-18"
+    },
+    {
+      "key": "ounass",
+      "nameAr": "أُناس",
+      "nameEn": "Ounass",
+      "file": "ounass.png",
+      "source": "https://www.ounass.ae/static/images/favicons/favicon-196.png",
+      "officialSite": "https://www.ounass.ae/",
+      "sourceType": "official-app-icon (ounass.sa did not load; the same brand's .ae site)",
+      "fetchedAt": "2026-11-18"
+    },
+    {
+      "key": "vogacloset",
+      "nameAr": "فوغا كلوسيت",
+      "nameEn": "Vogacloset",
+      "file": "vogacloset.png",
+      "source": "https://m.vogacloset.com/favicon/icon_128x128@2x.png",
+      "officialSite": "https://vogacloset.com/saudi/en/",
+      "sourceType": "official-app-icon",
+      "fetchedAt": "2026-11-18"
+    },
+    {
+      "key": "goldenscent",
+      "nameAr": "قولدن سنت",
+      "nameEn": "Golden Scent",
+      "file": "goldenscent.png",
+      "source": "https://www.google.com/s2/favicons?domain=goldenscent.com&sz=256",
+      "officialSite": "https://www.goldenscent.com/",
+      "sourceType": "official-favicon-proxy (the official site did not load)",
+      "fetchedAt": "2026-11-18"
+    },
+    {
+      "key": "sephora",
+      "nameAr": "سيفورا",
+      "nameEn": "Sephora",
+      "file": "sephora.png",
+      "source": "https://www.sephora.com/images/Sephora_logo.jpg",
+      "officialSite": "https://www.sephora.me/sa-ar",
+      "sourceType": "official-logo (trimmed; sephora.sa has moved to sephora.me, which refused the browser)",
+      "fetchedAt": "2026-11-18"
+    },
+    {
+      "key": "ikea",
+      "nameAr": "ايكيا",
+      "nameEn": "IKEA",
+      "file": "ikea.svg",
+      "source": "https://www.ikea.com/global/assets/logos/brand/ikea.svg",
+      "officialSite": "https://www.ikea.com/sa/ar/",
+      "sourceType": "official-logo",
+      "fetchedAt": "2026-11-18"
     }
   ]
 }

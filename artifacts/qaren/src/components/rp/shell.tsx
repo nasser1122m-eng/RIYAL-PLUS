@@ -16,6 +16,7 @@ import { PublicFooter } from "./public-footer";
 import { PublicHeader } from "./mega-menu";
 import { CARDS_ONLY, LOANS_ENABLED, OFFERS_ENABLED, isClosed, isFriendsPreview, openLinks } from "@/lib/features";
 import "./shell.css";
+import { walletDoorAr } from "@/lib/my-wallet";
 /** Primary destinations — the only links visible in the header bar. */
 const PRIMARY_LINKS: [string, string][] = openLinks<[string, string]>([
   ["البطاقات", "/cards"],
@@ -312,7 +313,7 @@ export function MobileBottomNav() {
           className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 whitespace-nowrap text-[13px] font-semibold ${isActive(loc, h) ? "text-[var(--rp-green-700)]" : "text-[var(--rp-ink-500)]"} no-underline`}
         >
           <I className="h-5 w-5" />
-          {n}
+          {h === "/my-wallet" ? walletDoorAr() : n}
         </Link>
       ))}
     </nav>
