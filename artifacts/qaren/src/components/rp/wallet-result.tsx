@@ -1,7 +1,8 @@
 import type { ReactNode, RefObject } from "react";
 import { Check, ExternalLink, Plus } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
-import { KButton, KCard, KCardRow, KLabel, KMoney, KOfferRow, KPageHeader, KTotal } from "@/components/kit";
+import { KButton, KCard, KCardRow, KLabel, KMoney, KPageHeader, KTotal } from "@/components/kit";
+import { OfferTile } from "@/components/rp/offer-tile";
 import { CardArt, ROLE_ICON } from "@/components/rp/wallet-phone";
 import { cardApplyTarget, trackCardApplyClick } from "@/lib/apply-link";
 import { ACCOUNTS_OPEN } from "@/lib/features";
@@ -84,7 +85,7 @@ export function WalletResult({
   failed: boolean;
   onRetry?: () => void;
   /** The offers on his own cards (state B). */
-  offers?: { list: WalletOffer[]; today: string; whoOf: (o: WalletOffer) => string | null } | null;
+  offers?: { list: WalletOffer[]; today: string; heldOf: (o: WalletOffer) => CreditCard[] } | null;
   onAdd?: () => void;
   addRef?: RefObject<HTMLButtonElement | null>;
   /** No cards of his own: «معك بطاقات؟». */
@@ -377,16 +378,16 @@ function HeldRows({ cards, size, title }: { cards: ResultCard[]; size: "compact"
   );
 }
 
-function OfferRows({ offers }: { offers?: { list: WalletOffer[]; today: string; whoOf: (o: WalletOffer) => string | null } | null }) {
+function OfferRows({ offers }: { offers?: { list: WalletOffer[]; today: string; heldOf: (o: WalletOffer) => CreditCard[] } | null }) {
   if (!offers || offers.list.length === 0) return null;
   return (
     <section className="k-stack" aria-labelledby="wr-offers-t" data-testid="wallet-fine-offers">
       <h2 id="wr-offers-t" className="k-section-title">
         عروض على بطاقاتك
       </h2>
-      <ul className="k-offers">
+      <ul className="ot-tiles">
         {offers.list.map((o) => (
-          <KOfferRow key={o.id} offer={o} today={offers.today} who={offers.whoOf(o)} where="my_wallet" />
+          <OfferTile key={o.id} offer={o} today={offers.today} held={offers.heldOf(o)} where="my_wallet_result" />
         ))}
       </ul>
     </section>

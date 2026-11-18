@@ -5,11 +5,11 @@ import { ACCOUNTS_OPEN } from "@/lib/features";
 import { ExternalLink, Search } from "lucide-react";
 import { getListCardsQueryKey, useListCards } from "@workspace/api-client-react";
 import { PageBand } from "@/components/rp/shell";
-import { riyadhToday } from "@/components/rp/offer-tile";
-import { KButton, KCard, KCardPicture, KCardRow, KChip, KLabel, KMoney, KOfferRow, KPageHeader, KPic, KSheet } from "@/components/kit";
+import { OfferTile, riyadhToday } from "@/components/rp/offer-tile";
+import { KButton, KCard, KCardPicture, KCardRow, KChip, KLabel, KMoney, KPageHeader, KPic, KSheet } from "@/components/kit";
 import { StoreTileLink, storeTotal, type StoreGroup, type StorePoints, type StoreTileData } from "@/components/rp/store-tile";
 import { cameFrom, trackEvent } from "@/lib/analytics";
-import { effectiveTotal, foldName, loadAsked, loadChoice, saveChoice, walletUpgrade } from "@/lib/my-wallet";
+import { effectiveTotal, foldName, loadAsked, loadChoice, saveChoice, walletUpgrade, type BankOffer } from "@/lib/my-wallet";
 import { useHoldings } from "@/components/rp/wallet-phone";
 import { CardsPicker, HeldLine } from "@/components/rp/wallet-quick";
 import { usePageMeta } from "@/lib/page-meta";
@@ -36,7 +36,7 @@ interface CardRow {
   imageUrl: string | null;
   cardArtColor: string | null;
   kind: "cash" | "miles" | "points";
-  offer: { titleAr: string; pct: number | null; endsAt: string; url: string } | null;
+  offer: { id: string; bankSlug: string; titleAr: string; pct: number | null; endsAt: string; url: string } | null;
   offerSar: number;
   units: number;
   unitAr: string;
@@ -49,7 +49,8 @@ interface CardRow {
 interface StoreReply {
   store: StoreLite;
   amount: number;
-  offers: { bankSlug: string; titleAr: string; pct: number | null; endsAt: string; url: string; cardsAr: string }[];
+  /** The bank offers at this store, as on /offers (18 Nov 2026: the whole offer, without the bank's picture). */
+  offers: BankOffer[];
   cards: CardRow[];
   mine: CardRow[];
   cardsCompared: number;
@@ -322,7 +323,9 @@ export function ShopPage() {
   // result's gap, only at 200 riyals a year or more; «تقدير» while any card in the two wallets is not checked.
   const up = walletUpgrade(hold?.suggested);
   // The suggested card may rank low at this one store, so its name comes from the catalogue (loaded only when needed).
-  const { data: catalogue = [] } = useListCards({ limit: 250 }, { query: { enabled: up != null, queryKey: getListCardsQueryKey({ limit: 250 }) } });
+  const { data: catalogue = [] } = useListCards({ limit: 250 }, { query: { enabled: up != null || mineIds.length > 0, queryKey: getListCardsQueryKey({ limit: 250 }) } });
+  // His cards as catalogue cards, for the offer tiles' «على بطاقتك» (release A2).
+  const heldCards = useMemo(() => mineIds.map((id) => catalogue.find((c) => c.id === id)).filter((c): c is NonNullable<typeof c> => c != null), [catalogue, mineIds]);
   const upCard = up ? (catalogue.find((c) => c.id === up.cardIds[0]) ?? null) : null;
   const url = `/api/stores/${encodeURIComponent(slug ?? "")}?amount=${amount}${mineIds.length ? `&mine=${mineIds.join(",")}` : ""}`;
   const { data, retry } = useJson<StoreReply>(slug ? url : null);
@@ -354,6 +357,8 @@ export function ShopPage() {
   const storePts = reply?.store.points ?? null;
   const pts: PointsLine | null = storePts ? { count: amount * storePts.rate, sar: (amount * storePts.rate) / 100, example: storePts.example } : null;
   const myBest = reply?.mine.find((r) => r.known) ?? reply?.mine[0] ?? null;
+  // The bank's offer on his best card here, as the whole offer (its card line, last day and conditions).
+  const bestOffer: BankOffer | null = (myBest?.offer && reply?.offers.find((o) => o.id === myBest.offer!.id)) || null;
   const others = (reply?.mine ?? []).filter((r) => r.cardId !== myBest?.cardId);
   const go = () => {
     trackEvent("shop_go", { store: slug ?? "", amount });
@@ -416,15 +421,9 @@ export function ShopPage() {
                 </>
               }
             />
-            {myBest.offer && reply ? (
-              <ul className="k-offers">
-                <KOfferRow
-                  soft
-                  offer={{ id: `${slug}-${myBest.slug}`, merchantAr: name, titleAr: myBest.offer.titleAr, pct: myBest.offer.pct, endsAt: myBest.offer.endsAt, url: myBest.offer.url, imageUrl: reply.store.imageUrl, bankSlug: "" }}
-                  today={riyadhToday()}
-                  who={myBest.bankNameAr}
-                  where="store_page"
-                />
+            {bestOffer ? (
+              <ul className="ot-tiles">
+                <OfferTile offer={bestOffer} today={riyadhToday()} held={heldCards.filter((c) => c.id === myBest.cardId)} where="store_best" />
               </ul>
             ) : null}
           </section>
@@ -529,15 +528,10 @@ export function ShopPage() {
           <h2 id="sh-offers-t" className="k-section-title">
             عروض البنوك في {name}
           </h2>
-          <ul className="k-offers">
+          {/* 18 Nov 2026 (release A2): the same one-link tile as /offers. */}
+          <ul className="ot-tiles" data-testid="list-store-offers">
             {reply.offers.map((o) => (
-              <KOfferRow
-                key={o.url}
-                offer={{ id: `${slug}-${o.bankSlug}-${o.endsAt}`, merchantAr: name, titleAr: o.titleAr, pct: o.pct, endsAt: o.endsAt, url: o.url, imageUrl: reply.store.imageUrl, bankSlug: o.bankSlug }}
-                today={riyadhToday()}
-                who={o.cardsAr}
-                where="store_page"
-              />
+              <OfferTile key={o.id} offer={o} today={riyadhToday()} held={heldCards} where="store_page" />
             ))}
           </ul>
         </section>

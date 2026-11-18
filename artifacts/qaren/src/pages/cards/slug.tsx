@@ -49,7 +49,7 @@ import { CardEligibilityBlock } from "@/components/rp/qualify";
 import { FavoriteButton } from "@/components/shared/favorite-button";
 import "@/components/rp/card-groups.css";
 import "@/components/rp/card-page.css";
-import { OfferTile, riyadhToday, useCardOffers } from "@/components/rp/offer-tile";
+import { OfferTile, riyadhToday, useCardOffers, useHeldCards } from "@/components/rp/offer-tile";
 import { offersAr } from "@/lib/my-wallet";
 
 const NA = "غير معلن";
@@ -109,6 +109,8 @@ export default function CardDetail() {
   const opener = useOfferOpener();
   // The banks' own offers this card can be used for (bank and network), read from the banks' offers pages.
   const bankOffers = useCardOffers(card?.id ?? null);
+  // 18 Nov 2026 (release A2): an offer names the visitor's own card when it covers one.
+  const held = useHeldCards();
   // On a phone the pinned «قدّم الآن» steps aside while the one in the summary is on screen: one button at a time.
   const [inlineApplySeen, setInlineApplySeen] = useState(false);
   const watched = useRef<IntersectionObserver | null>(null);
@@ -343,9 +345,9 @@ export default function CardDetail() {
                 sub={`${offersAr(cardOffers.length)} من صفحة عروض البنك، الأقرب انتهاءً أول`}
                 action={{ href: `/offers?bank=${encodeURIComponent(card.bank.slug)}`, label: "كل العروض ←", testId: "link-card-all-offers" }}
               >
-                <ul className="mw-offer-list ot-list" data-testid="list-card-bank-offers">
+                <ul className="ot-tiles" data-testid="list-card-bank-offers">
                   {cardOffers.slice(0, 6).map((o) => (
-                    <OfferTile key={o.id} offer={o} today={today} where="card_page" />
+                    <OfferTile key={o.id} offer={o} today={today} held={held} where="card_page" />
                   ))}
                 </ul>
               </SectionHead>

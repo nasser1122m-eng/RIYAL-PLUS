@@ -9,7 +9,7 @@ import { CardArt, useHoldings, useCountUp } from "@/components/rp/wallet-phone";
 import { QuickEntry } from "@/components/rp/wallet-quick";
 import { WalletResult, type ResultView } from "@/components/rp/wallet-result";
 import { riyadhToday } from "@/components/rp/offer-tile";
-import { KButton, KChip, KLabel, KOfferRow, KPageHeader, KSearch } from "@/components/kit";
+import { KButton, KChip, KLabel, KPageHeader, KSearch } from "@/components/kit";
 import { ShopNext } from "@/components/rp/shop-next";
 import { usePageMeta } from "@/lib/page-meta";
 import { trackEvent } from "@/lib/analytics";
@@ -67,7 +67,7 @@ import {
   resultState,
   sameIds,
 } from "@/lib/my-wallet";
-import { OfferPicture } from "@/components/rp/offer-tile";
+import { OfferTile } from "@/components/rp/offer-tile";
 import "@/components/rp/my-wallet.css";
 
 /**
@@ -904,7 +904,11 @@ const OFFERS_MORE = 16;
 /** A phone screen starts with fewer offers: the list is one tap longer, the page much shorter. */
 const offersFirst = () => (typeof window !== "undefined" && window.matchMedia("(max-width: 899px)").matches ? 4 : OFFERS_FIRST);
 
-function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, CreditCard> }) {
+/**
+ * The offers on the wallet's cards. `own`: the cards are his (with none held they are the suggested wallet's, and an
+ * offer then names the bank's cards, never «على بطاقتك»).
+ */
+function Offers({ reply, byId, own }: { reply: WalletOffersReply; byId: Map<number, CreditCard>; own: boolean }) {
   const [category, setCategory] = useState<OfferCategory | null>(null);
   const [abroad, setAbroad] = useState(false);
   const [query, setQuery] = useState("");
@@ -922,11 +926,6 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
   const pick = (next: () => void) => {
     next();
     setShown(offersFirst());
-  };
-  const cardLine = (o: WalletOffer) => {
-    const first = byId.get(o.cardIds[0]);
-    if (!first) return o.cardsAr;
-    return o.cardIds.length === 1 ? `على «${nameWithBank(first)}»` : `على «${nameWithBank(first)}» و${o.cardIds.length === 2 ? "بطاقة ثانية" : `${o.cardIds.length - 1} من بطاقاتك`}`;
   };
 
   return (
@@ -975,23 +974,16 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
             {offersAr(list.length)}
             {abroad ? " برا السعودية" : ""}، مرتّبة من أعلى خصم.
           </p>
-          <ul className="k-offers">
+          {/* 18 Nov 2026 (release A2): the same one-link tile as /offers, naming the card of his it is on. */}
+          <ul className="ot-tiles">
             {list.slice(0, shown).map((o) => (
-              <KOfferRow
+              <OfferTile
                 key={o.id}
                 offer={o}
                 today={today}
-                who={cardLine(o)}
+                held={own ? o.cardIds.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null) : []}
                 where="my_wallet"
                 onOpen={() => trackEvent("my_wallet_offer_open", { offer: o.id })}
-                extra={
-                  <>
-                    {isAbroad(o) ? <span>{o.countryAr}</span> : null}
-                    {o.network ? <span>{o.cardsAr} فقط</span> : null}
-                    {o.codeAr ? <span>الرمز: {o.codeAr}</span> : o.needsCode ? <span>برمز من صفحة العرض</span> : null}
-                    {o.cardOnly ? <KLabel>بالبطاقة نفسها</KLabel> : null}
-                  </>
-                }
               />
             ))}
           </ul>
@@ -1190,7 +1182,7 @@ export default function MyWalletPage() {
   }, [reply, heldIds.join(","), byId, heldH, sug, sugH]);
   const planCount = view?.plan.length ?? 0;
   const today = riyadhToday();
-  const fineOffers = offers && heldIds.length > 0 && offers.offers.length > 0 ? { list: [...offers.offers].sort((a, b) => a.endsAt.localeCompare(b.endsAt)).slice(0, 4), today, whoOf: (o: WalletOffer) => byId.get(o.cardIds[0])?.nameAr ?? null } : null;
+  const fineOffers = offers && heldIds.length > 0 && offers.offers.length > 0 ? { list: [...offers.offers].sort((a, b) => a.endsAt.localeCompare(b.endsAt)).slice(0, 4), today, heldOf: (o: WalletOffer) => o.cardIds.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null) } : null;
 
   return (
     <>
@@ -1369,7 +1361,7 @@ export default function MyWalletPage() {
             </Part>
           </section>
 
-          {offers ? <Offers reply={offers} byId={byId} /> : tab === "offers" ? <p className="mw-lead">نحمّل العروض…</p> : null}
+          {offers ? <Offers reply={offers} byId={byId} own={heldIds.length > 0} /> : tab === "offers" ? <p className="mw-lead">نحمّل العروض…</p> : null}
 
           <section className="mw-perks" aria-labelledby="mw-perks-title">
             <Part id="mw-perks-title" tab="perks" title={heldIds.length > 0 ? "مزايا بطاقاتك" : "مزايا هذي البطاقات"} note={num(held.reduce((t, c) => t + c.travelBenefitsAr.length + c.insuranceBenefitsAr.length + c.benefitsAr.length, 0))} wide={wide}>

@@ -1,60 +1,109 @@
-import { useEffect, useState } from "react";
-import { ExternalLink } from "lucide-react";
-import type { CreditCard } from "@workspace/api-client-react";
+import { useEffect, useMemo, useState } from "react";
+import { CreditCard as CreditCardIcon, ExternalLink } from "lucide-react";
+import { getListCardsQueryKey, useListCards, type CreditCard } from "@workspace/api-client-react";
 import { CardArt } from "@/components/rp/wallet-phone";
 import { trackEvent } from "@/lib/analytics";
-import { formatDate, formatPercent } from "@/lib/format";
-import { daysLeft, isAbroad, type BankOffer, type PublicOffersReply, type WalletOffersReply } from "@/lib/my-wallet";
+import { daysLeft, isAbroad, loadChoice, type BankOffer, type PublicOffersReply, type WalletOffersReply } from "@/lib/my-wallet";
+import { coveredCards, dayMonthAr, offerCardLine, offerFigure } from "@/lib/offer-words";
+
+export { OFFER_BANK_AR, shortCardName } from "@/lib/offer-words";
 import "./my-wallet.css";
+import "./bank-offer-tile.css";
 
 /** Riyadh's date, YYYY-MM-DD: an offer's days left are counted from it. */
 export const riyadhToday = (): string => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
 
+/** The visitor's own cards from «محفظتي» on this browser (the catalogue is shared with the rest of the page). */
+export function useHeldCards(): CreditCard[] {
+  const [ids] = useState(() => loadChoice().ids);
+  const { data: all = [] } = useListCards({ limit: 250 }, { query: { enabled: ids.length > 0, queryKey: getListCardsQueryKey({ limit: 250 }) } });
+  return useMemo(() => {
+    const byId = new Map(all.map((c) => [c.id, c]));
+    return ids.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null);
+  }, [all, ids]);
+}
+
 /**
- * One bank offer as a tile (15 Nov 2026): the discount as the picture, the shop, the offer, the bank's cards, the
- * last day, and the button to the offer's page at the bank. The same tile as «عروض على بطاقاتك» in «محفظتي».
+ * One bank offer as a tile (15 Nov 2026; one link, 18 Nov 2026, release A2: Design's offer-row doc §1–2, Head of
+ * Product's words §5). The whole tile is one link to the offer's page at the bank, in a new tab, with nothing else to
+ * press inside it. Right to left: the letter tile; the shop and the offer's figure; what it applies to; which card;
+ * the last day and «حسب شروط البنك», any condition that applies, and «افتح العرض». The link's name is its own text,
+ * read in that order, so the card line is heard too.
  */
-export function OfferTile({ offer: o, today, card, bankAr, where }: { offer: BankOffer; today: string; card?: CreditCard | null; bankAr?: string | null; where: string }) {
+export function OfferTile({
+  offer: o,
+  today,
+  held,
+  bankAr,
+  where,
+  onOpen,
+}: {
+  offer: BankOffer;
+  today: string;
+  /** The visitor's cards («محفظتي»); the tile names his card when the offer covers one. */
+  held?: readonly CreditCard[] | null;
+  bankAr?: string | null;
+  where: string;
+  onOpen?: () => void;
+}) {
   const left = daysLeft(o.endsAt, today);
+  const { figure, words, scope } = offerFigure(o);
+  const mine = coveredCards(o, held ?? []);
+  const where_ = isAbroad(o) && o.countryAr ? (o.countryAr === "دولي" ? "برا السعودية" : `في ${o.countryAr}`) : null;
+  const applies = [scope, where_].filter(Boolean).join("، ");
+  const conditions = [o.cardOnly ? "بالبطاقة نفسها، مو بالجوال" : null, o.codeAr ? `الرمز: ${o.codeAr}` : o.needsCode ? "برمز من صفحة العرض" : null].filter((x): x is string => x != null);
   return (
-    <li className={`mw-offer is-${o.category}`} data-testid={`offer-${o.id}`}>
-      <OfferPicture src={o.imageUrl} name={o.merchantAr} />
-      <div className="mw-offer-main">
-        <h3>{o.merchantAr}</h3>
-        <p className="mw-offer-title">{o.titleAr}</p>
-        <p className="mw-offer-meta">
-          {card ? (
-            <span className="mw-offer-card" aria-hidden>
-              <CardArt card={card} />
-            </span>
-          ) : null}
-          {bankAr ? <span>{bankAr}</span> : null}
-          <span className={left <= 7 ? "is-soon" : undefined}>{left <= 30 ? (left <= 0 ? "ينتهي اليوم" : `باقي ${left} يوم`) : `لين ${formatDate(o.endsAt)}`}</span>
-          {isAbroad(o) ? <span>{o.countryAr}</span> : null}
-          {o.network ? <span>{o.cardsAr} فقط</span> : null}
-          {o.codeAr ? <span>الرمز: {o.codeAr}</span> : o.needsCode ? <span>برمز من صفحة العرض</span> : null}
-          {o.cardOnly ? <span className="is-card">بالبطاقة نفسها</span> : null}
-          <span>حسب شروط البنك</span>
-        </p>
-      </div>
-      {o.pct != null ? (
-        <div className="mw-offer-pct" aria-hidden>
-          {formatPercent(o.pct)}
-        </div>
-      ) : null}
+    <li className="ot-item" data-testid={`offer-${o.id}`}>
       <a
-        className="btn-outline mw-offer-go"
+        className="ot-tile"
         href={o.url}
         target="_blank"
         rel="noopener"
-        aria-label={`افتح العرض: ${o.merchantAr}، عند البنك`}
-        onClick={() => trackEvent("offer_click", { offer: o.id, bank: o.bankSlug, where })}
+        onClick={() => {
+          onOpen?.();
+          trackEvent("offer_click", { offer: o.id, bank: o.bankSlug, where, ...(mine[0] ? { card: mine[0].slug } : {}) });
+        }}
       >
-        <span className="mw-offer-go-t">افتح العرض</span> <ExternalLink size={16} aria-hidden />
+        <span className="ot-logo" aria-hidden>
+          {offerLetter(o.merchantAr)}
+        </span>
+        <span className="ot-body">
+          <span className="ot-head">
+            <span className="ot-merchant">{o.merchantAr}</span>
+            {figure ? <span className="ot-figure">{figure}</span> : null}
+          </span>
+          {words ? <span className="ot-words">{words}</span> : null}
+          {applies ? <span className="ot-scope">{applies}</span> : null}
+          <span className="ot-card">
+            {mine[0] ? (
+              <span className="ot-card-art" aria-hidden>
+                <CardArt card={mine[0]} />
+              </span>
+            ) : (
+              <CreditCardIcon aria-hidden />
+            )}
+            <span className="ot-card-text">
+              {offerCardLine(o, mine, bankAr)}
+              {mine[0] ? <span className="ot-label">معك</span> : null}
+            </span>
+          </span>
+          <span className="ot-foot">
+            <span>
+              {left <= 0 ? <b className="ot-today">ينتهي اليوم</b> : `لين ${dayMonthAr(o.endsAt, today)}`} · حسب شروط البنك
+              {conditions.map((c) => ` · ${c}`).join("")}
+            </span>
+            <span className="ot-open">
+              افتح العرض <ExternalLink aria-hidden />
+            </span>
+          </span>
+        </span>
       </a>
     </li>
   );
 }
+
+/** The shop's first letter, for the letter tile (we host no shop logos yet, and never load a bank's picture). */
+export const offerLetter = (name: string): string => Array.from(name.trim().replace(/^ال(?=.{2,})/, ""))[0] ?? "";
 
 /**
  * The shop's picture as its bank shows it on the offer (it stays on the bank's site). When the bank shows none, or

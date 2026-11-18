@@ -2,7 +2,7 @@ import { ShopTabs } from "@/pages/shops";
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { PageBand } from "@/components/rp/shell";
-import { OfferTile, riyadhToday, usePublicOffers } from "@/components/rp/offer-tile";
+import { OfferTile, riyadhToday, useHeldCards, usePublicOffers } from "@/components/rp/offer-tile";
 import { trackEvent } from "@/lib/analytics";
 import { formatDate } from "@/lib/format";
 import { OFFER_CATEGORY_AR, foldName, offersAr, type OfferCategory } from "@/lib/my-wallet";
@@ -51,6 +51,8 @@ export default function BankOffersPage() {
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(FIRST);
   const today = useMemo(riyadhToday, []);
+  // 18 Nov 2026 (release A2): an offer names the visitor's own card when it covers one.
+  const held = useHeldCards();
 
   const offers = reply?.offers ?? [];
   const sources = reply?.sources ?? [];
@@ -164,9 +166,9 @@ export default function BankOffersPage() {
             {list.length === 0 ? (
               <p className="bo-line">ما لقينا عرض بهذا الاسم. جرّب اسم ثاني أو شيل الفلتر.</p>
             ) : (
-              <ul className="mw-offer-list ot-list" data-testid="list-offers">
+              <ul className="ot-tiles" data-testid="list-offers">
                 {list.slice(0, shown).map((o) => (
-                  <OfferTile key={o.id} offer={o} today={today} bankAr={bankName.get(o.bankSlug) ?? null} where="offers_page" />
+                  <OfferTile key={o.id} offer={o} today={today} held={held} bankAr={bankName.get(o.bankSlug) ?? null} where="offers_page" />
                 ))}
               </ul>
             )}

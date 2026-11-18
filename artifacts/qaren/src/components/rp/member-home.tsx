@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { getListCardsQueryKey, useListCards } from "@workspace/api-client-react";
-import { KButton, KCard, KCardRow, KLabel, KMoney, KOfferRow, KPageHeader, KTotal } from "@/components/kit";
+import { KButton, KCard, KCardRow, KLabel, KMoney, KPageHeader, KTotal } from "@/components/kit";
 import { CardArt, ROLE_ICON, useHoldings } from "@/components/rp/wallet-phone";
 import { ShopNext } from "@/components/rp/shop-next";
-import { riyadhToday } from "@/components/rp/offer-tile";
+import { OfferTile, riyadhToday } from "@/components/rp/offer-tile";
 import { trackEvent } from "@/lib/analytics";
 import { effectiveTotal, listAr, loadAsked, loadChoice, walletRoles, walletUpgrade, type WalletChoice, type WalletOffer, type WalletOffersReply } from "@/lib/my-wallet";
 
@@ -107,9 +107,9 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
           <h2 id="mh-offers-title" className="k-section-title">
             عروض على بطاقاتك هالأسبوع
           </h2>
-          <ul className="k-offers">
+          <ul className="ot-tiles">
             {offers.map((o) => (
-              <KOfferRow key={o.id} offer={o} today={today} who={byId.get(o.cardIds[0])?.nameAr ?? null} where="member_home" />
+              <OfferTile key={o.id} offer={o} today={today} held={o.cardIds.map((id) => byId.get(id)).filter((c): c is NonNullable<typeof c> => c != null)} where="member_home" />
             ))}
           </ul>
           <div className="k-row">
