@@ -6,7 +6,7 @@ import { ChevronLeft, ExternalLink, Search } from "lucide-react";
 import { getListCardsQueryKey, useListCards } from "@workspace/api-client-react";
 import { PageBand } from "@/components/rp/shell";
 import { OfferTile, riyadhToday } from "@/components/rp/offer-tile";
-import { shortCardName } from "@/lib/offer-words";
+import { bankNameAr, shortCardName } from "@/lib/offer-words";
 import { KButton, KCard, KCardPicture, KCardRow, KChip, KLabel, KMoney, KPageHeader, KPic, KSheet } from "@/components/kit";
 import { StoreTileLink, storeTotal, type StoreGroup, type StorePoints, type StoreTileData } from "@/components/rp/store-tile";
 import { cameFrom, trackEvent } from "@/lib/analytics";
@@ -33,6 +33,7 @@ interface CardRow {
   cardId: number;
   slug: string;
   nameAr: string;
+  bankSlug: string;
   bankNameAr: string;
   imageUrl: string | null;
   cardArtColor: string | null;
@@ -217,15 +218,15 @@ function backLine(r: CardRow, pts: PointsLine | null, per100: boolean, amount: n
 
 const storeCardArt = (r: CardRow) => <KCardPicture imageUrl={r.imageUrl} color={r.cardArtColor} name={r.nameAr} />;
 
-/** One card in the store's ranking: a compact card row; «في محفظتك» on his own cards. */
+/** One card in the store's ranking: a compact card row; «معك» on his own cards (Design, 18 Nov 2026). */
 function RankRow({ r, mine, pts, per100, amount }: { r: CardRow; mine: boolean; pts: PointsLine | null; per100: boolean; amount: number }) {
   return (
     <KCardRow
       size="compact"
       art={storeCardArt(r)}
       name={shortCardName(r.nameAr)}
-      bank={r.bankNameAr}
-      role={mine ? { label: "في محفظتك" } : null}
+      bank={bankNameAr(r.bankSlug, r.bankNameAr)}
+      role={mine ? { label: "معك" } : null}
       money={
         <>
           {backLine(r, pts, per100, amount)}
@@ -255,7 +256,7 @@ function StoreWalletPicker({ onDone }: { onDone: (ids: number[]) => void }) {
   const banks = useMemo(() => {
     const by = new Map<string, { slug: string; name: string; count: number }>();
     for (const c of cards) {
-      const b = by.get(c.bank.slug) ?? { slug: c.bank.slug, name: c.bank.shortNameAr || c.bank.nameAr, count: 0 };
+      const b = by.get(c.bank.slug) ?? { slug: c.bank.slug, name: bankNameAr(c.bank.slug, c.bank.nameAr), count: 0 };
       b.count++;
       by.set(c.bank.slug, b);
     }
@@ -415,7 +416,7 @@ export function ShopPage() {
               framed
               art={storeCardArt(myBest)}
               name={shortCardName(myBest.nameAr)}
-              bank={myBest.bankNameAr}
+              bank={bankNameAr(myBest.bankSlug, myBest.bankNameAr)}
               money={
                 <>
                   {backLine(myBest, pts, per100, amount)}
@@ -452,7 +453,7 @@ export function ShopPage() {
               </h2>
               <ul className="k-cardrows">
                 {others.map((r) => (
-                  <KCardRow key={r.cardId} size="compact" art={storeCardArt(r)} name={shortCardName(r.nameAr)} bank={r.bankNameAr} money={backLine(r, pts, per100, amount)} />
+                  <KCardRow key={r.cardId} size="compact" art={storeCardArt(r)} name={shortCardName(r.nameAr)} bank={bankNameAr(r.bankSlug, r.bankNameAr)} money={backLine(r, pts, per100, amount)} />
                 ))}
               </ul>
             </section>

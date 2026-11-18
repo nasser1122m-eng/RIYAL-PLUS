@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { KButton, KSearch, KStoreChip } from "@/components/kit";
+import { KButton, KSearch, KStoreChip, type KStoreCard } from "@/components/kit";
 import { storeTotal, type StoreTileData } from "@/components/rp/store-tile";
 import { trackEvent } from "@/lib/analytics";
 import { shortCardName } from "@/lib/offer-words";
@@ -23,18 +23,18 @@ function loadStores(): Promise<StoreTileData[]> {
 }
 
 /** His best card at a store (the store page's own ranking of his cards), asked once per store and wallet. */
-const bestOnce = new Map<string, Promise<string | null>>();
-function bestCardAt(slug: string, ids: number[]): Promise<string | null> {
+const bestOnce = new Map<string, Promise<KStoreCard | null>>();
+function bestCardAt(slug: string, ids: number[]): Promise<KStoreCard | null> {
   const key = `${slug}|${ids.join(",")}`;
   let got = bestOnce.get(key);
   if (!got) {
     got = fetch(`/api/stores/${encodeURIComponent(slug)}?amount=100&mine=${ids.join(",")}`)
-      .then((r) => (r.ok ? (r.json() as Promise<{ mine?: { nameAr: string; known: boolean }[] }>) : null))
+      .then((r) => (r.ok ? (r.json() as Promise<{ mine?: { nameAr: string; known: boolean; imageUrl: string | null; cardArtColor: string | null }[] }>) : null))
       .then((d) => {
         const mine = d?.mine ?? [];
-        const name = (mine.find((m) => m.known) ?? mine[0])?.nameAr;
-        // Short names in every row (Design's sign-off fix 2, 18 Nov 2026).
-        return name ? shortCardName(name) : null;
+        const best = mine.find((m) => m.known) ?? mine[0];
+        // Short names in every row (Design's sign-off fix 2), and the card's small picture (Design, 18 Nov 2026).
+        return best ? { nameAr: shortCardName(best.nameAr), imageUrl: best.imageUrl, color: best.cardArtColor } : null;
       })
       .catch(() => null);
     bestOnce.set(key, got);
@@ -62,13 +62,13 @@ export function ShopNext({ from, title = "وش بتشتري هالأسبوع؟",
     return list.slice(0, q ? 6 : 4);
   }, [stores, query]);
   const idsKey = mine.join(",");
-  const [cardAt, setCardAt] = useState<Record<string, string | null>>({});
+  const [cardAt, setCardAt] = useState<Record<string, KStoreCard | null>>({});
   const slugs = shown.map((s) => s.slug).join(",");
   useEffect(() => {
     if (!idsKey || !slugs) return;
     let alive = true;
     for (const slug of slugs.split(",")) {
-      void bestCardAt(slug, idsKey.split(",").map(Number)).then((name) => alive && setCardAt((now) => (now[`${slug}|${idsKey}`] === name ? now : { ...now, [`${slug}|${idsKey}`]: name })));
+      void bestCardAt(slug, idsKey.split(",").map(Number)).then((card) => alive && setCardAt((now) => (now[`${slug}|${idsKey}`] === card ? now : { ...now, [`${slug}|${idsKey}`]: card })));
     }
     return () => {
       alive = false;
@@ -96,7 +96,7 @@ export function ShopNext({ from, title = "وش بتشتري هالأسبوع؟",
               slug={s.slug}
               nameAr={s.nameAr}
               imageUrl={s.imageUrl}
-              cardAr={idsKey ? cardAt[`${s.slug}|${idsKey}`] : null}
+              card={idsKey ? cardAt[`${s.slug}|${idsKey}`] : null}
               onClick={() => trackEvent("shop_next_pick", { store: s.slug, from })}
               testId={`link-shop-next-${s.slug}`}
             />

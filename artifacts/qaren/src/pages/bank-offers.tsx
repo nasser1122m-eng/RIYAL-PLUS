@@ -6,7 +6,7 @@ import { OfferTile, riyadhToday, useHeldWallet, usePublicOffers } from "@/compon
 import { trackEvent } from "@/lib/analytics";
 import { formatDate } from "@/lib/format";
 import { OFFER_CATEGORY_AR, foldName, offersAr, type OfferCategory } from "@/lib/my-wallet";
-import { coveredCards } from "@/lib/offer-words";
+import { bankNameAr, coveredCards, dayMonthAr } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
 import "@/components/rp/my-wallet.css";
 import "@/components/rp/bank-offers.css";
@@ -74,7 +74,8 @@ export default function BankOffersPage() {
 
   const offers = reply?.offers ?? [];
   const sources = reply?.sources ?? [];
-  const bankName = useMemo(() => new Map(sources.map((s) => [s.bankSlug, s.bankNameAr])), [sources]);
+  // One name per bank, from the fixed list (Design, 18 Nov 2026): «بنك الرياض», never «الرياض».
+  const bankName = useMemo(() => new Map(sources.map((s) => [s.bankSlug, bankNameAr(s.bankSlug, s.bankNameAr)])), [sources]);
   // His cards as the tiles match them: the same bank, and the same network when the bank names one.
   const mineList = useMemo(() => offers.filter((o) => coveredCards(o, held).length > 0), [offers, held]);
   // The switch shows once his cards are known; a wallet whose cards are no longer listed counts as none.
@@ -88,6 +89,9 @@ export default function BankOffersPage() {
     : sources;
   const q = foldName(query);
   const showBanks = !mine || banks.length > 1;
+  // Design, 18 Nov 2026: with a wallet, the first offer shows on the first screen. The top keeps the title, the tabs, the
+  // switch, the type chips and one count line; the search shows only when the list runs past one page.
+  const showSearch = !withWallet || inScope.length > FIRST || query !== "";
   const inBank = inScope.filter((o) => bank == null || o.bankSlug === bank);
   const kinds = KINDS.filter((k) => inBank.some((o) => o.category === k));
   const list = inBank.filter((o) => (kind == null || o.category === kind) && (!q || foldName(o.merchantAr).includes(q)));
@@ -113,9 +117,10 @@ export default function BankOffersPage() {
       <PageBand
         tone="band"
         title="عروض البنوك"
-        dek={reply && !reply.failed ? `${offersAr(offers.length)} على بطاقات ${sources.length} جهة. اختر بنكك وشوف عروضه.` : undefined}
+        dek={reply && !reply.failed && !withWallet ? `${offersAr(offers.length)} على بطاقات ${sources.length} جهة. اختر بنكك وشوف عروضه.` : undefined}
         crumbs={[{ label: "العروض" }]}
-        updated={read ? formatDate(read) : null}
+        crumbsWide
+        updated={read && !withWallet ? formatDate(read) : null}
         disclosure={false}
       />
       <div className="rp-container bo-wrap">
@@ -131,10 +136,12 @@ export default function BankOffersPage() {
           </div>
         ) : null}
         <div className="bo-tools">
-          <label className="mw-search bo-search">
-            <Search size={18} aria-hidden />
-            <input type="search" value={query} onChange={(e) => pick(() => setQuery(e.target.value))} placeholder="اسم المتجر أو الفندق أو المطعم" aria-label="ابحث باسم المتجر" data-testid="input-offers-search" />
-          </label>
+          {showSearch ? (
+            <label className="mw-search bo-search">
+              <Search size={18} aria-hidden />
+              <input type="search" value={query} onChange={(e) => pick(() => setQuery(e.target.value))} placeholder="اسم المتجر أو الفندق أو المطعم" aria-label="ابحث باسم المتجر" data-testid="input-offers-search" />
+            </label>
+          ) : null}
           {/* On a phone the eleven banks are one list to pick from; on a wide screen, one chip each. On his cards, only
               his banks, and no bank filter at all when they're from one bank. */}
           {showBanks ? (
@@ -154,7 +161,7 @@ export default function BankOffersPage() {
                   <option value="">{mine ? `كل بطاقاتك (${mineList.length})` : `كل البنوك (${offers.length})`}</option>
                   {banks.map((s) => (
                     <option key={s.bankSlug} value={s.bankSlug}>
-                      {s.bankNameAr} ({s.count})
+                      {bankName.get(s.bankSlug)} ({s.count})
                     </option>
                   ))}
                 </select>
@@ -178,7 +185,7 @@ export default function BankOffersPage() {
                     }
                     data-testid={`button-offers-bank-${s.bankSlug}`}
                   >
-                    {s.bankNameAr} <span className="bo-count">{s.count}</span>
+                    {bankName.get(s.bankSlug)} <span className="bo-count">{s.count}</span>
                   </button>
                 ))}
               </div>
@@ -213,10 +220,12 @@ export default function BankOffersPage() {
             <p className="bo-line" data-testid="text-offers-count">
               {offersAr(list.length)}
               {mine ? ` على بطاقاتك${fresh ? " هالأسبوع" : ""}` : ""}
-              {bank ? ` من ${bankName.get(bank) ?? bank}` : ""}، مرتبة: الأقرب انتهاءً أول.
+              {bank ? ` من ${bankName.get(bank) ?? bank}` : ""}
+              {/* With a wallet, «آخر تحديث» joins this line (Design's placeholder; Head of Product's words to come). */}
+              {withWallet ? (read ? ` · آخر تحديث ${dayMonthAr(read.slice(0, 10), today)}` : "") : "، مرتبة: الأقرب انتهاءً أول."}
             </p>
             )}
-            {cardOnly > 0 ? (
+            {cardOnly > 0 && !withWallet ? (
               <p className="bo-line is-warn">
                 {offersAr(cardOnly)} منها ما تسري لو دفعت بمحفظة الجوال: ادفع بالبطاقة نفسها.
               </p>

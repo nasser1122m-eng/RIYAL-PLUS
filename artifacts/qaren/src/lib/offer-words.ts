@@ -20,6 +20,12 @@ export const OFFER_BANK_AR: Record<string, string> = {
   amex: "أمريكان إكسبريس",
 };
 
+/**
+ * A bank's name as Head of Product's fixed list has it, else the bank's own full name. Never its short name, which can
+ * read as a place («الرياض») or say little («العربي»). Design, 18 Nov 2026: one name for each bank on every screen.
+ */
+export const bankNameAr = (slug: string | null | undefined, fullNameAr: string): string => (slug ? OFFER_BANK_AR[slug] : undefined) ?? fullNameAr;
+
 const NETWORK_AR: Record<string, string> = { visa: "فيزا", mastercard: "ماستركارد" };
 
 /** A card's short name for a tile or a row: without «بطاقة» and «الائتمانية», 24 characters at most. */

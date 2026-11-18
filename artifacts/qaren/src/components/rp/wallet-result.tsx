@@ -3,7 +3,7 @@ import { Check, ExternalLink, Plus } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
 import { KButton, KCard, KCardRow, KLabel, KMoney, KPageHeader, KTotal } from "@/components/kit";
 import { OfferTile } from "@/components/rp/offer-tile";
-import { shortCardName } from "@/lib/offer-words";
+import { bankNameAr, shortCardName } from "@/lib/offer-words";
 import { CardArt, ROLE_ICON } from "@/components/rp/wallet-phone";
 import { cardApplyTarget, trackCardApplyClick } from "@/lib/apply-link";
 import { ACCOUNTS_OPEN } from "@/lib/features";
@@ -104,6 +104,7 @@ export function WalletResult({
     <div className="k k-page" data-testid="wallet-result" data-state={view ? `${view.state}${view.gapFirst ? "" : "-estimate"}` : "wait"}>
       <KPageHeader
         crumbs={[{ label: "الرئيسية", href: "/" }, { label: "محفظتي" }]}
+        crumbsWide
         title={title}
         line={
           <span data-testid="wallet-answers">
@@ -111,25 +112,19 @@ export function WalletResult({
             {ownCount > 0 ? `، ومعك ${cardsAr(ownCount)}` : ""}.
           </span>
         }
-      >
-        <div className="k-row">
-          <KButton variant="link" onClick={onEditAnswers} testId="button-wallet-edit-answers">
-            عدّل إجاباتك
-          </KButton>
-        </div>
-      </KPageHeader>
+      />
 
-      <Panel lead={lead} view={view} kind={kind} kindWorthAr={kindWorthAr} busy={busy} failed={failed} onRetry={onRetry} empty={held.length === 0 && plan.length === 0}>
-        {/* Head of Product's words §2: one line under every panel, and the way to change the numbers. */}
-        <p className="k-total-sub" data-testid="text-wallet-basis">
+      <Panel lead={lead} view={view} kind={kind} kindWorthAr={kindWorthAr} busy={busy} failed={failed} onRetry={onRetry} empty={held.length === 0 && plan.length === 0} />
+      {/* Head of Product's words §2: one line under every panel, and the way to change the numbers. Design, 18 Nov 2026:
+          under the panel, not in it, so the first card shows on the first screen; and «عدّل الأرقام» is the only edit link. */}
+      <div className="k-basis">
+        <p className="k-basis-text" data-testid="text-wallet-basis">
           {estimate ? "حسبناها على صرف تقديري، ولو تسدد المبلغ كامل كل شهر." : "حسبناها على صرفك اللي كتبته، ولو تسدد المبلغ كامل كل شهر."}
         </p>
-        <div className="k-row">
-          <KButton variant="link" onPanel onClick={estimate ? onEditEstimate : onEditAnswers} testId="button-wallet-estimate-edit">
-            عدّل الأرقام
-          </KButton>
-        </div>
-      </Panel>
+        <KButton variant="link" onClick={estimate ? onEditEstimate : onEditAnswers} testId="button-wallet-estimate-edit">
+          عدّل الأرقام
+        </KButton>
+      </div>
 
       {lead === "none" && plan.length > 0 ? <PlanRows cards={plan} label="بطاقات المحفظة اللي نقترحها" /> : null}
 
@@ -347,7 +342,7 @@ function PlanRows({ cards, label }: { cards: ResultCard[]; label: string }) {
             art={<CardArt card={card} />}
             tag="نقترح"
             name={shortCardName(card.nameAr)}
-            bank={card.bank.nameAr}
+            bank={bankNameAr(card.bank.slug, card.bank.nameAr)}
             role={role && cards.length > 1 ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr, use: role.useAr } : null}
             money={planMoney(r)}
             action={<ApplyAction card={card} />}
@@ -373,7 +368,7 @@ function HeldRows({ cards, size, title }: { cards: ResultCard[]; size: "compact"
             art={<CardArt card={card} />}
             tag="معك"
             name={shortCardName(card.nameAr)}
-            bank={size === "full" ? card.bank.nameAr : undefined}
+            bank={size === "full" ? bankNameAr(card.bank.slug, card.bank.nameAr) : undefined}
             role={size === "full" && role && cards.length > 1 ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr, use: role.useAr } : null}
             money={heldMoney(r, costs)}
             testId={`wallet-row-${card.slug}`}

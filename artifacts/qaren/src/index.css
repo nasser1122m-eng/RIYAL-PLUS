@@ -1265,3 +1265,9 @@ html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band .btn-primary.mw-q-nex
 :root:not(#_) .rp-public .mw-float span { color: var(--k-ink-2); }
 :root:not(#_) .rp-public .mw-float b { color: var(--k-ink); }
 :root:not(#_) .rp-public .mw-screen-head b i { background: var(--k-label-bg); color: var(--k-label-text); }
+
+/* Menu pages (/offers, /cards): on phones the menu bar says where you are, so the trail shows on computers only
+   (Design, 18 Nov 2026). Store and card pages keep their way back. */
+@media (max-width: 899px) {
+  .rp-crumbs-wide { display: none; }
+}

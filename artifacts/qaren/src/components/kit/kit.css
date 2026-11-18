@@ -100,7 +100,11 @@
 :root:not(#_) .k-store { display: flex; align-items: center; gap: var(--k-s2); min-width: 0; min-height: var(--k-h-tile); padding: var(--k-s2) var(--k-s3); border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-control); color: var(--k-ink); text-decoration: none; }
 :root:not(#_) .k-store-text { display: flex; flex-direction: column; min-width: 0; }
 :root:not(#_) .k-store-name { overflow: hidden; color: var(--k-ink); font-size: var(--k-fs-body); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); text-overflow: ellipsis; white-space: nowrap; }
-:root:not(#_) .k-store-card { display: -webkit-box; overflow: hidden; color: var(--k-ink-2); font-size: var(--k-fs-caption); font-weight: var(--k-w-semi); line-height: var(--k-lh-title); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+/* The card to pay with, on one line: its small picture, then the short name, cut with «…» (Design, 18 Nov 2026). */
+:root:not(#_) .k-store-card { display: flex; align-items: center; gap: var(--k-s1); min-width: 0; color: var(--k-ink-2); font-size: var(--k-fs-caption); font-weight: var(--k-w-semi); line-height: var(--k-lh-title); }
+:root:not(#_) .k-store-cardpic { flex: none; display: block; width: calc(var(--k-icon) + var(--k-s3)); aspect-ratio: var(--k-art-ratio); overflow: hidden; border-radius: var(--k-s1); }
+:root:not(#_) .k-store-cardpic > img, :root:not(#_) .k-store-cardpic > .k-cardpic-block { display: block; width: 100%; height: 100%; padding: 0; object-fit: cover; font-size: 0; }
+:root:not(#_) .k-store-cardname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root:not(#_) .k-input { display: flex; align-items: center; gap: var(--k-s2); min-height: var(--k-h-input); padding: 0 var(--k-s4); border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-control); color: var(--k-ink-2); }
 :root:not(#_) .k-input input { flex: 1; min-width: 0; height: var(--k-h-input); margin: 0; padding: 0; border: 0; background: none; color: var(--k-ink); font-family: var(--k-font); font-size: var(--k-fs-body); outline: none; }
 :root:not(#_) .k-input input::placeholder { color: var(--k-ink-2); }
@@ -166,3 +170,14 @@
 :root:not(#_) a.k-uprow:active { background: var(--k-soft); }
 :root:not(#_) .k-uprow-text { flex: 1; min-width: 0; }
 :root:not(#_) a.k-uprow > svg { flex: none; width: var(--k-icon); height: var(--k-icon); color: var(--k-ink-2); }
+
+/* Under the result's panel (Design, 18 Nov 2026): the pay-in-full line in 13 px secondary ink, then «عدّل الأرقام»,
+   close to the panel so the first card shows on the first screen. */
+:root:not(#_) .k-basis { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--k-s2); margin-top: calc(var(--k-s3) - var(--k-s5)); }
+:root:not(#_) .k-basis-text { margin: 0; color: var(--k-ink-2); font-size: var(--k-fs-caption); font-weight: var(--k-w-regular); line-height: var(--k-lh-text); }
+:root:not(#_) .k-basis .k-link { font-size: var(--k-fs-caption); }
+
+/* Menu pages (the result, /offers, /cards): on phones the menu bar says where you are, so no trail (Design, 18 Nov 2026). */
+@media (max-width: 899px) {
+  :root:not(#_) .k-crumbs--wide { display: none; }
+}

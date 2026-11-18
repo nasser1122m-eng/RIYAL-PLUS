@@ -427,11 +427,14 @@ export function PageBand({
   profileLine,
   disclosure = true,
   art,
+  crumbsWide = false,
 }: {
   title: string;
   dek?: string;
   /** Breadcrumb trail after «الرئيسية». */
   crumbs?: Crumb[];
+  /** Menu pages (the result, /offers, /cards): the trail shows on computers only; on phones the menu bar says where you are. */
+  crumbsWide?: boolean;
   children?: ReactNode;
   compact?: boolean;
   /** Opt-in NerdWallet-style dark-green title band for listing/detail pages. */
@@ -451,7 +454,7 @@ export function PageBand({
       <section className={`rp-shell-band${art ? " has-art" : ""}`} data-testid="title-band">
         <div className="rp-container rp-shell-band-inner">
           <div className="rp-shell-band-text">
-          {crumbs && crumbs.length > 0 && <Breadcrumbs crumbs={crumbs} tone="onDark" />}
+          {crumbs && crumbs.length > 0 && (crumbsWide ? <div className="rp-crumbs-wide"><Breadcrumbs crumbs={crumbs} tone="onDark" /></div> : <Breadcrumbs crumbs={crumbs} tone="onDark" />)}
           <h1>{title}</h1>
           {dek && <p className="rp-shell-dek">{dek}</p>}
           {(updated || profileLine || disclosure) && <div className="rp-shell-meta">

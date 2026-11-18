@@ -420,15 +420,33 @@ export function KOfferRow({
 
 // ------------------------------------------------------------------ 6. Store chip
 
-/** A store: the logo or a letter tile and the name; with a wallet, «بطاقتك: <card>». One tap to its page. */
-export function KStoreChip({ slug, nameAr, imageUrl, cardAr, onClick, testId }: { slug: string; nameAr: string; imageUrl?: string | null; cardAr?: string | null; onClick?: () => void; testId?: string }) {
+/** The card to pay with at a store, as a store chip shows it: its small picture and short name. */
+export interface KStoreCard {
+  nameAr: string;
+  imageUrl?: string | null;
+  color?: string | null;
+}
+
+/**
+ * A store: the logo or a letter tile and the name; with a wallet, the card to pay with there, on one line: its small
+ * picture and short name, cut with «…» (Design, 18 Nov 2026). One tap to its page.
+ */
+export function KStoreChip({ slug, nameAr, imageUrl, card, onClick, testId }: { slug: string; nameAr: string; imageUrl?: string | null; card?: KStoreCard | null; onClick?: () => void; testId?: string }) {
   return (
     <li>
       <Link href={`/shops/${slug}`} className="k k-store" onClick={onClick} data-testid={testId}>
         <KPic src={imageUrl} name={nameAr} small />
         <span className="k-store-text">
           <span className="k-store-name">{nameAr}</span>
-          {cardAr ? <span className="k-store-card">بطاقتك: {cardAr}</span> : null}
+          {card ? (
+            <span className="k-store-card">
+              <span className="k-store-cardpic" aria-hidden>
+                <KCardPicture imageUrl={card.imageUrl} color={card.color} name="" />
+              </span>
+              <span className="sr-only">ادفع بـ</span>
+              <span className="k-store-cardname">{card.nameAr}</span>
+            </span>
+          ) : null}
         </span>
       </Link>
     </li>
@@ -465,8 +483,11 @@ export function KPageHeader({
   line,
   spend,
   children,
+  crumbsWide = false,
 }: {
   crumbs?: KCrumb[];
+  /** Menu pages (the result, /offers, /cards): the trail shows on computers only; on phones the menu bar says where you are. */
+  crumbsWide?: boolean;
   /** One way back instead of a trail: «المتاجر». */
   back?: KCrumb;
   title: ReactNode;
@@ -487,7 +508,7 @@ export function KPageHeader({
           </Link>
         </nav>
       ) : crumbs.length > 0 ? (
-        <nav className="k-crumbs" aria-label="مسار الصفحة">
+        <nav className={crumbsWide ? "k-crumbs k-crumbs--wide" : "k-crumbs"} aria-label="مسار الصفحة">
           {crumbs.map((c, i) => (
             <span key={c.label} className="k-row">
               {i > 0 ? <ChevronLeft aria-hidden /> : null}

@@ -15,7 +15,7 @@ import { ACCOUNTS_OPEN } from "@/lib/features";
 import { ShopNext } from "@/components/rp/shop-next";
 import { usePageMeta } from "@/lib/page-meta";
 import { countHeldCards, trackEvent } from "@/lib/analytics";
-import { shortCardName } from "@/lib/offer-words";
+import { bankNameAr, shortCardName } from "@/lib/offer-words";
 import { cardApplyTarget, trackCardApplyClick } from "@/lib/apply-link";
 import { formatDate, formatPercent } from "@/lib/format";
 import {
@@ -115,7 +115,7 @@ function CardPicker({
   const banks = useMemo(() => {
     const seen = new Map<number, { id: number; name: string; count: number }>();
     for (const c of cards) {
-      const b = seen.get(c.bank.id) ?? { id: c.bank.id, name: c.bank.shortNameAr || c.bank.nameAr, count: 0 };
+      const b = seen.get(c.bank.id) ?? { id: c.bank.id, name: bankNameAr(c.bank.slug, c.bank.nameAr), count: 0 };
       b.count++;
       seen.set(c.bank.id, b);
     }
@@ -192,7 +192,7 @@ function CardPicker({
                   </span>
                   <span className="mw-pick-text">
                     <b>{c.nameAr}</b>
-                    <span>{c.bank.nameAr}</span>
+                    <span>{bankNameAr(c.bank.slug, c.bank.nameAr)}</span>
                   </span>
                   <span className="mw-pick-state">
                     {on ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
@@ -604,7 +604,7 @@ function CardRow({ r, card, lines, alone, onRemove, role }: { r: HeldResult; car
       <div className="mw-card-body">
         {role ? <p className="mw-card-role">{role.labelAr}</p> : null}
         <h3>{shortCardName(card.nameAr)}</h3>
-        <p className="mw-card-bank">{card.bank.nameAr}</p>
+        <p className="mw-card-bank">{bankNameAr(card.bank.slug, card.bank.nameAr)}</p>
         {lines.length > 0 ? (
           <p className="mw-pay">
             <span className="mw-sr">ادفع فيها على</span>
@@ -1193,7 +1193,7 @@ export default function MyWalletPage() {
     <>
       {asking && quick ? (
         <div className="k k-page" data-testid="wallet-ask">
-          <KPageHeader crumbs={[{ label: "الرئيسية", href: "/" }, { label: "محفظتي" }]} title="خلنا نصمّم محفظتك" line="بدون تسجيل وبدون رقم بطاقة." />
+          <KPageHeader crumbs={[{ label: "الرئيسية", href: "/" }, { label: "محفظتي" }]} crumbsWide title="خلنا نصمّم محفظتك" line="بدون تسجيل وبدون رقم بطاقة." />
           <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} />
         </div>
       ) : asking ? (
@@ -1416,7 +1416,7 @@ export default function MyWalletPage() {
                       </span>
                       <div>
                         <h3>{shortCardName(c.nameAr)}</h3>
-                        <p className="mw-card-bank">{c.bank.nameAr}</p>
+                        <p className="mw-card-bank">{bankNameAr(c.bank.slug, c.bank.nameAr)}</p>
                       </div>
                     </div>
                     <p className="mw-perk-tags">

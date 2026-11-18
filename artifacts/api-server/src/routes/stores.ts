@@ -54,6 +54,8 @@ export interface StoreCardRow {
   cardId: number;
   slug: string;
   nameAr: string;
+  /** The page names banks from Head of Product's fixed list by this slug; the full name is the fallback. */
+  bankSlug: string;
   bankNameAr: string;
   imageUrl: string | null;
   cardArtColor: string | null;
@@ -91,7 +93,8 @@ async function rank(store: Store, amount: number, now: Date) {
       cardId: card.id,
       slug: card.slug,
       nameAr: card.nameAr,
-      bankNameAr: card.bank?.shortNameAr || card.bank?.nameAr || "",
+      bankSlug: card.bank?.slug ?? "",
+      bankNameAr: card.bank?.nameAr || card.bank?.shortNameAr || "",
       imageUrl: card.imageUrl ?? null,
       cardArtColor: card.cardArtColor ?? null,
       network: card.network ?? null,
