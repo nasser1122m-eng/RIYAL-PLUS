@@ -17,12 +17,13 @@ import { useCardValues, useTypicalCardValues } from "@/hooks/use-card-values";
 import { BrandMark, CardRender } from "./primitives";
 import { openProfileSheet } from "./profile-sheet";
 import { SearchSuggest } from "./search-suggest";
+import { NAMES } from "@/lib/names";
 
 type MenuLink = [string, string];
 export const calculatorLinks: MenuLink[] = [["الكاش باك", "/calculators#cashback"], ["النقاط", "/calculators#points"], ["الأميال", "/calculators#miles"], ["العائد الاستثماري", "/calculators#investment-return"], ["الفائدة المركبة", "/calculators#compound-interest"]];
 const categoryLinks = (labels: Record<string, string>, hub: string, param: string): MenuLink[] => Object.entries(labels).map(([key, label]) => [label, `${hub}?${param}=${key}`]);
 const guides = (category?: string): MenuLink[] => ARTICLES.filter(a => !category || a.category === category).map(a => [a.title, `/learn/${a.slug}`]);
-const toolLinks: MenuLink[] = [["وين أدفع اليوم؟", "/where-to-pay"], ["أفضل بطاقة لإنفاقك", "/best-card"], ["هل بطاقتك تخسّرك؟", "/current-card"], ["صمّم محفظتك", "/rayyan"], ["قارن البطاقات", "/compare"], ["كل الحاسبات", "/calculators"]];
+const toolLinks: MenuLink[] = [["وين أدفع اليوم؟", "/where-to-pay"], ["أفضل بطاقة لصرفك", "/best-card"], ["هل بطاقتك تخسّرك؟", "/current-card"], ["صمّم محفظتك", "/rayyan"], ["قارن البطاقات", "/compare"], ["كل الحاسبات", "/calculators"]];
 type Menu = { id: string; label: string; href: string; links: MenuLink[]; tools: MenuLink[]; guides: MenuLink[]; /** Column headings, when they differ from the usual three. */ titles?: [string, string, string]; /** A plain link in the header: no panel under it. */ plain?: boolean };
 /**
  * Every menu the site knows. A menu whose section is switched off (lib/features.ts) is not shown at all, and links
@@ -34,14 +35,14 @@ const allMenus: Menu[] = [
   // «اسأل ريال+» sit under the cards menu, «تواصل معنا» is in the footer.
   { id: "my-wallet", label: "صمّم محفظتي", href: "/my-wallet", links: [], tools: [], guides: [], plain: true },
   { id: "bank-offers", label: "العروض", href: "/offers", links: [], tools: [], guides: [], plain: true },
-  { id: "cards", label: "البطاقات", href: "/cards", links: categoryLinks(CARD_CATEGORY_LABELS, "/cards", "category").map(([label, href]) => [`أفضل بطاقات ${label}`, href]), tools: [["محفظتي: كم ترجع بطاقاتك؟", "/my-wallet"], ["اسأل ريال+", "/rayyan"], ["قارن بطاقتين", "/cards/compare"], ["البنوك اللي نقارنها", "/banks"]], guides: guides("البطاقات").slice(0, 4), titles: ["الأفضل في…", "ابدأ من هنا", "أدلة"] },
-  { id: "tools", label: "الأدوات", href: "/calculators", links: [["صمّم محفظتك مع ريال+", "/rayyan"], ["أفضل بطاقة لإنفاقك", "/best-card"], ["هل بطاقتك تخسّرك؟", "/current-card"], ["وين أدفع اليوم؟", "/where-to-pay"], ["قارن البطاقات", "/compare"]], tools: calculatorLinks, guides: [["أفضل بطاقة لرحلتك", "/travel"], ["حاسبة الأميال", "/calculators#miles"]], titles: ["اختر بطاقتك", "حاسبات", "للسفر"] },
+  { id: "cards", label: "البطاقات", href: "/cards", links: categoryLinks(CARD_CATEGORY_LABELS, "/cards", "category").map(([label, href]) => [`أفضل بطاقات ${label}`, href]), tools: [["محفظتي: كم ترجع بطاقاتك؟", "/my-wallet"], ["اسأل ريال+", "/rayyan"], [NAMES.compare, "/cards/compare"], [NAMES.banks, "/banks"]], guides: guides("البطاقات").slice(0, 4), titles: ["الأفضل في…", "ابدأ من هنا", "أدلة"] },
+  { id: "tools", label: "الأدوات", href: "/calculators", links: [[NAMES.ask, "/rayyan"], ["أفضل بطاقة لصرفك", "/best-card"], ["هل بطاقتك تخسّرك؟", "/current-card"], ["وين أدفع اليوم؟", "/where-to-pay"], ["قارن البطاقات", "/compare"]], tools: calculatorLinks, guides: [["أفضل بطاقة لرحلتك", "/travel"], ["حاسبة الأميال", "/calculators#miles"]], titles: ["اختر بطاقتك", "حاسبات", "للسفر"] },
   ...(!OFFERS_ENABLED ? [] : [{ id: "offers", label: "العروض", href: "/offers", links: categoryLinks(OFFER_CATEGORY_LABELS, "/offers", "category"), tools: [["وين أدفع اليوم؟", "/where-to-pay"], ["عروض بطاقاتي", "/account/offers"], ["دليل الشركات", "/companies"], ["ابحث في العروض", "/search"]], guides: guides("العروض") } as Menu]),
   { id: "investments", label: "الاستثمار", href: "/investments", links: categoryLinks(INVESTMENT_TYPE_LABELS, "/investments", "type"), tools: [["قارن المنصات", "/investments/compare"], ["حاسبة العائد", "/calculators#investment-return"]], guides: guides("الاستثمار") },
   { id: "insurance", label: "التأمين", href: "/insurance", links: categoryLinks(INSURANCE_TYPE_LABELS, "/insurance", "type"), tools: [["قدّر تكلفة تأمين سيارتك", "/insurance?type=motor_comprehensive"], ["قارن خطط التأمين", "/insurance/compare"]], guides: guides("التأمين") },
   { id: "loans", label: "التمويل", href: "/loans", links: categoryLinks(LOAN_TYPE_LABELS, "/loans", "type"), tools: [["احسب قسط التمويل", "/loans?type=personal"], ["قارن منتجات التمويل", "/loans/compare"]], guides: guides("التمويل") },
   { id: "business", label: "ريال+ الأعمال", href: "/business", links: [["تمويل سيارات", "/business?type=auto"], ["تمويل عقاري", "/business?type=home"]], tools: [], guides: [] },
-  ...(CARDS_ONLY ? [] : [{ id: "learn", label: "الأدلة", href: "/learn", links: guides("البطاقات"), tools: [["كيف نقارن ونرتّب؟", "/how-we-compare"], ["كيف نكسب؟", "/how-we-compare#revenue"], ["عن ريال+", "/about"]], guides: [], titles: ["أدلة البطاقات", "عن الأرقام", ""], plain: true } as Menu]),
+  ...(CARDS_ONLY ? [] : [{ id: "learn", label: NAMES.learn, href: "/learn", links: guides("البطاقات"), tools: [[NAMES.method, "/how-we-compare"], ["كيف نكسب؟", "/how-we-compare#revenue"], ["عن ريال+", "/about"]], guides: [], titles: [NAMES.learn, "عن الأرقام", ""], plain: true } as Menu]),
 ];
 export const publicMenus: Menu[] = allMenus
   .filter((menu) => !isClosed(menu.href))
@@ -66,17 +67,17 @@ function FeaturedPick({ id, close }: { id: string; close: () => void }) {
     const card = cards.data?.find(c => c.id === best?.cardId);
     if (!card || !best) return null;
     return <aside className="rp-mega-pick">
-      <p className="rp-mega-criterion">{mine.isSet ? "الأعلى صافي قيمة لإنفاقك" : "الأعلى صافي قيمة لإنفاق نموذجي"}{id === "travel" ? " بين بطاقات السفر" : ""}</p>
+      <p className="rp-mega-criterion">{mine.isSet ? "اللي ترجع لك أكثر على صرفك" : "اللي ترجع أكثر على صرف نموذجي"}{id === "travel" ? " بين بطاقات السفر" : ""}</p>
       <CardRender color={card.cardArtColor} bankName={card.bank.nameAr} bank={card.bank} cardName={card.nameAr} imageUrl={card.imageUrl} network={card.network} tier={card.tier} size="sm" />
       <h3>{card.nameAr}</h3><p>{card.bank.nameAr}</p>
-      <strong>{formatSAR(best.netValue)} صافي سنوياً</strong>
-      <p>{mine.isSet ? `لإنفاقك ${formatSAR(mine.monthlyTotal)} شهرياً` : typical.labelAr}</p>
+      <strong>{formatSAR(best.netValue)} صافي بالسنة</strong>
+      <p>{mine.isSet ? `لصرفك ${formatSAR(mine.monthlyTotal)} بالشهر` : typical.labelAr}</p>
       <Link href={`/cards/${card.slug}`}>التفاصيل ←</Link>
       <button type="button" className="rp-mega-value" data-testid={`button-mega-value-${id}`} onClick={() => {
         // Close the panel and hand focus to its trigger first, so the sheet returns focus somewhere that still exists.
         const trigger = document.querySelector<HTMLElement>(`[data-testid="button-mega-${id}"]`);
         close(); trigger?.focus(); openProfileSheet();
-      }}>{mine.isSet ? "عدّل إنفاقك" : "احسبها لإنفاقك"}</button>
+      }}>{mine.isSet ? "عدّل صرفك" : "احسبها لصرفك"}</button>
     </aside>;
   }
   if (market.isError) return null;
@@ -143,7 +144,7 @@ export function PublicHeader() {
         <button ref={searchButton} data-testid="button-search" className="rp-shell-icon" aria-label="بحث" aria-expanded={search} aria-controls="rp-shell-searchbar" onClick={() => window.matchMedia("(max-width: 767px)").matches ? setLoc("/search") : setSearch(!search)}><Search size={21} /></button>
         {ACCOUNTS_OPEN && <Link href="/favorites" className="rp-shell-favorites rp-shell-icon" data-testid="button-favorites" aria-label="المفضلة"><Heart size={20} /></Link>}
         {ACCOUNTS_OPEN && actions}
-        {!CARDS_ONLY && <DropdownMenu dir="rtl"><DropdownMenuTrigger asChild><button className="rp-shell-more" data-testid="button-more-menu" aria-label="المزيد"><ChevronDown size={18} /></button></DropdownMenuTrigger><DropdownMenuContent className="rp-public-portal"><DropdownMenuItem asChild><Link href="/how-we-compare">كيف نقارن؟</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/rayyan">صمّم محفظتك</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/compare">أداة المقارنة</Link></DropdownMenuItem>{POINTS_ENABLED && <><DropdownMenuItem asChild><Link href="/points">خزنة النقاط</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/points/market" data-testid="link-menu-points-market">سوق النقاط</Link></DropdownMenuItem></>}</DropdownMenuContent></DropdownMenu>}
+        {!CARDS_ONLY && <DropdownMenu dir="rtl"><DropdownMenuTrigger asChild><button className="rp-shell-more" data-testid="button-more-menu" aria-label="المزيد"><ChevronDown size={18} /></button></DropdownMenuTrigger><DropdownMenuContent className="rp-public-portal"><DropdownMenuItem asChild><Link href="/how-we-compare">{NAMES.method}</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/rayyan">صمّم محفظتك</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/compare">أداة المقارنة</Link></DropdownMenuItem>{POINTS_ENABLED && <><DropdownMenuItem asChild><Link href="/points">خزنة النقاط</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/points/market" data-testid="link-menu-points-market">سوق النقاط</Link></DropdownMenuItem></>}</DropdownMenuContent></DropdownMenu>}
         <button ref={opener} className="rp-shell-burger rp-shell-icon" data-testid="button-mobile-menu" aria-label="القائمة" onClick={() => setSheet(true)}><Menu size={22} /></button>
       </div>
     </div>

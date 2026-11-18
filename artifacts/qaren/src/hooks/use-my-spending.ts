@@ -64,7 +64,7 @@ export function MySpendingSync() {
         }
         if (alive) spendingStore.sync(false);
       } catch {
-        if (alive) spendingStore.sync(false, "تعذرت مزامنة إنفاقك مع الحساب. النسخة المحلية محفوظة؛ أعد الحفظ للمحاولة.");
+        if (alive) spendingStore.sync(false, "تعذرت مزامنة صرفك مع الحساب. النسخة المحلية محفوظة؛ أعد الحفظ للمحاولة.");
       } finally { running = false; }
     }
     const unsubscribe = spendingStore.subscribe(() => {

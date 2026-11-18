@@ -59,7 +59,7 @@ export function CardTile({
   const facts: [string, string][] = factsOverride ?? (() => {
     const list: [string, string][] = [];
     list.push(["الرسوم السنوية", card.annualFee == null ? "غير معلنة" : card.annualFee === 0 ? "0 ريال" : formatSAR(card.annualFee)]);
-    if (reward.kind === "cashback" && reward.value) list.push(["الاسترداد النقدي", reward.value]);
+    if (reward.kind === "cashback" && reward.value) list.push(["الكاش باك", reward.value]);
     else if (reward.kind === "points" && reward.value) list.push(["النقاط", reward.value]);
     else if (reward.kind === "miles" && reward.value) list.push(["الأميال", reward.value]);
     if (card.loungeAccess) list.push(["صالات المطارات", loungeText(card)]);

@@ -214,7 +214,7 @@ export function buildMarketIndex(input: BuildMarketIndexInput): { content: Marke
   // Net value for the typical profile: cashback cards only, salary must meet a published minimum.
   const typical = marketTile(
     "typical_net_value",
-    `أعلى صافي قيمة سنوية بعد الرسوم لإنفاق نموذجي (${figureText(TYPICAL_PROFILE.monthlySpend, "sar")} شهرياً)`,
+    `أعلى ما ترجعه بطاقة بالسنة بعد الرسوم، على صرف نموذجي (${figureText(TYPICAL_PROFILE.monthlySpend, "sar")} بالشهر)`,
     "sar", "higher", "",
     cashback.map((c) => {
       const est = estimateCard(toScorable(c), TYPICAL_PROFILE);
@@ -225,13 +225,13 @@ export function buildMarketIndex(input: BuildMarketIndexInput): { content: Marke
   const typicalTile = typical ? { ...typical, average: null } : null;
   const cardTiles = [
     typicalTile,
-    marketTile("cashback_rate", "أعلى نسبة كاش باك منشورة لفئة إنفاق", "percent", "higher",
+    marketTile("cashback_rate", "أعلى نسبة كاش باك منشورة لفئة صرف", "percent", "higher",
       "متوسط أعلى نسبة فئة لكل بطاقة كاش باك",
       cashback.map((c) => observe(topCashbackRate(c), cardItem(c), c.updatedAt))),
     marketTile("no_fee_cashback_rate", "أعلى نسبة كاش باك منشورة لبطاقة بلا رسوم سنوية", "percent", "higher",
       "متوسط أعلى نسبة فئة لبطاقات الكاش باك بلا رسوم سنوية",
       cashback.filter((c) => c.annualFee === 0).map((c) => observe(topCashbackRate(c), cardItem(c), c.updatedAt))),
-    marketTile("foreign_fee", "أقل نسبة رسوم مشتريات دولية منشورة", "percent", "lower",
+    marketTile("foreign_fee", "أقل رسوم عملة برا منشورة", "percent", "lower",
       "متوسط نسب رسوم المشتريات الدولية المعلنة",
       cards.map((c) => observe(c.foreignTxFee, cardItem(c), c.updatedAt))),
   ].filter((t): t is MarketTile => t != null);

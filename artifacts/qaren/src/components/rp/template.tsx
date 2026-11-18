@@ -24,7 +24,7 @@ export function TemplateSection({ id, title, kicker, description, action, major 
 }
 export type TemplatePoint = { title: string; text: string };
 export function HowWePicked({ title = "كيف اخترنا", intro, criteria, href = "/how-we-compare" }: { title?: string; intro: string; criteria: TemplatePoint[]; href?: string }) {
-  return <TemplateSection title={title} reveal><div className="rp-template-picked"><p className="rp-template-lead">{intro}</p><ul className="rp-template-criteria">{criteria.map((p, i) => <li key={i}><Check aria-hidden size={20} /><div><h3>{p.title}</h3><p>{p.text}</p></div></li>)}</ul><Action action={{ href, label: "كيف نقارن؟" }} /></div></TemplateSection>;
+  return <TemplateSection title={title} reveal><div className="rp-template-picked"><p className="rp-template-lead">{intro}</p><ul className="rp-template-criteria">{criteria.map((p, i) => <li key={i}><Check aria-hidden size={20} /><div><h3>{p.title}</h3><p>{p.text}</p></div></li>)}</ul><Action action={{ href, label: "كيف نحسب؟" }} /></div></TemplateSection>;
 }
 export function MethodologyBlock({ title = "منهجيتنا", points, href }: { title?: string; points: TemplatePoint[]; href?: string }) {
   return <TemplateSection title={title} tone="tint" reveal><div className="rp-template-method">{points.map((p, i) => <div key={i}><h3>{p.title}</h3><p>{p.text}</p></div>)}</div>{href && <Action action={{ href, label: "اقرأ منهجية المقارنة" }} />}</TemplateSection>;
@@ -43,12 +43,12 @@ export function RelatedGuides({ title = "أدلة ذات صلة", category, slug
 }
 export const TOOL_REGISTRY = {
   "/where-to-pay": { icon: Store, title: "وين أدفع اليوم؟", text: "اختر المتجر، ونقول لك أي بطاقة من بطاقاتك تستخدم." },
-  "/current-card": { icon: Scale, title: "هل بطاقتك الحالية تخسّرك؟", text: "قارن صافي قيمة بطاقتك السنوية بأفضل بطاقة لنفس الإنفاق." },
-  "/best-card": { icon: CreditCard, title: "أي بطاقة تناسبك؟", text: "قارن صافي قيمة البطاقات بناءً على إنفاقك." },
-  "/wallet": { icon: Wallet, title: "صمّم محفظتك", text: "وزّع إنفاقك على البطاقات التي تناسب استخدامك." },
+  "/current-card": { icon: Scale, title: "هل بطاقتك الحالية تخسّرك؟", text: "قارن صافي قيمة بطاقتك السنوية بأفضل بطاقة لنفس الصرف." },
+  "/best-card": { icon: CreditCard, title: "أي بطاقة تناسبك؟", text: "قارن صافي قيمة البطاقات بناءً على صرفك." },
+  "/wallet": { icon: Wallet, title: "صمّم محفظتك", text: "وزّع صرفك على البطاقات التي تناسب استخدامك." },
   "/travel": { icon: Plane, title: "جاهز للسفر", text: "راجع رسوم العملات ومزايا السفر قبل رحلتك." },
   "/calculators": { icon: Calculator, title: "الحاسبات", text: "افهم أثر الرسوم والمكافآت على أرقامك." },
-  "/compare": { icon: GitCompareArrows, title: "قارن خياراتك", text: "استعرض التفاصيل جنباً إلى جنب." },
+  "/compare": { icon: GitCompareArrows, title: "قارن خياراتك", text: "شوف التفاصيل جنباً إلى جنب." },
   "/cards/compare": { icon: CreditCard, title: "مقارنة البطاقات", text: "قارن الرسوم والمزايا والشروط المنشورة." },
   "/investments/compare": { icon: ChartNoAxesCombined, title: "مقارنة الاستثمار", text: "قارن العوائد المعلنة والرسوم والمخاطر." },
 } satisfies Record<string, { icon: LucideIcon; title: string; text: string }>;

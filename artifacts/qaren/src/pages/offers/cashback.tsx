@@ -52,7 +52,7 @@ const Pct = ({ n }: { n: number }) => <bdi dir="ltr">{formatPercent(n)}</bdi>;
 export default function CashbackPage() {
   usePageMeta({
     title: "كاش باك من محلات حيّك — فعّل، ادفع، صوّر الفاتورة",
-    description: "دوّر على محلات حيّك اللي ترجّع لك من فاتورتك، فعّل الكاش باك قبل ما تروح، وصوّر باركود الفاتورة. كل ما زرت المحل أكثر، كاش باكك أعلى.",
+    description: "دوّر على محلات حيّك اللي ترجع لك من فاتورتك، فعّل الكاش باك قبل ما تروح، وصوّر باركود الفاتورة. كل ما زرت المحل أكثر، كاش باكك أعلى.",
   });
   const { answer: myBank } = useMyBank();
   const myCardId = myBank && myBank.none !== true ? myBank.cardId ?? null : null;
@@ -546,7 +546,7 @@ export default function CashbackPage() {
                   {mineCard ? (
                     <>
                       <b>{formatSAR(mineCard.rewardSar)}</b>
-                      <small>{mineCard.nameAr}{top && top.rewardSar != null && mineCard.rewardSar != null && top.rewardSar > mineCard.rewardSar ? `. الأعلى «${top.nameAr}» ترجّع ${formatSAR(top.rewardSar)}` : ". وهي الأعلى"}</small>
+                      <small>{mineCard.nameAr}{top && top.rewardSar != null && mineCard.rewardSar != null && top.rewardSar > mineCard.rewardSar ? `. الأعلى «${top.nameAr}» ترجع ${formatSAR(top.rewardSar)}` : ". وهي الأعلى"}</small>
                     </>
                   ) : top ? (
                     <>
@@ -672,7 +672,7 @@ export default function CashbackPage() {
           ) : found.length > 0 ? (
             <>
               <ul className="tk-list" data-testid="list-cashback-shops">{found.slice(0, shown).map(ticket)}</ul>
-              {found.length > shown && <button type="button" className="ov-more" onClick={() => setShown((n) => n + 12)}>أظهر باقي المحلات ({found.length - shown})</button>}
+              {found.length > shown && <button type="button" className="ov-more" onClick={() => setShown((n) => n + 12)}>شوف باقي المحلات ({found.length - shown})</button>}
             </>
           ) : (
             <p className="cb-empty" data-testid="panel-cashback-empty">جرّب حي ثاني أو نوع ثاني، أو رشّح المحل اللي تبيه تحت.</p>

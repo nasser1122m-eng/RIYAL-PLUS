@@ -1,5 +1,6 @@
 import type { ApplicantSituation, EmployerType } from "@workspace/api-client-react";
 import { EMPLOYER_TYPE_LABELS } from "./labels";
+import { COUNT, countAr } from "./names";
 
 /**
  * «وضعك» — the visitor's applicant situation, entered once and reused by every
@@ -52,7 +53,7 @@ export function describeSituation(s: ApplicantSituation): string[] {
 
 /** «أخفينا N بطاقة لا تنطبق شروطها عليك» */
 export function hiddenLine(count: number): string {
-  return `أخفينا ${count.toLocaleString("en-US")} بطاقة لا تنطبق شروطها عليك`;
+  return `أخفينا ${countAr(count, COUNT.card)} لا تنطبق شروطها عليك`;
 }
 
 function read(): StoredSituation | null {

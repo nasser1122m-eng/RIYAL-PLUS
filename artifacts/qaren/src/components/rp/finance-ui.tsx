@@ -43,20 +43,20 @@ export function deductibleText(plan: Pick<InsurancePlan, "deductible" | "type">)
   return `${formatSAR(plan.deductible)}${plan.type === "medical" ? " للزيارة" : ""}`;
 }
 
-export const premiumUnit = (type: InsurancePlan["type"]): string => (type === "travel" ? "للرحلة" : "سنوياً");
+export const premiumUnit = (type: InsurancePlan["type"]): string => (type === "travel" ? "للرحلة" : "بالسنة");
 
 /** How the plan's price is built, in one sentence, from the stored inputs only. */
 export function premiumBasisText(plan: InsurancePlan): string {
   const base = plan.basePremium;
   switch (plan.type) {
     case "motor_comprehensive":
-      return plan.ratePercent == null ? UNPUBLISHED : `${percent(plan.ratePercent)} من قيمة المركبة سنوياً${base != null ? `، بحد أدنى ${formatSAR(base)}` : ""}`;
+      return plan.ratePercent == null ? UNPUBLISHED : `${percent(plan.ratePercent)} من قيمة المركبة بالسنة${base != null ? `، بحد أدنى ${formatSAR(base)}` : ""}`;
     case "home":
-      return plan.ratePercent == null ? UNPUBLISHED : `${percent(plan.ratePercent)} من قيمة العقار سنوياً${base != null ? `، بحد أدنى ${formatSAR(base)}` : ""}`;
+      return plan.ratePercent == null ? UNPUBLISHED : `${percent(plan.ratePercent)} من قيمة العقار بالسنة${base != null ? `، بحد أدنى ${formatSAR(base)}` : ""}`;
     case "motor_tpl":
-      return base == null ? UNPUBLISHED : `من ${formatSAR(base)} سنوياً لسائق عمره 30 فأكثر`;
+      return base == null ? UNPUBLISHED : `من ${formatSAR(base)} بالسنة لسائق عمره 30 فأكثر`;
     case "medical":
-      return base == null ? UNPUBLISHED : `من ${formatSAR(base)} سنوياً لفرد عمره 18–30`;
+      return base == null ? UNPUBLISHED : `من ${formatSAR(base)} بالسنة لفرد عمره 18–30`;
     case "travel":
       return base == null ? UNPUBLISHED : `من ${formatSAR(base)} لأسبوع في أوروبا`;
   }
@@ -288,7 +288,7 @@ export function IndicativeLine({ kind }: { kind: "insurance" | "loans" }) {
   return (
     <p className="rp-indicative" data-testid="text-indicative">
       {kind === "insurance"
-        ? "الأقساط هنا تقديرية للمقارنة وفق معادلة منشورة في «كيف نقارن؟»، والسعر النهائي يحدده المزوّد بعد التسعير. تأكد منه لدى شركة التأمين قبل الشراء."
+        ? "الأقساط هنا تقديرية للمقارنة وفق معادلة منشورة في «كيف نحسب؟»، والسعر النهائي يحدده المزوّد بعد التسعير. تأكد منه لدى شركة التأمين قبل الشراء."
         : "النسب والأقساط هنا تقديرية للمقارنة، والعرض النهائي يحدده الممول بعد دراسة طلبك. تأكد من التكلفة الفعلية لدى الجهة قبل التقديم."}
     </p>
   );
@@ -484,7 +484,7 @@ export function FinanceHubGuide({ kind }: { kind: "insurance" | "loans" }) {
           insurance
             ? [
                 { title: "الأنسب لك", text: "أقل تكلفة تقديرية لإجاباتك؛ وعند التعادل نختار الأقل تحمّلاً ونذكر ذلك." },
-                { title: "معادلة منشورة", text: "نشرح معادلة كل نوع في صفحة «كيف نقارن؟» حتى تعرف من أين جاء الرقم." },
+                { title: "معادلة منشورة", text: "نشرح معادلة كل نوع في صفحة «كيف نحسب؟» حتى تعرف من أين جاء الرقم." },
                 { title: "ما لا نعرفه", text: "إذا لم تُعلن الخطة رقماً نحتاجه نكتب «غير معلن» ولا نخمّن." },
               ]
             : [
@@ -513,7 +513,7 @@ export function FinanceHubGuide({ kind }: { kind: "insurance" | "loans" }) {
               ]
             : [
                 { q: "لماذا يظهر منتج «غير مؤهل»؟", a: "لأن مدخلاتك لا توافق أحد شروطه، مثل الحد الأدنى للراتب أو الحد الأقصى للمبلغ. نذكر السبب بجانبه." },
-                { q: "ما النسبة السنوية؟", a: "معدل النسبة السنوي يعبّر عن تكلفة التمويل سنوياً. نحسب القسط بطريقة السداد المتناقص المعتادة." },
+                { q: "ما النسبة السنوية؟", a: "معدل النسبة السنوي يعبّر عن تكلفة التمويل بالسنة. نحسب القسط بطريقة السداد المتناقص المعتادة." },
                 { q: "هل تشمل التكلفة الرسوم الإدارية؟", a: "نعم، إجمالي السداد = مجموع الأقساط + الرسوم الإدارية المعلنة. التأمين والرسوم الأخرى غير مشمولة." },
               ]
         }

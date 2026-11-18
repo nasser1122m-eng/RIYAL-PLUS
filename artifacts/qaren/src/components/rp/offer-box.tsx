@@ -63,10 +63,10 @@ export function eligibleCardsCount(n: number): string {
 /** The mint money line: what the offer is worth, or the figure that gates it. Never invents a saving; null when it would only repeat the tile. */
 export function offerMoney(offer: Offer): { label: string; sub?: string; value: string } | null {
   if (offer.maxDiscount != null) {
-    return { label: "أقصى توفير بالعرض", sub: offer.minSpend != null ? `بشرط إنفاق ${formatSAR(offer.minSpend)} فأكثر` : "حسب شروط العرض", value: formatSAR(offer.maxDiscount) };
+    return { label: "أقصى توفير بالعرض", sub: offer.minSpend != null ? `بشرط صرف ${formatSAR(offer.minSpend)} فأكثر` : "حسب شروط العرض", value: formatSAR(offer.maxDiscount) };
   }
   if (offer.minSpend != null) {
-    return { label: "يبدأ من إنفاق", sub: "بدون سقف معلن للخصم", value: formatSAR(offer.minSpend) };
+    return { label: "يبدأ من صرف", sub: "بدون سقف معلن للخصم", value: formatSAR(offer.minSpend) };
   }
   return null;
 }
@@ -188,7 +188,7 @@ export function OfferBox({
 
       <dl className="ob-facts">
         <div className="ob-fact--needs"><dt>تحتاج</dt><dd>{offer.eligibilityAr || NA}{cardCount > 0 && <small>{eligibleCardsCount(cardCount)} بالاسم</small>}</dd></div>
-        <div><dt>الحد الأدنى للإنفاق</dt><dd>{offer.minSpend != null ? formatSAR(offer.minSpend) : NA}</dd></div>
+        <div><dt>الحد الأدنى للصرف</dt><dd>{offer.minSpend != null ? formatSAR(offer.minSpend) : NA}</dd></div>
         <div><dt>سقف الخصم</dt><dd>{offer.maxDiscount != null ? formatSAR(offer.maxDiscount) : NA}</dd></div>
         <div><dt>ينتهي</dt><dd className={urgency ? "ob-dd-urgent" : undefined}>{offer.expiresAt ? formatDate(offer.expiresAt) : "مفتوح"}{urgency && badge && <small>{urgency}</small>}</dd></div>
       </dl>

@@ -14,6 +14,7 @@ import { usePageMeta } from "@/lib/page-meta";
 import NotFound from "@/pages/not-found";
 import "@/components/rp/my-wallet.css";
 import "@/components/rp/shops.css";
+import { NAMES } from "@/lib/names";
 
 interface StoreLite {
   slug: string;
@@ -132,7 +133,7 @@ export function ShopsPage() {
 
   return (
     <div className="sh-page" dir="rtl">
-      <PageBand tone="band" title="وين بتتسوّق؟" dek="اختر المتجر: نقول لك أفضل بطاقة، وكم يرجع لك." crumbs={[{ label: "العروض", href: "/offers" }, { label: "متاجر أونلاين" }]} disclosure={false} />
+      <PageBand tone="band" title="وين بتتسوّق؟" dek="اختر المتجر: نقول لك أفضل بطاقة، وكم يرجع لك." crumbs={[{ label: "العروض", href: "/offers" }, { label: NAMES.stores }]} disclosure={false} />
       <div className="rp-container sh-wrap">
         <ShopTabs active="online" />
         <label className="mw-search sh-search">
@@ -182,10 +183,10 @@ export function ShopTabs({ active }: { active: "online" | "bank" }) {
   return (
     <nav className="sh-tabs" aria-label="العروض">
       <Link href="/shops" className={active === "online" ? "is-on" : undefined} aria-current={active === "online" ? "page" : undefined} data-testid="tab-shops-online">
-        متاجر أونلاين
+        {NAMES.stores}
       </Link>
       <Link href="/offers" className={active === "bank" ? "is-on" : undefined} aria-current={active === "bank" ? "page" : undefined} data-testid="tab-shops-bank">
-        عروض البنوك
+        {NAMES.offers}
       </Link>
     </nav>
   );
@@ -450,7 +451,7 @@ export function ShopPage() {
 
         {reply && reply.offers.length > 0 ? (
           <section className="sh-offers">
-            <h2>عروض البنوك في {name}</h2>
+            <h2>العروض في {name}</h2>
             {/* 18 Nov 2026 (release A2): the same one-link tile as /offers. */}
             <ul className="ot-tiles" data-testid="list-store-offers">
               {reply.offers.map((o) => (

@@ -5,17 +5,18 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { COMPANY } from "@/lib/company";
 import { CARD_CATEGORY_LABELS, INSURANCE_TYPE_LABELS, INVESTMENT_TYPE_LABELS, LOAN_TYPE_LABELS } from "@/lib/labels";
 import { BUSINESS_ENABLED, CARDS_ONLY, INSURANCE_ENABLED, INVESTMENTS_ENABLED, isClosed } from "@/lib/features";
+import { NAMES } from "@/lib/names";
 
 /**
  * The sitemap columns. Links into a section that is switched off (lib/features.ts) drop out, and a column left with
  * nothing is not shown, so today the footer is about cards only; the other columns return with their sections.
  */
 const allColumns: { title: string; links: string[][] }[] = [
-  { title: "البطاقات", links: [["كل البطاقات", "/cards"], ...Object.entries(CARD_CATEGORY_LABELS).map(([key, label]) => [label, `/cards?category=${key}`])] },
-  { title: "الأدوات", links: [["صمّم محفظتك مع ريال+", "/rayyan"], ["أفضل بطاقة لإنفاقك", "/best-card"], ["هل بطاقتك تخسّرك؟", "/current-card"], ["قارن البطاقات", "/compare"], ["أفضل بطاقة لرحلتك", "/travel"], ["وين أدفع اليوم؟", "/where-to-pay"], ["الحاسبات", "/calculators"]] },
+  { title: "البطاقات", links: [[NAMES.cards, "/cards"], ...Object.entries(CARD_CATEGORY_LABELS).map(([key, label]) => [label, `/cards?category=${key}`])] },
+  { title: "الأدوات", links: [[NAMES.ask, "/rayyan"], ["أفضل بطاقة لصرفك", "/best-card"], ["هل بطاقتك تخسّرك؟", "/current-card"], ["قارن البطاقات", "/compare"], ["أفضل بطاقة لرحلتك", "/travel"], ["وين أدفع اليوم؟", "/where-to-pay"], ["الحاسبات", "/calculators"]] },
   { title: "العروض والاستثمار", links: [["العروض", "/offers"], ["الاستثمار", "/investments"], ...Object.entries(INVESTMENT_TYPE_LABELS).map(([key, label]) => [label, `/investments?type=${key}`])] },
   { title: "التأمين والتمويل", links: [...(INSURANCE_ENABLED ? [["التأمين", "/insurance"], ...Object.entries(INSURANCE_TYPE_LABELS).map(([key, label]) => [label, `/insurance?type=${key}`])] : [["التأمين", "soon:insurance"]]), ["التمويل", "/loans"], ...Object.entries(LOAN_TYPE_LABELS).map(([key, label]) => [label, `/loans?type=${key}`]), ["ريال+ الأعمال", BUSINESS_ENABLED ? "/business" : "soon:business"]] },
-  { title: "تعلّم", links: [["أدلة البطاقات", "/learn"], ["كيف نقارن؟", "/how-we-compare"], ["البنوك اللي نقارنها", "/banks"], ["البحث", "/search"]] },
+  { title: NAMES.learn, links: [[NAMES.learn, "/learn"], [NAMES.method, "/how-we-compare"], [NAMES.banks, "/banks"], ["البحث", "/search"]] },
   { title: "الحساب", links: [["حسابي", "/account"], ["بطاقاتي", "/account/cards"], ["عروض بطاقاتي", "/account/offers"], ["التنبيهات", "/account/alerts"], ["الإعدادات", "/account/settings"], ["المفضلة", "/favorites"], ["تسجيل الدخول", "/sign-in"], ["إنشاء حساب", "/sign-up"]] },
 ];
 /**
@@ -23,10 +24,10 @@ const allColumns: { title: string; links: string[][] }[] = [
  * are. The long sitemap above returns when another section is switched back on.
  */
 const cardColumns: { title: string; links: string[][] }[] = [
-  { title: "أدوات ريال+", links: [["صمّم محفظتي", "/my-wallet"], ["اسأل ريال+", "/rayyan"], ["أدلة البطاقات", "/learn"]] },
-  { title: "العروض", links: [["عروض البنوك", "/offers"], ["وين تدفع أونلاين؟", "/shops"]] },
-  { title: "البطاقات", links: [["كل البطاقات", "/cards"], ["كاش باك", "/cards?category=cashback"], ["أميال وسفر", "/cards?category=miles"], ["بدون رسوم سنوية", "/cards?category=no_fee"], ["متوافقة مع الشريعة", "/cards?category=islamic"], ["قارن بطاقتين", "/cards/compare"], ["البنوك اللي نقارنها", "/banks"]] },
-  { title: "ريال+", links: [["من نحن", "/about"], ["كيف نقارن ونكسب؟", "/how-we-compare"], ["تواصل معنا", "/contact"]] },
+  { title: "أدوات ريال+", links: [[NAMES.walletButton, "/my-wallet"], [NAMES.ask, "/rayyan"], [NAMES.learn, "/learn"]] },
+  { title: NAMES.offers, links: [[NAMES.offers, "/offers"], [NAMES.stores, "/shops"]] },
+  { title: NAMES.cards, links: [[NAMES.cards, "/cards"], ["كاش باك", "/cards?category=cashback"], ["أميال وسفر", "/cards?category=miles"], ["بدون رسوم سنوية", "/cards?category=no_fee"], ["متوافقة مع الشريعة", "/cards?category=islamic"], [NAMES.compare, "/cards/compare"], [NAMES.banks, "/banks"]] },
+  { title: "ريال+", links: [["من نحن", "/about"], [NAMES.method, "/how-we-compare"], ["تواصل معنا", "/contact"]] },
 ];
 const columns = (CARDS_ONLY ? cardColumns : allColumns)
   .map(({ title, links }) => ({ title, links: links.filter(([, href]) => !href.startsWith("soon:") && !isClosed(href)) }))

@@ -51,7 +51,7 @@ const offersCount = (n: number) => formatCountAr(n, ["عرض واحد", "عرض�
 const cardsCount = (n: number) => formatCountAr(n, ["بطاقة وحدة", "بطاقتان", "بطاقات", "بطاقة"]);
 const starsCount = (n: number) => formatCountAr(n, ["نجمة واحدة", "نجمتان", "نجوم", "نجمة"]);
 /** «8,000 ريال/شهر»: the reference profile the planner reads when the visitor has not saved spending. */
-const TYPICAL_MONTHLY = `${formatNumber(DEFAULT_BUCKET)} ريال/شهر`;
+const TYPICAL_MONTHLY = `${formatNumber(DEFAULT_BUCKET)} ريال بالشهر`;
 
 export default function AccountCards() {
   return (
@@ -117,7 +117,7 @@ function CardsContent() {
     planNow();
   }, [planNow]);
 
-  const spendNote = isSet ? `لإنفاقك ${formatSAR(monthlyTotal)}/شهر` : `لإنفاق ${TYPICAL_MONTHLY} بتوزيع نموذجي`;
+  const spendNote = isSet ? `لصرفك ${formatSAR(monthlyTotal)} بالشهر` : `لصرف ${TYPICAL_MONTHLY} بتوزيع نموذجي`;
 
   return (
     <div className="rp-container ac-page">
@@ -182,7 +182,7 @@ function CardsContent() {
       )}
 
       {/* ---- is your wallet optimal ---- */}
-      <Section id="ac-wallet" tint="lime" icon={Wallet} title="هل محفظتك مثالية؟" sub="نقارن بطاقاتك بأعلى بديل لنفس إنفاقك">
+      <Section id="ac-wallet" tint="lime" icon={Wallet} title="هل محفظتك مثالية؟" sub="نقارن بطاقاتك بأعلى بديل لنفس صرفك">
         <WalletBox
           hasCards={!!cards?.length}
           data={plan.data}
@@ -201,11 +201,11 @@ function CardsContent() {
       <nav className="ac-links" aria-label="أقسام الحساب">
         <AccountLink href="/favorites" icon={Heart} label="المفضلة" sub="البطاقات والعروض اللي حفظتها" testId="link-account-favorites" />
         <AccountLink href="/account/alerts" icon={Bell} label="التنبيهات" sub="عرض جديد على بطاقتك، أو عرض يقارب ينتهي" testId="link-account-alerts" />
-        <AccountLink href="/account/settings" icon={Settings} label="الإعدادات" sub="إنفاقك الشهري، البنوك، الحساب" testId="link-account-settings" />
+        <AccountLink href="/account/settings" icon={Settings} label="الإعدادات" sub="صرفك الشهري، البنوك، الحساب" testId="link-account-settings" />
       </nav>
 
       <p className="ac-foot">
-        ما ندفع لأحد يطلع فوق. إذا قدّمت على بطاقة من هنا قد نأخذ عمولة من البنك، وما تغيّر الترتيب ولا الأرقام. <Link href="/how-we-compare">كيف نرتّب؟</Link>
+        ما ندفع لأحد يطلع فوق. إذا قدّمت على بطاقة من هنا قد نأخذ عمولة من البنك، وما تغيّر الترتيب ولا الأرقام. <Link href="/how-we-compare">كيف نحسب؟</Link>
       </p>
 
       <OfferSheet
@@ -227,7 +227,7 @@ function CardsContent() {
 /** One saved card: 64×40 art · name (to its page) · bank and fee · «احذف». */
 function Strip({ item, onRemove, removing }: { item: UserCard; onRemove: () => void; removing: boolean }) {
   const card = item.card;
-  const fee = card.annualFee == null ? "الرسوم غير معلنة" : card.annualFee === 0 ? "بدون رسوم سنوية" : `رسوم ${formatSAR(card.annualFee)}/سنة`;
+  const fee = card.annualFee == null ? "الرسوم غير معلنة" : card.annualFee === 0 ? "بدون رسوم سنوية" : `رسوم ${formatSAR(card.annualFee)} بالسنة`;
   return (
     <div className="ac-strip" data-testid={`my-card-${item.id}`}>
       <span className="ac-cardimg" aria-hidden>
@@ -383,7 +383,7 @@ function WalletBox({
   if (!hasCards) {
     return (
       <div className="ac-box" data-testid="wallet-check">
-        <p className="ac-verdict">أضف بطاقاتك فوق عشان نقارن محفظتك بأعلى بديل لنفس إنفاقك.</p>
+        <p className="ac-verdict">أضف بطاقاتك فوق عشان نقارن محفظتك بأعلى بديل لنفس صرفك.</p>
         <Link href="/cards" className="ac-cta" data-testid="link-wallet-design">صمّم محفظتك</Link>
       </div>
     );
@@ -416,18 +416,18 @@ function WalletBox({
           {unvalued.length ? <> ({unvalued.map((c) => c.nameAr).join("، ")}: أميال أو أرقام غير معلنة)</> : null}.
         </p>
         <Link href="/cards" className="ac-cta" data-testid="link-wallet-design">صمّم محفظتك</Link>
-        <p className="ac-sub">الأرقام {spendNote} · <button type="button" onClick={openProfileSheet}>عدّل إنفاقك</button></p>
+        <p className="ac-sub">الأرقام {spendNote} · <button type="button" onClick={openProfileSheet}>عدّل صرفك</button></p>
       </div>
     );
   }
   return (
     <div className={`ac-box${pending ? " opacity-60" : ""}`} data-testid="wallet-check" aria-busy={pending}>
       <p className="ac-verdict" data-testid="text-wallet-check">
-        محفظتك تجيب <b>{formatSAR(wallet.netValue)}/سنة</b> {personal ? "لإنفاقك" : `لإنفاق نموذجي ${TYPICAL_MONTHLY}`}.{" "}
+        محفظتك تجيب <b>{formatSAR(wallet.netValue)} بالسنة</b> {personal ? "لصرفك" : `لصرف نموذجي ${TYPICAL_MONTHLY}`}.{" "}
         {addition ? (
-          <>إضافة <b>{addition.card.nameAr}</b> تزيد <b>{formatSAR(addition.gain)}/سنة</b>.</>
+          <>إضافة <b>{addition.card.nameAr}</b> تزيد <b>{formatSAR(addition.gain)} بالسنة</b>.</>
         ) : (
-          <span className="is-ok">محفظتك ممتازة لإنفاقك: ما فيه بطاقة تزيد الصافي بما يستاهل رسومها.</span>
+          <span className="is-ok">محفظتك ممتازة لصرفك: ما فيه بطاقة تزيد الصافي بما يستاهل رسومها.</span>
         )}
       </p>
       <dl className="ac-money">
@@ -446,7 +446,7 @@ function WalletBox({
       {unvalued.length > 0 && (
         <p className="ac-fine" style={{ margin: 0 }}>ما قيّمنا: {unvalued.map((c) => c.nameAr).join("، ")} (أميال أو أرقام غير معلنة).</p>
       )}
-      <p className="ac-sub">الأرقام {spendNote} · <button type="button" onClick={openProfileSheet} data-testid="button-wallet-edit-spending">عدّل إنفاقك</button></p>
+      <p className="ac-sub">الأرقام {spendNote} · <button type="button" onClick={openProfileSheet} data-testid="button-wallet-edit-spending">عدّل صرفك</button></p>
     </div>
   );
 }

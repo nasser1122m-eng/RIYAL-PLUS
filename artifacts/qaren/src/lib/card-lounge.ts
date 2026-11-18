@@ -1,4 +1,5 @@
 import type { CreditCard } from "@workspace/api-client-react";
+import { COUNT, countAr } from "./names";
 
 type LoungeFacts = Pick<CreditCard, "loungeAccess" | "loungeVisitsPerYear"> & Partial<Pick<CreditCard, "benefitsAr" | "travelBenefitsAr">>;
 
@@ -17,5 +18,5 @@ export function loungeText(card: LoungeFacts): string {
   if (!card.loungeAccess) return "غير متاح";
   if (loungeUnlimited(card)) return "غير محدود";
   if (card.loungeVisitsPerYear === null) return "متاح — العدد غير معلن";
-  return `${card.loungeVisitsPerYear} زيارة / سنة`;
+  return `${countAr(card.loungeVisitsPerYear, COUNT.visit)} بالسنة`;
 }

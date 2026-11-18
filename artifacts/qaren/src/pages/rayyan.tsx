@@ -7,6 +7,7 @@ import "@/components/rp/rayyan.css";
 import { RayyanFace } from "@/components/rp/rayyan-face";
 import { AnswerDetails, isKnowReply, type KnowReply } from "@/components/rp/rayyan-answer";
 import { cardsAr, effectiveTotal, loadAsked, loadChoice } from "@/lib/my-wallet";
+import { NAMES } from "@/lib/names";
 
 /**
  * «صمّم محفظتك مع ريال+» — the wallet designer as a conversation (owner, 9 Nov 2026).
@@ -390,7 +391,7 @@ function WalletBlock({ w }: { w: WalletPlan }) {
 
 export default function RayyanAdvisor() {
   usePageMeta({
-    title: "صمّم محفظتك مع ريال+",
+    title: NAMES.ask,
     description: "ريال+ يسألك عن صرفك الشهري ويحسب لك كم ترجع لك كل بطاقة بالريال، مع الأميال والنقاط الترحيبية. بدون تسجيل.",
   });
 

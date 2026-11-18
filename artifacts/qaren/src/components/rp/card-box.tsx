@@ -49,7 +49,7 @@ export function CompactCardBox({
   // Third fact, by what decides for this card: the cashback cap, else lounges, else the FX fee.
   const fx = fxFeeText(card);
   const third = card.cashbackMaxMonthly != null
-    ? `سقف ${formatSAR(card.cashbackMaxMonthly)}/شهر`
+    ? `سقف ${formatSAR(card.cashbackMaxMonthly)} بالشهر`
     : card.loungeAccess
       ? `صالات: ${loungeText(card)}`
       : fx !== NA
@@ -214,7 +214,7 @@ export function CardBox({
       </dl>
 
       <div className="cb-value">
-        <span className="cb-value-label">قيمتها لك في السنة<small>بعد خصم الرسوم</small></span>
+        <span className="cb-value-label">ترجع لك في السنة<small>بعد خصم الرسوم</small></span>
         <span className="cb-value-num">{card.milesProgram ? <em>خارج ترتيب الريالات</em> : <CardValue cardId={card.id} />}</span>
       </div>
 
@@ -264,7 +264,7 @@ export function CardBox({
         <div className="cb-panel pr-folds" id={panelId}>
           <Fold icon={Gift} title="تفاصيل المكافآت"><EarnDetails card={card} /></Fold>
           <Fold icon={CardIcon} title="تفاصيل البطاقة" testId={`button-card-details-${card.id}`}><SpecDetails card={card} /></Fold>
-          {hasOpinion(card) && <Fold icon={MessageSquareText} title="رأي ريال+"><OpinionDetails card={card} /></Fold>}
+          {hasOpinion(card) && <Fold icon={MessageSquareText} title="اسأل ريال+ عن البطاقة"><OpinionDetails card={card} /></Fold>}
         </div>
       )}
 

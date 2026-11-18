@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { SoonRibbon } from "@/components/rp/soon";
 import { usePageMeta } from "@/lib/page-meta";
+import { NAMES as FEATURE } from "@/lib/names";
 
 const NAMES: [string, string][] = [
   ["/offers/cashback", "كاش باك المحلات"],
@@ -8,7 +9,7 @@ const NAMES: [string, string][] = [
   ["/companies", "دليل الشركات"],
   ["/where-to-pay", "«وين أدفع اليوم؟»"],
   ["/account/offers", "عروض بطاقاتي"],
-  ["/best-card", "«أفضل بطاقة لإنفاقك»"],
+  ["/best-card", "«أفضل بطاقة لصرفك»"],
   ["/wallet", "مخطّط المحفظة"],
   ["/current-card", "«هل بطاقتك تخسّرك؟»"],
   ["/investments", "الاستثمار"],
@@ -37,8 +38,8 @@ export default function ComingSoon() {
     <h1>{soon ? `${name} قريباً` : `${name} مقفل الحين`}</h1>
     <p>ريال+ الحين للبطاقات: نقول لك أي بطاقة توفّر لك أكثر. تقدر تبدأ من هنا:</p>
     <nav aria-label="صفحات البطاقات">
-      <Link href="/rayyan">صمّم محفظتك مع ريال+</Link>
-      <Link href="/cards">كل البطاقات</Link>
+      <Link href="/rayyan">{FEATURE.ask}</Link>
+      <Link href="/cards">{FEATURE.cards}</Link>
       <Link href="/">الرئيسية</Link>
     </nav>
   </div>;

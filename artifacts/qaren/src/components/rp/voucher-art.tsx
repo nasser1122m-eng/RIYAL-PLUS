@@ -14,7 +14,7 @@ const FACE: Record<string, { icon: LucideIcon; kind: string }> = {
   dining: { icon: UtensilsCrossed, kind: "قسيمة مطاعم" },
   travel: { icon: Plane, kind: "قسيمة سفر" },
   telecom: { icon: Smartphone, kind: "رصيد اتصالات" },
-  fuel: { icon: Fuel, kind: "قسيمة وقود" },
+  fuel: { icon: Fuel, kind: "قسيمة بنزين" },
   other: { icon: Gift, kind: "مكافأة" },
 };
 

@@ -120,7 +120,7 @@ export function OfferDetailBody({
 
       {/* the two figures */}
       <dl className="od-facts">
-        <div><dt>الحد الأدنى للإنفاق</dt><dd>{offer.minSpend != null ? formatSAR(offer.minSpend) : NA}</dd></div>
+        <div><dt>الحد الأدنى للصرف</dt><dd>{offer.minSpend != null ? formatSAR(offer.minSpend) : NA}</dd></div>
         <div><dt>أقصى خصم</dt><dd>{offer.maxDiscount != null ? formatSAR(offer.maxDiscount) : NA}</dd></div>
       </dl>
 

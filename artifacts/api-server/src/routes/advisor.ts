@@ -24,7 +24,7 @@ import {
 import { ruleAnswer } from "../lib/advisor/answer";
 import { bestAddition, bestWallet, valueHoldings } from "../lib/advisor/holdings";
 import { BEST_WORTH_SAYING, opinionKept, walletOpinion } from "../lib/advisor/holdings-opinion";
-import { liveOffers, offersForWallet, type OfferCard } from "../lib/advisor/offers";
+import { liveOffers, liveOffersSummary, offersForWallet, type OfferCard } from "../lib/advisor/offers";
 import { extractNumbers } from "../ai/llm";
 import { guardWording, know, type KnowResult } from "../lib/advisor/knowledge";
 import { norm } from "../lib/advisor/reader";
@@ -702,6 +702,12 @@ router.post("/advisor/holdings/offers", async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+});
+
+// The home offers box (copy release, 19 Nov 2026): how many live offers, from how many banks.
+router.get("/advisor/offers/summary", (_req, res) => {
+  res.setHeader("Cache-Control", "public, max-age=600");
+  res.json(liveOffersSummary(new Date()));
 });
 
 // The public offers page: every live offer the banks publish, with each bank's name as the site writes it.

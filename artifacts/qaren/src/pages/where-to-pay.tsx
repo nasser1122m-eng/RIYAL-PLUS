@@ -48,7 +48,7 @@ function rewardLine(r: PurchaseCardResult, categoryLabel: string): ReactNode {
       : "بطاقة أميال؛ معدل الكسب لهذه الفئة غير معلن";
   }
   if (r.status === "unknown") {
-    return r.fxFeePercent == null && r.ratePercent != null ? "رسوم العملات الأجنبية غير معلنة" : "معدل المكافأة لهذه الفئة غير معلن";
+    return r.fxFeePercent == null && r.ratePercent != null ? "رسوم العملة برا غير معلنة" : "معدل المكافأة لهذه الفئة غير معلن";
   }
   const kind = r.rewardKind === "points" ? "بالنقاط" : "استرداد";
   return <><Pct value={r.ratePercent ?? 0} /> {kind} على {categoryLabel}</>;
@@ -57,7 +57,7 @@ function rewardLine(r: PurchaseCardResult, categoryLabel: string): ReactNode {
 function offerLine(r: PurchaseCardResult): ReactNode {
   if (!r.offer) return null;
   const until = r.offer.expiresAt ? ` حتى ${formatDate(r.offer.expiresAt)}` : "";
-  if (r.offerMinSpendUnmet) return <>العرض «{r.offer.titleAr}» يحتاج إنفاقاً أدنى {formatSAR(r.offer.minSpend)}</>;
+  if (r.offerMinSpendUnmet) return <>العرض «{r.offer.titleAr}» يحتاج صرفاً أدنى {formatSAR(r.offer.minSpend)}</>;
   if (r.offerSaving == null) return <>عرض: {r.offer.titleAr}{until} (قيمته حسب شروطه)</>;
   return <>+ {r.offer.titleAr}{until}</>;
 }
@@ -368,7 +368,7 @@ function PayResult({ result }: { result: PurchaseRecommendation }) {
         </NoticeBox>
       )}
       <p className="rp-pay-criterion">
-        الترتيب: أعلى قيمة تقديرية لهذه العملية = المكافأة + خصم العرض{result.category === "international" ? " − رسوم العملات الأجنبية" : ""}.
+        الترتيب: أعلى قيمة تقديرية لهذه العملية = المكافأة + خصم العرض{result.category === "international" ? " − رسوم العملة برا" : ""}.
         {result.company && result.categorySource === "company" && <> احتسبنا {result.company.nameAr} ضمن فئة «{label}».</>}
         {tiedNames.length > 1 && <> تتساوى {tiedNames.length} بطاقات في القيمة؛ أي منها مناسبة.</>}
       </p>

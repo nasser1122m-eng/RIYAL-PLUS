@@ -68,7 +68,7 @@ export function CardRow({ card, rank, figure, onLinkClick }: { card: CreditCard;
 
 /** What a row shows as its main figure: the net value a year when there is one, else the card's reward. */
 export function rowFigure(card: CreditCard): { label: string; value: string; money?: true } {
-  if (card.catalogNetValue != null) return { label: "ترجّع لك بالسنة", value: `${formatSAR(card.catalogNetValue)}`, money: true };
+  if (card.catalogNetValue != null) return { label: "ترجع لك بالسنة", value: `${formatSAR(card.catalogNetValue)}`, money: true };
   const r = rewardSummary(card);
   if (r.kind === "miles" && r.value) return { label: "الأميال", value: r.value };
   if (r.kind === "points" && r.value) return { label: "النقاط", value: r.value };

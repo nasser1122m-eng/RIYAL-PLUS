@@ -191,7 +191,7 @@ export default function CompanyDetail() {
     },
     {
       key: "min",
-      header: "الحد الأدنى للإنفاق",
+      header: "الحد الأدنى للصرف",
       cell: ({ offer }) =>
         offer.minSpend !== null ? formatSAR(offer.minSpend) : "غير معلن",
     },
@@ -210,7 +210,7 @@ export default function CompanyDetail() {
         title={company.nameAr}
         dek={
           company.descriptionAr ||
-          `كل عروض ${company.nameAr} النشطة، مع البطاقة والبنك وشروط الإنفاق وتاريخ الانتهاء.`
+          `كل عروض ${company.nameAr} النشطة، مع البطاقة والبنك وشروط الصرف وتاريخ الانتهاء.`
         }
         crumbs={[
           { label: "دليل الشركات", href: "/companies" },

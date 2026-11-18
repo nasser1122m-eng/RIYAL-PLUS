@@ -36,19 +36,20 @@ import { usePageMeta } from "@/lib/page-meta";
 import "@/components/rp/lists.css";
 import "@/components/rp/cards-page.css";
 import { isClosed } from "@/lib/features";
+import { COUNT, NAMES, countAr } from "@/lib/names";
 
 /** Editorial intro per category — the "why this list" paragraph under the title (category deep links). */
 const CATEGORY_DEK: Record<CardCategory, string> = {
   cashback:
-    "بطاقات تعيد لك نسبة من كل عملية شراء. قارنّا النسب الفعلية على المطاعم والبقالة والإنفاق العام، والحدود الشهرية للاسترداد.",
+    "بطاقات تعيد لك نسبة من كل عملية شراء. قارنّا النسب الفعلية على المطاعم والبقالة والصرف العام، والحدود الشهرية للاسترداد.",
   travel:
-    "بطاقات للمسافرين: صالات المطارات، تأمين السفر، ورسوم العملات الأجنبية هي ما يفرق فعلاً بين بطاقة وأخرى.",
+    "بطاقات للمسافرين: صالات المطارات، تأمين السفر، ورسوم العملة برا هي ما يفرق فعلاً بين بطاقة وأخرى.",
   miles:
     "بطاقات تجمع أميال طيران. انتبه إلى قيمة الميل الفعلية وشروط التحويل قبل الانبهار بالرقم.",
   no_fee:
-    "بطاقات بدون رسوم سنوية أو معفاة في السنة الأولى. مناسبة إذا كان إنفاقك لا يبرر دفع رسوم.",
+    "بطاقات بدون رسوم سنوية أو معفاة في السنة الأولى. مناسبة إذا كان صرفك لا يبرر دفع رسوم.",
   dining: "بطاقات تمنح أعلى نسب استرداد على المطاعم والمقاهي وخدمات التوصيل.",
-  shopping: "بطاقات للتسوق الإلكتروني والمتاجر مع عروض حصرية من شركات التجزئة.",
+  shopping: "بطاقات للتسوّق أونلاين والمتاجر مع عروض من شركات التجزئة.",
   premium:
     "بطاقات الفئة العليا: مزايا سفر وتأمين شاملة مقابل رسوم أعلى وحد أدنى مرتفع للراتب.",
   islamic: "بطاقات متوافقة مع أحكام الشريعة بحسب ما تعلنه البنوك المصدرة.",
@@ -95,7 +96,7 @@ export default function CardsPage() {
 
   usePageMeta({
     title: group ? `بطاقات ${group.title} في السعودية: قارن الرسوم والمكافآت` : validCategory ? `بطاقات ${CARD_CATEGORY_LABELS[validCategory]} في السعودية: قارن الرسوم والمكافآت` : "البطاقات الائتمانية في السعودية: قارن الرسوم والمكافآت",
-    description: "قارن البطاقات الائتمانية من البنوك السعودية: الرسوم السنوية، والكاش باك والنقاط والأميال، وشروط الراتب، وصمّم محفظتك حسب إنفاقك.",
+    description: "قارن البطاقات الائتمانية من البنوك السعودية: الرسوم السنوية، والكاش باك والنقاط والأميال، وشروط الراتب، وصمّم محفظتك حسب صرفك.",
   });
 
   const { isSet } = useMySpending();
@@ -155,9 +156,9 @@ export default function CardsPage() {
   const reference = `${formatNumber(DEFAULT_BUCKET)} ريال`;
   const chipSort =
     chip === "all" || chip === "islamic"
-      ? `مرتبة بكم ترجّع لك بالسنة بعد الرسوم، لو تصرف ${reference} بالشهر. البطاقات اللي ما ينشر بنكها قيمة مكافأتها بالريال، مثل أغلب بطاقات الأميال، بعدها.`
+      ? `مرتبة بكم ترجع لك بالسنة بعد الرسوم، لو تصرف ${reference} بالشهر. البطاقات اللي ما ينشر بنكها قيمة مكافأتها بالريال، مثل أغلب بطاقات الأميال، بعدها.`
       : chip === "cashback"
-        ? `مرتبة بكم ترجّع لك بالسنة بعد الرسوم، لو تصرف ${reference} بالشهر.`
+        ? `مرتبة بكم ترجع لك بالسنة بعد الرسوم، لو تصرف ${reference} بالشهر.`
         : `${cardGroup(chip).criterion}.`;
 
   // The full list of the current view (group or legacy), filtered and sorted.
@@ -227,7 +228,7 @@ export default function CardsPage() {
       ? `بطاقات ${CARD_CATEGORY_LABELS[validCategory]} في السعودية`
       : "البطاقات الائتمانية في السعودية";
   const dek = group
-    ? `${listed ? `${listed.length} بطاقة · ` : ""}${group.criterion}.`
+    ? `${listed ? `${countAr(listed.length, COUNT.card)} · ` : ""}${group.criterion}.`
     : validCategory
       ? validCategory === CardCategory.cashback
         ? "قارن نسب الاسترداد والرسوم وحدود المكافآت المنشورة لكل بطاقة."
@@ -235,7 +236,7 @@ export default function CardsPage() {
       : q
         ? `نتائج البحث عن «${q}».`
         : all
-          ? `${all.length} بطاقة من ${bankCount} بنك، كل رقم من مصدر البنك. صمّم محفظتك أو تصفّح البطاقات مرتبة تحت.`
+          ? `${countAr(all.length, COUNT.card)} من ${countAr(bankCount, COUNT.bank)}، كل رقم من مصدر البنك. صمّم محفظتك أو تصفّح البطاقات مرتبة تحت.`
           : "كل رقم من مصدر البنك. صمّم محفظتك أو تصفّح البطاقات مرتبة تحت.";
   const activeFilters = countActiveFilters(filters);
   const crumbs = group
@@ -261,7 +262,7 @@ export default function CardsPage() {
               <RayyanPromo compact where="cards" />
 
               <div className="cl-table-head rp-cards-groups-head" id="all-cards">
-                <h2 data-testid="text-table-title">كل البطاقات</h2>
+                <h2 data-testid="text-table-title">{NAMES.cards}</h2>
               </div>
               <div className="crow-chips" role="group" aria-label="نوع البطاقة">
                 {LIST_CHIPS.map(([key, label]) => (
@@ -307,7 +308,7 @@ export default function CardsPage() {
                   </div>
                   {chipList.length > rows ? (
                     <button type="button" className="btn-outline crow-more" onClick={() => setRows(rows + ROWS_FIRST)} data-testid="button-cards-more">
-                      أظهر {Math.min(ROWS_FIRST, chipList.length - rows)} زيادة ({chipList.length - rows} باقية)
+                      شوف {Math.min(ROWS_FIRST, chipList.length - rows)} زيادة ({chipList.length - rows} باقية)
                     </button>
                   ) : null}
                 </>
@@ -373,7 +374,7 @@ export default function CardsPage() {
               ) : listed?.length ? (
                 <>
                   <div className="cl-table-head" id="all-cards">
-                    <h2 data-testid="text-table-title">{group ? `${group.title}: ${listed.length} بطاقة` : `${listed.length} بطاقة`}</h2>
+                    <h2 data-testid="text-table-title">{group ? `${group.title}: ${countAr(listed.length, COUNT.card)}` : countAr(listed.length, COUNT.card)}</h2>
                     <p>{group ? `${group.criterion}. اضغط أي بطاقة لكل تفاصيلها.` : "اضغط أي بطاقة لكل تفاصيلها."}</p>
                   </div>
                   <div className="ct-grid" data-testid="table-cards" role="list" aria-label={`قائمة البطاقات: ${listed.length}`}>
@@ -385,7 +386,7 @@ export default function CardsPage() {
                   </div>
                   {listed.length > visible && (
                     <button type="button" className="rp-cards-more" onClick={() => setVisible((v) => v + PAGE_SIZE)} data-testid="button-show-more">
-                      أظهر {Math.min(PAGE_SIZE, listed.length - visible)} زيادة ({listed.length - visible} باقية)
+                      شوف {Math.min(PAGE_SIZE, listed.length - visible)} زيادة ({listed.length - visible} باقية)
                     </button>
                   )}
                 </>

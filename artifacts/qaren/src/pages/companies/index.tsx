@@ -74,21 +74,21 @@ export default function CompaniesPage() {
   const picks: TemplatePick[] = [];
   if (highest) picks.push({ label: "أعلى خصم نسبي معلن", name: highest.titleAr, href: `/offers/${highest.id}`, media: highest.company.logoUrl ? <img src={highest.company.logoUrl} alt="" /> : null, fact: { label: "الخصم قبل تطبيق الشروط", value: formatPercent(highest.discountPercent) }, cta: { href: `/offers/${highest.id}`, label: "راجع شروط العرض" } });
   if (ending) picks.push({ label: "الأقرب انتهاءً بتاريخ معلن", name: ending.titleAr, href: `/offers/${ending.id}?pick=expiry`, media: ending.company.logoUrl ? <img src={ending.company.logoUrl} alt="" /> : null, fact: { label: "ينتهي في", value: formatDate(ending.expiresAt) }, cta: { href: `/offers/${ending.id}`, label: "تفاصيل العرض" } });
-  if (most) picks.push({ label: "الأكثر عروضاً نشطة في الدليل", name: most.nameAr, href: `/companies/${most.slug}`, media: most.logoUrl ? <img src={most.logoUrl} alt="" /> : null, fact: { label: "العروض المتاحة", value: formatNumber(most.offersCount) }, cta: { href: `/companies/${most.slug}`, label: "استعرض العروض" } });
+  if (most) picks.push({ label: "الأكثر عروضاً نشطة في الدليل", name: most.nameAr, href: `/companies/${most.slug}`, media: most.logoUrl ? <img src={most.logoUrl} alt="" /> : null, fact: { label: "العروض المتاحة", value: formatNumber(most.offersCount) }, cta: { href: `/companies/${most.slug}`, label: "شوف العروض" } });
 
   return (
     <div className="rp-hub">
       <PageBand art={<BandArt illus="tag" />}
         updated={formatDate([...(companies ?? []), ...(allCompanies.data ?? []), ...offers].reduce((date, record) => record.updatedAt > date ? record.updatedAt : date, ""))}
         title="دليل الشركات"
-        dek="استكشف الشركات والعلامات التجارية، واعرف البطاقات التي تمنحك أفضل شروط الخصم لدى كل شركة."
+        dek="شوف الشركات والعلامات التجارية، واعرف البطاقات التي تمنحك أفضل شروط الخصم لدى كل شركة."
         crumbs={[{ label: "دليل الشركات" }]}
       />
       <div className="rp-container rp-hub-content">
         <MarketSnapshot variant="hub" defaultTab="offers" />
         <HubToolsRow tools={["/where-to-pay", "/wallet", "/travel"]} />
         {picks.length > 0 && <PicksGrid title="اختياراتنا بمعايير واضحة" picks={picks} />}
-        <ExploreTiles title="استكشف الشركات حسب الفئة" tiles={Object.entries(OFFER_CATEGORY_LABELS).map(([key, label]) => ({ href: `/companies?category=${key}`, label, meta: `${formatNumber((allCompanies.data ?? []).filter(company => company.category === key).length)} شركة` }))} />
+        <ExploreTiles title="شوف الشركات حسب الفئة" tiles={Object.entries(OFFER_CATEGORY_LABELS).map(([key, label]) => ({ href: `/companies?category=${key}`, label, meta: `${formatNumber((allCompanies.data ?? []).filter(company => company.category === key).length)} شركة` }))} />
       <div className="rp-hub-directory">
       <CategoryTabs
         active={category ? `/companies?category=${category}` : "/companies"}

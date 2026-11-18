@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, isClosed, HOME_EXTRAS } from "@/lib/features";
 import { SoonRibbon } from "@/components/rp/soon";
 import { ArrowLeft, Wallet, CreditCard as CreditCardIcon } from "lucide-react";
@@ -16,6 +16,7 @@ import { HeroSearch, HeroStarter, HomeTrio, QuickAnswer, useQuick } from "@/comp
 import { HomeWallet } from "@/components/rp/home-wallet";
 import { HomeShops, HomeSteps, HomeTopCards } from "@/components/rp/home-cards-only";
 import { groupCards, type CardGroupKey } from "@/lib/card-groups";
+import { COUNT, NAMES, countAr } from "@/lib/names";
 
 /**
  * Home page (design approved 2 Nov 2026; calm edition 5 Nov 2026). Same layout: photo hero, three decisions,
@@ -73,8 +74,8 @@ const CARD_GOALS: { key: string; label: string; href: string; group?: CardGroupK
 
 const FAQ: { q: string; a: string }[] = [
   { q: "هل ريال+ مجاني؟", a: "نعم، كل شي مجاني وبدون تسجيل. إذا قدّمت على بطاقة من رابطنا قد يدفع لنا البنك عمولة — وهذا ما يغيّر الترتيب ولا الأرقام." },
-  { q: "من وين تجيبون الأرقام؟", a: "من صفحة البنك نفسها: النسبة والسقف والرسوم والشروط. عند كل رقم رابط المصدر وتاريخ التحقق، وإذا ما نشر البنك رقماً نكتب «غير معلن» بدل ما نخمّن." },
-  { q: "هل تقدّمون نصيحة مالية؟", a: "لا. نحسب لك كم ترجّع كل بطاقة حسب صرفك ونرتّب بمعيار مكتوب — والقرار لك. راجع شروط البنك قبل التقديم." },
+  { q: "من وين تجيبون الأرقام؟", a: "من صفحة البنك نفسها: النسبة والسقف والرسوم والشروط. عند كل رقم رابط المصدر وتاريخ آخر تحديث، وإذا ما نشر البنك رقماً نكتب «غير معلن» بدل ما نخمّن." },
+  { q: "هل تقدّمون نصيحة مالية؟", a: "لا. نحسب لك كم ترجع كل بطاقة حسب صرفك ونرتّب بمعيار مكتوب — والقرار لك. راجع شروط البنك قبل التقديم." },
   { q: "ليش ما فيه تقييمات ونجوم؟", a: "لأن التقييمات تنشرى وتنكتب. نرتّب بالأرقام المنشورة فقط، وكل «أفضل» عندنا لها معيار تشوفه قبل القائمة." },
 ];
 
@@ -102,6 +103,24 @@ function OfferTile({ offer, hidden = false }: { offer: Offer; hidden?: boolean }
     <strong dir="ltr">{headline}</strong>
     <span className="dh-of-sub">{sub}</span>
   </Link>;
+}
+
+/** How many banks the live offers come from (GET /api/advisor/offers/summary); null until it answers. */
+function useOfferBanks(): number | null {
+  const [banks, setBanks] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/advisor/offers/summary")
+      .then((r) => (r.ok ? (r.json() as Promise<{ banks?: unknown }>) : null))
+      .then((d) => {
+        if (alive && d && typeof d.banks === "number" && d.banks > 0) setBanks(d.banks);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return banks;
 }
 
 export default function DecisionHome() {
@@ -157,6 +176,7 @@ export default function DecisionHome() {
 
   // The hero box and Rayyan's answer under the hero share one question at a time.
   const quick = useQuick();
+  const offerBanks = useOfferBanks();
 
   return <div className={`rp-home hf dh${CARDS_ONLY ? " is-one-path" : ""}`} dir="rtl">
     {/* ---------- HERO: on the cards website the hero is the wallet itself: what he spends, and the phone answers
@@ -173,12 +193,15 @@ export default function DecisionHome() {
           <p className="gh-hook">يطلع منك ريال… يرجع لك ريال+</p>
           {/* 17 Nov 2026 (owner's brief: the product is a wallet of 2–3 cards, each with a role). The title says the
               product in one line; «4 أضعاف» did not say four times what. */}
-          <h1 id="dh-hero-title">نقترح لك <b className="gh-cash">بطاقتين أو ثلاث</b> تناسب صرفك</h1>
-          <p>لكل بطاقة دور: المصاريف اليومية، الطلعات، والسفر. ونقول لك وين تستخدم كل وحدة، وكم ترجع لك بالسنة بعد الرسوم.</p>
+          {/* 18 Nov 2026 (Copywriter, option B, Nasser's «نزّل»): the sub-head and the line under it, the layout as it was. */}
+          <h1 id="dh-hero-title"><b className="gh-cash">بطاقتين أو ثلاث</b>، كل وحدة لها دور، وكلها على صرفك.</h1>
+          <p>ونقول لك وين تطلّع كل وحدة، وكم ترجع لك بالسنة بعد الرسوم.</p>
           <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet"><span className="gh-app" aria-hidden><Wallet size={20} /></span> صمّم محفظتي <ArrowLeft size={18} aria-hidden /></Link>
           <p className="gh-note">مجاناً، بدون تسجيل.</p>
-          <p className="gh-lead2">طلّع <b className="gh-cash">أقصى فايدة</b> من بطاقاتك</p>
-          <Link href="/offers" className="gh-second" data-testid="link-home-offers"><CreditCardIcon size={20} aria-hidden /><span>شوف العروض على بطاقاتك</span><ArrowLeft size={16} aria-hidden /></Link>
+          {/* 18 Nov 2026 (Copywriter's offers box, Nasser's «نزّل»): no «حصرية»; the count of banks is the live one. */}
+          <p className="gh-lead2">معك بطاقة؟ <b className="gh-cash">شوف عروضها</b></p>
+          <p className="gh-note" data-testid="text-home-offers-banks">خصومات من {offerBanks ? countAr(offerBanks, COUNT.source) : "البنوك"}، حسب شروط البنك</p>
+          <Link href="/offers" className="gh-second" data-testid="link-home-offers"><CreditCardIcon size={20} aria-hidden /><span>شوف العروض</span><ArrowLeft size={16} aria-hidden /></Link>
         </div>
         <div className="gh-phone" aria-hidden>
           <span className="gh-phone-notch" />
@@ -195,7 +218,7 @@ export default function DecisionHome() {
         <div className="hf-hero-copy">
           <h1>ريالك ريالنا،<br /><em>ومكسبك مكسبنا.</em></h1>
           {CARDS_ONLY ? <>
-            <p>قل لنا كم تصرف، ونقول لك أي بطاقة ترجّع لك أكثر بالريال بعد الرسوم.</p>
+            <p>قل لنا كم تصرف، ونقول لك أي بطاقة ترجع لك أكثر بالريال بعد الرسوم.</p>
             <HeroStarter quick={quick} />
             <p className="dh-quiet">بدون تسجيل.<br className="dh-br-phone" /> أو <Link href="/cards" data-testid="link-hero-all-cards">تصفّح كل البطاقات</Link></p>
           </> : <>
@@ -263,7 +286,7 @@ export default function DecisionHome() {
       <div className="hf-wrap">
         <div className="hf-heading dh-heading">
           <div><h2 id="dh-nums-title">أرقام هذا الأسبوع</h2><p>من بياناتنا، وكل رقم بمعياره المكتوب.</p></div>
-          <Link className="hf-link dh-link-light" href="/cards">كل البطاقات ←</Link>
+          <Link className="hf-link dh-link-light" href="/cards">{NAMES.cards} ←</Link>
         </div>
         <div className="dh-nums-grid">
           {figures.map((f) => (
@@ -274,7 +297,7 @@ export default function DecisionHome() {
             </Link>
           ))}
         </div>
-        {updated && <p className="dh-nums-src">آخر تحديث للبيانات {updated} · <Link href="/how-we-compare">كيف نرتّب؟</Link></p>}
+        {updated && <p className="dh-nums-src">آخر تحديث للبيانات {updated} · <Link href="/how-we-compare">كيف نحسب؟</Link></p>}
       </div>
     </section>}
 
@@ -287,8 +310,8 @@ export default function DecisionHome() {
           {bandCards.map((card, i) => <div key={card.id} className={`dh-pb-card dh-pb-card--${i + 1}`}>{face(card)}</div>)}
         </div>
         <div className="dh-pb-copy">
-          <h2>بطاقتك ترجّع لك فلوس، لو اخترتها صح.</h2>
-          <p>كاش باك أو أميال؟ ريال+ يحسب لك كم ترجّع كل بطاقة بالريال في السنة بعد الرسوم، حسب صرفك أنت. ويقول لك ليش هذي قبل تلك.</p>
+          <h2>بطاقتك ترجع لك فلوس، لو اخترتها صح.</h2>
+          <p>كاش باك أو أميال؟ ريال+ يحسب لك كم ترجع كل بطاقة بالريال في السنة بعد الرسوم، حسب صرفك أنت. ويقول لك ليش هذي قبل تلك.</p>
           <p className="dh-pb-sub">بدون تسجيل.</p>
           <Link className="dh-pb-cta" href={CARDS_ONLY ? "/my-wallet" : "/rayyan"} data-testid="link-band-cards">{CARDS_ONLY ? "صمّم محفظتك" : "صمّم محفظتك"} <ArrowLeft size={18} aria-hidden /></Link>
         </div>
@@ -340,10 +363,10 @@ export default function DecisionHome() {
       {!CARDS_ONLY && <img src={premium("finish-trust.jpg")} alt="" loading="lazy" />}
       <div className="dh-trust-copy">
         <h2 id="dh-trust-title">ليش تثق بالرقم؟</h2>
-        <p><b>لأنه من موقع البنك</b>النسبة والسقف والرسوم من صفحة البنك نفسها، وعند كل رقم رابط المصدر وتاريخ التحقق.</p>
-        <p><b>لأن المعيار مكتوب</b>«الأفضل» عندنا لها معيار واضح تشوفه قبل القائمة: صافي القيمة بعد الرسوم.</p>
+        <p><b>لأنه من موقع البنك</b>النسبة والسقف والرسوم من صفحة البنك نفسها، وعند كل رقم رابط المصدر وتاريخ آخر تحديث.</p>
+        <p><b>لأن المعيار مكتوب</b>«الأفضل» عندنا لها معيار واضح تشوفه قبل القائمة: كم ترجع لك بعد الرسوم.</p>
         <p><b>لأن ما أحد يدفع يطلع فوق</b>إذا قدّمت من عندنا قد نأخذ عمولة من البنك، وما تغيّر الترتيب ولا الرقم.</p>
-        <Link className="hf-link" href="/how-we-compare" data-testid="link-home-methodology">منهجيتنا كاملة ←</Link>
+        <Link className="hf-link" href="/how-we-compare" data-testid="link-home-methodology">{NAMES.method} ←</Link>
       </div>
     </section>
 
@@ -367,7 +390,7 @@ export default function DecisionHome() {
         <h2 id="dh-how-title">كيف يشتغل ريال+؟</h2>
         <ol>
           <li><b>جاوب عن صرفك</b><span>كم تصرف، على وش، وكم بطاقة تبي. بدون تسجيل.</span></li>
-          <li><b>شوف الرقم والسبب</b><span>كم ترجّع لك كل بطاقة بالسنة بعد الرسوم، وليش هذي قبل تلك.</span></li>
+          <li><b>شوف الرقم والسبب</b><span>كم ترجع لك كل بطاقة بالسنة بعد الرسوم، وليش هذي قبل تلك.</span></li>
           <li><b>قدّم عند البنك مباشرة</b><span>الزر يوديك لصفحة البنك نفسها. ما نطلب بياناتك.</span></li>
         </ol>
       </div>}

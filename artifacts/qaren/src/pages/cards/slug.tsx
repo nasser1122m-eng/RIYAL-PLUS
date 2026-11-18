@@ -52,12 +52,13 @@ import "@/components/rp/card-page.css";
 import { OfferTile, riyadhToday, useCardOffers, useHeldCards } from "@/components/rp/offer-tile";
 import { offersAr } from "@/lib/my-wallet";
 import { unstoredCapAr } from "@/lib/card-cap";
+import { COUNT, NAMES, countAr } from "@/lib/names";
 
 const NA = "غير معلن";
 /** The whole published catalogue in «الأفضل» order: the verdict rank and «بدائل أقرب» read it. */
 const CATALOGUE_PARAMS: ListCardsParams = { sort: CardSort.best, limit: 250 };
 /** «8,000 ريال/شهر»: the fixed reference profile behind every `catalogNetValue` (api-server CATALOG_REFERENCE_PROFILE). */
-const TYPICAL_MONTHLY = `${formatNumber(DEFAULT_BUCKET)} ريال/شهر`;
+const TYPICAL_MONTHLY = `${formatNumber(DEFAULT_BUCKET)} ريال بالشهر`;
 const OFFERS_SHOWN = 5;
 const offersCount = (n: number) => formatCountAr(n, ["عرض واحد", "عرضين", "عروض", "عرض"]);
 
@@ -186,7 +187,7 @@ export default function CardDetail() {
         <div className="rp-container py-20">
           <NoticeBox tone="error">{missing ? "ما لقينا هذي البطاقة." : "تعذر تحميل البطاقة مؤقتاً. جرّب مرة ثانية."}</NoticeBox>
           <button type="button" className="btn-outline mt-4" onClick={() => void refetch()}>إعادة المحاولة</button>
-          <Link href="/cards" className="btn-primary mt-4 inline-flex no-underline">كل البطاقات</Link>
+          <Link href="/cards" className="btn-primary mt-4 inline-flex no-underline">{NAMES.cards}</Link>
         </div>
       </div>
     );
@@ -222,7 +223,7 @@ export default function CardDetail() {
   const facts: { label: string; value: string; ltr?: boolean }[] = [
     { label: rewardWord, value: reward.value ?? NA, ltr: reward.kind === "cashback" && reward.value != null },
     { label: "الرسوم السنوية", value: fee.sub ? `${fee.value} (الأولى مجاناً)` : fee.value },
-    { label: reward.kind === "cashback" ? "سقف الكاش باك" : "السقف الشهري", value: card.cashbackMaxMonthly == null ? unstoredCapAr(card) : `${formatSAR(card.cashbackMaxMonthly)}/شهر` },
+    { label: reward.kind === "cashback" ? "سقف الكاش باك" : "السقف الشهري", value: card.cashbackMaxMonthly == null ? unstoredCapAr(card) : `${formatSAR(card.cashbackMaxMonthly)} بالشهر` },
     { label: "رسوم العملات", value: fxFeeText(card) },
   ];
 
@@ -238,7 +239,7 @@ export default function CardDetail() {
   // Fee and terms rows the bank does not publish are left out; one line says so.
   const feeRows: { label: string; value: string; ink?: boolean }[] = [
     { label: "الرسوم السنوية", value: fee.sub ? `${fee.value} — ${fee.sub}` : fee.value },
-    { label: "رسوم العملات الأجنبية", value: fxFeeText(card) },
+    { label: "رسوم العملة برا", value: fxFeeText(card) },
     { label: "الحد الأدنى للراتب", value: card.minSalary == null ? NA : formatSAR(card.minSalary) },
     { label: "تحويل الراتب", value: card.salaryTransferRequired == null ? NA : card.salaryTransferRequired ? "مطلوب" : "غير مطلوب" },
     { label: "من يقدر يقدّم", value: card.applicantResidency == null ? NA : APPLICANT_RESIDENCY_LABELS[card.applicantResidency], ink: true },
@@ -408,9 +409,9 @@ export default function CardDetail() {
           </div>
 
           {desktop && (
-            <aside className="cp-side" aria-label="قيمتها لك والتقديم">
+            <aside className="cp-side" aria-label="ترجع لك والتقديم">
               <section className="cp-box cp-box--win" aria-labelledby="cp-side-role">
-                <span className="cp-role" id="cp-side-role">قيمتها لك</span>
+                <span className="cp-role" id="cp-side-role">ترجع لك</span>
                 <ValueBlock card={card} layout="side" />
                 {applyBlock}
                 <CardPointsChip cardId={card.id} size="md" className="cp-points" />
@@ -432,7 +433,7 @@ export default function CardDetail() {
         </div>
 
         <p className="cp-foot">
-          الترتيب حسب أرقام البنوك المنشورة، مو إعلان ولا توصية ائتمانية. تحقق من الشروط لدى البنك قبل التقديم. <Link href="/how-we-compare">كيف نرتّب؟</Link>
+          الترتيب حسب أرقام البنوك المنشورة، مو إعلان ولا توصية ائتمانية. تحقق من الشروط لدى البنك قبل التقديم. <Link href="/how-we-compare">كيف نحسب؟</Link>
         </p>
       </div>
 
@@ -481,14 +482,14 @@ function Verdict({ card, rank, total }: { card: CreditCard; rank: number | null;
   if (net == null) {
     return (
       <p className="cp-verdict" data-testid="text-card-verdict">
-        {card.milesProgram ? <><b>بطاقة أميال:</b> ما نحوّل الميل لريال، فما لها ترتيب بالصافي.</> : <><b>بدون صافي قيمة:</b> رسومها أو مكافآتها غير معلنة بالكامل.</>}
+        {card.milesProgram ? <><b>بطاقة أميال:</b> ما نحوّل الميل لريال، فما لها ترتيب بالصافي.</> : <><b>ما نقدر نحسب كم ترجع لك:</b> رسومها أو مكافآتها غير معلنة بالكامل.</>}
       </p>
     );
   }
-  const lead = rank === 1 && total > 0 ? `الأولى من ${total} بطاقة:` : rank != null && total > 0 ? `المرتبة ${rank} من ${total} بطاقة:` : "صافي القيمة:";
+  const lead = rank === 1 && total > 0 ? `الأولى من ${countAr(total, COUNT.card)}:` : rank != null && total > 0 ? `المرتبة ${rank} من ${countAr(total, COUNT.card)}:` : "ترجع لك:";
   return (
     <p className="cp-verdict" data-testid="text-card-verdict">
-      <b>{lead}</b> {formatSAR(Math.round(net))} بالسنة بعد الرسوم، لإنفاق {TYPICAL_MONTHLY}.
+      <b>{lead}</b> {formatSAR(Math.round(net))} بالسنة بعد الرسوم، لصرف {TYPICAL_MONTHLY}.
     </p>
   );
 }
@@ -509,8 +510,8 @@ function ValueBlock({ card, layout }: { card: CreditCard; layout: "stack" | "sid
   if (isSet) {
     const v = values.byId.get(card.id);
     if (values.isLoading) {
-      figure = <span className="cp-skeleton" role="status" aria-label="جارٍ حساب قيمتها لك" />;
-      note = `لإنفاقك ${formatSAR(monthlyTotal)}/شهر`;
+      figure = <span className="cp-skeleton" role="status" aria-label="جارٍ حساب كم ترجع لك" />;
+      note = `لصرفك ${formatSAR(monthlyTotal)} بالشهر`;
     } else if (values.isError) {
       figure = <>تعذر الحساب <button type="button" className="cp-retry" onClick={() => void values.refetch()}>أعد المحاولة</button></>;
       note = "ما وصلتنا الأرقام الحين";
@@ -520,8 +521,8 @@ function ValueBlock({ card, layout }: { card: CreditCard; layout: "stack" | "sid
       note = "بطاقة أميال: ما نحوّل الميل لريال";
       na = true;
     } else if (v?.status === "valued" && v.netValue != null) {
-      figure = `${formatSAR(v.netValue)}/سنة`;
-      note = `لإنفاقك ${formatSAR(monthlyTotal)}/شهر · صافي ${feeNote}`;
+      figure = `${formatSAR(v.netValue)} بالسنة`;
+      note = `لصرفك ${formatSAR(monthlyTotal)} بالشهر · صافي ${feeNote}`;
       negative = v.netValue < 0;
     } else {
       figure = NA;
@@ -529,22 +530,22 @@ function ValueBlock({ card, layout }: { card: CreditCard; layout: "stack" | "sid
       na = true;
     }
   } else if (card.catalogNetValue != null) {
-    figure = `${formatSAR(Math.round(card.catalogNetValue))}/سنة`;
-    note = `لإنفاق ${TYPICAL_MONTHLY} بتوزيع نموذجي · صافي ${feeNote}`;
+    figure = `${formatSAR(Math.round(card.catalogNetValue))} بالسنة`;
+    note = `لصرف ${TYPICAL_MONTHLY} بتوزيع نموذجي · صافي ${feeNote}`;
   } else {
-    figure = "حسب إنفاقك";
+    figure = "حسب صرفك";
     note = card.milesProgram ? "أميال: ما نحوّلها لريال" : "ما نقدر نحسبها من أرقام منشورة";
     na = true;
   }
   const ddClass = na ? "is-na" : negative ? "is-neg" : undefined;
-  const calcLabel = isSet ? "عدّل إنفاقك" : "احسبها بمصاريفك";
+  const calcLabel = isSet ? "عدّل صرفك" : "احسبها بمصاريفك";
 
   if (layout === "side") {
     return (
       <>
         <dl className="cp-money cp-money--one">
           <div>
-            <dt>ترجّع لك بالسنة</dt>
+            <dt>ترجع لك بالسنة</dt>
             <dd className={ddClass} data-testid="text-card-value">{figure}<small>{note}</small></dd>
           </div>
         </dl>
@@ -555,7 +556,7 @@ function ValueBlock({ card, layout }: { card: CreditCard; layout: "stack" | "sid
   return (
     <dl className="cp-money">
       <div>
-        <dt>قيمتها لك</dt>
+        <dt>ترجع لك</dt>
         <dd className={ddClass} data-testid="text-card-value">{figure}<small>{note}</small></dd>
       </div>
       <div className="cp-calc">
@@ -739,9 +740,9 @@ function alternativeFacts(card: CreditCard, alt: CreditCard): [label: string, va
   const facts: [string, string][] = [];
   if (mine != null && theirs != null) {
     const gap = Math.round(mine - theirs);
-    facts.push(["مقارنة بهذي", gap > 0 ? `أقل بـ${formatSAR(gap)}` : gap < 0 ? `أعلى بـ${formatSAR(-gap)}` : "نفس صافي القيمة"]);
+    facts.push(["مقارنة بهذي", gap > 0 ? `أقل بـ${formatSAR(gap)}` : gap < 0 ? `أعلى بـ${formatSAR(-gap)}` : "ترجع لك نفس الشي"]);
   } else {
-    facts.push(["القيمة", "حسب توزيع إنفاقك"]);
+    facts.push(["القيمة", "حسب توزيع صرفك"]);
   }
   facts.push(["الرسوم السنوية", alt.annualFee == null ? "غير معلنة" : alt.annualFee === 0 ? "0 ريال" : formatSAR(alt.annualFee)]);
   facts.push(["البنك", alt.bankId === card.bankId ? "نفس البنك" : alt.bank.shortNameAr || alt.bank.nameAr]);
@@ -753,7 +754,7 @@ function cardJsonLd(card: CreditCard): string {
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const fees = [
     card.annualFee == null ? null : card.annualFee === 0 ? "بدون رسوم سنوية" : `الرسوم السنوية ${formatSAR(card.annualFee)}`,
-    card.foreignTxFee == null ? null : `رسوم العملات الأجنبية ${formatPercent(card.foreignTxFee)}`,
+    card.foreignTxFee == null ? null : `رسوم العملة برا ${formatPercent(card.foreignTxFee)}`,
   ].filter((f): f is string => !!f);
   const graph: Record<string, unknown>[] = [
     {

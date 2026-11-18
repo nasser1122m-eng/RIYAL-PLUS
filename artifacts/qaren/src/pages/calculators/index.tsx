@@ -31,6 +31,7 @@ import { formatNumber, formatSAR } from "@/lib/format";
 import { BandArt } from "@/components/rp/band-art";
 import { usePageMeta } from "@/lib/page-meta";
 import { INVESTMENTS_ENABLED, SALARY_QUESTIONS, isClosed } from "@/lib/features";
+import { NAMES } from "@/lib/names";
 
 /* ------------------------------------------------------------------ */
 /* Small page-local form pieces (tokens only, no new visual language)  */
@@ -283,7 +284,7 @@ export default function CalculatorsHub() {
                 <h2 className="text-[17px] font-bold">أفضل بطاقة لك</h2>
                 <p className="mt-1 text-[15px] leading-7 text-[var(--rp-ink-500)]">
                   رتّب البطاقات الفعلية حسب صافي قيمة المكافآت السنوية بعد
-                  الرسوم، بناءً على راتبك وإنفاقك.
+                  الرسوم، بناءً على راتبك وصرفك.
                 </p>
               </div>
               <Link
@@ -302,7 +303,7 @@ export default function CalculatorsHub() {
               <div>
                 <h2 className="text-[17px] font-bold">صمّم محفظتك</h2>
                 <p className="mt-1 text-[15px] leading-7 text-[var(--rp-ink-500)]">
-                  أفضل تركيبة من بطاقتين أو ثلاث: كل فئة إنفاق على البطاقة
+                  أفضل تركيبة من بطاقتين أو ثلاث: كل فئة صرف على البطاقة
                   التي تكافئها أكثر، والصافي بعد كل الرسوم.
                 </p>
               </div>
@@ -322,8 +323,8 @@ export default function CalculatorsHub() {
               <div>
                 <h2 className="text-[17px] font-bold">هل بطاقتك الحالية تخسّرك؟</h2>
                 <p className="mt-1 text-[15px] leading-7 text-[var(--rp-ink-500)]">
-                  اختر بطاقتك وإنفاقك، ونقارن صافي قيمتها السنوية بأفضل بطاقة
-                  لنفس الإنفاق، مع أسباب الفرق.
+                  اختر بطاقتك وصرفك، ونقارن صافي قيمتها السنوية بأفضل بطاقة
+                  لنفس الصرف، مع أسباب الفرق.
                 </p>
               </div>
               <Link
@@ -341,9 +342,9 @@ export default function CalculatorsHub() {
                 aria-hidden
               />
               <div>
-                <h2 className="text-[17px] font-bold">صمّم محفظتك مع ريال+</h2>
+                <h2 className="text-[17px] font-bold">{NAMES.ask}</h2>
                 <p className="mt-1 text-[15px] leading-7 text-[var(--rp-ink-500)]">
-                  قل لريال+ كم تصرف وعلى وش، ويحسب لك كم ترجّع لك كل بطاقة بالريال في السنة بعد الرسوم.
+                  قل لريال+ كم تصرف وعلى وش، ويحسب لك كم ترجع لك كل بطاقة بالريال في السنة بعد الرسوم.
                 </p>
               </div>
               <Link
@@ -410,7 +411,7 @@ export default function CalculatorsHub() {
                 <>
                   <NumberField
                     id="cb-spend"
-                    label="الإنفاق الشهري"
+                    label="الصرف الشهري"
                     value={cbSpend}
                     onChange={setCbSpend}
                     suffix="ريال"
@@ -447,8 +448,8 @@ export default function CalculatorsHub() {
                   />
                   {cbCap > 0 && (cbSpend * cbRate) / 100 > cbCap && (
                     <p className="border-t border-[var(--rp-line)] py-3 text-[13px] text-[var(--rp-amber-700)]">
-                      وصلت للحد الأقصى: الإنفاق فوق{" "}
-                      {formatSAR((cbCap * 100) / cbRate)} شهرياً لا يزيد
+                      وصلت للحد الأقصى: الصرف فوق{" "}
+                      {formatSAR((cbCap * 100) / cbRate)} بالشهر لا يزيد
                       الاسترداد.
                     </p>
                   )}
@@ -460,7 +461,7 @@ export default function CalculatorsHub() {
               id="points"
               icon={Coins}
               title="قيمة النقاط"
-              description="حوّل رصيد نقاطك أو إنفاقك إلى قيمة بالريال حسب معدل الكسب وقيمة النقطة التي ينشرها البرنامج."
+              description="حوّل رصيد نقاطك أو صرفك إلى قيمة بالريال حسب معدل الكسب وقيمة النقطة التي ينشرها البرنامج."
               inputs={
                 <>
                   <fieldset className="sm:col-span-2">
@@ -481,7 +482,7 @@ export default function CalculatorsHub() {
                             onChange={() => setPtMode(m)}
                             className="h-4 w-4 accent-[var(--rp-green-600)]"
                           />
-                          {m === "spend" ? "الإنفاق الشهري" : "رصيد النقاط"}
+                          {m === "spend" ? "الصرف الشهري" : "رصيد النقاط"}
                         </label>
                       ))}
                     </div>
@@ -489,7 +490,7 @@ export default function CalculatorsHub() {
                   <NumberField
                     id="pt-amount"
                     label={
-                      ptMode === "spend" ? "الإنفاق الشهري" : "رصيد النقاط"
+                      ptMode === "spend" ? "الصرف الشهري" : "رصيد النقاط"
                     }
                     value={ptAmount}
                     onChange={setPtAmount}
@@ -533,19 +534,19 @@ export default function CalculatorsHub() {
                   )}
                 </>
               }
-              footnote="قيمة النقطة تختلف حسب طريقة الاستبدال (تذاكر، قسائم، استرداد نقدي). استخدم القيمة المنشورة لطريقة الاستبدال التي تستخدمها فعلاً."
+              footnote="قيمة النقطة تختلف حسب طريقة الاستبدال (تذاكر، قسائم، كاش باك). استخدم القيمة المنشورة لطريقة الاستبدال التي تستخدمها فعلاً."
             />
 
             <CalcSection
               id="miles"
               icon={TrendingUp}
               title="قيمة الأميال"
-              description="تقدير قيمة الأميال المكتسبة من إنفاقك وفق معدل الأميال وقيمة الميل."
+              description="تقدير قيمة الأميال المكتسبة من صرفك وفق معدل الأميال وقيمة الميل."
               inputs={
                 <>
                   <NumberField
                     id="mi-spend"
-                    label="الإنفاق الشهري"
+                    label="الصرف الشهري"
                     value={miSpend}
                     onChange={setMiSpend}
                     suffix="ريال"

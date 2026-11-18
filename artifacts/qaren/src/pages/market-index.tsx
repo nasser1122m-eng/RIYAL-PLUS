@@ -128,10 +128,10 @@ function Edition({ edition, editions }: { edition: MarketIndexEdition; editions:
     <ShareBlock edition={edition} />
     <Tiles edition={edition} />
     <details className="rp-mi-profile">
-      <summary>الإنفاق النموذجي في سطر «صافي القيمة»</summary>
-      <p>راتب <bdi>{figure(content.typicalSpending.monthlySalary, "sar")}</bdi> وإنفاق <bdi>{figure(content.typicalSpending.monthlySpend, "sar")}</bdi> شهرياً، موزعاً كالتالي:</p>
+      <summary>الصرف النموذجي في سطر «صافي القيمة»</summary>
+      <p>راتب <bdi>{figure(content.typicalSpending.monthlySalary, "sar")}</bdi> وصرف <bdi>{figure(content.typicalSpending.monthlySpend, "sar")}</bdi> بالشهر، موزعاً كالتالي:</p>
       <ul>{content.typicalSpending.lines.map((l) => <li key={l.labelAr}>{l.labelAr}: <bdi>{figure(l.monthly, "sar")}</bdi></li>)}</ul>
-      <p>الصافي = المكافآت السنوية − الرسوم السنوية − رسوم المشتريات الدولية. لبطاقات الكاش باك بالريال فقط، ولمن يستوفي الحد الأدنى المعلن للراتب. احسب صافي القيمة لإنفاقك من <Link href="/best-card">أفضل بطاقة لك</Link>.</p>
+      <p>الصافي = المكافآت السنوية − الرسوم السنوية − رسوم العملة برا. لبطاقات الكاش باك بالريال فقط، ولمن يستوفي الحد الأدنى المعلن للراتب. احسب كم ترجع لك لصرفك من <Link href="/best-card">أفضل بطاقة لك</Link>.</p>
     </details>
     <Changes changes={content.changes} />
     <Archive editions={editions} current={edition.month} />

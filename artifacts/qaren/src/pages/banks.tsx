@@ -20,6 +20,7 @@ import { BandArt } from "@/components/rp/band-art";
 import { usePageMeta } from "@/lib/page-meta";
 import { trackBankLinkClick } from "@/lib/apply-link";
 import { CardPointsInline } from "@/components/rp/points";
+import { COUNT, NAMES, countAr } from "@/lib/names";
 
 function BankCard({ card, bank }: { card: CreditCard; bank: Bank }) {
   return (
@@ -53,7 +54,7 @@ function BankCard({ card, bank }: { card: CreditCard; bank: Bank }) {
 }
 
 export default function BanksPage() {
-  usePageMeta({ title: "دليل البنوك السعودية وبطاقاتها", description: "تصفح البنوك السعودية وعدد بطاقاتها الائتمانية وعروضها، وانتقل إلى بطاقات كل بنك لمقارنتها." });
+  usePageMeta({ title: "البنوك السعودية وبطاقاتها", description: "تصفح البنوك السعودية وعدد بطاقاتها الائتمانية وعروضها، وانتقل إلى بطاقات كل بنك لمقارنتها." });
   const banksQuery = useListBanks();
   // The public cards endpoint returns the complete active catalog when no
   // limit is supplied. Do not add a global cap here: cards are grouped under
@@ -80,24 +81,24 @@ export default function BanksPage() {
   const mostCards = [...banks].sort((a, b) => (cardsByBank.get(b.id)?.length ?? 0) - (cardsByBank.get(a.id)?.length ?? 0))[0];
   const picks: TemplatePick[] = [];
   const art = (card: CreditCard) => <CardRender color={card.cardArtColor} network={card.network} tier={card.tier} cardName={card.nameAr} bankName={card.bank.nameAr} bank={card.bank} imageUrl={card.imageUrl} size="md" />;
-  if (topCard && topValue) picks.push({ label: "الأعلى صافي قيمة لإنفاق نموذجي", name: topCard.nameAr, href: `/cards/${topCard.slug}`, media: art(topCard), fact: { label: typical.labelAr, value: formatSAR(topValue.netValue) }, cta: { href: `/cards/${topCard.slug}`, label: "تفاصيل البطاقة" } });
+  if (topCard && topValue) picks.push({ label: "اللي ترجع أكثر على صرف نموذجي", name: topCard.nameAr, href: `/cards/${topCard.slug}`, media: art(topCard), fact: { label: typical.labelAr, value: formatSAR(topValue.netValue) }, cta: { href: `/cards/${topCard.slug}`, label: "تفاصيل البطاقة" } });
   if (cheapest) picks.push({ label: "من الأقل رسوماً بين بطاقات الكاش باك", name: cheapest.nameAr, href: `/cards/${cheapest.slug}?pick=fee`, media: art(cheapest), fact: { label: "الرسوم السنوية", value: formatSAR(cheapest.annualFee) }, cta: { href: `/cards/${cheapest.slug}`, label: "راجع الرسوم والشروط" } });
-  if (mostCards && cards.length) picks.push({ label: "الأكثر بطاقات في دليلنا", name: mostCards.nameAr, href: `/cards?bankId=${mostCards.id}`, media: mostCards.logoUrl ? <img src={mostCards.logoUrl} alt="" /> : null, fact: { label: "بطاقات في الدليل", value: formatNumber(cardsByBank.get(mostCards.id)?.length ?? 0) }, cta: { href: `/cards?bankId=${mostCards.id}`, label: "استعرض البطاقات" } });
+  if (mostCards && cards.length) picks.push({ label: "الأكثر بطاقات في دليلنا", name: mostCards.nameAr, href: `/cards?bankId=${mostCards.id}`, media: mostCards.logoUrl ? <img src={mostCards.logoUrl} alt="" /> : null, fact: { label: "بطاقات في الدليل", value: formatNumber(cardsByBank.get(mostCards.id)?.length ?? 0) }, cta: { href: `/cards?bankId=${mostCards.id}`, label: "شوف البطاقات" } });
 
   return (
     <div className="rp-hub">
       <PageBand art={<BandArt illus="bank" />}
         updated={formatDate([...banks, ...cards].reduce((date, record) => record.updatedAt > date ? record.updatedAt : date, ""))}
-        title="دليل البنوك السعودية"
-        dek="تعرّف على البنوك العاملة في السعودية، بما فيها البنوك الرقمية، واستعرض بطاقاتها في مكان واحد."
+        title="البنوك السعودية"
+        dek="تعرّف على البنوك العاملة في السعودية، بما فيها البنوك الرقمية، وشوف بطاقاتها في مكان واحد."
         crumbs={[{ label: "البنوك" }]}
       />
       <div className="rp-container rp-hub-content">
         <MarketSnapshot variant="hub" defaultTab="cards" />
         <HubToolsRow tools={["/best-card", "/wallet", "/cards/compare"]} />
         {picks.length > 0 && <PicksGrid title="اختياراتنا بمعايير واضحة" picks={picks} />}
-        <ExploreTiles title="استكشف البطاقات حسب احتياجك" tiles={Object.entries(CARD_CATEGORY_LABELS).map(([category, label]) => ({ href: `/cards?category=${category}`, label, meta: `${formatNumber(cards.filter(card => card.categories.some(item => item === category)).length)} بطاقة` }))} />
-        {!loading && !error && <DirectoryGrid title="دليل البنوك" items={banks.map(bank => ({ name: bank.nameAr, logoUrl: bank.logoUrl, href: `/cards?bankId=${bank.id}`, meta: `${formatNumber(cardsByBank.get(bank.id)?.length ?? 0)} بطاقة` }))} />}
+        <ExploreTiles title="شوف البطاقات حسب احتياجك" tiles={Object.entries(CARD_CATEGORY_LABELS).map(([category, label]) => ({ href: `/cards?category=${category}`, label, meta: countAr(cards.filter(card => card.categories.some(item => item === category)).length, COUNT.card) }))} />
+        {!loading && !error && <DirectoryGrid title={NAMES.banks} items={banks.map(bank => ({ name: bank.nameAr, logoUrl: bank.logoUrl, href: `/cards?bankId=${bank.id}`, meta: countAr(cardsByBank.get(bank.id)?.length ?? 0, COUNT.card) }))} />}
         <section className="rp-hub-directory" aria-label="بطاقات كل بنك">
         {loading ? (
           <div className="grid gap-6 md:grid-cols-2" aria-label="جاري التحميل">
@@ -107,7 +108,7 @@ export default function BanksPage() {
           </div>
         ) : error ? (
           <NoticeBox tone="error">
-            تعذر تحميل دليل البنوك الآن. حاول تحديث الصفحة مرة أخرى.
+            تعذر تحميل البنوك الآن. حاول تحديث الصفحة مرة أخرى.
             <button type="button" className="btn-outline" onClick={() => { void banksQuery.refetch(); void cardsQuery.refetch(); }}>إعادة المحاولة</button>
           </NoticeBox>
         ) : banks.length === 0 ? (
@@ -146,7 +147,7 @@ export default function BanksPage() {
                     <Landmark className="h-5 w-5 shrink-0 text-[var(--rp-green-700)]" aria-hidden />
                   </header>
                   <div className="mt-4 flex items-center justify-between text-[13px] text-[var(--rp-ink-500)]">
-                    <span className="inline-flex items-center gap-1"><CreditCardIcon className="h-4 w-4" /> {formatNumber(cards.length)} بطاقة</span>
+                    <span className="inline-flex items-center gap-1"><CreditCardIcon className="h-4 w-4" /> {countAr(cards.length, COUNT.card)}</span>
                     {bank.website && <a href={bank.website} target="_blank" rel="noopener" className="inline-flex min-h-[44px] items-center underline" data-testid={`link-bank-website-${bank.id}`} onClick={() => trackBankLinkClick(bank, "banks_directory")}>الموقع الرسمي</a>}
                   </div>
                   {cards.length ? (

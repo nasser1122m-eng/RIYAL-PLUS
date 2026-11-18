@@ -41,7 +41,7 @@ type NextAction = "details" | "compare" | "apply" | "save" | "share" | "no_card"
 const track = (action: NextAction) => trackEvent("current_card_next_action", { action });
 
 export default function CurrentCardCheckPage() {
-  usePageMeta({ title: "هل بطاقتك الحالية تخسّرك؟", description: "قارن بطاقتك الحالية بالبدائل لنفس إنفاقك، واعرف الفرق السنوي قبل أن تقرر التغيير." });
+  usePageMeta({ title: "هل بطاقتك الحالية تخسّرك؟", description: "قارن بطاقتك الحالية بالبدائل لنفس صرفك، واعرف الفرق السنوي قبل أن تقرر التغيير." });
   const [restored] = useState(() => parseCurrentCardLink(window.location.search));
   const spending = useSpendingProfile(restored.spend, restored.salary);
   const catalogue = useListCards();
@@ -156,19 +156,19 @@ export default function CurrentCardCheckPage() {
             )}
             {query.trim() && matches.length === 0 && catalogue.data && <p className="rp-pay-hint">لا توجد بطاقة بهذا الاسم في دليلنا.</p>}
             <Link href={noCardHref} className="rp-cc-nocard" onClick={() => track("no_card")} data-testid="link-cc-no-card">
-              لا أملك بطاقة — اعرض أفضل بطاقة لإنفاقي <ChevronLeft className="inline h-4 w-4" aria-hidden />
+              لا أملك بطاقة — اعرض أفضل بطاقة لصرفي <ChevronLeft className="inline h-4 w-4" aria-hidden />
             </Link>
           </>
         )}
         {vsCard && (
           <div className="rp-cc-vs" data-testid="cc-vs-card">
             <span>تقارنها بـ<b>{vsCard.nameAr}</b></span>
-            <button type="button" onClick={() => { setVsSlug(null); track("switch_to_best"); }} data-testid="button-cc-vs-clear">قارن بالأفضل لإنفاقك بدلاً منها</button>
+            <button type="button" onClick={() => { setVsSlug(null); track("switch_to_best"); }} data-testid="button-cc-vs-clear">قارن بالأفضل لصرفك بدلاً منها</button>
           </div>
         )}
       </fieldset>
       <fieldset className="rp-pay-step">
-        <legend><span className="rp-pay-num">2</span> راتبك وإنفاقك الشهري</legend>
+        <legend><span className="rp-pay-num">2</span> راتبك وصرفك الشهري</legend>
         <SpendingFields state={spending} />
       </fieldset>
     </div>
@@ -178,7 +178,7 @@ export default function CurrentCardCheckPage() {
   if (catalogue.isError) body = <NoticeBox tone="error">تعذر تحميل البطاقات. حدّث الصفحة وحاول مرة أخرى.</NoticeBox>;
   else if (!catalogue.data) body = <p className="rp-pay-hint" aria-busy="true">جارٍ تحميل البطاقات…</p>;
   else if (cardSlug && !card) body = <NoticeBox>هذه البطاقة لم تعد في دليلنا؛ اختر بطاقتك من القائمة.</NoticeBox>;
-  else if (!card) body = <NoticeBox>اختر البطاقة التي تستخدمها اليوم، ونحسب كم تعطيك سنوياً مقارنة بالأفضل لإنفاقك.</NoticeBox>;
+  else if (!card) body = <NoticeBox>اختر البطاقة التي تستخدمها اليوم، ونحسب كم تعطيك بالسنة مقارنة بالأفضل لصرفك.</NoticeBox>;
   else if (answered && check.isError) body = <NoticeBox tone="error">تعذر الحساب الآن. حاول مرة أخرى بعد قليل.</NoticeBox>;
   else if (!result) body = <p className="rp-pay-hint" aria-busy="true">جارٍ الحساب…</p>;
   else body = <CheckResult result={result} owned={!!mine.data?.some((m) => m.cardId === result.current.card.id)} linkQuery={linkQuery} onUseBest={() => { setVsSlug(null); track("switch_to_best"); }} />;
@@ -188,11 +188,11 @@ export default function CurrentCardCheckPage() {
       <PageBand
         art={<BandArt illus="calc" />}
         title="هل بطاقتك الحالية تخسّرك؟"
-        dek="اختر البطاقة التي تستخدمها وإنفاقك الشهري، ونقارن صافي قيمتها السنوية بأفضل بطاقة لنفس الإنفاق."
+        dek="اختر البطاقة التي تستخدمها وصرفك الشهري، ونقارن صافي قيمتها السنوية بأفضل بطاقة لنفس الصرف."
         crumbs={[{ label: "الأدوات", href: "/calculators" }, { label: "هل بطاقتك الحالية تخسّرك؟" }]}
       />
       <div className="rp-container py-8">
-        <ToolLayout inputsTitle="بطاقتك وإنفاقك" resultTitle="النتيجة" inputs={inputs} result={body} resultId="cc-result" />
+        <ToolLayout inputsTitle="بطاقتك وصرفك" resultTitle="النتيجة" inputs={inputs} result={body} resultId="cc-result" />
       </div>
     </div>
   );
@@ -202,31 +202,31 @@ function headline(r: CurrentCardCheck): { question: string; title: ReactNode; re
   const mine = r.current.card.nameAr;
   const other = r.compared;
   const otherName = other?.card.nameAr ?? "";
-  const otherRole = r.mode === "best" ? "الأفضل لإنفاقك وفق ترتيبنا" : "البطاقة التي اخترت المقارنة بها";
+  const otherRole = r.mode === "best" ? "الأفضل لصرفك وفق ترتيبنا" : "البطاقة التي اخترت المقارنة بها";
   const question = r.mode === "chosen" ? `${mine} أم ${otherName}؟` : `هل ${mine} تخسّرك؟`;
   switch (r.verdict) {
     case "gap":
-      return { question, title: <>تخسر نحو <span data-testid="text-cc-gap">{formatSAR(Math.round(r.gap!))}</span> سنوياً مقارنة بـ{otherName}</>, reason: <>{otherName} هي {otherRole}، وتعطيك صافي قيمة سنوية أعلى لنفس الإنفاق.</> };
+      return { question, title: <>تخسر نحو <span data-testid="text-cc-gap">{formatSAR(Math.round(r.gap!))}</span> بالسنة مقارنة بـ{otherName}</>, reason: <>{otherName} هي {otherRole}، وتعطيك صافي قيمة سنوية أعلى لنفس الصرف.</> };
     case "close":
-      return { question, title: <>بطاقتك خيار موفّق لإنفاقك</>, reason: <>الفرق عن {otherName} نحو <span data-testid="text-cc-gap">{formatSAR(Math.round(r.gap!))}</span> سنوياً فقط، أقل من {formatSAR(r.marginSar)}؛ التبديل لا يستحق العناء غالباً.</> };
+      return { question, title: <>بطاقتك خيار موفّق لصرفك</>, reason: <>الفرق عن {otherName} نحو <span data-testid="text-cc-gap">{formatSAR(Math.round(r.gap!))}</span> بالسنة فقط، أقل من {formatSAR(r.marginSar)}؛ التبديل لا يستحق العناء غالباً.</> };
     case "best":
       if (r.mode === "chosen") {
         const ahead = (r.current.netValue ?? 0) - (other?.netValue ?? 0);
-        return { question, title: <>بطاقتك تتفوق على {otherName}</>, reason: ahead > 0 ? <>تعطيك نحو {formatSAR(Math.round(ahead))} أكثر سنوياً لهذا الإنفاق؛ لا داعي للتبديل إليها.</> : <>تعطيك صافي القيمة نفسها لهذا الإنفاق؛ لا داعي للتبديل إليها.</> };
+        return { question, title: <>بطاقتك تتفوق على {otherName}</>, reason: ahead > 0 ? <>تعطيك نحو {formatSAR(Math.round(ahead))} أكثر بالسنة لهذا الصرف؛ لا داعي للتبديل إليها.</> : <>تعطيك صافي القيمة نفسها لهذا الصرف؛ لا داعي للتبديل إليها.</> };
       }
       return {
         question,
-        title: <>بطاقتك هي الأفضل لإنفاقك</>,
+        title: <>بطاقتك هي الأفضل لصرفك</>,
         reason: r.isCurrentBest
-          ? <>لا توجد في دليلنا بطاقة تعطيك صافي قيمة سنوية أعلى لهذا الإنفاق. اختيار موفّق.</>
-          : <>تعطيك صافي قيمة سنوية أعلى من {otherName}، الأولى في ترتيبنا لهذا الإنفاق. اختيار موفّق.</>,
+          ? <>لا توجد في دليلنا بطاقة تعطيك صافي قيمة سنوية أعلى لهذا الصرف. اختيار موفّق.</>
+          : <>تعطيك صافي قيمة سنوية أعلى من {otherName}، الأولى في ترتيبنا لهذا الصرف. اختيار موفّق.</>,
       };
     case "unvalued":
       return { question, title: <>لا نستطيع حساب ما تخسره {mine}</>, reason: <span data-testid="text-cc-missing">{r.current.missingAr.join("، ")}.</span> };
     case "compared_unvalued":
       return { question, title: <>لا نستطيع حساب قيمة {otherName} بالريال</>, reason: other?.card.milesProgram ? "بطاقة أميال، ولا نحوّل الأميال إلى ريالات." : "بعض رسومها أو مكافآتها غير معلن، فلا نقارن بها." };
     default:
-      return { question, title: <>لا توجد بطاقة يمكن ترتيبها لهذا الإنفاق</>, reason: "جرّب تعديل الراتب أو الإنفاق." };
+      return { question, title: <>لا توجد بطاقة يمكن ترتيبها لهذا الصرف</>, reason: "جرّب تعديل الراتب أو الصرف." };
   }
 }
 
@@ -234,12 +234,12 @@ function reasonLine(reason: CurrentCardGapReason, otherName: string): ReactNode 
   const amount = formatSAR(Math.round(Math.abs(reason.impact)));
   const side = reason.impact > 0 ? `لصالح ${otherName}` : "لصالح بطاقتك";
   if (reason.kind === "category") {
-    return <><b>{reason.labelAr}:</b> <Pct value={reason.currentRatePercent} /> على بطاقتك مقابل <Pct value={reason.bestRatePercent} /> — {amount} سنوياً {side}</>;
+    return <><b>{reason.labelAr}:</b> <Pct value={reason.currentRatePercent} /> على بطاقتك مقابل <Pct value={reason.bestRatePercent} /> — {amount} بالسنة {side}</>;
   }
   if (reason.kind === "annual_fee") {
     return <><b>الرسوم السنوية:</b> {formatSAR(reason.current)} على بطاقتك مقابل {formatSAR(reason.best)} — {amount} {side}</>;
   }
-  return <><b>رسوم المشتريات الدولية:</b> نحو {formatSAR(reason.current)} سنوياً على بطاقتك مقابل {formatSAR(reason.best)} — {amount} {side}</>;
+  return <><b>رسوم العملة برا:</b> نحو {formatSAR(reason.current)} بالسنة على بطاقتك مقابل {formatSAR(reason.best)} — {amount} {side}</>;
 }
 
 function CheckResult({ result, owned, linkQuery, onUseBest }: { result: CurrentCardCheck; owned: boolean; linkQuery: string; onUseBest: () => void }) {
@@ -285,13 +285,13 @@ function CheckResult({ result, owned, linkQuery, onUseBest }: { result: CurrentC
     url.search = linkQuery;
     url.hash = "";
     const ok = await copyText(url.toString());
-    toast(ok ? { description: "تم نسخ رابط النتيجة؛ يفتح بالبطاقة والإنفاق نفسيهما." } : { variant: "destructive", description: "تعذر النسخ تلقائياً؛ انسخ الرابط من شريط العنوان." });
+    toast(ok ? { description: "تم نسخ رابط النتيجة؛ يفتح بالبطاقة والصرف نفسيهما." } : { variant: "destructive", description: "تعذر النسخ تلقائياً؛ انسخ الرابط من شريط العنوان." });
   };
 
   const facts = [
-    { label: "بطاقتك سنوياً", value: <span data-testid="text-cc-current-net">{net(current.netValue, current.card)}</span> },
+    { label: "بطاقتك بالسنة", value: <span data-testid="text-cc-current-net">{net(current.netValue, current.card)}</span> },
     ...(other && otherIsDifferent ? [{ label: result.mode === "best" ? `الأفضل: ${other.card.nameAr}` : other.card.nameAr, value: <span data-testid="text-cc-best-net">{net(other.netValue, other.card)}</span> }] : []),
-    ...(result.gap != null && result.gap > 0 ? [{ label: "الفرق سنوياً", value: formatSAR(Math.round(result.gap)) }] : []),
+    ...(result.gap != null && result.gap > 0 ? [{ label: "الفرق بالسنة", value: formatSAR(Math.round(result.gap)) }] : []),
   ];
 
   return (
@@ -325,7 +325,7 @@ function CheckResult({ result, owned, linkQuery, onUseBest }: { result: CurrentC
       </section>
 
       <p className="rp-pay-criterion" data-testid="text-cc-criterion">
-        المقياس: {result.criterionAr}، لإنفاقك المدخل. {result.verdict === "close" && <>نعتبر فرقاً حتى {formatSAR(result.marginSar)} سنوياً غير كافٍ للتبديل.</>}
+        المقياس: {result.criterionAr}، لصرفك المدخل. {result.verdict === "close" && <>نعتبر فرقاً حتى {formatSAR(result.marginSar)} بالسنة غير كافٍ للتبديل.</>}
       </p>
       {suggestSwitch && otherApply && <p className="rp-pay-hint">التقديم على موقع <bdi>{otherApply.siteLabel}</bdi>.</p>}
       {other && other.eligible === false && otherIsDifferent && (
@@ -348,12 +348,12 @@ function CheckResult({ result, owned, linkQuery, onUseBest }: { result: CurrentC
 
       {result.mode === "chosen" && result.best && result.best.card.id !== other?.card.id && result.best.card.id !== current.card.id && (
         <p className="rp-pay-hint" data-testid="text-cc-best-overall">
-          الأفضل لإنفاقك في ترتيبنا: <b>{result.best.card.nameAr}</b> ({net(result.best.netValue, result.best.card)} سنوياً).{" "}
+          الأفضل لصرفك في ترتيبنا: <b>{result.best.card.nameAr}</b> ({net(result.best.netValue, result.best.card)} بالسنة).{" "}
           <button type="button" className="rp-cc-linkbtn" onClick={onUseBest}>قارن بها</button>
         </p>
       )}
       {result.verdict === "unvalued" && result.best && (
-        <p className="rp-pay-hint">الأفضل لإنفاقك في ترتيبنا: <Link href={`/cards/${result.best.card.slug}`}>{result.best.card.nameAr}</Link> بصافي {formatSAR(result.best.netValue)} سنوياً.</p>
+        <p className="rp-pay-hint">الأفضل لصرفك في ترتيبنا: <Link href={`/cards/${result.best.card.slug}`}>{result.best.card.nameAr}</Link> بصافي {formatSAR(result.best.netValue)} بالسنة.</p>
       )}
 
       <div className="rp-cc-keep">
@@ -391,7 +391,7 @@ function ComparisonTable({ result }: { result: CurrentCardCheck }) {
     <div className="rp-cc-table-wrap">
       <table className="rp-cc-table">
         <thead>
-          <tr><th scope="col">البند (سنوياً)</th><th scope="col">{current.card.nameAr}</th>{other && <th scope="col">{other.card.nameAr}</th>}</tr>
+          <tr><th scope="col">البند (بالسنة)</th><th scope="col">{current.card.nameAr}</th>{other && <th scope="col">{other.card.nameAr}</th>}</tr>
         </thead>
         <tbody>
           {categories.map((c) => {
@@ -399,8 +399,8 @@ function ComparisonTable({ result }: { result: CurrentCardCheck }) {
             return <tr key={c}><th scope="row">{label}</th><td>{cell(current.breakdown, c)}</td>{other && <td>{cell(other.breakdown, c)}</td>}</tr>;
           })}
           <tr><th scope="row">الرسوم السنوية</th><td>{current.annualFee == null ? "غير معلن" : `− ${formatSAR(current.annualFee)}`}</td>{other && <td>{other.annualFee == null ? "غير معلن" : `− ${formatSAR(other.annualFee)}`}</td>}</tr>
-          <tr><th scope="row">رسوم العملات الأجنبية</th><td>{current.fxCost == null ? "غير معلن" : `− ${formatSAR(current.fxCost)}`}</td>{other && <td>{other.fxCost == null ? "غير معلن" : `− ${formatSAR(other.fxCost)}`}</td>}</tr>
-          <tr className="is-total"><th scope="row">صافي القيمة السنوية</th><td>{net(current.netValue, current.card)}</td>{other && <td>{net(other.netValue, other.card)}</td>}</tr>
+          <tr><th scope="row">رسوم العملة برا</th><td>{current.fxCost == null ? "غير معلن" : `− ${formatSAR(current.fxCost)}`}</td>{other && <td>{other.fxCost == null ? "غير معلن" : `− ${formatSAR(other.fxCost)}`}</td>}</tr>
+          <tr className="is-total"><th scope="row">كم ترجع لك بالسنة</th><td>{net(current.netValue, current.card)}</td>{other && <td>{net(other.netValue, other.card)}</td>}</tr>
         </tbody>
       </table>
     </div>
