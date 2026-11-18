@@ -47,10 +47,12 @@ describe("«نقاط ريال+» from store purchases", () => {
     assert.equal(normalizeStatus(undefined), "pending");
   });
 
-  it("shows no points while the program is off, examples only in the demo", () => {
+  it("shows no points while the program is off, examples in the demo and by default (18 Nov 2026)", () => {
     const before = process.env.SHOP_POINTS;
-    delete process.env.SHOP_POINTS;
+    process.env.SHOP_POINTS = "off";
     assert.equal(storePoints(store("namshi")), null);
+    delete process.env.SHOP_POINTS;
+    assert.deepEqual(storePoints(store("namshi")), { rate: 3, example: true }, "unset: the founder's examples");
     process.env.SHOP_POINTS = "demo";
     assert.deepEqual(storePoints(store("namshi")), { rate: 3, example: true });
     process.env.SHOP_POINTS = "on";

@@ -14,15 +14,20 @@ import { logger } from "./logger";
  * «معلّقة» until the store approves the purchase (after its return window), then join the balance in the same ledger as
  * the rewards shop (lib/loyalty.ts), so redeeming works as it already does.
  *
- * SHOP_POINTS: unset/«off» on the live demo until ArabClicks approves Riyal+ and a rewards supplier is in place
- * (nothing about points is shown or promised). «on» shows points only for stores with a real affiliate link and
- * commission. «demo» (a local preview only) fills example commissions so the pages can be seen; the API marks them
- * `example: true` and the pages say «مثال».
+ * SHOP_POINTS: «off» shows nothing about points. «on» shows points only for stores with a real affiliate link and
+ * commission. «demo» fills example commissions; the API marks them `example: true` and the pages say «مثال». Unset
+ * means SHOP_POINTS_DEFAULT below (the examples, since 18 Nov 2026).
  */
 export type ShopPointsMode = "off" | "demo" | "on";
+/**
+ * With SHOP_POINTS unset: the example rates, marked «مثال» on every page (Nasser, 18 Nov 2026, 20:30: «show the points
+ * for now even if its example»). No store has signed yet, so nobody earns them; the pages say «قريباً», and example
+ * rates are never added to a riyal total. SHOP_POINTS=off hides them again; «on» once a store has signed.
+ */
+export const SHOP_POINTS_DEFAULT: ShopPointsMode = "demo";
 export const shopPointsMode = (): ShopPointsMode => {
   const v = (process.env.SHOP_POINTS ?? "").trim().toLowerCase();
-  return v === "on" ? "on" : v === "demo" ? "demo" : "off";
+  return v === "on" ? "on" : v === "demo" ? "demo" : v === "off" ? "off" : SHOP_POINTS_DEFAULT;
 };
 
 /** The visitor's share of Riyal+'s commission (owner, 17 Nov 2026). */
@@ -34,7 +39,7 @@ export const CHALLENGE = { stores: 3, bonus: 500 } as const;
 /** Extra points on every approved purchase, by level (the level comes from the points ever earned). */
 export const LEVEL_BONUS_PCT: Record<string, number> = { bronze: 0, silver: 5, gold: 10, platinum: 15 };
 
-/** Example commissions for the «demo» preview only: the low end of what the 11 Nov review found, never shown as real. */
+/** Example commissions for «demo»: the low end of what the 11 Nov review found, always marked «مثال», never shown as real. */
 const DEMO_COMMISSION_PCT: Record<string, number> = {
   noon: 4, amazon: 4, namshi: 6, shein: 6, trendyol: 6, farfetch: 6, ounass: 6, vogacloset: 6, goldenscent: 6,
   niceone: 6, sephora: 6, jarir: 6, extra: 4, ikea: 4, booking: 4, agoda: 4, almosafer: 4, halalbooking: 4,
