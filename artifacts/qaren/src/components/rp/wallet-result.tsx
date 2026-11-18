@@ -160,19 +160,19 @@ export function WalletResult({
       </div>
       <div className="k-col">
 
-      {lead === "none" && plan.length > 0 ? <PlanRows cards={plan} label="بطاقات المحفظة اللي نقترحها" /> : null}
+      {lead === "none" && plan.length > 0 ? <PlanRows cards={plan} label="بطاقات المحفظة اللي نقترحها" inUnits={kind != null} /> : null}
 
       {lead === "gap" ? (
         <>
-          {plan.length > 0 ? <PlanRows cards={plan} label="البطاقات اللي نقترحها" /> : null}
-          <HeldRows cards={held} size="compact" title={`${yours(held.length)} الحين`} />
+          {plan.length > 0 ? <PlanRows cards={plan} label="البطاقات اللي نقترحها" inUnits={kind != null} /> : null}
+          <HeldRows cards={held} size="compact" title={`${yours(held.length)} الحين`} inUnits={kind != null} />
         </>
       ) : null}
 
       {lead === "fine" ? (
         <>
           <OfferRows offers={offers} />
-          <HeldRows cards={held} size="compact" title={`${yours(held.length)} الحين`} />
+          <HeldRows cards={held} size="compact" title={`${yours(held.length)} الحين`} inUnits={kind != null} />
         </>
       ) : null}
 
@@ -181,7 +181,7 @@ export function WalletResult({
           // The suggested wallet leads: the cards to apply for first (the first «قدّم الآن» on the first screen), then
           // the gap against his cards, marked «تقدير», then his cards.
           <>
-            {plan.length > 0 ? <PlanRows cards={plan} label="البطاقات اللي نقترحها" /> : null}
+            {plan.length > 0 ? <PlanRows cards={plan} label="البطاقات اللي نقترحها" inUnits={kind != null} /> : null}
             <KCard labelledBy="wr-gap-t" testId="wallet-gap">
               <KLabel>تقدير</KLabel>
               <h2 id="wr-gap-t" className="k-card-title">
@@ -202,11 +202,11 @@ export function WalletResult({
               />
               <p className="k-text-2">بعض أرقام البطاقات ما تحققنا منها بعد.</p>
             </KCard>
-            <HeldRows cards={held} size="compact" title={`${yours(held.length)} الحين`} />
+            <HeldRows cards={held} size="compact" title={`${yours(held.length)} الحين`} inUnits={kind != null} />
           </>
         ) : (
           <>
-            <HeldRows cards={held} size="short" />
+            <HeldRows cards={held} size="short" inUnits={kind != null} />
             {view.state === "fine" ? <OfferRows offers={offers} /> : null}
           </>
         )
@@ -433,7 +433,7 @@ function OwnLine({ heldNet, count }: { heldNet: number; count: number }) {
 }
 
 /** The cards to apply for: «نقترح», their yearly return in green, and «قدّم الآن». */
-function PlanRows({ cards, label }: { cards: ResultCard[]; label: string }) {
+function PlanRows({ cards, label, inUnits }: { cards: ResultCard[]; label: string; inUnits: boolean }) {
   return (
     <ul className="k-cardrows" data-wallet-lineup aria-label={label} data-testid="wallet-plan">
       {cards.map(({ card, r, role }) => {
@@ -447,7 +447,7 @@ function PlanRows({ cards, label }: { cards: ResultCard[]; label: string }) {
             name={shortCardName(card.nameAr, card.bank.slug)}
             bank={bankNameAr(card.bank.slug, card.bank.nameAr)}
             role={role ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr } : null}
-            money={planMoney(r)}
+            money={planMoney(r, inUnits)}
             action={<ApplyAction card={card} />}
             testId={`wallet-row-${card.slug}`}
           />
@@ -458,7 +458,7 @@ function PlanRows({ cards, label }: { cards: ResultCard[]; label: string }) {
 }
 
 /** His own cards: «معك», no button; the figure is what each leaves him on this spend, or what it costs. */
-function HeldRows({ cards, size, title }: { cards: ResultCard[]; size: "compact" | "short"; title?: string }) {
+function HeldRows({ cards, size, title, inUnits }: { cards: ResultCard[]; size: "compact" | "short"; title?: string; inUnits: boolean }) {
   if (cards.length === 0) return null;
   const list = (
     <ul className="k-cardrows" aria-label={title ?? "بطاقاتك"} data-testid="wallet-held">
@@ -473,7 +473,7 @@ function HeldRows({ cards, size, title }: { cards: ResultCard[]; size: "compact"
             name={shortCardName(card.nameAr, card.bank.slug)}
             bank={size === "short" ? bankNameAr(card.bank.slug, card.bank.nameAr) : undefined}
             role={size === "short" && role && costs == null ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr } : null}
-            money={heldMoney(r, costs)}
+            money={heldMoney(r, costs, inUnits)}
             testId={`wallet-row-${card.slug}`}
           />
         );
@@ -510,8 +510,9 @@ function OfferRows({ offers }: { offers?: { list: WalletOffer[]; today: string; 
 /**
  * R4 (Head of Product; Design round 4, 18 Nov 2026): every row's figure is after its own fees, so the rows add up to the
  * panel. Two lines beside the button: «ترجع لك 2,680 ريال بالسنة», and under it «بعد رسومها 200 ريال» at 13 px in the
- * secondary ink (fees are ink, never red). A card with no fee keeps one line. Miles and points keep their own unit, and
- * the fee line says what the card costs a year.
+ * secondary ink (fees are ink, never red). A card with no fee keeps one line. When the panel counts miles or points,
+ * those cards keep their own unit and the fee line says what the card costs a year; under a panel in riyals they show
+ * their riyals after fees, marked «≈».
  */
 function feeLine(r: HeldResult): ReactNode {
   const fees = Math.round(r.fee + r.fxCost);
@@ -519,9 +520,30 @@ function feeLine(r: HeldResult): ReactNode {
   return <span className="k-moneyline-fee">{r.kind === "miles" || r.kind === "points" ? `رسومها ${num(fees)} ريال بالسنة` : `بعد رسومها ${num(fees)} ريال`}</span>;
 }
 
-function afterFees(r: HeldResult): ReactNode {
+function afterFees(r: HeldResult, inUnits: boolean): ReactNode {
   const fee = feeLine(r);
-  if ((r.kind === "miles" || r.kind === "points") && r.unitAr) {
+  const units = (r.kind === "miles" || r.kind === "points") && r.unitAr;
+  if (units && !inUnits) {
+    // A miles or points card under a panel in riyals: its riyals after fees first, so the rows still add up to the
+    // panel, marked «≈» (miles and points are valued, not paid); its unit and its fees under them.
+    const fees = Math.round(r.fee + r.fxCost);
+    return (
+      <span className="k-moneyline-two">
+        {r.net < 0 ? (
+          <span className="k-money k-money--ink">تكلّفك ≈ {num(-r.net)} ريال بالسنة</span>
+        ) : (
+          <span>
+            ترجع لك ≈ <KMoney sar={r.net} per="year" />
+          </span>
+        )}
+        <span className="k-moneyline-fee">
+          {num(r.yearlyUnits)} {r.unitAr}
+          {fees > 0 ? `، بعد رسومها ${num(fees)} ريال` : ""}
+        </span>
+      </span>
+    );
+  }
+  if (units) {
     return (
       <span className="k-moneyline-two">
         <span>
@@ -543,20 +565,20 @@ function afterFees(r: HeldResult): ReactNode {
 }
 
 /** A suggested card's line: what it leaves him a year after its fees (green). */
-function planMoney(r: HeldResult | undefined): ReactNode {
+function planMoney(r: HeldResult | undefined, inUnits: boolean): ReactNode {
   if (!r) return " ";
   if (r.monthlySpend === 0) return <span className="k-text-2">ما تحتاجها على صرفك</span>;
   if (!r.priced) return <span className="k-text-2">غير محسوبة</span>;
-  return afterFees(r);
+  return afterFees(r, inUnits);
 }
 
 /** A held card's line: what it leaves him after its fees (green), or «تكلّفك X ريال بالسنة» in ink. */
-function heldMoney(r: HeldResult | undefined, costs: number | null | undefined): ReactNode {
+function heldMoney(r: HeldResult | undefined, costs: number | null | undefined, inUnits: boolean): ReactNode {
   if (costs != null && costs > 0) return <span className="k-money k-money--ink">تكلّفك {num(costs)} ريال بالسنة</span>;
   if (!r) return " ";
   if (r.monthlySpend === 0) return <span className="k-text-2">ما تحتاجها على صرفك</span>;
   if (!r.priced) return <span className="k-text-2">غير محسوبة</span>;
-  return afterFees(r);
+  return afterFees(r, inUnits);
 }
 
 /** «قدّم الآن» on a suggested card (the bank's page), or its card page when we have no bank link. */
