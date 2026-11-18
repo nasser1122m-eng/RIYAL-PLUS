@@ -14,6 +14,8 @@ import './components/rp/decision-home.css';
 import './components/rp/finish.css';
 // Loop 1.2 (18 Nov 2026): «اللمسة», the finishing layer (Head of Design). Last, so it settles surfaces and motion.
 import './components/kit/touch.css';
+// «اللمسة», touch 5: one text scale on the older pages (Head of Design). Last, so nothing before it wins back.
+import './components/kit/type.css';
 
 // «اللمسة»: a picture fades in once it has loaded (touch.css), and the header turns see-through after 8 px of scrolling.
 document.addEventListener(

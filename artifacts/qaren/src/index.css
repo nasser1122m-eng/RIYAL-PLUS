@@ -381,7 +381,8 @@
   /* Type floor: nothing on the public site renders below 13px, and small
      text is never lighter than 600 so Arabic glyphs keep their strokes. */
   .rp-public :is(.text-xs, .text-\[12px\], .text-\[12\.5px\]) { font-size: 13px; }
-  .rp-public :is(.text-\[13px\], .text-\[13\.5px\]) { font-size: 14px; }
+  /* «اللمسة», touch 5 (19 Nov 2026): 13 px stays 13, the kit's smallest size (it was raised to 14). */
+  .rp-public :is(.text-\[13px\], .text-\[13\.5px\]) { font-size: 13px; }
   .rp-public .text-\[14px\] { font-size: 15px; }
   .rp-public :is(.text-xs, .text-\[12px\], .text-\[12\.5px\], .text-\[13px\], .text-\[13\.5px\]):not(.font-bold) { font-weight: 600; }
   .rp-public .font-medium { font-weight: 600; }

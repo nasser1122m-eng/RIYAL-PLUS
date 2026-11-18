@@ -1,0 +1,82 @@
+/*
+ * «اللمسة», touch 5 (Head of Design, 18 Nov 2026; built 19 Nov 2026): one text scale on the older pages: the home's
+ * sections, the cards list, the offers page, «بدّل نقاطك», and the header, menu and footer around them. Their sizes
+ * move to the kit's seven (13, 15, 17, 20, 26, 32, 40) by Design's map: 14 → 13 or 15; 16 → 15 or 17; 18 → 17;
+ * 19, 21, 22 → 20; 30, 34, 35 → 32. Page titles take one size on every page: 26 on a phone, 32 on a computer.
+ * Weight 800 becomes 700 (the font has no 800). The hero keeps its own sizes. No content, order or colour changes.
+ *
+ * The doubled :not(#_) outranks each page's own CSS, which can load after this file with its page.
+ */
+
+/* ---------- The shell: header, bottom menu, breadcrumbs, footer ---------- */
+:root:not(#_):not(#_) .rp-public .rp-mega-trigger { font-size: 15px; }
+:root:not(#_):not(#_) .rp-public .rp-mobile-nav a { font-size: 13px; }
+:root:not(#_):not(#_) .rp-public nav[aria-label="مسار التصفح"] { font-size: 13px; }
+:root:not(#_):not(#_) .rp-public nav[aria-label="مسار التصفح"] :is(a, span, li) { font-size: 13px; }
+:root:not(#_):not(#_) .rp-public .rp-shell-footer h3 { font-size: 15px; }
+:root:not(#_):not(#_) .rp-public .rp-shell-footer :is(.rp-shell-footer-grid, .rp-shell-footer-fold) nav a { font-size: 15px; }
+:root:not(#_):not(#_) .rp-public .rp-shell-footnote { font-size: 13px; }
+:root:not(#_):not(#_) .rp-public .rp-shell-footer .rp-shell-legal-links a { font-size: 13px; }
+
+/* ---------- Page titles and the lines under them ---------- */
+:root:not(#_):not(#_) .rp-public :is(.rp-cards-page, .bo-page, .rws-page) .rp-shell-band h1 { font-size: 26px; }
+:root:not(#_):not(#_) .rp-public :is(.bo-page, .rws-page) .rp-shell-dek { font-size: 15px; }
+:root:not(#_):not(#_) .rp-public .bo-page .rp-shell-meta span { font-size: 13px; }
+@media (min-width: 768px) {
+  :root:not(#_):not(#_) .rp-public :is(.rp-cards-page, .bo-page, .rws-page) .rp-shell-band h1 { font-size: 32px; }
+}
+
+/* ---------- The home, under the hero ---------- */
+:root:not(#_):not(#_) .rp-home :is(.hco-steps, .hco-top) > h2,
+:root:not(#_):not(#_) .rp-home .hco-shops-head h2 { font-size: 26px; }
+:root:not(#_):not(#_) .rp-home :is(.dh-trust-copy, .dh-faq) > h2 { font-size: 20px; }
+:root:not(#_):not(#_) .rp-home .hco-steps .hco-step-num { font-size: 17px; font-weight: 700; }
+:root:not(#_):not(#_) .rp-home .hco-steps li > b { font-size: 15px; font-weight: 700; }
+:root:not(#_):not(#_) .rp-home .hco-tab { font-size: 15px; }
+:root:not(#_):not(#_) .rp-home a.hco-all { font-size: 15px; font-weight: 700; }
+:root:not(#_):not(#_) .rp-home .hco-shops-head p { font-size: 15px; }
+:root:not(#_):not(#_) .rp-home .sh-tile-text > span { font-size: 13px; }
+:root:not(#_):not(#_) .rp-home .sh-best b.rp-money { font-size: 20px; }
+:root:not(#_):not(#_) .rp-home .hco-shops-note { font-size: 13px; }
+:root:not(#_):not(#_) .rp-home .dh-trust-copy p > b { font-size: 15px; }
+:root:not(#_):not(#_) .rp-home .dh-trust-copy a.hf-link { font-size: 15px; }
+:root:not(#_):not(#_) .rp-home .dh-faq summary { font-size: 15px; }
+:root:not(#_):not(#_) .rp-home .dh-faq details p { font-size: 13px; }
+@media (min-width: 768px) {
+  :root:not(#_):not(#_) .rp-home :is(.hco-steps, .hco-top) > h2,
+  :root:not(#_):not(#_) .rp-home .hco-shops-head h2,
+  :root:not(#_):not(#_) .rp-home :is(.dh-trust-copy, .dh-faq) > h2 { font-size: 32px; }
+  :root:not(#_):not(#_) .rp-home .hco-steps li > b { font-size: 17px; }
+  :root:not(#_):not(#_) .rp-home .dh-trust-copy p > b { font-size: 17px; }
+  :root:not(#_):not(#_) .rp-home .dh-faq summary { font-size: 17px; }
+  :root:not(#_):not(#_) .rp-home .dh-faq details p { font-size: 15px; }
+}
+
+/* ---------- The cards list ---------- */
+:root:not(#_):not(#_) .rp-public .rp-cards-groups-head h2 { font-size: 17px; }
+:root:not(#_):not(#_) .rp-public .crow-chip { font-size: 15px; font-weight: 700; }
+:root:not(#_):not(#_) .rp-public :is(.crow-more, .bo-more) { font-size: 17px; }
+@media (min-width: 768px) {
+  :root:not(#_):not(#_) .rp-public .rp-cards-groups-head h2 { font-size: 20px; }
+}
+
+/* ---------- The offers page ---------- */
+:root:not(#_):not(#_) .rp-public .bo-select span { font-weight: 700; }
+:root:not(#_):not(#_) .rp-public .bo-count { font-weight: 700; }
+:root:not(#_):not(#_) .rp-public .bo-sources summary { font-size: 17px; font-weight: 700; }
+:root:not(#_):not(#_) .rp-public .bo-sources li a { font-weight: 700; }
+@media (min-width: 600px) {
+  :root:not(#_):not(#_) .rp-public .bc-name { font-size: 17px; }
+  :root:not(#_):not(#_) .rp-public .bc-bank { font-size: 13px; }
+}
+@media (min-width: 768px) {
+  :root:not(#_):not(#_) .rp-public .bo-line { font-size: 15px; }
+}
+
+/* ---------- «بدّل نقاطك» ---------- */
+:root:not(#_):not(#_) .rp-public .rws-share { font-size: 20px; }
+:root:not(#_):not(#_) .rp-public .rws-cost b { font-size: 17px; }
+:root:not(#_):not(#_) .rp-public .rws-steps li > b { font-size: 15px; }
+@media (min-width: 768px) {
+  :root:not(#_):not(#_) .rp-public .rws-steps li > b { font-size: 17px; }
+}
