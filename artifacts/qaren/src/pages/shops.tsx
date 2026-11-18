@@ -9,6 +9,7 @@ import { StoreTileLink, storeTotal, type StoreGroup, type StorePoints, type Stor
 import { trackEvent } from "@/lib/analytics";
 import { formatDate } from "@/lib/format";
 import { foldName, loadChoice, type BankOffer } from "@/lib/my-wallet";
+import { dayMonthAr } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
 import NotFound from "@/pages/not-found";
 import "@/components/rp/my-wallet.css";
@@ -53,7 +54,8 @@ interface StoreReply {
   cardsCompared: number;
 }
 
-const num = (n: number) => (n < 10 && n % 1 !== 0 ? n.toFixed(1) : Math.round(n).toLocaleString("en-US"));
+/** One decimal at most, and only when there is one (decision 6, 18 Nov 2026): «11.6», «12», «1,234.5». */
+const num = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US", { maximumFractionDigits: 1 });
 const sar = (n: number) => `${num(n)} ريال`;
 const pct = (n: number) => `${num(n)}%`;
 
@@ -92,7 +94,7 @@ function Failed({ retry, what }: { retry: () => void; what: string }) {
   );
 }
 
-/** «تسوّق» (/shops): online stores by shelf; each tile says the most that comes back there per 100 riyals. */
+/** «متاجر أونلاين» (/shops), under «العروض»: online stores by shelf; each tile says the most that comes back there per 100 riyals. */
 export function ShopsPage() {
   usePageMeta({
     title: "وين بتتسوّق؟ أفضل بطاقة لكل متجر",
@@ -130,7 +132,7 @@ export function ShopsPage() {
 
   return (
     <div className="sh-page" dir="rtl">
-      <PageBand tone="band" title="وين بتتسوّق؟" dek="اختر المتجر: نقول لك أفضل بطاقة، وكم يرجع لك." crumbs={[{ label: "تسوّق" }]} disclosure={false} />
+      <PageBand tone="band" title="وين بتتسوّق؟" dek="اختر المتجر: نقول لك أفضل بطاقة، وكم يرجع لك." crumbs={[{ label: "العروض", href: "/offers" }, { label: "متاجر أونلاين" }]} disclosure={false} />
       <div className="rp-container sh-wrap">
         <ShopTabs active="online" />
         <label className="mw-search sh-search">
@@ -175,10 +177,10 @@ export function ShopsPage() {
   );
 }
 
-/** «تسوّق» has two tabs: online stores here, and the banks' own offers (/offers), which keeps its page. */
+/** «العروض» has two tabs: online stores here, and the banks' own offers (/offers), which keeps its page. */
 export function ShopTabs({ active }: { active: "online" | "bank" }) {
   return (
-    <nav className="sh-tabs" aria-label="تسوّق">
+    <nav className="sh-tabs" aria-label="العروض">
       <Link href="/shops" className={active === "online" ? "is-on" : undefined} aria-current={active === "online" ? "page" : undefined} data-testid="tab-shops-online">
         متاجر أونلاين
       </Link>
@@ -205,9 +207,18 @@ interface PointsLine {
   example: boolean;
 }
 
-function CardRowView({ r, top, mine, pts }: { r: CardRow; top: boolean; mine: boolean; pts: PointsLine | null }) {
+/**
+ * What a row returns, as the sum of its lines as shown (decision 6, 18 Nov 2026), with «≈» when a line is converted
+ * from points or miles. The server adds the lines after rounding each, so the page and the store list agree.
+ */
+function rowTotal(r: CardRow, pts: PointsLine | null): { total: number; approx: boolean } {
+  const ptsSar = pts ? Math.round(pts.sar * 10) / 10 : 0;
+  return { total: Math.round((r.totalSar + ptsSar) * 10) / 10, approx: (r.kind !== "cash" && (r.rewardSar ?? 0) > 0) || ptsSar > 0 };
+}
+
+function CardRowView({ r, top, mine, pts, today }: { r: CardRow; top: boolean; mine: boolean; pts: PointsLine | null; today: string }) {
   const reward = rewardLine(r);
-  const total = r.totalSar + (pts?.sar ?? 0);
+  const { total, approx } = rowTotal(r, pts);
   const cardSar = r.rewardSar ?? 0;
   const share = (n: number) => `${Math.max(0, (n / (total || 1)) * 100).toFixed(1)}%`;
   return (
@@ -224,7 +235,10 @@ function CardRowView({ r, top, mine, pts }: { r: CardRow; top: boolean; mine: bo
       </div>
       <div className="sh-total">
         <span>ترجع لك</span>
-        <b className="rp-money">{sar(total)}</b>
+        <b className="rp-money">
+          {approx ? "≈ " : ""}
+          {sar(total)}
+        </b>
         {!r.known ? <span>+ النقاط</span> : null}
       </div>
       {top && pts && total > 0 ? (
@@ -240,14 +254,16 @@ function CardRowView({ r, top, mine, pts }: { r: CardRow; top: boolean; mine: bo
             <dt>
               <i className="sh-dot is-bank" aria-hidden />
               من البنك: {r.offer.titleAr}
+              {/* 18 Nov 2026 (release A2): the offer's last day and the bank's terms, as on every offer, and one named way in. */}
+              <span className="sh-offer-when">لين {dayMonthAr(r.offer.endsAt, today)} · حسب شروط البنك</span>
               <a
                 href={r.offer.url}
                 target="_blank"
                 rel="noopener"
                 className="sh-terms"
-                onClick={() => trackEvent("offer_click", { offer: r.offer!.id, bank: r.offer!.bankSlug, card: r.slug, where: "store_row" })}
+                onClick={() => trackEvent("offer_click", { offer: r.offer!.id, bank: r.offer!.bankSlug, card: r.slug, held: mine, where: "store_row" })}
               >
-                الشروط
+                افتح العرض <ExternalLink size={15} aria-hidden />
               </a>
             </dt>
             <dd className="rp-money">{sar(r.offerSar)}</dd>
@@ -256,7 +272,8 @@ function CardRowView({ r, top, mine, pts }: { r: CardRow; top: boolean; mine: bo
         <div>
           <dt>
             <i className="sh-dot is-card" aria-hidden />
-            من بطاقتك: {reward.label}
+            {/* «من بطاقتك» only on a card he holds (Architect's live review, 18 Nov 2026). */}
+            {mine ? "من بطاقتك" : "من البطاقة"}: {reward.label}
           </dt>
           <dd className={r.rewardSar == null ? undefined : "rp-money"}>{reward.value}</dd>
         </div>
@@ -342,7 +359,7 @@ export function ShopPage() {
     <div className="sh-page" dir="rtl">
       <div className="rp-container sh-wrap sh-detail">
         <Link href="/shops" className="sh-back">
-          → تسوّق
+          → العروض
         </Link>
         <div className="sh-head">
           <OfferPicture src={reply?.store.imageUrl} name={name || "م"} />
@@ -395,7 +412,11 @@ export function ShopPage() {
 
         {myBest ? (
           <p className="sh-mybest">
-            من بطاقاتك: ادفع بـ <b>{myBest.nameAr}</b>، ترجع لك <b className="rp-money">{sar(myBest.totalSar + (pts?.sar ?? 0))}</b>
+            من بطاقاتك: ادفع بـ <b>{myBest.nameAr}</b>، ترجع لك{" "}
+            <b className="rp-money">
+              {rowTotal(myBest, pts).approx ? "≈ " : ""}
+              {sar(rowTotal(myBest, pts).total)}
+            </b>
             {!myBest.known ? " + النقاط" : ""}.
           </p>
         ) : null}
@@ -409,7 +430,7 @@ export function ShopPage() {
           {reply
             ? reply.cards.map((r, i) => (
                 <Fragment key={r.cardId}>
-                  <CardRowView r={r} top={i === 0} mine={mineSet.has(r.cardId)} pts={pts} />
+                  <CardRowView r={r} top={i === 0} mine={mineSet.has(r.cardId)} pts={pts} today={today} />
                   {i === 0 ? goButton : null}
                 </Fragment>
               ))

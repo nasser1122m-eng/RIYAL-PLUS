@@ -1,5 +1,13 @@
 /* «عروض البطاقات» (/offers), 15 Nov 2026. The tiles are «محفظتي»'s offer tiles (my-wallet.css). */
 .bo-wrap { padding-block: 24px 64px; }
+/* 18 Nov 2026 (decision 4): «على بطاقاتك | كل البنوك» when this browser holds a wallet. */
+.bo-scope { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-width: 480px; margin-block: 16px 12px; }
+.bo-scope button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; border: 1.5px solid var(--rp-line-strong); border-radius: 14px; background: var(--rp-surface); font: inherit; font-size: 16px; font-weight: 700; color: var(--rp-ink-900); cursor: pointer; }
+.bo-scope button.is-on { border-color: var(--rp-btn-bg); background: var(--rp-btn-bg); color: var(--rp-btn-fg); }
+.bo-scope button.is-on .bo-count { background: rgb(255 255 255 / .2); color: inherit; }
+.bo-scope button:focus-visible { outline: 2px solid var(--rp-ink-900); outline-offset: 2px; }
+.bo-none { display: grid; justify-items: start; gap: 12px; }
+.bo-none .btn-outline { min-height: 48px; }
 .bo-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .bo-search input { width: 100%; }
 .bo-search { max-width: 520px; margin-top: 0; background: var(--rp-surface); }

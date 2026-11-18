@@ -13,14 +13,23 @@ import "./bank-offer-tile.css";
 /** Riyadh's date, YYYY-MM-DD: an offer's days left are counted from it. */
 export const riyadhToday = (): string => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
 
-/** The visitor's own cards from «محفظتي» on this browser (the catalogue is shared with the rest of the page). */
-export function useHeldCards(): CreditCard[] {
+/**
+ * The visitor's own cards from «محفظتي» on this browser (the catalogue is shared with the rest of the page). `ready`
+ * is false only while a wallet's cards are still loading, so a page can wait instead of showing an empty list.
+ */
+export function useHeldWallet(): { ids: number[]; cards: CreditCard[]; ready: boolean } {
   const [ids] = useState(() => loadChoice().ids);
-  const { data: all = [] } = useListCards({ limit: 250 }, { query: { enabled: ids.length > 0, queryKey: getListCardsQueryKey({ limit: 250 }) } });
-  return useMemo(() => {
-    const byId = new Map(all.map((c) => [c.id, c]));
+  const { data, isSuccess, isError } = useListCards({ limit: 250 }, { query: { enabled: ids.length > 0, queryKey: getListCardsQueryKey({ limit: 250 }) } });
+  const cards = useMemo(() => {
+    const byId = new Map((data ?? []).map((c) => [c.id, c]));
     return ids.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null);
-  }, [all, ids]);
+  }, [data, ids]);
+  return { ids, cards, ready: ids.length === 0 || isSuccess || isError };
+}
+
+/** The visitor's own cards from «محفظتي» on this browser. */
+export function useHeldCards(): CreditCard[] {
+  return useHeldWallet().cards;
 }
 
 /**

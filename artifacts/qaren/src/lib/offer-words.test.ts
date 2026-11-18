@@ -61,6 +61,9 @@ describe("short card names and last days", () => {
     assert.equal(shortCardName("بطاقة الأول الائتمانية للاسترداد النقدي"), "الأول للاسترداد النقدي");
     const long = shortCardName("بطاقة فيزا سيجنتشر للسفر والتسوق من بنك الجزيرة");
     assert.ok(long.length <= 25 && long.endsWith("…"), long);
+    // A cut never leaves a dash or a bracket hanging before «…».
+    assert.equal(shortCardName("بطاقة الأهلي الوسام الذهبي - فيزا الائتمانية"), "الأهلي الوسام الذهبي…");
+    assert.equal(shortCardName("بطاقة الإنماء الفرسان إنفينيت (فيزا) الائتمانية"), "الإنماء الفرسان إنفينيت…");
   });
   it("says the last day as a day and a month, with the year only when it isn't this one", () => {
     assert.equal(dayMonthAr("2026-12-31", "2026-11-18"), "31 ديسمبر");
