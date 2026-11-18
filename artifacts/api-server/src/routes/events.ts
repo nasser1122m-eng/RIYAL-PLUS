@@ -2,7 +2,7 @@ import express, { Router, type IRouter } from "express";
 import { z } from "zod";
 import { requireAdmin } from "../lib/auth";
 import { logger } from "../lib/logger";
-import { bankClicks, cardClicks, eventSources, recordEvent, returningWallets, teamEvents, weeklyEventCounts } from "../lib/event-log";
+import { bankClicks, cardClicks, channelCounts, eventSources, recordEvent, returningWallets, teamEvents, weeklyEventCounts } from "../lib/event-log";
 import { countHeldCards, mostHeldCards } from "../lib/held-counts";
 
 /**
@@ -45,7 +45,7 @@ router.get("/admin/events", requireAdmin, async (req, res, next) => {
   try {
     const weeks = z.coerce.number().int().min(1).max(52).catch(8).parse(req.query.weeks);
     res.setHeader("Cache-Control", "private, no-store");
-    const [rows, sources, banks, cards, team, returning, held] = await Promise.all([
+    const [rows, sources, banks, cards, team, returning, held, channels] = await Promise.all([
       weeklyEventCounts(weeks),
       eventSources(weeks),
       bankClicks(weeks),
@@ -53,8 +53,10 @@ router.get("/admin/events", requireAdmin, async (req, res, next) => {
       teamEvents(weeks),
       returningWallets(weeks),
       mostHeldCards(weeks),
+      // Release A3: visits and saved wallets per ?src=.
+      channelCounts(weeks),
     ]);
-    res.json({ weeks, rows, sources, banks, cards, team, returning, held });
+    res.json({ weeks, rows, sources, banks, cards, team, returning, held, channels });
   } catch (err) {
     next(err);
   }

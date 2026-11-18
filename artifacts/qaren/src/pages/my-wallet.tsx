@@ -11,7 +11,7 @@ import { WalletResult, type ResultView } from "@/components/rp/wallet-result";
 import { riyadhToday } from "@/components/rp/offer-tile";
 import { KButton, KChip, KLabel, KPageHeader, KSearch } from "@/components/kit";
 import { useAuth } from "@/lib/auth";
-import { ACCOUNTS_OPEN } from "@/lib/features";
+import { ACCOUNTS_OPEN, ASK_PUBLIC } from "@/lib/features";
 import { ShopNext } from "@/components/rp/shop-next";
 import { usePageMeta } from "@/lib/page-meta";
 import { countHeldCards, trackEvent } from "@/lib/analytics";
@@ -738,9 +738,11 @@ function RayyanBox({ opinion, say }: { opinion: string; say: Say }) {
       <div className="mw-ry-head">
         <RayyanFace size={44} />
         <h2 id="mw-ry-title">رأي ريال+</h2>
-        <Link href="/rayyan" className="mw-ry-go">
-          اسأل ريال+ <ArrowLeft size={14} aria-hidden />
-        </Link>
+        {ASK_PUBLIC ? (
+          <Link href="/rayyan" className="mw-ry-go">
+            اسأل ريال+ <ArrowLeft size={14} aria-hidden />
+          </Link>
+        ) : null}
       </div>
       <ul className="mw-says">
         {say.top ? (

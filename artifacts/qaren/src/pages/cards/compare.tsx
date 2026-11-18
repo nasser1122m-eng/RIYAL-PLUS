@@ -176,7 +176,8 @@ export default function CompareCardsPage() {
       },
       {
         label: "السنة الأولى مجاناً",
-        values: cards.map((card) => <BooleanCell value={card.firstYearFree} />),
+        // Release A3 (E3): a card with no annual fee is free every year, not «✗» for its first year.
+        values: cards.map((card) => (card.annualFee === 0 ? "بدون رسوم أصلاً" : <BooleanCell value={card.firstYearFree} />)),
       },
       {
         label: "رسوم العملات الأجنبية",

@@ -35,7 +35,7 @@ import { cardsAr } from "@/lib/my-wallet";
 import { usePageMeta } from "@/lib/page-meta";
 import "@/components/rp/lists.css";
 import "@/components/rp/cards-page.css";
-import { isClosed } from "@/lib/features";
+import { ASK_PUBLIC, isClosed } from "@/lib/features";
 
 /** Editorial intro per category — the "why this list" paragraph under the title (category deep links). */
 const CATEGORY_DEK: Record<CardCategory, string> = {
@@ -404,7 +404,7 @@ export default function CardsPage() {
           <div className="mt-8"><ComparisonDisclaimer /></div>
 
           <p className="rp-cards-foot">
-            مو متأكد؟ <Link href={isClosed("/best-card") ? "/rayyan" : "/best-card"} data-testid="link-answer-best-card-calc">احسبها بمصاريفك بالتفصيل</Link> أو <Link href="/how-we-compare">شوف كيف نختار</Link>.
+            مو متأكد؟ <Link href={isClosed("/best-card") ? (ASK_PUBLIC ? "/rayyan" : "/my-wallet") : "/best-card"} data-testid="link-answer-best-card-calc">احسبها بمصاريفك بالتفصيل</Link> أو <Link href="/how-we-compare">شوف كيف نختار</Link>.
             <br />
             الترتيب حسب أرقام البنوك المنشورة، مو إعلان ولا توصية ائتمانية. تحقق من الشروط لدى البنك.
           </p>

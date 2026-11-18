@@ -17,7 +17,7 @@ import {
   type Offer,
   type SpendCategory,
 } from "@workspace/api-client-react";
-import { ACCOUNTS_OPEN, OFFERS_ENABLED } from "@/lib/features";
+import { ACCOUNTS_OPEN, ASK_PUBLIC, OFFERS_ENABLED } from "@/lib/features";
 import { useAuth } from "@/lib/auth";
 import { Link, useLocation, useRoute } from "wouter";
 import { ArrowLeft, ArrowLeftRight, ExternalLink, FileText, Gift, MessageCircle, Receipt, Sparkles, Tag, type LucideIcon } from "lucide-react";
@@ -51,6 +51,7 @@ import "@/components/rp/card-groups.css";
 import "@/components/rp/card-page.css";
 import { OfferTile, riyadhToday, useCardOffers, useHeldCards } from "@/components/rp/offer-tile";
 import { offersAr } from "@/lib/my-wallet";
+import { unstoredCapAr } from "@/lib/card-cap";
 
 const NA = "غير معلن";
 /** The whole published catalogue in «الأفضل» order: the verdict rank and «بدائل أقرب» read it. */
@@ -221,7 +222,7 @@ export default function CardDetail() {
   const facts: { label: string; value: string; ltr?: boolean }[] = [
     { label: rewardWord, value: reward.value ?? NA, ltr: reward.kind === "cashback" && reward.value != null },
     { label: "الرسوم السنوية", value: fee.sub ? `${fee.value} (الأولى مجاناً)` : fee.value },
-    { label: reward.kind === "cashback" ? "سقف الكاش باك" : "السقف الشهري", value: card.cashbackMaxMonthly == null ? NA : `${formatSAR(card.cashbackMaxMonthly)}/شهر` },
+    { label: reward.kind === "cashback" ? "سقف الكاش باك" : "السقف الشهري", value: card.cashbackMaxMonthly == null ? unstoredCapAr(card) : `${formatSAR(card.cashbackMaxMonthly)}/شهر` },
     { label: "رسوم العملات", value: fxFeeText(card) },
   ];
 
@@ -229,11 +230,11 @@ export default function CardDetail() {
   const applyBlock = <ApplyBlock card={card} apply={apply} bankName={bankName} testId="link-verdict-apply" />;
   const sourceBox = <SourceBox card={card} source={source} bankName={bankName} />;
   // «اسأل ريال+» sits in the page, never floating over it (15 Nov 2026).
-  const askLink = (
+  const askLink = ASK_PUBLIC ? (
     <Link href={`/rayyan?q=${encodeURIComponent(`وش مزايا ${card.nameAr}؟`)}`} className="cp-ask" data-testid="link-card-ask-rayyan">
       <MessageCircle size={18} aria-hidden /> اسأل ريال+ عن هذي البطاقة <ArrowLeft size={16} aria-hidden />
     </Link>
-  );
+  ) : null;
   // Fee and terms rows the bank does not publish are left out; one line says so.
   const feeRows: { label: string; value: string; ink?: boolean }[] = [
     { label: "الرسوم السنوية", value: fee.sub ? `${fee.value} — ${fee.sub}` : fee.value },
@@ -677,7 +678,7 @@ function RewardRows({ card }: { card: CreditCard }) {
       ) : (
         <div><dt>معدل المكافآت</dt><dd className="is-na">{NA}</dd></div>
       )}
-      <Row label={capLabel} value={card.cashbackMaxMonthly == null ? NA : formatSAR(card.cashbackMaxMonthly)} />
+      <Row label={capLabel} value={card.cashbackMaxMonthly == null ? unstoredCapAr(card) : formatSAR(card.cashbackMaxMonthly)} />
       {card.pointValueSar != null && <Row label="قيمة النقطة" value={formatSAR(card.pointValueSar)} />}
       {card.welcomeBonusAr && <Row label="المكافأة الترحيبية" value={card.welcomeBonusAr} ink />}
     </dl>

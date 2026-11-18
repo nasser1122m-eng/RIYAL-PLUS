@@ -56,6 +56,11 @@ LEFT_OUT = {5: "prepaid Visa only", 43: "prepaid Visa only", 34: "a feature of t
 WORDS = {1: ("خصم حتى 500 ريال", None)}
 PREFIX = {"flat": "خصم", "upto": "خصم حتى"}
 VISA_WORDED = {1, 38, 40, 42}  # the sentence says Visa cards; every STC Bank card on this site is a Visa
+# Release A3 (19 Nov 2026, Data Analyst E2 in claude/riyal-plus-data-check-1-2026-11-18.md): the bank's page for قراس
+# asks for a code when buying online and in its app; the reading of 14 Nov marked it as needing none. Corrected here by
+# name, from the Data Analyst's check of that page on 18 Nov. The code itself is still not copied: the visitor gets it
+# from the bank's page, like every other offer that needs one.
+CODE_ON_PAGE = {"grass-offer"}
 
 
 def next_time(head: str) -> str:
@@ -84,7 +89,7 @@ for line in body.split("\n"):
     rows.append({
         "id": f"stcbank:{page}", "bankSlug": "stcbank", "merchantAr": shop, "titleAr": title, "pct": p, "category": kind, "countryAr": country,
         "endsAt": ends, "url": BASE + page, "cardsAr": "بطاقات STC Bank فيزا" if n in VISA_WORDED else "بطاقات STC Bank الائتمانية",
-        "network": "visa" if n in VISA_WORDED else None, "codeAr": None, "needsCode": code == "1", "cardOnly": wallet == "1",
+        "network": "visa" if n in VISA_WORDED else None, "codeAr": None, "needsCode": code == "1" or page in CODE_ON_PAGE, "cardOnly": wallet == "1",
     })
 assert len(rows) == 41 and len({r["id"] for r in rows}) == 41
 

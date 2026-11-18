@@ -41,12 +41,21 @@ interface ReturnRow {
   returning: number;
   storeClicks: number;
 }
+/** Release A3 (19 Nov 2026): per `?src=` in the landing link, visits and saved wallets. */
+interface ChannelRow {
+  src: string;
+  visits: number;
+  visitors: number;
+  wallets: number;
+  walletsFirst: number;
+}
 interface EventsReply {
   weeks: number;
   rows: WeekRow[];
   sources: SourceRow[];
   banks?: BankRow[];
   cards?: CardRow[];
+  channels?: ChannelRow[];
   team?: number;
   returning?: ReturnRow[];
   held?: { cardId: number; count: number }[];
@@ -61,6 +70,7 @@ const EVENTS: { name: string; label: string }[] = [
   { name: "store_click", label: "ضغط «روح للمتجر»" },
   { name: "upgrade_click", label: "ضغط البطاقة المقترحة (يفوتك)" },
   { name: "member_home_view", label: "رجع للرئيسية ومعه محفظة" },
+  { name: "visit_start", label: "بداية زيارة" },
 ];
 
 const FROM_LABELS: Record<string, string> = {
@@ -176,6 +186,14 @@ export default function AdminEvents() {
     { key: "count", header: "محافظ قالت إنها معها", align: "center", cell: (h) => formatNumber(h.count) },
   ];
 
+  const channelColumns: DataColumn<ChannelRow>[] = [
+    { key: "src", header: "المصدر", cell: (c) => (c.src === "direct" ? "مباشر (بدون src)" : <bdi dir="ltr">src={c.src}</bdi>) },
+    { key: "visits", header: "الزيارات", align: "center", cell: (c) => formatNumber(c.visits) },
+    { key: "visitors", header: "زوار مختلفين", align: "center", cell: (c) => formatNumber(c.visitors) },
+    { key: "wallets", header: "حفظوا محفظة بنفس الزيارة", align: "center", cell: (c) => formatNumber(c.wallets) },
+    { key: "walletsFirst", header: "حفظوا محفظة وأول جيّتهم منه", align: "center", cell: (c) => formatNumber(c.walletsFirst) },
+  ];
+
   const sourceColumns: DataColumn<SourceRow>[] = [
     { key: "event", header: "الحدث", cell: (s) => EVENTS.find((e) => e.name === s.name)?.label ?? s.name },
     { key: "from", header: "جاء من", cell: (s) => <bdi>{fromLabel(s.from)}</bdi> },
@@ -221,6 +239,10 @@ export default function AdminEvents() {
             اللي يدقّقها محلل البيانات.
           </p>
           <DataTable columns={heldColumns} rows={q.data.held ?? []} rowKey={(h) => String(h.cardId)} empty="ما فيه محافظ قالت إن معها بطاقات للحين." />
+
+          <SectionTitle>من وين جوا الزوار؟</SectionTitle>
+          <p className="mb-3 text-[15px] leading-7">كل زيارة تبدأ برابط فيه ?src= (مثل x أو tt أو wa) تنحسب لمصدرها، والزيارة بدون مصدر «مباشر». «حفظوا محفظة» يعني أكملوا «صمّم محفظتي». المحافظ اللي انحفظت قبل 19 نوفمبر ما فيها مصدر، فما تنحسب هنا.</p>
+          <DataTable columns={channelColumns} rows={q.data.channels ?? []} rowKey={(c) => c.src} empty="ما فيه زيارات مسجلة للحين." />
 
           <SectionTitle>صفحة المتجر: من وين جا الزائر؟</SectionTitle>
           <p className="mb-3 text-[15px] leading-7">الصفحة اللي كان فيها قبل صفحة المتجر، آخر {formatNumber(WEEKS_SHOWN)} أسابيع. نتيجة «صمّم محفظتي» والرئيسية هي الحلقة اللي نقيسها.</p>

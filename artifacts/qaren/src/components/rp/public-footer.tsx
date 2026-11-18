@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { COMPANY } from "@/lib/company";
 import { CARD_CATEGORY_LABELS, INSURANCE_TYPE_LABELS, INVESTMENT_TYPE_LABELS, LOAN_TYPE_LABELS } from "@/lib/labels";
-import { BUSINESS_ENABLED, CARDS_ONLY, INSURANCE_ENABLED, INVESTMENTS_ENABLED, isClosed } from "@/lib/features";
+import { BUSINESS_ENABLED, CARDS_ONLY, INSURANCE_ENABLED, INVESTMENTS_ENABLED, isClosed, isHiddenLink } from "@/lib/features";
 
 /**
  * The sitemap columns. Links into a section that is switched off (lib/features.ts) drop out, and a column left with
@@ -29,7 +29,7 @@ const cardColumns: { title: string; links: string[][] }[] = [
   { title: "ريال+", links: [["من نحن", "/about"], ["كيف نقارن ونكسب؟", "/how-we-compare"], ["تواصل معنا", "/contact"]] },
 ];
 const columns = (CARDS_ONLY ? cardColumns : allColumns)
-  .map(({ title, links }) => ({ title, links: links.filter(([, href]) => !href.startsWith("soon:") && !isClosed(href)) }))
+  .map(({ title, links }) => ({ title, links: links.filter(([, href]) => !href.startsWith("soon:") && !isClosed(href) && !isHiddenLink(href)) }))
   .filter(({ links }) => links.length > 0);
 
 /** A sitemap link. */

@@ -124,8 +124,21 @@ export const isClosed = (href: string): boolean => {
 /** The name used before the other sections were switched off; same meaning. */
 export const isComingSoon = isClosed;
 /** Keep only the links that lead somewhere open. Works on [label, href] pairs and on bare hrefs. */
+/**
+ * ASK_PUBLIC — «اسأل ريال+» (/rayyan). Its links are hidden since 18 Nov 2026 (Architect and Critic): the chat still
+ * tells visitors «أنصحك», with figures that aren't the engine's. The page stays open by its address; the menu, the
+ * footer, the cards list, the card pages and the wallet don't link to it until its wording is fixed with Compliance
+ * and the Copywriter.
+ */
+export const ASK_PUBLIC = false;
+/** A link that stays out of menus and pages while its page is open by address only. */
+export const isHiddenLink = (href: string): boolean => !ASK_PUBLIC && under(href, "/rayyan");
+
 export const openLinks = <T extends string | readonly [string, string, ...unknown[]]>(links: readonly T[]): T[] =>
-  links.filter((link) => !isClosed(typeof link === "string" ? link : link[1]));
+  links.filter((link) => {
+    const href = typeof link === "string" ? link : link[1];
+    return !isClosed(href) && !isHiddenLink(href);
+  });
 
 /**
  * The temporary link for friends (riyal-plus-share.command opens a Cloudflare quick tunnel to the owner's Mac) and the

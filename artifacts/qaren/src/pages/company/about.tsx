@@ -36,7 +36,7 @@ export default function AboutPage() {
               <ul className={listClass}>
                 {isClosed("/best-card") ? (
                   <li>
-                    <InlineLink href="/rayyan">صمّم محفظتك مع ريال+</InlineLink>: صافي القيمة السنوية بعد الرسوم على إنفاقك.
+                    <InlineLink href="/my-wallet">صمّم محفظتك</InlineLink>: صافي القيمة السنوية بعد الرسوم على إنفاقك.
                   </li>
                 ) : (
                   <li>

@@ -3,12 +3,14 @@ import { ArrowLeft } from "lucide-react";
 import { RayyanFace } from "./rayyan-face";
 import { trackEvent } from "@/lib/analytics";
 import "./rayyan-promo.css";
+import { ASK_PUBLIC } from "@/lib/features";
 
 /**
  * Rayyan on the cards pages, just chatting: his face and a speech bubble that opens the conversation.
  * `compact` is the one-line version above a filtered list.
  */
 export function RayyanPromo({ compact = false, where }: { compact?: boolean; where: string }) {
+  if (!ASK_PUBLIC) return null;
   const go = () => trackEvent("rayyan_promo_click", { where });
   if (compact) {
     return (
@@ -36,6 +38,7 @@ export function RayyanPromo({ compact = false, where }: { compact?: boolean; whe
 
 /** A floating «اسأل ريال+» bubble for the cards pages, above the phone tab bar. */
 export function RayyanFab({ where }: { where: string }) {
+  if (!ASK_PUBLIC) return null;
   return (
     <Link href="/rayyan" className="ryp-fab" aria-label="سولف مع ريال+ عن أفضل بطاقة لك" data-testid="link-rayyan-fab" onClick={() => trackEvent("rayyan_fab_click", { where })}>
       <RayyanFace size={40} />
