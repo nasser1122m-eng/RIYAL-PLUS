@@ -48,7 +48,7 @@ export interface StoreCardRow {
   network: string | null;
   kind: "cash" | "miles" | "points";
   /** The bank's offer at this store for this card, when there is one. */
-  offer: { titleAr: string; pct: number | null; endsAt: string; url: string } | null;
+  offer: { id: string; bankSlug: string; titleAr: string; pct: number | null; endsAt: string; url: string } | null;
   offerSar: number;
   /** Reward on the purchase in its own unit (riyals for cash). */
   units: number;
@@ -84,7 +84,7 @@ async function rank(store: Store, amount: number, now: Date) {
       cardArtColor: card.cardArtColor ?? null,
       network: card.network ?? null,
       kind: r.kind,
-      offer: offer ? { titleAr: offer.titleAr, pct: offer.pct, endsAt: offer.endsAt, url: offer.url } : null,
+      offer: offer ? { id: offer.id, bankSlug: offer.bankSlug, titleAr: offer.titleAr, pct: offer.pct, endsAt: offer.endsAt, url: offer.url } : null,
       offerSar: round1(offerSar),
       units: round1(r.yearlyUnits / 12),
       unitAr: r.unitAr,
@@ -167,7 +167,9 @@ router.get("/stores/:slug", async (req, res, next) => {
     res.json({
       store: { ...publicStore(store), imageUrl: offers.find((o) => o.imageUrl)?.imageUrl ?? null },
       amount,
-      offers: offers.map((o) => ({ bankSlug: o.bankSlug, titleAr: o.titleAr, pct: o.pct, endsAt: o.endsAt, url: o.url, cardsAr: o.cardsAr })),
+      // 18 Nov 2026 (release A2): the whole offer, so the page shows the same one-link tile as /offers (its card line,
+      // last day and conditions). Not the bank's picture: we don't load pictures from bank sites.
+      offers: offers.map(({ imageUrl: _picture, ...o }) => o),
       cards: rows.slice(0, 8),
       mine: rows.filter((r) => mine.includes(r.cardId)),
       cardsCompared: rows.length,

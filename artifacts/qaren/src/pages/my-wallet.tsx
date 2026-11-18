@@ -58,7 +58,7 @@ import {
   type WalletOffersReply,
   type WalletPref,
 } from "@/lib/my-wallet";
-import { OfferPicture } from "@/components/rp/offer-tile";
+import { OfferTile } from "@/components/rp/offer-tile";
 import "@/components/rp/my-wallet.css";
 
 /**
@@ -900,11 +900,6 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
     next();
     setShown(offersFirst());
   };
-  const cardLine = (o: WalletOffer) => {
-    const first = byId.get(o.cardIds[0]);
-    if (!first) return o.cardsAr;
-    return o.cardIds.length === 1 ? `على «${nameWithBank(first)}»` : `على «${nameWithBank(first)}» و${o.cardIds.length === 2 ? "بطاقة ثانية" : `${o.cardIds.length - 1} من بطاقاتك`}`;
-  };
 
   return (
     <section className="mw-offers" aria-labelledby="mw-offers-title" data-testid="wallet-offers">
@@ -946,45 +941,18 @@ function Offers({ reply, byId }: { reply: WalletOffersReply; byId: Map<number, C
             {offersAr(list.length)}
             {abroad ? " برا السعودية" : ""}، مرتّبة من أعلى خصم.
           </p>
-          <ul className="mw-offer-list">
-            {list.slice(0, shown).map((o) => {
-              const left = daysLeft(o.endsAt, today);
-              return (
-                <li key={o.id} className={`mw-offer is-${o.category}`}>
-                  <OfferPicture src={o.imageUrl} name={o.merchantAr} />
-                  {o.pct != null ? (
-                    <div className="mw-offer-pct" aria-hidden>
-                      {formatPercent(o.pct)}
-                    </div>
-                  ) : null}
-                  <div className="mw-offer-main">
-                    <h3>{o.merchantAr}</h3>
-                    <p className="mw-offer-title">{o.titleAr}</p>
-                    <p className="mw-offer-meta">
-                      {byId.get(o.cardIds[0]) ? (
-                        <span className="mw-offer-card" aria-hidden>
-                          <CardArt card={byId.get(o.cardIds[0])!} />
-                        </span>
-                      ) : null}
-                      <span className="mw-sr">{cardLine(o)}</span>
-                      {o.cardIds.length > 1 ? <span aria-hidden>+{o.cardIds.length - 1}</span> : null}
-                      {isAbroad(o) ? <span>{o.countryAr}</span> : null}
-                      <span className={left <= 7 ? "is-soon" : undefined}>{left <= 30 ? (left <= 0 ? "ينتهي اليوم" : `باقي ${left} يوم`) : `لين ${formatDate(o.endsAt)}`}</span>
-                      {o.network ? <span>{o.cardsAr} فقط</span> : null}
-                      {o.codeAr ? <span>الرمز: {o.codeAr}</span> : o.needsCode ? <span>برمز من صفحة العرض</span> : null}
-                      {o.cardOnly ? <span className="is-card">بالبطاقة نفسها</span> : null}
-                      <span>حسب شروط البنك</span>
-                    </p>
-                  </div>
-                  <a className="btn-outline mw-offer-go" href={o.url} target="_blank" rel="noopener" aria-label={`افتح عرض ${o.merchantAr} عند البنك`} onClick={() => {
-                      trackEvent("my_wallet_offer_open", { offer: o.id });
-                      trackEvent("offer_click", { offer: o.id, bank: o.bankSlug, where: "my_wallet" });
-                    }}>
-                    <span className="mw-offer-go-t">افتح العرض</span> <ExternalLink size={15} aria-hidden />
-                  </a>
-                </li>
-              );
-            })}
+          {/* 18 Nov 2026 (release A2): the same one-link tile as /offers, naming the card of his it is on. */}
+          <ul className="ot-tiles">
+            {list.slice(0, shown).map((o) => (
+              <OfferTile
+                key={o.id}
+                offer={o}
+                today={today}
+                held={o.cardIds.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null)}
+                where="my_wallet"
+                onOpen={() => trackEvent("my_wallet_offer_open", { offer: o.id })}
+              />
+            ))}
           </ul>
           {list.length === 0 ? <p className="mw-lead">ما لقينا عرض بهذا الاسم على بطاقاتك.</p> : null}
           {list.length > shown ? (

@@ -4,11 +4,11 @@ import { useAuth } from "@/lib/auth";
 import { ACCOUNTS_OPEN } from "@/lib/features";
 import { ArrowLeft, ExternalLink, Search } from "lucide-react";
 import { PageBand } from "@/components/rp/shell";
-import { OfferPicture } from "@/components/rp/offer-tile";
+import { OfferPicture, OfferTile, riyadhToday, useHeldCards } from "@/components/rp/offer-tile";
 import { StoreTileLink, storeTotal, type StoreGroup, type StorePoints, type StoreTileData } from "@/components/rp/store-tile";
 import { trackEvent } from "@/lib/analytics";
 import { formatDate } from "@/lib/format";
-import { foldName, loadChoice } from "@/lib/my-wallet";
+import { foldName, loadChoice, type BankOffer } from "@/lib/my-wallet";
 import { usePageMeta } from "@/lib/page-meta";
 import NotFound from "@/pages/not-found";
 import "@/components/rp/my-wallet.css";
@@ -33,7 +33,7 @@ interface CardRow {
   imageUrl: string | null;
   cardArtColor: string | null;
   kind: "cash" | "miles" | "points";
-  offer: { titleAr: string; pct: number | null; endsAt: string; url: string } | null;
+  offer: { id: string; bankSlug: string; titleAr: string; pct: number | null; endsAt: string; url: string } | null;
   offerSar: number;
   units: number;
   unitAr: string;
@@ -46,7 +46,8 @@ interface CardRow {
 interface StoreReply {
   store: StoreLite;
   amount: number;
-  offers: { bankSlug: string; titleAr: string; pct: number | null; endsAt: string; url: string; cardsAr: string }[];
+  /** The bank offers at this store, as on /offers (18 Nov 2026: the whole offer, without the bank's picture). */
+  offers: BankOffer[];
   cards: CardRow[];
   mine: CardRow[];
   cardsCompared: number;
@@ -239,7 +240,13 @@ function CardRowView({ r, top, mine, pts }: { r: CardRow; top: boolean; mine: bo
             <dt>
               <i className="sh-dot is-bank" aria-hidden />
               من البنك: {r.offer.titleAr}
-              <a href={r.offer.url} target="_blank" rel="noopener noreferrer" className="sh-terms">
+              <a
+                href={r.offer.url}
+                target="_blank"
+                rel="noopener"
+                className="sh-terms"
+                onClick={() => trackEvent("offer_click", { offer: r.offer!.id, bank: r.offer!.bankSlug, card: r.slug, where: "store_row" })}
+              >
                 الشروط
               </a>
             </dt>
@@ -286,6 +293,8 @@ export function ShopPage() {
   });
   const url = `/api/stores/${encodeURIComponent(slug ?? "")}?amount=${amount}${mineIds.length ? `&mine=${mineIds.join(",")}` : ""}`;
   const { data, retry } = useJson<StoreReply>(slug ? url : null);
+  const held = useHeldCards();
+  const today = riyadhToday();
   const [last, setLast] = useState<StoreReply | null>(null);
   useEffect(() => {
     if (data && typeof data === "object") setLast(data);
@@ -421,16 +430,10 @@ export function ShopPage() {
         {reply && reply.offers.length > 0 ? (
           <section className="sh-offers">
             <h2>عروض البنوك في {name}</h2>
-            <ul>
+            {/* 18 Nov 2026 (release A2): the same one-link tile as /offers. */}
+            <ul className="ot-tiles" data-testid="list-store-offers">
               {reply.offers.map((o) => (
-                <li key={o.url}>
-                  <a href={o.url} target="_blank" rel="noopener noreferrer">
-                    <b>{o.titleAr}</b>
-                    <span>{o.cardsAr}</span>
-                    <span>ينتهي {formatDate(o.endsAt)}، حسب شروط البنك</span>
-                    <ExternalLink size={16} aria-hidden />
-                  </a>
-                </li>
+                <OfferTile key={o.id} offer={o} today={today} held={held} where="store_page" />
               ))}
             </ul>
           </section>
