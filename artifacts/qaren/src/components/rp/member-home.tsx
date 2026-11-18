@@ -75,7 +75,7 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
               {held.map((c) => {
                 const role = roles.get(c.id);
                 const Icon = categoryIcon(role?.key);
-                return <KCardRow key={c.id} size="compact" art={<CardArt card={c} />} tag="معك" name={shortCardName(c.nameAr)} role={role ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr } : null} />;
+                return <KCardRow key={c.id} size="compact" art={<CardArt card={c} />} tag="معك" name={shortCardName(c.nameAr, c.bank.slug)} role={role ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr } : null} />;
               })}
             </ul>
           ) : null}
@@ -89,7 +89,7 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
         <KTotal label="صرفك يقدر يرجع لك" sar={sug.net} unit="ريال بالسنة" minus={sug.net < 0} sub="بالبطاقات اللي نقترحها لك" testId="member-home-total">
           <ul className="k-cardrows" aria-label="البطاقات اللي نقترحها">
             {planCards.map((c) => (
-              <KCardRow key={c.id} size="compact" art={<CardArt card={c} />} tag="نقترح" name={shortCardName(c.nameAr)} />
+              <KCardRow key={c.id} size="compact" art={<CardArt card={c} />} tag="نقترح" name={shortCardName(c.nameAr, c.bank.slug)} />
             ))}
           </ul>
           <div className="k-row">
@@ -133,7 +133,7 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
           <h2 id="mh-miss-title" className="k-card-title">
             يرجع لك زيادة <KMoney sar={up.gap} per="year" plus />
           </h2>
-          <p className="k-card-text">مع {listAr(upCards.map((c) => shortCardName(c.nameAr)))}، على صرفك كله بعد الرسوم. حسب شروط البنك.</p>
+          <p className="k-card-text">مع {listAr(upCards.map((c) => shortCardName(c.nameAr, c.bank.slug)))}، على صرفك كله بعد الرسوم. حسب شروط البنك.</p>
           <div className="k-row">
             <KButton variant="link" href="/my-wallet" onClick={() => trackEvent("upgrade_click", { from: "member_home", card: upCards[0].slug, gain: up.gap })} testId="link-member-home-miss">
               شوف المحفظة اللي نقترحها

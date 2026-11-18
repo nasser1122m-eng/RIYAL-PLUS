@@ -388,7 +388,7 @@ function PlanRows({ cards, label }: { cards: ResultCard[]; label: string }) {
             size="short"
             art={<CardArt card={card} />}
             tag="نقترح"
-            name={shortCardName(card.nameAr)}
+            name={shortCardName(card.nameAr, card.bank.slug)}
             bank={bankNameAr(card.bank.slug, card.bank.nameAr)}
             role={role ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr } : null}
             money={planMoney(r)}
@@ -414,7 +414,7 @@ function HeldRows({ cards, size, title }: { cards: ResultCard[]; size: "compact"
             size={size}
             art={<CardArt card={card} />}
             tag="معك"
-            name={shortCardName(card.nameAr)}
+            name={shortCardName(card.nameAr, card.bank.slug)}
             bank={size === "short" ? bankNameAr(card.bank.slug, card.bank.nameAr) : undefined}
             role={size === "short" && role && costs == null ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr } : null}
             money={heldMoney(r, costs)}

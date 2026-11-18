@@ -10,6 +10,7 @@ import { useLocation } from "wouter";
 import { motion, useReducedMotion } from "framer-motion";
 import { motionTiming } from "@/lib/motion";
 import { useHashScroll } from "@/hooks/use-hash-scroll";
+import { useScrollReveal } from "@/components/layout/reveal";
 
 interface ShellProps {
   children: React.ReactNode;
@@ -25,6 +26,8 @@ export function Shell({ children }: ShellProps) {
     (location.startsWith("/cards/") && location !== "/cards/compare");
   const showCompareTray = !isAdmin && isCardBrowsing && cardIds.length > 0;
   useHashScroll();
+  // «اللمسة» (18 Nov 2026): sections below the first screen ease in once as they scroll into view.
+  useScrollReveal(isAdmin ? "admin" : location);
   return (
     <div
       dir="rtl"

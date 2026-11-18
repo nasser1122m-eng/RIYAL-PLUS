@@ -58,9 +58,13 @@ export function RewardsShopPage() {
         </section>
 
         <section className="rws-section" aria-labelledby="rws-list-t">
-          <h2 id="rws-list-t" className="k-section-title">
-            المكافآت
-          </h2>
+          {/* «اللمسة»: «مثال» once, in the heading (Design, 18 Nov 2026). */}
+          <div className="rws-head">
+            <h2 id="rws-list-t" className="k-section-title">
+              المكافآت
+            </h2>
+            <KLabel>كلها مثال، قريباً</KLabel>
+          </div>
           <div className="rws-chips" role="group" aria-label="نوع المكافأة">
             <button type="button" className={`mw-chip${kind == null ? " is-on" : ""}`} aria-pressed={kind == null} onClick={() => setKind(null)} data-testid="button-rewards-kind-all">
               كل المكافآت
@@ -94,9 +98,6 @@ export function RewardsShopPage() {
                   <span className="rws-cost">
                     <span className="k-points-coin" aria-hidden />
                     <b>{fmt(rewardPoints(r))} نقطة</b>
-                  </span>
-                  <span className="rws-foot">
-                    <KLabel>مثال</KLabel>
                   </span>
                 </li>
               );

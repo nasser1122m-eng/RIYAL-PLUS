@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ChevronLeft } from "lucide-react";
 import { Link } from "wouter";
 import type { CreditCard } from "@workspace/api-client-react";
 import { KButton, KLabel, KPic, KSearch } from "@/components/kit";
@@ -6,6 +7,8 @@ import { OfferTile, riyadhToday } from "@/components/rp/offer-tile";
 import { StoreTileLink, mineTotal, pctText, storeTotal, storesUrl, type StoreTileData } from "@/components/rp/store-tile";
 import { trackEvent } from "@/lib/analytics";
 import { foldName, type WalletOffer } from "@/lib/my-wallet";
+import { PointsCoin } from "@/components/rp/points-coin";
+import "./points-band.css";
 
 /**
  * «محفظتي» for a visitor who has a wallet (Nasser, 18 Nov 2026: «صفحة ثانية فيها محفظتي… بطاقاتك… نقاطك… ويكون
@@ -63,7 +66,8 @@ export function WalletPoints() {
         <h2 id="wh-points-t" className="k-section-title">
           نقاطك
         </h2>
-        {real ? null : <KLabel>قريباً</KLabel>}
+        {/* «اللمسة»: «مثال» once, in the heading (Design, 18 Nov 2026). */}
+        {real ? null : <KLabel>{example ? "مثال، قريباً" : "قريباً"}</KLabel>}
       </div>
       <p className="k-points-balance">
         <span className="k-points-coin" aria-hidden />
@@ -78,7 +82,6 @@ export function WalletPoints() {
               <span>
                 {s.nameAr}: 100 ريال = <b>{fmt(100 * (s.points?.rate ?? 0))} نقطة</b>
               </span>
-              {s.points?.example ? <KLabel>مثال</KLabel> : null}
             </li>
           ))}
         </ul>
@@ -114,6 +117,7 @@ export function WalletShops({ from, held }: { from: string; held: number }) {
       </h2>
       <p className="k-text-2">
         اختر المتجر، ونقول لك بأي بطاقة تدفع وكم يرجع لك. {held > 0 && best && mineTotal(best) != null ? `مرتبة باللي يرجع لك ببطاقتك، من الأعلى (${pctText(mineTotal(best)!)} في ${best.nameAr}).` : "مرتبة من الأعلى."}
+        {shown.some((s) => s.points?.example) ? " نقاط ريال+ بالذهبي مثال، قريباً." : ""}
       </p>
       <KSearch value={query} onChange={setQuery} placeholder="اكتب اسم المتجر: نون، جرير…" label="ابحث عن متجر" testId={`input-wallet-shops-${from}`} />
       {stores === null ? (
@@ -159,13 +163,50 @@ export function PointsStores({ from }: { from: string }) {
   );
   if (list.length === 0) return null;
   const example = list.some((s) => s.points?.example);
+  const label = example ? "مثال، قريباً" : null;
+  // «اللمسة» (Design boards 13 and 14, 18 Nov 2026): on the offers page, one cream band: the coin, the title, Nasser's
+  // line, the stores' logos in one row, one figure and «كل المتاجر». Half the room of the list, the same message.
+  if (from === "offers") {
+    const top = list[0]!.points!.rate;
+    return (
+      <section className="k pts-band" aria-labelledby={`pts-${from}`} data-testid={`points-stores-${from}`}>
+        <div className="pts-band-head">
+          <PointsCoin size={24} />
+          <h2 id={`pts-${from}`}>نقاط ريال+ على مشترياتك</h2>
+          {label ? <span className="pts-band-label">{label}</span> : null}
+        </div>
+        <p className="pts-band-line">{SHARE_LINE}</p>
+        <p className="pts-band-text">تسوّق من هالمتاجر عن طريق ريال+ بأي بطاقة، فوق خصم البنك ومكافأة بطاقتك. كل 100 نقطة = 1 ريال.</p>
+        <div className="pts-band-row">
+          <Link href="/shops" className="pts-band-logos" aria-label="كل المتاجر" onClick={() => trackEvent("points_store_pick", { store: "all", from })} data-testid={`link-points-stores-logos-${from}`}>
+            {list.slice(0, 5).map((s) => (
+              <KPic key={s.slug} src={s.imageUrl} name={s.nameAr} small />
+            ))}
+          </Link>
+          <b className="pts-band-figure">حتى {fmt(100 * top)} نقطة على كل 100 ريال</b>
+          {/* On a phone the two links fold into one arrow to the stores, as on board 13. */}
+          <Link href="/shops" className="pts-band-go" aria-label="كل المتاجر" data-testid={`link-points-stores-go-${from}`}>
+            <ChevronLeft size={20} aria-hidden />
+          </Link>
+          <span className="pts-band-links">
+            <KButton variant="link" href="/shops" testId={`link-points-stores-all-${from}`}>
+              كل المتاجر
+            </KButton>
+            <KButton variant="link" href="/rewards" testId={`link-points-rewards-${from}`}>
+              المكافآت
+            </KButton>
+          </span>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="k k-points k-points--stores" aria-labelledby={`pts-${from}`} data-testid={`points-stores-${from}`}>
       <div className="k-points-head">
         <h2 id={`pts-${from}`} className="k-section-title">
           <span className="k-points-coin" aria-hidden /> نقاط ريال+ على مشترياتك
         </h2>
-        {example ? <KLabel>قريباً</KLabel> : null}
+        {label ? <KLabel>{label}</KLabel> : null}
       </div>
       <p className="k-text">تسوّق من هالمتاجر عن طريق ريال+ بأي بطاقة، ونعطيك نقاط فوق خصم البنك ومكافأة بطاقتك. كل 100 نقطة = 1 ريال.</p>
       {from === "rewards" ? null : <p className="k-points-line">{SHARE_LINE}</p>}
@@ -180,7 +221,6 @@ export function PointsStores({ from }: { from: string }) {
                   <b className="k-points-figure">{fmt(100 * (s.points?.rate ?? 0))} نقطة</b> على 100 ريال
                 </span>
               </span>
-              {s.points?.example ? <KLabel>مثال</KLabel> : null}
             </Link>
           </li>
         ))}

@@ -24,7 +24,8 @@ const allColumns: { title: string; links: string[][] }[] = [
  */
 const cardColumns: { title: string; links: string[][] }[] = [
   { title: "أدوات ريال+", links: [["صمّم محفظتي", "/my-wallet"], ["اسأل ريال+", "/rayyan"], ["أدلة البطاقات", "/learn"]] },
-  { title: "العروض", links: [["عروض البنوك", "/offers"], ["وين تدفع أونلاين؟", "/shops"]] },
+  // «بدّل نقاطك» lives in the footer, not the menu (Head of Design, 18 Nov 2026).
+  { title: "العروض", links: [["عروض البنوك", "/offers"], ["وين تدفع أونلاين؟", "/shops"], ["بدّل نقاطك", "/rewards"]] },
   { title: "البطاقات", links: [["كل البطاقات", "/cards"], ["كاش باك", "/cards?category=cashback"], ["أميال وسفر", "/cards?category=miles"], ["بدون رسوم سنوية", "/cards?category=no_fee"], ["متوافقة مع الشريعة", "/cards?category=islamic"], ["قارن بطاقتين", "/cards/compare"], ["البنوك اللي نقارنها", "/banks"]] },
   { title: "ريال+", links: [["من نحن", "/about"], ["كيف نقارن ونكسب؟", "/how-we-compare"], ["تواصل معنا", "/contact"]] },
 ];

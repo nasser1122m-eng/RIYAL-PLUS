@@ -12,6 +12,20 @@ import './components/rp/public.css';
 import './components/rp/home.css';
 import './components/rp/decision-home.css';
 import './components/rp/finish.css';
+// Loop 1.2 (18 Nov 2026): «اللمسة», the finishing layer (Head of Design). Last, so it settles surfaces and motion.
+import './components/kit/touch.css';
+
+// «اللمسة»: a picture fades in once it has loaded (touch.css), and the header turns see-through after 8 px of scrolling.
+document.addEventListener(
+  'load',
+  (event) => {
+    if (event.target instanceof HTMLImageElement) event.target.setAttribute('data-k-in', '');
+  },
+  true,
+);
+const markScrolled = () => document.documentElement.toggleAttribute('data-k-scrolled', window.scrollY > 8);
+window.addEventListener('scroll', markScrolled, { passive: true });
+markScrolled();
 
 createRoot(document.getElementById('root')!, {
   // Keeps caught errors off reportError(), which would raise the dev overlay.

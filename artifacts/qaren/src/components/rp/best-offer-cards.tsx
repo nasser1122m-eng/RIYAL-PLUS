@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import { KButton, KLabel } from "@/components/kit";
 import { CardRender } from "@/components/rp/primitives";
 import { trackEvent } from "@/lib/analytics";
@@ -33,14 +34,23 @@ const feeAr = (fee: number | null): string => (fee == null ? "رسومها غي�
  * that bank's offers in the list below; the card's name opens its page.
  */
 export function BestOfferCards({ cards, heldIds, onPick }: { cards: readonly BestOfferCard[]; heldIds: readonly number[]; onPick: (bankSlug: string) => void }) {
+  // «اللمسة» (Design board 13): on a phone the three cards sit in one row that swipes, with a dot for each.
+  const row = useRef<HTMLOListElement>(null);
+  const [at, setAt] = useState(0);
   if (cards.length === 0) return null;
+  const onScroll = () => {
+    const el = row.current;
+    const first = el?.firstElementChild as HTMLElement | null;
+    if (!el || !first) return;
+    setAt(Math.min(cards.length - 1, Math.round(Math.abs(el.scrollLeft) / (first.offsetWidth + 12))));
+  };
   return (
     <section className="k bc-best" aria-labelledby="best-offer-cards-title" data-testid="best-offer-cards">
       <h2 id="best-offer-cards-title" className="k-section-title">
         أفضل البطاقات للخصومات اليوم
       </h2>
       <p className="bc-rule">الأفضل هنا: عليها أكثر عروض من البنوك اليوم. بطاقة وحدة من كل بنك، والأقل رسوم لو تساوت. حسب شروط البنك.</p>
-      <ol className="bc-list">
+      <ol className="bc-list" ref={row} onScroll={onScroll}>
         {cards.map((c) => (
           <li key={c.id} className="bc-row" data-testid={`best-offer-card-${c.slug}`}>
             <span className="bc-art" aria-hidden>
@@ -58,7 +68,7 @@ export function BestOfferCards({ cards, heldIds, onPick }: { cards: readonly Bes
             </span>
             <span className="bc-text">
               <b className="bc-name">
-                {shortCardName(c.nameAr)}
+                {shortCardName(c.nameAr, c.bankSlug)}
                 {heldIds.includes(c.id) ? (
                   <>
                     {" "}
@@ -76,7 +86,8 @@ export function BestOfferCards({ cards, heldIds, onPick }: { cards: readonly Bes
                 ) : null}
               </span>
               <span className="bc-bank">
-                {bankNameAr(c.bankSlug, c.bankNameAr)} · {feeAr(c.annualFee)}
+                <span className="bc-bankname">{bankNameAr(c.bankSlug, c.bankNameAr)} · </span>
+                {feeAr(c.annualFee)}
               </span>
             </span>
             <span className="bc-go">
@@ -90,6 +101,11 @@ export function BestOfferCards({ cards, heldIds, onPick }: { cards: readonly Bes
           </li>
         ))}
       </ol>
+      <div className="bc-dots" aria-hidden>
+        {cards.map((c, i) => (
+          <span key={c.id} className={i === at ? "is-on" : undefined} />
+        ))}
+      </div>
     </section>
   );
 }

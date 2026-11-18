@@ -24,6 +24,7 @@ import { CardSheet, useCardOpener } from "@/components/rp/card-sheet";
 import { CardTile } from "@/components/rp/card-tile";
 import { RayyanPromo } from "@/components/rp/rayyan-promo";
 import { CardRow, rowFigure } from "@/components/rp/card-row";
+import { CardPointsNote } from "@/components/rp/card-shop-points";
 import { useCompare } from "@/hooks/use-compare";
 import { trackEvent } from "@/lib/analytics";
 import { useCardValues } from "@/hooks/use-card-values";
@@ -298,6 +299,7 @@ export default function CardsPage() {
                 <>
                   <p className="crow-sort" data-testid="text-cards-sort">
                     {cardsAr(chipList.length)}، {chipSort}
+                    <CardPointsNote />
                   </p>
                   <div className="crow-list" role="list" aria-label={`قائمة البطاقات: ${chipList.length}`} data-testid="list-cards-rows">
                     {chipList.slice(0, rows).map((c, i) => (

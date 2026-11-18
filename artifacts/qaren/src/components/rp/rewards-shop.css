@@ -22,7 +22,7 @@
 :root:not(#_) .rws-value { font-size: 20px; font-weight: 700; line-height: 1.3; color: var(--k-ink, #10201A); }
 :root:not(#_) .rws-cost { display: flex; align-items: center; gap: 6px; color: var(--k-points-text, #4A2E00); font-size: 16px; }
 :root:not(#_) .rws-cost .k-points-coin { width: 18px; height: 18px; }
-:root:not(#_) .rws-foot { display: flex; margin-top: auto; padding-top: var(--k-s2, 8px); }
+:root:not(#_) .rws-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-s2, 8px) var(--k-s3, 12px); }
 :root:not(#_) .rws-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--k-s2, 8px); margin: 0; padding: 0; list-style: none; counter-reset: rws; }
 @media (min-width: 768px) { :root:not(#_) .rws-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 :root:not(#_) .rws-steps li {

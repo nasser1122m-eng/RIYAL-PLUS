@@ -28,3 +28,33 @@
   :root:not(#_) .bc-row { grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; }
   :root:not(#_) .bc-go { grid-column: auto; grid-template-columns: auto auto; }
 }
+
+/* «اللمسة» (Design board 13, 18 Nov 2026): white cards with the soft shadow; on a phone, one row that swipes. */
+:root:not(#_) .bc-dots { display: none; }
+:root:not(#_) .bc-go .k-btn--secondary { border-color: transparent; background: #E7EDE9; color: #10201A; }
+@media (max-width: 599px) {
+  :root:not(#_) .rp-public .bc-best { margin-block: 12px 4px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; gap: 4px; }
+  :root:not(#_) .bc-bankname { display: none; }
+  :root:not(#_) .rp-public .bc-go :is(.k-btn, .k-link) { white-space: nowrap; }
+  :root:not(#_) .bc-best .k-section-title { font-size: 17px; line-height: 1.4; }
+  :root:not(#_) .bc-rule { font-size: 13px; line-height: 1.5; color: #3B4A43; }
+  :root:not(#_) .bc-list {
+    display: flex; gap: 12px; margin: 8px -16px 0; padding: 0 16px 14px; overflow-x: auto; scroll-snap-type: x mandatory;
+    scroll-padding-inline: 16px; scrollbar-width: none; overscroll-behavior-x: contain;
+  }
+  :root:not(#_) .bc-list::-webkit-scrollbar { display: none; }
+  :root:not(#_) .bc-row {
+    flex: none; width: 262px; box-sizing: border-box; scroll-snap-align: start; grid-template-columns: 64px minmax(0, 1fr); gap: 8px 12px; padding: 14px;
+    border: 1px solid rgba(16, 32, 26, 0.07); border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(16, 32, 26, 0.05), 0 6px 20px rgba(16, 32, 26, 0.06);
+  }
+  :root:not(#_) .bc-text { font-size: 13px; }
+  :root:not(#_) .bc-name { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :root:not(#_) .bc-facts { font-size: 13px; white-space: nowrap; }
+  :root:not(#_) .bc-bank { font-size: 13px; }
+  :root:not(#_) .bc-go { display: flex; align-items: center; gap: 14px; }
+  :root:not(#_) .bc-go .k-btn--secondary { flex: none; padding-inline: 18px; }
+  :root:not(#_) .bc-go .k-link { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0; font-size: 13px; font-weight: 700; }
+  :root:not(#_) .bc-dots { display: flex; justify-content: center; gap: 6px; margin-top: -6px; }
+  :root:not(#_) .bc-dots span { width: 6px; height: 6px; border-radius: 999px; background: #C3CFC7; transition: width var(--k-t-lift, 250ms) var(--k-ease, ease), background-color var(--k-t-lift, 250ms); }
+  :root:not(#_) .bc-dots span.is-on { width: 16px; background: #0F5A44; }
+}

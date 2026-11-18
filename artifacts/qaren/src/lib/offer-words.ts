@@ -4,6 +4,7 @@
  */
 import type { CreditCard } from "@workspace/api-client-react";
 import type { BankOffer } from "./my-wallet";
+import { BANK_SHORT_AR, cardShortName } from "./card-names";
 
 /** Banks by the names people know them by, never one that reads as a place (Head of Product, 18 Nov 2026). */
 export const OFFER_BANK_AR: Record<string, string> = {
@@ -28,8 +29,13 @@ export const bankNameAr = (slug: string | null | undefined, fullNameAr: string):
 
 const NETWORK_AR: Record<string, string> = { visa: "فيزا", mastercard: "ماستركارد" };
 
-/** A card's short name for a tile or a row: without «بطاقة» and «الائتمانية», 24 characters at most. */
-export function shortCardName(nameAr: string): string {
+/**
+ * A card's short name for a tile or a row. With its bank (loop 1.2, 18 Nov 2026): the bank first, then the product and
+ * the tier, as the Copywriter's pattern has it (lib/card-names.ts): «الراجحي بلاتينيوم», not «بلاتينيوم». Without a bank:
+ * the name without «بطاقة» and «الائتمانية», 24 characters at most, as before.
+ */
+export function shortCardName(nameAr: string, bankSlug?: string | null): string {
+  if (bankSlug && BANK_SHORT_AR[bankSlug]) return cardShortName(nameAr, bankSlug);
   const name = nameAr
     .replace(/(^|\s)بطاقة(?=\s|$)/g, " ")
     .replace(/(^|\s)(ال)?[اإ]ئتمانية(?=\s|$)/g, " ")
@@ -64,10 +70,10 @@ export function coveredCards<C extends Pick<CreditCard, "network"> & { bank?: { 
  * the visitor's own card when the offer covers one; otherwise the bank's cards as the bank words them (all its credit
  * cards, one network, prepaid or mada when its page includes them). Never a card the bank doesn't name.
  */
-export function offerCardLine(o: Pick<BankOffer, "bankSlug" | "network" | "cardsAr">, mine: readonly Pick<CreditCard, "nameAr">[], bankAr?: string | null): string {
-  if (mine.length === 1) return `على بطاقتك: ${shortCardName(mine[0]!.nameAr)}`;
-  if (mine.length === 2) return `على بطاقاتك: ${shortCardName(mine[0]!.nameAr)} و${shortCardName(mine[1]!.nameAr)}`;
-  if (mine.length > 2) return `على بطاقاتك: ${shortCardName(mine[0]!.nameAr)} و${mine.length - 1} ثانية`;
+export function offerCardLine(o: Pick<BankOffer, "bankSlug" | "network" | "cardsAr">, mine: readonly (Pick<CreditCard, "nameAr"> & { bank?: { slug?: string } | null })[], bankAr?: string | null): string {
+  if (mine.length === 1) return `على بطاقتك: ${shortCardName(mine[0]!.nameAr, mine[0]!.bank?.slug)}`;
+  if (mine.length === 2) return `على بطاقاتك: ${shortCardName(mine[0]!.nameAr, mine[0]!.bank?.slug)} و${shortCardName(mine[1]!.nameAr, mine[1]!.bank?.slug)}`;
+  if (mine.length > 2) return `على بطاقاتك: ${shortCardName(mine[0]!.nameAr, mine[0]!.bank?.slug)} و${mine.length - 1} ثانية`;
   const bank = OFFER_BANK_AR[o.bankSlug] ?? bankAr ?? null;
   if (!bank) return `على ${o.cardsAr}`;
   const words = o.cardsAr;

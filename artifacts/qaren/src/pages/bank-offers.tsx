@@ -1,7 +1,7 @@
 import { ShopTabs } from "@/pages/shops";
 import { PointsStores } from "@/components/rp/wallet-hub";
 import { BestOfferCards } from "@/components/rp/best-offer-cards";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { PageBand } from "@/components/rp/shell";
 import { OfferTile, riyadhToday, useHeldWallet, usePublicOffers } from "@/components/rp/offer-tile";
@@ -71,6 +71,12 @@ export default function BankOffersPage() {
     if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, "", next);
   }, [bank, kind, scope, wallet.ids.length]);
   const [query, setQuery] = useState("");
+  // «اللمسة» (Design board 13, 18 Nov 2026): on a phone the search folds into a chip at the end of the filters' row.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (searchOpen) searchInput.current?.focus();
+  }, [searchOpen]);
   const [shown, setShown] = useState(FIRST);
   const today = useMemo(riyadhToday, []);
 
@@ -154,11 +160,14 @@ export default function BankOffersPage() {
         ) : null}
         <div className="bo-tools">
           {showSearch ? (
-            <label className="mw-search bo-search">
+            <label className={`mw-search bo-search${searchOpen || query ? " is-open" : ""}`}>
               <Search size={18} aria-hidden />
-              <input type="search" value={query} onChange={(e) => pick(() => setQuery(e.target.value))} placeholder="اسم المتجر أو الفندق أو المطعم" aria-label="ابحث باسم المتجر" data-testid="input-offers-search" />
+              <input ref={searchInput} type="search" value={query} onChange={(e) => pick(() => setQuery(e.target.value))} placeholder="اسم المتجر أو الفندق أو المطعم" aria-label="ابحث باسم المتجر" data-testid="input-offers-search" />
             </label>
           ) : null}
+          {/* On a phone: the bank, the kinds and the search chip in one row that swipes (Design board 13). On a wide
+              screen the row isn't a box of its own and everything sits as before. */}
+          <div className="bo-tools-row">
           {/* On a phone the eleven banks are one list to pick from; on a wide screen, one chip each. On his cards, only
               his banks, and no bank filter at all when they're from one bank. */}
           {showBanks ? (
@@ -209,7 +218,7 @@ export default function BankOffersPage() {
             </>
           ) : null}
           {kinds.length > 1 ? (
-            <div className="bo-row" role="group" aria-label="نوع العرض">
+            <div className="bo-row bo-kinds" role="group" aria-label="نوع العرض">
               <button type="button" className={`mw-chip${kind == null ? " is-on" : ""}`} aria-pressed={kind == null} onClick={() => pick(() => setKind(null))} data-testid="button-offers-kind-all">
                 كل الأنواع
               </button>
@@ -220,6 +229,12 @@ export default function BankOffersPage() {
               ))}
             </div>
           ) : null}
+          {showSearch && !(searchOpen || query) ? (
+            <button type="button" className="mw-chip bo-search-chip" onClick={() => setSearchOpen(true)} data-testid="button-offers-search-open">
+              <Search size={16} aria-hidden /> بحث
+            </button>
+          ) : null}
+          </div>
         </div>
 
         {reply == null || waiting ? (
@@ -239,7 +254,9 @@ export default function BankOffersPage() {
               {mine ? ` على بطاقاتك${fresh ? " هالأسبوع" : ""}` : ""}
               {bank ? ` من ${bankName.get(bank) ?? bank}` : ""}
               {/* With a wallet, «آخر تحديث» joins this line (Design's placeholder; Head of Product's words to come). */}
-              {withWallet ? (read ? ` · آخر تحديث ${dayMonthAr(read.slice(0, 10), today)}` : "") : "، مرتبة: الأقرب انتهاءً أول."}
+              {withWallet ? "" : "، مرتبة: الأقرب انتهاءً أول"}
+              {read ? ` · آخر تحديث ${dayMonthAr(read.slice(0, 10), today)}` : ""}
+              {withWallet ? "" : "."}
             </p>
             )}
             {cardOnly > 0 && !withWallet ? (

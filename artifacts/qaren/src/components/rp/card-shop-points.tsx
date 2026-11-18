@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Link } from "wouter";
 import { SHARE_LINE, useStores } from "@/components/rp/wallet-hub";
 import { formatPercent } from "@/lib/format";
+import { PointsCoin } from "@/components/rp/points-coin";
 import "./card-shop-points.css";
 
 /** The most any store gives in Riyal+ points, as a share of the purchase, and whether that is an example rate. */
@@ -16,7 +17,8 @@ export function useTopShopPoints(): { rate: number; example: boolean } | null {
 
 /**
  * 18 Nov 2026 (Nasser, 21:05: «حتى على البطاقات حط أن فيه نقاط ترجع لك»): on a card's row, a gold line saying Riyal+
- * points come on top of the card's own reward, up to the best store's rate («مثال» while the rates are examples).
+ * points come on top of the card's own reward, up to the best store's rate. «اللمسة» (Design board 14): the coin and
+ * plain words, no box; the list says «مثال» once, above the rows (`useTopShopPoints().example`).
  * Nothing shows when no store has points.
  */
 export function CardShopPointsPill() {
@@ -24,9 +26,8 @@ export function CardShopPointsPill() {
   if (!top) return null;
   return (
     <span className="csp-pill" data-testid="card-shop-points-pill">
-      <span className="k-points-coin" aria-hidden />
-      + نقاط ريال+ حتى {formatPercent(top.rate)}
-      {top.example ? " (مثال)" : ""}
+      <PointsCoin size={16} />
+      <span>+ نقاط ريال+ حتى {formatPercent(top.rate)}</span>
     </span>
   );
 }
@@ -56,4 +57,14 @@ export function CardShopPointsBox() {
       </div>
     </div>
   );
+}
+
+/**
+ * «مثال» once above a list of cards (Design board 14): «ونقاط ريال+ تحت كل بطاقة مثال، قريباً.» while the stores'
+ * rates are examples; nothing once they're real, or when no store has points.
+ */
+export function CardPointsNote() {
+  const top = useTopShopPoints();
+  if (!top || !top.example) return null;
+  return <span className="csp-note"> ونقاط ريال+ تحت كل بطاقة مثال، قريباً.</span>;
 }

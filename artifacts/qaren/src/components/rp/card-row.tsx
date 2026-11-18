@@ -1,5 +1,5 @@
 import type { MouseEvent } from "react";
-import { Check, Plus } from "lucide-react";
+import { Check, Columns2 } from "lucide-react";
 import { Link } from "wouter";
 import type { CreditCard } from "@workspace/api-client-react";
 import { rewardSummary } from "@/lib/card-reward";
@@ -9,6 +9,7 @@ import { trackEvent } from "@/lib/analytics";
 import { CardRender } from "./primitives";
 import "./card-row.css";
 import { CardShopPointsPill } from "@/components/rp/card-shop-points";
+import { shortCardName } from "@/lib/offer-words";
 
 /**
  * One card as a row of the cards list (15 Nov 2026): the picture, the name, the bank, its net value a year for the
@@ -18,9 +19,19 @@ export function CardRow({ card, rank, figure, onLinkClick }: { card: CreditCard;
   const href = `/cards/${card.slug}`;
   const { cardIds, toggleCard } = useCompare();
   const compared = cardIds.includes(card.id);
-  const fee = card.annualFee == null ? "غير معلنة" : card.annualFee === 0 ? "بدون رسوم" : formatSAR(card.annualFee);
+  // «اللمسة» (Design board 14, 18 Nov 2026): the fee under the figure, in words.
+  const fee =
+    card.annualFee == null
+      ? "رسومها غير معلنة"
+      : card.annualFee === 0
+        ? "بدون رسوم"
+        : card.firstYearFree
+          ? `رسومها ${formatSAR(card.annualFee)} (الأولى مجاناً)`
+          : `رسومها ${formatSAR(card.annualFee)}`;
+  // Loop 1.2: the bank's short name first («الراجحي بلاتينيوم»), so the row needs no bank line of its own.
+  const name = shortCardName(card.nameAr, card.bank.slug);
   return (
-    <article className="crow" data-testid={`card-row-${card.id}`} aria-label={`${card.nameAr}، ${card.bank.nameAr}`}>
+    <article className="crow" data-testid={`card-row-${card.id}`} aria-label={`${name}، ${card.bank.nameAr}`}>
       <span className="crow-rank" aria-hidden>
         {rank}
       </span>
@@ -30,39 +41,34 @@ export function CardRow({ card, rank, figure, onLinkClick }: { card: CreditCard;
       <div className="crow-id">
         <h3>
           <Link href={href} onClick={onLinkClick}>
-            {card.nameAr}
+            {name}
           </Link>
         </h3>
-        <span>{card.bank.shortNameAr || card.bank.nameAr}</span>
         {/* 18 Nov 2026 (Nasser): Riyal+ points come on top of every card's own reward. */}
         <CardShopPointsPill />
       </div>
-      <dl className="crow-facts">
-        <div>
-          <dt>{figure.label}</dt>
-          <dd className={figure.money ? "is-main is-money" : "is-main"}>{figure.value}</dd>
-        </div>
-        <div>
-          <dt>الرسوم السنوية</dt>
-          <dd>{card.firstYearFree && card.annualFee ? `${fee} (الأولى مجاناً)` : fee}</dd>
-        </div>
-      </dl>
+      <div className="crow-figure">
+        <span className="crow-figure-k">{figure.label}</span>
+        <b className={figure.money ? "crow-figure-v is-money" : "crow-figure-v"}>{figure.value}</b>
+        <span className="crow-figure-fee">{fee}</span>
+      </div>
       <div className="crow-acts">
-        <Link href={href} className="btn-outline crow-go" onClick={onLinkClick} data-testid={`link-card-row-${card.id}`}>
+        <Link href={href} className="crow-go" onClick={onLinkClick} data-testid={`link-card-row-${card.id}`}>
           التفاصيل
         </Link>
         <button
           type="button"
           className={`crow-compare${compared ? " is-on" : ""}`}
           aria-pressed={compared}
+          aria-label={compared ? "مضافة للمقارنة، شيلها" : "أضف للمقارنة"}
+          title={compared ? "مضافة للمقارنة" : "أضف للمقارنة"}
           onClick={() => {
             toggleCard(card.id, !compared);
             trackEvent("compare_toggle", { card: card.id, on: !compared, where: "cards_list" });
           }}
           data-testid={`button-compare-card-${card.id}`}
         >
-          {compared ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
-          {compared ? "مضافة للمقارنة" : "أضف للمقارنة"}
+          {compared ? <Check size={18} aria-hidden /> : <Columns2 size={18} aria-hidden />}
         </button>
       </div>
     </article>

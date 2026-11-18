@@ -604,7 +604,7 @@ function CardRow({ r, card, lines, alone, onRemove, role }: { r: HeldResult; car
       </div>
       <div className="mw-card-body">
         {role ? <p className="mw-card-role">{role.labelAr}</p> : null}
-        <h3>{shortCardName(card.nameAr)}</h3>
+        <h3>{shortCardName(card.nameAr, card.bank.slug)}</h3>
         <p className="mw-card-bank">{bankNameAr(card.bank.slug, card.bank.nameAr)}</p>
         {lines.length > 0 ? (
           <p className="mw-pay">
@@ -750,7 +750,7 @@ function RayyanBox({ opinion, say }: { opinion: string; say: Say }) {
             {arts([say.top.card])}
             <b className="mw-say-k">أكثر بطاقة ترجع لك</b>
             <span className="mw-say-v">{sar(say.top.r.rewardsSar)}</span>
-            <span className="mw-say-n">بالسنة: {shortCardName(say.top.card.nameAr)}</span>
+            <span className="mw-say-n">بالسنة: {shortCardName(say.top.card.nameAr, say.top.card.bank.slug)}</span>
           </li>
         ) : null}
         {say.idle.length > 0 ? (
@@ -1436,7 +1436,7 @@ export default function MyWalletPage() {
                         <CardArt card={c} />
                       </span>
                       <div>
-                        <h3>{shortCardName(c.nameAr)}</h3>
+                        <h3>{shortCardName(c.nameAr, c.bank.slug)}</h3>
                         <p className="mw-card-bank">{bankNameAr(c.bank.slug, c.bank.nameAr)}</p>
                       </div>
                     </div>

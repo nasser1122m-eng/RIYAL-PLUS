@@ -14,7 +14,7 @@ describe("the card line, until offers are matched card by card", () => {
     const held = [card("بطاقة الأهلي للاسترداد النقدي الائتمانية", "snb", "mastercard"), card("كاش باك بلس سيجنتشر الائتمانية", "alrajhi", "visa")];
     const snbAll = offer({ bankSlug: "snb", cardsAr: "بطاقات SNB" });
     assert.deepEqual(coveredCards(snbAll, held).map((c) => c.bank.slug), ["snb"]);
-    assert.equal(offerCardLine(snbAll, coveredCards(snbAll, held)), "على بطاقتك: الأهلي للاسترداد النقدي");
+    assert.equal(offerCardLine(snbAll, coveredCards(snbAll, held)), "على بطاقتك: الأهلي كاش باك");
     // A Visa-only offer doesn't cover his Mastercard: the bank's own words instead.
     const snbVisa = offer({ bankSlug: "snb", network: "visa", cardsAr: "بطاقات SNB فيزا" });
     assert.deepEqual(coveredCards(snbVisa, held), []);
@@ -37,8 +37,8 @@ describe("the card line, until offers are matched card by card", () => {
   });
   it("names two of his cards, then counts the rest", () => {
     const two = [card("بطاقة أ", "snb", null), card("بطاقة ب", "snb", null)];
-    assert.equal(offerCardLine(offer({ bankSlug: "snb" }), two), "على بطاقاتك: أ وب");
-    assert.equal(offerCardLine(offer({ bankSlug: "snb" }), [...two, card("ج", "snb", null)]), "على بطاقاتك: أ و2 ثانية");
+    assert.equal(offerCardLine(offer({ bankSlug: "snb" }), two), "على بطاقاتك: الأهلي أ والأهلي ب");
+    assert.equal(offerCardLine(offer({ bankSlug: "snb" }), [...two, card("ج", "snb", null)]), "على بطاقاتك: الأهلي أ و2 ثانية");
   });
 });
 

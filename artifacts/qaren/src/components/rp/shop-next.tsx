@@ -29,12 +29,12 @@ function bestCardAt(slug: string, ids: number[]): Promise<KStoreCard | null> {
   let got = bestOnce.get(key);
   if (!got) {
     got = fetch(`/api/stores/${encodeURIComponent(slug)}?amount=100&mine=${ids.join(",")}`)
-      .then((r) => (r.ok ? (r.json() as Promise<{ mine?: { nameAr: string; known: boolean; imageUrl: string | null; cardArtColor: string | null }[] }>) : null))
+      .then((r) => (r.ok ? (r.json() as Promise<{ mine?: { nameAr: string; bankSlug?: string; known: boolean; imageUrl: string | null; cardArtColor: string | null }[] }>) : null))
       .then((d) => {
         const mine = d?.mine ?? [];
         const best = mine.find((m) => m.known) ?? mine[0];
         // Short names in every row (Design's sign-off fix 2), and the card's small picture (Design, 18 Nov 2026).
-        return best ? { nameAr: shortCardName(best.nameAr), imageUrl: best.imageUrl, color: best.cardArtColor } : null;
+        return best ? { nameAr: shortCardName(best.nameAr, best.bankSlug), imageUrl: best.imageUrl, color: best.cardArtColor } : null;
       })
       .catch(() => null);
     bestOnce.set(key, got);

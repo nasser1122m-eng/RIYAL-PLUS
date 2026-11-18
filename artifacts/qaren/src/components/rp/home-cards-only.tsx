@@ -12,6 +12,7 @@ import { fmtPoints, rewardLook, useRewards, useRewardsProgram } from "@/lib/rewa
 import "./home-cards-only.css";
 import "./my-wallet.css";
 import "./shops.css";
+import { CardPointsNote } from "@/components/rp/card-shop-points";
 
 /**
  * The home page under the hero on the cards website (product review, 15 Nov 2026): three numbered steps, the top
@@ -118,6 +119,8 @@ export function HomeShops() {
   if (stores && stores.length === 0) return null;
   const shown = (stores ?? []).slice().sort((a, b) => storeTotal(b) - storeTotal(a) || b.offerCount - a.offerCount).slice(0, 6);
   const withPoints = shown.some((s) => s.points && !s.points.example);
+  // «اللمسة» (Design, 18 Nov 2026): «مثال» once for the section, not on every tile.
+  const examplePoints = shown.some((s) => s.points?.example);
   return (
     <section className="hf-wrap hco-shops" aria-labelledby="hco-shops-title" data-testid="home-shops">
       <div className="hco-shops-head">
@@ -142,7 +145,7 @@ export function HomeShops() {
               </li>
             ))}
       </ul>
-      <p className="hco-shops-note">النسبة = أعلى ما يرجع لك في المتجر: خصم البنك + مكافأة البطاقة{withPoints ? " + نقاط ريال+" : ""}.</p>
+      <p className="hco-shops-note">النسبة = أعلى ما يرجع لك في المتجر: خصم البنك + مكافأة البطاقة{withPoints ? " + نقاط ريال+" : ""}.{examplePoints ? " نقاط ريال+ بالذهبي مثال، قريباً." : ""}</p>
     </section>
   );
 }
@@ -224,7 +227,10 @@ export function HomeTopCards({ cards }: { cards: CreditCard[] }) {
         ))}
       </div>
       <div id="hco-top-panel" role="tabpanel" aria-labelledby={`hco-tab-${tab}`}>
-        <p className="hco-criterion">{criterion}</p>
+        <p className="hco-criterion">
+          {criterion}
+          <CardPointsNote />
+        </p>
         <div className="crow-list hco-rows">
           {top.map((c, i) => (
             <CardRow key={c.id} card={c} rank={i + 1} figure={rowFigure(c)} />

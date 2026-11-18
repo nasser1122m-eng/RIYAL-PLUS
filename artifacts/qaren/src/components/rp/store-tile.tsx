@@ -77,7 +77,7 @@ export function StoreTileLink({ s, onClick, testId }: { s: StoreTileData; onClic
           ) : null}
           {s.points ? (
             <span className="sh-best-pts rp-points">
-              {s.points.example ? `+ ${pctText(s.points.rate)} نقاط ريال+ (مثال)` : `منها ${pctText(s.points.rate)} نقاط ريال+`}
+              {s.points.example ? `+ ${pctText(s.points.rate)} نقاط ريال+` : `منها ${pctText(s.points.rate)} نقاط ريال+`}
             </span>
           ) : null}
         </span>

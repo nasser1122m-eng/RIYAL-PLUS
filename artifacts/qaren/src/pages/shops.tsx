@@ -136,6 +136,8 @@ export function ShopsPage() {
   const sorted = useMemo(() => [...list].sort((a, b) => storeTotal(b) - storeTotal(a) || b.offerCount - a.offerCount), [list]);
   // Only real points join the figure; example rates («مثال») are shown beside it in gold.
   const withPoints = stores.some((s) => s.points && !s.points.example);
+  // «اللمسة» (Design, 18 Nov 2026): «مثال» once above the tiles, not on each.
+  const examplePoints = stores.some((s) => s.points?.example);
 
   return (
     <div className="sh-page" dir="rtl">
@@ -169,6 +171,7 @@ export function ShopsPage() {
           <>
             <p className="sh-criterion">
               النسبة = خصم البنك + مكافأة أفضل بطاقة{withPoints ? <> + <span className="rp-points">نقاط ريال+</span></> : null}، من كل 100 ريال. مرتبة من الأعلى.
+              {examplePoints ? " نقاط ريال+ بالذهبي مثال، قريباً." : null}
             </p>
             <ul className="sh-grid">
               {sorted.map((s) => (
@@ -271,10 +274,10 @@ function StoreRow({ r, parts, mine, top, amount, today, store, as: Tag = "li" }:
           {/* The best card keeps «روح لـ…» on a phone's first screen: its name is the link to the card (Design §3). */}
           {top ? (
             <Link href={`/cards/${r.slug}`} className="sh-row-namelink">
-              {shortCardName(r.nameAr)}
+              {shortCardName(r.nameAr, r.bankSlug)}
             </Link>
           ) : (
-            <b>{shortCardName(r.nameAr)}</b>
+            <b>{shortCardName(r.nameAr, r.bankSlug)}</b>
           )}
           <span>{bankNameAr(r.bankSlug, r.bankNameAr)}</span>
           {top && !parts.bank ? <span>ما عليها عرض بنك هنا</span> : null}
@@ -550,7 +553,7 @@ export function ShopPage() {
                 >
                   {up.estimate ? <KLabel>تقدير</KLabel> : null}
                   <span className="k-uprow-text">
-                    نقترح تضيف {shortCardName(upCard.nameAr)}: يرجع لك زيادة <KMoney sar={up.gap} per="year" plus />
+                    نقترح تضيف {shortCardName(upCard.nameAr, upCard.bank.slug)}: يرجع لك زيادة <KMoney sar={up.gap} per="year" plus />
                   </span>
                   <ChevronLeft aria-hidden />
                 </Link>

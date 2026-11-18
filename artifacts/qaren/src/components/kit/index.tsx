@@ -506,7 +506,7 @@ export function KPic({ src, name, small = false }: { src?: string | null; name: 
   const letter = Array.from(name.trim().replace(/^ال(?=.{2,})/, ""))[0] ?? "";
   return (
     <span className={cx("k-pic", small && "k-pic--small")} aria-hidden>
-      {src && !failed ? <img src={src} alt="" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} /> : letter}
+      {src && !failed ? <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} /> : letter}
     </span>
   );
 }
