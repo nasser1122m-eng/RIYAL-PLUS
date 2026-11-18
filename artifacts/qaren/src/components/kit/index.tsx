@@ -162,11 +162,12 @@ const PER: Record<"year" | "month" | "per100", string> = { year: "بالسنة",
  * One figure in riyals: green when it comes back to the visitor, ink when it is spend, a fee or a price. The unit
  * («بالسنة», «بالشهر», «من كل 100») follows in the line's own colour. Never «ر.س» or «/سنة».
  */
-export function KMoney({ sar, per, back = true, testId }: { sar: number; per?: "year" | "month" | "per100"; back?: boolean; testId?: string }) {
+export function KMoney({ sar, per, back = true, plus = false, testId }: { sar: number; per?: "year" | "month" | "per100"; back?: boolean; plus?: boolean; testId?: string }) {
   return (
     <>
       <span className={cx("k-money", back ? "k-money--back" : "k-money--ink")} data-testid={testId}>
-        {kNum(sar)} ريال
+        {/* 18 Nov 2026 (Head of Product's «+» rule): «+» only on a difference against what he has now. */}
+        {plus ? <bdi dir="ltr">+{kNum(sar)}</bdi> : kNum(sar)} ريال
       </span>
       {per ? ` ${PER[per]}` : null}
     </>
@@ -213,6 +214,7 @@ export function KTotal({
   label,
   sar,
   minus = false,
+  plus = false,
   unit = "ريال",
   size = "figure",
   sub,
@@ -225,6 +227,8 @@ export function KTotal({
   label: string;
   sar: number | null;
   minus?: boolean;
+  /** 18 Nov 2026 (Head of Product's «+» rule): a difference against what he has now carries «+»; a total never does. */
+  plus?: boolean;
   unit?: string;
   /** figure: 32 px (the member home); total: 40 px (the result only). */
   size?: "figure" | "total";
@@ -238,7 +242,9 @@ export function KTotal({
       {headline ? <p className="k-total-headline">{headline}</p> : null}
       {label ? <p className="k-total-label">{label}</p> : null}
       <p className={cx("k-total-figure", size === "total" && "is-total", minus && "is-minus")}>
-        <span data-testid={testId}>{sar == null ? "…" : kNum(Math.abs(sar))}</span>
+        <span data-testid={testId} dir={plus && sar != null ? "ltr" : undefined}>
+          {sar == null ? "…" : `${plus ? "+" : ""}${kNum(Math.abs(sar))}`}
+        </span>
         <small>{unit}</small>
       </p>
       {sub ? <p className="k-total-sub">{sub}</p> : null}

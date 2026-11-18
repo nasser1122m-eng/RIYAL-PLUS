@@ -3,6 +3,7 @@ import { Check, ExternalLink, Plus } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
 import { KButton, KCard, KCardRow, KLabel, KMoney, KPageHeader, KTotal } from "@/components/kit";
 import { OfferTile } from "@/components/rp/offer-tile";
+import { shortCardName } from "@/lib/offer-words";
 import { CardArt, ROLE_ICON } from "@/components/rp/wallet-phone";
 import { cardApplyTarget, trackCardApplyClick } from "@/lib/apply-link";
 import { ACCOUNTS_OPEN } from "@/lib/features";
@@ -90,8 +91,8 @@ export function WalletResult({
   addRef?: RefObject<HTMLButtonElement | null>;
   /** No cards of his own: «معك بطاقات؟». */
   onOwn?: () => void;
-  /** «احفظها»: keeps the suggested wallet as his plan. */
-  save?: { saved: boolean; onSave: () => void } | null;
+  /** «احفظها»: keeps the suggested wallet as his plan; `savedAr` says where it is kept. */
+  save?: { saved: boolean; onSave: () => void; savedAr: string } | null;
   onShare?: () => void;
   basisAr?: string;
 }) {
@@ -119,13 +120,15 @@ export function WalletResult({
       </KPageHeader>
 
       <Panel lead={lead} view={view} kind={kind} kindWorthAr={kindWorthAr} busy={busy} failed={failed} onRetry={onRetry} empty={held.length === 0 && plan.length === 0}>
-        {estimate ? (
-          <div className="k-row">
-            <KButton variant="link" onPanel onClick={onEditEstimate} testId="button-wallet-estimate-edit">
-              حسبناها على صرف تقديري. عدّل الأرقام
-            </KButton>
-          </div>
-        ) : null}
+        {/* Head of Product's words §2: one line under every panel, and the way to change the numbers. */}
+        <p className="k-total-sub" data-testid="text-wallet-basis">
+          {estimate ? "حسبناها على صرف تقديري، ولو تسدد المبلغ كامل كل شهر." : "حسبناها على صرفك اللي كتبته، ولو تسدد المبلغ كامل كل شهر."}
+        </p>
+        <div className="k-row">
+          <KButton variant="link" onPanel onClick={estimate ? onEditEstimate : onEditAnswers} testId="button-wallet-estimate-edit">
+            عدّل الأرقام
+          </KButton>
+        </div>
       </Panel>
 
       {lead === "none" && plan.length > 0 ? <PlanRows cards={plan} label="بطاقات المحفظة اللي نقترحها" /> : null}
@@ -152,9 +155,10 @@ export function WalletResult({
               <KCard labelledBy="wr-gap-t" testId="wallet-gap">
                 <KLabel>تقدير</KLabel>
                 <h2 id="wr-gap-t" className="k-card-title">
-                  يفوتك <KMoney sar={view.gap} per="year" />
+                  يرجع لك زيادة <KMoney sar={view.gap} per="year" plus /> عن بطاقاتك الحين
                 </h2>
                 <Compare heldNet={view.heldNet} sugNet={view.sugNet} onPanel={false} />
+                <p className="k-text-2">بعض أرقام البطاقات ما تحققنا منها بعد.</p>
               </KCard>
               {plan.length > 0 ? <PlanRows cards={plan} label="البطاقات اللي نقترحها" /> : null}
             </>
@@ -184,7 +188,7 @@ export function WalletResult({
             <KButton variant="secondary" block onClick={save.saved ? undefined : save.onSave} disabled={save.saved} testId="button-wallet-keep-built">
               {save.saved ? (
                 <>
-                  <Check aria-hidden /> محفوظة
+                  <Check aria-hidden /> {save.savedAr}
                 </>
               ) : (
                 "احفظها"
@@ -254,7 +258,7 @@ function Panel({
   }
   if (lead === "gap" && view.gap != null) {
     return (
-      <KTotal label="يفوتك" sar={view.gap} unit="ريال بالسنة" size="total" testId="text-wallet-gap" busy={busy} sub={<Compare heldNet={view.heldNet} sugNet={view.sugNet} onPanel />}>
+      <KTotal label="يرجع لك زيادة" sar={view.gap} plus unit="ريال بالسنة" size="total" testId="text-wallet-gap" busy={busy} sub={<Compare heldNet={view.heldNet} sugNet={view.sugNet} onPanel />}>
         {children}
       </KTotal>
     );
@@ -268,11 +272,12 @@ function Panel({
             <Check aria-hidden /> بطاقاتك ممتازة لصرفك
           </>
         }
-        label={net < 0 ? "تكلّفك بالسنة" : "ترجع لك بالسنة بعد الرسوم"}
+        label={net < 0 ? "تكلّفك" : "ترجع لك"}
         sar={net}
         minus={net < 0}
-        unit="ريال"
+        unit="ريال بالسنة"
         size="figure"
+        sub="ما لقينا بطاقة تزيدها 200 ريال بالسنة أو أكثر."
         testId="text-wallet-net"
         busy={busy}
       >
@@ -284,18 +289,24 @@ function Panel({
   const h = lead === "none" ? view.sugH : view.heldH;
   const net = lead === "none" ? view.sugNet : view.heldNet;
   const minus = net != null && net < 0 && !kind;
-  const label = empty ? "محفظتك فاضية" : kind ? (lead === "none" ? "صرفك يقدر يجمع لك بالسنة" : "تجمع لك بالسنة") : lead === "none" ? "صرفك يقدر يرجع لك" : minus ? "تكلّفك بالسنة" : "ترجع لك بالسنة بعد الرسوم";
+  // Head of Product's words §2: «صرفك يقدر يرجع لك … بالبطاقات اللي نقترحها لك» with no cards; his own total
+  // («بطاقاتك ترجع لك», or «تكلّفك» in white with no mint when they cost more than they return) otherwise.
+  const label = empty ? "محفظتك فاضية" : kind ? (lead === "none" ? "صرفك يقدر يجمع لك بالسنة" : "بطاقاتك تجمع لك بالسنة") : lead === "none" ? "صرفك يقدر يرجع لك" : minus ? "تكلّفك" : "بطاقاتك ترجع لك";
   const sub = !h ? null : kind ? (
     <>
       تعادل {kindWorthAr}. صافي المحفظة {net != null && net < 0 ? `ناقص ${num(-net)} ريال` : `${num(net ?? 0)} ريال`} بعد الرسوم
     </>
+  ) : lead === "none" ? (
+    "بالبطاقات اللي نقترحها لك"
+  ) : minus ? (
+    `${num(h.rewards)} ريال مكافآت، ناقص ${num(h.fees + h.fxCost)} ريال رسوم`
   ) : (
     <>
       <KMoney sar={h.rewards} /> مكافآت، ناقص <KMoney sar={h.fees + h.fxCost} back={false} /> رسوم
     </>
   );
   return (
-    <KTotal label={label} sar={empty ? null : kind ? kind.units : net} minus={minus || kind != null} unit={kind ? kind.unitAr : lead === "none" ? "ريال بالسنة" : "ريال"} size="total" sub={sub} testId="text-wallet-net" busy={busy}>
+    <KTotal label={label} sar={empty ? null : kind ? kind.units : net} minus={minus || kind != null} unit={kind ? kind.unitAr : "ريال بالسنة"} size="total" sub={sub} testId="text-wallet-net" busy={busy}>
       {children}
     </KTotal>
   );
@@ -307,9 +318,13 @@ function Compare({ heldNet, sugNet, onPanel }: { heldNet: number | null; sugNet:
     n == null ? null : n < 0 ? (
       <span className={onPanel ? "is-cost" : "k-money k-money--ink"}>تكلّفك {num(-n)} ريال بالسنة</span>
     ) : onPanel ? (
-      <span className="is-back">{num(n)} ريال بالسنة</span>
+      <>
+        ترجع لك <span className="is-back">{num(n)} ريال بالسنة</span>
+      </>
     ) : (
-      <KMoney sar={n} per="year" />
+      <>
+        ترجع لك <KMoney sar={n} per="year" />
+      </>
     );
   return (
     <span className={onPanel ? "k-total-compare" : "k-stack"} data-testid="wallet-compare">
@@ -331,7 +346,7 @@ function PlanRows({ cards, label }: { cards: ResultCard[]; label: string }) {
             size="full"
             art={<CardArt card={card} />}
             tag="نقترح"
-            name={card.nameAr}
+            name={shortCardName(card.nameAr)}
             bank={card.bank.nameAr}
             role={role && cards.length > 1 ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr, use: role.useAr } : null}
             money={planMoney(r)}
@@ -357,7 +372,7 @@ function HeldRows({ cards, size, title }: { cards: ResultCard[]; size: "compact"
             size={size}
             art={<CardArt card={card} />}
             tag="معك"
-            name={card.nameAr}
+            name={shortCardName(card.nameAr)}
             bank={size === "full" ? card.bank.nameAr : undefined}
             role={size === "full" && role && cards.length > 1 ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr, use: role.useAr } : null}
             money={heldMoney(r, costs)}

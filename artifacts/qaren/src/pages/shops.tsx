@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { ACCOUNTS_OPEN } from "@/lib/features";
-import { ExternalLink, Search } from "lucide-react";
+import { ChevronLeft, ExternalLink, Search } from "lucide-react";
 import { getListCardsQueryKey, useListCards } from "@workspace/api-client-react";
 import { PageBand } from "@/components/rp/shell";
 import { OfferTile, riyadhToday } from "@/components/rp/offer-tile";
+import { shortCardName } from "@/lib/offer-words";
 import { KButton, KCard, KCardPicture, KCardRow, KChip, KLabel, KMoney, KPageHeader, KPic, KSheet } from "@/components/kit";
 import { StoreTileLink, storeTotal, type StoreGroup, type StorePoints, type StoreTileData } from "@/components/rp/store-tile";
 import { cameFrom, trackEvent } from "@/lib/analytics";
@@ -221,7 +222,7 @@ function RankRow({ r, mine, pts, per100, amount }: { r: CardRow; mine: boolean; 
     <KCardRow
       size="compact"
       art={storeCardArt(r)}
-      name={r.nameAr}
+      name={shortCardName(r.nameAr)}
       bank={r.bankNameAr}
       role={mine ? { label: "في محفظتك" } : null}
       money={
@@ -412,7 +413,7 @@ export function ShopPage() {
               size="standard"
               framed
               art={storeCardArt(myBest)}
-              name={myBest.nameAr}
+              name={shortCardName(myBest.nameAr)}
               bank={myBest.bankNameAr}
               money={
                 <>
@@ -429,18 +430,19 @@ export function ShopPage() {
           </section>
           {goButton}
           {up && upCard ? (
-            <KCard labelledBy="sh-upgrade-t" testId="store-upgrade">
+            // 18 Nov 2026 (Design sign-off, fix 3): one row under «روح لـ…», the full card stays on the result and home.
+            <Link
+              href={`/cards/${upCard.slug}`}
+              className="k k-uprow"
+              onClick={() => trackEvent("upgrade_click", { store: slug ?? "", card: upCard.slug, gain: up.gap })}
+              data-testid="store-upgrade"
+            >
               {up.estimate ? <KLabel>تقدير</KLabel> : null}
-              <h2 id="sh-upgrade-t" className="k-card-title">
-                يفوتك <KMoney sar={up.gap} per="year" />
-              </h2>
-              <p className="k-card-text">مع {upCard.nameAr} في المحفظة اللي نقترحها لك، على صرفك كله بعد الرسوم. حسب شروط البنك.</p>
-              <div className="k-row">
-                <KButton variant="link" href={`/cards/${upCard.slug}`} onClick={() => trackEvent("upgrade_click", { store: slug ?? "", card: upCard.slug, gain: up.gap })} testId="link-store-upgrade">
-                  شوف البطاقة
-                </KButton>
-              </div>
-            </KCard>
+              <span className="k-uprow-text">
+                نقترح تضيف {shortCardName(upCard.nameAr)}: يرجع لك زيادة <KMoney sar={up.gap} per="year" plus />
+              </span>
+              <ChevronLeft aria-hidden />
+            </Link>
           ) : null}
           {others.length > 0 ? (
             <section className="k-stack" aria-labelledby="sh-others-t" data-testid="store-your-others">
@@ -449,7 +451,7 @@ export function ShopPage() {
               </h2>
               <ul className="k-cardrows">
                 {others.map((r) => (
-                  <KCardRow key={r.cardId} size="compact" art={storeCardArt(r)} name={r.nameAr} bank={r.bankNameAr} money={backLine(r, pts, per100, amount)} />
+                  <KCardRow key={r.cardId} size="compact" art={storeCardArt(r)} name={shortCardName(r.nameAr)} bank={r.bankNameAr} money={backLine(r, pts, per100, amount)} />
                 ))}
               </ul>
             </section>
@@ -459,9 +461,10 @@ export function ShopPage() {
 
       <section className="k-stack" aria-labelledby="sh-amount-q">
         <h2 id="sh-amount-q" className="k-section-title">
-          كم بتصرف تقريباً؟
+          كم بتصرف تقريباً، بالريال؟
         </h2>
-        <div className="k-chips" role="radiogroup" aria-labelledby="sh-amount-q">
+        {/* 18 Nov 2026 (Design sign-off, fix 4): four amounts in one row, the unit in the question. */}
+        <div className="k-chips k-chips--row" role="radiogroup" aria-labelledby="sh-amount-q">
           {AMOUNTS.map((v) => (
             <KChip
               key={v}
@@ -472,7 +475,7 @@ export function ShopPage() {
                 setAmount(v);
               }}
             >
-              {v === 100 ? "لكل 100 ريال" : sar(v)}
+              {num(v)}
             </KChip>
           ))}
         </div>

@@ -215,7 +215,8 @@ export default function DecisionHome() {
     {/* ---------- Cards website (15 Nov 2026): three steps, then the top cards behind one row of tabs ---------- */}
     {/* 17 Nov 2026, one door: the wallet first. Points and rewards come back to the home page when they are live. */}
     {CARDS_ONLY && !returning && <HomeSteps />}
-    {CARDS_ONLY && <HomeTopCards cards={activeCards} />}
+    {/* 18 Nov 2026 (decision 3): a returning visitor's home ends after his wallet; no top cards, trust or questions. */}
+    {CARDS_ONLY && !returning && <HomeTopCards cards={activeCards} />}
     {CARDS_ONLY && !returning && <HomeShops />}
 
     {/* ---------- FIVE WAYS IN: the five sections (the five kinds of card repeated the top cards; off since 15 Nov) ---------- */}
@@ -340,7 +341,7 @@ export default function DecisionHome() {
     </section>}
 
     {/* ---------- TRUST: photo + three reasons, then the banks ---------- */}
-    <section className={`dh-trust${CARDS_ONLY ? " dh-trust--plain" : ""}`} aria-labelledby="dh-trust-title">
+    {!returning && <section className={`dh-trust${CARDS_ONLY ? " dh-trust--plain" : ""}`} aria-labelledby="dh-trust-title">
       {!CARDS_ONLY && <img src={premium("finish-trust.jpg")} alt="" loading="lazy" />}
       <div className="dh-trust-copy">
         <h2 id="dh-trust-title">ليش تثق بالرقم؟</h2>
@@ -349,7 +350,7 @@ export default function DecisionHome() {
         <p><b>لأن ما أحد يدفع يطلع فوق</b>إذا قدّمت من عندنا قد نأخذ عمولة من البنك، وما تغيّر الترتيب ولا الرقم.</p>
         <Link className="hf-link" href="/how-we-compare" data-testid="link-home-methodology">منهجيتنا كاملة ←</Link>
       </div>
-    </section>
+    </section>}
 
     {/* ---------- ARTICLES ---------- */}
     {HOME_EXTRAS && homeArticles.length > 0 && <section className="hf-wrap dh-articles" aria-labelledby="dh-articles-title">
@@ -366,7 +367,7 @@ export default function DecisionHome() {
     </section>}
 
     {/* ---------- HOW IT WORKS + QUESTIONS (text only) ---------- */}
-    <section className="hf-wrap dh-howfaq">
+    {!returning && <section className="hf-wrap dh-howfaq">
       {!CARDS_ONLY && <div className="dh-how" aria-labelledby="dh-how-title">
         <h2 id="dh-how-title">كيف يشتغل ريال+؟</h2>
         <ol>
@@ -384,7 +385,7 @@ export default function DecisionHome() {
           </details>
         ))}
       </div>
-    </section>
+    </section>}
 
     {/* On the cards website the footer carries the same notice, a few lines below. */}
     {!CARDS_ONLY && <p className="hf-wrap hf-fine dh-fine">الأرقام والشروط قد تتغير. راجع المصدر الرسمي قبل التقديم. المعلومات للمقارنة فقط وليست نصيحة مالية.</p>}

@@ -6,6 +6,7 @@ import { ShopNext } from "@/components/rp/shop-next";
 import { OfferTile, riyadhToday } from "@/components/rp/offer-tile";
 import { trackEvent } from "@/lib/analytics";
 import { effectiveTotal, listAr, loadAsked, loadChoice, walletRoles, walletUpgrade, type WalletChoice, type WalletOffer, type WalletOffersReply } from "@/lib/my-wallet";
+import { dayMonthAr, shortCardName } from "@/lib/offer-words";
 
 /**
  * The home page for a returning visitor (17 Nov 2026, loop 1; Head of Design's brief §4): this browser already has a
@@ -39,6 +40,8 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
   const planCards = ids.length === 0 ? (sug?.cardIds ?? []).map((id) => byId.get(id)).filter((c): c is NonNullable<typeof c> => c != null) : [];
 
   const [offers, setOffers] = useState<WalletOffer[]>([]);
+  // When the banks' pages were last read: older than a week, the title says so (Head of Product's freshness rule).
+  const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const key = ids.join(",");
   useEffect(() => {
     if (!key) return;
@@ -46,7 +49,9 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
     fetch("/api/advisor/holdings/offers", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cardIds: key.split(",").map(Number) }) })
       .then((r) => (r.ok ? (r.json() as Promise<WalletOffersReply>) : Promise.reject(new Error(String(r.status)))))
       .then((d) => {
-        if (alive) setOffers([...d.offers].sort((a, b) => a.endsAt.localeCompare(b.endsAt)).slice(0, OFFERS_SHOWN));
+        if (!alive) return;
+        setOffers([...d.offers].sort((a, b) => a.endsAt.localeCompare(b.endsAt)).slice(0, OFFERS_SHOWN));
+        setCheckedAt(d.sources.map((x) => x.checkedAt).sort().pop() ?? null);
       })
       .catch(() => {});
     return () => {
@@ -56,19 +61,20 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
   useEffect(() => trackEvent("member_home_view", { cards: ids.length }), [ids.length]);
   const today = riyadhToday();
   const minus = h != null && h.net < 0;
+  const stale = checkedAt != null && (Date.parse(today) - Date.parse(checkedAt.slice(0, 10))) / 86_400_000 > 7;
 
   return (
     <div className="k k-page" data-testid="member-home">
       <KPageHeader title="هلا، هذي محفظتك" titleId="mh-title" />
 
       {ids.length > 0 ? (
-        <KTotal label={minus ? "تكلّفك بالسنة" : "ترجع لك بالسنة بعد الرسوم"} sar={h ? h.net : null} minus={minus} testId="member-home-total" busy={!h}>
+        <KTotal label={minus ? "تكلّفك" : "بطاقاتك ترجع لك"} sar={h ? h.net : null} minus={minus} unit="ريال بالسنة" testId="member-home-total" busy={!h}>
           {held.length > 0 ? (
             <ul className="k-cardrows" aria-label="بطاقاتك">
               {held.map((c) => {
                 const role = held.length > 1 ? roles.get(c.id) : undefined;
                 const Icon = role ? ROLE_ICON[role.key as keyof typeof ROLE_ICON] : undefined;
-                return <KCardRow key={c.id} size="compact" art={<CardArt card={c} />} tag="معك" name={c.nameAr} role={role ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr } : null} />;
+                return <KCardRow key={c.id} size="compact" art={<CardArt card={c} />} tag="معك" name={shortCardName(c.nameAr)} role={role ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr } : null} />;
               })}
             </ul>
           ) : null}
@@ -79,10 +85,10 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
           </div>
         </KTotal>
       ) : sug && planCards.length > 0 ? (
-        <KTotal label="صرفك يقدر يرجع لك" sar={sug.net} unit="ريال بالسنة" minus={sug.net < 0} testId="member-home-total">
+        <KTotal label="صرفك يقدر يرجع لك" sar={sug.net} unit="ريال بالسنة" minus={sug.net < 0} sub="بالبطاقات اللي نقترحها لك" testId="member-home-total">
           <ul className="k-cardrows" aria-label="البطاقات اللي نقترحها">
             {planCards.map((c) => (
-              <KCardRow key={c.id} size="compact" art={<CardArt card={c} />} tag="نقترح" name={c.nameAr} />
+              <KCardRow key={c.id} size="compact" art={<CardArt card={c} />} tag="نقترح" name={shortCardName(c.nameAr)} />
             ))}
           </ul>
           <div className="k-row">
@@ -105,7 +111,7 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
       {offers.length > 0 ? (
         <section className="k-stack" aria-labelledby="mh-offers-title">
           <h2 id="mh-offers-title" className="k-section-title">
-            عروض على بطاقاتك هالأسبوع
+            {stale && checkedAt ? `عروض على بطاقاتك · آخر تحديث ${dayMonthAr(checkedAt, today)}` : "عروض على بطاقاتك هالأسبوع"}
           </h2>
           <ul className="ot-tiles">
             {offers.map((o) => (
@@ -124,9 +130,9 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
         <KCard labelledBy="mh-miss-title" testId="member-home-miss">
           {up.estimate ? <KLabel>تقدير</KLabel> : null}
           <h2 id="mh-miss-title" className="k-card-title">
-            يفوتك <KMoney sar={up.gap} per="year" />
+            يرجع لك زيادة <KMoney sar={up.gap} per="year" plus />
           </h2>
-          <p className="k-card-text">مع المحفظة اللي نقترحها لك، وفيها {listAr(upCards.map((c) => c.nameAr))}، على صرفك كله بعد الرسوم. حسب شروط البنك.</p>
+          <p className="k-card-text">مع {listAr(upCards.map((c) => shortCardName(c.nameAr)))}، على صرفك كله بعد الرسوم. حسب شروط البنك.</p>
           <div className="k-row">
             <KButton variant="link" href="/my-wallet" onClick={() => trackEvent("upgrade_click", { from: "member_home", card: upCards[0].slug, gain: up.gap })} testId="link-member-home-miss">
               شوف المحفظة اللي نقترحها
@@ -134,6 +140,14 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
           </div>
         </KCard>
       ) : null}
+
+      {/* 18 Nov 2026 (decision 3, Design addendum §5): the member home ends here; the marketing sections are for new
+          visitors. One text link to how the numbers are worked out, then the footer. */}
+      <div className="k-row">
+        <KButton variant="link" href="/how-we-compare" testId="link-member-home-method">
+          كيف نحسب الأرقام؟
+        </KButton>
+      </div>
     </div>
   );
 }

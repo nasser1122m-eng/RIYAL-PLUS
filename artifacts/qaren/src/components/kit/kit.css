@@ -31,6 +31,8 @@
 :root:not(#_) .k-tile:is([aria-pressed="true"], [aria-checked="true"], [aria-expanded="true"]) { background: var(--k-chosen); box-shadow: inset 0 0 0 var(--k-chosen-w) var(--k-action); font-weight: var(--k-w-bold); }
 :root:not(#_) .k-tile .k-tile-check { position: absolute; inset-block-start: var(--k-s1); inset-inline-end: var(--k-s1); color: var(--k-action); }
 :root:not(#_) .k-chips { display: flex; flex-wrap: wrap; gap: var(--k-s2); }
+:root:not(#_) .k-chips--row { flex-wrap: nowrap; }
+:root:not(#_) .k-chips--row > .k-chip { flex: 1 1 0; min-width: 0; padding: 0 var(--k-s2); }
 :root:not(#_) .k-chip { display: inline-flex; align-items: center; justify-content: center; gap: var(--k-s2); min-height: var(--k-tap); margin: 0; padding: 0 var(--k-s4); border: 0; border-radius: var(--k-r-pill); background: var(--k-surface); color: var(--k-ink); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-control); font-family: var(--k-font); font-size: var(--k-fs-body); font-weight: var(--k-w-semi); line-height: var(--k-lh-title); text-decoration: none; white-space: nowrap; cursor: pointer; }
 :root:not(#_) .k-chip:is([aria-pressed="true"], [aria-checked="true"]) { background: var(--k-action); color: var(--k-on-action); box-shadow: none; }
 /* 3. Money line: riyals back are green text with no box; spend, fees and prices are ink. */
@@ -158,3 +160,9 @@
 :root:not(#_) .k-panel .k-cardrow-role svg { color: var(--k-on-action); }
 /* The sheet's close button sits at the far side from the title (it is drawn at the right, where Arabic starts). */
 :root:not(#_) .k-sheet > button.absolute { top: var(--k-s3); right: auto; left: var(--k-s3); display: grid; place-items: center; width: var(--k-tap); height: var(--k-tap); border-radius: var(--k-r-pill); color: var(--k-ink); opacity: 1; }
+
+/* 18 Nov 2026 (Design sign-off, fix 3): the store page's upgrade line, one row with «تقدير» and a chevron. */
+:root:not(#_) a.k-uprow { display: flex; align-items: center; gap: var(--k-s3); min-height: var(--k-tap); padding: var(--k-s3) var(--k-s4); border: var(--k-line-w) solid var(--k-line); border-radius: var(--k-r-tile); background: var(--k-surface); color: var(--k-ink); font-size: var(--k-fs-body); font-weight: var(--k-w-semi); line-height: var(--k-lh-text); text-decoration: none; }
+:root:not(#_) a.k-uprow:active { background: var(--k-soft); }
+:root:not(#_) .k-uprow-text { flex: 1; min-width: 0; }
+:root:not(#_) a.k-uprow > svg { flex: none; width: var(--k-icon); height: var(--k-icon); color: var(--k-ink-2); }

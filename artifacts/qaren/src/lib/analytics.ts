@@ -67,6 +67,25 @@ function logOwn(name: string, data?: AnalyticsData): void {
   }
 }
 
+/**
+ * 18 Nov 2026 (Head of Product's words §7): the cards a finished wallet says he holds, added to each card's weekly count
+ * on our server. Only the card ids go: no visitor id, no page. A team browser sends nothing.
+ */
+export function countHeldCards(cardIds: number[]): void {
+  if (typeof window === "undefined" || cardIds.length === 0 || teamBrowser()) return;
+  const body = JSON.stringify({ cardIds: cardIds.slice(0, 12) });
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function" && navigator.sendBeacon("/api/held-cards", body)) return;
+  } catch {
+    // fall through to fetch
+  }
+  try {
+    void fetch("/api/held-cards", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
+  } catch {
+    // Never in the visitor's way.
+  }
+}
+
 export function trackEvent(name: string, data?: AnalyticsData): void {
   if (typeof window === "undefined") return;
 

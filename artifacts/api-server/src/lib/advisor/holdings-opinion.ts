@@ -82,7 +82,7 @@ export function walletOpinion({ holdings: h, nameOf, addition, best, preference 
   } else if (addition) {
     parts.push(`ولو أضفت ${named(addition.cardId)} تزيد ${sar(addition.gain)} بالسنة.`);
   } else if (h.net >= 0) {
-    parts.push("ما لقينا بطاقة تزيدها 200 ريال بالسنة أو أكثر، فهي مرتّبة لصرفك.");
+    parts.push("ما لقينا بطاقة تزيد محفظتك 200 ريال بالسنة أو أكثر، فمحفظتك مرتّبة لصرفك.");
   }
   return { textAr: parts.join(" "), names };
 }

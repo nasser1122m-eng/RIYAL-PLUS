@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAdmin } from "../lib/auth";
 import { logger } from "../lib/logger";
 import { bankClicks, cardClicks, eventSources, recordEvent, returningWallets, teamEvents, weeklyEventCounts } from "../lib/event-log";
+import { countHeldCards, mostHeldCards } from "../lib/held-counts";
 
 /**
  * POST /api/events — Riyal+'s own event log (17 Nov 2026, loop 1). The browser sends a few anonymous events
@@ -14,6 +15,21 @@ import { bankClicks, cardClicks, eventSources, recordEvent, returningWallets, te
 const router: IRouter = Router();
 
 // sendBeacon posts the JSON as text/plain (no preflight, every browser); a fetch posts JSON. Both arrive here.
+/**
+ * POST /api/held-cards — on «صمّم محفظتي», the cards the visitor says he holds add one to each card's weekly count
+ * (lib/held-counts.ts). Nothing else is kept: no visitor id, no page. The team's browsers aren't counted. Always 204.
+ */
+router.post("/held-cards", express.text({ type: "text/plain", limit: "2kb" }), async (req, res) => {
+  res.status(204).end();
+  try {
+    const body = typeof req.body === "string" ? JSON.parse(req.body.slice(0, 1000)) : req.body;
+    if (!body || typeof body !== "object" || body.team === true || !Array.isArray(body.cardIds)) return;
+    await countHeldCards(body.cardIds.map(Number));
+  } catch (err) {
+    logger.warn({ err }, "held-cards: dropped");
+  }
+});
+
 router.post("/events", express.text({ type: "text/plain", limit: "8kb" }), async (req, res) => {
   res.status(204).end();
   try {
@@ -29,8 +45,16 @@ router.get("/admin/events", requireAdmin, async (req, res, next) => {
   try {
     const weeks = z.coerce.number().int().min(1).max(52).catch(8).parse(req.query.weeks);
     res.setHeader("Cache-Control", "private, no-store");
-    const [rows, sources, banks, cards, team, returning] = await Promise.all([weeklyEventCounts(weeks), eventSources(weeks), bankClicks(weeks), cardClicks(weeks), teamEvents(weeks), returningWallets(weeks)]);
-    res.json({ weeks, rows, sources, banks, cards, team, returning });
+    const [rows, sources, banks, cards, team, returning, held] = await Promise.all([
+      weeklyEventCounts(weeks),
+      eventSources(weeks),
+      bankClicks(weeks),
+      cardClicks(weeks),
+      teamEvents(weeks),
+      returningWallets(weeks),
+      mostHeldCards(weeks),
+    ]);
+    res.json({ weeks, rows, sources, banks, cards, team, returning, held });
   } catch (err) {
     next(err);
   }

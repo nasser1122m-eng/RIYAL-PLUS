@@ -49,6 +49,7 @@ interface EventsReply {
   cards?: CardRow[];
   team?: number;
   returning?: ReturnRow[];
+  held?: { cardId: number; count: number }[];
 }
 
 const EVENTS: { name: string; label: string }[] = [
@@ -108,6 +109,7 @@ export default function AdminEvents() {
     }
     return { banks, cards };
   }, [catalogue]);
+  const byId = useMemo(() => new Map(catalogue.map((c) => [c.id, { nameAr: c.nameAr, bankAr: c.bank.shortNameAr || c.bank.nameAr }])), [catalogue]);
 
   const weeks = useMemo(() => [...new Set((q.data?.rows ?? []).map((r) => r.week))].sort().reverse().slice(0, WEEKS_SHOWN), [q.data]);
   const cell = useMemo(() => {
@@ -168,6 +170,12 @@ export default function AdminEvents() {
     },
   ];
 
+  const heldColumns: DataColumn<{ cardId: number; count: number }>[] = [
+    { key: "card", header: "البطاقة", cell: (h) => <bdi>{byId.get(h.cardId)?.nameAr ?? `#${h.cardId}`}</bdi> },
+    { key: "bank", header: "البنك", cell: (h) => <bdi>{byId.get(h.cardId)?.bankAr ?? ""}</bdi> },
+    { key: "count", header: "محافظ قالت إنها معها", align: "center", cell: (h) => formatNumber(h.count) },
+  ];
+
   const sourceColumns: DataColumn<SourceRow>[] = [
     { key: "event", header: "الحدث", cell: (s) => EVENTS.find((e) => e.name === s.name)?.label ?? s.name },
     { key: "from", header: "جاء من", cell: (s) => <bdi>{fromLabel(s.from)}</bdi> },
@@ -206,6 +214,13 @@ export default function AdminEvents() {
           <SectionTitle>«قدّم الآن» لكل بطاقة</SectionTitle>
           <p className="mb-3 text-[15px] leading-7">آخر {formatNumber(WEEKS_SHOWN)} أسابيع، الأكثر أولاً.</p>
           <DataTable columns={cardColumns} rows={q.data.cards ?? []} rowKey={(c) => `${c.bank}|${c.card}`} empty="ما فيه ضغطات على «قدّم الآن» للحين." />
+
+          <SectionTitle>البطاقات اللي معهم</SectionTitle>
+          <p className="mb-3 text-[15px] leading-7">
+            كل محفظة تكمّل «صمّم محفظتي» تزيد واحد لكل بطاقة قال إنها معه، في أسبوعها. رقم مجمّع فقط: ما نحفظ معه الزائر ولا الصفحة. يرتّب أول البطاقات
+            اللي يدقّقها محلل البيانات.
+          </p>
+          <DataTable columns={heldColumns} rows={q.data.held ?? []} rowKey={(h) => String(h.cardId)} empty="ما فيه محافظ قالت إن معها بطاقات للحين." />
 
           <SectionTitle>صفحة المتجر: من وين جا الزائر؟</SectionTitle>
           <p className="mb-3 text-[15px] leading-7">الصفحة اللي كان فيها قبل صفحة المتجر، آخر {formatNumber(WEEKS_SHOWN)} أسابيع. نتيجة «صمّم محفظتي» والرئيسية هي الحلقة اللي نقيسها.</p>

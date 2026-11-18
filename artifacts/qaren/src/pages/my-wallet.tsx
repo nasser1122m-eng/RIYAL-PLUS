@@ -10,9 +10,11 @@ import { QuickEntry } from "@/components/rp/wallet-quick";
 import { WalletResult, type ResultView } from "@/components/rp/wallet-result";
 import { riyadhToday } from "@/components/rp/offer-tile";
 import { KButton, KChip, KLabel, KPageHeader, KSearch } from "@/components/kit";
+import { useAuth } from "@/lib/auth";
+import { ACCOUNTS_OPEN } from "@/lib/features";
 import { ShopNext } from "@/components/rp/shop-next";
 import { usePageMeta } from "@/lib/page-meta";
-import { trackEvent } from "@/lib/analytics";
+import { countHeldCards, trackEvent } from "@/lib/analytics";
 import { cardApplyTarget, trackCardApplyClick } from "@/lib/apply-link";
 import { formatDate, formatPercent } from "@/lib/format";
 import {
@@ -811,13 +813,14 @@ function ExploreCue() {
   const [show, setShow] = useState(false);
   useEffect(() => {
     const tiles = document.querySelector(".mw-explore");
-    if (!tiles) return;
-    // 17 Nov 2026 (design pass): the pill waits until the cards have scrolled away, so it never covers the cards,
-    // their roles or «قدّم الآن» on the first screen.
-    const lineup = document.querySelector(".mw-band .mw-tiles, [data-wallet-lineup]");
+    const result = document.querySelector('[data-testid="wallet-result"]');
+    if (!tiles || !result) return;
+    // 18 Nov 2026 (Design sign-off, fix 1): the pill waits until the whole result has scrolled up and away (his
+    // cards, the cards we suggest and the offers on his cards), so it never covers a card row or an offer; and it
+    // leaves for good once the explore tiles have been seen.
     let seen = false;
-    let lineupOn = lineup != null;
-    const update = () => setShow(!seen && !lineupOn);
+    let past = false;
+    const update = () => setShow(!seen && past);
     const io = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) seen = true;
@@ -826,16 +829,14 @@ function ExploreCue() {
       { threshold: 0.25 },
     );
     io.observe(tiles);
-    const lo = lineup
-      ? new IntersectionObserver(([e]) => {
-          lineupOn = e.isIntersecting;
-          update();
-        })
-      : null;
-    if (lineup && lo) lo.observe(lineup);
+    const ro = new IntersectionObserver(([e]) => {
+      past = !e.isIntersecting && e.boundingClientRect.top < 0;
+      update();
+    });
+    ro.observe(result);
     return () => {
       io.disconnect();
-      lo?.disconnect();
+      ro.disconnect();
     };
   }, []);
   if (!show) return null;
@@ -1019,6 +1020,7 @@ export default function MyWalletPage() {
   const [choice, setChoice] = useState<WalletChoice>(() => loadChoice());
   const [picking, setPicking] = useState(false);
   const addRef = useRef<HTMLButtonElement | null>(null);
+  const { isSignedIn: signedIn } = useAuth();
   // The questions come first, once per browser; after «صمّم محفظتي» the page opens on the wallet.
   const [asking, setAsking] = useState(() => !loadAsked());
   // 17 Nov 2026 (loop 1): a first visit answers the 30-second entry; «عدّل» opens the detailed questions.
@@ -1116,6 +1118,7 @@ export default function MyWalletPage() {
     setEstimate(true);
     setAsking(false);
     trackEvent("wallet_finish", { total: q.total, cards: q.ids.length, quick: true });
+    countHeldCards(q.ids);
     window.scrollTo({ top: 0 });
   };
   const finish = (answers: Answers) => {
@@ -1127,6 +1130,7 @@ export default function MyWalletPage() {
     saveAsked();
     setAsking(false);
     trackEvent("wallet_finish", { total: spend.total, cards: choice.ids.length });
+    countHeldCards(choice.ids);
     trackEvent("my_wallet_engineer", { total: spend.total, kinds: Object.keys(spend.amounts).length, pref: choice.pref, cards: choice.ids.length });
     window.scrollTo({ top: 0 });
   };
@@ -1238,6 +1242,8 @@ export default function MyWalletPage() {
             sug && planCount > 0
               ? {
                   saved: choice.plan.length > 0 && sameIds(choice.plan, sug.cardIds),
+                  // Head of Product's words §3: say where it is kept, honestly (this browser, until accounts open).
+                  savedAr: ACCOUNTS_OPEN && signedIn ? "محفوظة في حسابك" : "محفوظة في هالجوال",
                   onSave: () => {
                     // «احفظها» keeps the plan; his own cards stay as they are (Architect's update §3).
                     change({ plan: sug.cardIds });
