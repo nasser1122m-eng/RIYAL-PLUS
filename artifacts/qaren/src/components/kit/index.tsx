@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { Link } from "wouter";
 import { ArrowRight, Check, ChevronLeft, ExternalLink, Search } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -214,36 +214,53 @@ export function KCard({
  * for less motion, nor on a page that isn't on screen; whatever happens to the frames, the true figure ends on screen.
  * The money itself never depends on this.
  */
-function useKCount(target: number | null, afterMs: number | undefined, ms = 700): { value: number | null; counting: boolean } {
-  const [shown, setShown] = useState<{ value: number | null; counting: boolean }>({ value: target, counting: false });
-  useEffect(() => {
+function useKCount(target: number | null, afterMs: number | undefined, ms = 700): { value: number | null; counting: boolean; waiting: boolean } {
+  // Inside a KReveal, the pause starts only once the hand has its photos and starts to land.
+  const handReady = useContext(KRevealReady) ?? true;
+  const counted = useRef(false);
+  const [shown, setShown] = useState<{ value: number | null; counting: boolean; waiting: boolean }>({ value: target, counting: false, waiting: false });
+  // A layout effect, so the final figure is never painted for a frame before the count hides it.
+  useLayoutEffect(() => {
     const still =
-      target == null || afterMs == null || typeof window === "undefined" || document.visibilityState !== "visible" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      counted.current ||
+      target == null ||
+      afterMs == null ||
+      typeof window === "undefined" ||
+      document.visibilityState !== "visible" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (still) {
-      setShown({ value: target, counting: false });
+      setShown({ value: target, counting: false, waiting: false });
       return;
     }
+    // Until it starts, the figure keeps its place but isn't drawn, so a big «0» never sits on the panel.
+    setShown({ value: 0, counting: true, waiting: true });
+    if (!handReady) return;
     let raf = 0;
-    setShown({ value: 0, counting: true });
+    const settle = () => {
+      counted.current = true;
+      setShown({ value: target, counting: false, waiting: false });
+    };
     const begin = window.setTimeout(() => {
       const t0 = performance.now();
       const step = (now: number) => {
         const p = Math.min(1, (now - t0) / ms);
-        setShown({ value: p < 1 ? Math.round(target * (1 - Math.pow(1 - p, 3))) : target, counting: p < 1 });
-        if (p < 1) raf = requestAnimationFrame(step);
+        if (p < 1) {
+          setShown({ value: Math.round(target * (1 - Math.pow(1 - p, 3))), counting: true, waiting: false });
+          raf = requestAnimationFrame(step);
+        } else settle();
       };
       raf = requestAnimationFrame(step);
     }, afterMs);
     const sure = window.setTimeout(() => {
       cancelAnimationFrame(raf);
-      setShown({ value: target, counting: false });
+      settle();
     }, afterMs + ms + 200);
     return () => {
       window.clearTimeout(begin);
       window.clearTimeout(sure);
       cancelAnimationFrame(raf);
     };
-  }, [target, afterMs, ms]);
+  }, [target, afterMs, ms, handReady]);
   return shown;
 }
 
@@ -285,7 +302,7 @@ export function KTotal({
       {headline ? <p className="k-total-headline">{headline}</p> : null}
       {label ? <p className="k-total-label">{label}</p> : null}
       <p className={cx("k-total-figure", size === "total" && "is-total", minus && "is-minus")}>
-        <span data-testid={testId} dir={plus && sar != null ? "ltr" : undefined}>
+        <span data-testid={testId} dir={plus && sar != null ? "ltr" : undefined} className={count.waiting ? "k-total-wait" : undefined}>
           {count.value == null ? "…" : `${plus ? "+" : ""}${kNum(Math.abs(count.value))}`}
         </span>
         <small>{unit}</small>
@@ -412,18 +429,63 @@ export interface KHandCard {
 /** The time the hand takes to land, so the panel's figure can count up after it. */
 export const handLandsMs = (cards: number): number => (cards > 0 ? 350 + 150 * (Math.min(cards, 3) - 1) : 0);
 
+/** The longest the hand waits for its cards' photos before it lands anyway, on its drawn faces. */
+const HAND_PHOTOS_MS = 900;
+
+/** Whether the hand has its photos and is landing: null outside a KReveal. The panel's count-up waits for it. */
+const KRevealReady = createContext<boolean | null>(null);
+
 /**
  * Design board 7 (18 Nov 2026), Nasser's yes: the result opens on the cards. Up to three cards fanned like a hand, the
  * top of it above the panel's edge; they arrive one by one, then the figure counts up. Screen readers skip the hand,
  * because the rows carry the same cards. Nothing moves for visitors who ask for less motion.
+ *
+ * The cards land only once their photos are in (at most HAND_PHOTOS_MS), so the hand never flies in on the drawn
+ * stand-in faces and then swaps to the photos mid-moment.
  */
-export function KReveal({ cards, children }: { cards: KHandCard[]; children: ReactNode }) {
+export function KReveal({ cards, reserve = false, children }: { cards: KHandCard[]; reserve?: boolean; children: ReactNode }) {
   const shown = cards.slice(0, 3);
-  if (shown.length === 0) return <>{children}</>;
+  const handRef = useRef<HTMLDivElement>(null);
+  const handKey = shown.map((c) => c.key).join("|");
+  // Ready for these cards, so a new hand is never shown for a frame before it starts waiting.
+  const [readyKey, setReadyKey] = useState<string | null>(null);
+  const ready = readyKey === handKey;
+  useEffect(() => {
+    const hand = handRef.current;
+    if (!hand) return;
+    let done = false;
+    let raf = 0;
+    const go = () => {
+      if (done) return;
+      done = true;
+      // Two frames: the card's own onLoad has swapped the stand-in face for the photo before the hand shows.
+      raf = requestAnimationFrame(() => {
+        raf = requestAnimationFrame(() => setReadyKey(handKey));
+      });
+    };
+    const photos = Array.from(hand.querySelectorAll("img"));
+    const loaded = photos.map((img) =>
+      img.complete
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => {
+            img.addEventListener("load", () => resolve(), { once: true });
+            img.addEventListener("error", () => resolve(), { once: true });
+          }),
+    );
+    const cap = window.setTimeout(go, HAND_PHOTOS_MS);
+    void Promise.all(loaded).then(go);
+    return () => {
+      done = true;
+      window.clearTimeout(cap);
+      cancelAnimationFrame(raf);
+    };
+  }, [handKey]);
+  // While the result loads, the hand's place is kept empty, so the panel doesn't jump when the cards arrive.
+  if (shown.length === 0 && !reserve) return <>{children}</>;
   const tags = shown.some((c) => c.tag);
   return (
-    <div className={cx("k k-reveal", tags && "k-reveal--tags")} data-testid="wallet-reveal">
-      <div className="k-hand" data-n={shown.length} aria-hidden>
+    <div className={cx("k k-reveal", tags && "k-reveal--tags")} data-testid={shown.length > 0 ? "wallet-reveal" : undefined} data-hand-ready={ready && shown.length > 0 ? "" : undefined}>
+      <div ref={handRef} className={cx("k-hand", !ready && "k-hand--wait")} data-n={Math.max(1, shown.length)} aria-hidden>
         {shown.map((c, i) => (
           <span key={c.key} className="k-hand-card" style={{ "--k-i": i } as CSSProperties}>
             <span className="k-hand-pic">{c.art}</span>
@@ -431,7 +493,7 @@ export function KReveal({ cards, children }: { cards: KHandCard[]; children: Rea
           </span>
         ))}
       </div>
-      {children}
+      <KRevealReady.Provider value={ready}>{children}</KRevealReady.Provider>
     </div>
   );
 }

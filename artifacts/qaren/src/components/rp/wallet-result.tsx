@@ -127,7 +127,7 @@ export function WalletResult({
         }
       />
 
-      <KReveal cards={hand}>
+      <KReveal cards={hand} reserve={lead === "wait" && !failed}>
         <Panel lead={lead} view={view} kind={kind} kindWorthAr={kindWorthAr} busy={busy} failed={failed} onRetry={onRetry} empty={held.length === 0 && plan.length === 0} countAfterMs={hand.length > 0 ? handLandsMs(hand.length) : undefined} />
       </KReveal>
       {/* Head of Product's words §2: one line under every panel, and the way to change the numbers. Design, 18 Nov 2026:

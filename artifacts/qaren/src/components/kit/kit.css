@@ -204,7 +204,13 @@
 :root:not(#_) .k-hand-tag { position: absolute; top: calc(100% - var(--k-s4)); left: 50%; transform: translateX(-50%); padding: 0 var(--k-s3); border-radius: var(--k-r-pill); background: var(--k-surface); color: var(--k-ink); font-size: var(--k-fs-caption); font-weight: var(--k-w-semi); line-height: var(--k-lh-text); white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) {
   :root:not(#_) .k-hand-card { animation: k-hand-in var(--k-hand-in) var(--k-hand-ease) both; animation-delay: calc(var(--k-i, 0) * var(--k-hand-step)); }
+  :root:not(#_) .k-hand--wait .k-hand-card { animation: none; }
 }
+/* The hand waits (at most 0.9 s) for its cards' photos, then lands; the photos show at once, without their fade. */
+:root:not(#_) .k-hand--wait .k-hand-card { visibility: hidden; }
+:root:not(#_) .k-hand-pic .rp-public-card-face { transition: none; }
+/* Until the count starts, the figure keeps its place but isn't drawn. */
+:root:not(#_) .k-total-wait { visibility: hidden; }
 @keyframes k-hand-in {
   from { opacity: 0; transform: translateY(var(--k-s6)); }
   to { opacity: 1; transform: none; }
