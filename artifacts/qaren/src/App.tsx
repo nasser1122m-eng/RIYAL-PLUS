@@ -67,7 +67,7 @@ import {
   BankOffersPage,
   ShopsPage,
   ShopPage,
-  RewardsPage,
+  RewardsShopPage,
   MyPointsPage,
   WhereToPay,
   CurrentCardCheckPage,
@@ -288,7 +288,8 @@ function Router() {
           <Route path="/my-wallet" component={MyWalletPage} />
           <Route path="/shops" component={ShopsPage} />
           <Route path="/shops/:slug" component={ShopPage} />
-          <Route path="/rewards" component={RewardsPage} />
+          {/* «بدّل نقاطك» (Nasser, 18 Nov 2026, 21:05). The older shop (RewardsPage) waits for accounts and a supplier. */}
+          <Route path="/rewards" component={RewardsShopPage} />
           {!POINTS_ENABLED && <Route path="/points" component={MyPointsPage} />}
           <Route path="/where-to-pay" component={WhereToPay} />
           <Route path="/current-card" component={CurrentCardCheckPage} />

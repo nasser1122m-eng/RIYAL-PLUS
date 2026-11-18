@@ -35,9 +35,9 @@ describe("«نقاط ريال+» from store purchases", () => {
     await db.delete(usersTable).where(eq(usersTable.id, userId));
   });
 
-  it("gives half the commission, 100 points to the riyal", () => {
-    assert.equal(pointsForCommission(60), 3000);
-    assert.equal(pointsForCommission(0.37), 19);
+  it("gives 80% of the commission, 100 points to the riyal (Nasser, 18 Nov 2026)", () => {
+    assert.equal(pointsForCommission(60), 4800);
+    assert.equal(pointsForCommission(0.37), 30);
   });
 
   it("reads the networks' status words", () => {
@@ -52,9 +52,9 @@ describe("«نقاط ريال+» from store purchases", () => {
     process.env.SHOP_POINTS = "off";
     assert.equal(storePoints(store("namshi")), null);
     delete process.env.SHOP_POINTS;
-    assert.deepEqual(storePoints(store("namshi")), { rate: 3, example: true }, "unset: the founder's examples");
+    assert.deepEqual(storePoints(store("namshi")), { rate: 4.8, example: true }, "unset: the founder's examples");
     process.env.SHOP_POINTS = "demo";
-    assert.deepEqual(storePoints(store("namshi")), { rate: 3, example: true });
+    assert.deepEqual(storePoints(store("namshi")), { rate: 4.8, example: true });
     process.env.SHOP_POINTS = "on";
     assert.equal(storePoints(store("namshi")), null, "on: only stores with a real link and commission");
     if (before === undefined) delete process.env.SHOP_POINTS;
@@ -72,18 +72,18 @@ describe("«نقاط ريال+» from store purchases", () => {
     const txn = `${tag}-1`;
     const pending = await applyPurchaseReport({ network: "test", transactionId: txn, clickId: click, status: "pending", orderSar: 600, commissionSar: 36 });
     assert.equal(pending.status, "pending");
-    assert.equal(pending.points, 1800);
+    assert.equal(pending.points, 2880);
     assert.equal(await balanceOf(db, userId), 0);
     const mine = await myShopPoints(userId);
-    assert.equal(mine.pendingPoints, 1800);
+    assert.equal(mine.pendingPoints, 2880);
 
     const ok = await applyPurchaseReport({ network: "test", transactionId: txn, clickId: click, status: "approved", orderSar: 600, commissionSar: 36 });
     assert.equal(ok.status, "approved");
-    assert.equal(await balanceOf(db, userId), 1800 + WELCOME_BONUS);
+    assert.equal(await balanceOf(db, userId), 2880 + WELCOME_BONUS);
 
     const again = await applyPurchaseReport({ network: "test", transactionId: txn, clickId: click, status: "approved", orderSar: 600, commissionSar: 36 });
     assert.equal(again.status, "approved");
-    assert.equal(await balanceOf(db, userId), 1800 + WELCOME_BONUS, "the same report twice changes nothing");
+    assert.equal(await balanceOf(db, userId), 2880 + WELCOME_BONUS, "the same report twice changes nothing");
   });
 
   it("pays the monthly challenge once, at the third store", async () => {

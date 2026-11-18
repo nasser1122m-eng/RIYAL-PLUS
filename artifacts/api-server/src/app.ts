@@ -133,9 +133,10 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
     ["/loans", "/cards"],
     ["/investments", "/cards"],
   ];
-  // Hidden until points are approved (18 Nov 2026, Architect): /points and /rewards published a commission share,
-  // a welcome bonus and tiers before any store deal. A temporary redirect (302), so they can come back.
-  const hidden = ["/points", "/rewards"];
+  // Hidden until points are approved (18 Nov 2026, Architect): /points published a commission share, a welcome bonus
+  // and tiers before any store deal. A temporary redirect (302), so it can come back. /rewards is open again as «بدّل
+  // نقاطك», examples only (Nasser, 18 Nov 2026, 21:05; REWARDS_SHOP_PUBLIC in qaren/src/lib/features.ts).
+  const hidden = ["/points"];
   app.get(/^(?!\/api(\/|$)).*/, (req, res, next) => {
     const to = moved.find(([from]) => req.path === from || req.path.startsWith(`${from}/`))?.[1];
     if (to) return res.redirect(301, to);

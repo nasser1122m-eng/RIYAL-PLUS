@@ -74,9 +74,7 @@ export function OfferTile({
           trackEvent("offer_click", { offer: o.id, bank: o.bankSlug, where, ...(mine[0] ? { card: mine[0].slug } : {}) });
         }}
       >
-        <span className="ot-logo" aria-hidden>
-          {offerLetter(o.merchantAr)}
-        </span>
+        <OfferTilePicture src={o.imageUrl} name={o.merchantAr} />
         <span className="ot-body">
           <span className="ot-head">
             <span className="ot-merchant">{o.merchantAr}</span>
@@ -116,8 +114,29 @@ export function OfferTile({
   );
 }
 
-/** The shop's first letter, for the letter tile (we host no shop logos yet, and never load a bank's picture). */
+/** The shop's first letter, for the letter tile (an offer with no picture, or one that fails to load). */
 export const offerLetter = (name: string): string => Array.from(name.trim().replace(/^ال(?=.{2,})/, ""))[0] ?? "";
+
+/**
+ * 18 Nov 2026 (Nasser: «تأكد إن كل الصور في المتاجر والمحلات كلها موجودة»): the shop's picture, our own copy of the
+ * one the bank shows (only a path on our own site; never a bank's address). Most are wide logos, so the frame is wider
+ * than the letter tile. No picture, or one that fails: the letter tile as before.
+ */
+function OfferTilePicture({ src, name }: { src?: string | null; name: string }) {
+  const [failed, setFailed] = useState(false);
+  if (src && src.startsWith("/") && !failed) {
+    return (
+      <span className="ot-logo ot-logo--pic" aria-hidden>
+        <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
+      </span>
+    );
+  }
+  return (
+    <span className="ot-logo" aria-hidden>
+      {offerLetter(name)}
+    </span>
+  );
+}
 
 /**
  * The shop's picture as its bank shows it on the offer (it stays on the bank's site). When the bank shows none, or

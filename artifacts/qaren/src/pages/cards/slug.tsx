@@ -50,6 +50,7 @@ import { FavoriteButton } from "@/components/shared/favorite-button";
 import "@/components/rp/card-groups.css";
 import "@/components/rp/card-page.css";
 import { OfferTile, riyadhToday, useCardOffers, useHeldCards } from "@/components/rp/offer-tile";
+import { CardShopPointsBox } from "@/components/rp/card-shop-points";
 import { offersAr } from "@/lib/my-wallet";
 import { unstoredCapAr } from "@/lib/card-cap";
 
@@ -299,6 +300,7 @@ export default function CardDetail() {
                     <ValueBlock card={card} layout="stack" />
                     <div ref={inlineApplyRef} className="cp-apply-inline">{applyBlock}</div>
                     <CardPointsChip cardId={card.id} size="md" className="cp-points" />
+                    <CardShopPointsBox />
                     {tools}
                     {askLink}
                   </div>
@@ -414,6 +416,7 @@ export default function CardDetail() {
                 <ValueBlock card={card} layout="side" />
                 {applyBlock}
                 <CardPointsChip cardId={card.id} size="md" className="cp-points" />
+                <CardShopPointsBox />
                 {tools}
                 {askLink}
               </section>

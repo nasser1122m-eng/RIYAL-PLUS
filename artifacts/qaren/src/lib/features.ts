@@ -68,6 +68,12 @@ export const HOME_EXTRAS = false;
  * Their links go to the home page until points are approved; the terms are checked with a professional first.
  */
 export const REWARDS_PUBLIC = false;
+/**
+ * REWARDS_SHOP_PUBLIC — /rewards alone, as «بدّل نقاطك» (pages/rewards-shop.tsx): Nasser, 18 Nov 2026, 21:05 («حط لنا
+ * صفحة لاستبدال النقاط»). Every reward is an example and nothing can be taken yet; no welcome bonus or levels. /points
+ * («نقاطي», which needs an account) stays under REWARDS_PUBLIC.
+ */
+export const REWARDS_SHOP_PUBLIC = true;
 /** True while cards are the only open section: pages word themselves for a cards website. */
 export const CARDS_ONLY = !OFFERS_ENABLED && !CASHBACK_ENABLED && !INVESTMENTS_ENABLED && !LOANS_ENABLED && !INSURANCE_ENABLED && !BUSINESS_ENABLED;
 /** «مؤشر ريال+» reports offers and investment platforms next to cards, so it needs both. */
@@ -86,7 +92,8 @@ const CLOSED_ROOTS: [boolean, string[]][] = [
   // /points is «نقاطي» of «نقاط ريال+» since 17 Nov 2026 (pages/rewards.tsx); only the old account page stays closed.
   [!POINTS_ENABLED, ["/account/points", "/points/market"]],
   [!TOOLS_ENABLED, ["/calculators", "/travel", "/compare"]],
-  [!REWARDS_PUBLIC, ["/points", "/rewards"]],
+  [!REWARDS_PUBLIC, ["/points"]],
+  [!REWARDS_SHOP_PUBLIC, ["/rewards"]],
 ];
 /**
  * Old links to a removed page, and the page that does its job now. Since 15 Nov 2026 (product review) a switched-off
@@ -105,7 +112,8 @@ const MOVED: [string, string][] = [
   ...(OFFERS_ENABLED ? [] : ([["/where-to-pay", "/my-wallet"]] as [string, string][])),
   ...(LOANS_ENABLED ? [] : ([["/loans", "/cards"]] as [string, string][])),
   ...(INVESTMENTS_ENABLED ? [] : ([["/investments", "/cards"]] as [string, string][])),
-  ...(REWARDS_PUBLIC ? [] : ([["/points", "/"], ["/rewards", "/"]] as [string, string][])),
+  ...(REWARDS_PUBLIC ? [] : ([["/points", "/"]] as [string, string][])),
+  ...(REWARDS_SHOP_PUBLIC ? [] : ([["/rewards", "/"]] as [string, string][])),
 ];
 /** Where an old link to a removed page should land, or null. */
 export const movedTo = (href: string): string | null => MOVED.find(([root]) => under(href, root))?.[1] ?? null;

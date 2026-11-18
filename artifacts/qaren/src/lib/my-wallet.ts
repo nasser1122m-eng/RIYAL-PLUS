@@ -636,7 +636,7 @@ export interface WalletOffer {
   codeAr: string | null;
   needsCode: boolean;
   cardOnly: boolean;
-  /** The picture the bank shows for the offer, on the bank's own site. */
+  /** The shop's picture: our own copy of the one the bank shows (a path on our site), or null for the letter tile. */
   imageUrl?: string | null;
   cardIds: number[];
 }
@@ -648,6 +648,8 @@ export type BankOffer = Omit<WalletOffer, "cardIds">;
 export interface PublicOffersReply {
   offers: BankOffer[];
   sources: { bankSlug: string; bankNameAr: string; titleAr: string; url: string; checkedAt: string; count: number }[];
+  /** «أفضل البطاقات للخصومات اليوم» (18 Nov 2026): the cards with the most live offers, one per bank. */
+  bestCards?: import("@/components/rp/best-offer-cards").BestOfferCard[];
 }
 
 export interface WalletOffersReply {

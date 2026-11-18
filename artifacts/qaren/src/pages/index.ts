@@ -35,6 +35,7 @@ import MyWalletPage from "@/pages/my-wallet";
 import BankOffersPage from "@/pages/bank-offers";
 import { ShopsPage, ShopPage } from "@/pages/shops";
 import { RewardsPage, MyPointsPage } from "@/pages/rewards";
+import { RewardsShopPage } from "@/pages/rewards-shop";
 import WhereToPay from "@/pages/where-to-pay";
 import CurrentCardCheckPage from "@/pages/current-card";
 import TravelPage from "@/pages/travel";
@@ -125,6 +126,7 @@ export {
   ShopsPage,
   ShopPage,
   RewardsPage,
+  RewardsShopPage,
   MyPointsPage,
   WhereToPay,
   CurrentCardCheckPage,

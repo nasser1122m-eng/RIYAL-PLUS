@@ -1,5 +1,6 @@
 import { ShopTabs } from "@/pages/shops";
 import { PointsStores } from "@/components/rp/wallet-hub";
+import { BestOfferCards } from "@/components/rp/best-offer-cards";
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { PageBand } from "@/components/rp/shell";
@@ -103,6 +104,17 @@ export default function BankOffersPage() {
     next();
     setShown(FIRST);
   };
+  // «شوف عروضها» on a best card (18 Nov 2026): that bank's offers, on every card, in the list below.
+  const pickBank = (slug: string) => {
+    setScope("all");
+    setScopeChosen(true);
+    setKind(null);
+    setQuery("");
+    setBank(slug);
+    setShown(FIRST);
+    trackEvent("offers_best_card", { bank: slug });
+    window.requestAnimationFrame(() => document.getElementById("offers-list-top")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
   const choose = (next: Scope) =>
     pick(() => {
       if (next === (mine ? "mine" : "all")) return;
@@ -126,8 +138,10 @@ export default function BankOffersPage() {
       />
       <div className="rp-container bo-wrap">
         <ShopTabs active="bank" />
-        {/* 18 Nov 2026 (Nasser): Riyal+ points on the offers page too, for anyone shopping, whatever his card. */}
+        {/* 18 Nov 2026 (Nasser, 21:05): first, which card gets the most discounts; then Riyal+ points for anyone shopping. */}
+        <BestOfferCards cards={reply && !reply.failed ? reply.bestCards ?? [] : []} heldIds={wallet.ids} onPick={pickBank} />
         <PointsStores from="offers" />
+        <span id="offers-list-top" className="bo-anchor" aria-hidden />
         {withWallet ? (
           <div className="bo-scope" role="group" aria-label="أي عروض تشوف" data-testid="offers-scope">
             <button type="button" className={mine ? "is-on" : undefined} aria-pressed={mine} onClick={() => choose("mine")} data-testid="button-offers-scope-mine">

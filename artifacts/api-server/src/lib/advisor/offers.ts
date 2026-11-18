@@ -6,6 +6,7 @@
  * that grows old loses offers instead of showing expired ones. Banks we have not read are named as such.
  */
 import { OFFICIAL_OFFERS, OFFICIAL_OFFER_SOURCES, type OfficialOffer } from "../../data/official-offers";
+import { withOwnPicture } from "../offer-pictures";
 
 export interface OfferCard {
   id: number;
@@ -42,7 +43,8 @@ export function offersForWallet(held: OfferCard[], now: Date, all: OfficialOffer
   for (const o of all) {
     if (o.endsAt < today) continue;
     const cardIds = held.filter((c) => eligible(o, c)).map((c) => c.id);
-    if (cardIds.length > 0) offers.push({ ...o, cardIds });
+    // The picture is our own copy of the bank's (lib/offer-pictures.ts), or none.
+    if (cardIds.length > 0) offers.push({ ...withOwnPicture(o), cardIds });
   }
   // Biggest stated discount first inside each kind; offers with no percentage after them.
   offers.sort(
@@ -74,6 +76,7 @@ export function liveOffers(bankNames: Map<string, string>, now: Date, all: Offic
   const today = riyadhDay(now);
   const offers = all
     .filter((o) => o.endsAt >= today)
+    .map(withOwnPicture)
     .sort((a, b) => a.endsAt.localeCompare(b.endsAt) || (b.pct ?? -1) - (a.pct ?? -1) || a.merchantAr.localeCompare(b.merchantAr, "ar"));
   return {
     offers,
@@ -87,4 +90,44 @@ export function liveOffers(bankNames: Map<string, string>, now: Date, all: Offic
       count: offers.filter((o) => o.bankSlug === s.bankSlug).length,
     })).filter((s) => s.count > 0),
   };
+}
+
+/** A card as the offers page shows it in «أفضل البطاقات للخصومات». */
+export interface OfferCardFace extends OfferCard {
+  slug: string;
+  nameAr: string;
+  imageUrl: string | null;
+  cardArtColor: string | null;
+  tier: string | null;
+  annualFee: number | null;
+  /** For the card's drawn face when it has no picture. */
+  bank: { shortNameAr: string | null; logoUrl: string | null; brandColor: string | null };
+}
+
+export interface BestOfferCard extends OfferCardFace {
+  /** Live offers the card can be used with, today. */
+  count: number;
+  /** The biggest stated percentage among them, or null when none states one. */
+  topPct: number | null;
+}
+
+const feeOf = (c: OfferCardFace): number => c.annualFee ?? Number.POSITIVE_INFINITY;
+
+/**
+ * 18 Nov 2026 (Nasser: «صفحة العروض… لما حد يدخل عليها يطلع وش أفضل بطاقة تعطيه خصم»): the cards with the most live
+ * offers. One card per bank, because a bank's offers mostly cover all its credit cards: the one with the most, and of
+ * those the lowest annual fee. Banks by that count, then by the biggest percentage. The page states this rule.
+ */
+export function bestOfferCards(cards: OfferCardFace[], offers: OfficialOffer[], n = 3): BestOfferCard[] {
+  const best = new Map<string, BestOfferCard>();
+  for (const c of cards) {
+    if (!c.credit || !c.bankSlug) continue;
+    const mine = offers.filter((o) => eligible(o, c));
+    if (mine.length === 0) continue;
+    const pcts = mine.map((o) => o.pct).filter((p): p is number => p != null);
+    const row: BestOfferCard = { ...c, count: mine.length, topPct: pcts.length ? Math.max(...pcts) : null };
+    const cur = best.get(c.bankSlug);
+    if (!cur || row.count > cur.count || (row.count === cur.count && feeOf(row) < feeOf(cur))) best.set(c.bankSlug, row);
+  }
+  return [...best.values()].sort((a, b) => b.count - a.count || (b.topPct ?? -1) - (a.topPct ?? -1)).slice(0, n);
 }

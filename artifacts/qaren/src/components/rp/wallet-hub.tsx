@@ -12,7 +12,7 @@ import { foldName, type WalletOffer } from "@/lib/my-wallet";
  * في شوب»): under his cards come his Riyal+ points and the shops. Both read the stores list once.
  */
 let listOnce: { url: string; got: Promise<StoreTileData[]> } | null = null;
-function useStores(): StoreTileData[] | null {
+export function useStores(): StoreTileData[] | null {
   const [stores, setStores] = useState<StoreTileData[] | null>(null);
   useEffect(() => {
     let alive = true;
@@ -41,9 +41,16 @@ const POINTS_SHOWN = 3;
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 
 /**
+ * Nasser's line (18 Nov 2026, 21:05: «حتى عمولتنا نعطيكم إياها، وجودكم يكفينا»), with the share written in: he gives
+ * 80% of the commission, not all of it. Wording to be confirmed by Nasser; the share: verify with a professional.
+ */
+export const SHARE_LINE = "حتى عمولتنا نعطيك 80% منها نقاط، وجودك يكفينا.";
+
+/**
  * «نقاطك»: Riyal+ points, gold. Nobody can earn them yet (no store has signed, accounts are closed), so the balance is
  * 0 and the section says «قريباً». Where stores have example rates, three of them show what 100 riyals would earn,
- * marked «مثال». No commission share, welcome bonus or levels here (Architect, 18 Nov 2026: those wait for the lawyer).
+ * marked «مثال». No welcome bonus or levels here (Architect, 18 Nov 2026). The 80% share and «بدّل نقاطك» (/rewards):
+ * Nasser, 18 Nov 2026, 21:05; the share published on the site is to be verified with a professional.
  */
 export function WalletPoints() {
   const stores = useStores();
@@ -63,6 +70,7 @@ export function WalletPoints() {
         <b>0</b> نقطة ريال+
       </p>
       <p className="k-text">تجمعها لما تشتري من المتاجر عن طريق ريال+، فوق اللي يرجع لك من البنك والبطاقة. كل 100 نقطة = 1 ريال.</p>
+      <p className="k-points-line">{SHARE_LINE}</p>
       {withPts.length > 0 ? (
         <ul className="k-points-list" aria-label={example ? "أمثلة على النقاط" : "النقاط في المتاجر"}>
           {withPts.slice(0, POINTS_SHOWN).map((s) => (
@@ -75,6 +83,11 @@ export function WalletPoints() {
           ))}
         </ul>
       ) : null}
+      <div className="k-row">
+        <KButton variant="link" href="/rewards" testId="link-wallet-rewards">
+          شوف المكافآت
+        </KButton>
+      </div>
     </section>
   );
 }
@@ -155,6 +168,7 @@ export function PointsStores({ from }: { from: string }) {
         {example ? <KLabel>قريباً</KLabel> : null}
       </div>
       <p className="k-text">تسوّق من هالمتاجر عن طريق ريال+ بأي بطاقة، ونعطيك نقاط فوق خصم البنك ومكافأة بطاقتك. كل 100 نقطة = 1 ريال.</p>
+      {from === "rewards" ? null : <p className="k-points-line">{SHARE_LINE}</p>}
       <ul className="k-points-stores">
         {list.map((s) => (
           <li key={s.slug}>
@@ -175,6 +189,11 @@ export function PointsStores({ from }: { from: string }) {
         <KButton variant="link" href="/shops" testId={`link-points-stores-all-${from}`}>
           كل المتاجر
         </KButton>
+        {from === "rewards" ? null : (
+          <KButton variant="link" href="/rewards" testId={`link-points-rewards-${from}`}>
+            شوف المكافآت
+          </KButton>
+        )}
       </div>
     </section>
   );

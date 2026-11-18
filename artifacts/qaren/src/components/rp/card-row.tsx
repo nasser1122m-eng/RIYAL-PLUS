@@ -8,6 +8,7 @@ import { useCompare } from "@/hooks/use-compare";
 import { trackEvent } from "@/lib/analytics";
 import { CardRender } from "./primitives";
 import "./card-row.css";
+import { CardShopPointsPill } from "@/components/rp/card-shop-points";
 
 /**
  * One card as a row of the cards list (15 Nov 2026): the picture, the name, the bank, its net value a year for the
@@ -33,6 +34,8 @@ export function CardRow({ card, rank, figure, onLinkClick }: { card: CreditCard;
           </Link>
         </h3>
         <span>{card.bank.shortNameAr || card.bank.nameAr}</span>
+        {/* 18 Nov 2026 (Nasser): Riyal+ points come on top of every card's own reward. */}
+        <CardShopPointsPill />
       </div>
       <dl className="crow-facts">
         <div>

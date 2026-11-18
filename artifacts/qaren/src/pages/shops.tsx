@@ -489,7 +489,7 @@ export function ShopPage() {
           <Link href={`/sign-in?redirect_url=${encodeURIComponent(`/shops/${slug ?? ""}`)}`}>سجّل دخولك</Link> قبل ما تروح، عشان تنحسب نقاطك.
         </p>
       ) : null}
-      {reply.store.affiliate ? <p className="k-text-2">ريال+ ياخذ عمولة من المتجر لو اشتريت من هذا الرابط، ونعطيك نصها نقاط. سعرك ما يتغيّر.</p> : null}
+      {reply.store.affiliate ? <p className="k-text-2">ريال+ ياخذ عمولة من المتجر لو اشتريت من هذا الرابط، ونعطيك 80% منها نقاط. سعرك ما يتغيّر.</p> : null}
     </div>
   ) : null;
 

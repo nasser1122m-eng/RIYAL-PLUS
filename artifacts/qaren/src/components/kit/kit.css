@@ -272,6 +272,8 @@
   :root:not(#_) .k-page--hub .k-shops .sh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* «نقاط ريال+ على مشترياتك» on the offers page: the stores where Riyal+ gives points, gold, four on a phone. */
+/* Nasser's line on the 80% share (18 Nov 2026), in the points colour. */
+:root:not(#_) .k-points-line { margin: 0; color: var(--k-points-text); font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
 :root:not(#_) .k-points--stores { margin-block: var(--k-s4) var(--k-s2); }
 :root:not(#_) .k-points--stores .k-section-title { display: flex; align-items: center; gap: var(--k-s2); }
 :root:not(#_) .k-points--stores .k-section-title .k-points-coin { width: 22px; height: 22px; }

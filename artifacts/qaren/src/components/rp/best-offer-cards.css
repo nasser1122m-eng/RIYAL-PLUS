@@ -1,0 +1,30 @@
+/*
+ * «أفضل البطاقات للخصومات اليوم» at the top of /offers (18 Nov 2026). Kit values (components/kit/tokens.css), with the
+ * written-out fallbacks the offer tiles use. One row per card: its picture, its name (a link to its page), the bank, the
+ * count of offers and the biggest discount, its fee, and «شوف عروضها». On a phone the button sits under the words.
+ */
+:root:not(#_) .bc-best {
+  display: flex; flex-direction: column; gap: var(--k-s2, 8px); margin-block: var(--k-s4, 16px) var(--k-s2, 8px);
+  padding: var(--k-s4, 16px); border: 1px solid var(--k-line, #DCE5DF); border-radius: var(--k-r-card, 18px);
+  background: var(--k-surface, #FFFFFF); color: var(--k-ink, #10201A);
+}
+:root:not(#_) .bc-best .k-section-title { margin: 0; }
+:root:not(#_) .bc-rule { margin: 0; font-size: 15px; line-height: 1.6; color: var(--k-ink, #10201A); }
+:root:not(#_) .bc-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--k-s2, 8px); margin: var(--k-s1, 4px) 0 0; padding: 0; list-style: none; }
+@media (min-width: 1100px) { :root:not(#_) .bc-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+:root:not(#_) .bc-row {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: start; gap: var(--k-s2, 8px) var(--k-s3, 12px);
+  margin: 0; padding: var(--k-s3, 12px); border-radius: var(--k-r-tile, 14px); background: var(--k-soft, #F1F6F2);
+}
+:root:not(#_) .bc-art { display: block; width: 64px; border-radius: 6px; overflow: hidden; }
+:root:not(#_) .bc-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 15px; line-height: 1.5; }
+:root:not(#_) .bc-name { font-size: 16px; font-weight: 700; color: var(--k-ink, #10201A); overflow-wrap: anywhere; }
+:root:not(#_) .bc-bank { font-size: 14px; color: var(--k-ink-2, #3B4A43); }
+:root:not(#_) .bc-facts { color: var(--k-ink, #10201A); }
+:root:not(#_) .bc-count { font-weight: 700; }
+:root:not(#_) .bc-pct { font-weight: 700; color: var(--k-money, #0A7A50); }
+:root:not(#_) .bc-go { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-s2, 8px); }
+@media (min-width: 600px) and (max-width: 1099px) {
+  :root:not(#_) .bc-row { grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; }
+  :root:not(#_) .bc-go { grid-column: auto; grid-template-columns: auto auto; }
+}

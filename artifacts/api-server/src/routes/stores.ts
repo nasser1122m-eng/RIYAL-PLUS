@@ -7,6 +7,7 @@ import { riyadhDay } from "../lib/advisor/offers";
 import { OFFICIAL_OFFERS, type OfficialOffer } from "../data/official-offers";
 import { STORES, STORE_GROUPS, storeBySlug, type Store } from "../data/stores";
 import { storePoints } from "../lib/shop-points";
+import { offerPicture } from "../lib/offer-pictures";
 import { toScorable } from "./cards";
 
 /**
@@ -224,8 +225,9 @@ router.get("/stores/:slug", async (req, res, next) => {
       store: { ...publicStore(store), imageUrl: storeLogo(store) },
       amount,
       // 18 Nov 2026 (release A2): the whole offer, so the page shows the same one-link tile as /offers (its card line,
-      // last day and conditions). Not the bank's picture: we don't load pictures from bank sites.
-      offers: offers.map(({ imageUrl: _picture, ...o }) => o),
+      // last day and conditions). The picture is our own copy of the bank's, else the store's own logo; never the
+      // bank's address (lib/offer-pictures.ts).
+      offers: offers.map((o) => ({ ...o, imageUrl: offerPicture(o) ?? storeLogo(store) })),
       cards: rows.slice(0, 8),
       mine: rows.filter((r) => mine.includes(r.cardId)),
       cardsCompared: rows.length,

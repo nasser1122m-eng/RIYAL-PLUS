@@ -37,3 +37,6 @@
   .bo-row::-webkit-scrollbar { display: none; }
   .bo-row .mw-chip { flex: none; }
 }
+
+/* Where «شوف عروضها» scrolls to: under the sticky header. */
+.bo-anchor { display: block; height: 0; scroll-margin-top: 88px; }

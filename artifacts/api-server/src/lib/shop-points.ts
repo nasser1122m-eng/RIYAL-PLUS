@@ -30,8 +30,11 @@ export const shopPointsMode = (): ShopPointsMode => {
   return v === "on" ? "on" : v === "demo" ? "demo" : v === "off" ? "off" : SHOP_POINTS_DEFAULT;
 };
 
-/** The visitor's share of Riyal+'s commission (owner, 17 Nov 2026). */
-export const USER_SHARE = 0.5;
+/**
+ * The visitor's share of Riyal+'s commission: 80% (Nasser, 18 Nov 2026, 21:05: «أنا 80% من العمولة حقتي بعطيها نقاط
+ * للعميل»; it was half since 17 Nov). The share published on the site: verify with a professional.
+ */
+export const USER_SHARE = 0.8;
 export const POINTS_PER_SAR = 100;
 export const MIN_REDEEM_POINTS = 2500;
 export const WELCOME_BONUS = 1000;

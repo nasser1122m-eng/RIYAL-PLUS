@@ -1,0 +1,19 @@
+/* Riyal+ points on the cards (18 Nov 2026): the gold of «نقاطك» (components/kit/tokens.css). Text 13 px or larger. */
+.csp-pill {
+  display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; margin-top: 4px; padding: 3px 10px;
+  border-radius: 999px; background: var(--rp-points-bg, #FFF4D9); box-shadow: inset 0 0 0 1px var(--rp-points-line, #EFD08A);
+  color: var(--k-points-text, #4A2E00); font-size: 13px; font-weight: 700; line-height: 1.5;
+}
+:root:not(#_) .csp-pill .k-points-coin { width: 14px; height: 14px; box-shadow: inset 0 0 0 2px var(--k-points-ring, #9A6400); }
+.crow-id span.csp-pill { color: var(--k-points-text, #4A2E00); font-size: 13px; font-weight: 700; }
+.csp-box {
+  display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding: 14px 16px; border-radius: 16px;
+  background: var(--rp-points-bg, #FFF4D9); box-shadow: inset 0 0 0 1px var(--rp-points-line, #EFD08A); color: var(--k-ink, #10201A);
+  font-size: 15px; line-height: 1.6; text-align: start;
+}
+.csp-box p { margin: 0; }
+.csp-title { display: flex; align-items: center; gap: 8px; color: var(--k-points-text, #4A2E00); font-size: 17px; font-weight: 800; }
+:root:not(#_) .csp-title .k-points-coin { width: 20px; height: 20px; }
+.csp-line { color: var(--k-points-text, #4A2E00); font-weight: 800; }
+.csp-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.csp-links a { color: var(--k-action, #0F5A44); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }

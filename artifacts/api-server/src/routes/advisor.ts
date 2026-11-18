@@ -25,7 +25,7 @@ import { ruleAnswer } from "../lib/advisor/answer";
 import { SUGGEST_MIN_GAIN, suggestWallet, valueHoldings, type Holdings } from "../lib/advisor/holdings";
 import { allChecked } from "../lib/card-checks";
 import { opinionKept, walletOpinion } from "../lib/advisor/holdings-opinion";
-import { liveOffers, offersForWallet, type OfferCard } from "../lib/advisor/offers";
+import { bestOfferCards, liveOffers, offersForWallet, type OfferCard, type OfferCardFace } from "../lib/advisor/offers";
 import { extractNumbers } from "../ai/llm";
 import { guardWording, know, type KnowResult } from "../lib/advisor/knowledge";
 import { norm } from "../lib/advisor/reader";
@@ -761,7 +761,10 @@ router.get("/advisor/offers", async (_req, res, next) => {
       if (bank?.slug && !names.has(bank.slug)) names.set(bank.slug, bank.shortNameAr || bank.nameAr || bank.slug);
     }
     res.setHeader("Cache-Control", "public, max-age=600");
-    res.json(liveOffers(names, new Date()));
+    const reply = liveOffers(names, new Date());
+    // «أفضل البطاقات للخصومات» at the top of the page (18 Nov 2026): the catalogue's cards against the same live offers.
+    const faces = [...catalog.cardById.values()].map(offerCardFace);
+    res.json({ ...reply, bestCards: bestOfferCards(faces, reply.offers) });
   } catch (err) {
     next(err);
   }
@@ -770,6 +773,20 @@ router.get("/advisor/offers", async (_req, res, next) => {
 function offerCard(card: CreditCard): OfferCard {
   const bank = (card as CreditCard & { bank?: { slug?: string; nameAr?: string } | null }).bank;
   return { id: card.id, bankSlug: bank?.slug ?? "", bankNameAr: bank?.nameAr ?? "", network: card.network ?? null, credit: isPersonalCreditCard(card) };
+}
+
+function offerCardFace(card: CreditCard): OfferCardFace {
+  const bank = (card as CreditCard & { bank?: { shortNameAr?: string | null; logoUrl?: string | null; brandColor?: string | null } | null }).bank;
+  return {
+    ...offerCard(card),
+    slug: card.slug,
+    nameAr: card.nameAr,
+    imageUrl: card.imageUrl ?? null,
+    cardArtColor: card.cardArtColor ?? null,
+    tier: (card as CreditCard & { tier?: string | null }).tier ?? null,
+    annualFee: card.annualFee ?? null,
+    bank: { shortNameAr: bank?.shortNameAr ?? null, logoUrl: bank?.logoUrl ?? null, brandColor: bank?.brandColor ?? null },
+  };
 }
 
 export default router;
