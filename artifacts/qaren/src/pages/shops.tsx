@@ -57,7 +57,8 @@ interface StoreReply {
   cardsCompared: number;
 }
 
-const num = (n: number) => (n < 10 && n % 1 !== 0 ? n.toFixed(1) : Math.round(n).toLocaleString("en-US"));
+/** One decimal at most, and only when there is one (decision 6, 18 Nov 2026): «11.6», «12», «1,234.5». */
+const num = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US", { maximumFractionDigits: 1 });
 const sar = (n: number) => `${num(n)} ريال`;
 const pct = (n: number) => `${num(n)}%`;
 
@@ -96,7 +97,7 @@ function Failed({ retry, what }: { retry: () => void; what: string }) {
   );
 }
 
-/** «تسوّق» (/shops): online stores by shelf; each tile says the most that comes back there per 100 riyals. */
+/** «المتاجر» (/shops), under «العروض»: online stores by shelf; each tile says the most that comes back there per 100 riyals. */
 export function ShopsPage() {
   usePageMeta({
     title: "وين بتتسوّق؟ أفضل بطاقة لكل متجر",

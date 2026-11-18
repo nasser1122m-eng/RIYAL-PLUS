@@ -182,7 +182,7 @@ export default function DecisionHome() {
           <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet"><span className="gh-app" aria-hidden><Wallet size={20} /></span> صمّم محفظتي <ArrowLeft size={18} aria-hidden /></Link>
           <p className="gh-note">مجاناً، بدون تسجيل.</p>
           <p className="gh-lead2">طلّع <b className="gh-cash">أقصى فايدة</b> من بطاقاتك</p>
-          <Link href="/offers" className="gh-second" data-testid="link-home-offers"><CreditCardIcon size={20} aria-hidden /><span>شوف العروض <b className="gh-cash">الحصرية</b> لبطاقاتك</span><ArrowLeft size={16} aria-hidden /></Link>
+          <Link href="/offers" className="gh-second" data-testid="link-home-offers"><CreditCardIcon size={20} aria-hidden /><span>شوف العروض على بطاقاتك</span><ArrowLeft size={16} aria-hidden /></Link>
         </div>
         <div className="gh-phone" aria-hidden>
           <span className="gh-phone-notch" />

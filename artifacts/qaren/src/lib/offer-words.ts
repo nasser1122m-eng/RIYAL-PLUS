@@ -32,7 +32,8 @@ export function shortCardName(nameAr: string): string {
   if (name.length <= 24) return name;
   const cut = name.slice(0, 24);
   const space = cut.lastIndexOf(" ");
-  return `${(space > 8 ? cut.slice(0, space) : cut).trim()}…`;
+  // Never end on a dash, a slash, a comma or an open bracket: «الأهلي الوسام الذهبي…», not «… الذهبي -…».
+  return `${(space > 8 ? cut.slice(0, space) : cut).replace(/[\s\-–—/،,(]+$/u, "")}…`;
 }
 
 /**

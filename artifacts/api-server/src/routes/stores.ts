@@ -23,6 +23,18 @@ const router: IRouter = Router();
 const norm = (s: string) => s.trim().toLowerCase();
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
+/**
+ * A row's total, as the sum of its lines as shown (decision 6, 18 Nov 2026): each part is rounded to one decimal
+ * first, so a page that shows «10 ريال» and «≈ 1.6 ريال» says «11.6», and the store list says «11.6%» for 100 riyals.
+ */
+/**
+ * A store's picture only when we host it ourselves (Head of Design, 18 Nov 2026): never a hotlink to a bank's site,
+ * which can fail or change. Until we host the stores' logos, the store shows its letter tile.
+ */
+export const ownPicture = (url: string | null | undefined): string | null => (url && url.startsWith("/") ? url : null);
+
+export const shownTotal = (offerSar: number, rewardSar: number | null): number => round1(round1(offerSar) + (rewardSar == null ? 0 : round1(rewardSar)));
+
 function storeOffers(store: Store, today: string): OfficialOffer[] {
   const names = new Set(store.offerNames.map(norm));
   return OFFICIAL_OFFERS.filter((o) => o.endsAt >= today && names.has(norm(o.merchantAr))).sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1));
@@ -91,7 +103,7 @@ async function rank(store: Store, amount: number, now: Date) {
       programAr: r.programAr,
       rewardSar: rewardSar == null ? null : round1(rewardSar),
       valueBasisAr: r.valueBasisAr,
-      totalSar: round1(offerSar + (rewardSar ?? 0)),
+      totalSar: shownTotal(offerSar, rewardSar),
       known: rewardSar != null,
     });
   }
@@ -128,7 +140,7 @@ router.get("/stores", async (_req, res, next) => {
         const top = rows.find((r) => r.known) ?? null;
         stores.push({
           ...publicStore(s),
-          imageUrl: offers.find((o) => o.imageUrl)?.imageUrl ?? null,
+          imageUrl: ownPicture(offers.find((o) => o.imageUrl)?.imageUrl),
           offerCount: offers.length,
           bankCount: new Set(offers.map((o) => o.bankSlug)).size,
           bestPer100: top ? top.totalSar : null,
@@ -165,7 +177,7 @@ router.get("/stores/:slug", async (req, res, next) => {
     const { offers, rows } = await rank(store, amount, new Date());
     res.setHeader("Cache-Control", mine.length ? "private, max-age=300" : "public, max-age=300");
     res.json({
-      store: { ...publicStore(store), imageUrl: offers.find((o) => o.imageUrl)?.imageUrl ?? null },
+      store: { ...publicStore(store), imageUrl: ownPicture(offers.find((o) => o.imageUrl)?.imageUrl) },
       amount,
       // 18 Nov 2026 (release A2): the whole offer, so the page shows the same one-link tile as /offers (its card line,
       // last day and conditions). Not the bank's picture: we don't load pictures from bank sites.
