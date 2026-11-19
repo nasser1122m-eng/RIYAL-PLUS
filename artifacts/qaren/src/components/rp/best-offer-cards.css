@@ -16,7 +16,7 @@
   display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: start; gap: var(--k-s2, 8px) var(--k-s3, 12px);
   margin: 0; padding: var(--k-s3, 12px); border-radius: var(--k-r-tile, 14px); background: var(--k-soft, #F1F6F2);
 }
-:root:not(#_) .bc-art { display: block; width: 64px; border-radius: 6px; overflow: hidden; }
+:root:not(#_) .bc-art { display: block; width: 64px; border-radius: var(--seal-r-small, 6px); overflow: hidden; }
 :root:not(#_) .bc-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 15px; line-height: 1.5; }
 :root:not(#_) .bc-name { font-size: 16px; font-weight: 700; color: var(--k-ink, #10201A); overflow-wrap: anywhere; }
 :root:not(#_) .bc-bank { font-size: 14px; color: var(--k-ink-2, #3B4A43); }
@@ -45,7 +45,7 @@
   :root:not(#_) .bc-list::-webkit-scrollbar { display: none; }
   :root:not(#_) .bc-row {
     flex: none; width: 262px; box-sizing: border-box; scroll-snap-align: start; grid-template-columns: 64px minmax(0, 1fr); gap: 8px 12px; padding: 14px;
-    border: 1px solid rgba(16, 32, 26, 0.07); border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(16, 32, 26, 0.05), 0 6px 20px rgba(16, 32, 26, 0.06);
+    border: 1px solid rgba(16, 32, 26, 0.07); border-radius: var(--seal-r-card, 20px); background: #FFFFFF; box-shadow: 0 1px 2px rgba(16, 32, 26, 0.05), 0 6px 20px rgba(16, 32, 26, 0.06);
   }
   :root:not(#_) .bc-text { font-size: 13px; }
   :root:not(#_) .bc-name { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -55,6 +55,6 @@
   :root:not(#_) .bc-go .k-btn--secondary { flex: none; padding-inline: 18px; }
   :root:not(#_) .bc-go .k-link { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0; font-size: 13px; font-weight: 700; }
   :root:not(#_) .bc-dots { display: flex; justify-content: center; gap: 6px; margin-top: -6px; }
-  :root:not(#_) .bc-dots span { width: 6px; height: 6px; border-radius: 999px; background: #C3CFC7; transition: width var(--k-t-lift, 250ms) var(--k-ease, ease), background-color var(--k-t-lift, 250ms); }
+  :root:not(#_) .bc-dots span { width: 6px; height: 6px; border-radius: var(--seal-r-pill, 999px); background: #C3CFC7; transition: width var(--k-t-lift, 250ms) var(--k-ease, ease), background-color var(--k-t-lift, 250ms); }
   :root:not(#_) .bc-dots span.is-on { width: 16px; background: #0F5A44; }
 }

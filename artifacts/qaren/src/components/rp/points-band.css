@@ -5,17 +5,17 @@
  */
 :root:not(#_) .pts-band {
   display: flex; flex-direction: column; gap: 8px; margin-block: 16px 8px; padding: 20px 24px;
-  border: 1px solid #F0DDAE; border-radius: 20px; background: #FFF9EC; color: #10201A;
+  border: 1px solid #F0DDAE; border-radius: var(--seal-r-card, 20px); background: #FFF9EC; color: #10201A;
   font-family: var(--k-font, "IBM Plex Sans Arabic", system-ui, sans-serif);
 }
 :root:not(#_) .pts-band-head { display: flex; align-items: center; gap: 10px; }
 :root:not(#_) .pts-band-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 17px; line-height: 1.4; font-weight: 700; color: #10201A; }
-:root:not(#_) .pts-band-label { flex: none; padding: 1px 10px; border-radius: 999px; background: rgba(154, 100, 0, 0.12); color: #6B4A00; font-size: 13px; font-weight: 600; white-space: nowrap; }
+:root:not(#_) .pts-band-label { flex: none; padding: 1px 10px; border-radius: var(--seal-r-pill, 999px); background: rgba(154, 100, 0, 0.12); color: #6B4A00; font-size: 13px; font-weight: 600; white-space: nowrap; }
 :root:not(#_) .pts-band-line { margin: 0; font-size: 15px; line-height: 1.55; font-weight: 600; color: #10201A; }
 :root:not(#_) .pts-band-text { margin: 0; font-size: 13px; line-height: 1.55; color: #3B4A43; }
 :root:not(#_) .pts-band-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 6px; }
-:root:not(#_) .pts-band-logos { display: flex; align-items: center; flex: none; text-decoration: none; border-radius: 999px; }
-:root:not(#_) .pts-band-logos .k-pic { width: 36px; height: 36px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 0 0 1px #F0DDAE; overflow: hidden; }
+:root:not(#_) .pts-band-logos { display: flex; align-items: center; flex: none; text-decoration: none; border-radius: var(--seal-r-pill, 999px); }
+:root:not(#_) .pts-band-logos .k-pic { width: 36px; height: 36px; border-radius: var(--seal-r-pill, 999px); background: #FFFFFF; box-shadow: 0 0 0 1px #F0DDAE; overflow: hidden; }
 :root:not(#_) .pts-band-logos .k-pic + .k-pic { margin-inline-start: -10px; }
 :root:not(#_) .pts-band-figure { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; color: #6B4A00; font-variant-numeric: tabular-nums; }
 :root:not(#_) .pts-band-links { display: inline-flex; align-items: center; gap: 4px 14px; flex: none; }
@@ -30,5 +30,5 @@
   :root:not(#_) .pts-band-logos .k-pic { width: 30px; height: 30px; }
   :root:not(#_) .pts-band-figure { font-size: 13px; white-space: nowrap; }
   :root:not(#_) .pts-band-links { display: none; }
-  :root:not(#_) .pts-band-go { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -8px -10px -8px 0; color: #3B4A43; border-radius: 999px; }
+  :root:not(#_) .pts-band-go { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -8px -10px -8px 0; color: #3B4A43; border-radius: var(--seal-r-pill, 999px); }
 }

@@ -13,6 +13,7 @@ import { usePageMeta } from "@/lib/page-meta";
 import { trackEvent } from "@/lib/analytics";
 import { weeklyFigures } from "@/lib/home-figures";
 import { HeroSearch, HeroStarter, HomeTrio, QuickAnswer, useQuick } from "@/components/rp/home-merge";
+import { SealHero } from "@/components/seal/seal-hero";
 import { HomeWallet } from "@/components/rp/home-wallet";
 import { HomeShops, HomeSteps, HomeTopCards } from "@/components/rp/home-cards-only";
 import { groupCards, type CardGroupKey } from "@/lib/card-groups";
@@ -185,36 +186,10 @@ export default function DecisionHome() {
         (owner, 14 Nov 2026: the hero box, Rayyan's answer and the wallet section said the same thing three times). ---------- */}
     {/* 15 Nov 2026, owner: «the old one, person with phone»: the photo hero is back, with the wording of 15 Nov
         (the question, the line about what we save him, one button to «صمّم محفظتي», the offers link). */}
-    {CARDS_ONLY ? <section className="hf-wrap gh" data-testid="home-my-wallet" aria-labelledby="dh-hero-title">
-      {/* 15 Nov 2026, owner: «design the whole website like this» (his black glass screen). The hero is one round
-          glass tile: the words and the white button on one side, three Riyal+ cards in a stack on the other. */}
-      <div className="gh-tile">
-        <div className="gh-copy">
-          {/* 16 Nov 2026 (owner: «creative but explanatory»; feedback: new visitors did not know what the site is for).
-              The owner's line stays as the hook; the title right under it says plainly what the site does. */}
-          <p className="gh-hook">يطلع منك ريال… يرجع لك ريال+</p>
-          {/* 17 Nov 2026 (owner's brief: the product is a wallet of 2–3 cards, each with a role). The title says the
-              product in one line; «4 أضعاف» did not say four times what. */}
-          {/* 19 Nov 2026 (Copywriter, option B; Nasser's «نزّل» for the copy release): the sub-head and the line under
-              it, the layout as it was. */}
-          <h1 id="dh-hero-title"><b className="gh-cash">بطاقتين أو ثلاث</b>، كل وحدة لها دور، وكلها على صرفك.</h1>
-          <p>ونقول لك وين تطلّع كل وحدة، وكم ترجع لك بالسنة بعد الرسوم.</p>
-          <Link href="/my-wallet" className="gh-cta" data-testid="link-home-my-wallet"><span className="gh-app" aria-hidden><Wallet size={20} /></span> صمّم محفظتي <ArrowLeft size={18} aria-hidden /></Link>
-          <p className="gh-note">مجاناً، بدون تسجيل.</p>
-          {/* The Copywriter's offers box (copy release): no «حصرية»; the count of banks is the live one. */}
-          <p className="gh-lead2">معك بطاقة؟ <b className="gh-cash">شوف عروضها</b></p>
-          <p className="gh-note" data-testid="text-home-offers-banks">خصومات من {offerBanks ? countAr(offerBanks, COUNT.source) : "البنوك"}، حسب شروط البنك</p>
-          <Link href="/offers" className="gh-second" data-testid="link-home-offers"><CreditCardIcon size={20} aria-hidden /><span>شوف العروض</span><ArrowLeft size={16} aria-hidden /></Link>
-        </div>
-        <div className="gh-phone" aria-hidden>
-          <span className="gh-phone-notch" />
-          {/* Real bank cards on the screen: the drawn «ريال+» cards made Riyal+ look like a bank issuing its own card. */}
-          {heroFan.map((c, i) => (
-            <span key={c.key} className={`gh-card gh-card--real gh-card--${"abc"[i]}`}>{c.node}</span>
-          ))}
-        </div>
-      </div>
-    </section> : <section className="hf-hero">
+    {/* 19 Nov 2026, the redesign («النقش», Nasser's pick of three directions): the hero is the engraved plate. The
+        approved words, both buttons and the offers box are unchanged; the phone picture gives its place to the seal,
+        which shows the engine's own yearly figure for the monthly spend he slides to (components/seal/seal-hero.tsx). */}
+    {CARDS_ONLY ? <SealHero offerBanks={offerBanks} /> : <section className="hf-hero">
       <img className="hf-hero-photo" src={art("home")} alt="صورة توضيحية: رجل سعودي يتصفح هاتفه في منزله، في ضوء النهار" fetchPriority="high" />
       <div className="hf-hero-shade" aria-hidden />
       <div className="hf-wrap hf-hero-inner">

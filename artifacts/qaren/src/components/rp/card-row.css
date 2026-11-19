@@ -2,13 +2,13 @@
 .crow-list { display: grid; gap: 10px; margin-top: 14px; }
 .crow {
   display: grid; grid-template-columns: 28px 96px minmax(0, 1fr) minmax(0, 220px) auto; align-items: center; gap: 14px;
-  padding: 16px 20px; border: 1px solid rgba(16, 32, 26, 0.07); border-radius: 20px; background: var(--rp-surface);
+  padding: 16px 20px; border: 1px solid rgba(16, 32, 26, 0.07); border-radius: var(--seal-r-card, 20px); background: var(--rp-surface);
   box-shadow: 0 1px 2px rgba(16, 32, 26, 0.05), 0 6px 20px rgba(16, 32, 26, 0.06);
 }
 /* «اللمسة» (Design board 14, 18 Nov 2026): a soft rank, the picture with a small shadow, the name and the points line,
    the figure with the fee under it, one clear «التفاصيل» and an icon button to compare. */
-.crow-rank { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: #F1F6F2; color: #3B4A43; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.crow-art { display: block; width: 96px; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 10px rgba(16, 32, 26, 0.18); }
+.crow-rank { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--seal-r-pill, 999px); background: #F1F6F2; color: #3B4A43; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.crow-art { display: block; width: 96px; border-radius: var(--seal-r-small, 8px); overflow: hidden; box-shadow: 0 4px 10px rgba(16, 32, 26, 0.18); }
 .crow-id { min-width: 0; display: grid; gap: 6px; }
 .crow-id h3 { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.35; }
 .crow-id h3 a { color: var(--rp-ink-900); text-decoration: none; }
@@ -21,18 +21,18 @@
 .crow-acts { display: flex; align-items: center; gap: 8px; }
 a.crow-go {
   display: inline-flex; align-items: center; justify-content: center; height: 44px; box-sizing: border-box; padding: 0 18px; border: 0;
-  border-radius: 999px; background: #E7EDE9; color: #10201A; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap;
+  border-radius: var(--seal-r-pill, 999px); background: #E7EDE9; color: #10201A; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap;
 }
 .crow-compare {
   display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; box-sizing: border-box; padding: 0; border: 1px solid #DCE5DF;
-  border-radius: 999px; background: transparent; color: #3B4A43; cursor: pointer;
+  border-radius: var(--seal-r-pill, 999px); background: transparent; color: #3B4A43; cursor: pointer;
 }
 .crow-compare.is-on { border-color: var(--rp-green-700); background: var(--rp-mint); color: var(--rp-green-900, #0B4433); }
 .crow-compare:focus-visible, a.crow-go:focus-visible, .crow-id h3 a:focus-visible { outline: 2px solid #0F5A44; outline-offset: 2px; }
 /* The kind chips and the line that says how the list is ordered. */
 .crow-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .crow-chip {
-  min-height: 44px; padding: 0 16px; border: 1.5px solid var(--rp-line-strong); border-radius: 999px; background: var(--rp-surface);
+  min-height: 44px; padding: 0 16px; border: 1.5px solid var(--rp-line-strong); border-radius: var(--seal-r-pill, 999px); background: var(--rp-surface);
   color: var(--rp-ink-900); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; white-space: nowrap;
 }
 .crow-chip.is-on { border-color: var(--rp-green-900); background: var(--rp-green-900); color: var(--rp-on-dark); }

@@ -2,7 +2,7 @@
 .bo-wrap { padding-block: 24px 64px; }
 /* 18 Nov 2026 (decision 4): «على بطاقاتك | كل البنوك» when this browser holds a wallet. */
 .bo-scope { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-width: 480px; margin-block: 16px 12px; }
-.bo-scope button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; border: 1.5px solid var(--rp-line-strong); border-radius: 14px; background: var(--rp-surface); font: inherit; font-size: 16px; font-weight: 700; color: var(--rp-ink-900); cursor: pointer; }
+.bo-scope button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; border: 1.5px solid var(--rp-line-strong); border-radius: var(--seal-r-tile, 14px); background: var(--rp-surface); font: inherit; font-size: 16px; font-weight: 700; color: var(--rp-ink-900); cursor: pointer; }
 .bo-scope button.is-on { border-color: var(--rp-btn-bg); background: var(--rp-btn-bg); color: var(--rp-btn-fg); }
 .bo-scope button.is-on .bo-count { background: rgb(255 255 255 / .2); color: inherit; }
 .bo-scope button:focus-visible { outline: 2px solid var(--rp-ink-900); outline-offset: 2px; }
@@ -13,13 +13,13 @@
 .bo-search { max-width: 520px; margin-top: 0; background: var(--rp-surface); }
 .bo-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .bo-row .mw-chip { min-height: 44px; padding: 0 14px; font-size: 15px; gap: 6px; }
-.bo-count { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--rp-surface-2); color: var(--rp-ink-900); font-size: 13px; font-weight: 800; }
+.bo-count { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 6px; border-radius: var(--seal-r-pill, 999px); background: var(--rp-surface-2); color: var(--rp-ink-900); font-size: 13px; font-weight: 800; }
 .mw-chip.is-on .bo-count { background: rgb(255 255 255 / .2); color: inherit; }
 .bo-line { margin: 18px 0 0; font-size: 16px; font-weight: 700; line-height: 1.7; color: var(--rp-ink-900); }
 .bo-line.is-warn { margin-top: 6px; color: var(--rp-amber-700); }
 .bo-wrap .mw-offer-list { margin-top: 14px; }
 .bo-more { margin-top: 18px; min-height: 48px; }
-.bo-sources { margin-top: 28px; padding: 14px 18px; border: 1px solid var(--rp-line); border-radius: 16px; }
+.bo-sources { margin-top: 28px; padding: 14px 18px; border: 1px solid var(--rp-line); border-radius: var(--seal-r-card, 16px); }
 .bo-sources summary { min-height: 32px; font-size: 16px; font-weight: 800; color: var(--rp-ink-900); cursor: pointer; }
 .bo-sources p, .bo-sources li { font-size: 15px; font-weight: 600; line-height: 1.8; color: var(--rp-ink-900); }
 .bo-sources ul { margin: 6px 0 0; padding-inline-start: 18px; }
@@ -32,7 +32,7 @@
 @media (max-width: 899px) {
   .bo-banks { display: none; }
   .bo-select { display: grid; gap: 6px; font-size: 15px; font-weight: 800; color: var(--rp-ink-900); }
-  .bo-select select { min-height: 48px; padding: 0 12px; border: 1.5px solid var(--rp-line-strong); border-radius: 14px; background: var(--rp-surface); color: var(--rp-ink-900); font: inherit; font-size: 16px; font-weight: 700; }
+  .bo-select select { min-height: 48px; padding: 0 12px; border: 1.5px solid var(--rp-line-strong); border-radius: var(--seal-r-tile, 14px); background: var(--rp-surface); color: var(--rp-ink-900); font: inherit; font-size: 16px; font-weight: 700; }
   .bo-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .bo-row::-webkit-scrollbar { display: none; }
   .bo-row .mw-chip { flex: none; }
@@ -57,7 +57,7 @@
   .bo-tools-row .bo-select { display: block; flex: none; }
   .bo-tools-row .bo-select > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .bo-tools-row .bo-select select {
-    min-height: 44px; height: 44px; padding: 0 14px 0 34px; border: 1px solid #DCE5DF; border-radius: 999px; -webkit-appearance: none; appearance: none;
+    min-height: 44px; height: 44px; padding: 0 14px 0 34px; border: 1px solid #DCE5DF; border-radius: var(--seal-r-pill, 999px); -webkit-appearance: none; appearance: none;
     background: #FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2310201A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat left 12px center;
     font-size: 15px; font-weight: 600; color: #10201A;
   }

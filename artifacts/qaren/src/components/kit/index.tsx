@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { Seal, SealSpend } from "@/components/seal/seal";
 import { Link } from "wouter";
 import { ArrowRight, Check, ChevronLeft, ExternalLink, Search } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -297,8 +298,12 @@ export function KTotal({
   countAfterMs?: number;
 }) {
   const count = useKCount(sar, countAfterMs);
+  // «النقش» (the redesign, 19 Nov 2026): inside a result, the total's panel carries the seal his own numbers cut.
+  const sealSpend = useContext(SealSpend);
+  const sealed = size === "total" && sar != null && sealSpend != null;
   return (
-    <div className="k k-panel" aria-live="polite" aria-busy={busy || count.counting}>
+    <div className={cx("k k-panel", sealed && "k-panel--sealed")} aria-live="polite" aria-busy={busy || count.counting}>
+      {sealed ? <Seal className="k-panel-seal" monthly={sealSpend} back={Math.abs(sar)} shimmer={false} drift={false} /> : null}
       {headline ? <p className="k-total-headline">{headline}</p> : null}
       {label ? <p className="k-total-label">{label}</p> : null}
       <p className={cx("k-total-figure", size === "total" && "is-total", minus && "is-minus")}>

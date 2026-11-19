@@ -35,7 +35,7 @@
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--rp-line-strong);
-  border-radius: 999px;
+  border-radius: var(--seal-r-pill, 999px);
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -51,13 +51,13 @@
   height: 44px;
   padding: 0 12px;
   border: 1px solid var(--rp-line-strong);
-  border-radius: 8px;
+  border-radius: var(--seal-r-small, 8px);
   font-size: 16px;
   text-align: right;
 }
 
 .rp-qualify-mark { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 6px; font-size: 13px; line-height: 1.6; }
-.rp-qualify-chip { display: inline-flex; padding: 1px 8px; border-radius: 6px; font-size: 13px; font-weight: 700; }
+.rp-qualify-chip { display: inline-flex; padding: 1px 8px; border-radius: var(--seal-r-small, 6px); font-size: 13px; font-weight: 700; }
 .rp-qualify-mark.is-unknown .rp-qualify-chip { background: var(--rp-amber-50); color: var(--rp-amber-700); }
 .rp-qualify-mark.is-out .rp-qualify-chip { background: #FDECEA; color: var(--rp-red-600); }
 .rp-qualify-why { color: var(--rp-ink-500); }

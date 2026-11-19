@@ -4,7 +4,7 @@
 
 /* merchant */
 .od-hd { display: flex; align-items: center; gap: 12px; }
-.od-hd .ol-logo--lg { width: 64px; height: 64px; border-radius: 16px; }
+.od-hd .ol-logo--lg { width: 64px; height: 64px; border-radius: var(--seal-r-card, 16px); }
 .od-hd .ol-logo--lg img { width: 50px; height: 50px; }
 .od-hd .ol-logo--lg b { font-size: 26px; }
 .od-hd-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
@@ -21,12 +21,12 @@
 
 /* the two facts */
 .od-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
-.od-facts > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--rp-surface-2); }
+.od-facts > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--seal-r-tile, 12px); background: var(--rp-surface-2); }
 .od-facts dt { font-size: 13px; font-weight: 600; color: var(--rp-ink-700); }
 .od-facts dd { margin: 0; font-size: 17px; font-weight: 700; color: var(--rp-green-ink); font-variant-numeric: tabular-nums; }
 
 /* how to use it */
-.od-how { border: 1px solid var(--rp-line); border-radius: 14px; padding: 0 14px; }
+.od-how { border: 1px solid var(--rp-line); border-radius: var(--seal-r-tile, 14px); padding: 0 14px; }
 .od-how summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 50px; font-size: 15px; font-weight: 700; color: var(--rp-ink-900); cursor: pointer; list-style: none; }
 .od-how summary::-webkit-details-marker { display: none; }
 .od-how summary svg { color: var(--rp-green-700); transition: transform .2s; flex: none; }
@@ -34,16 +34,16 @@
 .od-steps { margin: 0; padding: 0 20px 14px 0; display: flex; flex-direction: column; gap: 10px; font-size: 14.5px; line-height: 1.7; }
 .od-steps li { padding-inline-start: 4px; }
 .od-steps li::marker { font-weight: 700; color: var(--rp-green-700); }
-.od-code { display: inline-flex; align-items: center; gap: 8px; margin-inline-start: 8px; padding: 2px 4px 2px 10px; border: 1.5px dashed var(--rp-line-strong); border-radius: 10px; vertical-align: middle; }
+.od-code { display: inline-flex; align-items: center; gap: 8px; margin-inline-start: 8px; padding: 2px 4px 2px 10px; border: 1.5px dashed var(--rp-line-strong); border-radius: var(--seal-r-tile, 10px); vertical-align: middle; }
 .od-code code { font-size: 15px; font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
-.od-copy { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--rp-green-100); color: var(--rp-green-ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.od-copy { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px; border: 0; border-radius: var(--seal-r-small, 8px); background: var(--rp-green-100); color: var(--rp-green-ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .od-copy.is-done { background: var(--rp-lime); }
 .od-terms { margin: 0 0 14px; font-size: 14px; line-height: 1.7; color: var(--rp-ink-900); }
 .od-src { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; font-size: 14px; font-weight: 700; color: var(--rp-green-700); text-decoration: none; }
 .od-src:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* the action */
-.od-cta { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border-radius: 12px; background: var(--rp-lime); color: var(--rp-green-900); font-size: 16px; font-weight: 700; text-decoration: none; }
+.od-cta { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border-radius: var(--seal-r-tile, 12px); background: var(--rp-lime); color: var(--rp-green-900); font-size: 16px; font-weight: 700; text-decoration: none; }
 .od-cta:hover { color: var(--rp-green-ink); filter: brightness(.96); text-decoration: none; }
 .od-cta.is-off { pointer-events: none; opacity: .5; }
 
@@ -52,10 +52,10 @@
 .od-cards h2 { margin: 0; font-size: 17px; font-weight: 700; }
 .od-cards .ct-grid { margin-top: 0; }
 .od-cards-row { --swipe-w: 72%; }
-.od-cards-skeleton > div { height: 300px; border-radius: 14px; background: var(--rp-surface-2); animation: od-pulse 1.4s ease-in-out infinite; }
+.od-cards-skeleton > div { height: 300px; border-radius: var(--seal-r-tile, 14px); background: var(--rp-surface-2); animation: od-pulse 1.4s ease-in-out infinite; }
 .od-named { margin: 0; padding-inline-start: 20px; font-size: 14.5px; line-height: 1.8; }
 .od-named a { font-weight: 700; color: var(--rp-green-700); }
-.od-none, .od-any { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--rp-surface-2); font-size: 14px; line-height: 1.6; }
+.od-none, .od-any { margin: 0; padding: 10px 12px; border-radius: var(--seal-r-tile, 12px); background: var(--rp-surface-2); font-size: 14px; line-height: 1.6; }
 
 .od :is(a, button, summary):focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 @keyframes od-pulse { 50% { opacity: .55; } }

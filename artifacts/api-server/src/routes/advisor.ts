@@ -737,6 +737,38 @@ router.post("/advisor/holdings/best", async (req, res, next) => {
   }
 });
 
+// «النقش» (the redesign, 19 Nov 2026): the home's seal shows what a wallet built from nothing returns a year for the
+// monthly spend the visitor slides to. One answer per stop of the slider, from the same engine as «صمّم محفظتي»
+// (the usual mix of spending, the «best» preference), so the home never shows a figure the wallet would not.
+const CURVE = { min: 1000, max: 30000, step: 500 } as const;
+const CURVE_TTL_MS = 10 * 60_000;
+let curveCache: { at: number; value: Promise<{ monthly: number; net: number | null }[]> } | null = null;
+function estimateCurve() {
+  const now = Date.now();
+  if (!curveCache || now - curveCache.at > CURVE_TTL_MS) {
+    const value = (async () => {
+      const points: { monthly: number; net: number | null }[] = [];
+      for (let monthly = CURVE.min; monthly <= CURVE.max; monthly += CURVE.step) {
+        const best = await buildBest(spendFrom(monthly, {}).spend, "best");
+        points.push({ monthly, net: best?.net == null ? null : Math.round(best.net) });
+      }
+      return points;
+    })();
+    curveCache = { at: now, value };
+    value.catch(() => { if (curveCache?.value === value) curveCache = null; });
+  }
+  return curveCache.value;
+}
+router.get("/advisor/estimate-curve", async (_req, res, next) => {
+  try {
+    const points = await estimateCurve();
+    res.setHeader("Cache-Control", "public, max-age=600");
+    res.json({ ...CURVE, points });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // «عروض على بطاقاتك»: what the banks publish for the held cards (see lib/advisor/offers.ts).
 router.post("/advisor/holdings/offers", async (req, res, next) => {
   try {

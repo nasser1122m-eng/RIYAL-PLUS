@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from "react";
 import { Check, ExternalLink, Plus } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
+import { SealSpend } from "@/components/seal/seal";
 import { KButton, KCard, KCardRow, KLabel, KMoney, KPageHeader, KReveal, KTotal, handLandsMs, type KHandCard } from "@/components/kit";
 import { OfferTile } from "@/components/rp/offer-tile";
 import { bankNameAr, shortCardName } from "@/lib/offer-words";
@@ -145,9 +146,11 @@ export function WalletResult({
           rows on the other; on a phone the columns are not there and the order is the same. */}
       <div className="k-cols">
       <div className="k-col k-col--side">
+      <SealSpend.Provider value={total}>
       <KReveal cards={hand} reserve={lead === "wait" && !failed}>
         <Panel lead={lead} view={view} kind={kind} kindWorthAr={kindWorthAr} busy={busy} failed={failed} onRetry={onRetry} empty={held.length === 0 && plan.length === 0} countAfterMs={hand.length > 0 ? handLandsMs(hand.length) : undefined} />
       </KReveal>
+      </SealSpend.Provider>
       {/* Head of Product's words §2: one line under every panel, and the way to change the numbers. Design, 18 Nov 2026:
           under the panel, not in it, so the first card shows on the first screen; and «عدّل الأرقام» is the only edit link. */}
       <p className="k-basis" data-testid="text-wallet-basis">

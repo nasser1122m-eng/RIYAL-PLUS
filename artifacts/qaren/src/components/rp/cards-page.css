@@ -11,7 +11,7 @@
 
 /* eligibility as one line under the wallet result */
 .rp-cards-strip { margin: 14px 0 4px; }
-.rp-cards-strip .rp-qualify { margin-bottom: 0; padding: 10px 12px; gap: 8px 10px; align-items: center; border-radius: 14px; }
+.rp-cards-strip .rp-qualify { margin-bottom: 0; padding: 10px 12px; gap: 8px 10px; align-items: center; border-radius: var(--seal-r-tile, 14px); }
 .rp-cards-strip .rp-qualify-title { font-size: 14px; }
 .rp-cards-strip .rp-qualify-text { font-size: 13px; line-height: 1.5; }
 .rp-cards-strip .rp-qualify-note { display: none; }
@@ -22,14 +22,14 @@
 .rp-lists.rp-cards-page .cl-table-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
 .rp-lists.rp-cards-page .cl-table-head p { margin: 4px 0 10px; font-size: 13px; line-height: 1.5; color: var(--rp-ink-500); }
 .rp-cards-groups-skeleton { display: flex; flex-direction: column; gap: 18px; }
-.rp-cards-groups-skeleton > div { height: 220px; border-radius: 14px; background: var(--rp-surface-2); animation: rp-cards-pulse 1.4s ease-in-out infinite; }
+.rp-cards-groups-skeleton > div { height: 220px; border-radius: var(--seal-r-tile, 14px); background: var(--rp-surface-2); animation: rp-cards-pulse 1.4s ease-in-out infinite; }
 @keyframes rp-cards-pulse { 50% { opacity: .55; } }
 
 /* full-list view */
 .rp-cards-back { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: 14px; font-weight: 700; color: var(--rp-green-700); }
 .rp-cards-back:hover { text-decoration: underline; text-underline-offset: 4px; }
 .rp-cards-page .rp-list-toolbar { padding-block: 8px 12px; }
-.rp-cards-more { display: flex; width: 100%; align-items: center; justify-content: center; min-height: 46px; margin-top: 14px; border: 1px solid var(--rp-green-700); border-radius: 12px; background: var(--rp-surface); color: var(--rp-green-700); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.rp-cards-more { display: flex; width: 100%; align-items: center; justify-content: center; min-height: 46px; margin-top: 14px; border: 1px solid var(--rp-green-700); border-radius: var(--seal-r-tile, 12px); background: var(--rp-surface); color: var(--rp-green-700); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .rp-cards-more:hover { background: var(--rp-green-100); }
 .rp-cards-more:focus-visible, .rp-cards-back:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 

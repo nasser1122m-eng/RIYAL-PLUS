@@ -2,13 +2,13 @@
 .br { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .br-row { display: flex; gap: 8px; margin-inline: -16px; padding: 4px 16px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
 .br-row::-webkit-scrollbar { display: none; }
-.br-bank { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; flex: none; width: 76px; min-height: 76px; padding: 6px 4px; border: 2px solid transparent; border-radius: 16px; background: var(--rp-surface); color: var(--rp-ink-900); font: inherit; font-size: 13px; font-weight: 700; line-height: 1.2; cursor: pointer; scroll-snap-align: start; transition: border-color .15s, box-shadow .15s; }
+.br-bank { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; flex: none; width: 76px; min-height: 76px; padding: 6px 4px; border: 2px solid transparent; border-radius: var(--seal-r-card, 16px); background: var(--rp-surface); color: var(--rp-ink-900); font: inherit; font-size: 13px; font-weight: 700; line-height: 1.2; cursor: pointer; scroll-snap-align: start; transition: border-color .15s, box-shadow .15s; }
 .br-bank img { width: 38px; height: 38px; object-fit: contain; }
-.br-bank b { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 10px; background: var(--rp-surface-2); color: var(--rp-ink-700); font-size: 16px; }
+.br-bank b { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: var(--seal-r-tile, 10px); background: var(--rp-surface-2); color: var(--rp-ink-700); font-size: 16px; }
 .br-bank span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .br-bank:hover { border-color: rgb(216 236 116 / .6); }
 .br-bank.is-on { border-color: var(--rp-lime); box-shadow: 0 0 0 3px rgb(216 236 116 / .35); }
-.br-bank.is-on::after { content: "✓"; position: absolute; top: -7px; inset-inline-start: -7px; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; background: var(--rp-lime); color: var(--rp-green-900); font-size: 13px; font-weight: 700; }
+.br-bank.is-on::after { content: "✓"; position: absolute; top: -7px; inset-inline-start: -7px; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: var(--seal-r-pill, 999px); background: var(--rp-lime); color: var(--rp-green-900); font-size: 13px; font-weight: 700; }
 .br-bank--all { background: rgb(255 255 255 / .12); border: 1.5px dashed rgb(255 255 255 / .5); color: var(--rp-surface); font-size: 13px; }
 .br-bank--all.is-on { background: var(--rp-lime); border-style: solid; border-color: var(--rp-lime); color: var(--rp-green-900); box-shadow: none; }
 .br-bank--all.is-on::after { content: none; }
@@ -17,11 +17,11 @@
 .br-bank--skeleton { background: rgb(255 255 255 / .18); animation: br-pulse 1.4s ease-in-out infinite; }
 .br-bank:focus-visible { outline: 2px solid var(--rp-lime); outline-offset: 2px; }
 /* «عروض بطاقتك»: the one button that opens the bank → card sheet */
-.br-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: flex-start; min-height: 48px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--rp-lime); color: var(--rp-green-900); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 10px 22px -10px rgb(0 0 0 / .5); transition: filter .15s; }
+.br-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: flex-start; min-height: 48px; padding: 0 20px; border: 0; border-radius: var(--seal-r-tile, 12px); background: var(--rp-lime); color: var(--rp-green-900); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 10px 22px -10px rgb(0 0 0 / .5); transition: filter .15s; }
 .br-cta:hover { filter: brightness(.96); }
 .br-cta:focus-visible { outline: 2px solid var(--rp-surface); outline-offset: 2px; }
 /* the sheet: bank grid, then the bank's cards with their counts */
-.br-sheet { max-height: 92dvh; padding: 0; border: 0; border-radius: 22px 22px 0 0; background: var(--rp-surface); color: var(--rp-ink-900); box-shadow: 0 -12px 40px rgb(21 48 42 / .24); overflow: hidden; display: flex; flex-direction: column; }
+.br-sheet { max-height: 92dvh; padding: 0; border: 0; border-radius: var(--seal-r-card, 22px) var(--seal-r-card, 22px) 0 0; background: var(--rp-surface); color: var(--rp-ink-900); box-shadow: 0 -12px 40px rgb(21 48 42 / .24); overflow: hidden; display: flex; flex-direction: column; }
 .br-sheet > button[class*="absolute"] { right: auto; left: 12px; top: 12px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--rp-r-pill); color: var(--rp-ink-700); background: var(--rp-surface-2); opacity: 1; }
 .br-sheet > button[class*="absolute"] svg { width: 20px; height: 20px; }
 .br-sheet-body { display: flex; flex-direction: column; gap: 14px; padding: 18px 16px 28px; overflow-y: auto; overscroll-behavior: contain; }

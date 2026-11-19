@@ -16,6 +16,8 @@ import './components/rp/finish.css';
 import './components/kit/touch.css';
 // «اللمسة», touch 5: one text scale on the older pages (Head of Design). Last, so nothing before it wins back.
 import './components/kit/type.css';
+// «النقش» (The Seal): the redesign's skin (19 Nov 2026). Last of all, so it re-inks every layer before it.
+import './components/seal/seal.css';
 
 // «اللمسة»: a picture fades in once it has loaded (touch.css), and the header turns see-through after 8 px of scrolling.
 document.addEventListener(

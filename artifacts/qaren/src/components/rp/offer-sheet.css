@@ -1,5 +1,5 @@
 /* Offer bottom sheet («ورقة العرض», offers page Nov 2026): the container only — the body is the offer page's own (offer-detail.css). Tokens only. */
-.os { max-height: 92dvh; padding: 0; border: 0; border-radius: 22px 22px 0 0; background: var(--rp-surface); color: var(--rp-ink-900); box-shadow: 0 -12px 40px rgb(21 48 42 / .24); overflow: hidden; display: flex; flex-direction: column; }
+.os { max-height: 92dvh; padding: 0; border: 0; border-radius: var(--seal-r-card, 22px) var(--seal-r-card, 22px) 0 0; background: var(--rp-surface); color: var(--rp-ink-900); box-shadow: 0 -12px 40px rgb(21 48 42 / .24); overflow: hidden; display: flex; flex-direction: column; }
 /* the shadcn close button sits top-left in RTL; keep it reachable and 44px */
 .os > button[class*="absolute"] { right: auto; left: 12px; top: 12px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--rp-r-pill); color: var(--rp-ink-700); background: var(--rp-surface-2); opacity: 1; }
 .os > button[class*="absolute"] svg { width: 20px; height: 20px; }

@@ -69,7 +69,7 @@
 .rp-finance .rp-field-action:hover { background: var(--rp-mint); }
 .rp-finance .rp-field--wide { grid-column: 1 / -1; border: 0; padding: 0; margin: 0; }
 .rp-finance .rp-choices { display: grid; gap: var(--rp-sp-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
-.rp-finance .rp-choice { position: relative; display: flex; flex-direction: column; gap: 4px; padding: var(--rp-sp-3) var(--rp-sp-4); border: 1.5px solid var(--rp-line-strong); border-radius: 14px; background: var(--rp-surface); cursor: pointer; }
+.rp-finance .rp-choice { position: relative; display: flex; flex-direction: column; gap: 4px; padding: var(--rp-sp-3) var(--rp-sp-4); border: 1.5px solid var(--rp-line-strong); border-radius: var(--seal-r-tile, 14px); background: var(--rp-surface); cursor: pointer; }
 .rp-finance .rp-choice input { position: absolute; opacity: 0; inline-size: 1px; block-size: 1px; }
 .rp-finance .rp-choice b { font-size: 15px; color: var(--rp-ink-900); }
 .rp-finance .rp-choice span { font-size: var(--rp-fs-small); line-height: 1.5; color: var(--rp-ink-700); }

@@ -1,25 +1,25 @@
 .cf { position: relative; display: grid; gap: 16px; max-width: 640px; }
 .cf-kinds { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
 .cf-kinds legend { width: 100%; margin-bottom: 8px; font-size: 16px; font-weight: 800; color: var(--rp-ink-900); }
-.cf-kinds label { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--rp-line-strong); border-radius: 999px; font-size: 15px; font-weight: 700; color: var(--rp-ink-900); cursor: pointer; }
+.cf-kinds label { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--rp-line-strong); border-radius: var(--seal-r-pill, 999px); font-size: 15px; font-weight: 700; color: var(--rp-ink-900); cursor: pointer; }
 .cf-kinds label.is-on { border-color: var(--rp-green-700); background: var(--rp-mint); }
 .cf-kinds label { position: relative; }
 .cf-kinds input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .cf-kinds label:focus-within { outline: 2px solid var(--rp-green-700); outline-offset: 2px; }
 .cf-field { display: grid; gap: 6px; }
 .cf-field span { font-size: 15px; font-weight: 800; color: var(--rp-ink-900); }
-.cf-field :is(input, textarea) { width: 100%; min-height: 48px; padding: 10px 14px; border: 1.5px solid var(--rp-line-strong); border-radius: 14px; background: var(--rp-surface); color: var(--rp-ink-900); font: inherit; font-size: 16px; line-height: 1.7; }
+.cf-field :is(input, textarea) { width: 100%; min-height: 48px; padding: 10px 14px; border: 1.5px solid var(--rp-line-strong); border-radius: var(--seal-r-tile, 14px); background: var(--rp-surface); color: var(--rp-ink-900); font: inherit; font-size: 16px; line-height: 1.7; }
 .cf-field :is(input, textarea):focus { outline: 0; border-color: var(--rp-green-700); box-shadow: 0 0 0 3px var(--rp-mint); }
 .cf-trap { position: absolute; top: 0; inset-inline-start: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; clip-path: inset(50%); }
 .cf-note { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.7; color: var(--rp-ink-900); }
 .cf-error { margin: 0; font-size: 15px; font-weight: 700; color: var(--rp-red-600); }
 .cf-send { justify-self: start; min-height: 50px; padding: 0 32px; font-size: 17px; font-weight: 800; }
 .cf-send:disabled { opacity: .5; cursor: not-allowed; }
-.cf-done { display: grid; gap: 8px; justify-items: start; max-width: 640px; padding: 20px; border-radius: 18px; background: var(--rp-mint); }
+.cf-done { display: grid; gap: 8px; justify-items: start; max-width: 640px; padding: 20px; border-radius: var(--seal-r-card, 18px); background: var(--rp-mint); }
 .cf-done b { font-size: 18px; font-weight: 800; color: var(--rp-ink-900); }
 .cf-done span { font-size: 16px; font-weight: 600; color: var(--rp-ink-900); }
 .ci-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
-.ci-list li { padding: 16px; border: 1px solid var(--rp-line); border-radius: 16px; background: var(--rp-surface); }
+.ci-list li { padding: 16px; border: 1px solid var(--rp-line); border-radius: var(--seal-r-card, 16px); background: var(--rp-surface); }
 .ci-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; font-weight: 700; color: var(--rp-ink-700); }
-.ci-kind { padding: 2px 10px; border-radius: 999px; background: var(--rp-mint); color: var(--rp-ink-900); }
+.ci-kind { padding: 2px 10px; border-radius: var(--seal-r-pill, 999px); background: var(--rp-mint); color: var(--rp-ink-900); }
 .ci-text { margin: 10px 0 0; white-space: pre-wrap; font-size: 16px; line-height: 1.8; color: var(--rp-ink-900); }

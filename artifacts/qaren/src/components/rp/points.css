@@ -11,7 +11,7 @@
 /* Chip */
 .rp-points-chip {
   display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 2px;
-  max-width: 100%; padding: 3px 10px 3px 6px; border-radius: 999px;
+  max-width: 100%; padding: 3px 10px 3px 6px; border-radius: var(--seal-r-pill, 999px);
   background: color-mix(in srgb, var(--rp-lime) 55%, var(--rp-surface));
   border: 1px solid color-mix(in srgb, var(--rp-lime) 70%, var(--rp-green-300));
   color: var(--rp-green-900); text-decoration: none; line-height: 1.35;
@@ -30,7 +30,7 @@
 
 /* Header pill */
 .rp-points-pill {
-  display: inline-flex; align-items: center; gap: 6px; height: 40px; padding-inline: 4px 12px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 6px; height: 40px; padding-inline: 4px 12px; border-radius: var(--seal-r-pill, 999px);
   background: var(--rp-green-900); color: var(--rp-lime); text-decoration: none; font-weight: 700; font-size: 15px;
   transition: transform .25s ease;
 }
@@ -104,7 +104,7 @@
 .rp-vault-tile-body { display: flex; flex-direction: column; gap: 8px; padding: 16px; flex: 1; }
 .rp-vault-tile h3 { font-size: 17px; font-weight: 700; margin: 0; }
 .rp-vault-cost { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--rp-green-ink); }
-.rp-vault-bar { height: 8px; border-radius: 999px; background: var(--rp-surface-2); overflow: hidden; }
+.rp-vault-bar { height: 8px; border-radius: var(--seal-r-pill, 999px); background: var(--rp-surface-2); overflow: hidden; }
 .rp-vault-bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--rp-green-500), var(--rp-lime)); border-radius: inherit; transition: width .9s cubic-bezier(.3, .7, .3, 1); }
 .rp-vault-tile.is-draining .rp-vault-bar > span { animation: rp-vault-fill 1s ease forwards; }
 .rp-vault-drain { position: relative; }
@@ -123,7 +123,7 @@
 
 /* Placement helpers (after the chip so they win). */
 .pr-points { margin-top: 6px; }
-.rp-ct-points { align-self: stretch; justify-content: center; text-align: center; border-radius: 12px; padding: 6px 10px; }
+.rp-ct-points { align-self: stretch; justify-content: center; text-align: center; border-radius: var(--seal-r-tile, 12px); padding: 6px 10px; }
 .rp-ct-points .rp-points-chip-note { flex-basis: 100%; }
 .rp-points-inline { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--rp-green-800, var(--rp-green-700)); }
 
@@ -131,7 +131,7 @@
 .rp-voucher {
   --v-bg: var(--rp-green-800); --v-ink: var(--rp-surface); --v-accent: var(--rp-lime);
   position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
-  aspect-ratio: 1.75; padding: 12px 14px; border-radius: 12px; color: var(--v-ink);
+  aspect-ratio: 1.75; padding: 12px 14px; border-radius: var(--seal-r-tile, 12px); color: var(--v-ink);
   background:
     radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--rp-surface) 14%, transparent) 0, transparent 55%),
     var(--v-bg);
@@ -159,6 +159,6 @@
 .rp-voucher-kind { font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--rp-surface) 82%, transparent); }
 .rp-voucher-value { display: inline-flex; align-items: baseline; gap: 4px; font-size: 30px; font-weight: 800; line-height: 1; color: var(--v-accent); font-variant-numeric: tabular-nums; }
 .rp-voucher-value small { font-size: 13px; font-weight: 700; color: color-mix(in srgb, var(--rp-surface) 85%, transparent); }
-.rp-voucher--sm { padding: 10px 12px; border-radius: 10px; }
+.rp-voucher--sm { padding: 10px 12px; border-radius: var(--seal-r-tile, 10px); }
 .rp-voucher--sm .rp-voucher-value { font-size: 24px; }
 .rp-voucher--sm .rp-voucher-icon { inline-size: 26px; block-size: 26px; }

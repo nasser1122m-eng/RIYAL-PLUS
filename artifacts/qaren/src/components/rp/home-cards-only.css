@@ -2,14 +2,14 @@
 .hco-steps { padding-top: 40px; }
 .hco-steps h2, .hco-top h2 { margin: 0 0 16px; font-size: 26px; font-weight: 800; line-height: 1.3; color: var(--rp-ink-900); }
 .hco-steps ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.hco-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; gap: 6px 12px; padding: 18px; border: 1px solid var(--rp-line); border-radius: 18px; background: var(--rp-surface); }
-.hco-step-num { grid-row: span 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: var(--rp-green-900); color: var(--rp-lime); font-size: 18px; font-weight: 800; }
+.hco-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; gap: 6px 12px; padding: 18px; border: 1px solid var(--rp-line); border-radius: var(--seal-r-card, 18px); background: var(--rp-surface); }
+.hco-step-num { grid-row: span 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--seal-r-pill, 999px); background: var(--rp-green-900); color: var(--rp-lime); font-size: 18px; font-weight: 800; }
 .hco-step-icon { flex: none; color: var(--rp-green-700); }
 .hco-steps li b { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; color: var(--rp-ink-900); }
 .hco-step-text { font-size: 15px; font-weight: 600; line-height: 1.6; color: var(--rp-ink-700); }
 .hco-top { padding-top: 40px; }
 .hco-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-.hco-tab { min-height: 44px; padding: 0 18px; border: 1.5px solid var(--rp-line-strong); border-radius: 999px; background: var(--rp-surface); color: var(--rp-ink-900); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.hco-tab { min-height: 44px; padding: 0 18px; border: 1.5px solid var(--rp-line-strong); border-radius: var(--seal-r-pill, 999px); background: var(--rp-surface); color: var(--rp-ink-900); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
 .hco-tab.is-on { border-color: var(--rp-green-900); background: var(--rp-green-900); color: var(--rp-on-dark); }
 .hco-tab:focus-visible, .hco-all:focus-visible { outline: 2px solid var(--rp-green-700); outline-offset: 2px; }
 .hco-criterion { margin: 12px 0 0; font-size: 15px; font-weight: 700; line-height: 1.7; color: var(--rp-ink-900); }
@@ -86,17 +86,17 @@
 
 /* ---------- The glass hero (15 Nov 2026) ---------- */
 .gh { padding-top: 16px; }
-.gh-tile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); align-items: center; gap: 24px; min-height: 380px; padding: 40px 48px; overflow: hidden; border: 1px solid #2c2f38; border-radius: 32px; background: radial-gradient(120% 90% at 0% 0%, #2a2d36 0%, #14161b 46%, #0b0c10 100%); }
+.gh-tile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); align-items: center; gap: 24px; min-height: 380px; padding: 40px 48px; overflow: hidden; border: 1px solid #2c2f38; border-radius: var(--seal-r-card, 32px); background: radial-gradient(120% 90% at 0% 0%, #2a2d36 0%, #14161b 46%, #0b0c10 100%); }
 .gh-tile::before { content: ""; position: absolute; inset-inline-end: -18%; top: -70%; width: 80%; aspect-ratio: 1; border-radius: 50%; border: 1px solid rgb(255 255 255 / .16); background: radial-gradient(circle at 70% 70%, rgb(255 255 255 / .07), transparent 60%); pointer-events: none; }
 .gh-copy { position: relative; display: grid; justify-items: start; gap: 14px; }
 .gh-copy h1 { margin: 0; font-size: clamp(34px, 3.6vw, 52px); font-weight: 800; line-height: 1.25; color: #fff; text-wrap: balance; }
 .gh-copy p { margin: 0; max-width: 34ch; font-size: 19px; font-weight: 600; line-height: 1.7; color: #c6cad2; }
-.gh-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; min-width: 240px; margin-top: 8px; padding: 0 30px; border-radius: 999px; background: #f5f6f8; color: #0b0c10; font-size: 18px; font-weight: 800; text-decoration: none; box-shadow: 0 10px 30px rgb(0 0 0 / .45); }
+.gh-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; min-width: 240px; margin-top: 8px; padding: 0 30px; border-radius: var(--seal-r-pill, 999px); background: #f5f6f8; color: #0b0c10; font-size: 18px; font-weight: 800; text-decoration: none; box-shadow: 0 10px 30px rgb(0 0 0 / .45); }
 .gh-cta:hover { background: #fff; color: #0b0c10; }
 .gh-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #f5f6f8; font-size: 16px; font-weight: 700; text-decoration: underline; text-decoration-color: rgb(255 255 255 / .45); text-underline-offset: 7px; }
 .gh-cta:focus-visible, .gh-link:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .gh-stack { position: relative; justify-self: center; width: min(100%, 320px); aspect-ratio: 1 / 1.05; }
-.gh-card { position: absolute; inset-inline: 0; aspect-ratio: 1.586; display: block; padding: 16px 18px; border-radius: 18px; border: 1px solid rgb(255 255 255 / .22); box-shadow: 0 18px 40px rgb(0 0 0 / .55); }
+.gh-card { position: absolute; inset-inline: 0; aspect-ratio: 1.586; display: block; padding: 16px 18px; border-radius: var(--seal-r-card, 18px); border: 1px solid rgb(255 255 255 / .22); box-shadow: 0 18px 40px rgb(0 0 0 / .55); }
 .gh-card b { font-size: 20px; font-weight: 800; color: #fff; }
 .gh-card--a { top: 0; background: linear-gradient(135deg, #8d929c, #c9ccd3 45%, #6f747e); }
 .gh-card--a b { color: #14161b; }
@@ -104,21 +104,21 @@
 .gh-card--c { top: 48%; background: linear-gradient(135deg, #1d1f26, #0b0c10 60%, #23262e); }
 @media (max-width: 899px) {
   .gh { padding-top: 10px; }
-  .gh-tile { grid-template-columns: minmax(0, 1fr) 112px; gap: 12px; min-height: 0; padding: 24px 20px; border-radius: 28px; }
+  .gh-tile { grid-template-columns: minmax(0, 1fr) 112px; gap: 12px; min-height: 0; padding: 24px 20px; border-radius: var(--seal-r-card, 28px); }
   .gh-copy { gap: 10px; }
   .gh-copy h1 { font-size: 27px; }
   .gh-copy p { font-size: 16px; line-height: 1.6; }
   .gh-cta { min-height: 50px; min-width: 0; width: 100%; padding: 0 18px; font-size: 17px; }
   .gh-link { font-size: 14px; }
   .gh-stack { width: 150px; margin-inline-end: -52px; align-self: center; }
-  .gh-card { padding: 10px 12px; border-radius: 12px; }
+  .gh-card { padding: 10px 12px; border-radius: var(--seal-r-tile, 12px); }
   .gh-card b { font-size: 14px; }
 }
 
 /* ---------- Glass tiles under the hero ---------- */
 html[data-rp-theme="dark"] .hco-steps h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 html[data-rp-theme="dark"] .hco-steps { padding-top: 20px; }
-html[data-rp-theme="dark"] .hco-steps li { border-color: #2c2f38; border-radius: 22px; background: linear-gradient(180deg, #1a1c22, #111317); }
+html[data-rp-theme="dark"] .hco-steps li { border-color: #2c2f38; border-radius: var(--seal-r-card, 22px); background: linear-gradient(180deg, #1a1c22, #111317); }
 html[data-rp-theme="dark"] .hco-step-num { background: #2a2d36; color: #f5f6f8; }
 html[data-rp-theme="dark"] .hco-step-icon { color: #f5f6f8; }
 html[data-rp-theme="dark"] .hco-tab { border: 1px solid #3a3e49; background: #14161b; color: #f5f6f8; font-weight: 700; }
@@ -126,18 +126,18 @@ html[data-rp-theme="dark"] .hco-tab.is-on { border-color: #f5f6f8; background: #
 
 /* The hero's phone (15 Nov 2026, owner: «where is the phone?»): a plain dark phone of our own drawing with three
    Riyal+ cards on its screen. No maker's mark and no payment brand on it. */
-.gh-phone { position: relative; justify-self: center; align-self: end; width: min(100%, 270px); height: 400px; margin-bottom: -70px; padding: 62px 14px 0; border: 3px solid #5a5e69; border-bottom: 0; border-radius: 44px 44px 0 0; background: linear-gradient(180deg, #0c0d11, #050608); box-shadow: 0 0 0 1px #17191e inset, 0 30px 60px rgb(0 0 0 / .6), -18px 0 40px rgb(255 255 255 / .04); transform: rotate(-7deg); transform-origin: bottom center; }
-.gh-phone-notch { position: absolute; top: 14px; left: 50%; width: 84px; height: 24px; margin-left: -42px; border-radius: 999px; background: #000; box-shadow: 0 0 0 1px #1d2026; }
+.gh-phone { position: relative; justify-self: center; align-self: end; width: min(100%, 270px); height: 400px; margin-bottom: -70px; padding: 62px 14px 0; border: 3px solid #5a5e69; border-bottom: 0; border-radius: var(--seal-r-card, 44px) var(--seal-r-card, 44px) 0 0; background: linear-gradient(180deg, #0c0d11, #050608); box-shadow: 0 0 0 1px #17191e inset, 0 30px 60px rgb(0 0 0 / .6), -18px 0 40px rgb(255 255 255 / .04); transform: rotate(-7deg); transform-origin: bottom center; }
+.gh-phone-notch { position: absolute; top: 14px; left: 50%; width: 84px; height: 24px; margin-left: -42px; border-radius: var(--seal-r-pill, 999px); background: #000; box-shadow: 0 0 0 1px #1d2026; }
 .gh-phone-mark { position: absolute; top: 46px; inset-inline-start: 22px; font-size: 15px; font-weight: 800; color: #f5f6f8; display: none; }
 .gh-phone .gh-card { position: absolute; inset-inline: 14px; top: auto; }
 .gh-phone .gh-card--a { top: 62px; }
 .gh-phone .gh-card--b { top: 132px; }
 .gh-phone .gh-card--c { top: 202px; }
 .gh-card i { position: absolute; inset-inline-end: 16px; bottom: 12px; width: 34px; height: 12px; border-radius: 3px; background: rgb(20 22 27 / .55); }
-.gh-card em { position: absolute; inset-inline-end: 16px; bottom: 14px; width: 30px; height: 20px; border-radius: 999px; background: radial-gradient(circle at 32% 50%, #8d929c 0 9px, transparent 10px), radial-gradient(circle at 68% 50%, #c9ccd3 0 9px, transparent 10px); opacity: .9; }
+.gh-card em { position: absolute; inset-inline-end: 16px; bottom: 14px; width: 30px; height: 20px; border-radius: var(--seal-r-pill, 999px); background: radial-gradient(circle at 32% 50%, #8d929c 0 9px, transparent 10px), radial-gradient(circle at 68% 50%, #c9ccd3 0 9px, transparent 10px); opacity: .9; }
 @media (max-width: 899px) {
   .gh-tile { grid-template-columns: minmax(0, 1fr) 118px; }
-  .gh-phone { width: 190px; height: 300px; margin: 0 0 -60px; margin-inline-end: -84px; padding-top: 46px; border-radius: 32px 32px 0 0; align-self: end; }
+  .gh-phone { width: 190px; height: 300px; margin: 0 0 -60px; margin-inline-end: -84px; padding-top: 46px; border-radius: var(--seal-r-card, 32px) var(--seal-r-card, 32px) 0 0; align-self: end; }
   .gh-phone-notch { top: 10px; width: 60px; height: 18px; margin-left: -30px; }
   .gh-phone .gh-card { inset-inline: 10px; }
   .gh-phone .gh-card--a { top: 46px; } .gh-phone .gh-card--b { top: 96px; } .gh-phone .gh-card--c { top: 146px; }
@@ -147,18 +147,18 @@ html[data-rp-theme="dark"] .hco-tab.is-on { border-color: #f5f6f8; background: #
 /* Hero wording of 15 Nov 2026 (owner): two lines in the title, and the wallet as a small app tile in the button. */
 .gh-copy h1 span { display: block; }
 .gh-copy p { max-width: 40ch; }
-.gh-app { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(160deg, #2a2d36, #0b0c10); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); }
+.gh-app { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: var(--seal-r-tile, 10px); background: linear-gradient(160deg, #2a2d36, #0b0c10); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); }
 html[data-rp-theme="dark"] .rp-home .gh a.gh-cta .gh-app svg { color: #f5f6f8; }
-@media (max-width: 899px) { .gh-copy h1 { font-size: 25px; } .gh-copy p { font-size: 15px; } .gh-cta { gap: 8px; padding: 0 12px; font-size: 16px; } .gh-app { width: 30px; height: 30px; border-radius: 9px; } }
+@media (max-width: 899px) { .gh-copy h1 { font-size: 25px; } .gh-copy p { font-size: 15px; } .gh-cta { gap: 8px; padding: 0 12px; font-size: 16px; } .gh-app { width: 30px; height: 30px; border-radius: var(--seal-r-tile, 9px); } }
 /* The second button in the hero (15 Nov 2026, owner): for the visitor who already holds a card. */
-.gh-second { display: inline-flex; align-items: center; gap: 10px; min-height: 50px; padding: 8px 18px; border: 1px solid rgb(255 255 255 / .28); border-radius: 999px; background: rgb(255 255 255 / .06); font-size: 15px; font-weight: 600; line-height: 1.5; text-decoration: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.gh-second { display: inline-flex; align-items: center; gap: 10px; min-height: 50px; padding: 8px 18px; border: 1px solid rgb(255 255 255 / .28); border-radius: var(--seal-r-pill, 999px); background: rgb(255 255 255 / .06); font-size: 15px; font-weight: 600; line-height: 1.5; text-decoration: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 html[data-rp-theme="dark"] .rp-home .gh a.gh-second, html[data-rp-theme="dark"] .rp-home .gh a.gh-second :is(span, b, svg) { color: #f5f6f8; }
 .gh-second b { font-weight: 800; }
 .gh-second svg { flex: none; }
 .gh-second:hover { background: rgb(255 255 255 / .12); }
 .gh-second:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 @media (max-width: 899px) { .gh-second { width: 100%; padding: 8px 14px; font-size: 14px; gap: 8px; } .gh-second span { flex: 1; } }
-@media (max-width: 899px) { .gh-second { border-radius: 22px; } .gh-second b { display: block; } }
+@media (max-width: 899px) { .gh-second { border-radius: var(--seal-r-card, 22px); } .gh-second b { display: block; } }
 /* 16 Nov 2026: the owner's line as a small hook above a plain title; real bank cards on the phone. */
 .gh-hook { margin: 0 !important; font-size: 16px !important; font-weight: 700 !important; color: #c6cad2 !important; letter-spacing: 0; }
 .gh-note { margin: -4px 0 0 !important; font-size: 14px !important; font-weight: 600 !important; color: #b4b9c3 !important; }
@@ -190,12 +190,12 @@ html[data-rp-theme="dark"] .rp-home .gh a.gh-second b.gh-cash { color: #7ee8b8; 
 
 /* 17 Nov 2026: «نقاط ريال+», the shelves and the rewards on the home page. Gold = Riyal+ points only. */
 .hco-pts { padding-top: 24px; }
-.hco-pts-box { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 22px; background: var(--rp-points-bg); border: 1px solid var(--rp-points-line); }
+.hco-pts-box { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: var(--seal-r-card, 22px); background: var(--rp-points-bg); border: 1px solid var(--rp-points-line); }
 .hco-pts-coin { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--rp-points-fill); color: #0b0c10; font-size: 26px; font-weight: 800; line-height: 1; }
 .hco-pts-text { flex: 1; min-width: 0; }
 .hco-pts-text h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--rp-points); }
 .hco-pts-text p { margin: 4px 0 0; font-size: 15px; line-height: 1.7; color: var(--rp-ink-900); }
-.hco-pts-go { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border-radius: 999px; background: var(--rp-btn-bg); color: var(--rp-btn-fg) !important; font-size: 15px; font-weight: 700; text-decoration: none; }
+.hco-pts-go { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border-radius: var(--seal-r-pill, 999px); background: var(--rp-btn-bg); color: var(--rp-btn-fg) !important; font-size: 15px; font-weight: 700; text-decoration: none; }
 @media (max-width: 699px) {
   .hco-pts-box { flex-wrap: wrap; }
   .hco-pts-text { flex-basis: calc(100% - 54px); }
@@ -205,7 +205,7 @@ html[data-rp-theme="dark"] .rp-home .gh a.gh-second b.gh-cash { color: #7ee8b8; 
 .hco-shelves { padding-top: 32px; }
 .hco-shelves h2, .hco-rewards h2 { margin: 0 0 14px; font-size: 26px; font-weight: 800; line-height: 1.3; color: var(--rp-ink-900); }
 .hco-shelves ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
-.hco-shelves a { min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px 6px; border-radius: 18px; background: var(--rp-surface); border: 1px solid var(--rp-line); color: var(--rp-ink-900); font-size: 15px; font-weight: 700; text-align: center; text-decoration: none; }
+.hco-shelves a { min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px 6px; border-radius: var(--seal-r-card, 18px); background: var(--rp-surface); border: 1px solid var(--rp-line); color: var(--rp-ink-900); font-size: 15px; font-weight: 700; text-align: center; text-decoration: none; }
 .hco-shelves a:hover { border-color: var(--rp-line-strong); }
 .hco-shelves a:focus-visible { outline: 2px solid var(--rp-ink-900); outline-offset: 2px; }
 @media (max-width: 899px) { .hco-shelves ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hco-shelves h2, .hco-rewards h2 { font-size: 22px; } }
@@ -213,7 +213,7 @@ html[data-rp-theme="dark"] .rp-home .gh a.gh-second b.gh-cash { color: #7ee8b8; 
 .hco-rewards { padding-top: 32px; }
 .hco-rw-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .hco-rw { display: flex; flex-direction: column; gap: 6px; color: var(--rp-ink-900); text-decoration: none; }
-.hco-rw-card { aspect-ratio: 1.58; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
+.hco-rw-card { aspect-ratio: 1.58; border-radius: var(--seal-r-tile, 14px); padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
 .hco-rw-card b { font-size: 15px; font-weight: 800; }
 .hco-rw-card span { font-size: 17px; font-weight: 800; }
 .hco-rw-name { font-size: 14px; font-weight: 700; line-height: 1.5; }

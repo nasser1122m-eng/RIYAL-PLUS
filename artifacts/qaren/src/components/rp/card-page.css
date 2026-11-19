@@ -14,7 +14,7 @@
 .cp-crumbs li + li::before { content: "›"; color: var(--rp-ink-300); }
 
 /* ---- boxes ---- */
-.cp-box { display: flex; flex-direction: column; gap: 8px; margin: 0 0 10px; padding: 12px; background: var(--rp-surface); border: 1px solid var(--rp-line); border-radius: 18px; box-shadow: var(--rp-shadow-1), 0 8px 20px rgb(21 48 42 / .06); color: var(--rp-ink-900); }
+.cp-box { display: flex; flex-direction: column; gap: 8px; margin: 0 0 10px; padding: 12px; background: var(--rp-surface); border: 1px solid var(--rp-line); border-radius: var(--seal-r-card, 18px); box-shadow: var(--rp-shadow-1), 0 8px 20px rgb(21 48 42 / .06); color: var(--rp-ink-900); }
 .cp-box--win { gap: 10px; padding: 14px; border: 2px solid var(--rp-green-700); }
 /* phones: the text wrapper dissolves so the «الخلاصة» pill sits above the art, as in the mockup */
 .cp-summary { margin-top: 12px; }
@@ -25,13 +25,13 @@
 .cp-role--lime { background: var(--rp-lime); color: var(--rp-green-900); }
 
 /* hero art on the canvas tray */
-.cp-hero { padding: 14px; border-radius: 14px; background: var(--rp-canvas); border: 1px solid var(--rp-line); }
+.cp-hero { padding: 14px; border-radius: var(--seal-r-tile, 14px); background: var(--rp-canvas); border: 1px solid var(--rp-line); }
 .cp-hero > div { max-width: 260px; margin-inline: auto; }
-.cp-hero .rp-art, .cp-hero .rp-public-card-face { border-radius: 10px; filter: drop-shadow(0 14px 20px rgb(21 48 42 / .25)); }
+.cp-hero .rp-art, .cp-hero .rp-public-card-face { border-radius: var(--seal-r-tile, 10px); filter: drop-shadow(0 14px 20px rgb(21 48 42 / .25)); }
 
 /* identity row: bank logo · name · bank and tier */
 .cp-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.cp-logo { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 1px solid var(--rp-line); border-radius: 12px; background: var(--rp-surface); overflow: hidden; color: var(--rp-ink-700); font-size: 13px; font-weight: 700; }
+.cp-logo { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 1px solid var(--rp-line); border-radius: var(--seal-r-tile, 12px); background: var(--rp-surface); overflow: hidden; color: var(--rp-ink-700); font-size: 13px; font-weight: 700; }
 .cp-logo img { width: 40px; height: 40px; object-fit: contain; }
 .cp-nm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cp-nm h1 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; color: var(--rp-ink-900); }
@@ -40,11 +40,11 @@
 
 .cp-verdict { margin: 0; font-size: 14px; line-height: 1.55; color: var(--rp-ink-900); }
 .cp-verdict b { color: var(--rp-green-ink); }
-.cp-status { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--rp-amber-100); color: var(--rp-amber-700); font-size: 13px; line-height: 1.5; font-weight: 600; }
+.cp-status { margin: 0; padding: 8px 10px; border-radius: var(--seal-r-tile, 10px); background: var(--rp-amber-100); color: var(--rp-amber-700); font-size: 13px; line-height: 1.5; font-weight: 600; }
 
 /* the four facts */
 .cp-kv { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.cp-kv > div { min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border-radius: 10px; background: var(--rp-surface-2); }
+.cp-kv > div { min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border-radius: var(--seal-r-tile, 10px); background: var(--rp-surface-2); }
 .cp-kv dt { font-size: 13px; font-weight: 600; color: var(--rp-ink-700); }
 .cp-kv dd { margin: 0; font-size: 15px; font-weight: 700; color: var(--rp-green-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .cp-kv dd.is-na { color: var(--rp-ink-700); font-weight: 600; }
@@ -52,7 +52,7 @@
 /* «قيمتها لك»: the money cell and the calculator cell */
 .cp-value { display: flex; flex-direction: column; gap: 8px; }
 .cp-money { margin: 0; display: flex; gap: 8px; }
-.cp-money > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--rp-surface-2); }
+.cp-money > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--seal-r-tile, 10px); background: var(--rp-surface-2); }
 .cp-money dt { font-size: 13px; color: var(--rp-ink-500); }
 .cp-money dd { margin: 0; font-size: 15px; font-weight: 700; color: var(--rp-green-ink); font-variant-numeric: tabular-nums; }
 .cp-money dd.is-na { color: var(--rp-ink-500); font-weight: 600; }
@@ -62,12 +62,12 @@
 .cp-money > .cp-calc { justify-content: center; align-items: center; background: var(--rp-surface); border: 1px dashed var(--rp-line-strong); }
 .cp-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--rp-r-pill); background: var(--rp-green-100); color: var(--rp-green-ink); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .cp-go:hover { background: var(--rp-green-300); }
-.cp-skeleton { display: block; height: 22px; border-radius: 6px; background: var(--rp-line); animation: cp-pulse 1.2s ease-in-out infinite; }
+.cp-skeleton { display: block; height: 22px; border-radius: var(--seal-r-small, 6px); background: var(--rp-line); animation: cp-pulse 1.2s ease-in-out infinite; }
 @keyframes cp-pulse { 50% { opacity: .5; } }
 .cp-retry { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--rp-green-700); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* call to action */
-.cp-cta { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border: 0; border-radius: 12px; font-family: inherit; cursor: pointer; background: var(--rp-green-700); color: var(--rp-surface); font-size: 17px; font-weight: 700; text-decoration: none; box-shadow: 0 10px 22px -10px rgb(12 106 76 / .7); transition: background .2s; }
+.cp-cta { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border: 0; border-radius: var(--seal-r-tile, 12px); font-family: inherit; cursor: pointer; background: var(--rp-green-700); color: var(--rp-surface); font-size: 17px; font-weight: 700; text-decoration: none; box-shadow: 0 10px 22px -10px rgb(12 106 76 / .7); transition: background .2s; }
 .cp-cta:hover { background: var(--rp-green-900); color: var(--rp-surface); text-decoration: none; }
 .cp-cta.is-off { pointer-events: none; opacity: .5; }
 .cp-cta--ghost { min-height: 44px; background: var(--rp-surface); color: var(--rp-green-ink); border: 1px solid var(--rp-line-strong); font-size: 15px; box-shadow: none; }
@@ -78,7 +78,7 @@
 
 /* compare · favourite · add to my cards */
 .cp-tools { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px; }
-.cp-tool { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; border: 1px solid var(--rp-line-strong); border-radius: 12px; background: var(--rp-surface); color: var(--rp-ink-900); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; text-decoration: none; }
+.cp-tool { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; border: 1px solid var(--rp-line-strong); border-radius: var(--seal-r-tile, 12px); background: var(--rp-surface); color: var(--rp-ink-900); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; text-decoration: none; }
 .cp-tool:hover { background: var(--rp-surface-2); color: var(--rp-ink-900); text-decoration: none; }
 .cp-tool--fav { padding-inline-start: 2px; }
 .cp-tool .cp-fav { width: 40px; height: 40px; }
@@ -97,7 +97,7 @@
 .cp-tint--grey { --cg-tint: var(--rp-surface-2); --cg-ink: var(--rp-ink-700); }
 
 /* key/value list */
-.cp-kvl { margin: 0; background: var(--rp-surface); border: 1px solid var(--rp-line); border-radius: 14px; overflow: hidden; }
+.cp-kvl { margin: 0; background: var(--rp-surface); border: 1px solid var(--rp-line); border-radius: var(--seal-r-tile, 14px); overflow: hidden; }
 .cp-kvl > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 6px 14px; border-top: 1px solid var(--rp-line); font-size: 14px; }
 .cp-kvl > div:first-child { border-top: 0; }
 .cp-kvl dt { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-weight: 500; color: var(--rp-ink-900); }
@@ -120,7 +120,7 @@
 
 /* offers list reuses the offer row (.ol) */
 .cp-offers { display: flex; flex-direction: column; gap: 10px; }
-.cp-empty { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--rp-surface-2); font-size: 14px; line-height: 1.5; color: var(--rp-ink-700); }
+.cp-empty { margin: 0; padding: 12px 14px; border-radius: var(--seal-r-tile, 12px); background: var(--rp-surface-2); font-size: 14px; line-height: 1.5; color: var(--rp-ink-700); }
 
 /* alternatives: three mini cards sideways past the gutter, as the cards page rows do */
 .cp-alts { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding: 2px var(--rp-gutter) 8px; margin-inline: calc(-1 * var(--rp-gutter)); scrollbar-width: thin; }
@@ -176,7 +176,7 @@
 /* 15 Nov 2026: one «قدّم الآن» at a time on a phone, the chat in the page, unpublished rows left out. */
 .cp-pin { transition: opacity .2s ease, transform .2s ease; }
 .cp-pin.is-away { opacity: 0; transform: translateY(12px); pointer-events: none; visibility: hidden; }
-.cp-ask { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin-top: 10px; padding: 0 16px; border: 1.5px solid var(--rp-line-strong); border-radius: 14px; color: var(--rp-ink-900); font-size: 15px; font-weight: 800; text-decoration: none; }
+.cp-ask { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin-top: 10px; padding: 0 16px; border: 1.5px solid var(--rp-line-strong); border-radius: var(--seal-r-tile, 14px); color: var(--rp-ink-900); font-size: 15px; font-weight: 800; text-decoration: none; }
 .cp-ask:hover { border-color: var(--rp-green-700); }
 .cp-ask:focus-visible { outline: 2px solid var(--rp-green-700); outline-offset: 2px; }
 .cp-unlisted { margin: 10px 0 0; font-size: 15px; font-weight: 600; line-height: 1.7; color: var(--rp-ink-700); }

@@ -6,7 +6,7 @@
 /* ---- the hero box: questions offered under the field ---- */
 .rp-home.dh .hm-asks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .rp-home.dh .hm-asks button {
-  min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px;
+  min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--seal-r-pill, 999px);
   background: var(--rp-mint); color: var(--rp-green-ink);
   font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap;
 }
@@ -19,7 +19,7 @@
 .rp-home.dh .hq { scroll-margin-top: 84px; margin-block: 20px 4px; }
 .rp-home.dh .hq-card {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px 22px;
-  background: var(--rp-surface); border: 1px solid var(--rp-line); border-radius: 22px;
+  background: var(--rp-surface); border: 1px solid var(--rp-line); border-radius: var(--seal-r-card, 22px);
   box-shadow: 0 18px 40px -28px rgba(11, 59, 45, .35); color: var(--rp-ink-900);
 }
 .rp-home.dh .hq-head { display: flex; align-items: center; gap: 12px; }
@@ -27,7 +27,7 @@
 .rp-home.dh .hq-head h2 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.3; color: var(--rp-ink-900); }
 .rp-home.dh .hq-head p { margin: 0; font-size: 14px; line-height: 1.5; font-weight: 600; color: var(--rp-ink-700); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rp-home.dh .hq-close {
-  flex: none; min-height: 40px; padding: 0 14px; border: 1.5px solid var(--rp-line-strong); border-radius: 999px;
+  flex: none; min-height: 40px; padding: 0 14px; border: 1.5px solid var(--rp-line-strong); border-radius: var(--seal-r-pill, 999px);
   background: var(--rp-surface); color: var(--rp-ink-900); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
 }
 .rp-home.dh .hq-text { margin: 0; font-size: 16px; line-height: 1.8; font-weight: 500; white-space: pre-line; max-width: 72ch; }
@@ -37,11 +37,11 @@
 .rp-home.dh .hq-plan { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .rp-home.dh .hq-top {
   display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 14px; align-items: center;
-  padding: 16px; border: 2px solid var(--rp-green-900); border-radius: 16px;
+  padding: 16px; border: 2px solid var(--rp-green-900); border-radius: var(--seal-r-card, 16px);
 }
-.rp-home.dh .hq-art { width: 96px; aspect-ratio: 1.586; border-radius: 8px; overflow: hidden; flex: none; }
+.rp-home.dh .hq-art { width: 96px; aspect-ratio: 1.586; border-radius: var(--seal-r-small, 8px); overflow: hidden; flex: none; }
 .rp-home.dh .hq-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.rp-home.dh .hq-tag { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--rp-lime); color: var(--rp-green-900); font-size: 13px; font-weight: 800; line-height: 1.6; }
+.rp-home.dh .hq-tag { display: inline-block; padding: 2px 10px; border-radius: var(--seal-r-pill, 999px); background: var(--rp-lime); color: var(--rp-green-900); font-size: 13px; font-weight: 800; line-height: 1.6; }
 .rp-home.dh .hq-top-name h3 { margin: 4px 0 0; font-size: 18px; font-weight: 800; line-height: 1.35; }
 .rp-home.dh .hq-top-name p { margin: 0; font-size: 14px; font-weight: 600; color: var(--rp-ink-700); }
 .rp-home.dh .hq-figure { grid-column: 1 / -1; margin: 4px 0 0; display: grid; gap: 2px; }
@@ -52,26 +52,26 @@
 
 .rp-home.dh .hq-side { display: grid; gap: 10px; }
 .rp-home.dh .hq-others { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.rp-home.dh .hq-others li { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--rp-line); border-radius: 14px; }
-.rp-home.dh .hq-others .hq-art { width: 64px; border-radius: 6px; }
+.rp-home.dh .hq-others li { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--rp-line); border-radius: var(--seal-r-tile, 14px); }
+.rp-home.dh .hq-others .hq-art { width: 64px; border-radius: var(--seal-r-small, 6px); }
 .rp-home.dh .hq-others div:last-child { min-width: 0; }
 .rp-home.dh .hq-others span { display: block; font-size: 13px; font-weight: 700; color: var(--rp-ink-700); line-height: 1.5; }
 .rp-home.dh .hq-others a { display: block; font-size: 15px; font-weight: 800; line-height: 1.4; color: var(--rp-ink-900); text-decoration: none; }
 .rp-home.dh .hq-others a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .rp-home.dh .hq-others p { margin: 0; font-size: 14px; line-height: 1.6; font-weight: 600; color: var(--rp-ink-900); }
-.rp-home.dh .hq-note { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--rp-mint); color: var(--rp-green-ink); font-size: 14px; line-height: 1.7; font-weight: 600; }
+.rp-home.dh .hq-note { margin: 0; padding: 10px 12px; border-radius: var(--seal-r-tile, 12px); background: var(--rp-mint); color: var(--rp-green-ink); font-size: 14px; line-height: 1.7; font-weight: 600; }
 
 /* Wide screens: the three cards of an answer side by side. */
 @media (min-width: 1100px) { .rp-home.dh .hq .ra-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; } }
 .rp-home.dh .hq-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .rp-home.dh .hq-chips button {
-  min-height: 40px; padding: 0 14px; border: 1.5px solid var(--rp-line-strong); border-radius: 999px;
+  min-height: 40px; padding: 0 14px; border: 1.5px solid var(--rp-line-strong); border-radius: var(--seal-r-pill, 999px);
   background: var(--rp-surface); color: var(--rp-ink-900); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
 }
 .rp-home.dh .hq-chips button.is-main { background: var(--rp-mint); border-color: transparent; color: var(--rp-green-ink); }
 .rp-home.dh .hq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .rp-home.dh .hq-go {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 14px;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: var(--seal-r-tile, 14px);
   background: var(--rp-lime); color: var(--rp-green-900); font-size: 16px; font-weight: 800; text-decoration: none;
 }
 .rp-home.dh .hq-actions p { margin: 0; flex: 1 1 240px; font-size: 13px; line-height: 1.6; font-weight: 600; color: var(--rp-ink-700); }
@@ -83,7 +83,7 @@
   .rp-home.dh .hm-asks button { flex: none; color: #fff; background: rgba(255, 255, 255, .14); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   .rp-home.dh .hm-starter .hm-field input { font-size: 16px; }
   .rp-home.dh .hq { margin-block: 14px 0; scroll-margin-top: 72px; }
-  .rp-home.dh .hq-card { padding: 16px 14px; gap: 12px; border-radius: 18px; }
+  .rp-home.dh .hq-card { padding: 16px 14px; gap: 12px; border-radius: var(--seal-r-card, 18px); }
   .rp-home.dh .hq-plan { grid-template-columns: 1fr; gap: 10px; }
   .rp-home.dh .hq-top { padding: 14px 12px; }
   .rp-home.dh .hq-art { width: 80px; }

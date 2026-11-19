@@ -1,6 +1,6 @@
 /* Offer row («سطر العرض», offers page Nov 2026): logo pill · merchant + title + chips · discount + «استفد». Phone-first; tokens only. */
 
-.ol { position: relative; display: flex; gap: 10px; min-height: 104px; padding: 12px; background: var(--rp-surface); border: 1px solid var(--rp-line); border-radius: 16px; box-shadow: var(--rp-shadow-1); color: var(--rp-ink-900); cursor: pointer; transition: border-color .15s; }
+.ol { position: relative; display: flex; gap: 10px; min-height: 104px; padding: 12px; background: var(--rp-surface); border: 1px solid var(--rp-line); border-radius: var(--seal-r-card, 16px); box-shadow: var(--rp-shadow-1); color: var(--rp-ink-900); cursor: pointer; transition: border-color .15s; }
 .ol.is-mine { border-color: var(--rp-green-300); }
 @media (hover: hover) {
   .ol:hover { border-color: var(--rp-line-strong); }
@@ -8,12 +8,12 @@
 }
 
 /* the logo pill — the only place a merchant colour shows; `--ob-brand` is set inline per merchant */
-.ol-logo { --ob-brand: var(--rp-green-900); display: flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; border: 1px solid color-mix(in oklab, var(--ob-brand) 25%, var(--rp-surface)); border-radius: 10px; background: color-mix(in oklab, var(--ob-brand) 12%, var(--rp-surface)); overflow: hidden; }
+.ol-logo { --ob-brand: var(--rp-green-900); display: flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; border: 1px solid color-mix(in oklab, var(--ob-brand) 25%, var(--rp-surface)); border-radius: var(--seal-r-tile, 10px); background: color-mix(in oklab, var(--ob-brand) 12%, var(--rp-surface)); overflow: hidden; }
 .ol-logo img { width: 28px; height: 28px; object-fit: contain; }
 .ol-logo b { font-size: 16px; font-weight: 700; line-height: 1; }
 .ol-logo.is-letter { border-color: var(--ob-brand); background: var(--ob-brand); color: var(--rp-surface); }
 .ol-logo.is-letter.is-light { color: var(--rp-ink-900); }
-.ol-logo--lg { width: 44px; height: 44px; border-radius: 12px; }
+.ol-logo--lg { width: 44px; height: 44px; border-radius: var(--seal-r-tile, 12px); }
 .ol-logo--lg img { width: 34px; height: 34px; }
 .ol-logo--lg b { font-size: 20px; }
 

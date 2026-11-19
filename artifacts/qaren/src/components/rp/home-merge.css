@@ -1,17 +1,17 @@
 /* Home merge (6 Nov 2026): the twin's search-with-tabs inside the green hero, and the three boxes under it. Green palette only. */
 
 /* ---- hero search ---- */
-.rp-home.dh .hm-search { margin-top: 24px; padding: 12px; background: #fff; border-radius: 22px; box-shadow: 0 24px 50px -28px rgba(0, 0, 0, .55); max-width: 520px; color: var(--rp-ink-900); }
+.rp-home.dh .hm-search { margin-top: 24px; padding: 12px; background: #fff; border-radius: var(--seal-r-card, 22px); box-shadow: 0 24px 50px -28px rgba(0, 0, 0, .55); max-width: 520px; color: var(--rp-ink-900); }
 .rp-home.dh .hm-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
-.rp-home.dh .hm-tabs button { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--rp-green-ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.rp-home.dh .hm-tabs button { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 16px; border: 0; border-radius: var(--seal-r-pill, 999px); background: transparent; color: var(--rp-green-ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .rp-home.dh .hm-tabs button.is-on { background: var(--rp-green-900); color: #fff; }
 .rp-home.dh .hm-tabs button:disabled { color: var(--rp-ink-700); cursor: default; }
-.rp-home.dh .hm-tabs em { font-style: normal; font-size: 13px; font-weight: 800; background: #f5c518; color: #1f1a05; border-radius: 999px; padding: 0 8px; margin-inline-start: 2px; }
+.rp-home.dh .hm-tabs em { font-style: normal; font-size: 13px; font-weight: 800; background: #f5c518; color: #1f1a05; border-radius: var(--seal-r-pill, 999px); padding: 0 8px; margin-inline-start: 2px; }
 .rp-home.dh .hm-row { display: flex; gap: 8px; align-items: stretch; }
-.rp-home.dh .hm-field { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border: 1.5px solid var(--rp-line-strong); border-radius: 14px; color: var(--rp-ink-700); }
+.rp-home.dh .hm-field { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border: 1.5px solid var(--rp-line-strong); border-radius: var(--seal-r-tile, 14px); color: var(--rp-ink-700); }
 .rp-home.dh .hm-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; color: var(--rp-ink-900); }
 .rp-home.dh .hm-hint { flex: 1; margin: 0; display: flex; align-items: center; min-height: 52px; padding: 0 6px; font-size: 14px; line-height: 1.5; color: var(--rp-ink-900); }
-.rp-home.dh .hm-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--rp-lime); color: var(--rp-green-900); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.rp-home.dh .hm-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border: 0; border-radius: var(--seal-r-tile, 14px); background: var(--rp-lime); color: var(--rp-green-900); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; white-space: nowrap; }
 .rp-home.dh .hm-go:hover { filter: brightness(.97); }
 
 /* ---- the starter (cards website, 13 Nov 2026): Rayyan's first question, asked in the hero. Same white card, same chips. ---- */
@@ -38,26 +38,26 @@
 /* ---- three boxes ---- */
 .rp-home.dh .hm-trio { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 18px; margin-block: 28px 8px; }
 .rp-home.dh .hm-trio > * { min-width: 0; }
-.rp-home.dh .hm-box { display: flex; flex-direction: column; padding: 20px; background: var(--rp-surface); border: 1px solid var(--rp-line); border-radius: 22px; box-shadow: 0 14px 34px -28px rgba(11, 59, 45, .45); }
+.rp-home.dh .hm-box { display: flex; flex-direction: column; padding: 20px; background: var(--rp-surface); border: 1px solid var(--rp-line); border-radius: var(--seal-r-card, 22px); box-shadow: 0 14px 34px -28px rgba(11, 59, 45, .45); }
 .rp-home.dh .hm-box-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
 .rp-home.dh .hm-box h2 { margin: 0; font-size: 19px; font-weight: 800; color: var(--rp-ink-900); }
 .rp-home.dh .hm-more { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--rp-green-700); white-space: nowrap; text-decoration: none; }
 .rp-home.dh .hm-crit { margin: auto 0 0; padding-top: 12px; font-size: 13px; font-weight: 600; color: var(--rp-ink-700); }
 
 .rp-home.dh .hm-loans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-top: 8px; }
-.rp-home.dh .hm-loan { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 16px 8px 14px; border: 1px solid var(--rp-line); border-radius: 16px; text-align: center; text-decoration: none; color: var(--rp-ink-900); transition: border-color .15s, transform .15s; }
+.rp-home.dh .hm-loan { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 16px 8px 14px; border: 1px solid var(--rp-line); border-radius: var(--seal-r-card, 16px); text-align: center; text-decoration: none; color: var(--rp-ink-900); transition: border-color .15s, transform .15s; }
 .rp-home.dh .hm-loan:hover { border-color: var(--rp-green-500); transform: translateY(-1px); }
-.rp-home.dh .hm-flag { position: absolute; top: -11px; inset-inline-start: 50%; transform: translateX(50%); white-space: nowrap; background: var(--rp-green-700); color: #fff; font-size: 13px; font-weight: 800; padding: 1px 10px; border-radius: 999px; }
+.rp-home.dh .hm-flag { position: absolute; top: -11px; inset-inline-start: 50%; transform: translateX(50%); white-space: nowrap; background: var(--rp-green-700); color: #fff; font-size: 13px; font-weight: 800; padding: 1px 10px; border-radius: var(--seal-r-pill, 999px); }
 .rp-home.dh .hm-loan-logo { display: grid; place-items: center; width: 44px; height: 44px; }
 .rp-home.dh .hm-loan-logo img { max-width: 44px; max-height: 40px; object-fit: contain; }
-.rp-home.dh .hm-loan-logo b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--rp-mint); color: var(--rp-green-700); }
+.rp-home.dh .hm-loan-logo b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--seal-r-tile, 12px); background: var(--rp-mint); color: var(--rp-green-700); }
 .rp-home.dh .hm-loan-name { font-size: 14px; font-weight: 700; line-height: 1.35; }
 .rp-home.dh .hm-loan-label { font-size: 13px; color: var(--rp-ink-700); }
 .rp-home.dh .hm-loan strong { font-size: 24px; font-weight: 800; color: var(--rp-green-ink); }
 
 .rp-home.dh .hm-feat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; }
 .rp-home.dh .hm-feat-body { display: grid; justify-items: center; gap: 6px; text-align: center; text-decoration: none; color: var(--rp-ink-900); }
-.rp-home.dh .hm-feat-art { width: min(220px, 100%); border-radius: 12px; overflow: hidden; box-shadow: 0 16px 30px -20px rgba(0, 0, 0, .55); }
+.rp-home.dh .hm-feat-art { width: min(220px, 100%); border-radius: var(--seal-r-tile, 12px); overflow: hidden; box-shadow: 0 16px 30px -20px rgba(0, 0, 0, .55); }
 .rp-home.dh .hm-feat-name { font-size: 15px; font-weight: 800; line-height: 1.4; }
 .rp-home.dh .hm-feat-facts { display: grid; gap: 2px; font-size: 15px; color: var(--rp-green-700); font-weight: 800; }
 .rp-home.dh .hm-feat-facts small { font-size: 13px; font-weight: 600; color: var(--rp-ink-700); }
@@ -68,7 +68,7 @@
 .rp-home.dh .hm-box--wallet h2 { color: #fff; font-size: 22px; margin-bottom: 6px; position: relative; }
 .rp-home.dh .hm-box--wallet p { margin: 0 0 18px; font-size: 15px; line-height: 1.7; color: var(--rp-on-dark-2, #cfe3d8); max-width: 26ch; position: relative; }
 .rp-home.dh .hm-wallet-art { position: absolute; inset-inline-end: -12px; bottom: -8px; width: 46%; max-width: 170px; opacity: .95; pointer-events: none; }
-.rp-home.dh .hm-wallet-cta { margin-top: auto; align-self: flex-start; position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 14px; background: var(--rp-lime); color: var(--rp-green-900); font-size: 16px; font-weight: 800; text-decoration: none; }
+.rp-home.dh .hm-wallet-cta { margin-top: auto; align-self: flex-start; position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: var(--seal-r-tile, 14px); background: var(--rp-lime); color: var(--rp-green-900); font-size: 16px; font-weight: 800; text-decoration: none; }
 
 /* tablet: wallet box goes full width under the two */
 @media (min-width: 768px) and (max-width: 1099px) {
@@ -82,14 +82,14 @@
   .rp-home.dh .hm-tabs button { min-height: 36px; padding: 0 12px; gap: 6px; font-size: 14px; color: #fff; background: rgba(255, 255, 255, .14); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   .rp-home.dh .hm-tabs button.is-on { background: #fff; color: var(--rp-green-900); }
   .rp-home.dh .hm-tabs button:disabled { color: rgba(255, 255, 255, .78); }
-  .rp-home.dh .hm-row { flex-direction: row; align-items: center; gap: 0; padding: 5px; background: #fff; border-radius: 999px; box-shadow: 0 18px 36px -20px rgba(0, 0, 0, .6); }
+  .rp-home.dh .hm-row { flex-direction: row; align-items: center; gap: 0; padding: 5px; background: #fff; border-radius: var(--seal-r-pill, 999px); box-shadow: 0 18px 36px -20px rgba(0, 0, 0, .6); }
   .rp-home.dh .hm-field { min-height: 46px; padding: 0 12px; border: 0; }
   .rp-home.dh .hm-go { width: 46px; min-height: 46px; padding: 0; border-radius: 50%; flex: none; }
   .rp-home.dh .hm-go-label { display: none; }
   /* finance tab: no field to type in, so the whole pill is the button */
   .rp-home.dh .hm-search.is-loans .hm-hint { display: none; }
   .rp-home.dh .hm-search.is-loans .hm-row { padding: 0; background: transparent; box-shadow: none; }
-  .rp-home.dh .hm-search.is-loans .hm-go { width: 100%; min-height: 52px; border-radius: 999px; padding: 0 22px; box-shadow: 0 18px 36px -20px rgba(0, 0, 0, .6); }
+  .rp-home.dh .hm-search.is-loans .hm-go { width: 100%; min-height: 52px; border-radius: var(--seal-r-pill, 999px); padding: 0 22px; box-shadow: 0 18px 36px -20px rgba(0, 0, 0, .6); }
   .rp-home.dh .hm-search.is-loans .hm-go-label { display: inline; }
   .rp-home.dh .hm-box { padding: 16px; }
   .rp-home.dh .hm-box h2 { font-size: 17px; }
@@ -109,18 +109,18 @@
    Kept compact: lenders as slim rows, a smaller card beside its facts, the wallet box as a slim green strip. */
 @media (max-width: 767px) {
   .rp-home.dh .hm-trio { grid-template-columns: 1fr; gap: 12px; margin-block: 20px 4px; }
-  .rp-home.dh .hm-box { padding: 14px 14px 12px; border-radius: 18px; }
+  .rp-home.dh .hm-box { padding: 14px 14px 12px; border-radius: var(--seal-r-card, 18px); }
   .rp-home.dh .hm-box-head { margin-bottom: 10px; }
   .rp-home.dh .hm-crit { padding-top: 8px; }
   .rp-home.dh .hm-loans { gap: 8px; padding-top: 8px; }
   .rp-home.dh .hm-loan:first-child { padding-top: 13px; }
   .rp-home.dh .hm-loan { padding: 7px 12px; min-height: 52px; }
   .rp-home.dh .hm-loan-logo, .rp-home.dh .hm-loan-logo img { width: 34px; height: 34px; max-width: 34px; max-height: 32px; }
-  .rp-home.dh .hm-loan-logo b { width: 32px; height: 32px; border-radius: 10px; }
+  .rp-home.dh .hm-loan-logo b { width: 32px; height: 32px; border-radius: var(--seal-r-tile, 10px); }
   .rp-home.dh .hm-loan strong { font-size: 19px; }
   /* cashback: card on one side, name and figures on the other, arrows at the ends */
   .rp-home.dh .hm-feat-body { grid-template-columns: 92px minmax(0, 1fr); justify-items: start; align-items: center; column-gap: 12px; row-gap: 2px; text-align: start; }
-  .rp-home.dh .hm-feat-art { grid-row: 1 / span 2; width: 92px; border-radius: 7px; }
+  .rp-home.dh .hm-feat-art { grid-row: 1 / span 2; width: 92px; border-radius: var(--seal-r-small, 7px); }
   .rp-home.dh .hm-feat-facts small { white-space: nowrap; }
   .rp-home.dh .hm-feat { gap: 4px; }
   .rp-home.dh .hm-feat-name { font-size: 14px; align-self: end; }

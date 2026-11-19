@@ -50,15 +50,15 @@
 .op-sort select:focus-visible { outline: none; }
 
 /* ---- list states ---- */
-.op-empty-mine { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--rp-surface-2); font-size: 13.5px; line-height: 1.5; color: var(--rp-ink-900); }
-.op-more { display: flex; width: 100%; align-items: center; justify-content: center; min-height: 46px; margin-top: 14px; border: 1px solid var(--rp-green-700); border-radius: 12px; background: var(--rp-surface); color: var(--rp-green-700); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.op-empty-mine { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--seal-r-tile, 12px); background: var(--rp-surface-2); font-size: 13.5px; line-height: 1.5; color: var(--rp-ink-900); }
+.op-more { display: flex; width: 100%; align-items: center; justify-content: center; min-height: 46px; margin-top: 14px; border: 1px solid var(--rp-green-700); border-radius: var(--seal-r-tile, 12px); background: var(--rp-surface); color: var(--rp-green-700); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .op-more:hover { background: var(--rp-green-100); }
 .op-skeleton { margin-top: 26px; }
-.op-skeleton > div { height: 230px; border-radius: 16px; background: var(--rp-surface-2); animation: op-pulse 1.4s ease-in-out infinite; }
+.op-skeleton > div { height: 230px; border-radius: var(--seal-r-card, 16px); background: var(--rp-surface-2); animation: op-pulse 1.4s ease-in-out infinite; }
 .op-empty { margin-top: 20px; }
 
 /* ---- the closing line ---- */
-.op-foot { margin: 28px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--rp-surface-2); font-size: 13.5px; line-height: 1.7; color: var(--rp-ink-900); }
+.op-foot { margin: 28px 0 0; padding: 14px 16px; border-radius: var(--seal-r-tile, 14px); background: var(--rp-surface-2); font-size: 13.5px; line-height: 1.7; color: var(--rp-ink-900); }
 .op-foot a { color: var(--rp-green-700); font-weight: 700; }
 .op-closing { margin-top: 32px; }
 
@@ -73,7 +73,7 @@
   .op-cats { margin-inline: 0; padding-inline: 0; gap: 10px; flex-wrap: wrap; overflow: visible; margin-top: 18px; }
   .op-cat { min-height: 42px; font-size: 14px; }
   .op-sec { padding-top: 36px; }
-  .op-sec--mine { margin: 24px 0 0; padding: 22px 24px 20px; border-radius: 18px; }
+  .op-sec--mine { margin: 24px 0 0; padding: 22px 24px 20px; border-radius: var(--seal-r-card, 18px); }
   .op-sec-h { margin-bottom: 16px; }
   .op-sec-h h2 { font-size: 24px; }
   .op-sec-h h2 small { font-size: 14px; }
