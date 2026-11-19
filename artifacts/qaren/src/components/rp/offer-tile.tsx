@@ -82,7 +82,7 @@ export function OfferTile({
         <span className="ot-body">
           <span className="ot-head">
             <span className="ot-merchant">{o.merchantAr}</span>
-            {figure ? <span className="ot-figure">{figure}</span> : null}
+            {figure ? <span className="ot-figure"><FigureParts text={figure} /></span> : null}
           </span>
           {words ? <span className="ot-words">{words}</span> : null}
           {applies ? <span className="ot-scope">{applies}</span> : null}
@@ -114,6 +114,22 @@ export function OfferTile({
         </span>
       </a>
     </li>
+  );
+}
+
+/**
+ * «النقش» (the redesign, 19 Nov 2026): the offer's figure sits in the note's stub like a denomination, so its number
+ * is marked apart from its words («خصم», «كاش باك», «حتى … ريال»). The text reads the same as before.
+ */
+function FigureParts({ text }: { text: string }) {
+  const m = text.match(/^(.*?)\s*([%٪]?\d[\d.,]*[%٪]?)\s*(.*)$/);
+  if (!m) return <>{text}</>;
+  return (
+    <>
+      {m[1] ? <small>{m[1]} </small> : null}
+      <b>{m[2]}</b>
+      {m[3] ? <small> {m[3]}</small> : null}
+    </>
   );
 }
 

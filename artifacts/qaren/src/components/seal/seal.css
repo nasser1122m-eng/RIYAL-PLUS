@@ -216,7 +216,7 @@ html:has(.rp-public) body { background: var(--seal-paper); }
 :root:not(#_):not(#_):not(#_) .rp-public .rp-mobile-nav a > svg, :root:not(#_):not(#_):not(#_) .rp-public .rp-mobile-nav a[aria-current="page"] > svg { background: transparent; }
 
 /* ---------- Every page opens on the plate: the title band ---------- */
-:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band { position: relative; padding-block: 10px 30px; border: 0; background: var(--seal-plate) !important; color: var(--seal-cream); box-shadow: none; }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band { position: relative; padding-block: 6px 26px; border: 0; background: var(--seal-plate) !important; color: var(--seal-cream); box-shadow: none; }
 :root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band::before { display: none; }
 :root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band::after { content: ""; display: block; position: absolute; inset: auto 0 0; inline-size: auto; width: auto; height: 16px; margin: 0; z-index: 0; border: 0; border-radius: 0; background: var(--seal-band-gold) 0 0 / auto 16px repeat-x; opacity: .7; transform: none; -webkit-mask-image: none; mask-image: none; pointer-events: none; }
 :root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band h1 { margin-block: 2px 0; color: var(--seal-cream); font-size: 30px; }
@@ -252,3 +252,103 @@ html:has(.rp-public) body { background: var(--seal-paper); }
 @media (min-width: 900px) {
   :root:not(#_):not(#_):not(#_) .k-panel.k-panel--sealed > .k-panel-seal { width: 280px; inset-block-end: -90px; inset-inline-end: -78px; }
 }
+
+/* ================= Notes =================
+ * An offer, a store and a card are each a small note: the words on pale paper, and the figure that matters in a
+ * plate stub at the end, set like a denomination and joined by a punched edge. Same content, new layout.
+ */
+:root { --seal-stub: 104px; --seal-punch: radial-gradient(circle, var(--seal-paper) 0 3px, transparent 3.6px) 50% 3px / 9px 12px repeat-y; }
+
+/* ----- An offer ----- */
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); grid-auto-rows: auto; align-content: start; align-items: start; gap: 4px 12px; padding: 14px 14px 0; overflow: hidden; border: 1px solid var(--seal-line-2); border-radius: 6px; background: var(--seal-note); box-shadow: none; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile:has(.ot-figure) { padding-inline-end: calc(var(--seal-stub) + 14px); }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile:hover { border-color: var(--seal-ink); }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile :is(.ot-body, .ot-head) { display: contents; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile > .ot-logo { grid-column: 1; grid-row: 1; width: 52px; height: 52px; margin: 0; border: 1px solid var(--seal-line); border-radius: 4px; background: #fff; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-merchant { grid-column: 2; grid-row: 1; align-self: center; font-size: 17px; line-height: 1.35; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-words { grid-column: 1 / span 2; margin-top: 4px; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile :is(.ot-scope, .ot-card, .ot-cond) { grid-column: 1 / span 2; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-scope { margin-top: 0; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-foot { grid-column: 1 / span 2; margin-top: 8px; margin-inline: -14px 0; padding: 9px 14px 10px; border-top: 1px dashed var(--seal-line-2); }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile:has(.ot-figure) .ot-foot { margin-inline: -14px 0; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-open { color: var(--seal-ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--seal-bronze); }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-figure { position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--seal-stub); display: grid; align-content: center; justify-items: center; gap: 0; padding: 12px 8px 12px 10px; background: var(--seal-plate); color: var(--seal-gold); text-align: center; white-space: normal; line-height: 1.1; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-figure::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: -5px; width: 9px; background: var(--seal-punch); }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-figure::after { content: ""; position: absolute; inset: 5px 5px 5px 9px; border: 1px solid rgb(230 198 110 / .45); border-radius: 2px; pointer-events: none; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-figure b { color: var(--seal-gold); font-size: 30px; font-weight: 700; line-height: 1.05; font-variant-numeric: lining-nums; direction: ltr; unicode-bidi: isolate; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-figure small { color: var(--seal-cream); font-size: 15px; font-weight: 600; line-height: 1.3; }
+
+/* ----- A store ----- */
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); grid-template-areas: none; grid-auto-rows: auto; align-content: start; align-items: start; gap: 4px 12px; padding: 14px; overflow: hidden; border: 1px solid var(--seal-line-2); border-radius: 6px; background: var(--seal-note); box-shadow: none; }
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one:has(> .sh-best) { padding-inline-end: calc(var(--seal-stub) + 14px); }
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one:hover { border-color: var(--seal-ink); }
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one > :is(.mw-offer-pic, .ot-logo) { grid-area: auto; grid-column: 1; grid-row: 1; width: 52px; height: 52px; border: 1px solid var(--seal-line); border-radius: 4px; background: #fff; }
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one > .sh-tile-text { grid-area: auto; grid-column: 2; grid-row: 1; }
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one > .sh-tile-card { grid-area: auto; grid-column: 1 / span 2; margin-top: 6px; }
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one > .sh-tile-hint { grid-area: auto; grid-column: 1 / span 2; }
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one > .sh-best { grid-area: auto; position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--seal-stub); display: grid; align-content: center; justify-items: center; gap: 2px; padding: 12px 8px 12px 10px; border-radius: 0; background: var(--seal-plate); text-align: center; }
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one > .sh-best::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: -5px; width: 9px; background: var(--seal-punch); }
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one > .sh-best::after { content: ""; position: absolute; inset: 5px 5px 5px 9px; border: 1px solid rgb(230 198 110 / .45); border-radius: 2px; pointer-events: none; }
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one .sh-best small { color: var(--seal-cream); font-size: 13px; font-weight: 600; white-space: normal; }
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one .sh-best b.rp-money { color: var(--seal-gold); font-size: 21px; font-weight: 700; line-height: 1.15; white-space: normal; text-wrap: balance; }
+:root:not(#_):not(#_):not(#_) .rp-public .sh-tile-text .sh-tag { border-radius: 2px; border-color: var(--seal-line-2); background: transparent; }
+
+/* ----- A card in the list ----- */
+:root:not(#_):not(#_):not(#_) .rp-public .crow { position: relative; display: grid; grid-template-columns: 84px minmax(0, 1fr); grid-auto-rows: auto; align-items: start; align-content: start; gap: 10px 12px; padding: 14px; padding-inline-end: calc(var(--seal-stub) + 14px); overflow: hidden; border: 1px solid var(--seal-line-2); border-radius: 6px; background: var(--seal-note); box-shadow: none; }
+:root:not(#_):not(#_):not(#_) .rp-public .crow > .crow-rank { display: none; }
+:root:not(#_):not(#_):not(#_) .rp-public .crow > .crow-art { grid-column: 1; grid-row: 1; width: 84px; }
+:root:not(#_):not(#_):not(#_) .rp-public .crow > .crow-id { grid-column: 2; grid-row: 1; }
+:root:not(#_):not(#_):not(#_) .rp-public .crow > .crow-acts { grid-column: 1 / span 2; grid-row: 2; }
+:root:not(#_):not(#_):not(#_) .rp-public .crow > .crow-figure { grid-column: auto; grid-row: auto; position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--seal-stub); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: 2px; padding: 12px 8px 12px 10px; background: var(--seal-plate); text-align: center; }
+:root:not(#_):not(#_):not(#_) .rp-public .crow > .crow-figure::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: -5px; width: 9px; background: var(--seal-punch); }
+:root:not(#_):not(#_):not(#_) .rp-public .crow > .crow-figure::after { content: ""; position: absolute; inset: 5px 5px 5px 9px; border: 1px solid rgb(230 198 110 / .45); border-radius: 2px; pointer-events: none; }
+:root:not(#_):not(#_):not(#_) .rp-public .crow .crow-figure-k { color: var(--seal-cream); font-size: 13px; font-weight: 600; line-height: 1.3; }
+:root:not(#_):not(#_):not(#_) .rp-public .crow .crow-figure-v { color: var(--seal-cream); font-size: 21px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+:root:not(#_):not(#_):not(#_) .rp-public .crow .crow-figure-v.is-money { color: var(--seal-gold); }
+:root:not(#_):not(#_):not(#_) .rp-public .crow .crow-figure-fee { justify-self: center; color: var(--seal-cream-2); font-size: 13px; line-height: 1.3; }
+@media (min-width: 900px) {
+  :root { --seal-stub: 132px; }
+  :root:not(#_):not(#_):not(#_) .rp-public .crow { grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; }
+  :root:not(#_):not(#_):not(#_) .rp-public .crow > .crow-art { width: 112px; }
+  :root:not(#_):not(#_):not(#_) .rp-public .crow > .crow-acts { grid-column: 3; grid-row: 1; }
+  :root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-figure b { font-size: 34px; }
+}
+
+/* ================= The wallet's questions, on the plate =================
+ * The questions are a moment, like the hero: the ground is the plate, and each choice is a paper note laid on it.
+ */
+:root:not(#_):not(#_):not(#_) .rp-public main:has(> .k-page[data-testid="wallet-ask"]) { background: var(--seal-plate); }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] { --k-ink: var(--seal-cream); --k-ink-2: var(--seal-cream-2); --k-page: var(--seal-plate); --k-action: var(--seal-gold); --k-on-action: var(--seal-plate); --k-line: var(--seal-plate-line); background: transparent; color: var(--seal-cream); }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] :is(.k-tile, .k-chip, .k-cardrow, .k-card, .k-input, fieldset) { --k-ink: var(--seal-ink); --k-ink-2: var(--seal-ink-2); --k-action: var(--seal-plate); --k-on-action: var(--seal-cream); --k-line: var(--seal-line); }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] :is(.k-title, .k-question, .k-head-line, .k-text, .k-text-2, .k-crumbs, .k-crumbs a) { color: var(--seal-cream); }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] .k-question { font-size: 26px; line-height: 1.35; }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] :is(.k-link, button.k-link) { color: var(--seal-gold); }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] .k-tile { box-shadow: none; border-radius: 4px; }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] .k-tile:is([aria-pressed="true"], [aria-checked="true"], [aria-expanded="true"]) { background: #FFFDF2; box-shadow: 0 0 0 2px var(--seal-gold), inset 0 0 0 1px var(--seal-plate); }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] .k-chip { box-shadow: none; }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] .k-chip:is([aria-pressed="true"], [aria-checked="true"]) { background: var(--seal-gold); color: var(--seal-plate); }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] .k-btn.k-btn--primary { background: var(--seal-gold); color: var(--seal-plate); box-shadow: inset 0 0 0 1px var(--seal-plate), inset 0 0 0 3px var(--seal-gold), inset 0 0 0 4px var(--seal-plate); }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] .k-btn.k-btn--primary:disabled { background: transparent; color: var(--seal-cream-2); box-shadow: inset 0 0 0 1px var(--seal-plate-line); }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] :is(.k-btn, .k-link, .k-tile, .k-chip):focus-visible { outline: 2px solid var(--seal-cream); outline-offset: 2px; }
+
+/* ================= The best one is on the plate ================= */
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) .k-card.k-card--framed { --k-ink: var(--seal-cream); --k-ink-2: var(--seal-cream-2); --k-money: var(--seal-mint); --k-line: var(--seal-plate-line); --k-label-bg: var(--seal-plate-2); --k-label-text: var(--seal-cream); --k-action: var(--seal-gold); background: var(--seal-plate); color: var(--seal-cream); box-shadow: inset 0 0 0 1px var(--seal-plate), inset 0 0 0 2px rgb(230 198 110 / .7), inset 0 0 0 5px var(--seal-plate), inset 0 0 0 6px rgb(230 198 110 / .35); }
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) .k-card.k-card--framed :is(a, b, span, p, h2, h3) { color: inherit; }
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) .k-card.k-card--framed :is(.k-money--back, .rp-money) { color: var(--seal-mint); }
+
+/* The questions' action bar stays on the plate. */
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] .k-bar { background: var(--seal-plate); border-color: var(--seal-plate-line); box-shadow: inset 0 1px 0 var(--seal-plate-line); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* A store's best card: a certificate on the plate. */
+:root:not(#_):not(#_):not(#_) .rp-public .sh-row.is-top { --k-ink: var(--seal-cream); --k-ink-2: var(--seal-cream-2); --k-money: var(--seal-mint); --k-line: var(--seal-plate-line); --k-label-bg: var(--seal-plate-2); --k-label-text: var(--seal-cream); border: 0; border-radius: 6px; background: var(--seal-plate); color: var(--seal-cream); box-shadow: inset 0 0 0 1px var(--seal-plate), inset 0 0 0 2px rgb(230 198 110 / .7), inset 0 0 0 5px var(--seal-plate), inset 0 0 0 6px rgb(230 198 110 / .35); }
+:root:not(#_):not(#_):not(#_) .rp-public .sh-row.is-top :is(a, span, dt, dd, b) { color: var(--seal-cream); }
+:root:not(#_):not(#_):not(#_) .rp-public .sh-row.is-top .sh-row-parts > div { border-color: var(--seal-plate-line); }
+:root:not(#_):not(#_):not(#_) .rp-public .sh-row.is-top .is-total :is(dd, dd span, .k-money) { color: var(--seal-mint); }
+:root:not(#_):not(#_):not(#_) .rp-public .sh-row.is-top .is-total dt { color: var(--seal-gold); }
+
+/* Section heads: a short engraved rule under the words. */
+:root:not(#_):not(#_):not(#_) .rp-public :is(.k-section-title, .rp-home section > h2) { display: block; }
+:root:not(#_):not(#_):not(#_) .rp-public :is(.k-section-title, .rp-home section > h2)::after { content: ""; display: block; width: 64px; height: 8px; margin-top: 6px; background: var(--seal-band-ink) 0 50% / auto 8px repeat-x; }
+/* Every word in a card's stub reads on the plate, whichever page draws the row. */
+:root:not(#_):not(#_):not(#_) .rp-public .crow > .crow-figure :is(span, small, b) { color: var(--seal-cream); }
+:root:not(#_):not(#_):not(#_) .rp-public .crow > .crow-figure .crow-figure-v.is-money { color: var(--seal-gold); }
