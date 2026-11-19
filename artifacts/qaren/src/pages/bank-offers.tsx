@@ -1,9 +1,9 @@
-import { ShopTabs } from "@/pages/shops";
-import { PointsStores } from "@/components/rp/wallet-hub";
-import { BestOfferCards } from "@/components/rp/best-offer-cards";
+import { Link } from "wouter";
+import { DoorTop } from "@/components/rp/door";
+import { BestOfferCardsLine } from "@/components/rp/best-offer-cards";
+import { PointsCoin } from "@/components/rp/points-coin";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search } from "lucide-react";
-import { PageBand } from "@/components/rp/shell";
+import { ChevronLeft, Search } from "lucide-react";
 import { OfferTile, riyadhToday, useHeldWallet, usePublicOffers } from "@/components/rp/offer-tile";
 import { trackEvent } from "@/lib/analytics";
 import { formatDate } from "@/lib/format";
@@ -12,10 +12,16 @@ import { bankNameAr, coveredCards, dayMonthAr } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
 import "@/components/rp/my-wallet.css";
 import "@/components/rp/bank-offers.css";
-import { NAMES } from "@/lib/names";
+import type { BankOffer } from "@/lib/my-wallet";
 
 const FIRST = 24;
 const MORE = 24;
+/** The gold line to the stores sits after this many offers (Innovation Scout's brief B2, 19 Nov 2026). */
+const GOLD_AFTER = 5;
+/** «ينتهي قريب» first (the default: a reason to look today), or «أعلى خصم» (brief B1.3). */
+type Sort = "end" | "pct";
+const bySort = (sort: Sort) => (a: BankOffer, b: BankOffer): number =>
+  sort === "pct" ? (b.pct ?? -1) - (a.pct ?? -1) || a.endsAt.localeCompare(b.endsAt) : a.endsAt.localeCompare(b.endsAt) || (b.pct ?? -1) - (a.pct ?? -1);
 const KINDS = Object.keys(OFFER_CATEGORY_AR) as OfferCategory[];
 
 /** The bank asked for in the link (`/offers?bank=sab`, from a card page), when there is one. */
@@ -79,6 +85,7 @@ export default function BankOffersPage() {
     if (searchOpen) searchInput.current?.focus();
   }, [searchOpen]);
   const [shown, setShown] = useState(FIRST);
+  const [sort, setSort] = useState<Sort>("end");
   const today = useMemo(riyadhToday, []);
 
   const offers = reply?.offers ?? [];
@@ -103,8 +110,7 @@ export default function BankOffersPage() {
   const showSearch = !withWallet || inScope.length > FIRST || query !== "";
   const inBank = inScope.filter((o) => bank == null || o.bankSlug === bank);
   const kinds = KINDS.filter((k) => inBank.some((o) => o.category === k));
-  const list = inBank.filter((o) => (kind == null || o.category === kind) && (!q || foldName(o.merchantAr).includes(q)));
-  const cardOnly = list.filter((o) => o.cardOnly).length;
+  const list = inBank.filter((o) => (kind == null || o.category === kind) && (!q || foldName(o.merchantAr).includes(q))).sort(bySort(sort));
   const read = sources.reduce<string | null>((m, s) => (!m || s.checkedAt > m ? s.checkedAt : m), null);
   const fresh = read != null && Date.parse(`${today}T00:00:00Z`) - Date.parse(`${read.slice(0, 10)}T00:00:00Z`) <= FRESH_DAYS * 86_400_000;
   const pick = (next: () => void) => {
@@ -134,20 +140,11 @@ export default function BankOffersPage() {
 
   return (
     <div className="bo-page" dir="rtl">
-      <PageBand
-        tone="band"
-        title={NAMES.offers}
-        dek={reply && !reply.failed && !withWallet ? `${offersAr(offers.length)} على بطاقات ${sources.length} جهة. اختر بنكك وشوف عروضه.` : undefined}
-        crumbs={[{ label: "العروض" }]}
-        crumbsWide
-        updated={read && !withWallet ? formatDate(read) : null}
-        disclosure={false}
-      />
+      {/* 19 Nov 2026 (Innovation Scout's brief, Nasser's «continue»): the same top as «المتاجر», then the offers first.
+          Nasser's best cards (18 Nov, 21:05) fold into one line on «كل البنوك», and his gold points move to «المتاجر»
+          with one gold line here, after the fifth offer. */}
+      <DoorTop active="bank" />
       <div className="rp-container bo-wrap">
-        <ShopTabs active="bank" />
-        {/* 18 Nov 2026 (Nasser, 21:05): first, which card gets the most discounts; then Riyal+ points for anyone shopping. */}
-        <BestOfferCards cards={reply && !reply.failed ? reply.bestCards ?? [] : []} heldIds={wallet.ids} onPick={pickBank} />
-        <PointsStores from="offers" />
         <span id="offers-list-top" className="bo-anchor" aria-hidden />
         {withWallet ? (
           <div className="bo-scope" role="group" aria-label="أي عروض تشوف" data-testid="offers-scope">
@@ -159,6 +156,7 @@ export default function BankOffersPage() {
             </button>
           </div>
         ) : null}
+        {!mine ? <BestOfferCardsLine cards={reply && !reply.failed ? reply.bestCards ?? [] : []} heldIds={wallet.ids} onPick={pickBank} /> : null}
         <div className="bo-tools">
           {showSearch ? (
             <label className={`mw-search bo-search${searchOpen || query ? " is-open" : ""}`}>
@@ -235,6 +233,22 @@ export default function BankOffersPage() {
               <Search size={16} aria-hidden /> بحث
             </button>
           ) : null}
+          <label className="bo-sort">
+            <span>الترتيب</span>
+            <select
+              value={sort}
+              onChange={(e) =>
+                pick(() => {
+                  setSort(e.target.value as Sort);
+                  trackEvent("offers_sort", { sort: e.target.value });
+                })
+              }
+              data-testid="select-offers-sort"
+            >
+              <option value="end">ينتهي قريب</option>
+              <option value="pct">أعلى خصم</option>
+            </select>
+          </label>
           </div>
         </div>
 
@@ -254,17 +268,10 @@ export default function BankOffersPage() {
               {offersAr(list.length)}
               {mine ? ` على بطاقاتك${fresh ? " هالأسبوع" : ""}` : ""}
               {bank ? ` من ${bankName.get(bank) ?? bank}` : ""}
-              {/* With a wallet, «آخر تحديث» joins this line (Design's placeholder; Head of Product's words to come). */}
-              {withWallet ? "" : "، مرتبة: الأقرب انتهاءً أول"}
+              {/* The order is the sort's own words now, in the row above; each tile carries «بالبطاقة نفسها» itself. */}
               {read ? ` · آخر تحديث ${dayMonthAr(read.slice(0, 10), today)}` : ""}
-              {withWallet ? "" : "."}
             </p>
             )}
-            {cardOnly > 0 && !withWallet ? (
-              <p className="bo-line is-warn">
-                {offersAr(cardOnly)} منها ما تسري لو دفعت بمحفظة الجوال: ادفع بالبطاقة نفسها.
-              </p>
-            ) : null}
             {list.length === 0 && mine && mineList.length === 0 ? (
               <div className="bo-none" data-testid="text-offers-none-mine">
                 <p className="bo-line">ما لقينا عروض على بطاقاتك الحين.</p>
@@ -276,9 +283,10 @@ export default function BankOffersPage() {
               <p className="bo-line">ما لقينا عرض بهذا الاسم. جرّب اسم ثاني أو شيل الفلتر.</p>
             ) : (
               <ul className="ot-tiles" data-testid="list-offers">
-                {list.slice(0, shown).map((o) => (
-                  <OfferTile key={o.id} offer={o} today={today} held={held} bankAr={bankName.get(o.bankSlug) ?? null} where="offers_page" />
-                ))}
+                {list.slice(0, shown).flatMap((o, i) => {
+                  const tile = <OfferTile key={o.id} offer={o} today={today} held={held} bankAr={bankName.get(o.bankSlug) ?? null} where="offers_page" />;
+                  return i === GOLD_AFTER - 1 ? [tile, <GoldLine key="gold" />] : [tile];
+                })}
               </ul>
             )}
             {list.length > shown ? (
@@ -306,5 +314,22 @@ export default function BankOffersPage() {
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * One gold line after the fifth offer (Innovation Scout's brief B2, 19 Nov 2026): Riyal+ points are earned at the
+ * stores, not on the banks' offers, so the full points section lives on «المتاجر» and this line leads there.
+ */
+function GoldLine() {
+  return (
+    <li className="ot-gold">
+      <Link href="/shops" onClick={() => trackEvent("offers_gold_line", {})} data-testid="link-offers-gold">
+        <PointsCoin size={20} />
+        <span>+ نقاط ريال+ على مشترياتك من المتاجر</span>
+        <small className="ot-gold-label">مثال، قريباً</small>
+        <ChevronLeft aria-hidden />
+      </Link>
+    </li>
   );
 }

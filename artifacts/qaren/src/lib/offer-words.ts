@@ -50,13 +50,24 @@ export function shortCardName(nameAr: string, bankSlug?: string | null): string 
 
 /**
  * What the offer gives, split as the tile shows it: the figure at the end of the merchant's line («خصم 10%»,
- * «خصم حتى 30%», «استرداد نقدي 7%»), and what it applies to, when it isn't the whole store («على رسوم التسجيل»).
- * An offer without a percent keeps the bank's own words, on their own line.
+ * «خصم حتى 30%», «كاش باك 7%»), and what it applies to, when it isn't the whole store («على رسوم التسجيل»).
+ *
+ * 19 Nov 2026 (Innovation Scout's brief B3): an amount is a figure too: «خصم 100 ريال» on the merchant's line and
+ * «عند شراء 400 ريال» under it, never one sentence. «يصل إلى» reads «حتى», and «استرداد نقدي» reads «كاش باك»
+ * (the dictionary's word). An offer with no figure at all («حلى مجاني») keeps the bank's own words, on their own line.
  */
 export function offerFigure(o: Pick<BankOffer, "titleAr" | "pct">): { figure: string | null; words: string | null; scope: string | null } {
-  const t = o.titleAr.trim();
-  const m = /^((?:خصم|استرداد نقدي|كاش باك)(?:\s+(?:حتى|إضافي))?\s+\d+(?:\.\d+)?\s*%)\s*(.*)$/.exec(t);
-  if (m) return { figure: m[1]!.replace(/\s+%/, "%"), words: null, scope: m[2]!.trim() || null };
+  const t = o.titleAr.trim().replace(/\s+/g, " ");
+  const tidy = (f: string) => f.replace(/\s+%/, "%").replace(/^استرداد نقدي/, "كاش باك");
+  const rest = (x: string | undefined) => x?.trim() || null;
+  const pct = /^((?:خصم|استرداد نقدي|كاش باك)(?: (?:حتى|إضافي))? \d+(?:\.\d+)? ?%) ?(.*)$/.exec(t);
+  if (pct) return { figure: tidy(pct[1]!), words: null, scope: rest(pct[2]) };
+  const upTo = /^خصم يصل (?:إلى|الى) (\d+(?:\.\d+)?) ?% ?(.*)$/.exec(t);
+  if (upTo) return { figure: `خصم حتى ${upTo[1]}%`, words: null, scope: rest(upTo[2]) };
+  const pctFirst = /^(\d+(?:\.\d+)?) ?% (خصم|كاش باك|استرداد نقدي) ?(.*)$/.exec(t);
+  if (pctFirst) return { figure: tidy(`${pctFirst[2]} ${pctFirst[1]}%`), words: null, scope: rest(pctFirst[3]) };
+  const amount = /^((?:خصم|وفّر|وفر)(?: حتى)? [\d,]+(?:\.\d+)? ?(?:ريال|دولار)) ?(.*)$/.exec(t);
+  if (amount) return { figure: amount[1]!, words: null, scope: rest(amount[2]) };
   return { figure: null, words: t, scope: null };
 }
 

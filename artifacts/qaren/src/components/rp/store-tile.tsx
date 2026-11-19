@@ -1,6 +1,9 @@
 import { Link } from "wouter";
+import { ChevronLeft } from "lucide-react";
 import { OfferPicture } from "@/components/rp/offer-tile";
 import { loadChoice } from "@/lib/my-wallet";
+import { storeFace, type StoreCardFace } from "@/lib/store-order";
+import "./door.css";
 
 /** «نقاط ريال+» at a store: points per riyal (= percent back). `example` only in the local preview. */
 export interface StorePoints {
@@ -19,8 +22,10 @@ export interface StoreTileData {
   /** The most a card returns per 100 riyals there: the bank's offer + the card's reward. */
   bestPer100: number | null;
   points: StorePoints | null;
+  /** The card behind `bestPer100` (19 Nov 2026: an «up to» number names its card). */
+  best?: StoreCardFace | null;
   /** With the visitor's cards (`?mine=`): his best card there and what it returns on 100 riyals. */
-  mine?: { per100: number | null; nameAr: string; slug: string; known: boolean } | null;
+  mine?: (StoreCardFace & { per100: number | null; known: boolean }) | null;
 }
 
 export interface StoreGroup {
@@ -49,38 +54,36 @@ export function storesUrl(): string {
   return ids.length > 0 ? `/api/stores?mine=${ids.join(",")}` : "/api/stores";
 }
 
-/** One store in a list: green = riyals back, gold = «نقاط ريال+» (colour rules, 17 Nov 2026). */
+/**
+ * One store in a list, with one number (Innovation Scout's brief C2, 19 Nov 2026): what comes back per 100 riyals,
+ * green, with the card it needs named under it; then at most one small line. With his cards on this browser, the
+ * number is his own best card's; without them, the most any card returns there, with its bank. Riyal+ points (examples
+ * for now) stay on the store's page and in the gold section, never in this number.
+ */
 export function StoreTileLink({ s, onClick, testId }: { s: StoreTileData; onClick?: () => void; testId?: string }) {
-  const total = storeTotal(s);
-  const mine = mineTotal(s);
+  const withWallet = loadChoice().ids.length > 0;
+  const face = storeFace(s, withWallet);
   return (
-    <Link href={`/shops/${s.slug}`} className="sh-tile" onClick={onClick} data-testid={testId ?? `link-shop-${s.slug}`}>
+    <Link href={`/shops/${s.slug}`} className="sh-tile sh-tile--one" onClick={onClick} data-testid={testId ?? `link-shop-${s.slug}`}>
       <OfferPicture src={s.imageUrl} name={s.nameAr} />
       <span className="sh-tile-text">
         <b>{s.nameAr}</b>
         <span>{s.kindAr}</span>
         {s.offerCount > 0 ? <span className="sh-tag">عرض من {s.bankCount === 1 ? "بنك" : s.bankCount === 2 ? "بنكين" : `${s.bankCount} بنوك`}</span> : null}
       </span>
-      {total > 0 || s.points ? (
-        <span className="sh-best">
-          {total > 0 ? (
-            <>
-              <small>يرجع لك حتى</small>
-              <b className="rp-money" dir="ltr">{pctText(total)}</b>
-            </>
-          ) : null}
-          {/* Loop 1.1 (Nasser, 18 Nov 2026): with his cards, what his own best card returns here. */}
-          {mine != null ? (
-            <span className="sh-best-mine" data-testid={`tile-mine-${s.slug}`}>
-              ببطاقتك: <b className="rp-money" dir="ltr">{pctText(mine)}</b>
+      {face ? (
+        <>
+          <span className="sh-best" data-testid={`tile-figure-${s.slug}`}>
+            <small>{face.lead}</small>
+            <b className="rp-money">{face.figure}</b>
+          </span>
+          <span className="sh-tile-card">{face.card}</span>
+          {face.hint ? (
+            <span className="sh-tile-hint" data-testid={`tile-hint-${s.slug}`}>
+              {face.hint} <ChevronLeft aria-hidden />
             </span>
           ) : null}
-          {s.points ? (
-            <span className="sh-best-pts rp-points">
-              {s.points.example ? `+ ${pctText(s.points.rate)} نقاط ريال+` : `منها ${pctText(s.points.rate)} نقاط ريال+`}
-            </span>
-          ) : null}
-        </span>
+        </>
       ) : null}
     </Link>
   );

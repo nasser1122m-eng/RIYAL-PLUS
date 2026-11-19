@@ -60,8 +60,12 @@ export function OfferTile({
   const mine = coveredCards(o, held ?? []);
   const where_ = isAbroad(o) && o.countryAr ? (o.countryAr === "دولي" ? "برا السعودية" : `في ${o.countryAr}`) : null;
   const applies = [scope, where_].filter(Boolean).join("، ");
-  // «بالبطاقة نفسها» decides whether the offer works for someone who pays by phone, so it gets its own line (Design, 18 Nov).
-  const conditions = [o.codeAr ? `الرمز: ${o.codeAr}` : o.needsCode ? "برمز من صفحة العرض" : null].filter((x): x is string => x != null);
+  // The conditions as short flags on one line (Innovation Scout's brief B3.4, 19 Nov 2026), in this order, only when
+  // true: «بالبطاقة نفسها» first, because it decides whether the offer works for someone who pays by phone, then the
+  // code. («مرة وحدة لكل عميل» and «تشتغل على مدى» join when the offers' data carries them.)
+  const flags = [o.cardOnly ? "بالبطاقة نفسها، مو بالجوال" : null, o.codeAr ? `الرمز: ${o.codeAr}` : o.needsCode ? "برمز من صفحة العرض" : null].filter(
+    (x): x is string => x != null,
+  );
   return (
     <li className="ot-item" data-testid={`offer-${o.id}`}>
       <a
@@ -93,16 +97,15 @@ export function OfferTile({
             {/* The line itself says «على بطاقتك», so no «معك» label (Design, 18 Nov). */}
             <span className="ot-card-text">{offerCardLine(o, mine, bankAr)}</span>
           </span>
-          {o.cardOnly ? (
-            <span className="ot-cond">
+          {flags.length > 0 ? (
+            <span className="ot-cond" data-testid={`offer-flags-${o.id}`}>
               <Info aria-hidden />
-              بالبطاقة نفسها، مو بالجوال
+              {flags.join(" · ")}
             </span>
           ) : null}
           <span className="ot-foot">
             <span>
               {left <= 0 ? <b className="ot-today">ينتهي اليوم</b> : `لين ${dayMonthAr(o.endsAt, today)}`} · حسب شروط البنك
-              {conditions.map((c) => ` · ${c}`).join("")}
             </span>
             <span className="ot-open">
               افتح العرض <ExternalLink aria-hidden />

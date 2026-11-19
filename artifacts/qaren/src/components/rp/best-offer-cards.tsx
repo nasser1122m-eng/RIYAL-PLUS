@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { KButton, KLabel } from "@/components/kit";
 import { CardRender } from "@/components/rp/primitives";
 import { trackEvent } from "@/lib/analytics";
@@ -107,5 +108,50 @@ export function BestOfferCards({ cards, heldIds, onPick }: { cards: readonly Bes
         ))}
       </div>
     </section>
+  );
+}
+
+/**
+ * 19 Nov 2026 (Innovation Scout's brief B2): the best cards folded into one line under the switch, so the offers come
+ * first: the card with the most offers, its name and its count, and an arrow. A tap opens the three cards as before,
+ * with the same rule and the same two buttons. The page shows it on «كل البنوك» only: on «على بطاقاتك» he is already
+ * looking at his own cards.
+ */
+export function BestOfferCardsLine({ cards, heldIds, onPick }: { cards: readonly BestOfferCard[]; heldIds: readonly number[]; onPick: (bankSlug: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const top = cards[0];
+  if (!top) return null;
+  return (
+    <div className="bo-bestline-wrap">
+      <button
+        type="button"
+        className="bo-bestline"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(!open);
+          if (!open) trackEvent("offers_best_cards_open", { card: top.slug });
+        }}
+        data-testid="button-best-cards-line"
+      >
+        <span className="bo-bestline-art" aria-hidden>
+          <CardRender
+            size="sm"
+            color={top.cardArtColor ?? top.bank.brandColor ?? "#0F5A44"}
+            bankName={bankNameAr(top.bankSlug, top.bankNameAr)}
+            bank={top.bank}
+            cardName={top.nameAr}
+            imageUrl={top.imageUrl}
+            network={top.network as never}
+            tier={top.tier as never}
+            className="rp-card-art"
+          />
+        </span>
+        <span className="bo-bestline-text">
+          أكثر بطاقة عليها عروض: <b>{shortCardName(top.nameAr, top.bankSlug)}</b> · {offersAr(top.count)}
+        </span>
+        <ChevronDown aria-hidden />
+      </button>
+      {open ? <BestOfferCards cards={cards} heldIds={heldIds} onPick={onPick} /> : null}
+    </div>
   );
 }

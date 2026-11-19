@@ -14,9 +14,29 @@ import { STORES } from "../data/stores";
 
 const norm = (s: string): string => s.trim().toLowerCase().replace(/\s+/g, " ");
 
+/**
+ * Our copies that are ad banners with their own figure printed on them (Innovation Scout's brief B3.5, 19 Nov 2026).
+ * Of the 758 pictures, these 11 are, all from Al Rajhi's offers page; the rest are logos (4 are photos with no
+ * figure). A banner's «20%» beside the tile's own green «20%» is the crowding, so the tile skips it: another offer's
+ * logo for the same shop, the store's logo, or the shop's letter, until a logo is copied.
+ */
+export const BANNER_PICTURES: ReadonlySet<string> = new Set([
+  "fb3b3d86f706f65d.jpg", // AliExpress
+  "7cfb153d554f16ea.jpg", // صن رول
+  "1c094959417753dc.jpg", // زيوكس
+  "0f76908dc15a65cd.jpg", // سكيل كورت اكاديمي
+  "5df7be706f685a57.jpg", // كراون بلازا الرياض
+  "f3edb99b1ebd681a.jpg", // المطار
+  "841dfe9ac10ce425.jpg", // منتجع رويال لازور
+  "3b9469f9aa9c75a4.jpg", // ان بار
+  "6f5f6fc15cd5c224.jpg", // ديتاليواوتو
+  "454c880e120877cb.jpg", // هيم سبا
+  "f7dccfa3a36fd949.jpg", // حكيم عيون
+]);
+
 const ownCopy = (o: Pick<OfficialOffer, "id" | "imageUrl">): string | null => {
   const file = (o.imageUrl ? OFFER_IMAGES[o.imageUrl] : undefined) ?? OFFER_IMAGES_BY_OFFER[o.id];
-  return file ? `/assets/offers/${file}` : null;
+  return file && !BANNER_PICTURES.has(file) ? `/assets/offers/${file}` : null;
 };
 
 let byShop: Map<string, string> | null = null;

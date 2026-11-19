@@ -44,3 +44,14 @@
 :root:not(#_) .ot-today { color: var(--k-warning, #B3261E); font-weight: 700; }
 :root:not(#_) .ot-open { display: inline-flex; align-items: center; gap: 4px; color: var(--k-action, #0F5A44); font-size: 15px; font-weight: 700; white-space: nowrap; }
 :root:not(#_) .ot-open > svg { width: 16px; height: 16px; }
+
+/*
+ * One tile, the same everywhere (Innovation Scout's brief B3, 19 Nov 2026, on Design's offer-row doc §1): the figure
+ * stays at the end of the merchant's first line. A long name wraps under itself (two lines at most), never pushing the
+ * figure onto a line of its own. Doubled :not(#_) to outrank «اللمسة»'s wrapping rule in touch.css.
+ */
+:root:not(#_):not(#_) .rp-public .ot-head { flex-wrap: nowrap; align-items: flex-start; }
+:root:not(#_):not(#_) .rp-public .ot-merchant { flex: 1 1 0; min-width: 0; }
+:root:not(#_):not(#_) .rp-public .ot-figure { flex: none; }
+:root:not(#_) .ot-cond { align-items: flex-start; }
+:root:not(#_) .ot-cond > svg { margin-top: 3px; }

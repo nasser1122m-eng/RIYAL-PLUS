@@ -174,6 +174,8 @@ async function storeList(now: Date) {
         offerCount: offers.length,
         bankCount: new Set(offers.map((o) => o.bankSlug)).size,
         bestPer100: top ? top.totalSar : null,
+        // The card behind that figure (brief C2, 19 Nov 2026: an «up to» number names its card).
+        best: top ? rowFace(top) : null,
       });
     }
     listCache.at = Date.now();
@@ -188,11 +190,30 @@ async function storeList(now: Date) {
  * 18 Nov 2026 (loop 1.1, «ببطاقتك»): with the visitor's cards (`?mine=`, kept in his browser), each store also says what
  * his best card there returns on 100 riyals, from the same ranking as the store page.
  */
-export function mineAt(rows: StoreCardRow[], mine: number[]): { per100: number | null; nameAr: string; slug: string; known: boolean } | null {
+export function mineAt(rows: StoreCardRow[], mine: number[]): (RowFace & { per100: number | null; known: boolean }) | null {
   const his = rows.filter((r) => mine.includes(r.cardId));
   const best = his.find((r) => r.known) ?? his[0];
-  return best ? { per100: best.known ? best.totalSar : null, nameAr: best.nameAr, slug: best.slug, known: best.known } : null;
+  return best ? { ...rowFace(best), per100: best.known ? best.totalSar : null, known: best.known } : null;
 }
+
+/** A card's row at a store, as a list tile names it: its name and bank, whether the bank has an offer for it there, and
+ * whether its figure counts points or miles in riyals («≈»). */
+export interface RowFace {
+  nameAr: string;
+  slug: string;
+  bankSlug: string;
+  bankNameAr: string;
+  offer: boolean;
+  approx: boolean;
+}
+export const rowFace = (r: StoreCardRow): RowFace => ({
+  nameAr: r.nameAr,
+  slug: r.slug,
+  bankSlug: r.bankSlug,
+  bankNameAr: r.bankNameAr,
+  offer: r.offer != null,
+  approx: r.kind !== "cash" && (r.rewardSar ?? 0) > 0,
+});
 
 router.get("/stores", async (req, res, next) => {
   try {

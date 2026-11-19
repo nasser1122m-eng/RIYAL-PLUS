@@ -47,11 +47,18 @@ describe("the offer's figure and what it applies to", () => {
     assert.deepEqual(offerFigure({ titleAr: "خصم 52% على رسوم التسجيل", pct: 52 }), { figure: "خصم 52%", words: null, scope: "على رسوم التسجيل" });
     assert.deepEqual(offerFigure({ titleAr: "خصم 15%", pct: 15 }), { figure: "خصم 15%", words: null, scope: null });
     assert.deepEqual(offerFigure({ titleAr: "خصم حتى 30% كل يوم اثنين", pct: 30 }), { figure: "خصم حتى 30%", words: null, scope: "كل يوم اثنين" });
-    assert.deepEqual(offerFigure({ titleAr: "استرداد نقدي 7%", pct: 7 }), { figure: "استرداد نقدي 7%", words: null, scope: null });
+    assert.deepEqual(offerFigure({ titleAr: "استرداد نقدي 7%", pct: 7 }), { figure: "كاش باك 7%", words: null, scope: null });
   });
   it("keeps the bank's own words when the offer has no percent up front", () => {
     assert.deepEqual(offerFigure({ titleAr: "اطلب أي مشروب واحصل على الثاني مجاناً", pct: null }), { figure: null, words: "اطلب أي مشروب واحصل على الثاني مجاناً", scope: null });
-    assert.deepEqual(offerFigure({ titleAr: "خصم 100 ريال عند شراء 400 ريال", pct: null }), { figure: null, words: "خصم 100 ريال عند شراء 400 ريال", scope: null });
+    // 19 Nov 2026 (brief B3.2): an amount is the figure, and its condition goes under it.
+    assert.deepEqual(offerFigure({ titleAr: "خصم 100 ريال عند شراء 400 ريال", pct: null }), { figure: "خصم 100 ريال", words: null, scope: "عند شراء 400 ريال" });
+    assert.deepEqual(offerFigure({ titleAr: "وفّر حتى 500 ريال", pct: null }), { figure: "وفّر حتى 500 ريال", words: null, scope: null });
+    assert.deepEqual(offerFigure({ titleAr: "خصم حتى 150 دولار بحسب قيمة الشراء", pct: null }), { figure: "خصم حتى 150 دولار", words: null, scope: "بحسب قيمة الشراء" });
+    assert.deepEqual(offerFigure({ titleAr: "خصم حتى 1,000 ريال", pct: null }), { figure: "خصم حتى 1,000 ريال", words: null, scope: null });
+    assert.deepEqual(offerFigure({ titleAr: "خصم يصل الى 25%", pct: 25 }), { figure: "خصم حتى 25%", words: null, scope: null });
+    assert.deepEqual(offerFigure({ titleAr: "10% كاش باك على حجوزات الفنادق و5% على حجوزات الطيران", pct: 10 }), { figure: "كاش باك 10%", words: null, scope: "على حجوزات الفنادق و5% على حجوزات الطيران" });
+    assert.deepEqual(offerFigure({ titleAr: "حلى مجاني", pct: null }), { figure: null, words: "حلى مجاني", scope: null });
   });
 });
 

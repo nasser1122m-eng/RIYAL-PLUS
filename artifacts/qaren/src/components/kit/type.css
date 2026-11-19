@@ -19,11 +19,11 @@
 :root:not(#_):not(#_) .rp-public .rp-shell-footer .rp-shell-legal-links a { font-size: 13px; }
 
 /* ---------- Page titles and the lines under them ---------- */
-:root:not(#_):not(#_) .rp-public :is(.rp-cards-page, .bo-page, .rws-page) .rp-shell-band h1 { font-size: 26px; }
+:root:not(#_):not(#_) .rp-public :is(.rp-cards-page, .bo-page, .sh-page, .rws-page) .rp-shell-band h1 { font-size: 26px; }
 :root:not(#_):not(#_) .rp-public :is(.bo-page, .rws-page) .rp-shell-dek { font-size: 15px; }
 :root:not(#_):not(#_) .rp-public .bo-page .rp-shell-meta span { font-size: 13px; }
 @media (min-width: 768px) {
-  :root:not(#_):not(#_) .rp-public :is(.rp-cards-page, .bo-page, .rws-page) .rp-shell-band h1 { font-size: 32px; }
+  :root:not(#_):not(#_) .rp-public :is(.rp-cards-page, .bo-page, .sh-page, .rws-page) .rp-shell-band h1 { font-size: 32px; }
 }
 
 /* ---------- The home, under the hero ---------- */

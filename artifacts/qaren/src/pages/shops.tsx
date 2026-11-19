@@ -8,7 +8,10 @@ import { PageBand } from "@/components/rp/shell";
 import { OfferTile, riyadhToday } from "@/components/rp/offer-tile";
 import { bankNameAr, dayMonthAr, shortCardName } from "@/lib/offer-words";
 import { KButton, KCard, KCardPicture, KChip, KLabel, KMoney, KPageHeader, KPic, KSheet } from "@/components/kit";
-import { StoreTileLink, storeTotal, storesUrl, type StoreGroup, type StorePoints, type StoreTileData } from "@/components/rp/store-tile";
+import { StoreTileLink, storesUrl, type StoreGroup, type StorePoints, type StoreTileData } from "@/components/rp/store-tile";
+import { DoorTop } from "@/components/rp/door";
+import { PointsStores } from "@/components/rp/wallet-hub";
+import { orderStores } from "@/lib/store-order";
 import { cameFrom, trackEvent } from "@/lib/analytics";
 import { effectiveTotal, foldName, loadAsked, loadChoice, saveChoice, walletUpgrade, type BankOffer } from "@/lib/my-wallet";
 import { useHoldings } from "@/components/rp/wallet-phone";
@@ -100,7 +103,14 @@ function Failed({ retry, what }: { retry: () => void; what: string }) {
   );
 }
 
-/** «المتاجر» (/shops), under «العروض»: online stores by shelf; each tile says the most that comes back there per 100 riyals. */
+/** The points section sits after this many stores (Innovation Scout's brief C1, 19 Nov 2026). */
+const POINTS_AFTER = 6;
+
+/**
+ * «المتاجر» (/shops), under «العروض»: online stores by shelf; each tile says, in one number, what comes back there per
+ * 100 riyals (19 Nov 2026, Innovation Scout's brief C: the shared top, one row of chips, one number per store, an
+ * order that means something, the gold points section after the first six, and «كيف نحسب؟» under the list).
+ */
 export function ShopsPage() {
   usePageMeta({
     title: "وين بتتسوّق؟ أفضل بطاقة لكل متجر",
@@ -134,20 +144,19 @@ export function ShopsPage() {
   const list = stores.filter(
     (s) => (group === "all" || s.group === group) && (!q || foldName(s.nameAr).includes(q) || s.slug.includes(query.trim().toLowerCase())),
   );
-  const sorted = useMemo(() => [...list].sort((a, b) => storeTotal(b) - storeTotal(a) || b.offerCount - a.offerCount), [list]);
-  // Only real points join the figure; example rates («مثال») are shown beside it in gold.
+  const [walletCount] = useState(() => loadChoice().ids.length);
+  const withWallet = walletCount > 0;
+  const { list: sorted, same } = useMemo(() => orderStores(list, withWallet), [list, withWallet]);
+  // Only real points join the figure; example rates («مثال») live in the gold section, never in a tile's number.
   const withPoints = stores.some((s) => s.points && !s.points.example);
-  // «اللمسة» (Design, 18 Nov 2026): «مثال» once above the tiles, not on each.
-  const examplePoints = stores.some((s) => s.points?.example);
 
   return (
     <div className="sh-page" dir="rtl">
-      <PageBand tone="band" title="وين بتتسوّق؟" dek="اختر المتجر: نقول لك أفضل بطاقة، وكم يرجع لك." crumbs={[{ label: "العروض", href: "/offers" }, { label: "المتاجر" }]} disclosure={false} />
+      <DoorTop active="online" />
       <div className="rp-container sh-wrap">
-        <ShopTabs active="online" />
         <label className="mw-search sh-search">
           <Search size={18} aria-hidden />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="نون، نمشي، بوكينج..." aria-label="ابحث عن متجر" data-testid="input-shops-search" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="وين بتتسوّق؟ نون، نمشي، بوكينج…" aria-label="ابحث عن متجر" data-testid="input-shops-search" />
         </label>
         {groups.length > 0 ? (
           <div className="sh-chips" role="group" aria-label="الفئة">
@@ -170,17 +179,40 @@ export function ShopsPage() {
           <p className="sh-empty">ما لقينا متجر بهذا الاسم.</p>
         ) : (
           <>
-            <p className="sh-criterion">
-              النسبة = خصم البنك + مكافأة أفضل بطاقة{withPoints ? <> + <span className="rp-points">نقاط ريال+</span></> : null}، من كل 100 ريال. مرتبة من الأعلى.
-              {examplePoints ? " نقاط ريال+ بالذهبي مثال، قريباً." : null}
-            </p>
-            <ul className="sh-grid">
-              {sorted.map((s) => (
+            {same ? (
+              <p className="sh-same" data-testid="text-shops-same">
+                {walletCount === 1 ? "بطاقتك ترجع" : "بطاقاتك ترجع"} نفس الشي في كل المتاجر.{" "}
+                <Link href="/my-wallet" onClick={() => trackEvent("shops_same_open_wallet", {})}>
+                  شوف البطاقة اللي تزيدها ←
+                </Link>
+              </p>
+            ) : null}
+            <ul className="sh-grid" data-testid="list-shops">
+              {sorted.slice(0, POINTS_AFTER).map((s) => (
                 <li key={s.slug}>
                   <StoreTileLink s={s} />
                 </li>
               ))}
             </ul>
+            {/* Nasser's gold points (18 Nov 2026, 21:05), moved here from «العروض»: they are earned at these stores. */}
+            {query === "" ? <PointsStores from="shops" /> : null}
+            {sorted.length > POINTS_AFTER ? (
+              <ul className="sh-grid">
+                {sorted.slice(POINTS_AFTER).map((s) => (
+                  <li key={s.slug}>
+                    <StoreTileLink s={s} />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <details className="sh-how" data-testid="shops-how">
+              <summary>كيف نحسب؟</summary>
+              <p>
+                الرقم = خصم البنك في المتجر + مكافأة البطاقة{withPoints ? <> + <span className="rp-points">نقاط ريال+</span></> : null}، بالريال من كل 100 ريال تصرفها.
+                {withWallet ? " مع بطاقاتك: رقم أفضل بطاقة معك هنا." : " بدون بطاقاتك: أعلى رقم لأي بطاقة هنا، ونسمّي بنكها."} «≈» يعني مكافأة بالنقاط أو الأميال حسبناها بالريال.
+                نقاط ريال+ مثال، قريباً، وما تدخل في الرقم.
+              </p>
+            </details>
           </>
         )}
       </div>
@@ -188,20 +220,8 @@ export function ShopsPage() {
   );
 }
 
-/** «العروض» (the header's door, 17 Nov 2026) has two tabs: the banks' own offers (/offers) first, then the online
- * stores (/shops). */
-export function ShopTabs({ active }: { active: "online" | "bank" }) {
-  return (
-    <nav className="sh-tabs" aria-label="العروض">
-      <Link href="/offers" className={active === "bank" ? "is-on" : undefined} aria-current={active === "bank" ? "page" : undefined} data-testid="tab-shops-bank">
-        {NAMES.offers}
-      </Link>
-      <Link href="/shops" className={active === "online" ? "is-on" : undefined} aria-current={active === "online" ? "page" : undefined} data-testid="tab-shops-online">
-        المتاجر
-      </Link>
-    </nav>
-  );
-}
+/** The two tabs live with the shared top now (components/rp/door.tsx). */
+export { ShopTabs } from "@/components/rp/door";
 
 const AMOUNTS = [100, 500, 1000, 3000];
 

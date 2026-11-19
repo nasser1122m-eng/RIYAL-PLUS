@@ -166,8 +166,11 @@ export function PointsStores({ from }: { from: string }) {
   const label = example ? "مثال، قريباً" : null;
   // «اللمسة» (Design boards 13 and 14, 18 Nov 2026): on the offers page, one cream band: the coin, the title, Nasser's
   // line, the stores' logos in one row, one figure and «كل المتاجر». Half the room of the list, the same message.
-  if (from === "offers") {
+  // 19 Nov 2026 (Innovation Scout's brief C1): the same band on «المتاجر», after the first six stores, where the points
+  // are earned. There its links lead on to the rewards instead of back to the page it sits on.
+  if (from === "offers" || from === "shops") {
     const top = list[0]!.points!.rate;
+    const onShops = from === "shops";
     return (
       <section className="k pts-band" aria-labelledby={`pts-${from}`} data-testid={`points-stores-${from}`}>
         <div className="pts-band-head">
@@ -178,20 +181,30 @@ export function PointsStores({ from }: { from: string }) {
         <p className="pts-band-line">{SHARE_LINE}</p>
         <p className="pts-band-text">تسوّق من هالمتاجر عن طريق ريال+ بأي بطاقة، فوق خصم البنك ومكافأة بطاقتك. كل 100 نقطة = 1 ريال.</p>
         <div className="pts-band-row">
-          <Link href="/shops" className="pts-band-logos" aria-label="كل المتاجر" onClick={() => trackEvent("points_store_pick", { store: "all", from })} data-testid={`link-points-stores-logos-${from}`}>
-            {list.slice(0, 5).map((s) => (
-              <KPic key={s.slug} src={s.imageUrl} name={s.nameAr} small />
-            ))}
-          </Link>
+          {onShops ? (
+            <span className="pts-band-logos" aria-hidden>
+              {list.slice(0, 5).map((s) => (
+                <KPic key={s.slug} src={s.imageUrl} name={s.nameAr} small />
+              ))}
+            </span>
+          ) : (
+            <Link href="/shops" className="pts-band-logos" aria-label="كل المتاجر" onClick={() => trackEvent("points_store_pick", { store: "all", from })} data-testid={`link-points-stores-logos-${from}`}>
+              {list.slice(0, 5).map((s) => (
+                <KPic key={s.slug} src={s.imageUrl} name={s.nameAr} small />
+              ))}
+            </Link>
+          )}
           <b className="pts-band-figure">حتى {fmt(100 * top)} نقطة على كل 100 ريال</b>
-          {/* On a phone the two links fold into one arrow to the stores, as on board 13. */}
-          <Link href="/shops" className="pts-band-go" aria-label="كل المتاجر" data-testid={`link-points-stores-go-${from}`}>
+          {/* On a phone the two links fold into one arrow, as on board 13: to the stores, or on «المتاجر» to the rewards. */}
+          <Link href={onShops ? "/rewards" : "/shops"} className="pts-band-go" aria-label={onShops ? "المكافآت" : "كل المتاجر"} data-testid={`link-points-stores-go-${from}`}>
             <ChevronLeft size={20} aria-hidden />
           </Link>
           <span className="pts-band-links">
-            <KButton variant="link" href="/shops" testId={`link-points-stores-all-${from}`}>
-              كل المتاجر
-            </KButton>
+            {onShops ? null : (
+              <KButton variant="link" href="/shops" testId={`link-points-stores-all-${from}`}>
+                كل المتاجر
+              </KButton>
+            )}
             <KButton variant="link" href="/rewards" testId={`link-points-rewards-${from}`}>
               المكافآت
             </KButton>

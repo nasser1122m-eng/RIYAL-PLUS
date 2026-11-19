@@ -21,7 +21,8 @@ export const STORE_GROUPS: { key: StoreGroup; labelAr: string }[] = [
   { key: "travel", labelAr: "سفر وفنادق" },
   { key: "delivery", labelAr: "توصيل ومشاوير" },
   { key: "home", labelAr: "البيت" },
-  { key: "everything", labelAr: "كل شي" },
+  // «متاجر عامة» (Innovation Scout's brief C1, 19 Nov 2026): «كل شي» read as the same chip as «الكل».
+  { key: "everything", labelAr: "متاجر عامة" },
 ];
 
 export interface Store {
