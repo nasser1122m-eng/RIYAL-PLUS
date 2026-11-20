@@ -2,8 +2,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { rememberPath } from "@/lib/analytics";
 import { Link, useLocation } from "wouter";
 import { useAuth, useClerk, useUser, SignInButton } from "@/lib/auth";
-import { Bell, ChevronDown, ChevronLeft, Heart, Menu, Search, Settings, User, CreditCard, LogOut, TrendingUp, Tag, House, Landmark, Calculator, MessageCircle, Scale, BookOpen, Wallet, ReceiptText, Repeat } from "lucide-react";
-import { AGENT_DOORS, agentDoor } from "@/lib/agent-doors";
+import { Bell, ChevronDown, ChevronLeft, Heart, Menu, Search, Settings, User, CreditCard, LogOut, TrendingUp, Tag, House, Landmark, Calculator, MessageCircle, Scale, BookOpen, Wallet, Wheat, Compass } from "lucide-react";
+import { agentDoor } from "@/lib/agent-doors";
+import { siteTabs, tabOf, type SiteTab } from "@/lib/site-tabs";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -285,16 +286,10 @@ export function MobileBottomNav() {
   // page asks, so as a third door it was a second path to the same answer; it is in the menu and linked from the
   // home page, like «محفظتي» and «قارن». From any page the first door is one tap back to the path.
   // 15 Nov 2026: the first door led back to the home page; it now opens the questions themselves.
-  // 17 Nov 2026 (owner's brief): three doors, as in the header: the wallet, the offers, the cards.
-  // 20 Nov 2026 (Nasser, 17:30): the bar is the site as he drew it: his wallet, his cards' offers, his spending and
-  // his subscriptions (the last two are parts of the wallet since 18:12 that day). «البطاقات» and «الاشتراك» stay in the header's menu, one tap away.
-  const three = [
-    ["صمّم محفظتي", "/my-wallet", Wallet],
-    ["العروض", "/offers", Tag],
-    [AGENT_DOORS.spend.label, AGENT_DOORS.spend.href, ReceiptText],
-    [AGENT_DOORS.bills.label, AGENT_DOORS.bills.href, Repeat],
-  ] as const;
-  const items = CARDS_ONLY ? three : ([
+  // 20 Nov 2026 (Nasser's builder prompt): the same three tabs on every page, in this order (lib/site-tabs.ts).
+  const TAB_ICON = { harvest: Wheat, wallet: Wallet, browse: Compass } as const;
+  const three = siteTabs(loc).map(({ tab, label, href }) => [label, href, TAB_ICON[tab], tab] as const);
+  const items: readonly (readonly [string, string, typeof Wallet, SiteTab?])[] = CARDS_ONLY ? three : ([
     ["الرئيسية", "/", House],
     ["البطاقات", "/cards", CreditCard],
     ["محفظتي", "/my-wallet", Wallet],
@@ -309,18 +304,21 @@ export function MobileBottomNav() {
   ] as const).filter(([, href]) => !isClosed(href)).slice(0, 5);
   return (
     <nav className="rp-mobile-nav fixed bottom-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] w-full border-t bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-      {items.map(([n, h, I]) => (
-        <Link
-          key={h}
-          href={h}
-          aria-current={isActive(loc, h) ? "page" : undefined}
-          data-testid={`link-bottom-${h.slice(1).replace(/\//g, "-") || "home"}`}
-          className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 whitespace-nowrap text-[13px] font-semibold ${isActive(loc, h) ? "text-[var(--rp-green-700)]" : "text-[var(--rp-ink-500)]"} no-underline`}
-        >
-          <I className="h-5 w-5" />
-          {h === "/my-wallet" ? walletDoorAr() : n}
-        </Link>
-      ))}
+      {items.map(([n, h, I, tab]) => {
+        const on = tab ? tabOf(loc) === tab : isActive(loc, h);
+        return (
+          <Link
+            key={h}
+            href={h}
+            aria-current={on ? "page" : undefined}
+            data-testid={tab ? `link-tab-${tab}` : `link-bottom-${h.slice(1).replace(/\//g, "-") || "home"}`}
+            className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 whitespace-nowrap text-[13px] font-semibold ${on ? "text-[var(--rp-green-700)]" : "text-[var(--rp-ink-500)]"} no-underline`}
+          >
+            <I className="h-5 w-5" />
+            {n}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

@@ -23,13 +23,9 @@ const allColumns: { title: string; links: string[][] }[] = [
  * The footer follows what Riyal+ does (17 Nov 2026): the wallet and tools, the cards, the offers, and who we
  * are. The long sitemap above returns when another section is switched back on.
  */
-const cardColumns: { title: string; links: string[][] }[] = [
-  { title: "أدوات ريال+", links: [[NAMES.walletButton, "/my-wallet"], [NAMES.ask, "/rayyan"], [NAMES.learn, "/learn"]] },
-  // «بدّل نقاطك» lives in the footer, not the menu (Head of Design, 18 Nov 2026).
-  { title: NAMES.offers, links: [[NAMES.offers, "/offers"], [NAMES.stores, "/shops"], ["بدّل نقاطك", "/rewards"]] },
-  { title: NAMES.cards, links: [[NAMES.cards, "/cards"], ["كاش باك", "/cards?category=cashback"], ["أميال وسفر", "/cards?category=miles"], ["بدون رسوم سنوية", "/cards?category=no_fee"], ["متوافقة مع الشريعة", "/cards?category=islamic"], [NAMES.compare, "/cards/compare"], [NAMES.banks, "/banks"]] },
-  { title: "ريال+", links: [["من نحن", "/about"], [NAMES.method, "/how-we-compare"], ["تواصل معنا", "/contact"]] },
-];
+// 20 Nov 2026 (Nasser's builder prompt): the footer keeps five links and the disclaimer. The library («تصفّح») holds
+// what the four columns held; the columns return with the other sections.
+const cardColumns: { title: string; links: string[][] }[] = [];
 const columns = (CARDS_ONLY ? cardColumns : allColumns)
   .map(({ title, links }) => ({ title, links: links.filter(([, href]) => !href.startsWith("soon:") && !isClosed(href) && !isHiddenLink(href)) }))
   .filter(({ links }) => links.length > 0);
@@ -41,7 +37,7 @@ function FootLink({ label, href }: { label: string; href: string }) {
 
 /** Who runs the site and the rules it works by; always visible, never folded on phones. */
 const companyLinks = CARDS_ONLY
-  ? [["سياسة الخصوصية", "/privacy"], ["شروط الاستخدام", "/terms"]]
+  ? [["من نحن", "/about"], [NAMES.method, "/how-we-compare"], ["تواصل معنا", "/contact"], ["سياسة الخصوصية", "/privacy"], ["شروط الاستخدام", "/terms"]]
   : [["من نحن", "/about"], ["تواصل معنا", "/contact"], ["سياسة الخصوصية", "/privacy"], ["شروط الاستخدام", "/terms"], ["كيف نكسب المال", "/how-we-compare#revenue"], ["منهجية المقارنة", "/how-we-compare"]];
 export function PublicFooter() {
   // Phones get one collapsible row per sitemap column (the full list was ~1,800px of links);

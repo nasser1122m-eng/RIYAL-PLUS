@@ -7,6 +7,7 @@ import * as Navigation from "@radix-ui/react-navigation-menu";
 import { useAuth, useClerk } from "@/lib/auth";
 import { ChevronDown, Heart, Menu, Search, User, X } from "lucide-react";
 import { AGENT_DOORS, agentDoor } from "@/lib/agent-doors";
+import { siteTabs, tabOf } from "@/lib/site-tabs";
 import { useGetMarketSnapshot, useListCards } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -139,7 +140,11 @@ export function PublicHeader() {
     <div className="rp-shell-header-inner">
       <Link href="/" className="rp-shell-logo" aria-label="ريال+">ريال<span>+</span></Link>
       <Navigation.Root dir="rtl" delayDuration={180} skipDelayDuration={300} value={menu} onValueChange={setMenu} className="rp-mega-nav" aria-label="التنقل الرئيسي">
-        <Navigation.List className="rp-mega-triggers">{publicMenus.map(item => item.plain ? <Navigation.Item key={item.id}>
+        {/* 20 Nov 2026 (Nasser's builder prompt): on a wide screen the top bar is the same three tabs as the phone's
+            bottom bar, in the same order. The long menus return with the other sections. */}
+        {CARDS_ONLY ? <Navigation.List className="rp-mega-triggers">{siteTabs(loc).map(({ tab, label, href }) => <Navigation.Item key={tab}>
+          <Navigation.Link asChild active={tabOf(loc) === tab}><Link className="rp-mega-trigger rp-mega-plain" href={href} data-testid={`link-nav-${tab}`} aria-current={tabOf(loc) === tab ? "page" : undefined}>{label}</Link></Navigation.Link>
+        </Navigation.Item>)}</Navigation.List> : <Navigation.List className="rp-mega-triggers">{publicMenus.map(item => item.plain ? <Navigation.Item key={item.id}>
           <Navigation.Link asChild active={here(item.href)}><Link className="rp-mega-trigger rp-mega-plain" href={item.href} data-testid={`link-nav-${item.id}`} aria-current={here(item.href) ? "page" : undefined}>{item.id === "my-wallet" ? walletDoorAr() : item.label}</Link></Navigation.Link>
         </Navigation.Item> : <Navigation.Item value={item.id} key={item.id}>
           <Navigation.Trigger data-testid={`button-mega-${item.id}`} className="rp-mega-trigger" aria-current={loc.startsWith(item.href) && !publicMenus.some(other => other.plain && loc.startsWith(other.href)) ? "page" : undefined}>{item.label}<ChevronDown size={13} aria-hidden /></Navigation.Trigger>
@@ -147,15 +152,15 @@ export function PublicHeader() {
             <Link className="rp-mega-hub" href={item.href} onClick={() => setMenu("")}>كل {item.label} ←</Link>
             <div className="rp-mega-grid"><MenuLists item={item} close={() => setMenu("")} /><FeaturedPick id={item.id} close={() => setMenu("")} /></div>
           </div></Navigation.Content>
-        </Navigation.Item>)}</Navigation.List>
+        </Navigation.Item>)}</Navigation.List>}
         <Navigation.Viewport className="rp-mega-viewport" />
       </Navigation.Root>
       <div className="rp-shell-actions">
-        <button ref={searchButton} data-testid="button-search" className="rp-shell-icon" aria-label="بحث" aria-expanded={search} aria-controls="rp-shell-searchbar" onClick={() => window.matchMedia("(max-width: 767px)").matches ? setLoc("/search") : setSearch(!search)}><Search size={21} /></button>
+        {!CARDS_ONLY && <button ref={searchButton} data-testid="button-search" className="rp-shell-icon" aria-label="بحث" aria-expanded={search} aria-controls="rp-shell-searchbar" onClick={() => window.matchMedia("(max-width: 767px)").matches ? setLoc("/search") : setSearch(!search)}><Search size={21} /></button>}
         {ACCOUNTS_OPEN && <Link href="/favorites" className="rp-shell-favorites rp-shell-icon" data-testid="button-favorites" aria-label="المفضلة"><Heart size={20} /></Link>}
         {ACCOUNTS_OPEN && actions}
         {!CARDS_ONLY && <DropdownMenu dir="rtl"><DropdownMenuTrigger asChild><button className="rp-shell-more" data-testid="button-more-menu" aria-label="المزيد"><ChevronDown size={18} /></button></DropdownMenuTrigger><DropdownMenuContent className="rp-public-portal"><DropdownMenuItem asChild><Link href="/how-we-compare">{NAMES.method}</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/rayyan">صمّم محفظتك</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/compare">أداة المقارنة</Link></DropdownMenuItem>{POINTS_ENABLED && <><DropdownMenuItem asChild><Link href="/points">خزنة النقاط</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/points/market" data-testid="link-menu-points-market">سوق النقاط</Link></DropdownMenuItem></>}</DropdownMenuContent></DropdownMenu>}
-        <button ref={opener} className="rp-shell-burger rp-shell-icon" data-testid="button-mobile-menu" aria-label="القائمة" onClick={() => setSheet(true)}><Menu size={22} /></button>
+        {!CARDS_ONLY && <button ref={opener} className="rp-shell-burger rp-shell-icon" data-testid="button-mobile-menu" aria-label="القائمة" onClick={() => setSheet(true)}><Menu size={22} /></button>}
       </div>
     </div>
     {search && <div className="rp-shell-searchbar" id="rp-shell-searchbar" onKeyDown={e => { if (e.key === "Escape") closeSearch(); }}>

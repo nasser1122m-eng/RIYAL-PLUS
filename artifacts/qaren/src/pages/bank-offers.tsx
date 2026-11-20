@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, Search } from "lucide-react";
 import { OfferTile, riyadhToday, useHeldWallet, usePublicOffers } from "@/components/rp/offer-tile";
 import { trackEvent } from "@/lib/analytics";
+import { POINTS_SHOWN } from "@/lib/features";
 import { formatDate } from "@/lib/format";
 import { OFFER_CATEGORY_AR, foldName, loadChoice, offersAr, saveChoice, type OfferCategory } from "@/lib/my-wallet";
 import { CardsAsk } from "@/components/rp/cards-ask";
@@ -312,7 +313,7 @@ export default function BankOffersPage() {
               <ul className="ot-tiles" data-testid="list-offers">
                 {list.slice(0, shown).flatMap((o, i) => {
                   const tile = <OfferTile key={o.id} offer={o} today={today} held={held} bankAr={bankName.get(o.bankSlug) ?? null} where="offers_page" />;
-                  return i === GOLD_AFTER - 1 ? [tile, <GoldLine key="gold" />] : [tile];
+                  return POINTS_SHOWN && i === GOLD_AFTER - 1 ? [tile, <GoldLine key="gold" />] : [tile];
                 })}
               </ul>
             )}

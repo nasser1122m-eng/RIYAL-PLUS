@@ -73,7 +73,15 @@ export const REWARDS_PUBLIC = false;
  * صفحة لاستبدال النقاط»). Every reward is an example and nothing can be taken yet; no welcome bonus or levels. /points
  * («نقاطي», which needs an account) stays under REWARDS_PUBLIC.
  */
-export const REWARDS_SHOP_PUBLIC = true;
+// 20 Nov 2026 (Nasser's builder prompt, «Hide until real»): a page that says «قريباً» is a dead end. «بدّل نقاطك» leaves
+// every tab, list and footer, and its address opens the library, until points are real.
+export const REWARDS_SHOP_PUBLIC = false;
+/**
+ * POINTS_SHOWN — every «نقاط ريال+» line and block on the public pages (the gold line on the offers, the points band
+ * on the stores, the wallet's points card, the pill under a card). Off since 20 Nov 2026 by the same rule: the points
+ * are an example until the program is real. One switch brings them all back.
+ */
+export const POINTS_SHOWN = false;
 /** True while cards are the only open section: pages word themselves for a cards website. */
 export const CARDS_ONLY = !OFFERS_ENABLED && !CASHBACK_ENABLED && !INVESTMENTS_ENABLED && !LOANS_ENABLED && !INSURANCE_ENABLED && !BUSINESS_ENABLED;
 /** «مؤشر ريال+» reports offers and investment platforms next to cards, so it needs both. */
@@ -112,11 +120,19 @@ const MOVED: [string, string][] = [
   ...(OFFERS_ENABLED ? [] : ([["/where-to-pay", "/my-wallet"]] as [string, string][])),
   ...(LOANS_ENABLED ? [] : ([["/loans", "/cards"]] as [string, string][])),
   ...(INVESTMENTS_ENABLED ? [] : ([["/investments", "/cards"]] as [string, string][])),
-  ...(REWARDS_PUBLIC ? [] : ([["/points", "/"]] as [string, string][])),
-  ...(REWARDS_SHOP_PUBLIC ? [] : ([["/rewards", "/"]] as [string, string][])),
+  ...(REWARDS_PUBLIC ? [] : ([["/points", "/browse"]] as [string, string][])),
+  ...(REWARDS_SHOP_PUBLIC ? [] : ([["/rewards", "/browse"]] as [string, string][])),
+  // «Hide until real» (20 Nov 2026): the pages that read «مقفل الحين» or «الحسابات قريباً» open the library instead.
+  ...(INSURANCE_ENABLED ? [] : ([["/insurance", "/browse"]] as [string, string][])),
+  ...(BUSINESS_ENABLED ? [] : ([["/business", "/browse"]] as [string, string][])),
+  ...(OFFERS_ENABLED ? [] : ([["/companies", "/browse"]] as [string, string][])),
+  ...(MARKET_INDEX_ENABLED ? [] : ([["/market-index", "/browse"]] as [string, string][])),
 ];
 /** Where an old link to a removed page should land, or null. */
-export const movedTo = (href: string): string | null => MOVED.find(([root]) => under(href, root))?.[1] ?? null;
+export const movedTo = (href: string): string | null =>
+  MOVED.find(([root]) => under(href, root))?.[1] ??
+  // Where sign-in is not set up, the account pages read «الحسابات قريباً»: they open the library instead (20 Nov 2026).
+  (!ACCOUNTS_OPEN && ACCOUNT_ROOTS.some((root) => under(href, root)) ? "/browse" : null);
 /** Sign-in, the account pages and favourites: closed where sign-in is not set up (ACCOUNTS_OPEN below). */
 const ACCOUNT_ROOTS = ["/account", "/favorites", "/sign-in", "/sign-up"];
 /** Is this public link part of a section that is switched off? Menus, footers and tool rows drop such links. */

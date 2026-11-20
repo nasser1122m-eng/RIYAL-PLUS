@@ -199,3 +199,15 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .wp-tab, .ws-row-more { transition: none; }
 }
+
+/* ---------- «تصفّح», the library ---------- */
+:root:not(#_):not(#_):not(#_) .br-shelves { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+:root:not(#_):not(#_):not(#_) .br-shelf { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 12px 14px; border: 1px solid var(--wp-line); border-radius: var(--wp-r); background: var(--wp-note); color: var(--wp-ink); text-decoration: none; }
+:root:not(#_):not(#_):not(#_) .br-shelf b { flex: 1; min-width: 0; font-size: var(--k-fs-section, 20px); font-weight: 700; }
+.br-shelf-icon { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; background: var(--wp-plate); color: var(--wp-gold); }
+.br-shelf-icon svg { width: 24px; height: 24px; }
+:root:not(#_):not(#_):not(#_) .br-shelf-count { flex: none; color: var(--wp-money); font-size: var(--k-fs-strong, 17px); font-weight: 700; }
+.br-shelf > svg { flex: none; width: 20px; height: 20px; }
+:root:not(#_):not(#_):not(#_) .br-shelf:focus-visible, :root:not(#_):not(#_):not(#_) .br-compare:focus-visible { outline: 2px solid var(--wp-money); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .br-compare { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 44px; color: var(--wp-ink); font-size: var(--k-fs-strong, 17px); font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
+.br-compare svg { width: 20px; height: 20px; }

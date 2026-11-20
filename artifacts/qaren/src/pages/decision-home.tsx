@@ -190,7 +190,7 @@ export default function DecisionHome() {
     {/* 19 Nov 2026, the redesign («النقش», Nasser's pick of three directions): the hero is the engraved plate. The
         approved words, both buttons and the offers box are unchanged; the phone picture gives its place to the seal,
         which shows the engine's own yearly figure for the monthly spend he slides to (components/seal/seal-hero.tsx). */}
-    {CARDS_ONLY ? <SealHero offerBanks={offerBanks} /> : <section className="hf-hero">
+    {CARDS_ONLY ? <SealHero /> : <section className="hf-hero">
       <img className="hf-hero-photo" src={art("home")} alt="صورة توضيحية: رجل سعودي يتصفح هاتفه في منزله، في ضوء النهار" fetchPriority="high" />
       <div className="hf-hero-shade" aria-hidden />
       <div className="hf-wrap hf-hero-inner">
@@ -213,10 +213,10 @@ export default function DecisionHome() {
     {/* ---------- Cards website (15 Nov 2026): three steps, then the top cards behind one row of tabs ---------- */}
     {/* 17 Nov 2026, one door: the wallet first. Points and rewards come back to the home page when they are live. */}
     {/* 20 Nov 2026: the money agent's demo, one door under the hero (the hero stays first). */}
-    {CARDS_ONLY && <AgentTeaser />}
+    {/* 20 Nov 2026 (Nasser's builder prompt): the home page has one job, the first tap. After the hero come «كيف
+        نشتغل؟», «ليش تثق بالرقم؟» and «أسئلة تتكرر». «البطاقات اللي ترجع أكثر» and «وين بتتسوّق؟» moved to the
+        library («تصفّح»), with the door to the offers that sat inside the hero. */}
     {CARDS_ONLY && <HomeSteps />}
-    {CARDS_ONLY && <HomeTopCards cards={activeCards} />}
-    {CARDS_ONLY && <HomeShops />}
 
     {/* ---------- FIVE WAYS IN: the five sections (the five kinds of card repeated the top cards; off since 15 Nov) ---------- */}
     {!CARDS_ONLY && (

@@ -142,16 +142,18 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
   // Hidden until points are approved (18 Nov 2026, Architect): /points published a commission share, a welcome bonus
   // and tiers before any store deal. A temporary redirect (302), so it can come back. /rewards is open again as «بدّل
   // نقاطك», examples only (Nasser, 18 Nov 2026, 21:05; REWARDS_SHOP_PUBLIC in qaren/src/lib/features.ts).
-  const hidden = ["/points"];
+  // 20 Nov 2026 (Nasser's builder prompt, «Hide until real»): pages that read «قريباً» or «مقفل الحين» open the
+  // library («تصفّح») instead, with the same temporary redirect. Keep in step with MOVED in qaren/src/lib/features.ts.
+  const hidden = ["/points", "/rewards", "/insurance", "/business", "/companies", "/market-index"];
   app.get(/^(?!\/api(\/|$)).*/, (req, res, next) => {
     const to = moved.find(([from]) => req.path === from || req.path.startsWith(`${from}/`))?.[1];
     if (to) return res.redirect(301, to);
-    if (hidden.some((h) => req.path === h || req.path.startsWith(`${h}/`))) return res.redirect(302, "/");
+    if (hidden.some((h) => req.path === h || req.path.startsWith(`${h}/`))) return res.redirect(302, "/browse");
     next();
   });
   // An address that leads to no page answers 404 (the website still shows its own «الصفحة غير موجودة» page), so
   // search engines do not list addresses that do not exist. Keep the first parts in step with the routes in App.tsx.
-  const knownFirst = new Set(["", "about", "account", "admin", "banks", "best-card", "business", "calculators", "cards", "companies", "compare", "contact", "current-card", "demo", "email", "favorites", "how-we-compare", "insurance", "investments", "learn", "loans", "market-index", "my-wallet", "offers", "points", "privacy", "rayyan", "rewards", "search", "shops", "sign-in", "sign-up", "terms", "travel", "v2", "wallet", "where-to-pay"]);
+  const knownFirst = new Set(["", "about", "account", "admin", "banks", "best-card", "business", "calculators", "cards", "companies", "compare", "contact", "current-card", "demo", "email", "favorites", "how-we-compare", "insurance", "investments", "learn", "loans", "market-index", "harvest", "browse", "my-wallet", "offers", "points", "privacy", "rayyan", "rewards", "search", "shops", "sign-in", "sign-up", "terms", "travel", "v2", "wallet", "where-to-pay"]);
   // The page shell, read once per build. Share previews (WhatsApp, X) only fetch a picture from a full address, so
   // «/og.jpg» gets the address the page itself was opened on: the picture always comes from the same site as the
   // link (17 Nov 2026: PUBLIC_SITE_URL pointed at someone else's domain).

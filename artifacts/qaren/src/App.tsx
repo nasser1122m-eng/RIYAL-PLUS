@@ -10,6 +10,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 // The investor demo (20 Nov 2026): its own page at /demo, linked from nowhere on the site.
 import DemoPage from "@/demo/demo";
+import BrowsePage from "@/pages/browse";
+import { loadAsked } from "@/lib/my-wallet";
+import { BROWSE, HARVEST } from "@/lib/site-tabs";
 import { Link, Route, Switch, useLocation, Router as WouterRouter, Redirect } from "wouter";
 
 import { ClerkProvider, SignIn, SignUp } from "@clerk/react";
@@ -130,7 +133,7 @@ import {
 import { usePrivatePathRobots } from "@/lib/page-meta";
 import { PointsHost } from "@/components/rp/points";
 import { WalletSyncHost, useWalletVersion } from "@/components/rp/wallet-sync";
-import { ACCOUNTS_OPEN, BUSINESS_ENABLED, INSURANCE_ENABLED, OFFERS_ENABLED, POINTS_ENABLED, isClosed, isFriendsPreview, movedTo } from "@/lib/features";
+import { ACCOUNTS_OPEN, BUSINESS_ENABLED, CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, POINTS_ENABLED, isClosed, isFriendsPreview, movedTo } from "@/lib/features";
 /** On the friends' link sign-in is not set up yet: account pages show the «قريباً» page instead of an empty screen. */
 const ACCOUNTS_SOON = isFriendsPreview();
 
@@ -255,6 +258,10 @@ function Router() {
   // A removed tool sends its old links to the page that does its job now.
   const moved = movedTo(here);
   if (moved) return <Redirect to={moved} replace />;
+  // 20 Nov 2026 (Nasser's builder prompt): a visitor with a saved result on this phone lands on «حصادي», his home.
+  if (here === "/" && CARDS_ONLY && loadAsked()) return <Redirect to={HARVEST} replace />;
+  // «صرفي» became «حصادي»: its first address still opens it.
+  if (here === "/my-wallet/spending") return <Redirect to={HARVEST} replace />;
   if (isClosed(here)) return <RoutedErrorBoundary><Shell><ComingSoon /></Shell></RoutedErrorBoundary>;
   return (
     <RoutedErrorBoundary>
@@ -288,6 +295,8 @@ function Router() {
           <Route path="/wallet" component={WalletPlanner} />
           <Route path="/rayyan" component={RayyanAdvisor} />
           <Route path="/my-wallet/:part?" component={MyWalletPage} />
+          <Route path="/harvest" component={MyWalletPage} />
+          <Route path="/browse" component={BrowsePage} />
           <Route path="/demo/:screen?" component={DemoPage} />
           <Route path="/shops" component={ShopsPage} />
           <Route path="/shops/:slug" component={ShopPage} />

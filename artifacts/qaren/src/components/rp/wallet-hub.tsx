@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { POINTS_SHOWN } from "@/lib/features";
 import { ChevronLeft } from "lucide-react";
 import { Link } from "wouter";
 import type { CreditCard } from "@workspace/api-client-react";
@@ -23,7 +24,7 @@ export function useStores(): StoreTileData[] | null {
     if (!listOnce || listOnce.url !== url) {
       const got = fetch(url)
         .then((r) => (r.ok ? (r.json() as Promise<{ stores: StoreTileData[] }>) : Promise.reject(new Error(String(r.status)))))
-        .then((d) => d.stores ?? []);
+        .then((d) => (d.stores ?? []).map((s) => (POINTS_SHOWN ? s : { ...s, points: null })));
       got.catch(() => {
         listOnce = null;
       });
@@ -40,7 +41,7 @@ export function useStores(): StoreTileData[] | null {
   return stores;
 }
 
-const POINTS_SHOWN = 3;
+const POINTS_STORES = 3;
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 
 /**
@@ -56,6 +57,10 @@ export const SHARE_LINE = "حتى عمولتنا نعطيك 80% منها نقا�
  * Nasser, 18 Nov 2026, 21:05; the share published on the site is to be verified with a professional.
  */
 export function WalletPoints() {
+  if (!POINTS_SHOWN) return null;
+  return <WalletPointsOn />;
+}
+function WalletPointsOn() {
   const stores = useStores();
   const withPts = useMemo(() => (stores ?? []).filter((s) => s.points).sort((a, b) => (b.points?.rate ?? 0) - (a.points?.rate ?? 0)), [stores]);
   const example = withPts.some((s) => s.points?.example);
@@ -77,7 +82,7 @@ export function WalletPoints() {
       <p className="k-points-line">{SHARE_LINE}</p>
       {withPts.length > 0 ? (
         <ul className="k-points-list" aria-label={example ? "أمثلة على النقاط" : "النقاط في المتاجر"}>
-          {withPts.slice(0, POINTS_SHOWN).map((s) => (
+          {withPts.slice(0, POINTS_STORES).map((s) => (
             <li key={s.slug}>
               <span>
                 {s.nameAr}: 100 ريال = <b>{fmt(100 * (s.points?.rate ?? 0))} نقطة</b>
@@ -156,6 +161,10 @@ const POINT_STORES = 8;
  * same with any card. Example rates are marked «مثال» and the section says «قريباً» until a store signs.
  */
 export function PointsStores({ from }: { from: string }) {
+  if (!POINTS_SHOWN) return null;
+  return <PointsStoresOn from={from} />;
+}
+function PointsStoresOn({ from }: { from: string }) {
   const stores = useStores();
   const list = useMemo(
     () => (stores ?? []).filter((s) => s.points).sort((a, b) => (b.points?.rate ?? 0) - (a.points?.rate ?? 0) || storeTotal(b) - storeTotal(a)).slice(0, POINT_STORES),

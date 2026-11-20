@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "wouter";
 import { useAuth } from "@/lib/auth";
-import { ACCOUNTS_OPEN } from "@/lib/features";
+import { ACCOUNTS_OPEN, POINTS_SHOWN } from "@/lib/features";
 import { ArrowLeft, ChevronLeft, ExternalLink, Search } from "lucide-react";
 import { getListCardsQueryKey, useListCards } from "@workspace/api-client-react";
 import { PageBand } from "@/components/rp/shell";
@@ -490,7 +490,7 @@ export function ShopPage() {
 
   const per100 = amount === 100 && !typed;
   const mineSet = new Set(mineIds);
-  const storePts = reply?.store.points ?? null;
+  const storePts = POINTS_SHOWN ? (reply?.store.points ?? null) : null;
   const pts: PointsLine | null = storePts ? { count: amount * storePts.rate, sar: (amount * storePts.rate) / 100, example: storePts.example } : null;
   // Points the visitor can really earn here (a store with a signed commission); example rates are shown but not counted.
   const realPts = pts && !pts.example ? pts : null;

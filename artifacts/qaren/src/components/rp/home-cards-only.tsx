@@ -22,9 +22,10 @@ import { COUNT, NAMES, countAr } from "@/lib/names";
 export function HomeSteps() {
   // 17 Nov 2026 (owner's brief): three steps that say the product. Points join as a step when they are live.
   const steps = [
-    { icon: Calculator, title: "جاوب عن صرفك", text: "كم تصرف على البقالة والمطاعم والسفر. اللي ما تدري عنه نحسبه بمتوسط." },
-    { icon: ReceiptText, title: "نقترح لك بطاقتين أو ثلاث", text: "لكل بطاقة دور، وكم ترجع لك بالسنة بعد الرسوم." },
-    { icon: Landmark, title: "قدّم من موقع البنك", text: "ونقول لك وين تستخدم كل بطاقة، وعروضها حسب شروط البنك." },
+    // 20 Nov 2026 (Nasser's builder prompt): the three steps in the order the visitor walks them.
+    { icon: Calculator, title: "جاوب عن صرفك", text: "كم تصرف بالشهر وعلى وش. أربع ضغطات، بدون تسجيل." },
+    { icon: ReceiptText, title: "شوف كم ضاع عليك ووين", text: "رقم واحد بالسنة، وتحته الأسباب مرتّبة من الأكبر." },
+    { icon: Landmark, title: "امشِ على الخطة، خطوة خطوة", text: "كل خطوة صفحة وحدة وزر واحد، وتبدأ بالأكبر." },
   ];
   return (
     <section className="hf-wrap hco-steps" aria-labelledby="hco-steps-title">

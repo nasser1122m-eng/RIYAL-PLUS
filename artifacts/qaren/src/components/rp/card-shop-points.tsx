@@ -11,6 +11,7 @@ export function useTopShopPoints(): { rate: number; example: boolean } | null {
   return useMemo(() => {
     let best: { rate: number; example: boolean } | null = null;
     for (const s of stores ?? []) if (s.points && (!best || s.points.rate > best.rate)) best = { rate: s.points.rate, example: s.points.example };
+    // Hidden until the points are real (POINTS_SHOWN): the stores arrive here with no points, so nothing is drawn.
     return best;
   }, [stores]);
 }
