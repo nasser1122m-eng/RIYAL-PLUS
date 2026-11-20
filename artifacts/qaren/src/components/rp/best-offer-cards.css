@@ -56,5 +56,5 @@
   :root:not(#_) .bc-go .k-link { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0; font-size: 13px; font-weight: 700; }
   :root:not(#_) .bc-dots { display: flex; justify-content: center; gap: 6px; margin-top: -6px; }
   :root:not(#_) .bc-dots span { width: 6px; height: 6px; border-radius: var(--seal-r-pill, 999px); background: #C3CFC7; transition: width var(--k-t-lift, 250ms) var(--k-ease, ease), background-color var(--k-t-lift, 250ms); }
-  :root:not(#_) .bc-dots span.is-on { width: 16px; background: #0F5A44; }
+  :root:not(#_) .bc-dots span.is-on { width: 16px; background: var(--seal-action, #0F5A44); }
 }

@@ -24,7 +24,7 @@
   border: 1px solid var(--k-line, #DCE5DF); border-radius: var(--k-r-tile, 14px); background: var(--k-surface, #FFFFFF);
   color: var(--k-ink, #10201A); font: inherit; font-size: 15px; line-height: 1.5; text-align: start; cursor: pointer;
 }
-.bo-bestline:focus-visible { outline: 2px solid var(--k-action, #0F5A44); outline-offset: 2px; }
+.bo-bestline:focus-visible { outline: 2px solid var(--k-action, var(--seal-action, #0F5A44)); outline-offset: 2px; }
 .bo-bestline-art { flex: none; display: block; width: 40px; border-radius: 4px; overflow: hidden; }
 .bo-bestline-text { flex: 1; min-width: 0; }
 .bo-bestline-text b { font-weight: 700; }
@@ -41,7 +41,7 @@
   background: #FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2310201A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat left 12px center;
   font: inherit; font-size: 15px; font-weight: 600; color: #10201A; cursor: pointer;
 }
-.bo-sort select:focus-visible { outline: 2px solid var(--k-action, #0F5A44); outline-offset: 2px; }
+.bo-sort select:focus-visible { outline: 2px solid var(--k-action, var(--seal-action, #0F5A44)); outline-offset: 2px; }
 
 /* On a computer too, the controls are one row (brief D: "one row on both pages, no wrapping"): the banks as one list
    to pick from, as on a phone, then the kinds, the search chip's place and the sort. */
@@ -72,7 +72,7 @@
 :root:not(#_) .ot-gold > a > span { flex: 1; min-width: 0; }
 :root:not(#_) .ot-gold .ot-gold-label { flex: none; padding: 2px 10px; border-radius: var(--seal-r-pill, 999px); background: rgb(255 255 255 / .7); font-size: 13px; font-weight: 600; white-space: nowrap; }
 :root:not(#_) .ot-gold > a > svg { flex: none; width: 18px; height: 18px; }
-:root:not(#_) .ot-gold > a:focus-visible { outline: 2px solid var(--k-action, #0F5A44); outline-offset: 2px; }
+:root:not(#_) .ot-gold > a:focus-visible { outline: 2px solid var(--k-action, var(--seal-action, #0F5A44)); outline-offset: 2px; }
 
 /* ---------- «المتاجر» (brief C1) ---------- */
 /* The chips: one row that swipes sideways on a phone, never wrapped rows. */
@@ -83,7 +83,7 @@
 }
 /* The honest line when his cards return the same everywhere (brief C3.2). */
 .sh-same { margin: 0; font-size: 15px; line-height: 1.6; color: var(--k-ink, #10201A); }
-.sh-same a { color: var(--k-action, #0F5A44); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.sh-same a { color: var(--k-action, var(--seal-action, #0F5A44)); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 /* «كيف نحسب؟» under the list. */
 .sh-how { margin: 0; padding: 14px 18px; border: 1px solid var(--k-line, #DCE5DF); border-radius: var(--k-r-tile, 14px); }
 .sh-how summary { min-height: 32px; font-size: 15px; font-weight: 700; color: var(--k-ink, #10201A); cursor: pointer; }
@@ -102,6 +102,6 @@
 :root:not(#_):not(#_) .rp-public a.sh-tile--one > .sh-tile-card { grid-area: card; margin-top: 4px; font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--k-ink, #10201A); }
 :root:not(#_):not(#_) .rp-public a.sh-tile--one > .sh-tile-hint {
   grid-area: hint; display: inline-flex; align-items: center; gap: 4px; justify-self: start; margin-top: 2px;
-  font-size: 13px; font-weight: 700; line-height: 1.5; color: var(--k-action, #0F5A44);
+  font-size: 13px; font-weight: 700; line-height: 1.5; color: var(--k-action, var(--seal-action, #0F5A44));
 }
 :root:not(#_):not(#_) .rp-public a.sh-tile--one > .sh-tile-hint > svg { flex: none; width: 14px; height: 14px; }

@@ -4,7 +4,7 @@
  */
 :root {
   /* Colour */
-  --k-action: #0F5A44;          /* buttons, chosen chips and tiles, the current menu item, progress fill */
+  --k-action: var(--seal-action, #0F5A44);          /* buttons, chosen chips and tiles, the current menu item, progress fill */
   --k-on-action: #FFFFFF;       /* text on the action colour and on panels */
   --k-panel: #0B4433;           /* dark panels only: the home hero, the wallet total, the footer */
   --k-money: #0A7A50;           /* riyals that come back, on light; nothing else */

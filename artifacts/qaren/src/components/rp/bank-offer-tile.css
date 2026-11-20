@@ -17,7 +17,7 @@
 }
 :root:not(#_) a.ot-tile:hover { border-color: var(--k-control, #C3CFC7); }
 :root:not(#_) a.ot-tile:active { background: var(--k-soft, #F1F6F2); }
-:root:not(#_) a.ot-tile:focus-visible { outline: 2px solid var(--k-action, #0F5A44); outline-offset: 2px; }
+:root:not(#_) a.ot-tile:focus-visible { outline: 2px solid var(--k-action, var(--seal-action, #0F5A44)); outline-offset: 2px; }
 :root:not(#_) .ot-logo {
   flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--k-r-tile, 14px);
   background: var(--k-soft, #F1F6F2); color: var(--k-ink, #10201A); font-size: 17px; font-weight: 700;
@@ -42,7 +42,7 @@
 :root:not(#_) .ot-cond > svg { flex: none; width: 16px; height: 16px; color: var(--k-ink, #10201A); }
 :root:not(#_) .ot-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; font-size: 13px; color: var(--k-ink-2, #3B4A43); }
 :root:not(#_) .ot-today { color: var(--k-warning, #B3261E); font-weight: 700; }
-:root:not(#_) .ot-open { display: inline-flex; align-items: center; gap: 4px; color: var(--k-action, #0F5A44); font-size: 15px; font-weight: 700; white-space: nowrap; }
+:root:not(#_) .ot-open { display: inline-flex; align-items: center; gap: 4px; color: var(--k-action, var(--seal-action, #0F5A44)); font-size: 15px; font-weight: 700; white-space: nowrap; }
 :root:not(#_) .ot-open > svg { width: 16px; height: 16px; }
 
 /*

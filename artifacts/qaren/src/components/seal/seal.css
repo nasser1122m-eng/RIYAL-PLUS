@@ -96,6 +96,13 @@
   --rp-r-3: 6px;
   --rp-r-pill: 4px;
   /* The corners every older layer now asks for (their fixed pixels became these names on 19 Nov 2026). */
+  /* The older layers' fixed action green now reads this name (the same green without the skin). */
+  --seal-action: var(--seal-plate);
+  --rp-btn-bg: var(--seal-plate);
+  --rp-btn-fg: var(--seal-gold);
+  --rp-btn-hover: var(--seal-plate-2);
+  --rp-action: var(--seal-plate);
+  --rp-action-hover: var(--seal-plate-2);
   --seal-r-pill: 4px;
   --seal-r-card: 6px;
   --seal-r-tile: 5px;
@@ -222,7 +229,8 @@ html:has(.rp-public) body { background: var(--seal-paper); }
 :root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band h1 { margin-block: 2px 0; color: var(--seal-cream); font-size: 30px; }
 :root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band :is(.rp-shell-dek, .rp-shell-meta, .rp-shell-meta span, p) { color: var(--seal-cream); }
 :root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band :is(a, button) { color: var(--seal-gold); }
-:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band nav[aria-label="مسار التصفح"] :is(a, span, li) { color: var(--seal-cream-2); }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band :is(nav, ol) :is(a, span, li) { color: var(--seal-cream-2); }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band :is(nav, ol) li:last-child :is(a, span) { color: var(--seal-cream); }
 @media (max-width: 599px) {
   :root:not(#_):not(#_):not(#_) .rp-public .rp-door .rp-shell-band h1 { color: var(--seal-cream); }
 }
@@ -352,3 +360,12 @@ html:has(.rp-public) body { background: var(--seal-paper); }
 /* Every word in a card's stub reads on the plate, whichever page draws the row. */
 :root:not(#_):not(#_):not(#_) .rp-public .crow > .crow-figure :is(span, small, b) { color: var(--seal-cream); }
 :root:not(#_):not(#_):not(#_) .rp-public .crow > .crow-figure .crow-figure-v.is-money { color: var(--seal-gold); }
+
+/* ---------- The older pages' own actions and chips, in the same hand ---------- */
+:root:not(#_):not(#_):not(#_) .rp-public :is(.cp-cta, .ct-apply, .ry-go) { background: var(--seal-plate); color: var(--seal-gold); box-shadow: inset 0 0 0 1px var(--seal-plate), inset 0 0 0 2px rgb(230 198 110 / .75), inset 0 0 0 4px var(--seal-plate), inset 0 0 0 5px rgb(230 198 110 / .4); }
+:root:not(#_):not(#_):not(#_) .rp-public :is(.cp-cta, .ct-apply, .ry-go) :is(span, svg) { color: inherit; }
+:root:not(#_):not(#_):not(#_) .rp-public :is(.crow-chip.is-on, .hco-tab.is-on) { background: var(--seal-plate); color: var(--seal-gold); border-color: var(--seal-plate); }
+/* The path above a title, on the plate. */
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band li :is(a, span), :root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band li { color: var(--seal-cream-2) !important; }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band li:last-child :is(a, span) { color: var(--seal-cream) !important; }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band li a:hover { color: var(--seal-gold) !important; }

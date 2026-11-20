@@ -742,22 +742,34 @@ router.post("/advisor/holdings/best", async (req, res, next) => {
 // (the usual mix of spending, the «best» preference), so the home never shows a figure the wallet would not.
 const CURVE = { min: 1000, max: 30000, step: 500 } as const;
 const CURVE_TTL_MS = 10 * 60_000;
-let curveCache: { at: number; value: Promise<{ monthly: number; net: number | null }[]> } | null = null;
-function estimateCurve() {
-  const now = Date.now();
-  if (!curveCache || now - curveCache.at > CURVE_TTL_MS) {
-    const value = (async () => {
-      const points: { monthly: number; net: number | null }[] = [];
+type CurvePoints = { monthly: number; net: number | null }[];
+let curveGood: { at: number; points: CurvePoints } | null = null;
+let curveRun: Promise<CurvePoints> | null = null;
+function runCurve(): Promise<CurvePoints> {
+  if (!curveRun) {
+    curveRun = (async () => {
+      const points: CurvePoints = [];
       for (let monthly = CURVE.min; monthly <= CURVE.max; monthly += CURVE.step) {
         const best = await buildBest(spendFrom(monthly, {}).spend, "best");
         points.push({ monthly, net: best?.net == null ? null : Math.round(best.net) });
       }
+      curveGood = { at: Date.now(), points };
       return points;
-    })();
-    curveCache = { at: now, value };
-    value.catch(() => { if (curveCache?.value === value) curveCache = null; });
+    })().finally(() => {
+      curveRun = null;
+    });
   }
-  return curveCache.value;
+  return curveRun;
+}
+/** The last good answer at once; when it is older than ten minutes a fresh one is worked out behind it. */
+function estimateCurve(): Promise<CurvePoints> {
+  if (!curveGood) return runCurve();
+  if (Date.now() - curveGood.at > CURVE_TTL_MS) void runCurve().catch(() => {});
+  return Promise.resolve(curveGood.points);
+}
+/** Called once after the server opens its door, so the first visitor's seal has its figure. */
+export function warmEstimateCurve(): Promise<number> {
+  return runCurve().then((points) => points.length);
 }
 router.get("/advisor/estimate-curve", async (_req, res, next) => {
   try {

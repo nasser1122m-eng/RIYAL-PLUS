@@ -1106,7 +1106,7 @@ html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band nav[aria-label="مس�
 html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band :is(a, button):focus-visible { outline-color: var(--rp-ink-900); }
 
 /* The home hero: the deep green panel with the cards, the site's one dark moment. */
-html:not([data-rp-theme="dark"]) .rp-home .gh-tile { border-color: #0f5240; background: radial-gradient(120% 90% at 0% 0%, #0f5a44 0%, #0b4433 46%, #082c22 100%); }
+html:not([data-rp-theme="dark"]) .rp-home .gh-tile { border-color: #0f5240; background: radial-gradient(120% 90% at 0% 0%, var(--seal-action, #0F5A44) 0%, #0b4433 46%, #082c22 100%); }
 html:not([data-rp-theme="dark"]) .rp-home .gh :is(.gh-hook, .gh-note) { color: #d8ebe1 !important; }
 html:not([data-rp-theme="dark"]) .rp-home .gh-tile::before { border-color: rgb(255 255 255 / .14); }
 html:not([data-rp-theme="dark"]) .rp-home .gh-copy p { color: #d3e6dc; }
@@ -1137,13 +1137,13 @@ html:not([data-rp-theme="dark"]) .rp-public .bo-line.is-warn { color: var(--rp-i
 html:not([data-rp-theme="dark"]) .rp-public :is(.mw-band, .rp-shell-band, .mw-intro) .mw-private { color: var(--rp-ink-700); }
 
 /* ---------- Brand review (17 Nov 2026, owner: «branding senior expert will review the whole website») ----------
-   One action colour. Every button and every chosen chip is the brand's deep green #0f5a44 with white words (8:1).
+   One action colour. Every button and every chosen chip is the brand's deep green var(--seal-action, #0F5A44) with white words (8:1).
    It replaces the last black on the site (ink buttons, near-black chosen chips, black letter tiles) and the old lime
    buttons, which washed out on white. Bright green #0a7a50 stays for riyals back, gold for «نقاط ريال+»: a filled
    button and a green figure never look alike. Decoration is neutral, so the colours keep their meaning. */
-:root { --rp-btn-bg: #0f5a44; --rp-btn-fg: #ffffff; --rp-btn-hover: #0b4a38; }
+:root { --rp-btn-bg: var(--seal-action, #0F5A44); --rp-btn-fg: #ffffff; --rp-btn-hover: #0b4a38; }
 html:not([data-rp-theme="dark"]) .rp-public,
-html:not([data-rp-theme="dark"]) .rp-public-portal { --rp-action: #0f5a44; --rp-action-hover: #0b4a38; }
+html:not([data-rp-theme="dark"]) .rp-public-portal { --rp-action: var(--seal-action, #0F5A44); --rp-action-hover: #0b4a38; }
 /* Buttons painted with the old ink (their own rules read --rp-green-700, and --rp-green-900 on hover). */
 html:not([data-rp-theme="dark"]) .rp-public :is(.btn-primary, .cp-cta:not(.cp-cta--ghost), .cb-apply, .ob-apply, .ib-apply, .lb-apply, .cs-apply, .wd-cta, .wb-apply, .lf-go, .lrow-apply, .bp-cta, .hco-pts-go, .rw-btn, .rp-shell-signup, .tr-open, .dh-pb-cta, .hf-cta-solid, .hf-product-link),
 html:not([data-rp-theme="dark"]) .rp-public-portal .btn-primary { --rp-green-700: var(--rp-action); --rp-green-900: var(--rp-action-hover); }

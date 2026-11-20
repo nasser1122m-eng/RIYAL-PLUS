@@ -6,6 +6,7 @@ import { seedAiTeamDefaults } from "./seed/ai-seed";
 import { seedInsuranceAndLoansIfEmpty } from "./seed/insurance-loans";
 import { seedSampleRewards, seedShopRewards } from "./seed/loyalty-rewards";
 import { startEmailDigestScheduler } from "./lib/email-digest-runner";
+import { warmEstimateCurve } from "./routes/advisor";
 import { warmPublicObjectCache } from "./routes/storage";
 
 const rawPort = process.env["PORT"] || "5000";
@@ -25,6 +26,12 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
+  // The home's seal asks for the estimate curve; working it out once here spares the first visitor the wait.
+  setTimeout(() => {
+    warmEstimateCurve()
+      .then((count) => logger.info({ count }, "Pre-worked the estimate curve"))
+      .catch((err: unknown) => logger.warn({ err }, "Could not pre-work the estimate curve"));
+  }, 20_000).unref();
   warmPublicObjectCache()
     .then((count) => logger.info({ count }, "Pre-loaded public images"))
     .catch((err: unknown) => logger.warn({ err }, "Could not pre-load public images"));

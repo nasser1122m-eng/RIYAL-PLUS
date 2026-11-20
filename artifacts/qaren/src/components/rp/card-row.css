@@ -28,7 +28,7 @@ a.crow-go {
   border-radius: var(--seal-r-pill, 999px); background: transparent; color: #3B4A43; cursor: pointer;
 }
 .crow-compare.is-on { border-color: var(--rp-green-700); background: var(--rp-mint); color: var(--rp-green-900, #0B4433); }
-.crow-compare:focus-visible, a.crow-go:focus-visible, .crow-id h3 a:focus-visible { outline: 2px solid #0F5A44; outline-offset: 2px; }
+.crow-compare:focus-visible, a.crow-go:focus-visible, .crow-id h3 a:focus-visible { outline: 2px solid var(--seal-action, #0F5A44); outline-offset: 2px; }
 /* The kind chips and the line that says how the list is ordered. */
 .crow-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .crow-chip {
