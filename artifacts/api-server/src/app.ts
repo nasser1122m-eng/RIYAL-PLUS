@@ -105,6 +105,12 @@ const webDistDir = path.resolve(
   process.env.WEB_DIST_DIR?.trim() || path.join(process.cwd(), "artifacts/qaren/dist/public"),
 );
 if (existsSync(path.join(webDistDir, "index.html"))) {
+  // The investor demo (/demo, 20 Nov 2026) is a sample customer's screens: search engines are told to stay out,
+  // in the reply itself as well as in the page.
+  app.use((req, res, next) => {
+    if (req.path === "/demo" || req.path.startsWith("/demo/")) res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    next();
+  });
   app.use(compressedAssets(webDistDir));
   app.use(
     express.static(webDistDir, {
@@ -145,7 +151,7 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
   });
   // An address that leads to no page answers 404 (the website still shows its own «الصفحة غير موجودة» page), so
   // search engines do not list addresses that do not exist. Keep the first parts in step with the routes in App.tsx.
-  const knownFirst = new Set(["", "about", "account", "admin", "banks", "best-card", "business", "calculators", "cards", "companies", "compare", "contact", "current-card", "email", "favorites", "how-we-compare", "insurance", "investments", "learn", "loans", "market-index", "my-wallet", "offers", "points", "privacy", "rayyan", "rewards", "search", "shops", "sign-in", "sign-up", "terms", "travel", "v2", "wallet", "where-to-pay"]);
+  const knownFirst = new Set(["", "about", "account", "admin", "banks", "best-card", "business", "calculators", "cards", "companies", "compare", "contact", "current-card", "demo", "email", "favorites", "how-we-compare", "insurance", "investments", "learn", "loans", "market-index", "my-wallet", "offers", "points", "privacy", "rayyan", "rewards", "search", "shops", "sign-in", "sign-up", "terms", "travel", "v2", "wallet", "where-to-pay"]);
   // The page shell, read once per build. Share previews (WhatsApp, X) only fetch a picture from a full address, so
   // «/og.jpg» gets the address the page itself was opened on: the picture always comes from the same site as the
   // link (17 Nov 2026: PUBLIC_SITE_URL pointed at someone else's domain).

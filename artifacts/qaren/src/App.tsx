@@ -8,6 +8,8 @@ import { ErrorBoundary } from "@/components/error-boundary";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
+// The investor demo (20 Nov 2026): its own page at /demo, linked from nowhere on the site.
+import DemoPage from "@/demo/demo";
 import { Link, Route, Switch, useLocation, Router as WouterRouter, Redirect } from "wouter";
 
 import { ClerkProvider, SignIn, SignUp } from "@clerk/react";
@@ -286,6 +288,7 @@ function Router() {
           <Route path="/wallet" component={WalletPlanner} />
           <Route path="/rayyan" component={RayyanAdvisor} />
           <Route path="/my-wallet" component={MyWalletPage} />
+          <Route path="/demo/:screen?" component={DemoPage} />
           <Route path="/shops" component={ShopsPage} />
           <Route path="/shops/:slug" component={ShopPage} />
           {/* «بدّل نقاطك» (Nasser, 18 Nov 2026, 21:05). The older shop (RewardsPage) waits for accounts and a supplier. */}

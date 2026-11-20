@@ -782,6 +782,33 @@ router.get("/advisor/estimate-curve", async (_req, res, next) => {
 });
 
 // «عروض على بطاقاتك»: what the banks publish for the held cards (see lib/advisor/offers.ts).
+// ------------------------------------------------------------------ the investor demo (/demo), 20 Nov 2026
+/**
+ * The demo's one engine call (Nasser's brief, rule 6: «one engine for every card number»). It is the wallet engine
+ * above, unchanged: the held cards valued on the spend, and the wallet suggested from them. The one thing it adds
+ * is the visitor's answer to «وش نقارن بطاقتك فيه؟»: with islamicOnly the pool the suggestion draws from holds only
+ * cards the bank lists as Sharia-compliant (rule 8). Nothing is stored; no existing route changed.
+ */
+/** islamicBy: «card» keeps the cards the database lists as Sharia-compliant (what /cards shows today); «bank» is
+ * stricter and keeps only such cards from banks listed as Islamic. The sample file chooses; «card» is the default. */
+const DemoHoldingsBody = z.object({ cardIds: HeldIds, ...WalletSpend, islamicOnly: z.boolean().default(false), islamicBy: z.enum(["card", "bank"]).default("card") });
+router.post("/advisor/demo/holdings", async (req, res, next) => {
+  try {
+    const body = DemoHoldingsBody.parse(req.body);
+    const { spend } = spendFrom(Math.round(body.monthlyTotal), body.amounts ?? {});
+    const catalog = await advisorCatalog();
+    const ids = sortedIds(body.cardIds);
+    const held = ids.map((id) => catalog.cardById.get(id)).filter((c): c is CreditCard => c != null);
+    const value = held.length > 0 ? valueHoldings(held.map(toScorable), spend) : null;
+    const bankIslamic = (c: CreditCard) => (c as CreditCard & { bank?: { isIslamic?: boolean | null } | null }).bank?.isIslamic === true;
+    const from = body.islamicOnly ? catalog.cards.filter((c) => c.isIslamic === true && (body.islamicBy === "card" || bankIslamic(c))) : catalog.cards;
+    const suggested = await suggestedFor(held, poolFor(from, body.preference), spend, value);
+    res.json({ spend, islamicOnly: body.islamicOnly, islamicBy: body.islamicBy, holdings: value, suggested, disclaimerAr: DISCLAIMER_AR });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post("/advisor/holdings/offers", async (req, res, next) => {
   try {
     const { cardIds } = z.object({ cardIds: CardIds }).parse(req.body);

@@ -1,0 +1,83 @@
+/*
+ * The investor demo (/demo). Layout glue only, drawn from the live site's own tokens (the kit's --k-* names):
+ * no new colour, typeface or radius. Three parts the kit did not have: the ribbon, the amount button that opens
+ * «من وين هالرقم؟», and the tour bar.
+ */
+
+/* The site's bottom menu leads out of the demo; the demo's own bars take its place on these screens only. */
+:root:not(#_):not(#_):not(#_) .rp-public:has(.demo-page) .rp-mobile-nav { display: none; }
+:root:not(#_):not(#_) .rp-public:has(.demo-page) { padding-bottom: 0; }
+:root:not(#_):not(#_) .demo-page { min-height: calc(100dvh - 100px); padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+:root:not(#_):not(#_) .demo-page.is-tour { padding-bottom: calc(190px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 900px) {
+  :root:not(#_):not(#_) .demo-page { padding-bottom: 170px; }
+}
+
+/* ---------- The ribbon: on every demo screen, under the header ---------- */
+.demo-ribbon { position: sticky; top: 64px; z-index: 30; margin: 0; padding: 6px max(16px, env(safe-area-inset-left, 0px)) 6px max(16px, env(safe-area-inset-right, 0px)); border-bottom: 1px solid var(--k-line); background: var(--k-chosen); color: var(--k-ink); font-size: var(--k-fs-caption, 13px); font-weight: 600; line-height: 1.5; text-align: center; }
+
+/* ---------- Amounts: every one opens its trace ---------- */
+.demo-amount { display: inline; margin: 0; padding: 0; border: 0; background: none; color: var(--k-money); font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 5px; text-decoration-thickness: 1.5px; }
+.demo-amount b { font-weight: 700; white-space: nowrap; }
+.demo-amount.is-ink { color: var(--k-ink); }
+.demo-amount.is-panel { color: inherit; }
+.demo-amount:focus-visible, .demo-figure:focus-visible, .demo-row-main:focus-visible, .demo-row-go:focus-visible { outline: 2px solid var(--k-action); outline-offset: 3px; }
+.k-panel .demo-amount:focus-visible, .k-panel .demo-figure:focus-visible { outline-color: var(--k-on-action); }
+.demo-figure { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 8px; text-decoration-thickness: 2px; }
+
+/* ---------- 1. start ---------- */
+.demo-hero-title { margin: 6px 0; color: var(--k-on-action); font-size: clamp(30px, 8.6vw, 44px); font-weight: 700; line-height: 1.25; text-wrap: balance; }
+:root:not(#_):not(#_):not(#_):not(#_) .rp-public .demo-hero-title { font-family: var(--k-font); }
+.demo-hero .k-total-label, .demo-hero .k-total-sub { font-size: var(--k-fs-body, 15px); line-height: 1.6; }
+.demo-trust-title { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--k-ink); font-size: var(--k-fs-strong, 17px); font-weight: 700; }
+.demo-trust-title svg { flex: none; width: 20px; height: 20px; }
+.demo-note { padding: 10px 12px; border: 1px solid var(--k-line); border-radius: var(--k-r-tile); background: var(--k-soft); font-weight: 600; }
+.demo-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* ---------- 3. reading ---------- */
+.demo-reading { min-height: 40dvh; justify-content: center; }
+.demo-tick { display: flex; align-items: center; gap: 10px; padding-block: 10px; color: var(--k-ink-2); font-size: var(--k-fs-strong, 17px); font-weight: 600; opacity: .45; transition: opacity .2s; }
+.demo-tick svg { flex: none; width: 22px; height: 22px; color: var(--k-money); visibility: hidden; }
+.demo-tick.is-done { color: var(--k-ink); opacity: 1; }
+.demo-tick.is-done svg { visibility: visible; }
+
+/* ---------- lists and rows ---------- */
+.demo-list, .demo-rows, .demo-cards, .demo-steps { margin: 0; padding: 0; list-style: none; }
+.demo-rows { display: flex; flex-direction: column; border: 1px solid var(--k-line); border-radius: var(--k-r-card); background: var(--k-surface); }
+.demo-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.demo-row + .demo-row { border-top: 1px solid var(--k-line); }
+.demo-row-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; color: var(--k-ink); text-decoration: none; }
+.demo-row-main b { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--k-fs-strong, 17px); font-weight: 700; line-height: 1.4; }
+.demo-row-end { display: flex; flex: none; align-items: center; gap: 6px; font-size: var(--k-fs-strong, 17px); }
+.demo-row-go { display: grid; place-items: center; width: 44px; height: 44px; margin-inline-end: -10px; color: var(--k-ink); }
+.demo-row-go svg { width: 20px; height: 20px; }
+.demo-count { color: var(--k-ink); font-weight: 700; white-space: nowrap; }
+.demo-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-block: 10px; color: var(--k-ink); font-size: var(--k-fs-body, 15px); line-height: 1.6; }
+.demo-line + .demo-line, .demo-suggest + .demo-suggest { border-top: 1px solid var(--k-line); }
+.demo-line > span:first-child { min-width: 0; }
+.demo-line-end { flex: none; font-weight: 700; white-space: nowrap; }
+.demo-right { display: block; color: var(--k-money); font-size: var(--k-fs-caption, 13px); font-weight: 600; }
+.demo-suggest { display: flex; flex-direction: column; gap: 4px; padding-block: 10px; }
+.demo-steps { display: flex; flex-direction: column; gap: 10px; padding-inline-start: 22px; list-style: decimal; color: var(--k-ink); font-size: var(--k-fs-body, 15px); line-height: 1.7; }
+.demo-letter { white-space: pre-wrap; padding: 12px; border: 1px solid var(--k-line); border-radius: var(--k-r-tile); background: var(--k-soft); }
+.demo-price { font-size: var(--k-fs-section, 20px); font-weight: 700; }
+
+/* ---------- 5. the share card ---------- */
+.demo-share { display: block; width: min(100%, 360px); height: auto; margin-inline: auto; border-radius: var(--k-r-card); }
+.demo-probe { position: absolute; width: 1px; height: 1px; overflow: hidden; padding: 0; opacity: 0; pointer-events: none; outline-color: var(--k-money-on-panel); }
+
+/* ---------- 12. the tour bar ---------- */
+.demo-tour { position: fixed; inset-inline: 0; bottom: 0; z-index: 47; display: flex; flex-direction: column; gap: 8px; padding: 10px max(16px, env(safe-area-inset-left, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-right, 0px)); border-top: 1px solid var(--k-line); background: var(--k-surface); }
+.demo-tour-text { max-width: 720px; margin: 0 auto; width: 100%; color: var(--k-ink); font-size: var(--k-fs-body, 15px); line-height: 1.6; }
+.demo-tour-acts { display: flex; align-items: center; gap: 10px; max-width: 720px; margin: 0 auto; width: 100%; }
+.demo-tour-acts .k-link { margin-inline-start: auto; }
+/* In the tour the screen's own actions sit in the page, so the caption bar is the one fixed bar. */
+:root:not(#_):not(#_) .demo-page.is-tour .k-bar { position: static; padding: 0; border: 0; background: none; box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-tick { transition: none; }
+}
+
+/* The harvest's one number, in the largest type on the site's scale and then some: it is the screen. */
+:root:not(#_):not(#_):not(#_):not(#_) .demo-page .demo-harvest-figure { font-size: clamp(60px, 18vw, 88px); line-height: 1.05; }
+:root:not(#_):not(#_):not(#_):not(#_) .demo-page .demo-harvest-figure small { font-size: var(--k-fs-section, 20px); }

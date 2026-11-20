@@ -88,7 +88,11 @@ function visitorId(): string | null {
   }
 }
 
+/** The investor demo (/demo, 20 Nov 2026) is a sample customer: nothing it does is counted, here or in umami. */
+const onDemo = (): boolean => typeof window !== "undefined" && (window.location.pathname === "/demo" || window.location.pathname.startsWith("/demo/"));
+
 function logOwn(name: string, data?: AnalyticsData): void {
+  if (onDemo()) return;
   const visitor = visitorId();
   if (!visitor) return;
   const team = teamBrowser();
@@ -129,6 +133,7 @@ export function countHeldCards(cardIds: number[]): void {
 
 export function trackEvent(name: string, data?: AnalyticsData): void {
   if (typeof window === "undefined") return;
+  if (onDemo()) return;
 
   try {
     window.umami?.track(name, data);
