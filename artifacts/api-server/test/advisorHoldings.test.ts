@@ -465,6 +465,24 @@ describe("المحفظة اللي نقترحها: built from the held cards (Arc
     }
   });
 
+  // 20 Nov 2026 (the first question, «وش نقارن بطاقتك فيه؟»): the route suggests from the cards the database lists as
+  // Sharia-compliant when the visitor asks for them. Whatever he holds, nothing else is ever added.
+  it("suggests only Sharia-compliant cards when the pool is held to them, and keeps his own cards as they are", () => {
+    const compliant = new Set(cards.filter((c) => c.isIslamic === true).map((c) => c.id));
+    const islamicPool = pool.filter((c) => compliant.has(c.id));
+    assert.ok(islamicPool.length > 0 && islamicPool.length < pool.length, "the fixture has both kinds of card");
+    const conventional = pool.find((c) => !compliant.has(c.id));
+    assert.ok(conventional);
+    for (const held of [[], [card(FREE_CASHBACK)], [conventional]]) {
+      for (const spend of [HOME, AWAY]) {
+        const s = suggestWallet(held, islamicPool, spend);
+        for (const a of s.added) assert.ok(compliant.has(a.cardId), `${a.cardId} is not listed as compliant`);
+        // A card of his own stays his own: it is valued, and kept or named as costly, never swapped silently.
+        for (const h of held) assert.ok(s.cards.some((c) => c.id === h.id) || s.costly.some((c) => c.cardId === h.id));
+      }
+    }
+  });
+
   it("adds nothing once the held cards that pay for themselves fill the wallet", () => {
     const held = [card(FREE_CASHBACK), card("alrajhi-signature-cashback-plus"), card(FX_FREE)];
     const s = suggestWallet(held, pool, AWAY);

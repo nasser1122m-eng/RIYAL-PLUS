@@ -94,7 +94,8 @@ function visitorId(): string | null {
  * visit to them is counted like any other page.
  */
 const onDemo = (): boolean => {
-  if (typeof window === "undefined") return false;
+  // No address to read (a test's bare window): nothing is the tour.
+  if (typeof window === "undefined" || !window.location) return false;
   if (window.location.pathname !== "/demo" && !window.location.pathname.startsWith("/demo/")) return false;
   try {
     return window.sessionStorage.getItem("rp-demo-tour") === "1" || new URLSearchParams(window.location.search).get("tour") === "1";
