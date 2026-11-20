@@ -4,19 +4,17 @@
  * «من وين هالرقم؟», and the tour bar.
  */
 
-/* 20 Nov 2026: the agent's screens are rooms of the site («صرفك», «اشتراكاتك», «الاشتراك»), so the phone's bottom
-   menu stays on them and a screen's own action bar sits right above it. Only the investor's tour is a closed walk: its
-   caption bar takes the menu's place. */
-:root:not(#_):not(#_):not(#_) .rp-public:has(.demo-page.is-tour) .rp-mobile-nav { display: none; }
-:root:not(#_):not(#_) .rp-public:has(.demo-page.is-tour) { padding-bottom: 0; }
+/* 20 Nov 2026 (Nasser's builder prompt): the demo has the same three tabs at the bottom as the site, on every screen.
+   A screen's own action bar, and the investor tour's caption bar, sit right above them. */
 :root:not(#_):not(#_) .demo-page { min-height: calc(100dvh - 100px); }
-:root:not(#_):not(#_) .demo-page.is-tour { padding-bottom: calc(190px + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 767px) {
-  :root:not(#_):not(#_) .rp-public:has(.demo-page:not(.is-tour)) .k-bar { bottom: var(--k-menu-h); padding-bottom: var(--k-s3); }
-  :root:not(#_):not(#_) .rp-public:has(.demo-page:not(.is-tour)):has(.k-bar) { padding-bottom: calc(var(--k-menu-h) + 150px); }
+  :root:not(#_):not(#_) .rp-public:has(.demo-page) .k-bar { bottom: var(--k-menu-h); padding-bottom: var(--k-s3); }
+  :root:not(#_):not(#_) .rp-public:has(.demo-page):has(.k-bar) { padding-bottom: calc(var(--k-menu-h) + 150px); }
+  :root:not(#_):not(#_) .rp-public:has(.demo-page.is-tour) { padding-bottom: calc(var(--k-menu-h) + 150px); }
+  :root:not(#_):not(#_):not(#_) .demo-tour { bottom: var(--k-menu-h); padding-bottom: 10px; }
 }
 @media (min-width: 768px) {
-  :root:not(#_):not(#_) .demo-page:has(.k-bar) { padding-bottom: 170px; }
+  :root:not(#_):not(#_) .demo-page:has(.k-bar), :root:not(#_):not(#_) .demo-page.is-tour { padding-bottom: 170px; }
 }
 
 /* ---------- The ribbon: on every demo screen, under the header ---------- */
@@ -109,3 +107,9 @@
 .demo-with-pic { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .demo-with-pic > span { min-width: 0; }
 .demo-line--pic { align-items: center; }
+
+/* ---------- The plan's numbered rows, and a list folded into one line ---------- */
+.demo-row .hv-step-n { flex: none; }
+:root:not(#_):not(#_):not(#_) .demo-fold { border: 1px solid var(--k-line); border-radius: var(--k-r-card); background: var(--k-surface); }
+:root:not(#_):not(#_):not(#_) .demo-fold > summary { cursor: pointer; padding: 14px; color: var(--k-ink); font-size: var(--k-fs-strong, 17px); line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .demo-fold > .k-stack { padding: 0 12px 12px; }

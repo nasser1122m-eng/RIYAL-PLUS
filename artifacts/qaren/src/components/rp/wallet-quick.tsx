@@ -92,10 +92,13 @@ export function QuickEntry({
 }: {
   cards: CreditCard[];
   initialIds: number[];
-  onDone: (choice: Pick<WalletChoice, "ids" | "total" | "amounts">) => void;
+  onDone: (choice: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare">) => void;
   onDetailed: () => void;
 }) {
-  const [step, setStep] = useState<0 | 1 | 2>(0);
+  // 20 Nov 2026 (Nasser's builder prompt): «وش نقارن بطاقتك فيه؟» comes first, before any card is shown, with the
+  // demo's two answers. Then the three steps as built. The counter reads «1 من 4».
+  const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
+  const [compare, setCompare] = useState<"all" | "islamic" | null>(null);
   const [ids, setIds] = useState<number[]>(initialIds);
   const [total, setTotal] = useState<number | null>(null);
   const [kinds, setKinds] = useState<CatKey[]>([]);
@@ -107,7 +110,7 @@ export function QuickEntry({
       return;
     }
     window.scrollTo({ top: 0 });
-    document.getElementById(["wq-cards", "wq-total", "wq-kinds"][step])?.focus({ preventScroll: true });
+    document.getElementById(["wq-compare", "wq-cards", "wq-total", "wq-kinds"][step])?.focus({ preventScroll: true });
   }, [step]);
 
   const toggle = (id: number) => setIds((now) => (now.includes(id) ? now.filter((x) => x !== id) : now.length >= WALLET_MAX_CARDS ? now : [...now, id]));
@@ -115,14 +118,42 @@ export function QuickEntry({
   const done = () => {
     const spend = quickSplit(total ?? 8000, kinds);
     trackEvent("wallet_quick_done", { cards: ids.length, total: spend.total, kinds: kinds.length });
-    onDone({ ids, total: spend.total, amounts: spend.amounts });
+    onDone({ ids, total: spend.total, amounts: spend.amounts, compare: compare ?? "all" });
   };
 
   return (
     <div className="k k-stack" data-testid="wallet-quick">
-      <KSteps step={step} onBack={step > 0 ? () => setStep((s) => (s === 2 ? 1 : 0)) : undefined} backTestId="button-wallet-quick-back" />
+      <KSteps step={step} of={4} onBack={step > 0 ? () => setStep((s) => (s - 1) as 0 | 1 | 2) : undefined} backTestId="button-wallet-quick-back" />
 
       {step === 0 ? (
+        <section className="k-stack" aria-labelledby="wq-compare">
+          <h2 id="wq-compare" className="k-question" tabIndex={-1}>
+            وش نقارن بطاقتك فيه؟
+          </h2>
+          <div className="k-stack" role="radiogroup" aria-labelledby="wq-compare">
+            {(
+              [
+                ["islamic", "المتوافقة مع الشريعة بس"],
+                ["all", "كل البطاقات"],
+              ] as const
+            ).map(([key, label]) => (
+              <KTile
+                key={key}
+                as="radio"
+                chosen={compare === key}
+                onClick={() => {
+                  setCompare(key);
+                  setStep(1);
+                }}
+                testId={`button-wallet-quick-compare-${key}`}
+              >
+                {label}
+              </KTile>
+            ))}
+          </div>
+          <p className="k-text">نسألك قبل ما نعرض أي بطاقة، ونلتزم باختيارك.</p>
+        </section>
+      ) : step === 1 ? (
         <section className="k-stack" aria-labelledby="wq-cards">
           <h2 id="wq-cards" className="k-question" tabIndex={-1}>
             وش البطاقات اللي معك؟
@@ -131,7 +162,7 @@ export function QuickEntry({
           <CardsPicker cards={cards} ids={ids} onToggle={toggle} />
           <HeldLine cards={cards} ids={ids} />
           <KBar>
-            <KButton block onClick={() => setStep(1)} disabled={ids.length === 0} testId="button-wallet-quick-cards-next">
+            <KButton block onClick={() => setStep(2)} disabled={ids.length === 0} testId="button-wallet-quick-cards-next">
               التالي
             </KButton>
             {ids.length === 0 ? (
@@ -139,7 +170,7 @@ export function QuickEntry({
                 variant="link"
                 onClick={() => {
                   setIds([]);
-                  setStep(1);
+                  setStep(2);
                 }}
                 testId="button-wallet-quick-none"
               >
@@ -148,7 +179,7 @@ export function QuickEntry({
             ) : null}
           </KBar>
         </section>
-      ) : step === 1 ? (
+      ) : step === 2 ? (
         <section className="k-stack" aria-labelledby="wq-total">
           <h2 id="wq-total" className="k-question" tabIndex={-1}>
             كم تصرف بالبطاقة بالشهر تقريباً؟
@@ -163,7 +194,7 @@ export function QuickEntry({
                   chosen={total === t.total}
                   onClick={() => {
                     setTotal(t.total);
-                    setStep(2);
+                    setStep(3);
                   }}
                   testId={`button-wallet-quick-total-${t.total}`}
                 >
@@ -194,7 +225,7 @@ export function QuickEntry({
           </div>
           <KBar>
             <KButton block onClick={done} testId="button-wallet-quick-done">
-              صمّم محفظتي
+              احسب حصادي
             </KButton>
           </KBar>
         </section>

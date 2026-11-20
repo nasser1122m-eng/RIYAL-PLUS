@@ -45,6 +45,12 @@ export interface WalletChoice {
   total: number;
   amounts: Partial<Record<CatKey, number>>;
   pref: WalletPref;
+  /**
+   * 20 Nov 2026 (Nasser's builder prompt): his answer to «وش نقارن بطاقتك فيه؟», the first question. «islamic»: only
+   * the cards the database lists as Sharia-compliant are ever suggested to him. Unset on a wallet saved before the
+   * question existed, which means every card.
+   */
+  compare?: "all" | "islamic";
 }
 
 const KEY = "rp-my-wallet";
@@ -68,7 +74,8 @@ export function cleanChoice(raw: unknown): WalletChoice {
     }
   }
   const pref = WALLET_PREFS.some((x) => x.key === r.pref) ? (r.pref as WalletPref) : "best";
-  return { ids, plan, total: wholeBetween(r.total, WALLET_MIN_TOTAL, WALLET_MAX_TOTAL) ?? WALLET_DEFAULT_TOTAL, amounts, pref };
+  const compare = r.compare === "islamic" || r.compare === "all" ? (r.compare as "all" | "islamic") : undefined;
+  return { ids, plan, total: wholeBetween(r.total, WALLET_MIN_TOTAL, WALLET_MAX_TOTAL) ?? WALLET_DEFAULT_TOTAL, amounts, pref, ...(compare ? { compare } : {}) };
 }
 
 export function loadChoice(): WalletChoice {
@@ -82,7 +89,7 @@ export function loadChoice(): WalletChoice {
 
 /** The same wallet whatever the key order: what «changed» means for the saved time below. */
 export function sameChoice(a: WalletChoice, b: WalletChoice): boolean {
-  const flat = (c: WalletChoice) => JSON.stringify([c.ids, c.plan ?? [], c.total, WALLET_CATS.map(({ key }) => c.amounts[key] ?? 0), c.pref]);
+  const flat = (c: WalletChoice) => JSON.stringify([c.ids, c.plan ?? [], c.total, WALLET_CATS.map(({ key }) => c.amounts[key] ?? 0), c.pref, c.compare ?? "all"]);
   return flat(a) === flat(b);
 }
 

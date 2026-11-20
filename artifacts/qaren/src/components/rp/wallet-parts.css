@@ -249,3 +249,13 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
 /* ---------- «محفظتي»: the perks wait behind one line ---------- */
 :root:not(#_):not(#_):not(#_) .wm-perks > summary { cursor: pointer; padding: 12px 0; color: var(--wp-ink); font-size: var(--k-fs-section, 20px); font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .wm-perks .mw-part-title { display: none; }
+
+/* ---------- the one floating button: «اسأل ريال+» ---------- */
+:root:not(#_):not(#_):not(#_) .wm-ask { position: fixed; inset-inline-start: 12px; bottom: calc(var(--k-menu-h, 64px) + 12px); z-index: 45; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px 6px 8px; border: 0; border-radius: 999px; background: var(--wp-plate); color: var(--wp-cream); font: inherit; font-size: var(--k-fs-body, 15px); font-weight: 700; cursor: pointer; box-shadow: inset 0 0 0 2px rgba(230, 198, 110, .7), 0 6px 16px rgba(7, 38, 29, .28); }
+:root:not(#_):not(#_):not(#_) .wm-ask.is-over-bar { bottom: calc(var(--k-menu-h, 64px) + 88px); }
+:root:not(#_):not(#_):not(#_) .wm-ask:focus-visible { outline: 2px solid var(--wp-gold); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .k-sheet .mw-ry h2 { display: none; }
+@media (min-width: 768px) {
+  :root:not(#_):not(#_):not(#_) .wm-ask { bottom: 20px; }
+  :root:not(#_):not(#_):not(#_) .wm-ask.is-over-bar { bottom: 104px; }
+}

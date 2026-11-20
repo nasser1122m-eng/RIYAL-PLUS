@@ -25,12 +25,12 @@ export type WalletState = "idle" | "loading" | "done" | "error";
  * The server's figures for the held cards and the wallet it suggests from them. With `askEmpty` a visitor with no cards
  * is asked about too (18 Nov 2026): the reply then carries only the wallet suggested from nothing. `retry` asks again.
  */
-export function useHoldings(ids: number[], total: number, amounts: WalletChoice["amounts"], pref: WalletPref = "best", track = true, askEmpty = false) {
+export function useHoldings(ids: number[], total: number, amounts: WalletChoice["amounts"], pref: WalletPref = "best", track = true, askEmpty = false, islamicOnly = false) {
   const [state, setState] = useState<WalletState>("idle");
   const [reply, setReply] = useState<HoldingsReply | null>(null);
   const [again, setAgain] = useState(0);
   const turn = useRef(0);
-  const key = JSON.stringify([ids, total, amounts, pref, askEmpty, again]);
+  const key = JSON.stringify([ids, total, amounts, pref, askEmpty, again, islamicOnly]);
   useEffect(() => {
     const mine = ++turn.current;
     if (ids.length === 0 && !askEmpty) {
@@ -44,7 +44,7 @@ export function useHoldings(ids: number[], total: number, amounts: WalletChoice[
       fetch("/api/advisor/holdings", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ cardIds: ids, monthlyTotal: total, amounts, preference: pref }),
+        body: JSON.stringify({ cardIds: ids, monthlyTotal: total, amounts, preference: pref, ...(islamicOnly ? { islamicOnly: true } : {}) }),
       })
         .then((r) => (r.ok ? (r.json() as Promise<HoldingsReply>) : Promise.reject(new Error(String(r.status)))))
         .then((data) => {

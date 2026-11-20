@@ -8,6 +8,7 @@ import { cardShortName } from "@/lib/card-names";
 import { usePageMeta } from "@/lib/page-meta";
 
 import { BillArt, BrandMark } from "./pictures";
+import { saveWalk, stepHref } from "@/lib/walk";
 import billsFile from "./fixtures/bills.sample.json";
 import statementFile from "./fixtures/statement.sample.json";
 import tourFile from "./fixtures/tour.json";
@@ -487,7 +488,7 @@ type Shared = {
   pricing: "monthly" | "share";
 };
 
-const BACK = { label: "حصادك", href: "/demo/harvest" };
+const BACK = { label: "حصادي", href: "/demo/harvest" };
 
 // ------------------------------------------------------------------ 1. start
 
@@ -509,7 +510,7 @@ function Start({ go, tour }: { go: (s: string) => void; tour: boolean }) {
     <>
       <div className="k k-panel demo-hero">
         <p className="k-total-label">كل بنك عنده فريق يشتغل على فلوسك. الحين أنت عندك واحد.</p>
-        <h1 className="demo-hero-title">كم ريال ضاع عليك هالسنة؟</h1>
+        <h1 className="demo-hero-title">كم ضاع عليك هالسنة؟</h1>
         <p className="k-total-sub">ارفع كشف حسابك من البنك لآخر 3 شهور. في أقل من دقيقة تشوف وين راحت ريالاتك، وكم ضاع عليك، وكيف يرجع.</p>
       </div>
       {picked ? (
@@ -600,10 +601,13 @@ function Reading({ go }: { go: (s: string, replace?: boolean) => void }) {
 
 // ------------------------------------------------------------------ 4. the harvest
 
-function Row({ title, line, to, end, example = false, testId }: { title: string; line: ReactNode; to: string; end: ReactNode; example?: boolean; testId: string }) {
+function Row({ n, title, line, to, end, example = false, testId, onOpen }: { n: number; title: string; line: ReactNode; to: string; end: ReactNode; example?: boolean; testId: string; onOpen?: () => void }) {
   return (
     <li className="demo-row" data-testid={testId}>
-      <Link href={pathOf(to)} className="demo-row-main">
+      <span className="hv-step-n" aria-hidden>
+        {n}
+      </span>
+      <Link href={to} className="demo-row-main" onClick={onOpen}>
         <b>
           {title} {example ? <KLabel>مثال</KLabel> : null}
         </b>
@@ -611,7 +615,7 @@ function Row({ title, line, to, end, example = false, testId }: { title: string;
       </Link>
       <span className="demo-row-end">
         {end}
-        <Link href={pathOf(to)} className="demo-row-go" aria-label={`افتح ${title}`}>
+        <Link href={to} className="demo-row-go" aria-label={`افتح ${title}`} onClick={onOpen}>
           <ChevronLeft aria-hidden />
         </Link>
       </span>
@@ -619,9 +623,26 @@ function Row({ title, line, to, end, example = false, testId }: { title: string;
   );
 }
 
-function Harvest({ n, go, compare, setCompare, heldOfferCount, tWrong, tFee, tFx, tBills, tHarvest, tour }: Shared & { tour: boolean }) {
+/**
+ * «حصادي» of the demo: the same order as the site's (Nasser's builder prompt, 20 Nov 2026). The number, then «خطتك،
+ * بالترتيب» with the rows numbered and sorted by riyals, the two fee rows merged into «الرسوم», and the offers last
+ * (they carry no riyal figure). One filled button, «ابدأ بالخطوة 1»; «خلّ وكيلك يحرسها» waits at the end of the walk.
+ * The riyal rows still add up to the number.
+ */
+function Harvest({ n, compare, setCompare, heldOfferCount, tWrong, tFee, tFx, tBills, tHarvest, tour }: Shared & { tour: boolean }) {
   const open = useContext(TraceCtx);
   if (!n || !tWrong || !tFee || !tFx || !tHarvest) return null;
+  const tFees: Trace = { ruleAr: "الرسوم السنوية اللي ينشرها البنك لبطاقتك، ومعها رسوم العملة على مشترياتك برا السعودية في 12 شهر.", lines: [{ label: "الرسوم السنوية", value: `${kNum(n.fee)} ريال` }, { label: "رسوم العملة", value: `${kNum(n.fx)} ريال` }, { label: "المجموع", value: `${kNum(n.fee + n.fx)} ريال` }] };
+  const rows: { key: string; title: string; line: string; to: string; sar: number | null; trace?: Trace; example?: boolean }[] = [
+    { key: "card", title: "بدّل بطاقتك", line: "مكافآت تفوتك بالسنة", to: "cards", sar: n.wrongCard, trace: tWrong },
+    { key: "bills", title: "خفّض فواتيرك", line: "بدائل أرخص لاشتراكاتك", to: "alternatives", sar: BILLS_SAVING, trace: tBills, example: BILLS_EXAMPLE },
+    { key: "fees", title: "الرسوم", line: "سنوية وعملة", to: "fees", sar: n.fee + n.fx, trace: tFees },
+  ];
+  const plan = [
+    ...rows.filter((r) => (r.sar ?? 0) >= 1).sort((x, y) => (y.sar ?? 0) - (x.sar ?? 0)),
+    ...(heldOfferCount ? [{ key: "offers", title: "عروض بطاقتك", line: "عروض على بطاقتك", to: "offers", sar: null } as (typeof rows)[number]] : []),
+  ];
+  const start = () => saveWalk({ steps: plan.map((r) => ({ name: r.title, href: pathOf(r.to) })), home: "/demo/harvest", end: { name: "خلّ وكيلك يحرسها", href: "/demo/guard" } });
   return (
     <>
       <div className="k k-panel" data-testid="demo-harvest-panel">
@@ -634,13 +655,26 @@ function Harvest({ n, go, compare, setCompare, heldOfferCount, tWrong, tFee, tFx
         </p>
         <p className="k-total-sub">مو لأنك تصرف كثير. لأنك تدفع بالبطاقة الغلط.</p>
       </div>
-      <ul className="demo-rows">
-        <Row testId="demo-row-card" title="البطاقة الغلط" line="مكافآت فاتتك هالسنة" to="cards" end={<Amount sar={n.wrongCard} trace={tWrong} testId="demo-amount-card" />} />
-        <Row testId="demo-row-fee" title="الرسوم السنوية" line={`موعدها الجاي ${dayAr(CUSTOMER.nextFeeDate)}`} to="fees" end={<Amount sar={n.fee} trace={tFee} testId="demo-amount-fee" />} />
-        <Row testId="demo-row-fx" title="رسوم العملة" line="دفعتها على مشترياتك برا السعودية" to="fees" end={<Amount sar={n.fx} trace={tFx} testId="demo-amount-fx" />} />
-        <Row testId="demo-row-bills" title="فواتيرك واشتراكاتك" line="توفير بالسنة من بدائل أرخص" to="alternatives" example={BILLS_EXAMPLE} end={<Amount sar={BILLS_SAVING} trace={tBills} testId="demo-amount-bills" />} />
-        <Row testId="demo-row-offers" title="عروض بنكك" line="عروض منشورة على بطاقتك" to="offers" end={<b className="demo-count">{heldOfferCount == null ? "…" : `${kNum(heldOfferCount)} عرض`}</b>} />
-      </ul>
+      <section className="k-stack" aria-labelledby="demo-plan-t">
+        <h2 id="demo-plan-t" className="k-section-title">
+          خطتك، بالترتيب
+        </h2>
+        <ol className="demo-rows" data-testid="demo-plan">
+          {plan.map((r, i) => (
+            <Row
+              key={r.key}
+              n={i + 1}
+              testId={`demo-row-${r.key}`}
+              title={r.title}
+              line={r.line}
+              to={stepHref(pathOf(r.to), i)}
+              onOpen={start}
+              example={r.example}
+              end={r.sar != null && r.trace ? <Amount sar={r.sar} trace={r.trace} testId={`demo-amount-${r.key}`} /> : <b className="demo-count">{`${kNum(heldOfferCount ?? 0)} عرض`}</b>}
+            />
+          ))}
+        </ol>
+      </section>
       <KCard soft>
         <p className="k-text" id="demo-compare-label">
           نقارن بطاقتك مع:
@@ -654,30 +688,21 @@ function Harvest({ n, go, compare, setCompare, heldOfferCount, tWrong, tFee, tFx
           </KChip>
         </div>
       </KCard>
-      <Link href="/demo/purchases" className="k-link">
-        شوف مشترياتي <ChevronLeft aria-hidden />
-      </Link>
-      <div className={tour ? "k-stack" : undefined}>
-        {tour ? (
-          <>
-            <KButton block onClick={() => go("guard")} testId="demo-go-guard">
-              خلّ وكيلك يحرسها
-            </KButton>
-            <KButton block variant="secondary" onClick={() => go("share")} testId="demo-go-share">
-              شارك حصادك
-            </KButton>
-          </>
-        ) : (
-          <KBar>
-            <KButton block onClick={() => go("guard")} testId="demo-go-guard">
-              خلّ وكيلك يحرسها
-            </KButton>
-            <KButton block variant="secondary" onClick={() => go("share")} testId="demo-go-share">
-              شارك حصادك
-            </KButton>
-          </KBar>
-        )}
-      </div>
+      <p className="hv-links">
+        <Link href="/demo/purchases" className="k-link">
+          شوف مشترياتي
+        </Link>
+        <Link href="/demo/share" className="k-link" data-testid="demo-go-share">
+          شارك حصادك
+        </Link>
+      </p>
+      {tour || !plan[0] ? null : (
+        <KBar>
+          <KButton block href={stepHref(pathOf(plan[0].to), 0)} onClick={start} testId="demo-start-walk">
+            ابدأ بالخطوة 1
+          </KButton>
+        </KBar>
+      )}
     </>
   );
 }
@@ -950,11 +975,44 @@ function Offers({ matched, byId, heldIds, islamicOnly }: Shared) {
     return names.length > 0 ? names.join("، ") : (o.cardsAr ?? "بطاقتك");
   };
   const running = [...new Map(matched.filter((x) => !x.o.endsAt || x.o.endsAt >= today).map((x) => [x.o.id, x.o])).values()];
+  const [allNext, setAllNext] = useState(false);
+  // What the missed offers would have saved, on the offers that publish a percent (the same sum their rows show).
+  const missedTotal = matched.reduce((t, { p, o }) => t + (o.pct != null ? Math.round((p.amount * o.pct) / 100) : 0), 0);
   return (
     <>
       <KPageHeader back={BACK} title="عروض على مشترياتك" line="بس العروض اللي تطابق متجر اشتريت منه وبطاقة معك أو اقترحناها." />
-      <section className="k-stack" data-testid="demo-offers-missed">
-        <h2 className="k-section-title">فاتتك</h2>
+      <section className="k-stack" data-testid="demo-offers-next">
+        <h2 className="k-section-title">الجاية</h2>
+        {running.length === 0 ? <p className="k-text">ما فيه عرض شغّال الحين على متاجرك.</p> : null}
+        <div className="k-stack">
+          {running.slice(0, allNext ? running.length : 5).map((o) => (
+            <KCard key={o.id} soft>
+              <p className="k-text demo-with-pic">
+                <KPic src={o.imageUrl} name={o.merchantAr} small />
+                <span>
+                  <b>{o.merchantAr}</b> · {o.titleAr}
+                </span>
+              </p>
+              <p className="k-text">
+                البطاقة: {who(o)} · {o.endsAt ? `لين ${dayAr(o.endsAt)}` : "بدون تاريخ نهاية منشور"} · حسب شروط البنك
+              </p>
+              <a className="k-link" href={o.url} target="_blank" rel="noopener noreferrer">
+                المصدر: صفحة العرض عند البنك <ExternalLink aria-hidden />
+              </a>
+            </KCard>
+          ))}
+        </div>
+        {!allNext && running.length > 5 ? (
+          <button type="button" className="k-link" onClick={() => setAllNext(true)} data-testid="demo-offers-more">
+            شوف الباقي ({kNum(running.length - 5)})
+          </button>
+        ) : null}
+      </section>
+      <details className="demo-fold" data-testid="demo-offers-missed">
+        <summary>
+          <b>فاتتك</b> {kNum(matched.length)} {matched.length === 1 ? "عرض" : "عروض"}
+          {missedTotal > 0 ? <> · كانت توفّر لك ≈ {kNum(missedTotal)} ريال</> : null}
+        </summary>
         {matched.length === 0 ? <p className="k-text">ما لقينا عرضاً منشوراً يطابق مشترياتك النموذجية الحين.</p> : null}
         <div className="k-stack">
           {matched.map(({ p, o }, i) => {
@@ -986,29 +1044,7 @@ function Offers({ matched, byId, heldIds, islamicOnly }: Shared) {
             );
           })}
         </div>
-      </section>
-      <section className="k-stack" data-testid="demo-offers-next">
-        <h2 className="k-section-title">الجاية</h2>
-        {running.length === 0 ? <p className="k-text">ما فيه عرض شغّال الحين على متاجرك.</p> : null}
-        <div className="k-stack">
-          {running.map((o) => (
-            <KCard key={o.id} soft>
-              <p className="k-text demo-with-pic">
-                <KPic src={o.imageUrl} name={o.merchantAr} small />
-                <span>
-                  <b>{o.merchantAr}</b> · {o.titleAr}
-                </span>
-              </p>
-              <p className="k-text">
-                البطاقة: {who(o)} · {o.endsAt ? `لين ${dayAr(o.endsAt)}` : "بدون تاريخ نهاية منشور"} · حسب شروط البنك
-              </p>
-              <a className="k-link" href={o.url} target="_blank" rel="noopener noreferrer">
-                المصدر: صفحة العرض عند البنك <ExternalLink aria-hidden />
-              </a>
-            </KCard>
-          ))}
-        </div>
-      </section>
+      </details>
       <KCard soft testId="demo-offers-members">
         <h2 className="k-section-title">
           عروض حصرية لأعضاء ريال+ <KLabel>مثال</KLabel>
@@ -1118,9 +1154,30 @@ function Purchases({ rightCard }: Shared) {
     return q && (CATS as string[]).includes(q) ? (q as Cat) : "all";
   });
   const shown = PURCHASES.filter((p) => cat === "all" || p.category === cat);
+  const [list, setList] = useState(() => new URLSearchParams(window.location.search).has("cat"));
   return (
     <>
-      <KPageHeader back={BACK} title="مشترياتي" line={`${kNum(PURCHASES.length)} عملية في شهر، من كشف العميل النموذجي.`} />
+      <KPageHeader back={BACK} title="مشترياتي" line={`${kNum(MONTHLY_TOTAL)} ريال في ${kNum(PURCHASES.length)} عملية، من كشف العميل النموذجي.`} />
+      <ul className="demo-list" data-testid="demo-purchase-totals">
+        {CATS.filter((c) => MONTHLY[c] > 0)
+          .sort((x, y) => MONTHLY[y] - MONTHLY[x])
+          .map((c) => (
+            <li key={c} className="demo-line">
+              <span>
+                <b>{CAT_AR[c]}</b>
+                <span className="k-text-2"> · {kNum(PURCHASES.filter((p) => p.category === c).length)} عملية</span>
+              </span>
+              <span className="demo-line-end">{kNum(MONTHLY[c])} ريال</span>
+            </li>
+          ))}
+      </ul>
+      {!list ? (
+        <button type="button" className="k-link" onClick={() => setList(true)} data-testid="demo-purchases-open">
+          شوف العمليات ({kNum(PURCHASES.length)})
+        </button>
+      ) : null}
+      {list ? (
+        <>
       <div className="k-row" role="group" aria-label="نوع الصرف">
         <KChip chosen={cat === "all"} onClick={() => setCat("all")}>
           الكل
@@ -1149,6 +1206,8 @@ function Purchases({ rightCard }: Shared) {
           );
         })}
       </ul>
+        </>
+      ) : null}
     </>
   );
 }

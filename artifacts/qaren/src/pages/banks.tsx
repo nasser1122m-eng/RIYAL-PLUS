@@ -97,7 +97,15 @@ export default function BanksPage() {
         <MarketSnapshot variant="hub" defaultTab="cards" />
         <HubToolsRow tools={["/best-card", "/wallet", "/cards/compare"]} />
         {picks.length > 0 && <PicksGrid title="اختياراتنا بمعايير واضحة" picks={picks} />}
-        <ExploreTiles title="شوف البطاقات حسب احتياجك" tiles={Object.entries(CARD_CATEGORY_LABELS).map(([category, label]) => ({ href: `/cards?category=${category}`, label, meta: countAr(cards.filter(card => card.categories.some(item => item === category)).length, COUNT.card) }))} />
+        {/* «Hide until real» (Nasser's builder prompt, 20 Nov 2026): a kind with no card counted is not drawn, and the
+            block leaves when every kind reads «0 بطاقة». */}
+        {(() => {
+          const tiles = Object.entries(CARD_CATEGORY_LABELS)
+            .map(([category, label]) => ({ href: `/cards?category=${category}`, label, n: cards.filter(card => card.categories.some(item => item === category)).length }))
+            .filter(t => t.n > 0)
+            .map(({ n, ...t }) => ({ ...t, meta: countAr(n, COUNT.card) }));
+          return tiles.length > 0 ? <ExploreTiles title="شوف البطاقات حسب احتياجك" tiles={tiles} /> : null;
+        })()}
         {!loading && !error && <DirectoryGrid title={NAMES.banks} items={banks.map(bank => ({ name: bank.nameAr, logoUrl: bank.logoUrl, href: `/cards?bankId=${bank.id}`, meta: countAr(cardsByBank.get(bank.id)?.length ?? 0, COUNT.card) }))} />}
         <section className="rp-hub-directory" aria-label="بطاقات كل بنك">
         {loading ? (

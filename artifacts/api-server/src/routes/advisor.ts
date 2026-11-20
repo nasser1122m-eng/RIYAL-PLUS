@@ -537,7 +537,10 @@ const WalletSpend = {
 };
 /** The held cards; none is allowed (18 Nov 2026): the reply then carries only the wallet suggested from nothing. */
 const HeldIds = z.array(z.number().int().positive()).max(HOLDINGS_MAX_CARDS).default([]);
-const HoldingsBody = z.object({ cardIds: HeldIds, ...WalletSpend });
+// islamicOnly (20 Nov 2026, Nasser's builder prompt): the visitor's answer to the first question, «وش نقارن بطاقتك
+// فيه؟». With it the suggested wallet draws only from the cards the database lists as Sharia-compliant, the same rule
+// as the demo's (Nasser, 20 Nov: «the database's flag»). Without it nothing changes.
+const HoldingsBody = z.object({ cardIds: HeldIds, ...WalletSpend, islamicOnly: z.boolean().optional() });
 
 /** A card's name with its bank when the name alone does not say which bank («بطاقة بلاتينيوم الائتمانية»). */
 function fullName(card: CreditCard): string {
@@ -657,17 +660,26 @@ router.post("/advisor/holdings", async (req, res, next) => {
   try {
     const body = HoldingsBody.parse(req.body);
     const { spend, mixed } = spendFrom(Math.round(body.monthlyTotal), body.amounts ?? {});
-    const { value, addition, missingIds, best, opinion, suggested } = await computeHoldings(sortedIds(body.cardIds), spend, body.preference);
+    const { value, addition, missingIds, best, opinion, suggested: fromAll } = await computeHoldings(sortedIds(body.cardIds), spend, body.preference);
+    // His own cards are valued as they are; only what we suggest is held to his answer. The single-card addition, the
+    // best wallet and the opinion's words are worked out on every card, so they are left out with this answer.
+    let suggested = fromAll;
+    if (body.islamicOnly) {
+      const catalog = await advisorCatalog();
+      const held = sortedIds(body.cardIds).map((id) => catalog.cardById.get(id)).filter((c): c is CreditCard => c != null);
+      suggested = await suggestedFor(held, poolFor(catalog.cards.filter((c) => c.isIslamic === true), body.preference), spend, value);
+    }
     res.json({
       spend,
       // Named so the visitor knows the split was ours, not theirs.
       mixed,
       preference: body.preference,
+      islamicOnly: body.islamicOnly === true,
       holdings: value,
-      addition,
-      best,
+      addition: body.islamicOnly ? null : addition,
+      best: body.islamicOnly ? null : best,
       suggested,
-      opinionAr: opinion?.textAr ?? null,
+      opinionAr: body.islamicOnly ? null : (opinion?.textAr ?? null),
       missingIds,
       disclaimerAr: DISCLAIMER_AR,
     });

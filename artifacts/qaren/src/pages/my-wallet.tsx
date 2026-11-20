@@ -13,7 +13,7 @@ import { CardArt, useHoldings, useCountUp } from "@/components/rp/wallet-phone";
 import { QuickEntry } from "@/components/rp/wallet-quick";
 import { WalletResult, type ResultView } from "@/components/rp/wallet-result";
 import { riyadhToday } from "@/components/rp/offer-tile";
-import { KButton, KChip, KLabel, KPageHeader, KSearch } from "@/components/kit";
+import { KButton, KChip, KLabel, KPageHeader, KSearch, KSheet } from "@/components/kit";
 import { useAuth } from "@/lib/auth";
 import { ACCOUNTS_OPEN, ASK_PUBLIC } from "@/lib/features";
 import { WalletOffers, WalletPoints, WalletShops } from "@/components/rp/wallet-hub";
@@ -1044,6 +1044,7 @@ export default function MyWalletPage() {
 
   const [choice, setChoice] = useState<WalletChoice>(() => loadChoice());
   const [picking, setPicking] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
   const addRef = useRef<HTMLButtonElement | null>(null);
   const { isSignedIn: signedIn } = useAuth();
   // The questions come first, once per browser; after «صمّم محفظتي» the page opens on the wallet.
@@ -1082,7 +1083,7 @@ export default function MyWalletPage() {
   const heldIds = choice.ids;
   // 18 Nov 2026 (Architect's update): one request gives his own wallet and the one we suggest from it; with no cards
   // held, the wallet suggested from nothing. Asked once the questions are answered.
-  const { state, reply, retry } = useHoldings(heldIds, total, choice.amounts, choice.pref, true, !asking);
+  const { state, reply, retry } = useHoldings(heldIds, total, choice.amounts, choice.pref, true, !asking, choice.compare === "islamic");
   // The server did not find a stored card: it leaves the wallet here too.
   const missing = reply?.missingIds.join(",") ?? "";
   useEffect(() => {
@@ -1136,9 +1137,9 @@ export default function MyWalletPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadingCards]);
 
-  const finishQuick = (q: Pick<WalletChoice, "ids" | "total" | "amounts">) => {
+  const finishQuick = (q: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare">) => {
     clearDraft();
-    setChoice((c) => ({ ...c, ids: q.ids, total: q.total, amounts: q.amounts, pref: "best" }));
+    setChoice((c) => ({ ...c, ids: q.ids, total: q.total, amounts: q.amounts, pref: "best", compare: q.compare }));
     saveAsked();
     saveEstimate(true);
     setEstimate(true);
@@ -1235,7 +1236,7 @@ export default function MyWalletPage() {
     <>
       {asking && quick ? (
         <div className="k k-page" data-testid="wallet-ask">
-          <KPageHeader crumbs={[{ label: "الرئيسية", href: "/" }, { label: "محفظتي" }]} crumbsWide title="خلنا نصمّم محفظتك" line="بدون تسجيل وبدون رقم بطاقة." />
+          <KPageHeader title="خلنا نحسب حصادك" line="أربع ضغطات، بدون تسجيل وبدون رقم بطاقة." />
           <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} />
         </div>
       ) : asking ? (
@@ -1454,6 +1455,27 @@ export default function MyWalletPage() {
           </div>
           <p className="mw-disclaimer">{reply.disclaimerAr}</p>
         </div>
+      ) : null}
+
+      {/* «اسأل ريال+ عن محفظتك» left the page's flow (Nasser's builder prompt, 20 Nov 2026): one floating button on
+          «حصادي» and «محفظتي» opens it. */}
+      {!asking && heldIds.length > 0 && opinion && h ? (
+        <>
+          <button type="button" className={`wm-ask${part === "harvest" ? " is-over-bar" : ""}`} onClick={() => setAskOpen(true)} data-testid="button-wallet-ask-float">
+            <RayyanFace size={28} /> اسأل ريال+
+          </button>
+          <KSheet open={askOpen} onOpenChange={setAskOpen} title="اسأل ريال+ عن محفظتك">
+            <RayyanBox
+              opinion={opinion}
+              say={{
+                top,
+                idle: idle.map(({ card }) => card),
+                idleFees: h.idleFees,
+                idlePaid: idle.filter(({ r }) => r.fee > 0).length,
+              }}
+            />
+          </KSheet>
+        </>
       ) : null}
 
       <CardPicker open={picking} onOpenChange={setPicking} openerRef={addRef} cards={cards} ids={choice.ids} onToggle={toggle} />
