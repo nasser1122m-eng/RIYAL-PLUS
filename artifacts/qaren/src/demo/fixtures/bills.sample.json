@@ -1,5 +1,5 @@
 {
-  "_note": "Recurring bills for the investor demo. These prices are Nasser's examples, not verified prices: every figure shows «مثال» while verified is false. No real company names beside a sample price.",
+  "_note": "Recurring bills for the investor demo. These prices are Nasser's examples, not verified prices: every figure shows «مثال» while verified is false. No real company names beside a sample price. Since 20 Nov 2026 (Nasser: «imaginary companies, just for show») a bill and its alternative may name a provider: every provider here is made up (fictional: true), drawn in demo/pictures.tsx, and shown with «شركة خيالية».",
   "bills": [
     {
       "id": "streaming",
@@ -16,7 +16,12 @@
             "افتح إعدادات اشتراكك.",
             "شوف لو فيه باقة سنوية أو عائلية تتقاسمها.",
             "بدّل قبل تاريخ التجديد الجاي."
-          ]
+          ],
+          "provider": {
+            "nameAr": "بثّ ألف",
+            "mark": "stream-a",
+            "fictional": true
+          }
         },
         {
           "kind": "similar",
@@ -27,9 +32,19 @@
             "اشترك في الخدمة البديلة وجرّبها أسبوع.",
             "ألغِ اشتراكك الحالي قبل تاريخ التجديد.",
             "ادفع الاشتراك الجديد بالبطاقة الصح."
-          ]
+          ],
+          "provider": {
+            "nameAr": "بثّ باء",
+            "mark": "stream-b",
+            "fictional": true
+          }
         }
-      ]
+      ],
+      "provider": {
+        "nameAr": "بثّ ألف",
+        "mark": "stream-a",
+        "fictional": true
+      }
     },
     {
       "id": "mobile",
@@ -46,7 +61,12 @@
             "شوف استهلاكك الفعلي آخر ثلاث شهور.",
             "قارنه بباقات مشغّلك.",
             "اطلب تغيير الباقة من التطبيق."
-          ]
+          ],
+          "provider": {
+            "nameAr": "موبايل ألف",
+            "mark": "mobile-a",
+            "fictional": true
+          }
         },
         {
           "kind": "similar",
@@ -57,9 +77,19 @@
             "اطلب نقل رقمك للمشغّل الثاني.",
             "فعّل الشريحة لما توصلك.",
             "تأكد إن باقتك القديمة توقفت."
-          ]
+          ],
+          "provider": {
+            "nameAr": "موبايل باء",
+            "mark": "mobile-b",
+            "fictional": true
+          }
         }
-      ]
+      ],
+      "provider": {
+        "nameAr": "موبايل ألف",
+        "mark": "mobile-a",
+        "fictional": true
+      }
     },
     {
       "id": "groceries",

@@ -3,10 +3,11 @@ import { Link, useLocation, useRoute } from "wouter";
 import { CalendarPlus, Check, ChevronLeft, Copy, ExternalLink, FileText, Lock } from "lucide-react";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 
-import { KBar, KButton, KCard, KCardPicture, KCardRow, KChip, KLabel, KPageHeader, KSheet, KTile, kNum } from "@/components/kit";
+import { KBar, KButton, KCard, KCardPicture, KCardRow, KChip, KLabel, KPageHeader, KPic, KSheet, KTile, kNum } from "@/components/kit";
 import { cardShortName } from "@/lib/card-names";
 import { usePageMeta } from "@/lib/page-meta";
 
+import { BillArt, BrandMark } from "./pictures";
 import billsFile from "./fixtures/bills.sample.json";
 import statementFile from "./fixtures/statement.sample.json";
 import tourFile from "./fixtures/tour.json";
@@ -34,8 +35,15 @@ interface Purchase {
   amount: number;
   category: Cat;
 }
+/** A made-up company, for show: drawn in ./pictures, never a real one beside a sample price. */
+interface Provider {
+  nameAr: string;
+  mark: string;
+  fictional: boolean;
+}
 interface Suggestion {
   kind: string;
+  provider?: Provider;
   tagAr: string;
   titleAr: string;
   monthly: number | null;
@@ -48,6 +56,7 @@ interface Bill {
   verified: boolean;
   category?: string;
   rightCardOnly?: boolean;
+  provider?: Provider;
   suggestions: Suggestion[];
 }
 
@@ -114,6 +123,8 @@ interface Offer {
   pct: number | null;
   endsAt: string | null;
   url: string;
+  /** The merchant's own picture, as the site's offer tiles show it. */
+  imageUrl?: string | null;
   cardsAr: string | null;
   cardIds: number[];
 }
@@ -950,8 +961,11 @@ function Offers({ matched, byId, heldIds, islamicOnly }: Shared) {
             const saving = o.pct != null ? Math.round((p.amount * o.pct) / 100) : null;
             return (
               <KCard key={`${o.id}-${i}`}>
-                <p className="k-text">
-                  <b>{p.merchantAr}</b> · اشتريت بـ{kNum(p.amount)} ريال يوم {dayAr(p.date)}
+                <p className="k-text demo-with-pic">
+                  <KPic src={o.imageUrl} name={p.merchantAr} small />
+                  <span>
+                    <b>{p.merchantAr}</b> · اشتريت بـ{kNum(p.amount)} ريال يوم {dayAr(p.date)}
+                  </span>
                 </p>
                 <p className="k-text">
                   {o.titleAr}
@@ -979,8 +993,11 @@ function Offers({ matched, byId, heldIds, islamicOnly }: Shared) {
         <div className="k-stack">
           {running.map((o) => (
             <KCard key={o.id} soft>
-              <p className="k-text">
-                <b>{o.merchantAr}</b> · {o.titleAr}
+              <p className="k-text demo-with-pic">
+                <KPic src={o.imageUrl} name={o.merchantAr} small />
+                <span>
+                  <b>{o.merchantAr}</b> · {o.titleAr}
+                </span>
               </p>
               <p className="k-text">
                 البطاقة: {who(o)} · {o.endsAt ? `لين ${dayAr(o.endsAt)}` : "بدون تاريخ نهاية منشور"} · حسب شروط البنك
@@ -1016,10 +1033,20 @@ function Alternatives({ matched, rightCard, tBills }: Shared) {
           const offersHere = b.category ? matched.filter((x) => x.p.category === b.category) : [];
           return (
             <KCard key={b.id} testId={`demo-bill-${b.id}`}>
-              <h2 className="k-section-title">
-                {b.nameAr} {!b.verified ? <KLabel>مثال</KLabel> : null}
-              </h2>
-              <p className="k-text">تدفع الحين {kNum(b.nowMonthly)} ريال بالشهر</p>
+              <div className="demo-bill-head">
+                <BillArt id={b.id} />
+                <div className="demo-bill-words">
+                  <h2 className="k-section-title">
+                    {b.nameAr} {!b.verified ? <KLabel>مثال</KLabel> : null}
+                  </h2>
+                  <p className="k-text">تدفع الحين {kNum(b.nowMonthly)} ريال بالشهر</p>
+                  {b.provider ? (
+                    <p className="k-text demo-provider" data-testid={`demo-bill-provider-${b.id}`}>
+                      <BrandMark mark={b.provider.mark} small /> عند {b.provider.nameAr} {b.provider.fictional ? <KLabel>شركة خيالية</KLabel> : null}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
               {b.rightCardOnly ? (
                 <>
                   <p className="k-text">
@@ -1029,8 +1056,11 @@ function Alternatives({ matched, rightCard, tBills }: Shared) {
                   {offersHere.length > 0 ? (
                     <ul className="demo-list">
                       {offersHere.map(({ o }, i) => (
-                        <li key={`${o.id}-${i}`} className="demo-line">
-                          <span>{o.merchantAr}</span>
+                        <li key={`${o.id}-${i}`} className="demo-line demo-line--pic">
+                          <span className="demo-with-pic">
+                            <KPic src={o.imageUrl} name={o.merchantAr} small />
+                            {o.merchantAr}
+                          </span>
                           <span className="demo-line-end">{o.titleAr}</span>
                         </li>
                       ))}
@@ -1048,14 +1078,22 @@ function Alternatives({ matched, rightCard, tBills }: Shared) {
                   ) : null}
                   <ul className="demo-list">
                     {b.suggestions.map((sg) => (
-                      <li key={sg.titleAr} className="demo-suggest">
-                        <p className="k-text">
-                          <KLabel>{sg.tagAr}</KLabel> {sg.titleAr}
-                        </p>
-                        <p className="k-text">{sg.monthly != null ? `تقدر تدفع ${kNum(sg.monthly)} ريال بالشهر` : "السعر يعتمد على باقتك، شوفه عند مزوّدك"}</p>
-                        <button type="button" className="k-link" onClick={() => setHow({ bill: b, s: sg })}>
-                          كيف أبدّل؟ <ChevronLeft aria-hidden />
-                        </button>
+                      <li key={sg.titleAr} className={`demo-suggest${sg.provider ? " has-mark" : ""}`}>
+                        {sg.provider ? <BrandMark mark={sg.provider.mark} /> : null}
+                        <div className="demo-suggest-words">
+                          <p className="k-text">
+                            <KLabel>{sg.tagAr}</KLabel> {sg.titleAr}
+                          </p>
+                          {sg.provider ? (
+                            <p className="k-text demo-provider">
+                              <b>{sg.provider.nameAr}</b> {sg.provider.fictional ? <KLabel>شركة خيالية</KLabel> : null}
+                            </p>
+                          ) : null}
+                          <p className="k-text">{sg.monthly != null ? `تقدر تدفع ${kNum(sg.monthly)} ريال بالشهر` : "السعر يعتمد على باقتك، شوفه عند مزوّدك"}</p>
+                          <button type="button" className="k-link" onClick={() => setHow({ bill: b, s: sg })}>
+                            كيف أبدّل؟ <ChevronLeft aria-hidden />
+                          </button>
+                        </div>
                       </li>
                     ))}
                   </ul>

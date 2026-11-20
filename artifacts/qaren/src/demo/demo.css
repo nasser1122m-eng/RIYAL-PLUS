@@ -94,3 +94,18 @@
 :root:not(#_):not(#_):not(#_):not(#_) .rp-public .demo-teaser-title { margin: 0; font-size: clamp(26px, 7vw, 36px); font-weight: 700; line-height: 1.3; text-wrap: balance; }
 /* The framed card is the plate, so its one action is the plate's gold key (the same pair the kit's panel uses). */
 :root:not(#_):not(#_):not(#_):not(#_) .rp-public .k-card--framed .k-btn.k-btn--primary { background: var(--k-action); color: var(--k-panel); box-shadow: inset 0 0 0 1px var(--k-panel), inset 0 0 0 3px var(--k-action), inset 0 0 0 4px var(--k-panel); }
+
+/* ---------- Pictures (20 Nov 2026): a bill's engraving, an imaginary company's mark, a merchant's own picture ---------- */
+.demo-art, .demo-mark { flex: none; display: block; overflow: hidden; line-height: 0; }
+.demo-art { width: 64px; height: 64px; border-radius: var(--k-r-tile); }
+.demo-mark { width: 40px; height: 40px; border-radius: 10px; }
+.demo-mark.is-small { display: inline-block; width: 28px; height: 28px; border-radius: 7px; vertical-align: middle; }
+.demo-art svg, .demo-mark svg { display: block; width: 100%; height: 100%; }
+.demo-bill-head { display: flex; align-items: flex-start; gap: 14px; }
+.demo-bill-words { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 6px; }
+.demo-provider { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.demo-suggest.has-mark { flex-direction: row; align-items: flex-start; gap: 12px; }
+.demo-suggest-words { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; }
+.demo-with-pic { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.demo-with-pic > span { min-width: 0; }
+.demo-line--pic { align-items: center; }
