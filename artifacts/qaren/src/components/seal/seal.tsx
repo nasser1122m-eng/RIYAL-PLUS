@@ -244,8 +244,17 @@ export function Seal({ monthly, back, min = 1000, max = 30000, shimmer = true, d
     size();
     draw();
     kick();
+    // A page opened in a background tab gets no animation frames, and the seal would wait there unfinished.
+    // After a moment the draw-in is completed by a plain timer, so the seal is never left blank.
+    const finish = window.setTimeout(() => {
+      if (!dead && grow < 1) {
+        grow = 1;
+        draw();
+      }
+    }, 2200);
     return () => {
       dead = true;
+      window.clearTimeout(finish);
       if (raf) cancelAnimationFrame(raf);
       area?.removeEventListener("pointermove", point);
       area?.removeEventListener("pointerdown", point);
