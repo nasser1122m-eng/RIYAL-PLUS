@@ -1,0 +1,201 @@
+/*
+ * «محفظتي» as one place (20 Nov 2026): the three-part bar, «صرفي» and «اشتراكاتي».
+ * Drawn from the seal's own inks (components/seal/seal.css): the plate, gold, mint, cream and the note paper.
+ * Prefixes: wp- the bar and shared pieces, ws- spending, wb- subscriptions (bills).
+ */
+:root {
+  --wp-plate: var(--seal-plate, #07261D);
+  --wp-plate-2: var(--seal-plate-2, #0D3A2C);
+  --wp-gold: var(--seal-gold, #E6C66E);
+  --wp-mint: var(--seal-mint, #9BE7C4);
+  --wp-cream: var(--seal-cream, #F6F1DF);
+  --wp-bronze: var(--seal-bronze, #6E5208);
+  --wp-note: var(--k-surface, #FAFBF6);
+  --wp-ink: var(--k-ink, #0A2A20);
+  --wp-money: var(--k-money, #0A6B48);
+  --wp-line: var(--k-line, #D5DDD0);
+  --wp-r: var(--seal-r-card, 14px);
+  --wp-hatch: repeating-linear-gradient(135deg, var(--wp-gold) 0 3px, transparent 3px 7px);
+}
+
+/* ---------- the three-part bar ---------- */
+:root:not(#_):not(#_):not(#_) .wp-tabs { position: sticky; top: 64px; z-index: 30; background: var(--wp-plate); border-bottom: 1px solid rgba(230, 198, 110, .45); }
+:root:not(#_):not(#_):not(#_) .wp-tabs-in { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 720px; margin: 0 auto; padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px)); }
+:root:not(#_):not(#_):not(#_) .wp-tab { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 6px 4px; color: var(--wp-cream); font-family: var(--k-font); font-size: var(--k-fs-strong, 17px); font-weight: 600; text-decoration: none; opacity: .82; box-shadow: inset 0 -3px 0 transparent; transition: opacity .15s, box-shadow .15s, color .15s; }
+:root:not(#_):not(#_):not(#_) .wp-tab svg { width: 20px; height: 20px; flex: none; }
+:root:not(#_):not(#_):not(#_) .wp-tab:hover { opacity: 1; }
+:root:not(#_):not(#_):not(#_) .wp-tab.is-on { color: var(--wp-gold); opacity: 1; box-shadow: inset 0 -3px 0 var(--wp-gold); }
+:root:not(#_):not(#_):not(#_) .wp-tab:focus-visible { outline: 2px solid var(--wp-gold); outline-offset: -4px; }
+html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
+
+/* a company's logo */
+.wp-logo { flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--wp-line); }
+.wp-logo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+:root:not(#_):not(#_):not(#_) .wp-logo--name { background: var(--wp-plate); color: var(--wp-cream); font-size: 13px; font-weight: 700; line-height: 1.2; text-align: center; padding: 2px; }
+
+/* ---------- shared hero pieces (on the plate) ---------- */
+:root:not(#_):not(#_):not(#_) .ws-hero-label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--wp-cream); font-size: var(--k-fs-strong, 17px); font-weight: 600; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .ws-hero-label svg { width: 22px; height: 22px; color: var(--wp-mint); }
+:root:not(#_):not(#_):not(#_) .ws-hero-figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 0; color: var(--wp-mint); line-height: 1; }
+:root:not(#_):not(#_):not(#_) .ws-hero-figure b { font-family: var(--k-font); font-size: clamp(54px, 16vw, 76px); font-weight: 700; letter-spacing: 0; }
+:root:not(#_):not(#_):not(#_) .ws-hero-figure span { color: var(--wp-cream); font-size: var(--k-fs-section, 20px); font-weight: 600; }
+:root:not(#_):not(#_):not(#_) .ws[data-state="gap"] .ws-hero-figure { color: var(--wp-gold); }
+:root:not(#_):not(#_):not(#_) .ws-hero-sub { margin: 0; color: var(--wp-cream); font-size: var(--k-fs-body, 15px); line-height: 1.7; }
+
+/* ---------- صرفي ---------- */
+:root:not(#_):not(#_):not(#_) .ws.is-busy { opacity: .6; }
+:root:not(#_):not(#_):not(#_) .ws-hero { gap: 18px; padding: 20px 18px; }
+.ws-hero-words { display: flex; flex-direction: column; gap: 8px; }
+.ws-ring { display: flex; align-items: center; gap: 16px; padding-top: 16px; border-top: 1px solid rgba(230, 198, 110, .35); }
+.ws-ring-chart { position: relative; flex: none; width: 148px; height: 148px; }
+.ws-ring-chart svg { display: block; width: 100%; height: 100%; }
+:root:not(#_):not(#_):not(#_) .ws-ring-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0; color: var(--wp-cream); line-height: 1.15; text-align: center; }
+:root:not(#_):not(#_):not(#_) .ws-ring-mid b { font-size: 26px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .ws-ring-mid span { font-size: 13px; }
+:root:not(#_):not(#_):not(#_) .ws-ring-key { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+:root:not(#_):not(#_):not(#_) .ws-ring-key li { display: flex; align-items: center; gap: 8px; color: var(--wp-cream); font-size: var(--k-fs-body, 15px); line-height: 1.4; }
+.ws-ring-key i { flex: none; width: 12px; height: 12px; border-radius: 3px; }
+.ws-ring-key span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .ws-ring-key b { font-weight: 700; color: var(--wp-gold); }
+
+:root:not(#_):not(#_):not(#_) .ws-rows, :root:not(#_):not(#_):not(#_) .ws-fixes, :root:not(#_):not(#_):not(#_) .ws-guide { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+:root:not(#_):not(#_):not(#_) .ws-row { overflow: hidden; border: 1px solid var(--wp-line); border-radius: var(--wp-r); background: var(--wp-note); }
+:root:not(#_):not(#_):not(#_) .ws-row-main { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) 96px; align-items: stretch; gap: 12px; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--wp-ink); font: inherit; text-align: start; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .ws-row-main:focus-visible { outline: 2px solid var(--wp-money); outline-offset: -3px; }
+:root:not(#_):not(#_):not(#_) .ws-row-icon { display: grid; place-items: center; align-self: start; width: 44px; height: 44px; margin: 12px 12px 0 0; border-radius: 12px; background: var(--wp-plate); color: var(--wp-gold); }
+.ws-row-icon svg { width: 22px; height: 22px; }
+.ws-row-words { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding-block: 12px; }
+:root:not(#_):not(#_):not(#_) .ws-row-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; font-size: var(--k-fs-body, 15px); line-height: 1.4; }
+:root:not(#_):not(#_):not(#_) .ws-row-top b { font-size: var(--k-fs-strong, 17px); font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .ws-row-line { font-size: var(--k-fs-body, 15px); line-height: 1.5; }
+/* The whole strip is what this spend could return; the solid part is what it returns now, the hatched part is lost. */
+.ws-meter { display: flex; justify-content: flex-start; height: 12px; overflow: hidden; border-radius: 6px; background: var(--wp-hatch), rgba(230, 198, 110, .3); }
+.ws-meter-now { display: block; flex: none; height: 100%; background: var(--wp-money); }
+.ws-row.is-fine .ws-meter { background: var(--wp-money); }
+:root:not(#_):not(#_):not(#_) .ws-row-stub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 10px 6px; background: var(--wp-plate); color: var(--wp-cream); border-inline-start: 2px dashed rgba(230, 198, 110, .7); font-size: 13px; line-height: 1.25; text-align: center; }
+:root:not(#_):not(#_):not(#_) .ws-row-stub b { color: var(--wp-gold); font-size: 26px; font-weight: 700; line-height: 1.1; }
+:root:not(#_):not(#_):not(#_) .ws[data-state="none"] .ws-row-stub b { color: var(--wp-mint); }
+:root:not(#_):not(#_):not(#_) .ws-row.is-fine .ws-row-stub { background: var(--k-soft, #EEF2E9); color: var(--wp-money); border-inline-start-color: var(--wp-line); font-size: var(--k-fs-body, 15px); font-weight: 700; }
+.ws-row-stub svg { width: 22px; height: 22px; }
+.ws-row-more { position: absolute; inset-inline-start: 26px; top: 64px; width: 16px; height: 16px; color: var(--wp-ink); opacity: .7; transition: transform .15s; }
+.ws-row.is-open .ws-row-more { transform: rotate(180deg); }
+:root:not(#_):not(#_):not(#_) .ws-row-open { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; border-top: 1px dashed var(--wp-line); background: var(--k-soft, #EEF2E9); }
+:root:not(#_):not(#_):not(#_) .ws-pair { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--wp-ink); font-size: var(--k-fs-body, 15px); line-height: 1.7; }
+.ws-art { flex: none; width: 72px; }
+
+:root:not(#_):not(#_):not(#_) .ws-ledger { display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--wp-line); border-radius: var(--wp-r); background: var(--wp-note); }
+:root:not(#_):not(#_):not(#_) .ws-ledger-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 0 0 6px; color: var(--wp-ink); font-size: var(--k-fs-body, 15px); }
+:root:not(#_):not(#_):not(#_) .ws-ledger-label > b { font-size: var(--k-fs-strong, 17px); }
+:root:not(#_):not(#_):not(#_) .ws-ledger-label span b { color: var(--wp-money); font-size: var(--k-fs-strong, 17px); }
+.ws-ledger-bar { height: 22px; border-radius: 6px; background: rgba(10, 42, 32, .07); }
+.ws-ledger-bar > span { display: flex; justify-content: flex-end; height: 100%; border-radius: 6px; background: var(--wp-money); overflow: hidden; }
+.ws-ledger-row.is-gold .ws-ledger-bar > span { background: var(--wp-plate); box-shadow: inset 0 0 0 2px var(--wp-gold); }
+.ws-ledger-bar i { display: block; height: 100%; background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .85) 0 3px, transparent 3px 7px); }
+:root:not(#_):not(#_):not(#_) .ws-ledger-line { margin: 6px 0 0; color: var(--wp-ink); font-size: var(--k-fs-body, 15px); }
+:root:not(#_):not(#_):not(#_) .ws-ledger-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding-top: 12px; border-top: 1px dashed var(--wp-line); color: var(--wp-ink); font-size: var(--k-fs-strong, 17px); font-weight: 600; }
+:root:not(#_):not(#_):not(#_) .ws-ledger-gap b { color: var(--wp-money); font-size: 26px; }
+
+:root:not(#_):not(#_):not(#_) .ws-fix { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: var(--wp-r); background: var(--wp-plate); color: var(--wp-cream); box-shadow: inset 0 0 0 1px var(--wp-plate), inset 0 0 0 2px rgba(230, 198, 110, .7), inset 0 0 0 5px var(--wp-plate), inset 0 0 0 6px rgba(230, 198, 110, .35); }
+.ws-fix-art { flex: none; width: 104px; transform: rotate(-6deg); filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .35)); }
+.ws-fix-words { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 8px; }
+:root:not(#_):not(#_):not(#_) .ws-fix-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--wp-cream); font-size: var(--k-fs-strong, 17px); line-height: 1.4; }
+:root:not(#_):not(#_):not(#_) .ws-fix .k-text { margin: 0; color: var(--wp-cream); }
+:root:not(#_):not(#_):not(#_) .ws-fix .ws-money { color: var(--wp-mint); }
+:root:not(#_):not(#_):not(#_):not(#_) .rp-public .ws-fix .k-btn.k-btn--primary { background: var(--wp-gold); color: var(--wp-plate); box-shadow: inset 0 0 0 1px var(--wp-plate), inset 0 0 0 3px var(--wp-gold), inset 0 0 0 4px var(--wp-plate); }
+:root:not(#_):not(#_):not(#_) .ws-fix--costly { background: var(--wp-note); color: var(--wp-ink); box-shadow: inset 0 0 0 1px var(--wp-line); }
+:root:not(#_):not(#_):not(#_) .ws-fix--costly :is(.ws-fix-title, .k-text) { color: var(--wp-ink); }
+.ws-fix--costly .ws-fix-art { transform: none; filter: none; width: 84px; }
+
+:root:not(#_):not(#_):not(#_) .ws-guide { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 8px; }
+:root:not(#_):not(#_):not(#_) .ws-guide li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--wp-line); border-radius: 12px; background: var(--wp-note); color: var(--wp-ink); }
+.ws-guide-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--k-soft, #EEF2E9); color: var(--wp-money); }
+.ws-guide-icon svg { width: 20px; height: 20px; }
+:root:not(#_):not(#_):not(#_) .ws-guide-words { display: flex; flex: 1; min-width: 0; flex-direction: column; font-size: var(--k-fs-body, 15px); line-height: 1.4; }
+:root:not(#_):not(#_):not(#_) .ws-guide-rate { flex: none; padding: 2px 10px; border-radius: 999px; background: var(--wp-plate); color: var(--wp-gold); font-size: var(--k-fs-body, 15px); font-weight: 700; }
+
+:root:not(#_):not(#_):not(#_) .ws-statement { display: flex; gap: 14px; padding: 16px; border: 2px dashed rgba(110, 82, 8, .55); border-radius: var(--wp-r); background: rgba(230, 198, 110, .12); color: var(--wp-ink); }
+.ws-statement-icon { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; background: var(--wp-plate); color: var(--wp-gold); }
+.ws-statement-icon svg { width: 24px; height: 24px; }
+.ws-statement-words { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+:root:not(#_):not(#_):not(#_):not(#_) .rp-public .ws-statement h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-family: var(--k-font); font-size: var(--k-fs-strong, 17px); font-weight: 700; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .ws-statement p { margin: 0; font-size: var(--k-fs-body, 15px); line-height: 1.7; }
+
+/* ---------- اشتراكاتي ---------- */
+:root:not(#_):not(#_):not(#_) .wb-hero { gap: 16px; padding: 20px 18px; }
+.wb-hero-side { display: flex; flex-direction: column; gap: 8px; }
+:root:not(#_):not(#_):not(#_) .wb-hero-save { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 12px 16px; border-radius: 12px; background: var(--wp-gold); color: var(--wp-plate); font-size: var(--k-fs-strong, 17px); font-weight: 700; line-height: 1.3; }
+:root:not(#_):not(#_):not(#_) .wb-hero-save b { font-size: 40px; line-height: 1; }
+:root:not(#_):not(#_):not(#_) .wb-hero-save.is-none { align-items: center; background: rgba(155, 231, 196, .16); color: var(--wp-cream); font-weight: 600; }
+.wb-hero-save svg { width: 22px; height: 22px; color: var(--wp-mint); }
+
+:root:not(#_):not(#_):not(#_) .wb-ask { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--wp-line); border-radius: var(--wp-r); background: var(--wp-note); }
+:root:not(#_):not(#_):not(#_) .wb-q { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--wp-ink); font-size: var(--k-fs-strong, 17px); font-weight: 700; line-height: 1.5; }
+.wb-brands { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+:root:not(#_):not(#_):not(#_) .wb-brand { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 8px 2px; border: 0; border-radius: 12px; background: none; color: var(--wp-ink); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.3; cursor: pointer; box-shadow: inset 0 0 0 1px var(--wp-line); }
+:root:not(#_):not(#_):not(#_) .wb-brand.is-on { background: var(--wp-plate); color: var(--wp-cream); box-shadow: inset 0 0 0 2px var(--wp-gold); }
+.wb-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+:root:not(#_):not(#_):not(#_) .wb-chip { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; min-height: 48px; padding: 6px 14px; border: 0; border-radius: 12px; background: var(--wp-note); color: var(--wp-ink); font: inherit; font-size: 13px; line-height: 1.35; cursor: pointer; box-shadow: inset 0 0 0 1px var(--wp-line); }
+:root:not(#_):not(#_):not(#_) .wb-chip b { font-size: var(--k-fs-body, 15px); font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .wb-chip--one { min-height: 44px; }
+:root:not(#_):not(#_):not(#_) .wb-chip.is-on { background: var(--wp-plate); color: var(--wp-cream); box-shadow: inset 0 0 0 2px var(--wp-gold); }
+:root:not(#_):not(#_):not(#_) :is(.wb-brand, .wb-chip, .wb-stream-main):focus-visible { outline: 2px solid var(--wp-money); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .wb-result-line { margin: 0; color: var(--wp-ink); font-size: var(--k-fs-strong, 17px); line-height: 1.7; }
+
+:root:not(#_):not(#_):not(#_) .wb-deals, :root:not(#_):not(#_):not(#_) .wb-streams { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; }
+:root:not(#_):not(#_):not(#_) .wb-deals:empty { display: none; }
+:root:not(#_):not(#_):not(#_) .wb-deal { display: grid; grid-template-columns: auto minmax(0, 1fr) 104px; align-items: stretch; gap: 12px; overflow: hidden; padding-inline-start: 12px; border: 1px solid var(--wp-line); border-radius: var(--wp-r); background: var(--wp-note); color: var(--wp-ink); }
+:root:not(#_):not(#_):not(#_) .wb-deal.is-first { border-color: var(--wp-bronze); box-shadow: 0 0 0 1px var(--wp-bronze); }
+.wb-deal > .wp-logo { align-self: start; margin-top: 12px; }
+.wb-deal-words { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; padding-block: 12px; }
+:root:not(#_):not(#_):not(#_) .wb-deal-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: var(--k-fs-strong, 17px); font-weight: 700; line-height: 1.4; }
+:root:not(#_):not(#_):not(#_) .wb-deal-line { margin: 0; font-size: var(--k-fs-body, 15px); line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .wb-deal-price { margin: 0; font-size: var(--k-fs-body, 15px); }
+:root:not(#_):not(#_):not(#_) .wb-deal-price b { color: var(--wp-money); font-size: 24px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .wb-deal-stub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 10px 6px; background: var(--wp-plate); color: var(--wp-cream); border-inline-start: 2px dashed rgba(230, 198, 110, .7); font-size: 13px; line-height: 1.25; text-align: center; }
+:root:not(#_):not(#_):not(#_) .wb-deal-stub b { color: var(--wp-gold); font-size: 28px; font-weight: 700; line-height: 1.1; }
+:root:not(#_):not(#_):not(#_) .wb-deal-stub i { margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(230, 198, 110, .4); color: var(--wp-mint); font-size: 13px; font-style: normal; font-weight: 700; }
+
+:root:not(#_):not(#_):not(#_) .wb-stream { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 1px solid var(--wp-line); border-radius: var(--wp-r); background: var(--wp-note); }
+:root:not(#_):not(#_):not(#_) .wb-stream.is-on { border-color: var(--wp-bronze); box-shadow: 0 0 0 1px var(--wp-bronze); }
+:root:not(#_):not(#_):not(#_) .wb-stream-main { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--wp-ink); font: inherit; text-align: start; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .wb-stream-words { display: flex; flex: 1; min-width: 0; flex-direction: column; font-size: var(--k-fs-body, 15px); line-height: 1.4; }
+:root:not(#_):not(#_):not(#_) .wb-stream-words b { font-size: var(--k-fs-strong, 17px); }
+.wb-stream-check { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--wp-line); }
+.wb-stream.is-on .wb-stream-check { background: var(--wp-plate); color: var(--wp-gold); box-shadow: none; }
+.wb-stream-check svg { width: 18px; height: 18px; }
+:root:not(#_):not(#_):not(#_):not(#_) .rp-public .wb-sub-title { margin: 6px 0 0; color: var(--wp-ink); font-family: var(--k-font); font-size: var(--k-fs-strong, 17px); font-weight: 700; }
+
+:root:not(#_):not(#_):not(#_) .wb-pay { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: var(--wp-r); background: var(--wp-plate); color: var(--wp-cream); }
+.wb-pay-art { flex: none; width: 96px; transform: rotate(-6deg); filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .35)); }
+:root:not(#_):not(#_):not(#_):not(#_) .rp-public .wb-pay h2 { margin: 0 0 4px; color: var(--wp-gold); font-family: var(--k-font); font-size: var(--k-fs-strong, 17px); font-weight: 700; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .wb-pay p { margin: 0; color: var(--wp-cream); font-size: var(--k-fs-body, 15px); line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .wb-sources { padding: 12px 14px; border: 1px solid var(--wp-line); border-radius: 12px; background: var(--wp-note); color: var(--wp-ink); font-size: var(--k-fs-body, 15px); line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .wb-sources summary { cursor: pointer; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .wb-sources ul { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; padding: 0; list-style: none; }
+:root:not(#_):not(#_):not(#_) .wb-sources a { color: var(--wp-money); font-weight: 600; }
+
+/* ---------- the wallet's own page: two doors to the other parts ---------- */
+:root:not(#_):not(#_):not(#_) .wp-doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+:root:not(#_):not(#_):not(#_) .wp-door { display: flex; flex-direction: column; gap: 4px; min-height: 96px; padding: 12px 14px; border-radius: var(--wp-r); background: var(--wp-plate); color: var(--wp-cream); text-decoration: none; box-shadow: inset 0 0 0 1px var(--wp-plate), inset 0 0 0 2px rgba(230, 198, 110, .6); }
+:root:not(#_):not(#_):not(#_) .wp-door-top { display: flex; align-items: center; gap: 8px; color: var(--wp-gold); font-size: var(--k-fs-strong, 17px); font-weight: 700; }
+.wp-door-top svg { width: 20px; height: 20px; }
+.wp-door-top svg:last-child { margin-inline-start: auto; width: 18px; height: 18px; }
+:root:not(#_):not(#_):not(#_) .wp-door b { color: var(--wp-mint); font-size: 26px; font-weight: 700; line-height: 1.2; }
+:root:not(#_):not(#_):not(#_) .wp-door span { font-size: var(--k-fs-body, 15px); line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .wp-door:focus-visible { outline: 2px solid var(--wp-gold); outline-offset: 2px; }
+
+@media (min-width: 900px) {
+  :root:not(#_):not(#_):not(#_) .ws-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 32px; padding: 28px; }
+  .ws-ring { padding-top: 0; border-top: 0; padding-inline-start: 32px; border-inline-start: 1px solid rgba(230, 198, 110, .35); }
+  .ws-ring-chart { width: 176px; height: 176px; }
+  :root:not(#_):not(#_):not(#_) .ws-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  :root:not(#_):not(#_):not(#_) .ws-fixes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root:not(#_):not(#_):not(#_) .wb-hero { flex-direction: row; align-items: center; justify-content: space-between; padding: 28px; }
+  :root:not(#_):not(#_):not(#_) .wb-hero-save { flex-direction: column; align-items: flex-start; min-width: 260px; padding: 18px 22px; }
+  :root:not(#_):not(#_):not(#_) .wb-hero-save b { font-size: 54px; }
+  :root:not(#_):not(#_):not(#_) .wb-deals { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+  :root:not(#_):not(#_):not(#_) .wb-streams { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wp-tab, .ws-row-more { transition: none; }
+}

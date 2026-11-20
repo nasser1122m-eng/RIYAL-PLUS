@@ -46,7 +46,7 @@ const ACCOUNT_LINKS: [string, string, typeof User][] = [
   ["التنبيهات", "/account/alerts", Bell],
   ["الإعدادات", "/account/settings", Settings],
 ];
-const isActive = (loc: string, h: string) => agentDoor(h) ? agentDoor(loc) === agentDoor(h) : loc === h || (h !== "/" && loc.startsWith(`${h}/`)) || (h === "/offers" && (loc === "/shops" || loc.startsWith("/shops/")));
+const isActive = (loc: string, h: string) => agentDoor(h) ? agentDoor(loc) === agentDoor(h) : agentDoor(loc) ? false : loc === h || (h !== "/" && loc.startsWith(`${h}/`)) || (h === "/offers" && (loc === "/shops" || loc.startsWith("/shops/")));
 
 export function SiteHeader() {
   const [location] = useLocation();
@@ -287,7 +287,7 @@ export function MobileBottomNav() {
   // 15 Nov 2026: the first door led back to the home page; it now opens the questions themselves.
   // 17 Nov 2026 (owner's brief): three doors, as in the header: the wallet, the offers, the cards.
   // 20 Nov 2026 (Nasser, 17:30): the bar is the site as he drew it: his wallet, his cards' offers, his spending and
-  // his subscriptions. «البطاقات» and «الاشتراك» stay in the header's menu, one tap away.
+  // his subscriptions (the last two are parts of the wallet since 18:12 that day). «البطاقات» and «الاشتراك» stay in the header's menu, one tap away.
   const three = [
     ["صمّم محفظتي", "/my-wallet", Wallet],
     ["العروض", "/offers", Tag],

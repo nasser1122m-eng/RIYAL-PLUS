@@ -4,8 +4,9 @@ import { trackEvent } from "@/lib/analytics";
 import "./demo.css";
 
 /**
- * The home page's door to the money agent's demo (20 Nov 2026). Nasser built the demo for investors and then asked
- * to see it on the site itself. It says plainly what it is: a demo, on a sample customer, with real card figures.
+ * The home page's door to the wallet's two new parts (20 Nov 2026). It first led to the investors' demo; since
+ * Nasser's word at 18:12 («integrate my wallet with your spending and your subscriptions») it leads to «صرفي» and
+ * «اشتراكاتي», which run on the visitor's own answers and on the companies' published prices.
  */
 export function AgentTeaser() {
   return (
@@ -13,15 +14,19 @@ export function AgentTeaser() {
       <div className="k k-card k-card--framed">
         <p className="k-row">
           <KLabel>جديد</KLabel>
-          <KLabel>عرض تجريبي</KLabel>
         </p>
         <h2 id="demo-teaser-title" className="demo-teaser-title">
-          كم ريال ضاع عليك هالسنة؟
+          كم ريال يضيع عليك كل سنة؟
         </h2>
-        <p className="k-text">وكيل ريالاتك يقرأ كشف حسابك لآخر 3 شهور، ويقول لك كم ضاع عليك وكيف يرجع، ويراجع اشتراكاتك ويقترح بدائل أرخص. جرّبه الحين بعميل نموذجي وأرقام بطاقات حقيقية.</p>
-        <KButton href="/demo" onClick={() => trackEvent("agent_demo_open", { from: "home" })} testId="link-home-agent">
-          جرّب وكيلك
-        </KButton>
+        <p className="k-text">محفظتك صارت تقرأ صرفك: كل نوع صرف كم يرجع لك وكم يضيع، وأي بطاقة تسدّه. وتراجع اشتراكاتك وتوريك عروض منشورة تكلّفك أقل.</p>
+        <div className="k-row">
+          <KButton href="/my-wallet/spending" onClick={() => trackEvent("agent_demo_open", { from: "home", to: "spend" })} testId="link-home-agent">
+            شوف صرفي
+          </KButton>
+          <KButton variant="link" onPanel href="/my-wallet/subscriptions" onClick={() => trackEvent("agent_demo_open", { from: "home", to: "subs" })} testId="link-home-subs">
+            اشتراكاتي
+          </KButton>
+        </div>
       </div>
     </section>
   );

@@ -287,7 +287,7 @@ function Router() {
           <Route path="/best-card" component={BestCardCalculator} />
           <Route path="/wallet" component={WalletPlanner} />
           <Route path="/rayyan" component={RayyanAdvisor} />
-          <Route path="/my-wallet" component={MyWalletPage} />
+          <Route path="/my-wallet/:part?" component={MyWalletPage} />
           <Route path="/demo/:screen?" component={DemoPage} />
           <Route path="/shops" component={ShopsPage} />
           <Route path="/shops/:slug" component={ShopPage} />

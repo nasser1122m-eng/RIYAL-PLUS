@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { Link } from "wouter";
-import { Armchair, ArrowLeft, Calculator, Check, ChevronDown, ExternalLink, Gift, Globe, MapPin, Plane, Plus, Search, ShieldCheck, Tag } from "lucide-react";
+import { Link, useRoute } from "wouter";
+import { Armchair, ArrowLeft, Calculator, Check, ChevronDown, ChevronLeft, ExternalLink, Gift, Globe, MapPin, Plane, Plus, ReceiptText, Repeat, Search, ShieldCheck, Tag } from "lucide-react";
+import { PART_PATH, WalletParts, partOf } from "@/components/rp/wallet-parts";
+import { WalletSpending } from "@/components/rp/wallet-spending";
+import { WalletSubs } from "@/components/rp/wallet-subs";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Breadcrumbs } from "@/components/rp/shell";
@@ -1017,10 +1020,20 @@ function Offers({ reply, byId, own }: { reply: WalletOffersReply; byId: Map<numb
 // ------------------------------------------------------------------ the page
 
 export default function MyWalletPage() {
-  usePageMeta({
-    title: "محفظتي: كم ترجع لك بطاقاتك مع بعض؟",
-    description: "أضف البطاقات الائتمانية اللي معك وشوف كم ترجع لك مع بعض بالسنة بعد رسومها، وأي بطاقة تدفع فيها على كل نوع صرف، وتقدر تسأل ريال+ عنها، والعروض اللي على بطاقاتك من البنك نفسه.",
-  });
+  // 20 Nov 2026 (Nasser, 18:12): one wallet in three parts, each with its own address: his cards (/my-wallet), his
+  // spending against them (/my-wallet/spending) and his subscriptions (/my-wallet/subscriptions).
+  const [, routeParams] = useRoute("/my-wallet/:part?");
+  const part = partOf(routeParams?.part);
+  usePageMeta(
+    part === "spend"
+      ? { title: "صرفي: وين يروح ريالك وكم يرجع | ريال+", description: "صرفك مقروء على بطاقاتك: كل نوع صرف كم يرجع لك الحين وكم يقدر يرجع، وأي بطاقة تطلّعها عند الدفع." }
+      : part === "subs"
+        ? { title: "اشتراكاتي: عروض أرخص على جوالك والبث | ريال+", description: "قل وش تدفع على جوالك واشتراكات البث، وشوف الباقات المنشورة عند الشركات اللي تكلّفك أقل، بأسعارها وتاريخ قراءتها." }
+        : {
+            title: "محفظتي: كم ترجع لك بطاقاتك مع بعض؟",
+            description: "أضف البطاقات الائتمانية اللي معك وشوف كم ترجع لك مع بعض بالسنة بعد رسومها، وأي بطاقة تدفع فيها على كل نوع صرف، وعروض بطاقاتك.",
+          },
+  );
   const { data: all = [], isLoading: loadingCards } = useListCards({ limit: 250 });
   // Cards for companies are not a person's wallet.
   const cards = useMemo(() => all.filter((c) => !c.slug.endsWith("-business")), [all]);
@@ -1037,9 +1050,10 @@ export default function MyWalletPage() {
   const [estimate, setEstimate] = useState(() => loadEstimate());
   // 17 Nov 2026 (design pass): focus mode while answering. Only the logo stays; the menus and the phone bar wait.
   useEffect(() => {
-    document.documentElement.classList.toggle("rp-focus", asking);
+    // «اشتراكاتي» needs none of the wallet's answers, so it never waits behind the questions.
+    document.documentElement.classList.toggle("rp-focus", asking && part !== "subs");
     return () => document.documentElement.classList.remove("rp-focus");
-  }, [asking]);
+  }, [asking, part]);
   const [askFrom, setAskFrom] = useState(0);
   useEffect(() => saveChoice(choice), [choice]);
   const change = useCallback((next: Partial<WalletChoice>) => setChoice((c) => ({ ...c, ...next })), []);
@@ -1197,8 +1211,27 @@ export default function MyWalletPage() {
   const today = riyadhToday();
   const fineOffers = offers && heldIds.length > 0 && offers.offers.length > 0 ? { list: [...offers.offers].sort((a, b) => a.endsAt.localeCompare(b.endsAt)).slice(0, 4), today, heldOf: (o: WalletOffer) => o.cardIds.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null) } : null;
 
+  // The card that carries his online payments, for «ادفعها من محفظتك» on «اشتراكاتي».
+  const payLine = heldIds.length > 0 ? (heldH?.guide.find((g) => g.category === "online") ?? null) : null;
+  const payCard = payLine ? byId.get(payLine.cardId) : undefined;
+  const editNumbers = () => {
+    setQuick(false);
+    setAskFrom(estimate ? 0 : DONE_STEP);
+    setAsking(true);
+  };
+
+  if (part === "subs") {
+    return (
+      <>
+        <WalletParts part="subs" />
+        <WalletSubs pay={payLine && payCard ? { card: payCard, ratePct: payLine.ratePct, categoryAr: payLine.categoryAr } : null} />
+      </>
+    );
+  }
+
   return (
     <>
+      {!asking ? <WalletParts part={part} /> : null}
       {asking && quick ? (
         <div className="k k-page" data-testid="wallet-ask">
           <KPageHeader crumbs={[{ label: "الرئيسية", href: "/" }, { label: "محفظتي" }]} crumbsWide title="خلنا نصمّم محفظتك" line="بدون تسجيل وبدون رقم بطاقة." />
@@ -1220,6 +1253,8 @@ export default function MyWalletPage() {
             <p className="mw-private">بدون تسجيل وبدون رقم بطاقة.</p>
           </div>
         </section>
+      ) : part === "spend" ? (
+        <WalletSpending total={total} estimate={estimate} onEdit={editNumbers} heldIds={heldIds} heldH={heldH} sug={sug} byId={byId} busy={state === "loading" || loadingCards} failed={state === "error"} onRetry={retry} />
       ) : (
         <WalletResult
           title={view && state !== "loading" ? "محفظتك جاهزة" : "خلنا نصمّم محفظتك"}
@@ -1268,8 +1303,30 @@ export default function MyWalletPage() {
 
       {/* 18 Nov 2026 (loop 1.1, Nasser: «محفظتي… بطاقاتك… نقاطك… ويكون في شوب»): under his cards, his Riyal+ points and
           the shops, side by side on a computer. */}
-      {!asking && view ? (
+      {part === "cards" && !asking && view ? (
         <div className="k k-page k-page--wide k-page--hub" data-testid="wallet-hub">
+          {/* The other two parts of the wallet, one tap from his cards. */}
+          <div className="wp-doors" data-testid="wallet-doors">
+            <Link href={PART_PATH.spend} className="wp-door" data-testid="link-wallet-door-spend">
+              <span className="wp-door-top">
+                <ReceiptText aria-hidden /> صرفي <ChevronLeft aria-hidden />
+              </span>
+              {heldIds.length > 0 && view.gap != null && view.gap >= 1 && view.state === "gap" ? (
+                <>
+                  <b>{num(view.gap)} ريال</b>
+                  <span>تضيع عليك بالسنة. شوف وين.</span>
+                </>
+              ) : (
+                <span>وين يروح ريالك، وكم يرجع من كل نوع صرف.</span>
+              )}
+            </Link>
+            <Link href={PART_PATH.subs} className="wp-door" data-testid="link-wallet-door-subs">
+              <span className="wp-door-top">
+                <Repeat aria-hidden /> اشتراكاتي <ChevronLeft aria-hidden />
+              </span>
+              <span>جوالك واشتراكات البث: عروض منشورة تكلّفك أقل.</span>
+            </Link>
+          </div>
           <WalletOffers offers={offers?.offers ?? null} cards={held} own={heldIds.length > 0} />
           <div className="k-cols">
             <div className="k-col k-col--side">
@@ -1282,7 +1339,7 @@ export default function MyWalletPage() {
         </div>
       ) : null}
 
-      {!asking && h && reply && rows.length > 0 ? (
+      {part === "cards" && !asking && h && reply && rows.length > 0 ? (
         <div className={`rp-container mw-results${state === "loading" ? " is-busy" : ""}`} data-testid="wallet-results">
           {heldIds.length > 0 && opinion ? (
             <RayyanBox

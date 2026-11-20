@@ -121,7 +121,7 @@ function MobileMenuSection({ item, close }: { item: typeof publicMenus[number]; 
 export function PublicHeader() {
   const [loc, setLoc] = useLocation();
   // «المتاجر» sits under the «العروض» door (17 Nov 2026).
-  const here = (href: string) => (agentDoor(href) ? agentDoor(loc) === agentDoor(href) : loc.startsWith(href) || (href === "/offers" && loc.startsWith("/shops")));
+  const here = (href: string) => (agentDoor(href) ? agentDoor(loc) === agentDoor(href) : agentDoor(loc) ? false : loc.startsWith(href) || (href === "/offers" && loc.startsWith("/shops")));
   const [menu, setMenu] = useState("");
   const [sheet, setSheet] = useState(false);
   const [search, setSearch] = useState(false);

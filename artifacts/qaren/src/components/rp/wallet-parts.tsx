@@ -1,0 +1,49 @@
+import { Link } from "wouter";
+import { ReceiptText, Repeat, Wallet } from "lucide-react";
+
+import type { Brand } from "@/lib/subs-catalog";
+
+import "./wallet-parts.css";
+
+/**
+ * «محفظتي» is one place with three parts (Nasser, 20 Nov 2026, 18:12: «integrate my wallet with your spending and
+ * your subscriptions»): his cards, his spending read against those cards, and his subscriptions. Each part has its
+ * own address, so the menus and a shared link open the right one.
+ */
+export type WalletPart = "cards" | "spend" | "subs";
+export const PART_PATH: Record<WalletPart, string> = { cards: "/my-wallet", spend: "/my-wallet/spending", subs: "/my-wallet/subscriptions" };
+export const partOf = (segment: string | undefined): WalletPart => (segment === "spending" ? "spend" : segment === "subscriptions" ? "subs" : "cards");
+
+const PARTS: { part: WalletPart; label: string; Icon: typeof Wallet }[] = [
+  { part: "cards", label: "بطاقاتي", Icon: Wallet },
+  { part: "spend", label: "صرفي", Icon: ReceiptText },
+  { part: "subs", label: "اشتراكاتي", Icon: Repeat },
+];
+
+export function WalletParts({ part }: { part: WalletPart }) {
+  return (
+    <nav className="wp-tabs" aria-label="أقسام محفظتي" data-testid="wallet-parts">
+      <div className="wp-tabs-in">
+        {PARTS.map(({ part: p, label, Icon }) => (
+          <Link key={p} href={PART_PATH[p]} className={`wp-tab${p === part ? " is-on" : ""}`} aria-current={p === part ? "page" : undefined} data-testid={`link-wallet-part-${p}`}>
+            <Icon aria-hidden />
+            <span>{label}</span>
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+/** A company's own logo on a white tile; a company whose logo we don't hold shows its name on the plate. */
+export function BrandLogo({ brand, size = 48 }: { brand: Pick<Brand, "nameAr" | "logo">; size?: number }) {
+  return brand.logo ? (
+    <span className="wp-logo" style={{ width: size, height: size }} aria-hidden>
+      <img src={brand.logo} alt="" width={size} height={size} loading="lazy" decoding="async" />
+    </span>
+  ) : (
+    <span className="wp-logo wp-logo--name" style={{ width: size, height: size }} aria-hidden>
+      {brand.nameAr}
+    </span>
+  );
+}
