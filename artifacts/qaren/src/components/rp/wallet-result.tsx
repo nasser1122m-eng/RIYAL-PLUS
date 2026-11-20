@@ -86,6 +86,7 @@ export function WalletResult({
   save,
   onShare,
   basisAr,
+  children,
 }: {
   title: string;
   total: number;
@@ -114,6 +115,8 @@ export function WalletResult({
   save?: { saved: boolean; onSave: () => void; savedAr: string } | null;
   onShare?: () => void;
   basisAr?: string;
+  /** Sections 3 and 4 of «محفظتي»: where to use each card, and the perks. */
+  children?: ReactNode;
 }) {
   const lead: "wait" | "none" | "gap" | "fine" | "total" = !view || (busy && !view) ? "wait" : view.state === "none" ? "none" : view.gapFirst ? view.state : "total";
   const plan = view?.plan ?? [];
@@ -163,58 +166,11 @@ export function WalletResult({
       </div>
       <div className="k-col">
 
-      {lead === "none" && plan.length > 0 ? <PlanRows cards={plan} label="بطاقات المحفظة اللي نقترحها" inUnits={kind != null} /> : null}
-
-      {/* 20 Nov 2026 (Nasser, 17:30: «the wallet shows your cards organized»): whoever holds cards sees them first, each
-          with the bank and where it is used; the cards we suggest follow under their own title. */}
-      {lead === "gap" ? (
-        <>
-          <HeldRows cards={held} size="short" title={yours(held.length)} inUnits={kind != null} />
-          {plan.length > 0 ? <PlanRows cards={plan} label="البطاقات اللي نقترحها" title="نقترح تضيف" inUnits={kind != null} /> : null}
-        </>
-      ) : null}
-
-      {lead === "fine" ? (
-        <>
-          <OfferRows offers={offers} />
-          <HeldRows cards={held} size="compact" title={`${yours(held.length)} الحين`} inUnits={kind != null} />
-        </>
-      ) : null}
-
-      {lead === "total" && view ? (
-        view.state === "gap" && view.gap != null ? (
-          // His cards lead (20 Nov 2026), then the cards to apply for, then the gap against his cards, marked «تقدير».
-          <>
-            <HeldRows cards={held} size="short" title={yours(held.length)} inUnits={kind != null} />
-            {plan.length > 0 ? <PlanRows cards={plan} label="البطاقات اللي نقترحها" title="نقترح تضيف" inUnits={kind != null} /> : null}
-            <KCard labelledBy="wr-gap-t" testId="wallet-gap">
-              <KLabel>تقدير</KLabel>
-              <h2 id="wr-gap-t" className="k-card-title">
-                يرجع لك زيادة <KMoney sar={view.gap} per="year" plus /> عن {yours(held.length)} الحين
-              </h2>
-              <Compare
-                heldNet={view.heldNet}
-                sugNet={view.sugNet}
-                heldCount={held.length}
-                onPanel={false}
-                sugDetail={
-                  ownOnPanel(lead, view, kind) && view.sugH ? (
-                    <>
-                      <KMoney sar={view.sugH.rewards} /> مكافآت، ناقص <KMoney sar={view.sugH.fees + view.sugH.fxCost} back={false} /> رسوم
-                    </>
-                  ) : null
-                }
-              />
-              <p className="k-text-2">بعض أرقام البطاقات ما تحققنا منها بعد.</p>
-            </KCard>
-          </>
-        ) : (
-          <>
-            <HeldRows cards={held} size="short" inUnits={kind != null} />
-            {view.state === "fine" ? <OfferRows offers={offers} /> : null}
-          </>
-        )
-      ) : null}
+      {/* 20 Nov 2026 (Nasser's builder prompt): «محفظتي» in one order for every visitor. 1. «البطاقة الصح»: the cards
+          to apply for. 2. «بطاقتك الحين»: what each of his cards costs or returns, and the way to add or drop one.
+          The gap against his cards is the number on «حصادي»; the offers on his cards sit behind the plan's row. */}
+      {lead !== "wait" && plan.length > 0 ? <PlanRows cards={plan} label="البطاقات اللي نقترحها" title={plan.length > 1 ? "البطاقات الصح" : "البطاقة الصح"} inUnits={kind != null} /> : null}
+      {lead !== "wait" && held.length > 0 ? <HeldRows cards={held} size="short" title={`${yours(held.length)} الحين`} inUnits={kind != null} /> : null}
 
       {onAdd && held.length < WALLET_MAX_CARDS ? (
         <KButton variant="secondary" block onClick={onAdd} buttonRef={addRef} testId="button-wallet-add">
@@ -231,7 +187,7 @@ export function WalletResult({
 
       {plan.length > 0 && lead !== "fine" && lead !== "wait" ? (
         <div className="k-stack">
-          <p className="k-text-2">«قدّم الآن» يفتح موقع البنك. ما نطلب بياناتك، والموافقة عند البنك.</p>
+          <p className="k-text-2">الزر يفتح موقع البنك. ما نطلب بياناتك، والموافقة عند البنك.</p>
           {save ? (
             <KButton variant="secondary" block onClick={save.saved ? undefined : save.onSave} disabled={save.saved} testId="button-wallet-keep-built">
               {save.saved ? (
@@ -249,21 +205,9 @@ export function WalletResult({
               احفظها بحسابي
             </KButton>
           ) : null}
-          {onShare ? (
-            <div className="k-row">
-              <KButton variant="link" onClick={onShare} testId="button-wallet-share">
-                ارسلها لربعك
-              </KButton>
-            </div>
-          ) : null}
-          {basisAr ? (
-            <details className="k-text-2">
-              <summary className="k-link">كيف اخترناها؟</summary>
-              <p className="k-text-2">{basisAr}</p>
-            </details>
-          ) : null}
         </div>
       ) : null}
+      {lead !== "wait" ? children : null}
       </div>
       </div>
     </div>
@@ -440,7 +384,7 @@ function OwnLine({ heldNet, count }: { heldNet: number; count: number }) {
 function PlanRows({ cards, label, title, inUnits }: { cards: ResultCard[]; label: string; title?: string; inUnits: boolean }) {
   const list = (
     <ul className="k-cardrows" data-wallet-lineup aria-label={label} data-testid="wallet-plan">
-      {cards.map(({ card, r, role }) => {
+      {cards.map(({ card, r, role }, i) => {
         const Icon = categoryIcon(role?.key);
         return (
           <KCardRow
@@ -452,7 +396,7 @@ function PlanRows({ cards, label, title, inUnits }: { cards: ResultCard[]; label
             bank={bankNameAr(card.bank.slug, card.bank.nameAr)}
             role={role ? { icon: Icon ? <Icon aria-hidden /> : undefined, label: role.labelAr } : null}
             money={planMoney(r, inUnits)}
-            action={<ApplyAction card={card} />}
+            action={<ApplyAction card={card} first={i === 0} />}
             testId={`wallet-row-${card.slug}`}
           />
         );
@@ -595,7 +539,7 @@ function heldMoney(r: HeldResult | undefined, costs: number | null | undefined, 
 }
 
 /** «قدّم الآن» on a suggested card (the bank's page), or its card page when we have no bank link. */
-function ApplyAction({ card }: { card: CreditCard }) {
+function ApplyAction({ card, first }: { card: CreditCard; first: boolean }) {
   const apply = cardApplyTarget(card);
   if (!apply) {
     return (
@@ -605,8 +549,8 @@ function ApplyAction({ card }: { card: CreditCard }) {
     );
   }
   return (
-    <KButton size="row" href={apply.href} external rel="noopener" onClick={() => trackCardApplyClick(card, "my_wallet", "apply", apply.destination)} testId={`link-wallet-apply-${card.slug}`} ariaLabel={`قدّم الآن على ${card.nameAr}`}>
-      قدّم الآن <ExternalLink aria-hidden />
+    <KButton size="row" variant={first ? "primary" : "secondary"} href={apply.href} external rel="noopener" onClick={() => trackCardApplyClick(card, "my_wallet", "apply", apply.destination)} testId={`link-wallet-apply-${card.slug}`} ariaLabel={`قدّم من موقع البنك على ${card.nameAr}`}>
+      قدّم من موقع البنك <ExternalLink aria-hidden />
     </KButton>
   );
 }

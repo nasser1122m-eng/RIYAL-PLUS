@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link, useRoute } from "wouter";
 import { Armchair, ArrowLeft, Calculator, Check, ChevronDown, ChevronLeft, ExternalLink, Gift, Globe, MapPin, Plane, Plus, ReceiptText, Repeat, Search, ShieldCheck, Tag } from "lucide-react";
-import { PART_PATH, WalletParts, partOf } from "@/components/rp/wallet-parts";
-import { WalletSpending } from "@/components/rp/wallet-spending";
+import { partOf } from "@/components/rp/wallet-parts";
+import { Harvest } from "@/components/rp/harvest";
+import { HARVEST } from "@/lib/site-tabs";
 import { WalletSubs } from "@/components/rp/wallet-subs";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -1023,10 +1024,12 @@ export default function MyWalletPage() {
   // 20 Nov 2026 (Nasser, 18:12): one wallet in three parts, each with its own address: his cards (/my-wallet), his
   // spending against them (/my-wallet/spending) and his subscriptions (/my-wallet/subscriptions).
   const [, routeParams] = useRoute("/my-wallet/:part?");
-  const part = partOf(routeParams?.part);
+  const [onHarvest] = useRoute(HARVEST);
+  // «حصادي» (/harvest) is the number and the plan; «محفظتي» (/my-wallet) is the cards; «اشتراكاتي» is a step of the plan.
+  const part: "harvest" | "cards" | "subs" = onHarvest ? "harvest" : partOf(routeParams?.part) === "subs" ? "subs" : "cards";
   usePageMeta(
-    part === "spend"
-      ? { title: "صرفي: وين يروح ريالك وكم يرجع | ريال+", description: "صرفك مقروء على بطاقاتك: كل نوع صرف كم يرجع لك الحين وكم يقدر يرجع، وأي بطاقة تطلّعها عند الدفع." }
+    part === "harvest"
+      ? { title: "حصادي: كم ضاع عليك هالسنة، ووش تسوي | ريال+", description: "رقم واحد بالسنة على صرفك وبطاقاتك، وتحته خطتك مرتّبة من الأكبر ريالاً، خطوة خطوة." }
       : part === "subs"
         ? { title: "اشتراكاتي: عروض أرخص على جوالك والبث | ريال+", description: "قل وش تدفع على جوالك واشتراكات البث، وشوف الباقات المنشورة عند الشركات اللي تكلّفك أقل، بأسعارها وتاريخ قراءتها." }
         : {
@@ -1223,7 +1226,6 @@ export default function MyWalletPage() {
   if (part === "subs") {
     return (
       <>
-        <WalletParts part="subs" />
         <WalletSubs pay={payLine && payCard ? { card: payCard, ratePct: payLine.ratePct, categoryAr: payLine.categoryAr } : null} />
       </>
     );
@@ -1231,7 +1233,6 @@ export default function MyWalletPage() {
 
   return (
     <>
-      {!asking ? <WalletParts part={part} /> : null}
       {asking && quick ? (
         <div className="k k-page" data-testid="wallet-ask">
           <KPageHeader crumbs={[{ label: "الرئيسية", href: "/" }, { label: "محفظتي" }]} crumbsWide title="خلنا نصمّم محفظتك" line="بدون تسجيل وبدون رقم بطاقة." />
@@ -1253,11 +1254,25 @@ export default function MyWalletPage() {
             <p className="mw-private">بدون تسجيل وبدون رقم بطاقة.</p>
           </div>
         </section>
-      ) : part === "spend" ? (
-        <WalletSpending total={total} estimate={estimate} onEdit={editNumbers} heldIds={heldIds} heldH={heldH} sug={sug} byId={byId} busy={state === "loading" || loadingCards} failed={state === "error"} onRetry={retry} />
+      ) : part === "harvest" ? (
+        <Harvest
+          total={total}
+          estimate={estimate}
+          onEdit={editNumbers}
+          heldIds={heldIds}
+          heldH={heldH}
+          sug={sug}
+          byId={byId}
+          busy={state === "loading" || loadingCards}
+          failed={state === "error"}
+          onRetry={retry}
+          offersCount={heldIds.length > 0 && offers ? offers.offers.length : null}
+          onShare={sug ? () => void shareWallet(sug.net) : undefined}
+          basisAr={reply && h ? basisAr(reply, h) : undefined}
+        />
       ) : (
         <WalletResult
-          title={view && state !== "loading" ? "محفظتك جاهزة" : "خلنا نصمّم محفظتك"}
+          title="محفظتي"
           total={total}
           prefAr={choice.pref === "best" ? "" : `، وتبي ${KIND_AR[choice.pref]}`}
           ownCount={heldIds.length}
@@ -1296,159 +1311,45 @@ export default function MyWalletPage() {
                 }
               : null
           }
-          onShare={sug && planCount > 0 ? () => void shareWallet(sug.net) : undefined}
-          basisAr={reply ? `على صرف ${sar(reply.spend.monthlyTotal)} بالشهر. ${builtBasis(choice.pref, heldIds.length > 0)}` : undefined}
-        />
+        >
+          {/* 3 and 4 of «محفظتي» (Nasser's builder prompt, 20 Nov 2026): where to use each card, then the perks, closed. */}
+          {h && reply && rows.length > 0 ? (
+            <>
+              <section className="k-stack" aria-labelledby="wm-pay-t" data-testid="wallet-pay">
+                <h2 id="wm-pay-t" className="k-section-title">
+                  وين تستخدم كل بطاقة؟
+                </h2>
+                <ul className="ws-guide">
+                  {h.guide
+                    .filter((g) => g.monthly > 0)
+                    .map((g) => {
+                      const Icon = categoryIcon(g.category);
+                      const card = byId.get(g.cardId);
+                      return (
+                        <li key={g.category}>
+                          <span className="ws-guide-icon">{Icon ? <Icon aria-hidden /> : null}</span>
+                          <span className="ws-guide-words">
+                            <b>{g.categoryAr}</b>
+                            <span>{card ? shortCardName(card.nameAr, card.bank.slug) : ""}</span>
+                          </span>
+                          {g.ratePct != null ? <span className="ws-guide-rate">{Number.isInteger(g.ratePct) ? g.ratePct : g.ratePct.toFixed(1)}%</span> : null}
+                        </li>
+                      );
+                    })}
+                </ul>
+              </section>
+            </>
+          ) : null}
+        </WalletResult>
       )}
 
       {/* 18 Nov 2026 (loop 1.1, Nasser: «محفظتي… بطاقاتك… نقاطك… ويكون في شوب»): under his cards, his Riyal+ points and
           the shops, side by side on a computer. */}
-      {part === "cards" && !asking && view ? (
-        <div className="k k-page k-page--wide k-page--hub" data-testid="wallet-hub">
-          {/* The other two parts of the wallet, one tap from his cards. */}
-          <div className="wp-doors" data-testid="wallet-doors">
-            <Link href={PART_PATH.spend} className="wp-door" data-testid="link-wallet-door-spend">
-              <span className="wp-door-top">
-                <ReceiptText aria-hidden /> صرفي <ChevronLeft aria-hidden />
-              </span>
-              {heldIds.length > 0 && view.gap != null && view.gap >= 1 && view.state === "gap" ? (
-                <>
-                  <b>{num(view.gap)} ريال</b>
-                  <span>تضيع عليك بالسنة. شوف وين.</span>
-                </>
-              ) : (
-                <span>وين يروح ريالك، وكم يرجع من كل نوع صرف.</span>
-              )}
-            </Link>
-            <Link href={PART_PATH.subs} className="wp-door" data-testid="link-wallet-door-subs">
-              <span className="wp-door-top">
-                <Repeat aria-hidden /> اشتراكاتي <ChevronLeft aria-hidden />
-              </span>
-              <span>جوالك واشتراكات البث: عروض منشورة تكلّفك أقل.</span>
-            </Link>
-          </div>
-          <WalletOffers offers={offers?.offers ?? null} cards={held} own={heldIds.length > 0} />
-          <div className="k-cols">
-            <div className="k-col k-col--side">
-              <WalletPoints />
-            </div>
-            <div className="k-col">
-              <WalletShops from="wallet_result" held={heldIds.length} />
-            </div>
-          </div>
-        </div>
-      ) : null}
-
       {part === "cards" && !asking && h && reply && rows.length > 0 ? (
         <div className={`rp-container mw-results${state === "loading" ? " is-busy" : ""}`} data-testid="wallet-results">
-          {heldIds.length > 0 && opinion ? (
-            <RayyanBox
-              opinion={opinion}
-              say={{
-                top,
-                idle: idle.map(({ card }) => card),
-                idleFees: h.idleFees,
-                idlePaid: idle.filter(({ r }) => r.fee > 0).length,
-              }}
-            />
-          ) : null}
-
-
-          <Explore
-            tab={tab}
-            onPick={(t) => {
-              setTab(t);
-              trackEvent("wallet_explore", { tab: t });
-              requestAnimationFrame(() => document.getElementById("mw-parts")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-            }}
-            tiles={[
-              { tab: "pay", icon: <MapPin size={22} />, title: "وين تستخدم كل بطاقة؟", figure: cardsAr(rows.length), line: "أي بطاقة تطلّعها في المطعم، والبقالة، والسفر" },
-              { tab: "offers", icon: <Tag size={22} />, title: "عروض بطاقاتك", figure: offers ? countAr(offers.offers.length, COUNT.offer) : "…", line: "خصومات المتاجر والمطاعم على هذي البطاقات" },
-              { tab: "perks", icon: <Gift size={22} />, title: "مزايا بطاقاتك", figure: `${num(held.reduce((t, c) => t + c.travelBenefitsAr.length + c.insuranceBenefitsAr.length + c.benefitsAr.length, 0))} ميزة`, line: "صالات المطار، والتأمين، ورسوم العملة" },
-              { tab: "sum", icon: <Calculator size={22} />, title: "الأرقام", figure: h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net), line: "كم ترجع بالسنة، وكم رسومها" },
-            ]}
-          />
-          <ExploreCtx.Provider value={tab}>
           <div id="mw-parts" className="mw-parts">
-          <section className="mw-sum" aria-labelledby="mw-sum-title">
-            <Part id="mw-sum-title" tab="sum" title={`${mine} بالأرقام`} note={h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net)} wide={wide}>
-            <dl className="mw-eq">
-              <div>
-                <dt>مكافآت السنة</dt>
-                <dd>{sar(h.rewards)}</dd>
-              </div>
-              <div className="is-minus">
-                <dt>رسوم سنوية</dt>
-                <dd>
-                  <span className="mw-sr">ناقص </span>
-                  {sar(h.fees)}
-                </dd>
-              </div>
-              {h.fxCost > 0 ? (
-                <div className="is-minus">
-                  <dt>رسوم العملة برا</dt>
-                  <dd>
-                    <span className="mw-sr">ناقص </span>
-                    {sar(h.fxCost)}
-                  </dd>
-                </div>
-              ) : null}
-              <div className="is-net">
-                <dt>الصافي</dt>
-                <dd>{h.net < 0 ? `ناقص ${sar(-h.net)}` : sar(h.net)}</dd>
-              </div>
-            </dl>
-            {h.byKind.length > 0 ? (
-              <dl className="mw-kinds" data-testid="wallet-kinds">
-                {h.byKind.map((k) => (
-                  <div key={k.kind} className={`is-${k.kind}`}>
-                    <dt>{k.kind === "cash" ? "كاش باك" : k.kind === "miles" ? "أميال" : "نقاط"}</dt>
-                    <dd>
-                      <b>{k.kind === "cash" ? sar(k.sar) : `${num(k.units)} ${k.unitAr}`}</b>
-                      <span>{k.kind === "cash" ? "تنزل على بطاقتك" : `تعادل ${worthAr(k.sar, k.sarHigh, k.lowAr, k.highAr)}`}</span>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            ) : null}
-            </Part>
-          </section>
-
-          <section className="mw-wide" aria-labelledby="mw-pay-title">
-            <Part id="mw-pay-title" tab="pay" title="وين تستخدم كل بطاقة؟" note={cardsAr(rows.length)} wide={wide}>
-            <ul className="mw-cards">
-              {used.map(({ r, card }) => (
-                <CardRow key={r.cardId} r={r} card={card} lines={h.guide.filter((g) => g.cardId === r.cardId)} alone={rows.length === 1} onRemove={heldIds.length > 0 ? remove : undefined} role={rows.length > 1 ? roles.get(r.cardId) : undefined} />
-              ))}
-            </ul>
-            <Link href="/shops" className="mw-shops-link" data-testid="link-wallet-shops">
-              <span>
-                <b>بتتسوّق أونلاين؟</b>
-                اختر المتجر، ونقول لك أي بطاقة من محفظتك تدفع فيها.
-              </span>
-              <ArrowLeft size={18} aria-hidden />
-            </Link>
-            {idle.length > 0 ? (
-              <div className="mw-idle" data-testid="wallet-idle">
-                <h3 className="mw-idle-title">ما تحتاجها</h3>
-                {h.idleFees > 0 ? (
-                  <p className="mw-lead">
-                    رسومها {idle.length === 1 ? "" : "مع بعض "}
-                    {sar(h.idleFees)} بالسنة{idle.some(({ r }) => !r.feeKnown) ? "، غير اللي رسومها غير منشورة" : ""}.
-                  </p>
-                ) : null}
-                <ul className="mw-cards is-idle">
-                  {idle.map(({ r, card }) => (
-                    <CardRow key={r.cardId} r={r} card={card} lines={[]} alone={rows.length === 1} onRemove={heldIds.length > 0 ? remove : undefined} />
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-            </Part>
-          </section>
-
-          {offers ? <Offers reply={offers} byId={byId} own={heldIds.length > 0} /> : tab === "offers" ? <p className="mw-lead">نحمّل العروض…</p> : null}
-
+          <details className="mw-fold wm-perks" data-testid="wallet-perks">
+          <summary>{heldIds.length > 0 ? "مزايا بطاقاتك" : "مزايا هذي البطاقات"}</summary>
           <section className="mw-perks" aria-labelledby="mw-perks-title">
             <Part id="mw-perks-title" tab="perks" title={heldIds.length > 0 ? "مزايا بطاقاتك" : "مزايا هذي البطاقات"} note={num(held.reduce((t, c) => t + c.travelBenefitsAr.length + c.insuranceBenefitsAr.length + c.benefitsAr.length, 0))} wide={wide}>
             {/* Three figures first, then one tile per card: its picture, two facts, and its first three benefits. */}
@@ -1549,16 +1450,8 @@ export default function MyWalletPage() {
             </ul>
             </Part>
           </section>
-          </div>
-          </ExploreCtx.Provider>
-
-          <details className="mw-fold mw-how">
-            <summary>كيف حسبناها؟</summary>
-            <p className="mw-basis">{basisAr(reply, h)}</p>
-            <p className="mw-basis">كل نوع صرف محسوب على البطاقة اللي ترجع عليه أكثر من بين هذي البطاقات، والنسبة جنب النوع هي اللي يرجع لك من كل 100 ريال.</p>
-            {held.some((card) => hasPerks(card)) ? <p className="mw-basis">«ما تحتاجها» و«رسومها أعلى من اللي تضيفه» على المكافآت فقط: الصالات والتأمين ما تنحسب بالريال، وتلقاها في مزايا بطاقاتك.</p> : null}
-            <p className="mw-basis">المزايا كما ينشرها كل بنك في صفحة البطاقة. تأكد من الشروط عند البنك قبل ما تعتمد عليها.</p>
           </details>
+          </div>
           <p className="mw-disclaimer">{reply.disclaimerAr}</p>
         </div>
       ) : null}

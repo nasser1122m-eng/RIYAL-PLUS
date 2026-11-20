@@ -1,6 +1,7 @@
 import * as React from "react";
 import { MobileBottomNav, SiteFooter, SiteHeader } from "@/components/rp/shell";
 import { CompareBar } from "@/components/rp/compare-bar";
+import { WalkBar, WalkNext } from "@/components/rp/walk";
 import { MySpendingSync } from "@/hooks/use-my-spending";
 import { SituationSync } from "@/hooks/use-situation";
 import { ProfileSheetHost } from "@/components/rp/profile-sheet";
@@ -41,7 +42,10 @@ export function Shell({ children }: ShellProps) {
         transition={{ duration: motionTiming.base, ease: motionTiming.easeOut }}
         className="flex flex-1 flex-col"
       >
+        {/* 20 Nov 2026 (Nasser's builder prompt): a page opened as a step of the plan carries its place and the next step. */}
+        {!isAdmin && <WalkBar />}
         {children}
+        {!isAdmin && <WalkNext />}
       </motion.main>
       <SiteFooter />
       {showCompareTray && <div aria-hidden className="h-[calc(5.5rem+env(safe-area-inset-bottom))] shrink-0 md:h-24" />}

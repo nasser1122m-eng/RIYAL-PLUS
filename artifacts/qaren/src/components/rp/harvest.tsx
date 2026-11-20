@@ -1,0 +1,206 @@
+import { useMemo, useState, type ReactNode } from "react";
+import { Link } from "wouter";
+import { Check, ChevronLeft } from "lucide-react";
+import type { CreditCard } from "@workspace/api-client-react";
+
+import { KBar, KButton, KPageHeader, KSheet } from "@/components/kit";
+import { Ring, SpendDetail, spendRows } from "@/components/rp/wallet-spending";
+import { trackEvent } from "@/lib/analytics";
+import { num, type Holdings, type SuggestedWallet } from "@/lib/my-wallet";
+import { HARVEST, SUBS, WALLET } from "@/lib/site-tabs";
+import { saveWalk, stepHref, type WalkStep } from "@/lib/walk";
+
+import "./wallet-parts.css";
+
+/**
+ * «حصادي»: the number, then what to do (Nasser's builder prompt, 20 Nov 2026). The first tab, and home for a visitor
+ * who has answered the questions.
+ *
+ *  1. The number. With a card: «ضاع عليك هالسنة». With no card: «يرجع لك بالسنة».
+ *  2. «خطتك، بالترتيب»: numbered rows, the biggest riyal first. Each row opens one page.
+ *  3. One filled button fixed at the bottom: «ابدأ بالخطوة 1».
+ *  4. Three quiet links: «عدّل الأرقام», «كيف حسبناها؟», «شارك حصادك».
+ *
+ * The riyal rows add up to the number: on the live site there is one, the cards row, and its amount is the engine's
+ * gap (rewards and fees together). A row with no riyal figure goes last, and a row worth nothing is not drawn.
+ */
+export interface PlanRow extends WalkStep {
+  key: string;
+  line: string;
+  /** Riyals a year; null for a row counted in something other than riyals. */
+  sar: number | null;
+  /** What the row shows in place of riyals («44 عرض»). */
+  count?: string;
+}
+
+/** The plan in its order: riyal rows from the biggest, then the rows with no riyal figure as they were given. */
+export function orderPlan(rows: PlanRow[]): PlanRow[] {
+  const worth = rows.filter((r) => r.sar == null || r.sar >= 1);
+  return [...worth.filter((r) => r.sar != null).sort((a, b) => (b.sar ?? 0) - (a.sar ?? 0)), ...worth.filter((r) => r.sar == null)];
+}
+
+export function Harvest({
+  total,
+  estimate,
+  onEdit,
+  heldIds,
+  heldH,
+  sug,
+  byId,
+  busy,
+  failed,
+  onRetry,
+  offersCount,
+  onShare,
+  basisAr,
+}: {
+  total: number;
+  estimate: boolean;
+  onEdit: () => void;
+  heldIds: number[];
+  heldH: Holdings | null;
+  sug: SuggestedWallet | null;
+  byId: Map<number, CreditCard>;
+  busy: boolean;
+  failed: boolean;
+  onRetry?: () => void;
+  /** Bank offers on his own cards. */
+  offersCount: number | null;
+  onShare?: () => void;
+  basisAr?: string;
+}) {
+  const sugH = sug?.holdings ?? null;
+  const own = heldIds.length > 0;
+  const rows = useMemo(() => spendRows(heldH, sugH, byId), [heldH, sugH, byId]);
+  const heldNet = own ? (sug?.heldNet ?? heldH?.net ?? null) : null;
+  const sugNet = sug?.net ?? null;
+  const gap = own ? (sug?.gap ?? null) : sugNet;
+  const losing = gap != null && gap >= 1 && (!own || (sug?.added.length ?? 0) > 0 || (sug?.costly.length ?? 0) > 0);
+  const ready = rows.length > 0;
+  const [how, setHow] = useState(false);
+
+  const plan = useMemo(
+    () =>
+      orderPlan([
+        ...(losing
+          ? [
+              own
+                ? { key: "cards", name: "بدّل بطاقتك", line: "مكافآت ورسوم تضيع عليك", sar: gap, href: WALLET }
+                : { key: "cards", name: "خذ البطاقة الصح", line: "ترجع لك بالسنة بعد رسومها", sar: gap, href: WALLET },
+            ]
+          : []),
+        ...(own && offersCount ? [{ key: "offers", name: own && heldIds.length > 1 ? "عروض بطاقاتك" : "عروض بطاقتك", line: heldIds.length > 1 ? "عروض على بطاقاتك" : "عروض على بطاقتك", sar: null, count: `${num(offersCount)} عرض`, href: "/offers?scope=mine" }] : []),
+        { key: "bills", name: "خفّض فواتيرك", line: "بدائل أرخص لاشتراكاتك", sar: null, href: SUBS },
+      ]),
+    [losing, own, gap, offersCount, heldIds.length],
+  );
+  const start = () => {
+    saveWalk({ steps: plan.map(({ name, href }) => ({ name, href })), home: HARVEST });
+    trackEvent("harvest_start", { steps: plan.length });
+  };
+
+  const number: { label: ReactNode; figure: number | null; sub: string } = !ready
+    ? { label: failed ? "ما قدرنا نحسب حصادك الحين" : "نحسب حصادك", figure: null, sub: "" }
+    : !own
+      ? { label: "يرجع لك بالسنة", figure: gap, sub: "بالبطاقات اللي نقترحها لك، بعد رسومها." }
+      : losing
+        ? { label: "ضاع عليك هالسنة", figure: gap, sub: `بطاقاتك ترجع لك ${num(heldNet ?? 0)} ريال، وصرفك يقدر يرجع ${num(sugNet ?? 0)}. بعد الرسوم.` }
+        : { label: <><Check aria-hidden /> بطاقاتك ماخذة حق صرفك</>, figure: heldNet, sub: "ترجع لك بالسنة بعد رسومها، وما لقينا بطاقة تزيدها 200 ريال أو أكثر." };
+
+  return (
+    <div className={`k k-page k-page--wide ws hv-page${busy ? " is-busy" : ""}`} data-testid="harvest" data-state={!ready ? "wait" : !own ? "none" : losing ? "gap" : "fine"}>
+      <KPageHeader
+        title="حصادي"
+        line={
+          <span data-testid="harvest-basis">
+            على صرف {num(total)} ريال بالشهر{estimate ? "، وتقسيمه على الأنواع تقدير منّا" : ""}.
+          </span>
+        }
+      />
+
+      <section className="k k-panel ws-hero" aria-labelledby="hv-number-t">
+        <div className="ws-hero-words">
+          <p id="hv-number-t" className="ws-hero-label">
+            {number.label}
+          </p>
+          {number.figure != null ? (
+            <p className="ws-hero-figure" data-testid="harvest-number">
+              <b>{num(Math.max(0, number.figure))}</b>
+              <span>ريال</span>
+            </p>
+          ) : null}
+          {number.sub ? <p className="ws-hero-sub">{number.sub}</p> : null}
+          {failed && onRetry ? (
+            <div className="k-row">
+              <KButton variant="link" onPanel onClick={onRetry}>
+                جرّب مرة ثانية
+              </KButton>
+            </div>
+          ) : null}
+        </div>
+        {ready ? <Ring rows={rows} total={total} /> : null}
+      </section>
+
+      {ready ? (
+        <section className="k-stack" aria-labelledby="hv-plan-t">
+          <h2 id="hv-plan-t" className="k-section-title">
+            خطتك، بالترتيب
+          </h2>
+          <ol className="hv-plan" data-testid="harvest-plan">
+            {plan.map((r, i) => (
+              <li key={r.key}>
+                <Link href={stepHref(r.href, i)} className="hv-step" onClick={start} data-testid={`link-plan-${r.key}`}>
+                  <span className="hv-step-n" aria-hidden>
+                    {i + 1}
+                  </span>
+                  <span className="hv-step-words">
+                    <b>{r.name}</b>
+                    <span>{r.line}</span>
+                  </span>
+                  {r.sar != null ? (
+                    <span className="hv-step-amount" data-testid={`plan-amount-${r.key}`}>
+                      <b>{num(r.sar)}</b> ريال
+                    </span>
+                  ) : r.count ? (
+                    <span className="hv-step-amount is-count">{r.count}</span>
+                  ) : null}
+                  <ChevronLeft aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+
+      {ready ? (
+        <p className="hv-links" data-testid="harvest-links">
+          <button type="button" className="k k-link" onClick={onEdit} data-testid="button-harvest-edit">
+            عدّل الأرقام
+          </button>
+          <button type="button" className="k k-link" onClick={() => setHow(true)} data-testid="button-harvest-how">
+            كيف حسبناها؟
+          </button>
+          {onShare ? (
+            <button type="button" className="k k-link" onClick={onShare} data-testid="button-harvest-share">
+              شارك حصادك
+            </button>
+          ) : null}
+        </p>
+      ) : null}
+
+      {ready && plan[0] ? (
+        <KBar>
+          <KButton block href={stepHref(plan[0].href, 0)} onClick={start} testId="link-harvest-start">
+            ابدأ بالخطوة 1
+          </KButton>
+        </KBar>
+      ) : null}
+
+      <KSheet open={how} onOpenChange={setHow} title="كيف حسبناها؟" line={`كل نوع صرف: كم يرجع لك الحين، وكم يقدر يرجع.`}>
+        <SpendDetail rows={rows} own={own} heldH={heldH} sug={sug} losing={losing} />
+        {basisAr ? <p className="k-text">{basisAr}</p> : null}
+        <p className="k-text">حسبناها ولو تسدد المبلغ كامل كل شهر. الأرقام من صفحات البنوك، وتتأكد منها عند البنك قبل التقديم.</p>
+      </KSheet>
+    </div>
+  );
+}
