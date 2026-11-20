@@ -6,6 +6,7 @@ import { Link, useLocation } from "wouter";
 import * as Navigation from "@radix-ui/react-navigation-menu";
 import { useAuth, useClerk } from "@/lib/auth";
 import { ChevronDown, Heart, Menu, Search, User, X } from "lucide-react";
+import { AGENT_DOORS, agentDoor } from "@/lib/agent-doors";
 import { useGetMarketSnapshot, useListCards } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -36,9 +37,13 @@ const allMenus: Menu[] = [
   // «اسأل ريال+» sit under the cards menu, «تواصل معنا» is in the footer.
   { id: "my-wallet", label: "صمّم محفظتي", href: "/my-wallet", links: [], tools: [], guides: [], plain: true },
   { id: "bank-offers", label: "العروض", href: "/offers", links: [], tools: [], guides: [], plain: true },
+  // 20 Nov 2026 (Nasser, 17:30: «rearrange the site according to how we imagine it»): his spending and his subscriptions
+  // sit beside the wallet and the offers; the subscription itself closes the row. See lib/agent-doors.ts.
+  { id: "spend", label: AGENT_DOORS.spend.label, href: AGENT_DOORS.spend.href, links: [], tools: [], guides: [], plain: true },
+  { id: "bills", label: AGENT_DOORS.bills.label, href: AGENT_DOORS.bills.href, links: [], tools: [], guides: [], plain: true },
   { id: "cards", label: "البطاقات", href: "/cards", links: categoryLinks(CARD_CATEGORY_LABELS, "/cards", "category").map(([label, href]) => [`أفضل بطاقات ${label}`, href]), tools: [["محفظتي: كم ترجع بطاقاتك؟", "/my-wallet"], ["اسأل ريال+", "/rayyan"], [NAMES.compare, "/cards/compare"], [NAMES.banks, "/banks"]], guides: guides("البطاقات").slice(0, 4), titles: ["الأفضل في…", "ابدأ من هنا", "أدلة"] },
+  { id: "plan", label: AGENT_DOORS.plan.label, href: AGENT_DOORS.plan.href, links: [], tools: [], guides: [], plain: true },
   // 20 Nov 2026 (Nasser: «I can't see them on the site»): the money agent's demo, a sample customer on real card figures.
-  { id: "agent", label: "وكيلك", href: "/demo", links: [], tools: [], guides: [], plain: true },
   { id: "tools", label: "الأدوات", href: "/calculators", links: [[NAMES.ask, "/rayyan"], ["أفضل بطاقة لصرفك", "/best-card"], ["هل بطاقتك تخسّرك؟", "/current-card"], ["وين أدفع اليوم؟", "/where-to-pay"], ["قارن البطاقات", "/compare"]], tools: calculatorLinks, guides: [["أفضل بطاقة لرحلتك", "/travel"], ["حاسبة الأميال", "/calculators#miles"]], titles: ["اختر بطاقتك", "حاسبات", "للسفر"] },
   ...(!OFFERS_ENABLED ? [] : [{ id: "offers", label: "العروض", href: "/offers", links: categoryLinks(OFFER_CATEGORY_LABELS, "/offers", "category"), tools: [["وين أدفع اليوم؟", "/where-to-pay"], ["عروض بطاقاتي", "/account/offers"], ["دليل الشركات", "/companies"], ["ابحث في العروض", "/search"]], guides: guides("العروض") } as Menu]),
   { id: "investments", label: "الاستثمار", href: "/investments", links: categoryLinks(INVESTMENT_TYPE_LABELS, "/investments", "type"), tools: [["قارن المنصات", "/investments/compare"], ["حاسبة العائد", "/calculators#investment-return"]], guides: guides("الاستثمار") },
@@ -116,7 +121,7 @@ function MobileMenuSection({ item, close }: { item: typeof publicMenus[number]; 
 export function PublicHeader() {
   const [loc, setLoc] = useLocation();
   // «المتاجر» sits under the «العروض» door (17 Nov 2026).
-  const here = (href: string) => loc.startsWith(href) || (href === "/offers" && loc.startsWith("/shops"));
+  const here = (href: string) => (agentDoor(href) ? agentDoor(loc) === agentDoor(href) : loc.startsWith(href) || (href === "/offers" && loc.startsWith("/shops")));
   const [menu, setMenu] = useState("");
   const [sheet, setSheet] = useState(false);
   const [search, setSearch] = useState(false);

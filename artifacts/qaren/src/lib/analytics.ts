@@ -88,8 +88,20 @@ function visitorId(): string | null {
   }
 }
 
-/** The investor demo (/demo, 20 Nov 2026) is a sample customer: nothing it does is counted, here or in umami. */
-const onDemo = (): boolean => typeof window !== "undefined" && (window.location.pathname === "/demo" || window.location.pathname.startsWith("/demo/"));
+/**
+ * The investor's tour of the money agent (/demo?tour=1) is a presentation: nothing it does is counted, here or in umami.
+ * Since 20 Nov 2026 the same screens are rooms of the site («صرفك», «اشتراكاتك», «الاشتراك»), and a visitor's own
+ * visit to them is counted like any other page.
+ */
+const onDemo = (): boolean => {
+  if (typeof window === "undefined") return false;
+  if (window.location.pathname !== "/demo" && !window.location.pathname.startsWith("/demo/")) return false;
+  try {
+    return window.sessionStorage.getItem("rp-demo-tour") === "1" || new URLSearchParams(window.location.search).get("tour") === "1";
+  } catch {
+    return true;
+  }
+};
 
 function logOwn(name: string, data?: AnalyticsData): void {
   if (onDemo()) return;

@@ -276,7 +276,7 @@ export function WalletOffers({ offers, cards, own }: { offers: WalletOffer[] | n
       </ul>
       {offers.length > shown.length ? (
         <div className="k-row">
-          <KButton variant="link" href="/offers" testId="link-wallet-offers-all">
+          <KButton variant="link" href={own ? "/offers" : "/offers?scope=all"} testId="link-wallet-offers-all">
             {own ? `كل عروض بطاقاتك (${offers.length})` : `كل العروض (${offers.length})`}
           </KButton>
         </div>

@@ -216,7 +216,7 @@ function PurchaseList({ items }: { items: Purchase[] }) {
 // ------------------------------------------------------------------ the page
 
 export default function DemoPage() {
-  usePageMeta({ title: "عرض تجريبي: ريال+ وكيل ريالاتك", description: "عرض تجريبي للمستثمرين. عميل نموذجي وأرقام بطاقات حقيقية.", noindex: true });
+  usePageMeta({ title: "وكيل ريالاتك: صرفك واشتراكاتك | ريال+", description: "صرفك، اشتراكاتك والاشتراك. عرض تجريبي بعميل نموذجي وأرقام بطاقات حقيقية.", noindex: true });
   const [, params] = useRoute("/demo/:screen?");
   const [, navigate] = useLocation();
   const screen: Screen = (SCREENS as readonly string[]).includes(params?.screen ?? "start") ? ((params?.screen ?? "start") as Screen) : "start";
@@ -365,7 +365,7 @@ export default function DemoPage() {
             نحسب على أرقام البنوك…
           </p>
         ) : screen === "start" ? (
-          <Start go={go} />
+          <Start go={go} tour={tour} />
         ) : screen === "question" ? (
           <Question compare={compare} setCompare={setCompare} go={go} />
         ) : screen === "reading" ? (
@@ -385,7 +385,7 @@ export default function DemoPage() {
         ) : screen === "purchases" ? (
           <Purchases {...shared} />
         ) : (
-          <Guard {...shared} />
+          <Guard {...shared} tour={tour} />
         )}
       </div>
       {tour ? (
@@ -480,7 +480,7 @@ const BACK = { label: "حصادك", href: "/demo/harvest" };
 
 // ------------------------------------------------------------------ 1. start
 
-function Start({ go }: { go: (s: string) => void }) {
+function Start({ go, tour }: { go: (s: string) => void; tour: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState(false);
   // The picker is real, the file is never read: either way it closes, the demo says it uses the sample.
@@ -499,12 +499,20 @@ function Start({ go }: { go: (s: string) => void }) {
       <div className="k k-panel demo-hero">
         <p className="k-total-label">كل بنك عنده فريق يشتغل على فلوسك. الحين أنت عندك واحد.</p>
         <h1 className="demo-hero-title">كم ريال ضاع عليك هالسنة؟</h1>
-        <p className="k-total-sub">ارفع كشف بطاقتك. في أقل من دقيقة تشوف وين راحت ريالاتك، وكيف ترجع.</p>
+        <p className="k-total-sub">ارفع كشف حسابك من البنك لآخر 3 شهور. في أقل من دقيقة تشوف وين راحت ريالاتك، وكم ضاع عليك، وكيف يرجع.</p>
       </div>
       {picked ? (
         <p className="k-text demo-note" role="status" data-testid="demo-sample-note">
           عرض تجريبي: نستخدم كشفاً نموذجياً
         </p>
+      ) : null}
+      {/* On the site (20 Nov 2026, Nasser: «sample now, real reading next»): said before he picks a file, not after. */}
+      {!tour ? (
+        <KCard testId="demo-start-honest">
+          <p className="k-text">
+            <KLabel>عرض تجريبي</KLabel> قراءة كشفك الحقيقي نجهّزها. الحين نوريك النتيجة على عميل نموذجي، وأي ملف تختاره ما نقراه ولا نرفعه.
+          </p>
+        </KCard>
       ) : null}
       <KCard soft>
         <p className="demo-trust-title">
@@ -1000,7 +1008,7 @@ function Alternatives({ matched, rightCard, tBills }: Shared) {
   const [how, setHow] = useState<{ bill: Bill; s: Suggestion } | null>(null);
   return (
     <>
-      <KPageHeader back={BACK} title="بدائل أرخص" line="فواتيرك واشتراكاتك المتكررة، من الأكبر توفيراً." />
+      <KPageHeader back={BACK} title="اشتراكاتك وفواتيرك" line="بدائل أرخص لكل وحدة، من الأكبر توفيراً." />
       <div className="k-stack">
         {BILLS_SORTED.map((b) => {
           const best = billSaving(b);
@@ -1109,7 +1117,7 @@ function Purchases({ rightCard }: Shared) {
 
 // ------------------------------------------------------------------ 11. the guard
 
-function Guard({ n, rightCard, pricing }: Shared) {
+function Guard({ n, rightCard, pricing, tour }: Shared & { tour: boolean }) {
   const [booked, setBooked] = useState(false);
   if (!n) return null;
   const wrong = PURCHASES.filter((p) => rightCard(p.category) != null);
@@ -1157,7 +1165,13 @@ function Guard({ n, rightCard, pricing }: Shared) {
       </div>
       <KCard testId="demo-guard-price">
         <h2 className="k-section-title">السعر</h2>
-        {pricing === "share" ? <p className="k-text demo-price">ناخذ [النسبة]٪ من اللي نوفّره لك. ما وفّرنا، ما تدفع.</p> : <p className="k-text demo-price">[السعر] ريال بالشهر</p>}
+        {/* The brackets are Nasser's to fill, and the investor's tour shows them as his brief says. On the site a visitor
+            is never shown a blank: until the price is set, the page says so. */}
+        {!tour ? (
+          <p className="k-text demo-price" data-testid="demo-guard-price-soon">
+            السعر نعلنه قبل ما نفتح الاشتراك.
+          </p>
+        ) : pricing === "share" ? <p className="k-text demo-price">ناخذ [النسبة]٪ من اللي نوفّره لك. ما وفّرنا، ما تدفع.</p> : <p className="k-text demo-price">[السعر] ريال بالشهر</p>}
         <KButton block onClick={() => setBooked(true)} testId="demo-guard-book">
           احجز مكاني
         </KButton>

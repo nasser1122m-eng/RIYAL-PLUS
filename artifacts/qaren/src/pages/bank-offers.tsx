@@ -7,7 +7,9 @@ import { ChevronLeft, Search } from "lucide-react";
 import { OfferTile, riyadhToday, useHeldWallet, usePublicOffers } from "@/components/rp/offer-tile";
 import { trackEvent } from "@/lib/analytics";
 import { formatDate } from "@/lib/format";
-import { OFFER_CATEGORY_AR, foldName, offersAr, type OfferCategory } from "@/lib/my-wallet";
+import { OFFER_CATEGORY_AR, foldName, loadChoice, offersAr, saveChoice, type OfferCategory } from "@/lib/my-wallet";
+import { CardsAsk } from "@/components/rp/cards-ask";
+import { KButton } from "@/components/kit";
 import { bankNameAr, coveredCards, dayMonthAr } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
 import "@/components/rp/my-wallet.css";
@@ -62,7 +64,10 @@ export default function BankOffersPage() {
   const [kind, setKind] = useState<OfferCategory | null>(kindFromLink);
   const wallet = useHeldWallet();
   const held = wallet.cards;
-  const [scope, setScope] = useState<Scope>(() => scopeFromLink() ?? (wallet.ids.length > 0 && !bankFromLink() ? "mine" : "all"));
+  // 20 Nov 2026 (Nasser, 17:30: «the offers page shows the offers of your cards»; his pick: «ask for cards, all offers
+  // one tap away»): the page opens on his cards for everyone. A visitor whose cards we don't know is asked for them
+  // first, and «كل البنوك» is the second tab. A link that names a bank or a kind still opens the full list.
+  const [scope, setScope] = useState<Scope>(() => scopeFromLink() ?? (bankFromLink() || kindFromLink() ? "all" : "mine"));
   // Whether he (or the link) chose the list. If no offer covers his cards, the page opens on all of them instead.
   const [scopeChosen, setScopeChosen] = useState(() => scopeFromLink() != null);
   // The bank and the kind he chose stay in the address, so a reload or a shared link opens the same list.
@@ -98,6 +103,8 @@ export default function BankOffersPage() {
   const withWallet = wallet.ids.length > 0 && (!wallet.ready || held.length > 0);
   const loaded = reply != null && !reply.failed && wallet.ready;
   const mine = scope === "mine" && withWallet && !(loaded && !scopeChosen && mineList.length === 0);
+  // His cards are not known: the first tab asks for them, and shows no list until he answers.
+  const asking = scope === "mine" && !withWallet && wallet.ready;
   const waiting = mine && !wallet.ready;
   const inScope = mine ? mineList : offers;
   const banks = mine
@@ -130,7 +137,7 @@ export default function BankOffersPage() {
   };
   const choose = (next: Scope) =>
     pick(() => {
-      if (next === (mine ? "mine" : "all")) return;
+      if (next === (mine || asking ? "mine" : "all")) return;
       setScope(next);
       setScopeChosen(true);
       setBank(null);
@@ -146,16 +153,36 @@ export default function BankOffersPage() {
       <DoorTop active="bank" />
       <div className="rp-container bo-wrap">
         <span id="offers-list-top" className="bo-anchor" aria-hidden />
-        {withWallet ? (
-          <div className="bo-scope" role="group" aria-label="أي عروض تشوف" data-testid="offers-scope">
-            <button type="button" className={mine ? "is-on" : undefined} aria-pressed={mine} onClick={() => choose("mine")} data-testid="button-offers-scope-mine">
-              على بطاقاتك <span className="bo-count">{wallet.ready && reply && !reply.failed ? mineList.length : "…"}</span>
-            </button>
-            <button type="button" className={!mine ? "is-on" : undefined} aria-pressed={!mine} onClick={() => choose("all")} data-testid="button-offers-scope-all">
-              كل البنوك <span className="bo-count">{reply && !reply.failed ? offers.length : "…"}</span>
-            </button>
+        <div className="bo-scope" role="group" aria-label="أي عروض تشوف" data-testid="offers-scope">
+          <button type="button" className={mine || asking ? "is-on" : undefined} aria-pressed={mine || asking} onClick={() => choose("mine")} data-testid="button-offers-scope-mine">
+            على بطاقاتك {withWallet ? <span className="bo-count">{wallet.ready && reply && !reply.failed ? mineList.length : "…"}</span> : null}
+          </button>
+          <button type="button" className={!mine && !asking ? "is-on" : undefined} aria-pressed={!mine && !asking} onClick={() => choose("all")} data-testid="button-offers-scope-all">
+            كل البنوك <span className="bo-count">{reply && !reply.failed ? offers.length : "…"}</span>
+          </button>
+        </div>
+        {asking ? (
+          <div className="k k-stack bo-ask">
+            <CardsAsk
+              line="اختر بطاقاتك مرة وحدة، ونوريك عروضها هي بس."
+              doneAr="ورني عروض بطاقاتي"
+              testId="offers-cards-ask"
+              onDone={(ids) => {
+                saveChoice({ ...loadChoice(), ids });
+                wallet.reload();
+                setShown(FIRST);
+                trackEvent("offers_wallet_cards", { cards: ids.length });
+              }}
+            />
+            <div className="k-row">
+              <KButton variant="link" onClick={() => choose("all")} testId="button-offers-ask-all">
+                أو شوف عروض كل البنوك{reply && !reply.failed ? ` (${offers.length})` : ""}
+              </KButton>
+            </div>
           </div>
         ) : null}
+        {asking ? null : (
+        <>
         {!mine ? <BestOfferCardsLine cards={reply && !reply.failed ? reply.bestCards ?? [] : []} heldIds={wallet.ids} onPick={pickBank} /> : null}
         <div className="bo-tools">
           {showSearch ? (
@@ -311,6 +338,8 @@ export default function BankOffersPage() {
               </ul>
             </details>
           </>
+        )}
+        </>
         )}
       </div>
     </div>

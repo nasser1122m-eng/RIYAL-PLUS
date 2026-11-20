@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { CreditCard as CreditCardIcon, ExternalLink, Info } from "lucide-react";
 import { getListCardsQueryKey, useListCards, type CreditCard } from "@workspace/api-client-react";
 import { CardArt } from "@/components/rp/wallet-phone";
@@ -17,14 +17,16 @@ export const riyadhToday = (): string => new Date(Date.now() + 3 * 3600_000).toI
  * The visitor's own cards from «محفظتي» on this browser (the catalogue is shared with the rest of the page). `ready`
  * is false only while a wallet's cards are still loading, so a page can wait instead of showing an empty list.
  */
-export function useHeldWallet(): { ids: number[]; cards: CreditCard[]; ready: boolean } {
-  const [ids] = useState(() => loadChoice().ids);
+export function useHeldWallet(): { ids: number[]; cards: CreditCard[]; ready: boolean; reload: () => void } {
+  const [ids, setIds] = useState(() => loadChoice().ids);
   const { data, isSuccess, isError } = useListCards({ limit: 250 }, { query: { enabled: ids.length > 0, queryKey: getListCardsQueryKey({ limit: 250 }) } });
   const cards = useMemo(() => {
     const byId = new Map((data ?? []).map((c) => [c.id, c]));
     return ids.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null);
   }, [data, ids]);
-  return { ids, cards, ready: ids.length === 0 || isSuccess || isError };
+  // A page that asks for his cards itself (the offers page) reads the wallet again once he has answered.
+  const reload = useCallback(() => setIds(loadChoice().ids), []);
+  return { ids, cards, ready: ids.length === 0 || isSuccess || isError, reload };
 }
 
 /** The visitor's own cards from «محفظتي» on this browser. */

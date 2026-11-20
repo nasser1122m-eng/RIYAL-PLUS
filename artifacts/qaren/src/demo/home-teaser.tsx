@@ -18,7 +18,7 @@ export function AgentTeaser() {
         <h2 id="demo-teaser-title" className="demo-teaser-title">
           كم ريال ضاع عليك هالسنة؟
         </h2>
-        <p className="k-text">وكيل ريالاتك يقرأ كشف بطاقتك، ويقول لك وين راحت ريالاتك وكيف ترجع. جرّبه الحين بعميل نموذجي وأرقام بطاقات حقيقية.</p>
+        <p className="k-text">وكيل ريالاتك يقرأ كشف حسابك لآخر 3 شهور، ويقول لك كم ضاع عليك وكيف يرجع، ويراجع اشتراكاتك ويقترح بدائل أرخص. جرّبه الحين بعميل نموذجي وأرقام بطاقات حقيقية.</p>
         <KButton href="/demo" onClick={() => trackEvent("agent_demo_open", { from: "home" })} testId="link-home-agent">
           جرّب وكيلك
         </KButton>

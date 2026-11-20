@@ -165,10 +165,12 @@ export function WalletResult({
 
       {lead === "none" && plan.length > 0 ? <PlanRows cards={plan} label="بطاقات المحفظة اللي نقترحها" inUnits={kind != null} /> : null}
 
+      {/* 20 Nov 2026 (Nasser, 17:30: «the wallet shows your cards organized»): whoever holds cards sees them first, each
+          with the bank and where it is used; the cards we suggest follow under their own title. */}
       {lead === "gap" ? (
         <>
-          {plan.length > 0 ? <PlanRows cards={plan} label="البطاقات اللي نقترحها" inUnits={kind != null} /> : null}
-          <HeldRows cards={held} size="compact" title={`${yours(held.length)} الحين`} inUnits={kind != null} />
+          <HeldRows cards={held} size="short" title={yours(held.length)} inUnits={kind != null} />
+          {plan.length > 0 ? <PlanRows cards={plan} label="البطاقات اللي نقترحها" title="نقترح تضيف" inUnits={kind != null} /> : null}
         </>
       ) : null}
 
@@ -181,10 +183,10 @@ export function WalletResult({
 
       {lead === "total" && view ? (
         view.state === "gap" && view.gap != null ? (
-          // The suggested wallet leads: the cards to apply for first (the first «قدّم الآن» on the first screen), then
-          // the gap against his cards, marked «تقدير», then his cards.
+          // His cards lead (20 Nov 2026), then the cards to apply for, then the gap against his cards, marked «تقدير».
           <>
-            {plan.length > 0 ? <PlanRows cards={plan} label="البطاقات اللي نقترحها" inUnits={kind != null} /> : null}
+            <HeldRows cards={held} size="short" title={yours(held.length)} inUnits={kind != null} />
+            {plan.length > 0 ? <PlanRows cards={plan} label="البطاقات اللي نقترحها" title="نقترح تضيف" inUnits={kind != null} /> : null}
             <KCard labelledBy="wr-gap-t" testId="wallet-gap">
               <KLabel>تقدير</KLabel>
               <h2 id="wr-gap-t" className="k-card-title">
@@ -205,7 +207,6 @@ export function WalletResult({
               />
               <p className="k-text-2">بعض أرقام البطاقات ما تحققنا منها بعد.</p>
             </KCard>
-            <HeldRows cards={held} size="compact" title={`${yours(held.length)} الحين`} inUnits={kind != null} />
           </>
         ) : (
           <>
@@ -436,8 +437,8 @@ function OwnLine({ heldNet, count }: { heldNet: number; count: number }) {
 }
 
 /** The cards to apply for: «نقترح», their yearly return in green, and «قدّم الآن». */
-function PlanRows({ cards, label, inUnits }: { cards: ResultCard[]; label: string; inUnits: boolean }) {
-  return (
+function PlanRows({ cards, label, title, inUnits }: { cards: ResultCard[]; label: string; title?: string; inUnits: boolean }) {
+  const list = (
     <ul className="k-cardrows" data-wallet-lineup aria-label={label} data-testid="wallet-plan">
       {cards.map(({ card, r, role }) => {
         const Icon = categoryIcon(role?.key);
@@ -457,6 +458,15 @@ function PlanRows({ cards, label, inUnits }: { cards: ResultCard[]; label: strin
         );
       })}
     </ul>
+  );
+  if (!title) return list;
+  return (
+    <section className="k-stack" aria-labelledby="wr-plan-t">
+      <h2 id="wr-plan-t" className="k-section-title">
+        {title}
+      </h2>
+      {list}
+    </section>
   );
 }
 

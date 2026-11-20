@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { rememberPath } from "@/lib/analytics";
 import { Link, useLocation } from "wouter";
 import { useAuth, useClerk, useUser, SignInButton } from "@/lib/auth";
-import { Bell, ChevronDown, ChevronLeft, Heart, Menu, Search, Settings, User, CreditCard, LogOut, TrendingUp, Tag, House, Landmark, Calculator, MessageCircle, Scale, BookOpen, Wallet, ShieldCheck } from "lucide-react";
+import { Bell, ChevronDown, ChevronLeft, Heart, Menu, Search, Settings, User, CreditCard, LogOut, TrendingUp, Tag, House, Landmark, Calculator, MessageCircle, Scale, BookOpen, Wallet, ReceiptText, Repeat } from "lucide-react";
+import { AGENT_DOORS, agentDoor } from "@/lib/agent-doors";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -45,7 +46,7 @@ const ACCOUNT_LINKS: [string, string, typeof User][] = [
   ["التنبيهات", "/account/alerts", Bell],
   ["الإعدادات", "/account/settings", Settings],
 ];
-const isActive = (loc: string, h: string) => loc === h || (h !== "/" && loc.startsWith(`${h}/`)) || (h === "/offers" && (loc === "/shops" || loc.startsWith("/shops/")));
+const isActive = (loc: string, h: string) => agentDoor(h) ? agentDoor(loc) === agentDoor(h) : loc === h || (h !== "/" && loc.startsWith(`${h}/`)) || (h === "/offers" && (loc === "/shops" || loc.startsWith("/shops/")));
 
 export function SiteHeader() {
   const [location] = useLocation();
@@ -285,12 +286,13 @@ export function MobileBottomNav() {
   // home page, like «محفظتي» and «قارن». From any page the first door is one tap back to the path.
   // 15 Nov 2026: the first door led back to the home page; it now opens the questions themselves.
   // 17 Nov 2026 (owner's brief): three doors, as in the header: the wallet, the offers, the cards.
+  // 20 Nov 2026 (Nasser, 17:30): the bar is the site as he drew it: his wallet, his cards' offers, his spending and
+  // his subscriptions. «البطاقات» and «الاشتراك» stay in the header's menu, one tap away.
   const three = [
     ["صمّم محفظتي", "/my-wallet", Wallet],
     ["العروض", "/offers", Tag],
-    ["البطاقات", "/cards", CreditCard],
-    // 20 Nov 2026 (Nasser: «I can't see them on the site»): the money agent's demo is a fourth door.
-    ["وكيلك", "/demo", ShieldCheck],
+    [AGENT_DOORS.spend.label, AGENT_DOORS.spend.href, ReceiptText],
+    [AGENT_DOORS.bills.label, AGENT_DOORS.bills.href, Repeat],
   ] as const;
   const items = CARDS_ONLY ? three : ([
     ["الرئيسية", "/", House],
