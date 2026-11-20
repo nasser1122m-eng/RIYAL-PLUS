@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { rememberPath } from "@/lib/analytics";
 import { Link, useLocation } from "wouter";
 import { useAuth, useClerk, useUser, SignInButton } from "@/lib/auth";
-import { Bell, ChevronDown, ChevronLeft, Heart, Menu, Search, Settings, User, CreditCard, LogOut, TrendingUp, Tag, House, Landmark, Calculator, MessageCircle, Scale, BookOpen, Wallet } from "lucide-react";
+import { Bell, ChevronDown, ChevronLeft, Heart, Menu, Search, Settings, User, CreditCard, LogOut, TrendingUp, Tag, House, Landmark, Calculator, MessageCircle, Scale, BookOpen, Wallet, ShieldCheck } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -289,6 +289,8 @@ export function MobileBottomNav() {
     ["صمّم محفظتي", "/my-wallet", Wallet],
     ["العروض", "/offers", Tag],
     ["البطاقات", "/cards", CreditCard],
+    // 20 Nov 2026 (Nasser: «I can't see them on the site»): the money agent's demo is a fourth door.
+    ["وكيلك", "/demo", ShieldCheck],
   ] as const;
   const items = CARDS_ONLY ? three : ([
     ["الرئيسية", "/", House],

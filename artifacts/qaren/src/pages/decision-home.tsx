@@ -14,6 +14,7 @@ import { trackEvent } from "@/lib/analytics";
 import { weeklyFigures } from "@/lib/home-figures";
 import { HeroSearch, HeroStarter, HomeTrio, QuickAnswer, useQuick } from "@/components/rp/home-merge";
 import { SealHero } from "@/components/seal/seal-hero";
+import { AgentTeaser } from "@/demo/home-teaser";
 import { HomeWallet } from "@/components/rp/home-wallet";
 import { HomeShops, HomeSteps, HomeTopCards } from "@/components/rp/home-cards-only";
 import { groupCards, type CardGroupKey } from "@/lib/card-groups";
@@ -211,6 +212,8 @@ export default function DecisionHome() {
 
     {/* ---------- Cards website (15 Nov 2026): three steps, then the top cards behind one row of tabs ---------- */}
     {/* 17 Nov 2026, one door: the wallet first. Points and rewards come back to the home page when they are live. */}
+    {/* 20 Nov 2026: the money agent's demo, one door under the hero (the hero stays first). */}
+    {CARDS_ONLY && <AgentTeaser />}
     {CARDS_ONLY && <HomeSteps />}
     {CARDS_ONLY && <HomeTopCards cards={activeCards} />}
     {CARDS_ONLY && <HomeShops />}

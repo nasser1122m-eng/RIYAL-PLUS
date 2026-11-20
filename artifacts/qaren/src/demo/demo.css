@@ -81,3 +81,10 @@
 /* The harvest's one number, in the largest type on the site's scale and then some: it is the screen. */
 :root:not(#_):not(#_):not(#_):not(#_) .demo-page .demo-harvest-figure { font-size: clamp(60px, 18vw, 88px); line-height: 1.05; }
 :root:not(#_):not(#_):not(#_):not(#_) .demo-page .demo-harvest-figure small { font-size: var(--k-fs-section, 20px); }
+
+/* ---------- The home page's door to the demo ---------- */
+:root:not(#_):not(#_):not(#_) .rp-home .demo-teaser { margin-block: 20px 4px; }
+.demo-teaser .k-card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+:root:not(#_):not(#_):not(#_):not(#_) .rp-public .demo-teaser-title { margin: 0; font-size: clamp(26px, 7vw, 36px); font-weight: 700; line-height: 1.3; text-wrap: balance; }
+/* The framed card is the plate, so its one action is the plate's gold key (the same pair the kit's panel uses). */
+:root:not(#_):not(#_):not(#_):not(#_) .rp-public .k-card--framed .k-btn.k-btn--primary { background: var(--k-action); color: var(--k-panel); box-shadow: inset 0 0 0 1px var(--k-panel), inset 0 0 0 3px var(--k-action), inset 0 0 0 4px var(--k-panel); }
