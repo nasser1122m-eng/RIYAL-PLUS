@@ -262,7 +262,9 @@ function Router() {
   if (here === "/" && CARDS_ONLY && loadAsked()) return <Redirect to={HARVEST} replace />;
   // «صرفي» became «حصادي»: its first address still opens it.
   if (here === "/my-wallet/spending") return <Redirect to={HARVEST} replace />;
-  if (isClosed(here)) return <RoutedErrorBoundary><Shell><ComingSoon /></Shell></RoutedErrorBoundary>;
+  // «Hide until real» (Nasser's builder prompt, 20 Nov 2026): on the cards website a switched-off address opens the
+  // library instead of a page that reads «مقفل الحين».
+  if (isClosed(here)) return CARDS_ONLY ? <Redirect to={BROWSE} replace /> : <RoutedErrorBoundary><Shell><ComingSoon /></Shell></RoutedErrorBoundary>;
   return (
     <RoutedErrorBoundary>
       <Shell>

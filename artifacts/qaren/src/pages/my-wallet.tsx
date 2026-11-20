@@ -571,7 +571,7 @@ function Questions({
               onClick={() => onFinish(answers)}
               data-testid="button-wallet-engineer"
             >
-              صمّم محفظتي
+              احسب حصادي
             </button>
           </div>
         )}
@@ -1243,7 +1243,7 @@ export default function MyWalletPage() {
         <section className="rp-shell-band mw-band mw-ask">
           <div className="rp-container mw-ask-inner">
             <Breadcrumbs crumbs={[{ label: "محفظتي" }]} tone="onDark" />
-            <h1>خلنا نصمّم محفظتك</h1>
+            <h1>خلنا نحسب حصادك</h1>
             <Questions
               choice={choice}
               held={choice.ids.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null)}
