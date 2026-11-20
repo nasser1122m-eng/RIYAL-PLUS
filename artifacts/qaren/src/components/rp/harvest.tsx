@@ -53,6 +53,7 @@ export function Harvest({
   offersCount,
   onShare,
   basisAr,
+  ask,
 }: {
   total: number;
   estimate: boolean;
@@ -68,6 +69,8 @@ export function Harvest({
   offersCount: number | null;
   onShare?: () => void;
   basisAr?: string;
+  /** «اسأل ريال+», beside the one filled button in the fixed bar. */
+  ask?: ReactNode;
 }) {
   const sugH = sug?.holdings ?? null;
   const own = heldIds.length > 0;
@@ -118,7 +121,8 @@ export function Harvest({
         }
       />
 
-      <section className="k k-panel ws-hero" aria-labelledby="hv-number-t">
+      {/* On a phone the number and a small ring share one row, so the plan starts on the first screen. */}
+      <section className="k k-panel ws-hero hv-hero" aria-labelledby="hv-number-t">
         <div className="ws-hero-words">
           <p id="hv-number-t" className="ws-hero-label">
             {number.label}
@@ -129,16 +133,16 @@ export function Harvest({
               <span>ريال</span>
             </p>
           ) : null}
-          {number.sub ? <p className="ws-hero-sub">{number.sub}</p> : null}
-          {failed && onRetry ? (
-            <div className="k-row">
-              <KButton variant="link" onPanel onClick={onRetry}>
-                جرّب مرة ثانية
-              </KButton>
-            </div>
-          ) : null}
         </div>
         {ready ? <Ring rows={rows} total={total} /> : null}
+        {number.sub ? <p className="ws-hero-sub hv-hero-sub">{number.sub}</p> : null}
+        {failed && onRetry ? (
+          <div className="k-row hv-hero-sub">
+            <KButton variant="link" onPanel onClick={onRetry}>
+              جرّب مرة ثانية
+            </KButton>
+          </div>
+        ) : null}
       </section>
 
       {ready ? (
@@ -190,9 +194,12 @@ export function Harvest({
 
       {ready && plan[0] ? (
         <KBar>
-          <KButton block href={stepHref(plan[0].href, 0)} onClick={start} testId="link-harvest-start">
-            ابدأ بالخطوة 1
-          </KButton>
+          <div className="hv-bar-row">
+            <KButton block href={stepHref(plan[0].href, 0)} onClick={start} testId="link-harvest-start">
+              ابدأ بالخطوة 1
+            </KButton>
+            {ask}
+          </div>
         </KBar>
       ) : null}
 

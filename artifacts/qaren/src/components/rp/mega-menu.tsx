@@ -139,7 +139,7 @@ export function PublicHeader() {
   return <header className="rp-shell-header">
     <div className="rp-shell-header-inner">
       <Link href="/" className="rp-shell-logo" aria-label="ريال+">ريال<span>+</span></Link>
-      <Navigation.Root dir="rtl" delayDuration={180} skipDelayDuration={300} value={menu} onValueChange={setMenu} className="rp-mega-nav" aria-label="التنقل الرئيسي">
+      <Navigation.Root dir="rtl" delayDuration={180} skipDelayDuration={300} value={menu} onValueChange={setMenu} className={CARDS_ONLY ? "rp-mega-nav rp-mega-nav--tabs" : "rp-mega-nav"} aria-label="التنقل الرئيسي">
         {/* 20 Nov 2026 (Nasser's builder prompt): on a wide screen the top bar is the same three tabs as the phone's
             bottom bar, in the same order. The long menus return with the other sections. */}
         {CARDS_ONLY ? <Navigation.List className="rp-mega-triggers">{siteTabs(loc).map(({ tab, label, href }) => <Navigation.Item key={tab}>

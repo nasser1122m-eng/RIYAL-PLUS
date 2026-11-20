@@ -1192,8 +1192,9 @@ html:not([data-rp-theme="dark"]) .rp-public .mw-total:not(.is-minus) .mw-total-f
 
 /* ---------- Design pass (17 Nov 2026, approved «agree») ---------- */
 /* Focus mode while answering the wallet questions: only the logo stays; the menus, search and phone bar wait. */
-html.rp-focus .rp-public :is(.rp-mega-nav, .rp-shell-actions),
-html.rp-focus .rp-mobile-nav,
+/* 20 Nov 2026 (Nasser's builder prompt): the same three tabs on every page, the questions included. Focus mode still
+   puts away the header's other controls and the floating helper. */
+html.rp-focus .rp-public .rp-shell-actions,
 html.rp-focus .ryp { display: none !important; }
 /* The phone hero keeps one idea; the rest of the line stays on wider screens. */
 @media (max-width: 699px) { .rp-home .gh .gh-more { display: none; } }

@@ -146,19 +146,23 @@ export function SpendDetail({ rows, own, heldH, sug, losing }: { rows: Row[]; ow
           );
         })}
       </ul>
-      {own && heldH && sugH && losing ? (
+      {/* «محفظتك بالأرقام»: what each wallet returns and what its fees take. Both when we suggest a change; his own
+          alone when his cards already have the best of his spend; the suggested one alone when he holds no card. */}
+      {(own && heldH) || sugH ? (
         <div className="ws-ledger" data-testid="spend-ledger">
-          <Ledger label="بطاقاتك الحين" h={heldH} max={Math.max(heldH.rewards, sugH.rewards)} />
-          <Ledger label="اللي نقترحها" h={sugH} max={Math.max(heldH.rewards, sugH.rewards)} gold />
-          <p className="ws-ledger-gap">
-            الفرق <b>+{num(gap ?? 0)}</b> ريال بالسنة
-            {sug && !sug.checked ? (
-              <>
-                {" "}
-                <KLabel>تقدير</KLabel>
-              </>
-            ) : null}
-          </p>
+          {own && heldH ? <Ledger label="بطاقاتك الحين" h={heldH} max={Math.max(heldH.rewards, losing && sugH ? sugH.rewards : 0)} /> : null}
+          {sugH && (losing || !own) ? <Ledger label="اللي نقترحها" h={sugH} max={Math.max(own && heldH ? heldH.rewards : 0, sugH.rewards)} gold /> : null}
+          {own && heldH && sugH && losing ? (
+            <p className="ws-ledger-gap">
+              الفرق <b>+{num(gap ?? 0)}</b> ريال بالسنة
+              {sug && !sug.checked ? (
+                <>
+                  {" "}
+                  <KLabel>تقدير</KLabel>
+                </>
+              ) : null}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, ExternalLink } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
 
-import { KLabel, KPageHeader } from "@/components/kit";
+import { KButton, KLabel, KPageHeader } from "@/components/kit";
 import { CardArt } from "@/components/rp/wallet-phone";
 import { BrandLogo } from "@/components/rp/wallet-parts";
 import { trackEvent } from "@/lib/analytics";
@@ -61,6 +61,14 @@ export function WalletSubs({ pay }: { pay: { card: CreditCard; ratePct: number |
   const saveStreams = tips.reduce((t, x) => t + (x.yearly ?? 0), 0);
   const save = saveMobile + saveStreams;
   const readAr = dayMonthAr(READ_ON, riyadhToday());
+  // The page behind the biggest saving: the cheapest plan that covers his need, or his best streaming saving.
+  const topTip = [...tips].filter((t) => t.yearly != null).sort((a, b) => (b.yearly ?? 0) - (a.yearly ?? 0))[0];
+  const best: { label: string; href: string; to: string } | null =
+    cheaper[0] && saveMobile >= (topTip?.yearly ?? 0)
+      ? { label: `الباقة عند ${brandOf(cheaper[0].brand)?.nameAr ?? ""}`, href: cheaper[0].source ?? brandOf(cheaper[0].brand)?.source ?? "#", to: cheaper[0].id }
+      : topTip
+        ? { label: `صفحة ${brandOf(topTip.service)?.nameAr ?? ""}`, href: topTip.source, to: topTip.service }
+        : null;
 
   const pickPlan = (id: string) => {
     setPicks((p) => ({ ...p, example: false, plan: id }));
@@ -101,19 +109,27 @@ export function WalletSubs({ pay }: { pay: { card: CreditCard; ratePct: number |
           </p>
           <p className="ws-hero-sub">{money(monthly)} ريال كل شهر، على جوالك{streamMonthly > 0 ? " واشتراكات البث" : ""}.</p>
         </div>
-        <div className={`wb-hero-save${save > 0 ? "" : " is-none"}`} data-testid="subs-save">
-          {save > 0 ? (
-            <>
-              <span>تقدر توفّر لغاية</span>
-              <b>{num(save)}</b>
-              <span>ريال بالسنة</span>
-            </>
-          ) : (
-            <>
-              <Check aria-hidden />
-              <span>ما لقينا أرخص منشور لاحتياجك</span>
-            </>
-          )}
+        <div className="wb-hero-act">
+          <div className={`wb-hero-save${save > 0 ? "" : " is-none"}`} data-testid="subs-save">
+            {save > 0 ? (
+              <>
+                <span>تقدر توفّر لغاية</span>
+                <b>{num(save)}</b>
+                <span>ريال بالسنة</span>
+              </>
+            ) : (
+              <>
+                <Check aria-hidden />
+                <span>ما لقينا أرخص منشور لاحتياجك</span>
+              </>
+            )}
+          </div>
+          {/* The step's one action (Nasser's builder prompt, 20 Nov 2026): the page that saves the most. */}
+          {best ? (
+            <KButton block href={best.href} external rel="noopener noreferrer" onClick={() => trackEvent("wallet_subs_best", { to: best.to })} testId="link-subs-best">
+              {best.label} <ExternalLink aria-hidden />
+            </KButton>
+          ) : null}
         </div>
       </section>
 

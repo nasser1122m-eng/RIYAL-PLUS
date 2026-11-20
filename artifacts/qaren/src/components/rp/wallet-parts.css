@@ -123,9 +123,9 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
 /* ---------- اشتراكاتي ---------- */
 :root:not(#_):not(#_):not(#_) .wb-hero { gap: 16px; padding: 20px 18px; }
 .wb-hero-side { display: flex; flex-direction: column; gap: 8px; }
-:root:not(#_):not(#_):not(#_) .wb-hero-save { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 12px 16px; border-radius: 12px; background: var(--wp-gold); color: var(--wp-plate); font-size: var(--k-fs-strong, 17px); font-weight: 700; line-height: 1.3; }
-:root:not(#_):not(#_):not(#_) .wb-hero-save b { font-size: 40px; line-height: 1; }
-:root:not(#_):not(#_):not(#_) .wb-hero-save.is-none { align-items: center; background: rgba(155, 231, 196, .16); color: var(--wp-cream); font-weight: 600; }
+:root:not(#_):not(#_):not(#_) .wb-hero-save { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 12px 16px; border-radius: 12px; background: rgba(230, 198, 110, .1); color: var(--wp-cream); font-size: var(--k-fs-strong, 17px); font-weight: 700; line-height: 1.3; box-shadow: inset 0 0 0 1px rgba(230, 198, 110, .7); }
+:root:not(#_):not(#_):not(#_) .wb-hero-save b { color: var(--wp-gold); font-size: 40px; line-height: 1; }
+:root:not(#_):not(#_):not(#_) .wb-hero-save.is-none { align-items: center; background: rgba(155, 231, 196, .16); color: var(--wp-cream); font-weight: 600; box-shadow: none; }
 .wb-hero-save svg { width: 22px; height: 22px; color: var(--wp-mint); }
 
 :root:not(#_):not(#_):not(#_) .wb-ask { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--wp-line); border-radius: var(--wp-r); background: var(--wp-note); }
@@ -191,7 +191,8 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
   :root:not(#_):not(#_):not(#_) .ws-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   :root:not(#_):not(#_):not(#_) .ws-fixes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :root:not(#_):not(#_):not(#_) .wb-hero { flex-direction: row; align-items: center; justify-content: space-between; padding: 28px; }
-  :root:not(#_):not(#_):not(#_) .wb-hero-save { flex-direction: column; align-items: flex-start; min-width: 260px; padding: 18px 22px; }
+  :root:not(#_):not(#_):not(#_) .wb-hero-act { min-width: 300px; }
+  :root:not(#_):not(#_):not(#_) .wb-hero-save { flex-direction: column; align-items: flex-start; padding: 18px 22px; }
   :root:not(#_):not(#_):not(#_) .wb-hero-save b { font-size: 54px; }
   :root:not(#_):not(#_):not(#_) .wb-deals { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
   :root:not(#_):not(#_):not(#_) .wb-streams { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
@@ -222,7 +223,7 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
 :root:not(#_):not(#_):not(#_) .hv-step-amount { color: var(--wp-money); font-size: var(--k-fs-body, 15px); font-weight: 600; white-space: nowrap; }
 :root:not(#_):not(#_):not(#_) .hv-step-amount b { font-size: 26px; font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .hv-step-amount.is-count { color: var(--wp-ink); font-size: var(--k-fs-strong, 17px); font-weight: 700; }
-.hv-step > svg { width: 20px; height: 20px; }
+.hv-step > svg { grid-column: 4; width: 20px; height: 20px; }
 :root:not(#_):not(#_):not(#_) .hv-step:focus-visible { outline: 2px solid var(--wp-money); outline-offset: 2px; }
 :root:not(#_):not(#_):not(#_) .hv-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; margin: 0; }
 @media (max-width: 767px) {
@@ -251,11 +252,51 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
 :root:not(#_):not(#_):not(#_) .wm-perks .mw-part-title { display: none; }
 
 /* ---------- the one floating button: «اسأل ريال+» ---------- */
-:root:not(#_):not(#_):not(#_) .wm-ask { position: fixed; inset-inline-start: 12px; bottom: calc(var(--k-menu-h, 64px) + 12px); z-index: 45; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px 6px 8px; border: 0; border-radius: 999px; background: var(--wp-plate); color: var(--wp-cream); font: inherit; font-size: var(--k-fs-body, 15px); font-weight: 700; cursor: pointer; box-shadow: inset 0 0 0 2px rgba(230, 198, 110, .7), 0 6px 16px rgba(7, 38, 29, .28); }
-:root:not(#_):not(#_):not(#_) .wm-ask.is-over-bar { bottom: calc(var(--k-menu-h, 64px) + 88px); }
+:root:not(#_):not(#_):not(#_) .wm-ask { position: fixed; inset-inline-end: 12px; bottom: calc(var(--k-menu-h, 64px) + 12px); z-index: 45; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px 6px 8px; border: 0; border-radius: 999px; background: var(--wp-plate); color: var(--wp-cream); font: inherit; font-size: var(--k-fs-body, 15px); font-weight: 700; cursor: pointer; box-shadow: inset 0 0 0 2px rgba(230, 198, 110, .7), 0 6px 16px rgba(7, 38, 29, .28); }
 :root:not(#_):not(#_):not(#_) .wm-ask:focus-visible { outline: 2px solid var(--wp-gold); outline-offset: 2px; }
 :root:not(#_):not(#_):not(#_) .k-sheet .mw-ry h2 { display: none; }
 @media (min-width: 768px) {
   :root:not(#_):not(#_):not(#_) .wm-ask { bottom: 20px; }
-  :root:not(#_):not(#_):not(#_) .wm-ask.is-over-bar { bottom: 104px; }
+}
+
+/* ---------- the questions keep the three tabs; their action bar sits above them ---------- */
+@media (max-width: 767px) {
+  html.rp-focus:not(#_):not(#_) .rp-public { padding-bottom: var(--k-menu-h); }
+  html.rp-focus:not(#_):not(#_) .rp-public:has([data-testid="wallet-ask"] .k-bar) { padding-bottom: calc(var(--k-menu-h) + var(--k-action-bar-h) + 24px); }
+  :root:not(#_):not(#_) .rp-public:has([data-testid="wallet-ask"]) .k-bar { bottom: var(--k-menu-h); padding-bottom: var(--k-s3); }
+}
+
+/* ---------- «حصادي»: the fixed bar holds the one filled button and «اسأل ريال+» beside it ---------- */
+:root:not(#_):not(#_):not(#_) .hv-bar-row { display: flex; align-items: stretch; gap: 8px; }
+:root:not(#_):not(#_):not(#_) .hv-bar-row > .k-btn { flex: 1; min-width: 0; }
+:root:not(#_):not(#_):not(#_) .hv-ask { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 4px 12px 4px 8px; border: 0; border-radius: var(--seal-r-pill, 999px); background: var(--wp-note); color: var(--wp-ink); font: inherit; font-size: var(--k-fs-body, 15px); font-weight: 700; cursor: pointer; box-shadow: inset 0 0 0 1px var(--wp-ink); }
+:root:not(#_):not(#_):not(#_) .hv-ask:focus-visible { outline: 2px solid var(--wp-money); outline-offset: 2px; }
+
+/* ---------- a step of the walk on the demo: one way back, and the ribbon under the walk bar ---------- */
+:root:not(#_):not(#_):not(#_) .rp-public:has(.wk-bar) .demo-page nav.k-crumbs[aria-label="رجوع"] { display: none; }
+:root:not(#_):not(#_):not(#_) .rp-public:has(.wk-bar) .demo-ribbon { top: 108px; }
+
+/* ---------- «اشتراكاتي» as a step: the saving and its one action on the first screen ---------- */
+:root:not(#_):not(#_):not(#_) .wb-hero-act { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+
+/* ---------- «حصادي»: the number's panel. On a phone the figure and a small ring share a row. ---------- */
+:root:not(#_):not(#_):not(#_) .hv-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 14px; padding: 18px; }
+:root:not(#_):not(#_):not(#_) .hv-hero .hv-hero-sub { grid-column: 1 / -1; }
+:root:not(#_):not(#_):not(#_) .hv-hero .ws-ring { padding-top: 0; border-top: 0; gap: 0; }
+:root:not(#_):not(#_):not(#_) .hv-hero .ws-hero-figure b { font-size: clamp(52px, 15vw, 72px); }
+@media (max-width: 899px) {
+  :root:not(#_):not(#_):not(#_) .hv-hero .ws-ring-key { display: none; }
+  :root:not(#_):not(#_):not(#_) .hv-hero .ws-ring-chart { width: 112px; height: 112px; }
+  :root:not(#_):not(#_):not(#_) .hv-hero .ws-ring-mid b { font-size: 20px; }
+  :root:not(#_):not(#_):not(#_) .hv-hero .ws-ring-mid span { display: none; }
+}
+@media (min-width: 900px) {
+  :root:not(#_):not(#_):not(#_) .hv-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 32px; padding: 28px; }
+  :root:not(#_):not(#_):not(#_) .hv-hero .ws-ring { gap: 16px; padding-inline-start: 32px; border-inline-start: 1px solid rgba(230, 198, 110, .35); grid-row: 1 / span 2; grid-column: 2; }
+  :root:not(#_):not(#_):not(#_) .hv-hero .hv-hero-sub { grid-column: 1; }
+}
+
+/* ---------- the top bar's three tabs show wherever the phone's bottom bar does not (768 px and up) ---------- */
+@media (min-width: 768px) and (max-width: 1199px) {
+  :root:not(#_):not(#_) .rp-mega-nav.rp-mega-nav--tabs { display: flex; }
 }

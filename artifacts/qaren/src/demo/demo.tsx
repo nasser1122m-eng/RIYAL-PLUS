@@ -842,7 +842,7 @@ function Cards({ n, h, s, held, suggestedCards, islamicOnly, heldName, tWrong }:
         </p>
       </div>
       <div className="k-stack demo-cards">
-        {suggestedCards.map((c) => {
+        {suggestedCards.map((c, at) => {
           const r = s.holdings!.cards.find((x) => x.cardId === c.id);
           const tCard: Trace = {
             ruleAr: `على ${r?.categoriesAr.join("، ") ?? "مشترياتك"}: ${kNum(r?.monthlySpend ?? 0)} ريال بالشهر. المكافآت ${kNum(Math.round(r?.rewardsSar ?? 0))} ريال بالسنة، ناقص رسومها ${kNum(Math.round(r?.fee ?? 0))} ريال ورسوم العملة ${kNum(Math.round(r?.fxCost ?? 0))} ريال.`,
@@ -866,7 +866,7 @@ function Cards({ n, h, s, held, suggestedCards, islamicOnly, heldName, tWrong }:
               </p>
               <p className="k-text">{c.minSalary ? `الحد الأدنى للراتب اللي ينشره البنك: ${kNum(c.minSalary)} ريال` : "البنك ما ينشر حد أدنى للراتب"}</p>
               {c.applyUrl ? (
-                <KButton block href={c.applyUrl} external rel="noopener noreferrer">
+                <KButton block variant={at === 0 ? "primary" : "secondary"} href={c.applyUrl} external rel="noopener noreferrer">
                   قدّم من موقع البنك <ExternalLink aria-hidden />
                 </KButton>
               ) : null}
@@ -985,7 +985,7 @@ function Offers({ matched, byId, heldIds, islamicOnly }: Shared) {
         <h2 className="k-section-title">الجاية</h2>
         {running.length === 0 ? <p className="k-text">ما فيه عرض شغّال الحين على متاجرك.</p> : null}
         <div className="k-stack">
-          {running.slice(0, allNext ? running.length : 5).map((o) => (
+          {running.slice(0, allNext ? running.length : 5).map((o, at) => (
             <KCard key={o.id} soft>
               <p className="k-text demo-with-pic">
                 <KPic src={o.imageUrl} name={o.merchantAr} small />
@@ -996,9 +996,15 @@ function Offers({ matched, byId, heldIds, islamicOnly }: Shared) {
               <p className="k-text">
                 البطاقة: {who(o)} · {o.endsAt ? `لين ${dayAr(o.endsAt)}` : "بدون تاريخ نهاية منشور"} · حسب شروط البنك
               </p>
-              <a className="k-link" href={o.url} target="_blank" rel="noopener noreferrer">
-                المصدر: صفحة العرض عند البنك <ExternalLink aria-hidden />
-              </a>
+              {at === 0 ? (
+                <KButton size="row" href={o.url} external rel="noopener noreferrer" testId="demo-offer-first">
+                  صفحة العرض عند البنك <ExternalLink aria-hidden />
+                </KButton>
+              ) : (
+                <a className="k-link" href={o.url} target="_blank" rel="noopener noreferrer">
+                  المصدر: صفحة العرض عند البنك <ExternalLink aria-hidden />
+                </a>
+              )}
             </KCard>
           ))}
         </div>
@@ -1063,7 +1069,7 @@ function Alternatives({ matched, rightCard, tBills }: Shared) {
     <>
       <KPageHeader back={BACK} title="اشتراكاتك وفواتيرك" line="بدائل أرخص لكل وحدة، من الأكبر توفيراً." />
       <div className="k-stack">
-        {BILLS_SORTED.map((b) => {
+        {BILLS_SORTED.map((b, billAt) => {
           const best = billSaving(b);
           const right = b.category ? rightCard(b.category as Cat) : null;
           const offersHere = b.category ? matched.filter((x) => x.p.category === b.category) : [];
@@ -1126,9 +1132,16 @@ function Alternatives({ matched, rightCard, tBills }: Shared) {
                             </p>
                           ) : null}
                           <p className="k-text">{sg.monthly != null ? `تقدر تدفع ${kNum(sg.monthly)} ريال بالشهر` : "السعر يعتمد على باقتك، شوفه عند مزوّدك"}</p>
-                          <button type="button" className="k-link" onClick={() => setHow({ bill: b, s: sg })}>
-                            كيف أبدّل؟ <ChevronLeft aria-hidden />
-                          </button>
+                          {/* The step's one action (Nasser's builder prompt): how to switch to the biggest saving. */}
+                          {billAt === 0 && sg === best.with ? (
+                            <KButton size="row" onClick={() => setHow({ bill: b, s: sg })} testId="demo-how-best">
+                              كيف أبدّل؟
+                            </KButton>
+                          ) : (
+                            <button type="button" className="k-link" onClick={() => setHow({ bill: b, s: sg })}>
+                              كيف أبدّل؟ <ChevronLeft aria-hidden />
+                            </button>
+                          )}
                         </div>
                       </li>
                     ))}

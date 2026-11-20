@@ -1270,6 +1270,13 @@ export default function MyWalletPage() {
           offersCount={heldIds.length > 0 && offers ? offers.offers.length : null}
           onShare={sug ? () => void shareWallet(sug.net) : undefined}
           basisAr={reply && h ? basisAr(reply, h) : undefined}
+          ask={
+            heldIds.length > 0 && opinion && h ? (
+              <button type="button" className="hv-ask" onClick={() => setAskOpen(true)} data-testid="button-wallet-ask-float">
+                <RayyanFace size={28} /> اسأل ريال+
+              </button>
+            ) : null
+          }
         />
       ) : (
         <WalletResult
@@ -1461,9 +1468,11 @@ export default function MyWalletPage() {
           «حصادي» and «محفظتي» opens it. */}
       {!asking && heldIds.length > 0 && opinion && h ? (
         <>
-          <button type="button" className={`wm-ask${part === "harvest" ? " is-over-bar" : ""}`} onClick={() => setAskOpen(true)} data-testid="button-wallet-ask-float">
-            <RayyanFace size={28} /> اسأل ريال+
-          </button>
+          {part === "cards" ? (
+            <button type="button" className="wm-ask" onClick={() => setAskOpen(true)} data-testid="button-wallet-ask-float">
+              <RayyanFace size={28} /> اسأل ريال+
+            </button>
+          ) : null}
           <KSheet open={askOpen} onOpenChange={setAskOpen} title="اسأل ريال+ عن محفظتك">
             <RayyanBox
               opinion={opinion}
