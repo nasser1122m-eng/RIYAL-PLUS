@@ -486,7 +486,7 @@ export default function RayyanAdvisor() {
         `أعرف صرفك من «محفظتي»: ${sar(known.monthly)} بالشهر${known.held > 0 ? `، ومعك ${cardsAr(known.held)}` : ""}. وش تبي تعرف؟`,
       );
     } else {
-      void botSay("هلا والله! أنا ريال+. أقول لك أي بطاقة ترجع لك أكثر بالريال، وأجاوبك عن أي بطاقة أو بنك.", "عشان أحسبها على صرفك، جاوب أسئلة «صمّم محفظتي»، أو اسألني اللي تبي.");
+      void botSay("هلا والله! أنا ريال+. أقول لك أي بطاقة ترجع لك أكثر بالريال، وأجاوبك عن أي بطاقة أو بنك.", "عشان أحسبها على صرفك، جاوب أسئلة «احسب حصادي»، أو اسألني اللي تبي.");
     }
     trackEvent("rayyan_start", { known: known != null });
     trackEvent("chat_open", { known: known != null });
@@ -711,7 +711,7 @@ export default function RayyanAdvisor() {
       await botSay(`يلا. صرفك من «محفظتي» ${sar(known.monthly)} بالشهر. وش تبي تعرف؟`);
     } else {
       setStep("total");
-      await botSay("يلا نبدأ. جاوب أسئلة «صمّم محفظتي» وأحسبها لك على صرفك، أو اسألني اللي تبي.");
+      await botSay("يلا نبدأ. جاوب أسئلة «احسب حصادي» وأحسبها لك على صرفك، أو اسألني اللي تبي.");
     }
   }, [botSay, say, setFilters]);
 
@@ -785,7 +785,7 @@ export default function RayyanAdvisor() {
         ? null
         : step === "total"
           ? askSpend
-            ? "ولو تبي أحسبها على صرفك أنت، جاوب أسئلة «صمّم محفظتي»."
+            ? "ولو تبي أحسبها على صرفك أنت، جاوب أسئلة «احسب حصادي»."
             : null
         : step === "cats"
           ? "نرجع لحسبتك: وين يروح أغلب صرفك؟"
@@ -1018,8 +1018,8 @@ export default function RayyanAdvisor() {
             {step === "total" ? (
               <>
                 <div className="ry-row-actions">
-                  <Link href="/my-wallet" className="ry-go ry-go-link" data-testid="link-rayyan-my-wallet">
-                    صمّم محفظتي <ArrowLeft size={16} aria-hidden />
+                  <Link href="/harvest" className="ry-go ry-go-link" data-testid="link-rayyan-my-wallet">
+                    احسب حصادي <ArrowLeft size={16} aria-hidden />
                   </Link>
                 </div>
                 <div className="ry-chips" aria-label="أو اسأل ريال+">

@@ -8,12 +8,15 @@ import { BrandLogo } from "@/components/rp/wallet-parts";
 import { trackEvent } from "@/lib/analytics";
 import { dayMonthAr, shortCardName } from "@/lib/offer-words";
 import { num } from "@/lib/my-wallet";
+import { HARVEST } from "@/lib/site-tabs";
 import { MOBILE_BRANDS, MOBILE_PLANS, NEEDS, READ_ON, STREAMS, brandOf, cheaperPlans, money, streamTips, type MobilePlan } from "@/lib/subs-catalog";
 import { riyadhToday } from "@/components/rp/offer-tile";
 
 /**
- * «اشتراكاتي»: what he pays every month for his phone line and his streaming, and the specific published plans that
- * cost less (Nasser, 20 Nov 2026, 18:12). He says what he has; nothing is read from a bank or a statement.
+ * «خفّض فواتيرك» (first «اشتراكاتي»): what he pays every month for his phone line and his streaming, and the specific
+ * published plans that cost less (Nasser, 20 Nov 2026, 18:12). He says what he has; nothing is read from a bank or a
+ * statement. Since his builder prompt the same evening it is a step of «حصادي»'s plan and carries the name of the row
+ * that opens it.
  *
  * Every plan and price is the company's own, read from its page on the date shown (lib/subs-catalog.ts). The page
  * compares on price and internet only and says so; minutes are shown beside each plan for him to judge.
@@ -92,9 +95,9 @@ export function WalletSubs({ pay }: { pay: { card: CreditCard; ratePct: number |
   return (
     <div className="k k-page k-page--wide wb" data-testid="wallet-subs">
       <KPageHeader
-        crumbs={[{ label: "الرئيسية", href: "/" }, { label: "محفظتي", href: "/my-wallet" }, { label: "اشتراكاتي" }]}
+        crumbs={[{ label: "حصادي", href: HARVEST }, { label: "خفّض فواتيرك" }]}
         crumbsWide
-        title="اشتراكاتي"
+        title="خفّض فواتيرك"
         line="قل لنا وش تدفع كل شهر، ونوريك العروض المنشورة اللي تكلّفك أقل."
       />
 

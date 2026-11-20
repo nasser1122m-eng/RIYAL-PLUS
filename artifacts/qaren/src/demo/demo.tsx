@@ -645,6 +645,8 @@ function Harvest({ n, compare, setCompare, heldOfferCount, tWrong, tFee, tFx, tB
   const start = () => saveWalk({ steps: plan.map((r) => ({ name: r.title, href: pathOf(r.to) })), home: "/demo/harvest", end: { name: "خلّ وكيلك يحرسها", href: "/demo/guard" } });
   return (
     <>
+      {/* The page's name for a screen reader; on screen the lit tab says it, and the number leads. */}
+      <h1 className="sr-only">حصادي</h1>
       <div className="k k-panel" data-testid="demo-harvest-panel">
         <p className="k-total-label">ضاع عليك هالسنة</p>
         <p className="k-total-figure is-total demo-harvest-figure">

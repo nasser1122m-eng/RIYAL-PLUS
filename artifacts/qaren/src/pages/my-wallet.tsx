@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { Link, useRoute } from "wouter";
+import { Link, useLocation, useRoute } from "wouter";
 import { Armchair, ArrowLeft, Calculator, Check, ChevronDown, ChevronLeft, ExternalLink, Gift, Globe, MapPin, Plane, Plus, ReceiptText, Repeat, Search, ShieldCheck, Tag } from "lucide-react";
 import { partOf } from "@/components/rp/wallet-parts";
 import { Harvest } from "@/components/rp/harvest";
@@ -1025,13 +1025,14 @@ export default function MyWalletPage() {
   // spending against them (/my-wallet/spending) and his subscriptions (/my-wallet/subscriptions).
   const [, routeParams] = useRoute("/my-wallet/:part?");
   const [onHarvest] = useRoute(HARVEST);
-  // «حصادي» (/harvest) is the number and the plan; «محفظتي» (/my-wallet) is the cards; «اشتراكاتي» is a step of the plan.
+  const [, go] = useLocation();
+  // «حصادي» (/harvest) is the number and the plan; «محفظتي» (/my-wallet) is the cards; «خفّض فواتيرك» (first «اشتراكاتي») is a step of the plan.
   const part: "harvest" | "cards" | "subs" = onHarvest ? "harvest" : partOf(routeParams?.part) === "subs" ? "subs" : "cards";
   usePageMeta(
     part === "harvest"
       ? { title: "حصادي: كم ضاع عليك هالسنة، ووش تسوي | ريال+", description: "رقم واحد بالسنة على صرفك وبطاقاتك، وتحته خطتك مرتّبة من الأكبر ريالاً، خطوة خطوة." }
       : part === "subs"
-        ? { title: "اشتراكاتي: عروض أرخص على جوالك والبث | ريال+", description: "قل وش تدفع على جوالك واشتراكات البث، وشوف الباقات المنشورة عند الشركات اللي تكلّفك أقل، بأسعارها وتاريخ قراءتها." }
+        ? { title: "خفّض فواتيرك: عروض أرخص على جوالك والبث | ريال+", description: "قل وش تدفع على جوالك واشتراكات البث، وشوف الباقات المنشورة عند الشركات اللي تكلّفك أقل، بأسعارها وتاريخ قراءتها." }
         : {
             title: "محفظتي: كم ترجع لك بطاقاتك مع بعض؟",
             description: "أضف البطاقات الائتمانية اللي معك وشوف كم ترجع لك مع بعض بالسنة بعد رسومها، وأي بطاقة تدفع فيها على كل نوع صرف، وعروض بطاقاتك.",
@@ -1137,29 +1138,39 @@ export default function MyWalletPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadingCards]);
 
+  // The questions' last button reads «احسب حصادي», so it opens «حصادي» wherever they were answered: on «محفظتي»
+  // (its tab on a first visit, an old link, «عدّل الأرقام») as on «حصادي» itself. The answers are stored before the
+  // address changes, so the page reads them whichever way it is drawn next.
+  const openHarvest = (next: WalletChoice) => {
+    saveChoice(next);
+    if (part !== "harvest") go(HARVEST);
+    window.scrollTo({ top: 0 });
+  };
   const finishQuick = (q: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare">) => {
     clearDraft();
-    setChoice((c) => ({ ...c, ids: q.ids, total: q.total, amounts: q.amounts, pref: "best", compare: q.compare }));
+    const next: WalletChoice = { ...choice, ids: q.ids, total: q.total, amounts: q.amounts, pref: "best", compare: q.compare };
+    setChoice(next);
     saveAsked();
     saveEstimate(true);
     setEstimate(true);
     setAsking(false);
     trackEvent("wallet_finish", { total: q.total, cards: q.ids.length, quick: true });
     countHeldCards(q.ids);
-    window.scrollTo({ top: 0 });
+    openHarvest(next);
   };
   const finish = (answers: Answers) => {
     clearDraft();
     saveEstimate(false);
     setEstimate(false);
     const spend = spendFrom(answers);
-    setChoice((c) => ({ ...c, total: spend.total, amounts: spend.amounts }));
+    const next: WalletChoice = { ...choice, total: spend.total, amounts: spend.amounts };
+    setChoice(next);
     saveAsked();
     setAsking(false);
     trackEvent("wallet_finish", { total: spend.total, cards: choice.ids.length });
     countHeldCards(choice.ids);
     trackEvent("my_wallet_engineer", { total: spend.total, kinds: Object.keys(spend.amounts).length, pref: choice.pref, cards: choice.ids.length });
-    window.scrollTo({ top: 0 });
+    openHarvest(next);
   };
 
   // The results follow the server's order (the card that carries most first) and wait for the catalogue.

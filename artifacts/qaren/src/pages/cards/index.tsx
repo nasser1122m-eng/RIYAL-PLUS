@@ -97,7 +97,7 @@ export default function CardsPage() {
 
   usePageMeta({
     title: group ? `بطاقات ${group.title} في السعودية: قارن الرسوم والمكافآت` : validCategory ? `بطاقات ${CARD_CATEGORY_LABELS[validCategory]} في السعودية: قارن الرسوم والمكافآت` : "البطاقات الائتمانية في السعودية: قارن الرسوم والمكافآت",
-    description: "قارن البطاقات الائتمانية من البنوك السعودية: الرسوم السنوية، والكاش باك والنقاط والأميال، وشروط الراتب، وصمّم محفظتك حسب صرفك.",
+    description: "قارن البطاقات الائتمانية من البنوك السعودية: الرسوم السنوية، والكاش باك والنقاط والأميال، وشروط الراتب، واحسب حصادك حسب صرفك.",
   });
 
   const { isSet } = useMySpending();
@@ -237,8 +237,8 @@ export default function CardsPage() {
       : q
         ? `نتائج البحث عن «${q}».`
         : all
-          ? `${countAr(all.length, COUNT.card)} من ${countAr(bankCount, COUNT.bank)}، كل رقم من مصدر البنك. صمّم محفظتك أو تصفّح البطاقات مرتبة تحت.`
-          : "كل رقم من مصدر البنك. صمّم محفظتك أو تصفّح البطاقات مرتبة تحت.";
+          ? `${countAr(all.length, COUNT.card)} من ${countAr(bankCount, COUNT.bank)}، كل رقم من مصدر البنك. احسب حصادك أو تصفّح البطاقات مرتبة تحت.`
+          : "كل رقم من مصدر البنك. احسب حصادك أو تصفّح البطاقات مرتبة تحت.";
   const activeFilters = countActiveFilters(filters);
   const crumbs = group
     ? [{ label: "البطاقات", href: "/cards" }, { label: group.title }]
