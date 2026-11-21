@@ -36,14 +36,14 @@ export function WalletParts({ part }: { part: WalletPart }) {
 }
 
 /** A company's own logo on a white tile; a company whose logo we don't hold shows its name on the plate. */
-export function BrandLogo({ brand, size = 48 }: { brand: Pick<Brand, "nameAr" | "logo">; size?: number }) {
+export function BrandLogo({ brand, size = 48 }: { brand: Pick<Brand, "nameAr" | "logo" | "tile">; size?: number }) {
   return brand.logo ? (
     <span className="wp-logo" style={{ width: size, height: size }} aria-hidden>
       <img src={brand.logo} alt="" width={size} height={size} loading="lazy" decoding="async" />
     </span>
   ) : (
     <span className="wp-logo wp-logo--name" style={{ width: size, height: size }} aria-hidden>
-      {brand.nameAr}
+      {brand.tile ?? brand.nameAr}
     </span>
   );
 }

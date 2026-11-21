@@ -165,6 +165,29 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
 .wb-stream-check svg { width: 18px; height: 18px; }
 :root:not(#_):not(#_):not(#_):not(#_) .rp-public .wb-sub-title { margin: 6px 0 0; color: var(--wp-ink); font-family: var(--k-font); font-size: var(--k-fs-strong, 17px); font-weight: 700; }
 
+/* The types of bill (21 Nov 2026): one row he drags sideways on a phone, so eight types are not eight stacked boxes.
+   It wraps on a wide screen. The number on a tile is how many things he has in that type. */
+:root:not(#_):not(#_):not(#_) .wb-kinds { display: flex; gap: 8px; margin: 0; padding: 6px 2px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
+.wb-kinds::-webkit-scrollbar { display: none; }
+:root:not(#_):not(#_):not(#_) .wb-kinds { scroll-behavior: smooth; }
+:root:not(#_):not(#_):not(#_) .wb-kind { display: flex; flex: none; flex-direction: column; align-items: center; gap: 6px; width: 78px; padding: 8px 2px; border: 0; border-radius: 12px; background: var(--wp-note); color: var(--wp-ink); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.3; text-align: center; cursor: pointer; scroll-snap-align: start; box-shadow: inset 0 0 0 1px var(--wp-line); }
+:root:not(#_):not(#_):not(#_) .wb-kind.is-on { background: var(--wp-plate); color: var(--wp-cream); box-shadow: inset 0 0 0 2px var(--wp-gold); }
+:root:not(#_):not(#_):not(#_) .wb-kind:focus-visible { outline: 2px solid var(--wp-money); outline-offset: 2px; }
+.wb-kind-icon { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--k-soft, #EEF2E9); color: var(--wp-money); }
+.wb-kind.is-on .wb-kind-icon { background: rgba(230, 198, 110, .16); color: var(--wp-gold); }
+.wb-kind-icon svg { width: 22px; height: 22px; }
+:root:not(#_):not(#_):not(#_) .wb-kind-icon i { position: absolute; inset-block-start: -5px; inset-inline-end: -5px; display: grid; place-items: center; min-width: 20px; height: 20px; padding-inline: 5px; border-radius: 999px; background: var(--wp-gold); color: var(--wp-plate); font-size: 13px; font-style: normal; font-weight: 700; line-height: 1; box-shadow: 0 0 0 2px var(--wp-note); }
+
+/* The bills he types: a name, the amount, and how people count it. */
+:root:not(#_):not(#_):not(#_) .wb-bills { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+:root:not(#_):not(#_):not(#_) .wb-bill { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 6px 12px; border-radius: 12px; background: var(--wp-note); color: var(--wp-ink); box-shadow: inset 0 0 0 1px var(--wp-line); }
+:root:not(#_):not(#_):not(#_) .wb-bill.is-on { box-shadow: inset 0 0 0 2px var(--wp-bronze); }
+:root:not(#_):not(#_):not(#_) .wb-bill label { flex: 1; min-width: 0; font-size: var(--k-fs-strong, 17px); font-weight: 700; line-height: 1.4; }
+:root:not(#_):not(#_):not(#_) .wb-bill-field { display: flex; flex: none; align-items: center; gap: 8px; font-size: var(--k-fs-body, 15px); line-height: 1.3; }
+:root:not(#_):not(#_):not(#_) .wb-bill-field input { width: 96px; min-height: 44px; margin: 0; padding: 4px 8px; border: 0; border-radius: 10px; background: #fff; color: var(--wp-ink); font: inherit; font-size: var(--k-fs-strong, 17px); font-weight: 700; text-align: center; box-shadow: inset 0 0 0 1px var(--wp-line); }
+:root:not(#_):not(#_):not(#_) .wb-bill-field input::placeholder { color: var(--wp-ink); opacity: .45; }
+:root:not(#_):not(#_):not(#_) .wb-bill-field input:focus-visible { outline: 2px solid var(--wp-money); outline-offset: 1px; }
+
 :root:not(#_):not(#_):not(#_) .wb-pay { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: var(--wp-r); background: var(--wp-plate); color: var(--wp-cream); }
 .wb-pay-art { flex: none; width: 96px; transform: rotate(-6deg); filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .35)); }
 :root:not(#_):not(#_):not(#_):not(#_) .rp-public .wb-pay h2 { margin: 0 0 4px; color: var(--wp-gold); font-family: var(--k-font); font-size: var(--k-fs-strong, 17px); font-weight: 700; line-height: 1.5; }
@@ -196,9 +219,13 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
   :root:not(#_):not(#_):not(#_) .wb-hero-save b { font-size: 54px; }
   :root:not(#_):not(#_):not(#_) .wb-deals { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
   :root:not(#_):not(#_):not(#_) .wb-streams { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  :root:not(#_):not(#_):not(#_) .wb-kinds { flex-wrap: wrap; overflow: visible; }
+  :root:not(#_):not(#_):not(#_) .wb-kind { width: 104px; }
+  :root:not(#_):not(#_):not(#_) .wb-bills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .wp-tab, .ws-row-more { transition: none; }
+  :root:not(#_):not(#_):not(#_) .wb-kinds { scroll-behavior: auto; }
 }
 
 /* ---------- «تصفّح», the library ---------- */

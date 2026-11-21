@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, ExternalLink } from "lucide-react";
+import { AppWindow, Check, Cloud, ExternalLink, Gamepad2, Music, Package, ReceiptText, Smartphone, Tv, type LucideIcon } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
 
 import { KButton, KLabel, KPageHeader } from "@/components/kit";
@@ -9,17 +9,43 @@ import { trackEvent } from "@/lib/analytics";
 import { dayMonthAr, shortCardName } from "@/lib/offer-words";
 import { num } from "@/lib/my-wallet";
 import { HARVEST } from "@/lib/site-tabs";
-import { MOBILE_BRANDS, MOBILE_PLANS, NEEDS, READ_ON, STREAMS, brandOf, cheaperPlans, money, streamTips, type MobilePlan } from "@/lib/subs-catalog";
+import {
+  BILL_MAX,
+  BILL_TYPES,
+  MOBILE_BRANDS,
+  MOBILE_PLANS,
+  NEEDS,
+  READ_ON,
+  SERVICES,
+  SUB_KINDS,
+  billsYearly,
+  brandOf,
+  cheaperPlans,
+  money,
+  offerLive,
+  serviceTips,
+  servicesOf,
+  type BillType,
+  type MobilePlan,
+  type Service,
+  type SubKind,
+} from "@/lib/subs-catalog";
 import { riyadhToday } from "@/components/rp/offer-tile";
 
 /**
- * «خفّض فواتيرك» (first «اشتراكاتي»): what he pays every month for his phone line and his streaming, and the specific
- * published plans that cost less (Nasser, 20 Nov 2026, 18:12). He says what he has; nothing is read from a bank or a
- * statement. Since his builder prompt the same evening it is a step of «حصادي»'s plan and carries the name of the row
- * that opens it.
+ * «خفّض فواتيرك» (first «اشتراكاتي»): what he pays again and again, by type, and the specific published plans that cost
+ * less (Nasser, 20 Nov 2026, 18:12). He says what he has; nothing is read from a bank or a statement. Since his
+ * builder prompt the same evening it is a step of «حصادي»'s plan and carries the name of the row that opens it.
  *
- * Every plan and price is the company's own, read from its page on the date shown (lib/subs-catalog.ts). The page
- * compares on price and internet only and says so; minutes are shown beside each plan for him to judge.
+ * By type since 21 Nov 2026 («all types of recurring bills or subscriptions people do, not everything»): one row of
+ * types he drags sideways on a phone, and one type open at a time, so eight types do not become eight stacked boxes.
+ *  - The phone line: his plan, his need, and the published plans that cover it for less.
+ *  - Six kinds of subscription: he taps what he has and picks his plan.
+ *  - The bills with no published alternative (electricity, water, rent…): he types the amount; it joins his total.
+ * Under the open type sits one list of everything he could pay less for, whatever its type.
+ *
+ * Every plan and price is the company's own, read from its page on the date shown (lib/subs-catalog.ts). The phone
+ * comparison is on price and internet only and says so; minutes are shown beside each plan for him to judge.
  */
 const KEY = "rp-my-subs";
 interface Picks {
@@ -27,9 +53,12 @@ interface Picks {
   example: boolean;
   plan: string;
   needGb: number | null;
+  /** The plan he picked at each company, whatever its kind (the name is from the page's first version). */
   streams: Record<string, string>;
+  /** The amounts he typed, by bill type. */
+  bills: Record<string, number>;
 }
-const START: Picks = { example: true, plan: "stc-3plus", needGb: 30, streams: {} };
+const START: Picks = { example: true, plan: "stc-3plus", needGb: 30, streams: {}, bills: {} };
 
 function load(): Picks {
   try {
@@ -37,15 +66,25 @@ function load(): Picks {
     if (!raw) return START;
     const p = JSON.parse(raw) as Partial<Picks>;
     if (!p || typeof p.plan !== "string" || !MOBILE_PLANS.some((m) => m.id === p.plan)) return START;
-    const streams = Object.fromEntries(Object.entries(p.streams ?? {}).filter(([id, plan]) => STREAMS.some((s) => s.id === id && s.plans.some((x) => x.id === plan))));
-    return { example: p.example === true, plan: p.plan, needGb: NEEDS.some((n) => n.gb === p.needGb) ? (p.needGb as number | null) : 30, streams };
+    const streams = Object.fromEntries(Object.entries(p.streams ?? {}).filter(([id, plan]) => SERVICES.some((s) => s.id === id && s.plans.some((x) => x.id === plan))));
+    const bills = Object.fromEntries(Object.entries(p.bills ?? {}).filter(([id, v]) => BILL_TYPES.some((b) => b.id === id) && typeof v === "number" && v > 0 && v <= BILL_MAX));
+    return { example: p.example === true, plan: p.plan, needGb: NEEDS.some((n) => n.gb === p.needGb) ? (p.needGb as number | null) : 30, streams, bills };
   } catch {
     return START;
   }
 }
 
+type Tab = "mobile" | SubKind | "bills";
+const KIND_ICON: Record<SubKind, LucideIcon> = { video: Tv, music: Music, cloud: Cloud, games: Gamepad2, delivery: Package, apps: AppWindow };
+const TABS: { id: Tab; nameAr: string; titleAr: string; Icon: LucideIcon }[] = [
+  { id: "mobile", nameAr: "الجوال", titleAr: "جوالك", Icon: Smartphone },
+  ...SUB_KINDS.map((k) => ({ ...k, Icon: KIND_ICON[k.id] })),
+  { id: "bills", nameAr: "فواتير ثانية", titleAr: "فواتير ثانية", Icon: ReceiptText },
+];
+
 export function WalletSubs({ pay }: { pay: { card: CreditCard; ratePct: number | null; categoryAr: string } | null }) {
   const [picks, setPicks] = useState<Picks>(load);
+  const [tab, setTab] = useState<Tab>("mobile");
   useEffect(() => {
     try {
       window.localStorage.setItem(KEY, JSON.stringify(picks));
@@ -54,24 +93,49 @@ export function WalletSubs({ pay }: { pay: { card: CreditCard; ratePct: number |
     }
   }, [picks]);
 
+  const today = riyadhToday();
   const plan = MOBILE_PLANS.find((p) => p.id === picks.plan) ?? MOBILE_PLANS[0];
   const brand = plan.brand;
   const cheaper = useMemo(() => cheaperPlans(plan, picks.needGb), [plan, picks.needGb]);
-  const tips = useMemo(() => streamTips(picks.streams), [picks.streams]);
-  const streamMonthly = STREAMS.reduce((t, s) => t + (s.plans.find((p) => p.id === picks.streams[s.id])?.price ?? 0), 0);
-  const monthly = plan.price + streamMonthly;
+  const tips = useMemo(() => serviceTips(picks.streams), [picks.streams]);
+  const mine = SERVICES.filter((s) => picks.streams[s.id]);
+  const servicesMonthly = mine.reduce((t, s) => t + (s.plans.find((p) => p.id === picks.streams[s.id])?.price ?? 0), 0);
+  const typed = billsYearly(picks.bills);
+  const yearly = (plan.price + servicesMonthly) * 12 + typed;
   const saveMobile = cheaper[0] ? (plan.price - cheaper[0].price) * 12 : 0;
-  const saveStreams = tips.reduce((t, x) => t + (x.yearly ?? 0), 0);
-  const save = saveMobile + saveStreams;
-  const readAr = dayMonthAr(READ_ON, riyadhToday());
-  // The page behind the biggest saving: the cheapest plan that covers his need, or his best streaming saving.
+  const saveServices = tips.reduce((t, x) => t + (x.yearly ?? 0), 0);
+  const save = saveMobile + saveServices;
+  const counted = BILL_TYPES.filter((b) => picks.bills[b.id] > 0);
+  // What the total is made of, in his words: the phone always, then whatever he added.
+  const madeOf = `على جوالك${mine.length > 0 ? " واشتراكاتك" : ""}${counted.length > 0 ? " وفواتيرك" : ""}`;
+  // The page behind the biggest saving: the cheapest plan that covers his need, or his best subscription saving.
   const topTip = [...tips].filter((t) => t.yearly != null).sort((a, b) => (b.yearly ?? 0) - (a.yearly ?? 0))[0];
   const best: { label: string; href: string; to: string } | null =
     cheaper[0] && saveMobile >= (topTip?.yearly ?? 0)
       ? { label: `الباقة عند ${brandOf(cheaper[0].brand)?.nameAr ?? ""}`, href: cheaper[0].source ?? brandOf(cheaper[0].brand)?.source ?? "#", to: cheaper[0].id }
       : topTip
-        ? { label: `صفحة ${brandOf(topTip.service)?.nameAr ?? ""}`, href: topTip.source, to: topTip.service }
+        ? { label: `صفحة ${(SERVICES.find((x) => x.source === topTip.source) ?? brandOf(topTip.service))?.nameAr ?? ""}`, href: topTip.source, to: topTip.service }
         : null;
+  // The list under the open type holds every saving the number above counts: his subscriptions, and the cheapest
+  // phone plan too whenever the phone line's own list is not the one on screen.
+  const rows: { key: string; brand: string; titleAr: string; lineAr: string; yearly: number | null; href: string; linkAr: string }[] = [
+    ...(tab !== "mobile" && cheaper[0]
+      ? [
+          {
+            key: `mobile:${cheaper[0].id}`,
+            brand: cheaper[0].brand,
+            titleAr: `جوالك: ${brandOf(cheaper[0].brand)?.nameAr ?? ""} · ${cheaper[0].name}`,
+            lineAr: `${money(cheaper[0].price)} ريال بالشهر بدل ${money(plan.price)}. ${gbAr(cheaper[0].dataGb)} · ${cheaper[0].minutesAr}.`,
+            yearly: saveMobile,
+            href: cheaper[0].source ?? brandOf(cheaper[0].brand)?.source ?? "#",
+            linkAr: `الباقة عند ${brandOf(cheaper[0].brand)?.nameAr ?? ""}`,
+          },
+        ]
+      : []),
+    ...tips.map((t) => ({ key: `${t.service}:${t.titleAr}`, brand: t.service, titleAr: t.titleAr, lineAr: t.lineAr, yearly: t.yearly, href: t.source, linkAr: `صفحة ${(SERVICES.find((s) => s.source === t.source) ?? brandOf(t.service))?.nameAr ?? "الشركة"}` })),
+  ];
+  const countOf = (id: Tab): number => (id === "mobile" ? 0 : id === "bills" ? counted.length : mine.filter((s) => s.kind === id).length);
+  const open = TABS.find((t) => t.id === tab) ?? TABS[0];
 
   const pickPlan = (id: string) => {
     setPicks((p) => ({ ...p, example: false, plan: id }));
@@ -83,34 +147,45 @@ export function WalletSubs({ pay }: { pay: { card: CreditCard; ratePct: number |
     const first = MOBILE_PLANS.filter((p) => p.brand === id).sort((a, b) => Math.abs(a.price - plan.price) - Math.abs(b.price - plan.price))[0];
     if (first) pickPlan(first.id);
   };
-  const toggleStream = (id: string) =>
+  const toggleService = (s: Service) =>
     setPicks((p) => {
       const next = { ...p.streams };
-      if (next[id]) delete next[id];
-      else next[id] = STREAMS.find((s) => s.id === id)!.plans[0].id;
-      trackEvent("wallet_subs_stream", { service: id, on: !p.streams[id] });
+      if (next[s.id]) delete next[s.id];
+      else next[s.id] = s.start ?? s.plans[0].id;
+      trackEvent("wallet_subs_stream", { service: s.id, on: !p.streams[s.id] });
       return { ...p, streams: next };
     });
+  // The amount itself stays on his device: nothing about it is sent, not even to the event log.
+  const setBill = (id: string, amount: number) =>
+    setPicks((p) => {
+      const next = { ...p.bills };
+      if (amount > 0) next[id] = amount;
+      else delete next[id];
+      return { ...p, bills: next };
+    });
+  const openTab = (id: Tab, tile?: HTMLElement) => {
+    setTab(id);
+    // A type half off the edge of the row comes fully into view; the page itself does not move.
+    tile?.scrollIntoView({ inline: "center", block: "nearest" });
+    trackEvent("wallet_subs_kind", { kind: id });
+  };
 
   return (
     <div className="k k-page k-page--wide wb" data-testid="wallet-subs">
-      <KPageHeader
-        crumbs={[{ label: "حصادي", href: HARVEST }, { label: "خفّض فواتيرك" }]}
-        crumbsWide
-        title="خفّض فواتيرك"
-        line="قل لنا وش تدفع كل شهر، ونوريك العروض المنشورة اللي تكلّفك أقل."
-      />
+      <KPageHeader crumbs={[{ label: "حصادي", href: HARVEST }, { label: "خفّض فواتيرك" }]} crumbsWide title="خفّض فواتيرك" line="قل لنا وش تدفع، ونوريك كم يكلّفك بالسنة ووين تدفع أقل." />
 
       <section className="k k-panel wb-hero" aria-labelledby="wb-hero-t" data-testid="subs-hero">
         <div className="wb-hero-side">
           <p id="wb-hero-t" className="ws-hero-label">
-            اشتراكاتك تكلّفك {picks.example ? <KLabel>مثال</KLabel> : null}
+            فواتيرك واشتراكاتك تكلّفك {picks.example ? <KLabel>مثال</KLabel> : null}
           </p>
           <p className="ws-hero-figure" data-testid="subs-yearly">
-            <b>{num(monthly * 12)}</b>
+            <b>{num(yearly)}</b>
             <span>ريال بالسنة</span>
           </p>
-          <p className="ws-hero-sub">{money(monthly)} ريال كل شهر، على جوالك{streamMonthly > 0 ? " واشتراكات البث" : ""}.</p>
+          <p className="ws-hero-sub" data-testid="subs-monthly">
+            {money(Math.round((yearly / 12) * 100) / 100)} ريال كل شهر، {madeOf}.
+          </p>
         </div>
         <div className="wb-hero-act">
           <div className={`wb-hero-save${save > 0 ? "" : " is-none"}`} data-testid="subs-save">
@@ -136,115 +211,117 @@ export function WalletSubs({ pay }: { pay: { card: CreditCard; ratePct: number |
         </div>
       </section>
 
-      {/* ---- the phone line ---- */}
-      <section className="k-stack" aria-labelledby="wb-mobile-t">
-        <h2 id="wb-mobile-t" className="k-section-title">
-          جوالك
-        </h2>
-        <div className="wb-ask">
-          <p className="wb-q">
-            وش باقتك الحين؟ {picks.example ? <KLabel>مثال، غيّره لباقتك</KLabel> : null}
-          </p>
-          <div className="wb-brands" role="group" aria-label="شركة جوالك">
-            {MOBILE_BRANDS.map((b) => (
-              <button key={b.id} type="button" className={`wb-brand${b.id === brand ? " is-on" : ""}`} aria-pressed={b.id === brand} onClick={() => pickBrand(b.id)} data-testid={`button-subs-brand-${b.id}`}>
-                <BrandLogo brand={b} size={44} />
-                <span>{b.nameAr}</span>
-              </button>
-            ))}
-          </div>
-          <div className="wb-chips" role="group" aria-label="باقتك">
-            {MOBILE_PLANS.filter((p) => p.brand === brand).map((p) => (
-              <button key={p.id} type="button" className={`wb-chip${p.id === plan.id ? " is-on" : ""}`} aria-pressed={p.id === plan.id} onClick={() => pickPlan(p.id)} data-testid={`button-subs-plan-${p.id}`}>
-                <b>{p.name}</b>
-                <span>{money(p.price)} ريال</span>
-              </button>
-            ))}
-          </div>
-          <p className="wb-q">كم جيجا تكفيك بالشهر؟</p>
-          <div className="wb-chips" role="group" aria-label="احتياجك من الإنترنت">
-            {NEEDS.map((n) => (
-              <button key={n.label} type="button" className={`wb-chip wb-chip--one${n.gb === picks.needGb ? " is-on" : ""}`} aria-pressed={n.gb === picks.needGb} onClick={() => setPicks((p) => ({ ...p, needGb: n.gb }))} data-testid={`button-subs-need-${n.gb ?? "unl"}`}>
-                <b>{n.label}</b>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <p className="wb-result-line" data-testid="subs-mobile-line">
-          {cheaper.length > 0 ? (
-            <>
-              تدفع الحين <b>{money(plan.price)} ريال</b> على {plan.name} ({gbAr(plan.dataGb)}). هذي باقات منشورة تغطي {gbAr(picks.needGb)} بأقل:
-            </>
-          ) : (
-            <>
-              تدفع الحين <b>{money(plan.price)} ريال</b> على {plan.name}. ما لقينا باقة منشورة تغطي {gbAr(picks.needGb)} بأقل منها.
-            </>
-          )}
-        </p>
-        <ul className="wb-deals" data-testid="subs-mobile-deals">
-          {cheaper.map((p, i) => (
-            <PlanDeal key={p.id} plan={p} now={plan} first={i === 0} />
-          ))}
-        </ul>
-        <p className="k-text">قارنّا على السعر والإنترنت. الدقائق والتغطية تختلف من شركة لشركة، وتقدر تنقل رقمك معك.</p>
-      </section>
-
-      {/* ---- streaming ---- */}
-      <section className="k-stack" aria-labelledby="wb-stream-t">
-        <h2 id="wb-stream-t" className="k-section-title">
-          اشتراكات البث
-        </h2>
-        <p className="wb-q">اضغط اللي مشترك فيه، واختر باقتك.</p>
-        <ul className="wb-streams">
-          {STREAMS.map((s) => {
-            const on = picks.streams[s.id];
+      {/* ---- the types: one row, one open at a time ---- */}
+      <section className="k-stack" aria-labelledby="wb-open-t">
+        <div className="wb-kinds" role="group" aria-label="أنواع فواتيرك واشتراكاتك" data-testid="subs-kinds">
+          {TABS.map((t) => {
+            const n = countOf(t.id);
             return (
-              <li key={s.id} className={`wb-stream${on ? " is-on" : ""}`}>
-                <button type="button" className="wb-stream-main" aria-pressed={!!on} onClick={() => toggleStream(s.id)} data-testid={`button-subs-stream-${s.id}`}>
-                  <BrandLogo brand={s} size={52} />
-                  <span className="wb-stream-words">
-                    <b>{s.nameAr}</b>
-                    <span>{on ? `${money(s.plans.find((p) => p.id === on)?.price ?? 0)} ريال بالشهر` : `من ${money(Math.min(...s.plans.map((p) => p.price)))} ريال بالشهر`}</span>
-                  </span>
-                  <span className="wb-stream-check" aria-hidden>
-                    {on ? <Check /> : null}
-                  </span>
-                </button>
-                {on && s.plans.length > 1 ? (
-                  <div className="wb-chips" role="group" aria-label={`باقتك في ${s.nameAr}`}>
-                    {s.plans.map((p) => (
-                      <button key={p.id} type="button" className={`wb-chip${p.id === on ? " is-on" : ""}`} aria-pressed={p.id === on} onClick={() => setPicks((x) => ({ ...x, streams: { ...x.streams, [s.id]: p.id } }))} data-testid={`button-subs-stream-${s.id}-${p.id}`}>
-                        <b>{p.name}</b>
-                        <span>{money(p.price)} ريال</span>
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </li>
+              <button key={t.id} type="button" className={`wb-kind${t.id === tab ? " is-on" : ""}`} aria-pressed={t.id === tab} onClick={(e) => openTab(t.id, e.currentTarget)} data-testid={`button-subs-kind-${t.id}`}>
+                <span className="wb-kind-icon" aria-hidden>
+                  <t.Icon />
+                  {n > 0 ? <i>{n}</i> : null}
+                </span>
+                <span>{t.nameAr}</span>
+              </button>
             );
           })}
-        </ul>
+        </div>
+        <h2 id="wb-open-t" className="k-section-title" data-testid="subs-open-title">
+          {open.titleAr}
+        </h2>
 
-        {tips.length > 0 ? (
+        {tab === "mobile" ? (
+          <>
+            <div className="wb-ask">
+              <p className="wb-q">
+                وش باقتك الحين؟ {picks.example ? <KLabel>مثال، غيّره لباقتك</KLabel> : null}
+              </p>
+              <div className="wb-brands" role="group" aria-label="شركة جوالك">
+                {MOBILE_BRANDS.map((b) => (
+                  <button key={b.id} type="button" className={`wb-brand${b.id === brand ? " is-on" : ""}`} aria-pressed={b.id === brand} onClick={() => pickBrand(b.id)} data-testid={`button-subs-brand-${b.id}`}>
+                    <BrandLogo brand={b} size={44} />
+                    <span>{b.nameAr}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="wb-chips" role="group" aria-label="باقتك">
+                {MOBILE_PLANS.filter((p) => p.brand === brand).map((p) => (
+                  <button key={p.id} type="button" className={`wb-chip${p.id === plan.id ? " is-on" : ""}`} aria-pressed={p.id === plan.id} onClick={() => pickPlan(p.id)} data-testid={`button-subs-plan-${p.id}`}>
+                    <b>{p.name}</b>
+                    <span>{money(p.price)} ريال</span>
+                  </button>
+                ))}
+              </div>
+              <p className="wb-q">كم جيجا تكفيك بالشهر؟</p>
+              <div className="wb-chips" role="group" aria-label="احتياجك من الإنترنت">
+                {NEEDS.map((n) => (
+                  <button key={n.label} type="button" className={`wb-chip wb-chip--one${n.gb === picks.needGb ? " is-on" : ""}`} aria-pressed={n.gb === picks.needGb} onClick={() => setPicks((p) => ({ ...p, needGb: n.gb }))} data-testid={`button-subs-need-${n.gb ?? "unl"}`}>
+                    <b>{n.label}</b>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <p className="wb-result-line" data-testid="subs-mobile-line">
+              {cheaper.length > 0 ? (
+                <>
+                  تدفع الحين <b>{money(plan.price)} ريال</b> على {plan.name} ({gbAr(plan.dataGb)}). هذي باقات منشورة تغطي {gbAr(picks.needGb)} بأقل:
+                </>
+              ) : (
+                <>
+                  تدفع الحين <b>{money(plan.price)} ريال</b> على {plan.name}. ما لقينا باقة منشورة تغطي {gbAr(picks.needGb)} بأقل منها.
+                </>
+              )}
+            </p>
+            <ul className="wb-deals" data-testid="subs-mobile-deals">
+              {cheaper.map((p, i) => (
+                <PlanDeal key={p.id} plan={p} now={plan} first={i === 0} />
+              ))}
+            </ul>
+            <p className="k-text">قارنّا على السعر والإنترنت. الدقائق والتغطية تختلف من شركة لشركة، وتقدر تنقل رقمك معك.</p>
+          </>
+        ) : tab === "bills" ? (
+          <>
+            <div className="wb-ask">
+              <p className="wb-q">كم تدفع على هذي الفواتير؟</p>
+              <ul className="wb-bills" data-testid="subs-bills">
+                {BILL_TYPES.map((b) => (
+                  <BillRow key={b.id} bill={b} value={picks.bills[b.id] ?? 0} onChange={(v) => setBill(b.id, v)} />
+                ))}
+              </ul>
+            </div>
+            <p className="k-text">هذي ما عندنا لها بديل منشور نقترحه اليوم. اكتب اللي يخصك منها ويدخل في مجموعك السنوي.</p>
+          </>
+        ) : (
+          <KindPanel kind={tab} picked={picks.streams} today={today} onToggle={toggleService} onPlan={(id, planId) => setPicks((x) => ({ ...x, streams: { ...x.streams, [id]: planId } }))} />
+        )}
+      </section>
+
+      {/* ---- everything he could pay less for, whatever its type ---- */}
+      {rows.length > 0 ? (
+        <section className="k-stack" aria-labelledby="wb-tips-t">
+          <h2 id="wb-tips-t" className="k-section-title">
+            وين توفّر
+          </h2>
           <ul className="wb-deals" data-testid="subs-stream-tips">
-            {tips.map((t) => {
-              const b = brandOf(t.service);
+            {rows.map((r) => {
+              const b = brandOf(r.brand);
               return (
-                <li key={t.titleAr} className="wb-deal">
+                <li key={r.key} className="wb-deal" data-testid={`subs-tip-${r.brand}`}>
                   {b ? <BrandLogo brand={b} size={52} /> : null}
                   <div className="wb-deal-words">
-                    <p className="wb-deal-title">{t.titleAr}</p>
-                    <p className="wb-deal-line">{t.lineAr}</p>
-                    <a className="k k-link" href={t.source} target="_blank" rel="noopener noreferrer">
-                      صفحة {b?.nameAr ?? "الشركة"} <ExternalLink aria-hidden />
+                    <p className="wb-deal-title">{r.titleAr}</p>
+                    <p className="wb-deal-line">{r.lineAr}</p>
+                    <a className="k k-link" href={r.href} target="_blank" rel="noopener noreferrer">
+                      {r.linkAr} <ExternalLink aria-hidden />
                     </a>
                   </div>
                   <div className="wb-deal-stub">
-                    {t.yearly != null ? (
+                    {r.yearly != null ? (
                       <>
                         <span>وفّر</span>
-                        <b>{num(t.yearly)}</b>
+                        <b>{num(r.yearly)}</b>
                         <span>ريال بالسنة</span>
                       </>
                     ) : (
@@ -255,27 +332,8 @@ export function WalletSubs({ pay }: { pay: { card: CreditCard; ratePct: number |
               );
             })}
           </ul>
-        ) : null}
-
-        <h3 className="wb-sub-title">عروض منشورة الحين</h3>
-        <ul className="wb-deals" data-testid="subs-offers">
-          {STREAMS.filter((s) => s.offerAr).map((s) => (
-            <li key={s.id} className="wb-deal">
-              <BrandLogo brand={s} size={52} />
-              <div className="wb-deal-words">
-                <p className="wb-deal-title">{s.nameAr}</p>
-                <p className="wb-deal-line">{s.offerAr} للمشتركين الجدد، حسب شروط {s.nameAr}.</p>
-                <a className="k k-link" href={s.source} target="_blank" rel="noopener noreferrer">
-                  صفحة {s.nameAr} <ExternalLink aria-hidden />
-                </a>
-              </div>
-              <div className="wb-deal-stub">
-                <span>عرض منشور</span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+        </section>
+      ) : null}
 
       {/* ---- the wallet's part in it ---- */}
       {pay ? (
@@ -294,14 +352,15 @@ export function WalletSubs({ pay }: { pay: { card: CreditCard; ratePct: number |
       <details className="wb-sources" data-testid="subs-sources">
         <summary>من وين الأسعار؟</summary>
         <p>
-          كل باقة وسعرها من صفحة الشركة نفسها، شامل الضريبة، قرأناها {readAr}. الأسعار تتغيّر، فتأكد من صفحة الشركة قبل ما تبدّل. ريال+ ما ياخذ عمولة من أي شركة هنا.
+          كل باقة وسعرها من صفحة الشركة نفسها، في التاريخ المكتوب جنبها. أسعار الجوال شاملة الضريبة، وأسعار الاشتراكات كما تعرضها كل شركة في صفحتها. الأسعار تتغيّر، فتأكد من صفحة الشركة قبل ما تبدّل. ريال+ ما ياخذ عمولة من أي شركة هنا.
         </p>
         <ul>
-          {[...MOBILE_BRANDS, ...STREAMS].map((b) => (
+          {[...MOBILE_BRANDS, ...SERVICES].map((b) => (
             <li key={b.id}>
               <a href={b.source} target="_blank" rel="noopener noreferrer">
                 {b.nameAr}
-              </a>
+              </a>{" "}
+              · {dayMonthAr(b.readOn ?? READ_ON, today)}
             </li>
           ))}
         </ul>
@@ -311,6 +370,112 @@ export function WalletSubs({ pay }: { pay: { card: CreditCard; ratePct: number |
 }
 
 const gbAr = (gb: number | null): string => (gb == null ? "إنترنت بلا حدود" : `${gb} جيجا`);
+
+/** One kind of subscription: the companies we could read, each with its plans once he taps it, then their offers. */
+function KindPanel({ kind, picked, today, onToggle, onPlan }: { kind: SubKind; picked: Record<string, string>; today: string; onToggle: (s: Service) => void; onPlan: (id: string, planId: string) => void }) {
+  const list = servicesOf(kind);
+  const offers = list.filter((s) => offerLive(s, today));
+  return (
+    <>
+      <p className="wb-q">اضغط اللي مشترك فيه، واختر باقتك.</p>
+      <ul className="wb-streams" data-testid={`subs-kind-${kind}`}>
+        {list.map((s) => {
+          const on = picked[s.id];
+          const now = s.plans.find((p) => p.id === on);
+          return (
+            <li key={s.id} className={`wb-stream${on ? " is-on" : ""}`}>
+              <button type="button" className="wb-stream-main" aria-pressed={!!on} onClick={() => onToggle(s)} data-testid={`button-subs-stream-${s.id}`}>
+                <BrandLogo brand={s} size={52} />
+                <span className="wb-stream-words">
+                  <b>{s.nameAr}</b>
+                  <span>{on ? `${now?.from ? "من " : ""}${money(now?.price ?? 0)} ريال بالشهر` : `${s.plans.length > 1 || s.plans[0].from ? "من " : ""}${money(Math.min(...s.plans.map((p) => p.price)))} ريال بالشهر`}</span>
+                </span>
+                <span className="wb-stream-check" aria-hidden>
+                  {on ? <Check /> : null}
+                </span>
+              </button>
+              {on && s.plans.length > 1 ? (
+                <div className="wb-chips" role="group" aria-label={`باقتك في ${s.nameAr}`}>
+                  {s.plans.map((p) => (
+                    <button key={p.id} type="button" className={`wb-chip${p.id === on ? " is-on" : ""}`} aria-pressed={p.id === on} onClick={() => onPlan(s.id, p.id)} data-testid={`button-subs-stream-${s.id}-${p.id}`}>
+                      <b>{p.name}</b>
+                      <span>{money(p.price)} ريال</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+
+      {offers.length > 0 ? (
+        <>
+          <h3 className="wb-sub-title">عروض منشورة الحين</h3>
+          <ul className="wb-deals" data-testid="subs-offers">
+            {offers.map((s) => (
+              <li key={s.id} className="wb-deal">
+                <BrandLogo brand={s} size={52} />
+                <div className="wb-deal-words">
+                  <p className="wb-deal-title">{s.nameAr}</p>
+                  <p className="wb-deal-line">
+                    {s.offer!.ar}
+                    {s.offer!.forNew ? " للمشتركين الجدد،" : ""} حسب شروط {s.nameAr}.{s.offer!.until ? ` ينتهي ${dayMonthAr(s.offer!.until, today)}.` : ""}
+                  </p>
+                  <a className="k k-link" href={s.source} target="_blank" rel="noopener noreferrer">
+                    صفحة {s.nameAr} <ExternalLink aria-hidden />
+                  </a>
+                </div>
+                <div className="wb-deal-stub">
+                  <span>عرض منشور</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** Digits as he types them on an Arabic or a Latin keyboard, and nothing else. */
+const digits = (s: string): string =>
+  s
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/\D/g, "")
+    .replace(/^0+(?=\d)/, "")
+    .slice(0, String(BILL_MAX).length);
+
+/** One bill he types: its name, the amount, and whether people count it by the month or by the year. */
+function BillRow({ bill, value, onChange }: { bill: BillType; value: number; onChange: (v: number) => void }) {
+  const [text, setText] = useState(value > 0 ? String(value) : "");
+  const id = `wb-bill-${bill.id}`;
+  return (
+    <li className={`wb-bill${value > 0 ? " is-on" : ""}`}>
+      <label htmlFor={id}>{bill.nameAr}</label>
+      <span className="wb-bill-field">
+        <input
+          id={id}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          dir="ltr"
+          placeholder="0"
+          value={text}
+          onChange={(e) => {
+            const t = digits(e.target.value);
+            setText(t);
+            onChange(Math.min(BILL_MAX, Number(t) || 0));
+          }}
+          aria-describedby={`${id}-per`}
+          data-testid={`input-subs-bill-${bill.id}`}
+        />
+        <span id={`${id}-per`}>ريال {bill.per === "year" ? "بالسنة" : "بالشهر"}</span>
+      </span>
+    </li>
+  );
+}
 
 function PlanDeal({ plan, now, first }: { plan: MobilePlan; now: MobilePlan; first: boolean }) {
   const b = brandOf(plan.brand)!;
