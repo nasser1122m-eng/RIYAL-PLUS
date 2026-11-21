@@ -150,7 +150,7 @@ export function SpendDetail({ rows, own, heldH, sug, losing }: { rows: Row[]; ow
           alone when his cards already have the best of his spend; the suggested one alone when he holds no card. */}
       {(own && heldH) || sugH ? (
         <div className="ws-ledger" data-testid="spend-ledger">
-          {own && heldH ? <Ledger label="بطاقاتك الحين" h={heldH} max={Math.max(heldH.rewards, losing && sugH ? sugH.rewards : 0)} /> : null}
+          {own && heldH ? <Ledger label={heldH.cards.length > 1 ? "بطاقاتك الحين" : "بطاقتك الحين"} h={heldH} max={Math.max(heldH.rewards, losing && sugH ? sugH.rewards : 0)} /> : null}
           {sugH && (losing || !own) ? <Ledger label="اللي نقترحها" h={sugH} max={Math.max(own && heldH ? heldH.rewards : 0, sugH.rewards)} gold /> : null}
           {own && heldH && sugH && losing ? (
             <p className="ws-ledger-gap">

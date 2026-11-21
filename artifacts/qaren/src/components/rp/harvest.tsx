@@ -102,13 +102,20 @@ export function Harvest({
     trackEvent("harvest_start", { steps: plan.length });
   };
 
+  // His cards in words: one card or several, and a wallet whose fees take more than it returns «costs», it never
+  // «returns» a figure with a minus (found on the live site, 21 Nov 2026: «ترجع لك -399 ريال»).
+  const mineAr = heldIds.length > 1 ? "بطاقاتك" : "بطاقتك";
+  const net = heldNet ?? 0;
+  const heldAr = net < 0 ? `${mineAr} تكلّفك ${num(-net)} ريال بالسنة` : `${mineAr} ترجع لك ${num(net)} ريال بالسنة`;
   const number: { label: ReactNode; figure: number | null; sub: string } = !ready
     ? { label: failed ? "ما قدرنا نحسب حصادك الحين" : "نحسب حصادك", figure: null, sub: "" }
     : !own
       ? { label: "يرجع لك بالسنة", figure: gap, sub: "بالبطاقات اللي نقترحها لك، بعد رسومها." }
       : losing
-        ? { label: "ضاع عليك هالسنة", figure: gap, sub: `بطاقاتك ترجع لك ${num(heldNet ?? 0)} ريال، وصرفك يقدر يرجع ${num(sugNet ?? 0)}. بعد الرسوم.` }
-        : { label: <><Check aria-hidden /> بطاقاتك ماخذة حق صرفك</>, figure: heldNet, sub: "ترجع لك بالسنة بعد رسومها، وما لقينا بطاقة تزيدها 200 ريال أو أكثر." };
+        ? { label: "ضاع عليك هالسنة", figure: gap, sub: `${heldAr}، وصرفك يقدر يرجع ${num(Math.max(0, sugNet ?? 0))}. بعد الرسوم.` }
+        : net < 0
+          ? { label: <><Check aria-hidden /> {mineAr} ماخذة حق صرفك</>, figure: -net, sub: "تكلّفك بالسنة بعد مكافآتها، وما لقينا بطاقة توفّر عليك 200 ريال أو أكثر." }
+          : { label: <><Check aria-hidden /> {mineAr} ماخذة حق صرفك</>, figure: heldNet, sub: "ترجع لك بالسنة بعد رسومها، وما لقينا بطاقة تزيدها 200 ريال أو أكثر." };
 
   return (
     <div className={`k k-page k-page--wide ws hv-page${busy ? " is-busy" : ""}`} data-testid="harvest" data-state={!ready ? "wait" : !own ? "none" : losing ? "gap" : "fine"}>
