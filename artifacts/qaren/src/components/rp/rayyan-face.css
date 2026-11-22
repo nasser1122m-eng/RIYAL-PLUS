@@ -1,8 +1,5 @@
-/* ---- Rayyan's face ---- */
+/* ---- The mark of «اسأل ريال+»: the brand's «+» on the one green ---- */
 .ry-face { flex: none; display: block; overflow: visible; }
-.ry-face .ry-eyes { transform-origin: 24px 23px; animation: ry-blink 5s infinite; }
-.ry-face.is-thinking .ry-eyes { transform: translateY(-2.5px); animation: none; }
-.ry-face.is-thinking .ry-spark { animation: ry-spark 1.2s infinite ease-in-out; transform-origin: 38.5px 8.5px; }
-@keyframes ry-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.15); } }
-@keyframes ry-spark { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
-@media (prefers-reduced-motion: reduce) { .ry-face .ry-eyes, .ry-face .ry-spark { animation: none !important; } }
+.ry-face.is-thinking .ry-plus { animation: ry-think 1.2s ease-in-out infinite; }
+@keyframes ry-think { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .ry-face.is-thinking .ry-plus { animation: none; } }

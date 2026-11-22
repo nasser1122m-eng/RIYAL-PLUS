@@ -19,7 +19,8 @@ import { shortCardName } from "@/lib/offer-words";
  * spend, so the product is the engine's reward again). Totals, fees and the gap are read from the reply, never
  * re-added here.
  */
-const TONES = ["#E6C66E", "#9BE7C4", "#F6F1DF", "#C9A24A", "#5FC79C", "#F0DFA6", "#BFEFD9", "#8FA89B"];
+// «صافي» (22 Nov 2026): the ring reads on a white card, in the one green and quiet greys.
+const TONES = ["#0A7A50", "#55B08A", "#A3D7BF", "#7F8C86", "#D3EBDF", "#B6C0BB", "#3F9670", "#DCE2DF"];
 
 export interface Row {
   key: string;

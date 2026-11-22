@@ -21,8 +21,8 @@ const STEP = 500;
 const START = 8000;
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 
-type Curve = Map<number, number>;
-function useEstimateCurve(): { curve: Curve | null; failed: boolean } {
+export type Curve = Map<number, number>;
+export function useEstimateCurve(): { curve: Curve | null; failed: boolean } {
   const [curve, setCurve] = useState<Curve | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {

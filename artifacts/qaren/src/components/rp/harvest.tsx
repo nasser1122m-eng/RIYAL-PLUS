@@ -3,10 +3,12 @@ import { Link } from "wouter";
 import { Check, ChevronLeft } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
 
-import { KBar, KButton, KPageHeader, KSheet } from "@/components/kit";
+import { KBar, KButton, KLabel, KPageHeader, KSheet } from "@/components/kit";
+import { CardArt } from "@/components/rp/wallet-phone";
 import { Ring, SpendDetail, spendRows } from "@/components/rp/wallet-spending";
 import { trackEvent } from "@/lib/analytics";
 import { num, type Holdings, type SuggestedWallet } from "@/lib/my-wallet";
+import { bankNameAr, shortCardName } from "@/lib/offer-words";
 import { HARVEST, SUBS, WALLET } from "@/lib/site-tabs";
 import { saveWalk, stepHref, type WalkStep } from "@/lib/walk";
 
@@ -118,7 +120,7 @@ export function Harvest({
           : { label: <><Check aria-hidden /> {mineAr} ماخذة حق صرفك</>, figure: heldNet, sub: "ترجع لك بالسنة بعد رسومها، وما لقينا بطاقة تزيدها 200 ريال أو أكثر." };
 
   return (
-    <div className={`k k-page k-page--wide ws hv-page${busy ? " is-busy" : ""}`} data-testid="harvest" data-state={!ready ? "wait" : !own ? "none" : losing ? "gap" : "fine"}>
+    <div className={`k k-page k-page--wide ws hv-page${busy ? " is-busy" : ""}${ready && (heldIds.length > 0 || (sug?.added.length ?? 0) > 0) ? " has-side" : ""}`} data-testid="harvest" data-state={!ready ? "wait" : !own ? "none" : losing ? "gap" : "fine"}>
       <KPageHeader
         title="حصادي"
         line={
@@ -199,6 +201,8 @@ export function Harvest({
         </p>
       ) : null}
 
+      {ready ? <HarvestWallet heldIds={heldIds} sug={sug} byId={byId} /> : null}
+
       {ready && plan[0] ? (
         <KBar>
           <div className="hv-bar-row">
@@ -216,5 +220,48 @@ export function Harvest({
         <p className="k-text">حسبناها ولو تسدد المبلغ كامل كل شهر. الأرقام من صفحات البنوك، وتتأكد منها عند البنك قبل التقديم.</p>
       </KSheet>
     </div>
+  );
+}
+
+/**
+ * «محفظتي» beside the number, on a computer only («صافي», 22 Nov 2026: a computer is a board of two columns, the
+ * number and the plan on one side and the wallet on the other, not a stretched phone). His own cards and the ones
+ * we suggest, as their real pictures, and one row that opens the page of the same name. On a phone it is not
+ * drawn: the plan stays on the first screen, and the wallet is the next tab.
+ */
+function HarvestWallet({ heldIds, sug, byId }: { heldIds: number[]; sug: SuggestedWallet | null; byId: Map<number, CreditCard> }) {
+  const cardsOf = (ids: number[]) => ids.map((id) => byId.get(id)).filter((c): c is CreditCard => !!c);
+  const held = cardsOf(heldIds);
+  const added = cardsOf((sug?.added ?? []).map((a) => a.cardId)).filter((c) => !heldIds.includes(c.id));
+  const rows = [...added.map((card) => ({ card, tag: "نقترح" })), ...held.map((card) => ({ card, tag: "معك" }))];
+  if (rows.length === 0) return null;
+  return (
+    <aside className="hv-side" aria-labelledby="hv-side-t" data-testid="harvest-wallet">
+      <div className="hv-side-stack" data-n={Math.min(3, rows.length)} aria-hidden>
+        {rows.slice(0, 3).map(({ card }) => (
+          <span key={card.id}>
+            <CardArt card={card} />
+          </span>
+        ))}
+      </div>
+      <Link href={WALLET} className="hv-side-head" data-testid="link-harvest-wallet">
+        <h2 id="hv-side-t">محفظتي</h2>
+        <ChevronLeft aria-hidden />
+      </Link>
+      <ul className="hv-side-rows">
+        {rows.map(({ card, tag }) => (
+          <li key={card.id}>
+            <span className="hv-side-art">
+              <CardArt card={card} />
+            </span>
+            <span className="hv-side-words">
+              <b>{shortCardName(card.nameAr, card.bank.slug)}</b>
+              <span>{bankNameAr(card.bank.slug, card.bank.nameAr)}</span>
+            </span>
+            <KLabel>{tag}</KLabel>
+          </li>
+        ))}
+      </ul>
+    </aside>
   );
 }

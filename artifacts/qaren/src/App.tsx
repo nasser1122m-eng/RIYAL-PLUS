@@ -11,6 +11,8 @@ import NotFound from "@/pages/not-found";
 // The investor demo (20 Nov 2026): its own page at /demo, linked from nowhere on the site.
 import DemoPage from "@/demo/demo";
 import BrowsePage from "@/pages/browse";
+// «صافي»: the system on one live page (22 Nov 2026), linked from nowhere.
+import StylePage from "@/pages/style";
 import { loadAsked } from "@/lib/my-wallet";
 import { beginVisit, visitBegun } from "@/lib/landing";
 import { BROWSE, HARVEST } from "@/lib/site-tabs";
@@ -304,6 +306,7 @@ function Router() {
           <Route path="/my-wallet/:part?" component={MyWalletPage} />
           <Route path="/harvest" component={MyWalletPage} />
           <Route path="/browse" component={BrowsePage} />
+          <Route path="/style" component={StylePage} />
           <Route path="/demo/:screen?" component={DemoPage} />
           <Route path="/shops" component={ShopsPage} />
           <Route path="/shops/:slug" component={ShopPage} />

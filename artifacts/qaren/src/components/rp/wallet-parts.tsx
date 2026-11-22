@@ -35,15 +35,32 @@ export function WalletParts({ part }: { part: WalletPart }) {
   );
 }
 
-/** A company's own logo on a white tile; a company whose logo we don't hold shows its name on the plate. */
+/**
+ * A company's own logo on a white mark. A company whose logo we don't hold shows its short name (`tile`); one with
+ * no short name shows the first letter of its name, since the name itself is always written beside the mark
+ * (22 Nov 2026: «موبايلي» read twice, on the mark and under it).
+ */
 export function BrandLogo({ brand, size = 48 }: { brand: Pick<Brand, "nameAr" | "logo" | "tile">; size?: number }) {
-  return brand.logo ? (
-    <span className="wp-logo" style={{ width: size, height: size }} aria-hidden>
-      <img src={brand.logo} alt="" width={size} height={size} loading="lazy" decoding="async" />
+  if (brand.logo) {
+    return (
+      <span className="wp-logo" style={{ width: size, height: size }} aria-hidden>
+        <img src={brand.logo} alt="" width={size} height={size} loading="lazy" decoding="async" />
+      </span>
+    );
+  }
+  return brand.tile ? (
+    <span className="wp-logo wp-logo--name" style={{ width: size, height: size }} aria-hidden>
+      {brand.tile}
     </span>
   ) : (
-    <span className="wp-logo wp-logo--name" style={{ width: size, height: size }} aria-hidden>
-      {brand.tile ?? brand.nameAr}
+    <span className="wp-logo wp-logo--name wp-logo--letter" style={{ width: size, height: size }} aria-hidden>
+      {firstLetter(brand.nameAr)}
     </span>
   );
+}
+
+/** The first letter of a name, whole (a letter with its marks is one letter). */
+function firstLetter(name: string): string {
+  const first = Array.from(name.trim().replace(/^ال(?=\S{2})/, ""))[0];
+  return first ?? "";
 }

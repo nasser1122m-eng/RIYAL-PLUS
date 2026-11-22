@@ -13,7 +13,7 @@ import { usePageMeta } from "@/lib/page-meta";
 import { trackEvent } from "@/lib/analytics";
 import { weeklyFigures } from "@/lib/home-figures";
 import { HeroSearch, HeroStarter, HomeTrio, QuickAnswer, useQuick } from "@/components/rp/home-merge";
-import { SealHero } from "@/components/seal/seal-hero";
+import { SafiHero } from "@/components/safi/safi-hero";
 import { AgentTeaser } from "@/demo/home-teaser";
 import { HomeWallet } from "@/components/rp/home-wallet";
 import { HomeShops, HomeSteps, HomeTopCards } from "@/components/rp/home-cards-only";
@@ -190,7 +190,8 @@ export default function DecisionHome() {
     {/* 19 Nov 2026, the redesign («النقش», Nasser's pick of three directions): the hero is the engraved plate. The
         approved words, both buttons and the offers box are unchanged; the phone picture gives its place to the seal,
         which shows the engine's own yearly figure for the monthly spend he slides to (components/seal/seal-hero.tsx). */}
-    {CARDS_ONLY ? <SealHero /> : <section className="hf-hero">
+    {/* 22 Nov 2026, «صافي»: the same hero without the seal; the figure is first and largest (components/safi/safi-hero.tsx). */}
+    {CARDS_ONLY ? <SafiHero /> : <section className="hf-hero">
       <img className="hf-hero-photo" src={art("home")} alt="صورة توضيحية: رجل سعودي يتصفح هاتفه في منزله، في ضوء النهار" fetchPriority="high" />
       <div className="hf-hero-shade" aria-hidden />
       <div className="hf-wrap hf-hero-inner">

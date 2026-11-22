@@ -18,6 +18,8 @@ import './components/kit/touch.css';
 import './components/kit/type.css';
 // «النقش» (The Seal): the redesign's skin (19 Nov 2026). Last of all, so it re-inks every layer before it.
 import './components/seal/seal.css';
+// «صافي» (22 Nov 2026): the skin after it. It re-inks «النقش»'s tokens and takes its engraving off.
+import './components/safi/safi.css';
 
 // «اللمسة»: a picture fades in once it has loaded (touch.css), and the header turns see-through after 8 px of scrolling.
 document.addEventListener(

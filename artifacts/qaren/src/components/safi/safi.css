@@ -1,0 +1,635 @@
+/*
+ * «صافي» (22 Nov 2026). Nasser, 18:32, through the architect's builder prompt
+ * (claude/riyal-plus-builder-design-prompt-safi-2026-11-22.md): a real money app, "clear, gentle, smooth,
+ * beautiful", "not overdone, not many drawings". The figure is the hero; one quiet surface; one green.
+ *
+ * This file is the skin. It loads last (main.tsx), after «النقش» (seal.css), and re-inks that skin's own tokens:
+ * its dark plate becomes a white surface, its gold becomes the one green, its two written faces become one plain
+ * face hosted with the site. Then it takes the engraving off the parts that drew it by hand (double lines, bands,
+ * punched edges, the seal). No content, link or number changes here; the home hero is the one part redrawn
+ * (safi-hero.tsx), with the approved words kept.
+ *
+ * The same tripled :not(#_) as the skin before it: equal weight, and the later file wins.
+ */
+
+/* ---------- The one face, hosted with the site (IBM Plex Sans Arabic, SIL OFL 1.1) ----------
+ * Two weights, plain and bold. The older pages ask for an in-between weight (600) on many small lines; the plain
+ * face answers it, so only what is meant to be bold (700 and up) is bold: names, figures, buttons, headings.
+ */
+@font-face { font-family: "IBM Plex Sans Arabic"; font-style: normal; font-weight: 100 600; font-display: swap; src: url("/fonts/plexarabic-400.woff") format("woff"); }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-style: normal; font-weight: 601 900; font-display: swap; src: url("/fonts/plexarabic-700.woff") format("woff"); }
+
+/* ---------- Tokens ---------- */
+:root {
+  /* «صافي»'s own names: a later dark mode re-inks these and nothing else. */
+  --sf-bg: #F4F6F5;             /* the page */
+  --sf-surface: #FFFFFF;        /* a card on the page: the one level */
+  --sf-soft: #EDF1EF;           /* a quiet fill: a chip, a track, a skeleton */
+  --sf-ink: #0E1613;            /* words and prices */
+  --sf-ink-2: #55615B;          /* the line under a name */
+  --sf-line: #E2E7E4;
+  --sf-line-2: #C6CFCA;         /* a control's edge */
+  --sf-green: #0A7A50;          /* the brand, the one action, riyals that come back */
+  --sf-green-2: #086443;        /* the action, pressed */
+  --sf-green-soft: #E4F3EB;     /* a chosen thing */
+  --sf-warm: #BF4310;           /* riyals lost; nothing else */
+  --sf-warm-soft: #FCEDE5;
+  --sf-font: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Four sizes and the figure: 13, 15, 17, 24, and 56. On a computer the screen's title, a section's heading and
+     the figure are each one step larger (32, 24, 64); words, names and notes do not move. */
+  --sf-fs-cap: 13px;            /* a note, a unit, a date */
+  --sf-fs-body: 15px;           /* running words, the line under a name */
+  --sf-fs-strong: 17px;         /* a name, a button, an amount in a row */
+  --sf-fs-head: 17px;           /* a section's heading */
+  --sf-fs-tile: 24px;           /* the figure at a tile's end, the name ريال+ */
+  --sf-fs-title: 24px;          /* a screen's title */
+  --sf-fs-fig: 56px;            /* the one figure a screen is about */
+  --sf-r-card: 20px;
+  --sf-r-tile: 16px;
+  --sf-r-ctl: 14px;             /* a button, an input */
+  --sf-shadow: 0 1px 2px rgb(14 22 19 / .04);
+  --sf-t: 200ms cubic-bezier(.2, .7, .2, 1);
+
+  /* «النقش»'s names, re-inked: the plate is a surface now, and its gold is the green. */
+  --seal-plate: var(--sf-surface);
+  --seal-plate-2: var(--sf-soft);
+  --seal-plate-line: var(--sf-line);
+  --seal-gold: var(--sf-green);
+  --seal-gold-2: var(--sf-green-2);
+  --seal-bronze: var(--sf-green);
+  --seal-mint: var(--sf-green);
+  --seal-cream: var(--sf-ink);
+  --seal-cream-2: var(--sf-ink-2);
+  --seal-paper: var(--sf-bg);
+  --seal-note: var(--sf-surface);
+  --seal-note-2: var(--sf-soft);
+  --seal-ink: var(--sf-ink);
+  --seal-ink-2: var(--sf-ink-2);
+  --seal-line: var(--sf-line);
+  --seal-line-2: var(--sf-line-2);
+  --seal-money: var(--sf-green);
+  --seal-display: var(--sf-font);
+  --seal-text: var(--sf-font);
+  --seal-adjust: none;
+  --seal-band-gold: none;
+  --seal-band-ink: none;
+  --seal-punch: none;
+
+  /* The kit's tokens */
+  --k-action: var(--sf-green);
+  --k-on-action: #FFFFFF;
+  --k-panel: var(--sf-surface);
+  --k-money: var(--sf-green);
+  --k-money-on-panel: var(--sf-green);
+  --k-ink: var(--sf-ink);
+  --k-ink-2: var(--sf-ink-2);
+  --k-line: var(--sf-line);
+  --k-control: var(--sf-line-2);
+  --k-page: var(--sf-bg);
+  --k-surface: var(--sf-surface);
+  --k-soft: var(--sf-soft);
+  --k-chosen: var(--sf-green-soft);
+  --k-label-bg: var(--sf-soft);
+  --k-label-text: var(--sf-ink-2);
+  --k-font: var(--sf-font);
+  --k-r-pill: 999px;
+  --k-r-tile: var(--sf-r-tile);
+  --k-r-card: var(--sf-r-card);
+  --k-r-art: 10px;
+  --k-hand-r: 12px;
+  --k-fs-caption: var(--sf-fs-cap);
+  --k-fs-body: var(--sf-fs-body);
+  --k-fs-strong: var(--sf-fs-strong);
+  --k-fs-section: var(--sf-fs-head);
+  --k-fs-title: var(--sf-fs-title);
+  --k-fs-figure: var(--sf-fs-tile);
+  --k-fs-total: var(--sf-fs-fig);
+  --k-w-semi: 400;              /* the face has two weights: plain and bold; a link and a button are bold (below) */
+}
+@media (min-width: 900px) {
+  :root { --sf-fs-head: 24px; --sf-fs-title: 32px; --sf-fs-fig: 64px; }
+}
+:root:not(#_) .rp-public,
+:root:not(#_) .rp-public-portal {
+  --rp-green-900: var(--sf-ink);
+  --rp-green-ink: var(--sf-ink);
+  --rp-green-800: var(--sf-green-2);
+  --rp-green-700: var(--sf-ink);
+  --rp-green-600: var(--sf-green);
+  --rp-green-500: var(--sf-green);
+  --rp-green-300: var(--sf-green);
+  --rp-green-100: var(--sf-green-soft);
+  --rp-green-50: var(--sf-soft);
+  --rp-ink-900: var(--sf-ink);
+  --rp-ink-700: var(--sf-ink-2);
+  --rp-ink-500: var(--sf-ink-2);
+  --rp-ink-300: var(--sf-line-2);
+  --rp-line: var(--sf-line);
+  --rp-line-strong: var(--sf-line-2);
+  --rp-canvas: var(--sf-bg);
+  --rp-surface: var(--sf-surface);
+  --rp-surface-2: var(--sf-soft);
+  --rp-mint: var(--sf-green-soft);
+  --rp-lime: var(--sf-green);
+  --rp-paper: var(--sf-surface);
+  --rp-focus: var(--sf-green);
+  --rp-focus-on-dark: var(--sf-green);
+  --rp-on-dark: var(--sf-ink);
+  --rp-on-dark-2: var(--sf-ink-2);
+  --rp-scrim: rgb(14 22 19 / .55);
+  --rp-scrim-soft: rgb(14 22 19 / .32);
+  --rp-overlay: rgb(14 22 19 / .4);
+  --rp-r-1: 8px;
+  --rp-r-2: 12px;
+  --rp-r-3: 16px;
+  --rp-r-pill: 999px;
+  --seal-action: var(--sf-green);
+  --rp-btn-bg: var(--sf-green);
+  --rp-btn-fg: #FFFFFF;
+  --rp-btn-hover: var(--sf-green-2);
+  --rp-action: var(--sf-green);
+  --rp-action-hover: var(--sf-green-2);
+  --seal-r-pill: 999px;
+  --seal-r-card: var(--sf-r-card);
+  --seal-r-tile: var(--sf-r-tile);
+  --seal-r-small: 8px;
+  --rp-shadow-1: var(--sf-shadow);
+  --rp-shadow-2: 0 8px 24px -12px rgb(14 22 19 / .16), var(--sf-shadow);
+  --app-font-sans: var(--sf-font);
+  --app-font-serif: var(--sf-font);
+  font-family: var(--sf-font);
+  font-size-adjust: none;
+  font-variant-numeric: lining-nums tabular-nums;
+  background-color: var(--sf-bg);
+  color: var(--sf-ink);
+}
+html:has(.rp-public) body { background: var(--sf-bg); }
+
+/* ---------- Type: one face, no written titles, four sizes ---------- */
+:root:not(#_):not(#_):not(#_) .rp-public :is(h1, h2, h3, h4) { font-family: var(--sf-font); font-size-adjust: none; letter-spacing: 0; }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band h1 { font-family: var(--sf-font); font-weight: 700; line-height: 1.3; }
+/* A section's heading is a strong line on the page, on every screen; the cards under it carry the weight. */
+:root:not(#_):not(#_):not(#_) .rp-public :is(.k-section-title, .k-card-title),
+:root:not(#_):not(#_):not(#_) .rp-home :is(.hco-steps, .hco-top) > h2,
+:root:not(#_):not(#_):not(#_) .rp-home :is(.dh-trust-copy, .dh-faq) > h2 { font-size: var(--sf-fs-head); font-weight: 700; line-height: 1.4; }
+/* A question of the wallet's is its screen's title. */
+:root:not(#_):not(#_):not(#_) .rp-public .k-question { font-size: var(--sf-fs-title); }
+/* The figure at a tile's end: one size for an offer, a shop and a cheaper plan. */
+:root:not(#_):not(#_):not(#_) .rp-public :is(a.ot-tile .ot-figure b, a.sh-tile--one .sh-best b.rp-money, .wb-deal-stub b, .wb-hero-save b) { font-size: var(--sf-fs-tile); font-weight: 700; line-height: 1.2; }
+/* Small things that sat between two sizes. */
+:root:not(#_):not(#_):not(#_) .rp-public .sh-tile-text > span { font-size: var(--sf-fs-body); }
+:root:not(#_):not(#_):not(#_) .rp-public :is(.ws-ring-mid b, .mw-fold > summary, .br-shelf b, .wk-next-link b) { font-size: var(--sf-fs-strong); }
+
+/* ---------- The header: a quiet white bar ---------- */
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-header { background: rgb(255 255 255 / .92); color: var(--sf-ink); border-bottom: 1px solid var(--sf-line); -webkit-backdrop-filter: saturate(160%) blur(14px); backdrop-filter: saturate(160%) blur(14px); }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-header::after { content: none; }
+/* The name in the plain face; the + is the touch. */
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) .rp-shell-logo { color: var(--sf-ink); font-family: var(--sf-font); font-weight: 700; font-size: 24px; line-height: 1; letter-spacing: 0; }
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) .rp-shell-logo span { color: var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-header :is(.rp-shell-icon, .rp-mega-trigger, .rp-shell-more, .rp-shell-signin) { color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-header :is(.rp-shell-icon, .rp-mega-trigger, .rp-shell-more):hover { color: var(--sf-ink); }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-header .rp-mega-trigger[aria-current="page"] { color: var(--sf-green); box-shadow: inset 0 -2px 0 var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-header :is(.rp-shell-icon, .rp-mega-trigger, .rp-shell-more, a):focus-visible { outline: 2px solid var(--sf-green); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-header .rp-shell-signup { background: var(--sf-green); color: #FFFFFF; }
+
+/* One container on a computer: the bar, a wide page and the home all start and end on the same 1200. */
+@media (min-width: 768px) {
+  :root:not(#_):not(#_):not(#_) .rp-public .rp-shell-header-inner { max-width: calc(var(--k-wide-w) + 48px); padding-inline: 24px; }
+}
+@media (min-width: 1024px) {
+  :root:not(#_):not(#_):not(#_) .k-page.k-page--wide { max-width: calc(var(--k-wide-w) + 48px); padding-inline: 24px; }
+}
+
+/* ---------- The three tabs, under the thumb ---------- */
+:root:not(#_):not(#_):not(#_) .rp-public .rp-mobile-nav { background: rgb(255 255 255 / .94) !important; border-top: 1px solid var(--sf-line) !important; box-shadow: none; -webkit-backdrop-filter: saturate(160%) blur(14px); backdrop-filter: saturate(160%) blur(14px); }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-mobile-nav a { color: var(--sf-ink-2); font-weight: 400; }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-mobile-nav a[aria-current="page"] { color: var(--sf-green); font-weight: 700; box-shadow: none; }
+
+/* ---------- Actions: one green button, no engraved lines ---------- */
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) :is(.k-btn.k-btn--primary, .btn-primary) { background: var(--sf-green); color: #FFFFFF; border-color: var(--sf-green); border-radius: var(--sf-r-ctl); box-shadow: none; font-weight: 700; transition: background-color var(--sf-t), transform var(--sf-t); }
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) :is(.k-btn.k-btn--primary, .btn-primary):hover { background: var(--sf-green-2); color: #FFFFFF; }
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) :is(.k-btn.k-btn--primary, .btn-primary):active { transform: scale(.985); }
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) :is(.k-btn.k-btn--primary, .btn-primary):disabled { background: var(--sf-soft); color: var(--sf-ink-2); box-shadow: none; transform: none; }
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) .k-btn { border-radius: var(--sf-r-ctl); font-weight: 700; }
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) :is(.k-link, .btn-outline, .btn-secondary) { font-weight: 700; }
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) :is(.k-btn, .btn-primary, .btn-outline, .btn-secondary):focus-visible { outline: 2px solid var(--sf-green); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) .k-panel :is(.k-btn.k-btn--primary) { background: var(--sf-green); color: #FFFFFF; box-shadow: none; }
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) .k-chip:is([aria-pressed="true"], [aria-checked="true"]) { background: var(--sf-green-soft); color: var(--sf-green-2); border-color: var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .rp-public :is(.cp-cta, .ct-apply, .ry-go) { background: var(--sf-green); color: #FFFFFF; border-radius: var(--sf-r-ctl); box-shadow: none; }
+:root:not(#_):not(#_):not(#_) .rp-public :is(.crow-chip.is-on, .hco-tab.is-on) { background: var(--sf-green-soft); color: var(--sf-green-2); border-color: var(--sf-green); }
+@media (prefers-reduced-motion: reduce) {
+  :root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) :is(.k-btn.k-btn--primary, .btn-primary):active { transform: none; }
+}
+
+/* ---------- Surfaces: a white card on the page, one level ---------- */
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) .k-panel { background: var(--sf-surface); color: var(--sf-ink); border: 1px solid var(--sf-line); border-radius: var(--sf-r-card); box-shadow: var(--sf-shadow); }
+:root:not(#_):not(#_):not(#_) .k-panel.k-panel--sealed > .k-panel-seal { display: none; }
+:root:not(#_):not(#_):not(#_) .rp-public .hco-step-num { border-radius: 50%; background: var(--sf-green-soft); color: var(--sf-green-2); box-shadow: none; }
+:root:not(#_):not(#_):not(#_) .rp-public :is(.k-section-title, .rp-home section > h2)::after { content: none; }
+
+/* ---------- Every page's title: words on the page, no band ---------- */
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band { padding-block: 16px 8px; background: var(--sf-bg) !important; color: var(--sf-ink); }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band::after { content: none; }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band h1 { color: var(--sf-ink); font-size: var(--sf-fs-title); }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band :is(.rp-shell-dek, .rp-shell-meta, .rp-shell-meta span, p) { color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band :is(a, button) { color: var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band li :is(a, span), :root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band li { color: var(--sf-ink-2) !important; }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band li:last-child :is(a, span) { color: var(--sf-ink) !important; }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band li a:hover { color: var(--sf-green) !important; }
+@media (max-width: 599px) {
+  :root:not(#_):not(#_):not(#_) .rp-public .rp-door .rp-shell-band h1 { color: var(--sf-ink); }
+}
+@media (min-width: 768px) {
+  :root:not(#_):not(#_):not(#_) .rp-public .rp-shell-band { padding-block: 28px 12px; }
+}
+
+/* ---------- Two-way tabs: a soft track, the chosen side white ---------- */
+:root:not(#_):not(#_):not(#_) .rp-public .sh-tabs { padding: 4px; border: 0; border-radius: var(--sf-r-ctl); background: var(--sf-soft); }
+:root:not(#_):not(#_):not(#_) .rp-public .sh-tabs a { border-radius: 10px; color: var(--sf-ink-2); font-weight: 400; }
+:root:not(#_):not(#_):not(#_) .rp-public .sh-tabs a.is-on { background: var(--sf-surface); color: var(--sf-ink); font-weight: 700; box-shadow: var(--sf-shadow); }
+
+/* ---------- The footer: the page's own ground ---------- */
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-footer { background: var(--sf-bg); color: var(--sf-ink-2); border-top: 1px solid var(--sf-line); }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-footer::before { content: none; }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-footer :is(a, h3, p, span, button, summary) { color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-footer a:hover { color: var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-footer .rp-shell-logo { color: var(--sf-ink); }
+
+/* ================= Rows =================
+ * An offer, a store and a card are each one row: a round picture, the name, and the figure at the end. What the
+ * visitor must also read (which card, the condition, the date, «حسب شروط البنك») sits under them in plain small
+ * words. No plate, no punched edge, no line inside the card.
+ */
+:root:not(#_):not(#_):not(#_) .rp-public :is(a.ot-tile, a.sh-tile--one, .crow) { border: 1px solid var(--sf-line); border-radius: var(--sf-r-card); background: var(--sf-surface); box-shadow: var(--sf-shadow); transition: border-color var(--sf-t), transform var(--sf-t); }
+:root:not(#_):not(#_):not(#_) .rp-public :is(a.ot-tile, a.sh-tile--one):hover { border-color: var(--sf-line-2); box-shadow: var(--sf-shadow); transform: none; }
+:root:not(#_):not(#_):not(#_) .rp-public :is(a.ot-tile, a.sh-tile--one):active { background: var(--sf-surface); transform: scale(.99); }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile,
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile:has(.ot-figure),
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one,
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one:has(> .sh-best) { grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 14px 16px; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile > .ot-logo,
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one > :is(.mw-offer-pic, .ot-logo) { width: 44px; height: 44px; padding: 0; border: 1px solid var(--sf-line); border-radius: 50%; overflow: hidden; background: var(--sf-surface); color: var(--sf-ink-2); font-size: var(--sf-fs-strong); }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile > .ot-logo--pic > img,
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one > .mw-offer-pic > img { width: 100%; height: 100%; object-fit: contain; }
+/* The figure: at the row's end, on the name's line. */
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-figure,
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one > .sh-best { position: static; grid-column: 3; grid-row: 1; width: auto; padding: 0; border: 0; border-radius: 0; background: transparent; text-align: end; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-figure { display: inline-flex; align-items: baseline; gap: 6px; }
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one > .sh-best { display: grid; justify-items: end; gap: 0; }
+:root:not(#_):not(#_):not(#_) .rp-public :is(a.ot-tile .ot-figure, a.sh-tile--one > .sh-best, .crow > .crow-figure)::before,
+:root:not(#_):not(#_):not(#_) .rp-public :is(a.ot-tile .ot-figure, a.sh-tile--one > .sh-best, .crow > .crow-figure)::after { content: none; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-figure b,
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one .sh-best b.rp-money { color: var(--sf-green); white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-figure small,
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one .sh-best small { color: var(--sf-ink-2); font-size: var(--sf-fs-cap); font-weight: 400; white-space: nowrap; }
+/* Under the name: plain small words, from the row's own edge. */
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-merchant { grid-column: 2; grid-row: 1; align-self: center; }
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one > .sh-tile-text { grid-column: 2; grid-row: 1; align-self: center; }
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one .sh-tile-text > span:not(.sh-tag) { color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile :is(.ot-words, .ot-scope, .ot-card, .ot-cond, .ot-foot),
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one > :is(.sh-tile-card, .sh-tile-hint) { grid-column: 1 / -1; margin: 0; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile :is(.ot-card, .ot-cond),
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one > .sh-tile-card { align-items: center; color: var(--sf-ink-2); font-size: var(--sf-fs-cap); font-weight: 400; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-card { margin-top: 2px; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-card-art { margin-top: 0; }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-cond > svg { margin-top: 0; color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-foot,
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile:has(.ot-figure) .ot-foot { margin: 0; padding: 0; border: 0; color: var(--sf-ink-2); font-size: var(--sf-fs-cap); }
+:root:not(#_):not(#_):not(#_) .rp-public a.ot-tile .ot-open { color: var(--sf-ink); font-size: var(--sf-fs-cap); font-weight: 700; text-decoration: none; }
+:root:not(#_):not(#_):not(#_) .rp-public a.sh-tile--one > .sh-tile-hint { color: var(--sf-ink); font-size: var(--sf-fs-cap); font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .rp-public .sh-tile-text .sh-tag { border: 0; border-radius: 999px; background: var(--sf-soft); color: var(--sf-ink-2); font-weight: 400; }
+/* A card in a list keeps its figure's place, without the plate. */
+:root:not(#_):not(#_):not(#_) .rp-public .crow > .crow-figure { background: transparent; border-inline-start: 1px solid var(--sf-line); border-radius: 0; }
+:root:not(#_):not(#_):not(#_) .rp-public .crow > .crow-figure :is(span, small, b) { color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) .rp-public .crow .crow-figure-v { color: var(--sf-ink); }
+:root:not(#_):not(#_):not(#_) .rp-public .crow > .crow-figure .crow-figure-v.is-money { color: var(--sf-green); }
+@media (prefers-reduced-motion: reduce) {
+  :root:not(#_):not(#_):not(#_) .rp-public :is(a.ot-tile, a.sh-tile--one):active { transform: none; }
+}
+
+/* ---------- Chips and the two-way switch: the chosen one is quiet, not a second button ---------- */
+:root:not(#_):not(#_):not(#_) .rp-public :is(.mw-chip, .bo-scope button) { border: 1px solid var(--sf-line); border-radius: 999px; background: var(--sf-surface); color: var(--sf-ink); font-weight: 400; box-shadow: none; }
+:root:not(#_):not(#_):not(#_) .rp-public :is(.mw-chip, .bo-scope button).is-on { border-color: var(--sf-green); background: var(--sf-green-soft); color: var(--sf-green-2); font-weight: 700; box-shadow: inset 0 0 0 1px var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .rp-public .bo-scope button { min-height: 44px; font-size: var(--sf-fs-body); }
+:root:not(#_):not(#_):not(#_) .rp-public :is(.bo-count, .mw-chip.is-on .bo-count, .bo-scope button.is-on .bo-count) { background: var(--sf-soft); color: var(--sf-ink-2); font-size: var(--sf-fs-cap); font-weight: 400; }
+:root:not(#_):not(#_):not(#_) .rp-public :is(.mw-chip, .bo-scope button).is-on .bo-count { background: var(--sf-surface); color: var(--sf-green-2); }
+:root:not(#_):not(#_):not(#_) .rp-public :is(.mw-chip, .bo-scope button):focus-visible { outline: 2px solid var(--sf-green); outline-offset: 2px; }
+/* The search field: one edge, the control's corner. */
+:root:not(#_):not(#_):not(#_) .rp-public .mw-search { border: 1px solid var(--sf-line-2); border-radius: var(--sf-r-ctl); background: var(--sf-surface); color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) .rp-public .mw-search:focus-within { border-color: var(--sf-green); box-shadow: 0 0 0 1px var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .rp-public .mw-search input { color: var(--sf-ink); font-size: 16px; font-weight: 400; }
+/* Words that were half-bold: plain. */
+:root:not(#_):not(#_):not(#_) .rp-public :is(.bo-line, .mw-disclaimer, .sh-same, .rp-door-line) { color: var(--sf-ink-2); font-weight: 400; }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-footer :is(.rp-shell-legal, .rp-shell-legal-id span, .rp-shell-legal-links a) { font-weight: 400; }
+
+/* ================= The questions: the same page as every other ================= */
+:root:not(#_):not(#_):not(#_) .rp-public main:has(> .k-page[data-testid="wallet-ask"]) { background: var(--sf-bg); }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] { --k-ink: var(--sf-ink); --k-ink-2: var(--sf-ink-2); --k-page: var(--sf-bg); --k-action: var(--sf-green); --k-on-action: #FFFFFF; --k-line: var(--sf-line); }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] :is(.k-title, .k-question, .k-head-line, .k-text, .k-crumbs a) { color: var(--sf-ink); }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] :is(.k-text-2, .k-crumbs) { color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] :is(.k-link, button.k-link) { color: var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] .k-tile { border-radius: var(--sf-r-tile); box-shadow: var(--sf-shadow); }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] .k-tile:is([aria-pressed="true"], [aria-checked="true"], [aria-expanded="true"]) { background: var(--sf-green-soft); box-shadow: inset 0 0 0 2px var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] .k-chip:is([aria-pressed="true"], [aria-checked="true"]) { background: var(--sf-green-soft); color: var(--sf-green-2); }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] .k-btn.k-btn--primary { background: var(--sf-green); color: #FFFFFF; box-shadow: none; }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] .k-btn.k-btn--primary:disabled { background: var(--sf-soft); color: var(--sf-ink-2); box-shadow: none; }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] :is(.k-btn, .k-link, .k-tile, .k-chip):focus-visible { outline: 2px solid var(--sf-green); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .rp-public .k-page[data-testid="wallet-ask"] .k-bar { background: rgb(255 255 255 / .94); border-color: var(--sf-line); box-shadow: none; }
+
+/* The best one: a card like the others, marked by its edge. */
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) .k-card.k-card--framed { --k-ink: var(--sf-ink); --k-ink-2: var(--sf-ink-2); --k-money: var(--sf-green); background: var(--sf-surface); border: 1px solid var(--sf-green); box-shadow: var(--sf-shadow); }
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) .k-card.k-card--framed :is(.k-money--back, .rp-money) { color: var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .rp-public .sh-row.is-top { --k-ink: var(--sf-ink); --k-ink-2: var(--sf-ink-2); --k-money: var(--sf-green); --k-line: var(--sf-line); background: var(--sf-surface); border: 1px solid var(--sf-green); box-shadow: var(--sf-shadow); }
+:root:not(#_):not(#_):not(#_) .rp-public .sh-row.is-top :is(a, span, dt, dd, b) { color: var(--sf-ink); }
+:root:not(#_):not(#_):not(#_) .rp-public .sh-row.is-top .is-total :is(dd, dd span, .k-money) { color: var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .rp-public .sh-row.is-top .is-total dt { color: var(--sf-ink-2); }
+
+/* ================= The home's hero: the figure, the slider, one button ================= */
+:root:not(#_):not(#_):not(#_) .rp-home .hf-wrap.sf-hero { width: 100%; max-width: none; margin: 0; padding: 0; }
+:root:not(#_):not(#_):not(#_) .sf-hero-in { display: grid; justify-items: center; gap: 0; max-width: 520px; margin-inline: auto; padding: 20px max(16px, env(safe-area-inset-left, 0px)) 28px max(16px, env(safe-area-inset-right, 0px)); text-align: center; }
+:root:not(#_):not(#_):not(#_) .sf-hero-in :is(p, h1) { margin: 0; }
+:root:not(#_):not(#_):not(#_) .sf-hook { color: var(--sf-ink-2); font-size: 17px; font-weight: 400; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .sf-hook span { white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .sf-figure { display: grid; justify-items: center; gap: 2px; min-height: 104px; margin-top: 14px; align-content: center; }
+:root:not(#_):not(#_):not(#_) .sf-figure b { color: var(--sf-green); font-size: var(--sf-fs-fig); font-weight: 700; line-height: 1.05; letter-spacing: 0; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+:root:not(#_):not(#_):not(#_) .sf-figure span { color: var(--sf-ink-2); font-size: 15px; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .sf-ask { width: 100%; margin-top: 18px; padding: 16px 16px 10px; border: 1px solid var(--sf-line); border-radius: var(--sf-r-card); background: var(--sf-surface); box-shadow: var(--sf-shadow); text-align: start; }
+:root:not(#_):not(#_):not(#_) .sf-ask label { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; color: var(--sf-ink-2); font-size: 15px; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .sf-ask label b { color: var(--sf-ink); font-size: 17px; font-weight: 700; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .sf-ask input[type="range"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .sf-ask input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: linear-gradient(to left, var(--sf-green) var(--sf-fill, 50%), var(--sf-soft) var(--sf-fill, 50%)); }
+:root:not(#_):not(#_):not(#_) .sf-ask input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: linear-gradient(to left, var(--sf-green) var(--sf-fill, 50%), var(--sf-soft) var(--sf-fill, 50%)); }
+:root:not(#_):not(#_):not(#_) .sf-ask input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border: 0; border-radius: 50%; background: var(--sf-surface); box-shadow: 0 0 0 1px var(--sf-line-2), 0 2px 6px rgb(14 22 19 / .18); transition: transform var(--sf-t); }
+:root:not(#_):not(#_):not(#_) .sf-ask input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--sf-surface); box-shadow: 0 0 0 1px var(--sf-line-2), 0 2px 6px rgb(14 22 19 / .18); }
+:root:not(#_):not(#_):not(#_) .sf-ask input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.08); }
+:root:not(#_):not(#_):not(#_) .sf-ask input[type="range"]:focus-visible { outline: 2px solid var(--sf-green); outline-offset: 2px; border-radius: 8px; }
+:root:not(#_):not(#_):not(#_) .sf-act { display: grid; justify-items: center; gap: 8px; width: 100%; margin-top: 16px; }
+:root:not(#_):not(#_):not(#_) .sf-cta { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; padding: 0 24px; border-radius: var(--sf-r-ctl); background: var(--sf-green); color: #FFFFFF; font-size: 17px; font-weight: 700; text-decoration: none; transition: background-color var(--sf-t), transform var(--sf-t); }
+:root:not(#_):not(#_):not(#_) .sf-cta:hover { background: var(--sf-green-2); color: #FFFFFF; }
+:root:not(#_):not(#_):not(#_) .sf-cta:active { transform: scale(.985); }
+:root:not(#_):not(#_):not(#_) .sf-cta:focus-visible { outline: 2px solid var(--sf-green); outline-offset: 3px; }
+:root:not(#_):not(#_):not(#_) .sf-free { color: var(--sf-ink-2); font-size: 13px; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .rp-public .sf-title { max-width: 26ch; margin-top: 28px; color: var(--sf-ink); font-size: var(--sf-fs-title); font-weight: 700; line-height: 1.4; text-wrap: balance; }
+:root:not(#_):not(#_):not(#_) .sf-body { max-width: 34ch; margin-top: 6px; color: var(--sf-ink-2); font-size: 15px; line-height: 1.6; text-wrap: balance; }
+:root:not(#_):not(#_):not(#_) .sf-fine { max-width: 44ch; margin-top: 14px; color: var(--sf-ink-2); font-size: 13px; line-height: 1.6; text-wrap: balance; }
+@media (min-width: 900px) {
+  :root:not(#_):not(#_):not(#_) .sf-hero-in { grid-template-columns: minmax(0, 1fr) minmax(0, 520px); grid-template-areas: "hook card" "title card" "body card" "fine card"; align-content: center; justify-items: start; column-gap: 72px; max-width: calc(var(--k-wide-w) + 48px); min-height: min(640px, calc(100dvh - 72px)); padding: 48px 24px; text-align: start; }
+  :root:not(#_):not(#_):not(#_) .sf-hook { grid-area: hook; }
+  :root:not(#_):not(#_):not(#_) .rp-public .sf-title { grid-area: title; max-width: 22ch; margin-top: 10px; line-height: 1.3; }
+  :root:not(#_):not(#_):not(#_) .sf-body { grid-area: body; margin-top: 12px; font-size: var(--sf-fs-strong); }
+  :root:not(#_):not(#_):not(#_) .sf-fine { grid-area: fine; margin-top: 18px; }
+  :root:not(#_):not(#_):not(#_) .sf-hero-card { grid-area: card; align-self: center; width: 100%; padding: 36px; border: 1px solid var(--sf-line); border-radius: 24px; background: var(--sf-surface); box-shadow: var(--sf-shadow); }
+  :root:not(#_):not(#_):not(#_) .sf-hero-card .sf-ask { margin-top: 20px; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+  :root:not(#_):not(#_):not(#_) .sf-figure { margin-top: 0; min-height: 120px; }
+}
+@media (max-width: 899px) {
+  :root:not(#_):not(#_):not(#_) .sf-hero-card { display: contents; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not(#_):not(#_):not(#_) .sf-cta:active, :root:not(#_):not(#_):not(#_) .sf-ask input[type="range"]:active::-webkit-slider-thumb { transform: none; }
+}
+
+/* ---------- The home under the hero: on the page's own ground, in the same parts as every other screen ---------- */
+/* One gutter for the whole page on a phone (16, as on every other screen); on a computer the 1200 container. */
+:root:not(#_):not(#_):not(#_) .rp-home :is(.hf-wrap, .dh-trust-copy) { width: min(var(--k-wide-w), calc(100% - 32px)); max-width: none; margin-inline: auto; }
+@media (min-width: 768px) {
+  :root:not(#_):not(#_):not(#_) .rp-home :is(.hf-wrap, .dh-trust-copy) { width: min(var(--k-wide-w), calc(100% - 48px)); }
+}
+/* «كيف نشتغل؟»: a step is a row, a round number, its name and the line under it. */
+:root:not(#_):not(#_):not(#_) .rp-home .hco-steps { padding-top: 32px; }
+:root:not(#_):not(#_):not(#_) .rp-home .hco-steps > h2 { position: static; width: auto; height: auto; margin: 0 0 12px; overflow: visible; clip: auto; clip-path: none; white-space: normal; color: var(--sf-ink); font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .rp-home .hco-steps ol { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+:root:not(#_):not(#_):not(#_) .rp-home .hco-steps li { grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: auto auto; justify-items: start; align-items: center; gap: 0 12px; min-height: 72px; padding: 12px 16px; border: 1px solid var(--sf-line); border-radius: var(--sf-r-card); background: var(--sf-surface); box-shadow: var(--sf-shadow); text-align: start; }
+:root:not(#_):not(#_):not(#_) .rp-home .hco-steps .hco-step-num { grid-row: span 2; width: 44px; height: 44px; border-radius: 50%; background: var(--sf-soft); color: var(--sf-ink); font-size: 17px; font-weight: 700; box-shadow: none; }
+:root:not(#_):not(#_):not(#_) .rp-home .hco-steps li > b { display: block; align-self: end; color: var(--sf-ink); font-size: 17px; font-weight: 700; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .rp-home .hco-steps .hco-step-icon { display: none; }
+:root:not(#_):not(#_):not(#_) .rp-home .hco-steps .hco-step-text { display: block; align-self: start; color: var(--sf-ink-2); font-size: 15px; font-weight: 400; line-height: 1.5; }
+/* «ليش تثق بالرقم؟»: three reasons, each a card; no coloured band. */
+:root:not(#_):not(#_):not(#_) .rp-home.dh .dh-trust { margin-top: 40px; background: transparent; }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .dh-trust .dh-trust-copy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0; }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .dh-trust .dh-trust-copy > h2 { margin: 0 0 2px; color: var(--sf-ink); font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .dh-trust .dh-trust-copy > p { margin: 0; padding: 16px; border: 1px solid var(--sf-line); border-radius: var(--sf-r-card); background: var(--sf-surface); box-shadow: var(--sf-shadow); color: var(--sf-ink-2); font-size: 15px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .dh-trust .dh-trust-copy > p > b { display: block; margin: 0 0 2px; color: var(--sf-ink); font-size: 17px; font-weight: 700; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .dh-trust .dh-trust-copy > .hf-link { justify-self: start; min-height: 44px; color: var(--sf-green); font-size: 15px; font-weight: 700; }
+/* «أسئلة تتكرر»: the mark at a question's end is read as a control. */
+:root:not(#_):not(#_):not(#_) .rp-home.dh .dh-howfaq { padding-top: 40px; }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .dh-faq summary::after { color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .dh-faq :is(details, details:last-of-type) { border-color: var(--sf-line); }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .dh-faq details p { color: var(--sf-ink-2); }
+@media (min-width: 900px) {
+  :root:not(#_):not(#_):not(#_) .rp-home .hco-steps { padding-top: 24px; }
+  :root:not(#_):not(#_):not(#_) .rp-home .hco-steps > h2 { margin-bottom: 20px; }
+  :root:not(#_):not(#_):not(#_) .rp-home .hco-steps ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  :root:not(#_):not(#_):not(#_) .rp-home .hco-steps li { align-items: start; padding: 20px; }
+  :root:not(#_):not(#_):not(#_) .rp-home.dh .dh-trust { margin-top: 72px; }
+  :root:not(#_):not(#_):not(#_) .rp-home.dh .dh-trust .dh-trust-copy { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  :root:not(#_):not(#_):not(#_) .rp-home.dh .dh-trust .dh-trust-copy > :is(h2, .hf-link) { grid-column: 1 / -1; }
+  :root:not(#_):not(#_):not(#_) .rp-home.dh .dh-trust .dh-trust-copy > h2 { margin-bottom: 8px; }
+  :root:not(#_):not(#_):not(#_) .rp-home.dh .dh-trust .dh-trust-copy > p { padding: 20px; }
+  :root:not(#_):not(#_):not(#_) .rp-home.dh .dh-howfaq { padding-top: 72px; }
+}
+
+/* ================= «حصادي»، «محفظتي»، «خفّض فواتيرك» =================
+ * The figure is the hero: one size for it on every one of the three, the words around it small. Green is money
+ * that comes back; the one warm colour is money lost; a cost is plain ink.
+ */
+:root:not(#_):not(#_):not(#_) .ws-hero { gap: 16px; padding: 22px 20px; }
+:root:not(#_):not(#_):not(#_) .ws-hero-label { color: var(--sf-ink-2); font-size: 15px; font-weight: 400; }
+:root:not(#_):not(#_):not(#_) .ws-hero-label svg { color: var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .ws-hero-figure { color: var(--sf-green); }
+:root:not(#_):not(#_):not(#_) :is(.ws-hero-figure, .hv-hero .ws-hero-figure) b { font-size: var(--sf-fs-fig); line-height: 1.05; }
+:root:not(#_):not(#_):not(#_) .ws-hero-figure span { color: var(--sf-ink-2); font-size: 17px; font-weight: 400; }
+:root:not(#_):not(#_):not(#_) .ws[data-state="gap"] .ws-hero-figure { color: var(--sf-warm); }
+:root:not(#_):not(#_):not(#_) .wb .ws-hero-figure { color: var(--sf-ink); }
+:root:not(#_):not(#_):not(#_) .ws-hero-sub { color: var(--sf-ink-2); line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .ws-ring { border-color: var(--sf-line); }
+:root:not(#_):not(#_):not(#_) .ws-ring-mid { color: var(--sf-ink); }
+:root:not(#_):not(#_):not(#_) .ws-ring-mid span { color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) .ws-ring-key li { color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) .ws-ring-key i { border-radius: 50%; }
+:root:not(#_):not(#_):not(#_) .ws-ring-key b { color: var(--sf-ink); }
+:root:not(#_):not(#_):not(#_) .ws-meter { background: var(--sf-soft); border-radius: 999px; }
+:root:not(#_):not(#_):not(#_) :is(.ws-row-stub, .wb-deal-stub) { background: transparent; color: var(--sf-ink-2); border-inline-start: 1px solid var(--sf-line); }
+:root:not(#_):not(#_):not(#_) .wb-deal-stub b { color: var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .wb-deal-stub i { border-top-color: var(--sf-line); color: var(--sf-ink-2); font-weight: 400; }
+:root:not(#_):not(#_):not(#_) :is(.ws-fix, .wp-door, .wk-next-link) { background: var(--sf-surface); color: var(--sf-ink); border: 1px solid var(--sf-line); border-radius: var(--sf-r-card); box-shadow: var(--sf-shadow); }
+:root:not(#_):not(#_):not(#_) .ws-statement { border: 1px solid var(--sf-line); background: var(--sf-surface); }
+:root:not(#_):not(#_):not(#_) .wp-tabs { background: var(--sf-surface); border-bottom-color: var(--sf-line); }
+/* What he can keep: the one green moment on the bills page. */
+:root:not(#_):not(#_):not(#_) .wb-hero-save { background: var(--sf-green-soft); color: var(--sf-ink); box-shadow: none; border-radius: var(--sf-r-tile); font-weight: 400; }
+:root:not(#_):not(#_):not(#_) .wb-hero-save b { color: var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .wb-hero-save.is-none { background: var(--sf-soft); color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) :is(.wb-chip, .wb-kind) { background: var(--sf-soft); border-radius: var(--sf-r-ctl); transition: background-color var(--sf-t), box-shadow var(--sf-t); }
+:root:not(#_):not(#_):not(#_) :is(.wb-chip, .wb-kind).is-on { background: var(--sf-green-soft); color: var(--sf-green-2); box-shadow: inset 0 0 0 2px var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .wb-kind { background: transparent; }
+:root:not(#_):not(#_):not(#_) .wb-kind-icon { border-radius: 50%; background: var(--sf-soft); color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) .wb-kind.is-on .wb-kind-icon { background: var(--sf-green); color: #FFFFFF; }
+:root:not(#_):not(#_):not(#_) .wb-kind.is-on { background: transparent; box-shadow: none; color: var(--sf-ink); font-weight: 700; }
+:root:not(#_):not(#_):not(#_) :is(.wb-deal, .hv-step) { border-color: var(--sf-line); border-radius: var(--sf-r-card); background: var(--sf-surface); box-shadow: var(--sf-shadow); }
+:root:not(#_):not(#_):not(#_) .wb-deal.is-first,
+:root:not(#_):not(#_):not(#_) .hv-plan li:first-child .hv-step { border-color: var(--sf-green); box-shadow: 0 0 0 1px var(--sf-green); }
+/* A step's number: a round mark, like the picture at the head of any row. */
+:root:not(#_):not(#_):not(#_) .hv-step-n { border-radius: 50%; background: var(--sf-soft); color: var(--sf-ink); font-size: 17px; }
+:root:not(#_):not(#_):not(#_) .hv-plan li:first-child .hv-step-n { background: var(--sf-green); color: #FFFFFF; }
+:root:not(#_):not(#_):not(#_) .hv-step-words b { font-size: 17px; }
+:root:not(#_):not(#_):not(#_) .hv-step-words { color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) .hv-step-words b { color: var(--sf-ink); }
+:root:not(#_):not(#_):not(#_) .hv-step-amount b { font-size: var(--sf-fs-strong); }
+:root:not(#_):not(#_):not(#_) .ws[data-state="gap"] .hv-plan li:first-child .hv-step-amount { color: var(--sf-warm); }
+@media (min-width: 900px) {
+  :root:not(#_):not(#_):not(#_) .ws-ring, :root:not(#_):not(#_):not(#_) .hv-hero .ws-ring { border-color: var(--sf-line); }
+}
+
+/* ---------- «محفظتي»: his cards as their real pictures, laid straight inside the card, one over the edge of the other ---------- */
+:root:not(#_):not(#_):not(#_) .k-reveal { --k-hand-above: -20px; --k-hand-shadow: 0 8px 18px -10px rgb(14 22 19 / .4); }
+/* The hand starts its own inset below the card's top edge, so the card starts where the block does. */
+:root:not(#_):not(#_):not(#_) .k-reveal > .k-hand { margin-top: calc(-1 * var(--k-hand-above)); }
+:root:not(#_):not(#_):not(#_) .k-page--result > .k-reveal,
+:root:not(#_):not(#_):not(#_) .k-page--result .k-col--side > .k-reveal { margin-top: calc(var(--k-s4) - var(--k-s5)); }
+:root:not(#_):not(#_):not(#_) .k-hand .k-hand-card,
+:root:not(#_):not(#_):not(#_) .k-hand[data-n] .k-hand-card:nth-child(n) { --k-hand-turn: 0deg; --k-hand-y: 0px; }
+:root:not(#_):not(#_):not(#_) .k-hand[data-n="2"] .k-hand-card:nth-child(1) { --k-hand-x: 0px; }
+:root:not(#_):not(#_):not(#_) .k-hand[data-n="2"] .k-hand-card:nth-child(2) { --k-hand-x: calc(100% - var(--k-hand-card)); }
+:root:not(#_):not(#_):not(#_) .k-hand-pic { box-shadow: 0 0 0 1px rgb(14 22 19 / .06), var(--k-hand-shadow); }
+:root:not(#_):not(#_):not(#_) .k-hand-tag { background: var(--sf-surface); color: var(--sf-ink); box-shadow: 0 0 0 1px var(--sf-line); font-weight: 400; }
+:root:not(#_):not(#_):not(#_) .k-reveal > .k-panel .k-total-label { color: var(--sf-ink-2); font-size: var(--sf-fs-body); font-weight: 400; }
+:root:not(#_):not(#_):not(#_) .k-reveal > .k-panel .k-total-figure small { color: var(--sf-ink-2); font-size: var(--sf-fs-strong); font-weight: 400; }
+:root:not(#_):not(#_):not(#_) .k-reveal > .k-panel .k-total-sub { color: var(--sf-ink-2); }
+/* A row of «وين تستخدم كل بطاقة؟» and of «تصفّح»: the round mark, the name, and what is at the end. */
+:root:not(#_):not(#_):not(#_) .ws-guide li { min-height: 64px; padding: 10px 16px; border-color: var(--sf-line); border-radius: var(--sf-r-tile); background: var(--sf-surface); gap: 12px; }
+:root:not(#_):not(#_):not(#_) :is(.ws-guide-icon, .br-shelf-icon) { width: 44px; height: 44px; border-radius: 50%; background: var(--sf-soft); color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) :is(.ws-guide-icon, .br-shelf-icon) svg { width: 22px; height: 22px; }
+:root:not(#_):not(#_):not(#_) .ws-guide-words { color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) .ws-guide-words b { color: var(--sf-ink); }
+:root:not(#_):not(#_):not(#_) .ws-guide-rate { padding: 0; background: transparent; color: var(--sf-green); font-size: var(--sf-fs-strong); }
+:root:not(#_):not(#_):not(#_) .br-shelf { gap: 12px; padding: 12px 16px; border-color: var(--sf-line); border-radius: var(--sf-r-card); background: var(--sf-surface); box-shadow: var(--sf-shadow); }
+:root:not(#_):not(#_):not(#_) .br-shelf-count { color: var(--sf-ink-2); font-size: var(--sf-fs-body); font-weight: 400; }
+:root:not(#_):not(#_):not(#_) .br-shelf > svg { color: var(--sf-ink-2); }
+/* A company's mark: round, its logo whole inside it; a company whose logo we don't hold shows its short name or its first letter. */
+:root:not(#_):not(#_):not(#_) .wp-logo { border-radius: 50%; background: var(--sf-surface); box-shadow: 0 0 0 1px var(--sf-line); }
+:root:not(#_):not(#_):not(#_) .wp-logo img { width: 74%; height: 74%; object-fit: contain; }
+:root:not(#_):not(#_):not(#_) .wp-logo.wp-logo--name { padding: 4px; background: var(--sf-soft); color: var(--sf-ink-2); box-shadow: none; font-size: var(--sf-fs-cap); font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+:root:not(#_):not(#_):not(#_) .wp-logo.wp-logo--letter { font-size: var(--sf-fs-strong); }
+:root:not(#_):not(#_):not(#_) .wb-brand { border-radius: var(--sf-r-tile); color: var(--sf-ink); font-weight: 400; box-shadow: inset 0 0 0 1px var(--sf-line); }
+:root:not(#_):not(#_):not(#_) .wb-brand.is-on { background: var(--sf-green-soft); color: var(--sf-green-2); font-weight: 700; box-shadow: inset 0 0 0 2px var(--sf-green); }
+/* A cheaper plan: its price is a cost, in plain ink; what he keeps is the one green figure, at the end. */
+:root:not(#_):not(#_):not(#_) .wb-deal-price { color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) .wb-deal-price b { color: var(--sf-ink); font-size: var(--sf-fs-strong); }
+:root:not(#_):not(#_):not(#_) .wb-deal-stub { border-inline-start: 0; }
+:root:not(#_):not(#_):not(#_) .wb-deal-stub i { margin-top: 2px; padding-top: 0; border-top: 0; }
+
+/* ---------- «حصادي» on a computer: a board of two columns, the number and the plan, and the wallet beside them ---------- */
+:root:not(#_):not(#_):not(#_) .hv-side { display: none; }
+@media (min-width: 1024px) {
+  :root:not(#_):not(#_):not(#_) .hv-page.has-side { display: grid; grid-template-columns: minmax(0, 1fr) 360px; column-gap: 32px; align-items: start; }
+  :root:not(#_):not(#_):not(#_) .hv-page.has-side > * { grid-column: 1; }
+  :root:not(#_):not(#_):not(#_) .hv-page.has-side > :first-child { grid-column: 1 / -1; }
+  :root:not(#_):not(#_):not(#_) .hv-page.has-side > .hv-side { display: grid; gap: 14px; grid-column: 2; grid-row: 2 / span 3; padding: 20px; border: 1px solid var(--sf-line); border-radius: var(--sf-r-card); background: var(--sf-surface); box-shadow: var(--sf-shadow); }
+  /* With the legend gone to the side's width, the number's card keeps the number and the ring in one row. */
+  :root:not(#_):not(#_):not(#_) .hv-page.has-side .hv-hero { grid-template-columns: minmax(0, 1fr) auto; }
+  :root:not(#_):not(#_):not(#_) .hv-page.has-side .hv-hero .ws-ring { padding-inline-start: 24px; }
+}
+/* His cards as their real pictures, one over the other, each a little lower. */
+:root:not(#_):not(#_):not(#_) .hv-side-stack { position: relative; display: grid; justify-items: center; padding-top: calc(var(--n, 1) * 0px); }
+:root:not(#_):not(#_):not(#_) .hv-side-stack > span { grid-area: 1 / 1; width: 78%; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 20px -10px rgb(14 22 19 / .35); transition: transform var(--sf-t); }
+:root:not(#_):not(#_):not(#_) .hv-side-stack[data-n="2"] > span:nth-child(1) { transform: translateY(-14px) scale(.94); }
+:root:not(#_):not(#_):not(#_) .hv-side-stack[data-n="2"] { padding-top: 16px; }
+:root:not(#_):not(#_):not(#_) .hv-side-stack[data-n="3"] > span:nth-child(1) { transform: translateY(-28px) scale(.88); }
+:root:not(#_):not(#_):not(#_) .hv-side-stack[data-n="3"] > span:nth-child(2) { transform: translateY(-14px) scale(.94); }
+:root:not(#_):not(#_):not(#_) .hv-side-stack[data-n="3"] { padding-top: 30px; }
+:root:not(#_):not(#_):not(#_) .hv-side-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: var(--sf-ink); text-decoration: none; }
+:root:not(#_):not(#_):not(#_) .hv-side-head h2 { margin: 0; font-size: var(--sf-fs-head); font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .hv-side-head svg { width: 20px; height: 20px; color: var(--sf-ink-2); }
+:root:not(#_):not(#_):not(#_) .hv-side-head:focus-visible { outline: 2px solid var(--sf-green); outline-offset: 2px; border-radius: 8px; }
+:root:not(#_):not(#_):not(#_) .hv-side-rows { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+:root:not(#_):not(#_):not(#_) .hv-side-rows li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding-block: 8px; border-top: 1px solid var(--sf-line); }
+:root:not(#_):not(#_):not(#_) .hv-side-art { width: 56px; border-radius: 6px; overflow: hidden; }
+:root:not(#_):not(#_):not(#_) .hv-side-words { display: grid; min-width: 0; color: var(--sf-ink-2); font-size: 13px; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .hv-side-words b { overflow: hidden; color: var(--sf-ink); font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ================= The parts new work is made of =================
+ * A card, a row, a figure and a loading skeleton, under their own names: a page written after today uses these
+ * and no part of «النقش».
+ */
+:root:not(#_):not(#_):not(#_) .sf-card { padding: 20px; border: 1px solid var(--sf-line); border-radius: var(--sf-r-card); background: var(--sf-surface); box-shadow: var(--sf-shadow); }
+:root:not(#_):not(#_):not(#_) .sf-rows { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+:root:not(#_):not(#_):not(#_) .sf-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 72px; padding: 12px 16px; border: 1px solid var(--sf-line); border-radius: var(--sf-r-card); background: var(--sf-surface); box-shadow: var(--sf-shadow); color: var(--sf-ink); text-decoration: none; }
+:root:not(#_):not(#_):not(#_) .sf-row-pic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--sf-soft); color: var(--sf-ink-2); font-size: 17px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .sf-row-pic svg { width: 22px; height: 22px; }
+:root:not(#_):not(#_):not(#_) .sf-row-pic.is-n { background: var(--sf-green); color: #FFFFFF; }
+:root:not(#_):not(#_):not(#_) .sf-row-words { display: grid; min-width: 0; color: var(--sf-ink-2); font-size: 15px; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .sf-row-words b { color: var(--sf-ink); font-size: 17px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .sf-row-amount { display: grid; justify-items: end; color: var(--sf-ink-2); font-size: 13px; line-height: 1.4; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .sf-row-amount b { color: var(--sf-ink); font-size: var(--sf-fs-strong); font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .sf-row-amount.is-back b { color: var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .sf-row-amount.is-lost b { color: var(--sf-warm); }
+:root:not(#_):not(#_):not(#_) .sf-fig-label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--sf-ink-2); font-size: 15px; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .sf-fig { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 0; color: var(--sf-ink); }
+:root:not(#_):not(#_):not(#_) .sf-fig b { font-size: var(--sf-fs-fig); font-weight: 700; line-height: 1.05; }
+:root:not(#_):not(#_):not(#_) .sf-fig span { color: var(--sf-ink-2); font-size: 17px; }
+:root:not(#_):not(#_):not(#_) .sf-fig.is-back b { color: var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .sf-fig.is-lost b { color: var(--sf-warm); }
+/* A place held while something loads: a soft shape with one slow sweep; still for visitors who ask for less motion. */
+:root:not(#_):not(#_):not(#_) .sf-skel { display: block; border-radius: 10px; background: linear-gradient(100deg, var(--sf-soft) 30%, #F8FAF9 50%, var(--sf-soft) 70%) 0 0 / 300% 100%; animation: sf-sweep 1.4s linear infinite; }
+@keyframes sf-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  :root:not(#_):not(#_):not(#_) .sf-skel { animation: none; }
+}
+
+/* ---------- The system's own page (/style) ---------- */
+:root:not(#_):not(#_):not(#_) .sf-style-block { display: grid; gap: 12px; }
+:root:not(#_):not(#_):not(#_) .sf-style-note { margin: 0; color: var(--sf-ink-2); font-size: 15px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .sf-style-stack { display: grid; gap: 12px; justify-items: start; }
+:root:not(#_):not(#_):not(#_) .sf-style-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+:root:not(#_):not(#_):not(#_) .sf-swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+:root:not(#_):not(#_):not(#_) .sf-swatches li { display: grid; gap: 2px; padding: 12px; border: 1px solid var(--sf-line); border-radius: var(--sf-r-tile); background: var(--sf-surface); color: var(--sf-ink-2); font-size: 13px; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .sf-swatches b { color: var(--sf-ink); font-size: 15px; }
+:root:not(#_):not(#_):not(#_) .sf-swatches code { font-family: inherit; font-size: 13px; }
+:root:not(#_):not(#_):not(#_) .sf-swatch { display: block; height: 56px; margin-bottom: 6px; border-radius: 12px; }
+:root:not(#_):not(#_):not(#_) .sf-swatch.has-line { box-shadow: inset 0 0 0 1px var(--sf-line); }
+:root:not(#_):not(#_):not(#_) .sf-type { display: grid; gap: 12px; }
+:root:not(#_):not(#_):not(#_) .sf-type-name { margin: 0; font-size: var(--sf-fs-title); font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .sf-type ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+:root:not(#_):not(#_):not(#_) .sf-type li { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: baseline; gap: 12px; color: var(--sf-ink-2); font-size: 13px; }
+:root:not(#_):not(#_):not(#_) .sf-type li b { color: var(--sf-ink); line-height: 1.4; }
+:root:not(#_):not(#_):not(#_) .sf-type-digits { margin: 0; color: var(--sf-ink); font-size: var(--sf-fs-title); font-weight: 700; line-height: 1.2; text-align: start; }
+:root:not(#_):not(#_):not(#_) .sf-style-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+:root:not(#_):not(#_):not(#_) .sf-style-ask { margin-top: 0; }
+:root:not(#_):not(#_):not(#_) .sf-skel-demo { display: grid; gap: 10px; width: 100%; }
+:root:not(#_):not(#_):not(#_) .sf-style-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px; }
+:root:not(#_):not(#_):not(#_) .sf-style-tabs span { display: grid; justify-items: center; gap: 4px; min-height: 52px; align-content: center; color: var(--sf-ink-2); font-size: 13px; }
+:root:not(#_):not(#_):not(#_) .sf-style-tabs span.is-on { color: var(--sf-green); font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .sf-style-tabs svg { width: 22px; height: 22px; }
+:root:not(#_):not(#_):not(#_) .sf-style-space { display: grid; gap: 16px; }
+:root:not(#_):not(#_):not(#_) :is(.sf-space, .sf-radii) { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin: 0; padding: 0; list-style: none; color: var(--sf-ink-2); font-size: 13px; }
+:root:not(#_):not(#_):not(#_) :is(.sf-space, .sf-radii) li { display: grid; justify-items: center; gap: 6px; }
+:root:not(#_):not(#_):not(#_) .sf-space i { display: block; background: var(--sf-green); border-radius: 2px; }
+:root:not(#_):not(#_):not(#_) .sf-radii i { display: block; width: 56px; height: 56px; border: 2px solid var(--sf-green); background: var(--sf-green-soft); }
+
+/* ================= Under the finger: 44 or more =================
+ * Everything pressed on its own is at least 44 in both directions. The words do not move: a small control gains
+ * room around it, not a bigger face.
+ */
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) .rp-shell-logo { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-footer .rp-shell-legal-links a { justify-content: center; min-width: 44px; min-height: 44px; }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-footer nav a { min-height: 44px; }
+:root:not(#_):not(#_):not(#_) .rp-public .k-link.k-link--inline { padding-block: 14px; margin-block: -14px; }
+:root:not(#_):not(#_):not(#_) .rp-public :is(.mw-perk-source a, .mw-card-links a, .mw-card-links button, .mw-more a) { display: inline-flex; align-items: center; min-height: 44px; }
+:root:not(#_):not(#_):not(#_) .rp-public :is(.wb-fix-acts .k-link, .wb-due .k-link, .wb-alts > .k-link, .wb-fix-msg .k-link) { min-height: 44px; }
+/* A line that opens: the whole line is the control. */
+:root:not(#_):not(#_):not(#_) .rp-public :is(.bo-sources, .sh-how, .wb-sources) { padding-block: 6px; border-color: var(--sf-line); border-radius: var(--sf-r-tile); background: var(--sf-surface); }
+:root:not(#_):not(#_):not(#_) .rp-public :is(.bo-sources, .sh-how, .wb-sources) > summary { min-height: 0; padding-block: 10px; color: var(--sf-ink); font-size: 15px; font-weight: 700; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .rp-public :is(.bo-sources, .sh-how, .wb-sources) > :is(p, ul):last-child { margin-bottom: 10px; }
+/* The links inside it: one to a line's height, so two are never pressed for one. */
+:root:not(#_):not(#_):not(#_) .rp-public .bo-sources li a,
+:root:not(#_):not(#_):not(#_) .rp-public .wb-sources ul a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; color: var(--sf-green); }
+:root:not(#_):not(#_):not(#_) .rp-public .wb-sources ul { gap: 0 16px; }
+
+/* The footer: quiet lines, no heavy rules. */
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-footer .rp-shell-footnote { border-color: var(--sf-line); color: var(--sf-ink-2); opacity: 1; }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-footer :is(.rp-shell-footer-fold, .rp-shell-footer-fold:last-of-type) { border-color: var(--sf-line); }
+:root:not(#_):not(#_):not(#_) .rp-public .rp-shell-footer .rp-shell-footer-brand .rp-shell-footer-line { color: var(--sf-ink-2); font-weight: 400; }
+
+/* «اسأل ريال+»: a white pill over the page, no gold ring. */
+:root:not(#_):not(#_):not(#_) .wm-ask { background: var(--sf-surface); color: var(--sf-ink); box-shadow: 0 0 0 1px var(--sf-line), 0 6px 18px -6px rgb(14 22 19 / .22); }
+:root:not(#_):not(#_):not(#_) .wm-ask:focus-visible { outline: 2px solid var(--sf-green); outline-offset: 2px; }
