@@ -413,6 +413,8 @@ html:has(.rp-public) body { background: var(--sf-page); }
   /* A wide screen: the cards as large as the board allows. */
   :root:not(#_):not(#_):not(#_) .sf-hero-in { grid-template-columns: minmax(0, 1fr) minmax(0, 600px); }
   :root:not(#_):not(#_):not(#_) .sf-fan { height: 252px; --sf-fan-w: 312px; }
+  /* The question and the button take the column's whole width, so their edge is the page's edge. */
+  :root:not(#_):not(#_):not(#_) .sf-ask, :root:not(#_):not(#_):not(#_) .sf-act { max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root:not(#_):not(#_):not(#_) .sf-fan-card { transition: none; }
