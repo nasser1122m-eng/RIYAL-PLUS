@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, POWER, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, nextDue, offerLive, powerAfter, serviceTips, servicesOf } from "./subs-catalog";
+import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, OFFER_FRESH_DAYS, POWER, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, altRows, altsOf, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, isGymOffer, nextDue, offerFresh, offerLive, powerAfter, serviceTips, servicesOf } from "./subs-catalog";
 
 const tip = (picked: Record<string, string>, service: string) => serviceTips(picked).find((t) => t.service === service);
 const near = (a: number | null | undefined, b: number) => assert.ok(a != null && Math.abs(a - b) < 0.005, `${a} ≠ ${b}`);
@@ -106,9 +106,15 @@ describe("«خفّض فواتيرك»: what a subscription could cost less", () 
 });
 
 describe("«فواتير البيت»: only bills with a way down, each way from an official page", () => {
-  it("the four bills, each with ways that carry a source", () => {
-    assert.deepEqual(BILL_TYPES.map((b) => b.id), ["power", "water", "help", "rent"]);
+  it("the five bills: the two with other sellers first, then the three with ways that carry a source", () => {
+    assert.deepEqual(BILL_TYPES.map((b) => b.id), ["help", "gym", "power", "water", "rent"]);
     for (const b of BILL_TYPES) {
+      // A bill opens on other sellers or on ways, never on both and never on nothing.
+      if (b.alts) {
+        assert.equal(b.fixes.length, 0, b.id);
+        assert.ok(altsOf(b.alts).length >= 2, b.id);
+        continue;
+      }
       assert.ok(b.fixes.length >= 3, b.id);
       assert.equal(new Set(b.fixes.map((f) => f.id)).size, b.fixes.length, b.id);
       for (const f of b.fixes) {
@@ -125,7 +131,8 @@ describe("«فواتير البيت»: only bills with a way down, each way from
     assert.equal(billsYearly({ power: 300 }), 3600);
     assert.equal(billsYearly({ rent: 30000 }), 30000);
     assert.equal(billsYearly({ power: 300, water: 50, help: 1500, rent: 30000 }), 3600 + 600 + 18000 + 30000);
-    assert.equal(billsYearly({ gym: 129, insurance: 1200, other: 77, "home-net": 287.5 } as Record<string, number>), 0);
+    assert.equal(billsYearly({ gym: 129 }), 1548);
+    assert.equal(billsYearly({ insurance: 1200, other: 77, "home-net": 287.5 } as Record<string, number>), 0);
     assert.equal(billsYearly({ nope: 500, power: -3, water: Number.NaN } as Record<string, number>), 0);
   });
 });
@@ -189,5 +196,84 @@ describe("«فواتير البيت»: when a bill falls due, and the reminder",
     assert.match(ics, /DTSTART;VALUE=DATE:20270401\r\n/);
     assert.doesNotMatch(ics, /RRULE/);
     assert.equal(billIcs(rent, "5", "2026-11-22"), null);
+  });
+});
+
+describe("«بدائل أرخص»: the other sellers of a bill, with the prices on their own pages", () => {
+  it("every seller has one id of its own, a page it was read from, a read date and priced plans", () => {
+    const ids = [...MOBILE_BRANDS, ...SERVICES, ...ALTS].map((b) => b.id);
+    assert.equal(new Set(ids).size, ids.length);
+    const planIds = ALTS.flatMap((a) => a.plans.map((p) => p.id));
+    assert.equal(new Set(planIds).size, planIds.length);
+    for (const a of ALTS) {
+      assert.match(a.source, /^https:\/\//, a.id);
+      assert.match(a.readOn ?? "", /^\d{4}-\d{2}-\d{2}$/, a.id);
+      assert.ok(a.plans.length > 0, a.id);
+      assert.ok((a.tile ?? a.nameAr).split(" ").every((w) => w.length <= 7), `${a.id}: «${a.tile ?? a.nameAr}»`);
+      assert.equal(brandOf(a.id)?.nameAr, a.nameAr);
+      for (const p of a.plans) {
+        assert.ok(p.price > 0, p.id);
+        if (p.offer) assert.ok(p.offer.price > 0 && p.offer.price < p.price, `${p.id} offer`);
+        // A gym is paid by the month or the year; cleaning help by the visit.
+        assert.equal(p.per === "visit", a.bill === "help", p.id);
+      }
+    }
+  });
+
+  it("with nothing typed: every plan, the cheapest in a year first", () => {
+    const rows = altRows("gym", 0, "2027-03-01");
+    assert.equal(rows.length, 12);
+    assert.deepEqual(rows.slice(0, 4).map((r) => r.plan.id), ["ft-express-12", "gn-core", "pg-core", "gn-plus"]);
+    assert.equal(rows[0].yearly, 1899);
+    assert.equal(rows[1].yearly, 229 * 12);
+    assert.ok(rows.every((r) => r.saves === null && !r.onOffer));
+    for (let i = 1; i < rows.length; i++) assert.ok(rows[i].yearly >= rows[i - 1].yearly);
+  });
+
+  it("once he types what he pays: only what costs less, with what he keeps in a year", () => {
+    const rows = altRows("gym", 300, "2027-03-01"); // 3,600 a year
+    assert.deepEqual(rows.map((r) => r.plan.id), ["ft-express-12", "gn-core", "pg-core", "gn-plus"]);
+    assert.equal(rows[0].saves, 3600 - 1899);
+    assert.equal(rows[1].saves, 3600 - 2748);
+    assert.equal(rows[3].saves, 600);
+    // He already pays less than the cheapest: nothing is offered.
+    assert.deepEqual(altRows("gym", 150, "2027-03-01"), []);
+  });
+
+  it("an offer price counts for fourteen days after its reading, then the regular price returns", () => {
+    assert.equal(OFFER_FRESH_DAYS, 14);
+    assert.equal(offerFresh("2026-11-22", "2026-11-22"), true);
+    assert.equal(offerFresh("2026-11-22", "2026-12-06"), true);
+    assert.equal(offerFresh("2026-11-22", "2026-12-07"), false);
+    assert.equal(offerFresh("2026-11-22", "2026-11-21"), false);
+    const fresh = altRows("gym", 0, "2026-11-22");
+    assert.equal(fresh[0].plan.id, "ft-express-12");
+    assert.equal(fresh[0].onOffer, true);
+    near(fresh[0].yearly, 1234.34);
+    // Fitness Time's Pro year under its offer (2,551.45) sits under GymNation's Core (2,748) while it is fresh.
+    assert.ok(fresh.findIndex((r) => r.plan.id === "ft-pro-12") < fresh.findIndex((r) => r.plan.id === "gn-core"));
+    const stale = altRows("gym", 0, "2026-12-07");
+    assert.equal(stale[0].onOffer, false);
+    assert.equal(stale[0].yearly, 1899);
+  });
+
+  it("cleaning by the visit: counted by the visits he picks a week, 52 weeks", () => {
+    const two = altRows("help", 0, "2026-11-22");
+    assert.deepEqual(two.map((r) => r.plan.id), ["ym-2h", "jl-4h", "ym-4h"]);
+    assert.equal(two[1].yearly, 140 * 2 * 52);
+    assert.equal(altRows("help", 0, "2026-11-22", 1)[1].yearly, 140 * 52);
+    // 3,000 a month for a live-in worker against two visits a week.
+    const rows = altRows("help", 3000, "2026-11-22", 2);
+    assert.equal(rows.find((r) => r.plan.id === "jl-4h")?.saves, 36000 - 14560);
+    assert.equal(rows.find((r) => r.plan.id === "ym-4h")?.saves, 36000 - 16536);
+    // Three visits a week at 159 are 24,804 a year: dearer than 1,500 a month, so it is not offered.
+    assert.equal(altRows("help", 1500, "2026-11-22", 3).some((r) => r.plan.id === "ym-4h"), false);
+  });
+
+  it("a gym's bank offer is known by the shop's name and the kind it is filed under", () => {
+    for (const m of ["بيور جيم", "نادي نكست الرياضي", "ريجيد فتنس", "نادي أوكسجين", "F45 Training Kingdom Tower"]) assert.equal(isGymOffer({ merchantAr: m, category: "health" }), true, m);
+    for (const m of ["بادل هب", "أوشن سبا", "Squat Wolf", "عيادات نوا", "ستايلي"]) assert.equal(isGymOffer({ merchantAr: m, category: "health" }), false, m);
+    assert.equal(isGymOffer({ merchantAr: "نادي الفروسية", category: "fun" }), false);
+    assert.equal(isGymOffer({ merchantAr: "بيور جيم", category: "shop" }), false);
   });
 });

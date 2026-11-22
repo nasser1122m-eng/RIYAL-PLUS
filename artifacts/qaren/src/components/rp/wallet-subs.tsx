@@ -10,6 +10,7 @@ import { dayMonthAr, shortCardName } from "@/lib/offer-words";
 import { num } from "@/lib/my-wallet";
 import { HARVEST } from "@/lib/site-tabs";
 import {
+  ALTS,
   BILL_MAX,
   BILL_TYPES,
   MOBILE_BRANDS,
@@ -21,24 +22,29 @@ import {
   RENT_NOTICE_DAYS,
   SERVICES,
   SUB_KINDS,
+  VISITS,
+  altRows,
   billIcs,
   billsYearly,
   brandOf,
   cheaperPlans,
   daysUntil,
+  isGymOffer,
   money,
   nextDue,
   offerLive,
   powerAfter,
   serviceTips,
   servicesOf,
+  type AltBill,
+  type AltRow,
   type BillFix,
   type BillType,
   type MobilePlan,
   type Service,
   type SubKind,
 } from "@/lib/subs-catalog";
-import { riyadhToday } from "@/components/rp/offer-tile";
+import { OfferTile, riyadhToday, useHeldCards, usePublicOffers } from "@/components/rp/offer-tile";
 
 /**
  * «خفّض فواتيرك» (first «اشتراكاتي»): what he pays again and again, by type, and the specific published plans that cost
@@ -50,8 +56,11 @@ import { riyadhToday } from "@/components/rp/offer-tile";
  *  - The phone line: his plan, his need, and the published plans that cover it for less.
  *  - Six kinds of subscription: he taps what he has and picks his plan.
  *  - The home bills that have a real way down (Nasser, 22 Nov 2026: «what we can't decrease, we remove»): he types
- *    the amount, and each bill opens on its ways, every one from the official body's own page. A due day adds a
- *    reminder to his own calendar, since there is no account to send one from.
+ *    the amount. A bill with other sellers (cleaning help, the gym) opens on them and their published prices,
+ *    cheapest first, and nothing else (the same day, 11:58: «only show alternative cheaper options»); the gym also
+ *    shows the banks' own offers at gyms. A bill with one seller (electricity, water) or none to compare (rent)
+ *    opens on its ways, every one from the official body's own page. A due day adds a reminder to his own
+ *    calendar, since there is no account to send one from.
  * Under the open type sits one list of everything he could pay less for, whatever its type.
  *
  * Every plan and price is the company's own, read from its page on the date shown (lib/subs-catalog.ts). The phone
@@ -371,13 +380,14 @@ export function WalletSubs({ pay }: { pay: { card: CreditCard; ratePct: number |
           كل باقة وسعرها من صفحة الشركة نفسها، في التاريخ المكتوب جنبها. أسعار الجوال شاملة الضريبة، وأسعار الاشتراكات كما تعرضها كل شركة في صفحتها. الأسعار تتغيّر، فتأكد من صفحة الشركة قبل ما تبدّل. ريال+ ما ياخذ عمولة من أي شركة هنا.
         </p>
         <p>حلول فواتير البيت من صفحات الجهات الرسمية، ورابط كل جهة جنب حلها. قرأناها {dayMonthAr(READ_ON_3, today)}.</p>
+        <p>أسعار الأندية وزيارات التنظيف من صفحات الشركات في الرياض، وسعر النادي يختلف من فرع لفرع. شركات العاملة المنزلية بالشهر ما تنشر أسعارها في صفحة مفتوحة، فما حطيناها.</p>
         <ul>
-          {[...MOBILE_BRANDS, ...SERVICES].map((b) => (
+          {[...MOBILE_BRANDS, ...SERVICES, ...ALTS].map((b) => (
             <li key={b.id}>
               <a href={b.source} target="_blank" rel="noopener noreferrer">
                 {b.nameAr}
-              </a>{" "}
-              · {dayMonthAr(b.readOn ?? READ_ON, today)}
+              </a>
+              {"whereAr" in b && b.whereAr ? ` (${b.whereAr})` : ""} · {dayMonthAr(b.readOn ?? READ_ON, today)}
             </li>
           ))}
         </ul>
@@ -524,7 +534,10 @@ function HomeBill({ bill, value, was, due, breaker, today, open, onToggle, onAmo
   const ics = due ? billIcs(bill, due, today) : null;
   // The electricity estimate is a way of its own while the amended tariff is still ahead.
   const estimate = bill.id === "power" && today < POWER.from;
-  const count = bill.fixes.length + (estimate ? 1 : 0);
+  // Cleaning help is priced by the visit: how many a week is his to pick.
+  const [visits, setVisits] = useState<number>(2);
+  const rows = bill.alts ? altRows(bill.alts, value, today, visits) : [];
+  const count = bill.alts ? rows.length : bill.fixes.length + (estimate ? 1 : 0);
   const remind = () => {
     if (!ics) return;
     const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
@@ -577,12 +590,13 @@ function HomeBill({ bill, value, was, due, breaker, today, open, onToggle, onAmo
         </p>
       ) : null}
       <button type="button" className="wb-bill-more" aria-expanded={open} aria-controls={`${id}-fixes`} onClick={onToggle} data-testid={`button-subs-fixes-${bill.id}`}>
-        <b>الحلول</b>
-        <span>{count}</span>
+        <b>{bill.alts ? "بدائل أرخص" : "الحلول"}</b>
+        {count > 0 ? <span>{count}</span> : null}
         <ChevronDown aria-hidden />
       </button>
       {open ? (
         <div id={`${id}-fixes`} className="wb-fixes" data-testid={`subs-fixes-${bill.id}`}>
+          {bill.alts ? <Alternatives kind={bill.alts} amount={value} today={today} visits={visits} onVisits={setVisits} rows={rows} /> : null}
           {estimate ? <PowerNext amount={value} breaker={breaker} onBreaker={onBreaker} /> : null}
           {bill.fixes.map((f) => (
             <div key={f.id} className="wb-fix" data-testid={`subs-fix-${bill.id}-${f.id}`}>
@@ -637,6 +651,134 @@ function HomeBill({ bill, value, was, due, breaker, today, open, onToggle, onAmo
         </div>
       ) : null}
     </li>
+  );
+}
+
+/** How many of a bill's other sellers show before «كل الأسعار». */
+const ALT_FIRST = 4;
+const visitsAr = (n: number): string => (n === 1 ? "زيارة وحدة" : n === 2 ? "زيارتين" : `${n} زيارات`);
+
+/**
+ * «بدائل أرخص»: a bill's other sellers and their published prices, cheapest in a year first. Once he types what he
+ * pays, only the ones that cost less stay, each with what he would keep. Nothing else sits here, on his word.
+ */
+function Alternatives({ kind, amount, today, visits, onVisits, rows }: { kind: AltBill; amount: number; today: string; visits: number; onVisits: (n: number) => void; rows: AltRow[] }) {
+  const [all, setAll] = useState(false);
+  const [prices, setPrices] = useState(false);
+  // He pays less than every price we read: nothing is claimed, and the price list is still his to open.
+  const none = amount > 0 && rows.length === 0;
+  const list = none ? (prices ? altRows(kind, 0, today, visits) : []) : rows;
+  const shown = none || all ? list : list.slice(0, ALT_FIRST);
+  const gym = kind === "gym";
+  return (
+    <div className="wb-alts" data-testid={`subs-alts-${kind}`}>
+      {gym ? null : (
+        <>
+          <p className="wb-fix-line">لو يكفيك تنظيف بالزيارة بدل عاملة مقيمة، كم زيارة بالأسبوع؟</p>
+          <div className="wb-chips" role="group" aria-label="عدد الزيارات بالأسبوع">
+            {VISITS.map((n) => (
+              <button key={n} type="button" className={`wb-chip wb-chip--one${n === visits ? " is-on" : ""}`} aria-pressed={n === visits} onClick={() => onVisits(n)} data-testid={`button-subs-visits-${n}`}>
+                <b>{visitsAr(n)}</b>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <p className="wb-result-line" data-testid={`subs-alts-line-${kind}`}>
+        {amount > 0 ? (
+          <>
+            تدفع <b>{num(amount)} ريال</b> بالشهر.{" "}
+            {none ? (gym ? "ما لقينا نادي منشور سعره بأقل منها." : `${visitsAr(visits)} بالأسبوع ما تطلع أرخص منها.`) : gym ? "هذي أندية بأقل، بأسعار الرياض:" : `${visitsAr(visits)} بالأسبوع تكلّف أقل، بأسعار الرياض:`}
+          </>
+        ) : gym ? (
+          "أسعار أندية الرياض، الأرخص أول. اكتب اللي تدفعه فوق وتشوف كم توفّر."
+        ) : (
+          "أسعار الزيارة في الرياض، الأرخص أول. اكتب اللي تدفعه فوق وتشوف كم توفّر."
+        )}
+      </p>
+      <ul className="wb-deals" data-testid={`subs-alts-list-${kind}`}>
+        {shown.map((r, i) => (
+          <AltDeal key={r.plan.id} row={r} first={i === 0 && r.saves != null} today={today} />
+        ))}
+      </ul>
+      {list.length > shown.length || (none && !prices) ? (
+        <button type="button" className="k k-link" onClick={() => (none ? setPrices(true) : setAll(true))} data-testid={`button-subs-alts-all-${kind}`}>
+          {none ? (gym ? "شوف أسعار الأندية" : "شوف أسعار الزيارات") : `كل الأسعار (${list.length})`} <ChevronDown aria-hidden />
+        </button>
+      ) : null}
+      {gym ? <GymCardOffers today={today} /> : null}
+    </div>
+  );
+}
+
+/** One other seller's plan: what it comes to a month however it is paid, and what he would keep. */
+function AltDeal({ row, first, today }: { row: AltRow; first: boolean; today: string }) {
+  const { alt, plan, price, onOffer, yearly, saves } = row;
+  // What it gives and how it is paid, on one line; a price by the month needs no more words.
+  const way = plan.per === "year" ? `${num(price)} ريال للسنة، تدفعها مرة وحدة` : plan.per === "visit" ? `${money(price)} ريال للزيارة` : null;
+  const line = [plan.lineAr, way].filter(Boolean).join(" · ");
+  return (
+    <li className={`wb-deal${first ? " is-first" : ""}`} data-testid={`subs-alt-${plan.id}`}>
+      <BrandLogo brand={alt} size={52} />
+      <div className="wb-deal-words">
+        <p className="wb-deal-title">
+          {alt.nameAr} · {plan.nameAr}
+        </p>
+        {line ? <p className="wb-deal-line">{line}</p> : null}
+        <p className="wb-deal-price">
+          {plan.from ? "من " : ""}
+          <b>{money(Math.round(yearly / 12))}</b> ريال بالشهر
+        </p>
+        {onOffer && plan.offer ? (
+          <p className="wb-deal-line">
+            {plan.offer.ar}، بدل {num(plan.price)}. قرأناه {dayMonthAr(alt.readOn ?? READ_ON_3, today)}.
+          </p>
+        ) : null}
+        <a className="k k-link" href={alt.source} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("wallet_subs_alt", { plan: plan.id })}>
+          صفحة الأسعار <ExternalLink aria-hidden />
+        </a>
+      </div>
+      <div className="wb-deal-stub">
+        {saves != null ? (
+          <>
+            <span>وفّر</span>
+            <b>{money(Math.round(saves / 12))}</b>
+            <span>ريال بالشهر</span>
+            <i>{num(saves)} بالسنة</i>
+          </>
+        ) : (
+          <>
+            <b>{num(yearly)}</b>
+            <span>ريال بالسنة</span>
+          </>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/**
+ * The banks' own offers at gyms, from the offers the site already reads: a discount at the gym itself, whichever
+ * card of his it is on. The biggest discount first; the tile is the site's own, with its last day and «حسب شروط البنك».
+ */
+function GymCardOffers({ today }: { today: string }) {
+  const reply = usePublicOffers();
+  const held = useHeldCards();
+  const offers = (reply?.offers ?? [])
+    .filter(isGymOffer)
+    .sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0))
+    .slice(0, 4);
+  if (offers.length === 0) return null;
+  const bank = new Map((reply?.sources ?? []).map((s) => [s.bankSlug, s.bankNameAr]));
+  return (
+    <div className="wb-alt-offers" data-testid="subs-gym-offers">
+      <p className="wb-q">خصم بالبطاقة على النوادي</p>
+      <ul className="ot-tiles">
+        {offers.map((o) => (
+          <OfferTile key={o.id} offer={o} today={today} held={held} bankAr={bank.get(o.bankSlug) ?? null} where="subs_gym" />
+        ))}
+      </ul>
+    </div>
   );
 }
 

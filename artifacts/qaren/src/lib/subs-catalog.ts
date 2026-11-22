@@ -472,11 +472,18 @@ export function serviceTips(picked: Record<string, string>): ServiceTip[] {
  * official body's own page on READ_ON_3 and linked beside it. No company and no price is invented here; where the
  * page gives a figure, the figure is quoted with its date.
  *
- * Left out on purpose: home internet (it returns as a comparison once the operators' prices are read), the gym
- * (no way we could stand behind), insurance (comparing it needs a licence; the section is closed on Nasser's word),
- * and loans (the same).
+ * The same day at 11:58 he narrowed it: «only show alternative cheaper options, like for [domestic help] or gym, yes
+ * put the gym». So a bill that has other sellers with a published price (the gym, cleaning help) opens on those
+ * sellers and nothing else (ALTS, below); a bill with one seller only (electricity, water) or none to compare (rent)
+ * keeps its ways from the official pages.
+ *
+ * Left out on purpose: home internet (it returns as a comparison once the operators' prices are read), insurance
+ * (comparing it needs a licence; the section is closed on Nasser's word), and loans (the same).
  */
 export const READ_ON_3 = "2026-11-22";
+
+/** A bill whose other sellers publish their prices. */
+export type AltBill = "gym" | "help";
 
 export interface BillFix {
   id: string;
@@ -494,6 +501,8 @@ export interface BillType {
   /** How people here usually count it: by the month, or by the year. */
   per: "month" | "year";
   fixes: BillFix[];
+  /** Other sellers with published prices: the bill opens on them (ALTS), and carries no ways of its own. */
+  alts?: AltBill;
 }
 
 const SE = "https://www.se.com.sa/ar-SA/Ourservices/ColumnC/Bills-and-Consumption/ConsumptionTariffs";
@@ -501,6 +510,9 @@ const NWC = "https://www.nwc.com.sa/AR/HousingSector/Pages";
 const EJAR_RULES = { nameAr: "أحكام إيجار، أكتوبر 2025 (أرقام)", url: "https://www.argaam.com/ar/article/articledetail/id/1853843" };
 
 export const BILL_TYPES: BillType[] = [
+  // The two with other sellers come first: they are what he asked the page to show.
+  { id: "help", nameAr: "العمالة المنزلية", per: "month", fixes: [], alts: "help" },
+  { id: "gym", nameAr: "النادي", per: "month", fixes: [], alts: "gym" },
   {
     id: "power",
     nameAr: "الكهرباء",
@@ -550,33 +562,6 @@ export const BILL_TYPES: BillType[] = [
         lineAr: "إصلاح التسربات مع أدوات الترشيد يخفّض الاستهلاك لغاية 46%. وقائمة شركات كشف التسربات المؤهلة عند المركز الوطني لكفاءة وترشيد المياه.",
         source: { nameAr: "شركة المياه الوطنية: مبادرة رشّد", url: `${NWC}/RashedInitiative.aspx` },
         link: { labelAr: "الشركات المؤهلة", url: "https://www.mewa.gov.sa/ar/Ministry/Agencies/TheWaterAgency/Topics/Pages/waterInspction2.aspx" },
-      },
-    ],
-  },
-  {
-    id: "help",
-    nameAr: "العمالة المنزلية",
-    per: "month",
-    fixes: [
-      {
-        id: "offices",
-        titleAr: "قارن المكاتب في مساند",
-        lineAr: "مساند يعرض مكاتب وشركات الاستقدام المرخّصة حسب مدينة الوصول، وتصنيف كل مكتب (ذهبي أو فضي). اطلب السعر من أكثر من مكتب قبل ما تتعاقد.",
-        source: { nameAr: "مساند", url: "https://musaned.gov.sa/ar/marketplace" },
-        link: { labelAr: "مكاتب الاستقدام في مساند", url: "https://musaned.gov.sa/ar/marketplace" },
-        copyAr: "السلام عليكم، أبغى استقدام عاملة منزلية. وش أقل سعر عندكم شامل الضريبة، وكم مدة الوصول والضمان؟ عندي عروض من مكاتب ثانية في مساند.",
-      },
-      {
-        id: "cap",
-        titleAr: "لا تدفع فوق السقف",
-        lineAr: "الوزارة تحدد حداً أعلى لتكلفة الاستقدام لكل جنسية. آخر إعلان (يناير 2024): الفلبين 14,700 · سريلانكا 13,800 · بنغلاديش 11,750 · كينيا 9,000 · أوغندا 8,300 · إثيوبيا 5,900 ريال. تأكد من السقف الحالي في مساند.",
-        source: { nameAr: "إعلان وزارة الموارد البشرية، يناير 2024 (Gulf News)", url: "https://gulfnews.com/amp/story/world%2Fgulf%2Fsaudi%2Fsaudi-arabia-cuts-domestic-worker-hiring-fee-from-philippines-sri-lanka-bangladesh-uganda-kenya-and-ethiopia-1.100458587" },
-      },
-      {
-        id: "hourly",
-        titleAr: "بالساعة أو بالشهر",
-        lineAr: "لو ما تحتاج عاملة مقيمة طول السنة، فيه خدمة رسمية لتأجير خدمات العمالة المنزلية بالساعة أو بالشهر عبر مساند.",
-        source: { nameAr: "وزارة الموارد البشرية", url: "https://www.hrsd.gov.sa/ministry-services/services/تأجير-خدمات-العمالة-المنزلية" },
       },
     ],
   },
@@ -688,7 +673,172 @@ export function billIcs(bill: BillType, due: string, today: string): string | nu
   return wrap([`DTSTART;VALUE=DATE:${on.replace(/-/g, "")}`, `SUMMARY:باقي ${RENT_NOTICE_DAYS} يوم على نهاية عقد ${bill.nameAr} (ريال+)`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:باقي ${RENT_NOTICE_DAYS} يوم على نهاية عقد ${bill.nameAr}`, "TRIGGER:PT9H", "END:VALARM"]);
 }
 
+/**
+ * «بدائل أرخص»: the other sellers of a bill, each with the prices on its own page (read in Riyadh on READ_ON_3).
+ *
+ * Gyms: a chain's price differs from branch to branch, so each plan names the branch it was read at, and the page
+ * says the prices are Riyadh's. Fitness Time and Body Masters show their prices inside their join pages, after a
+ * city and a branch are picked; Fitness Time's are «الاجمالي مع الضريبة» with no joining fee. PureGym words its
+ * prices «from» and adds a joining fee it does not state.
+ *
+ * Domestic help: the companies that hire out a live-in worker by the month (Raha, Maharah, Abdal) publish no price
+ * on an open page: it sits behind a phone-number sign-in or a sales call, and Musaned's office pages show ratings
+ * only. So none of them is here. What is published is cleaning by the visit, and the page offers that, named for
+ * what it is: visits, not a live-in worker.
+ *
+ * An offer price is what the page charged on the read date under an offer of its own with no end date shown. It
+ * counts as today's price only for OFFER_FRESH_DAYS after the reading; after that the plan falls back to its
+ * regular price by itself, so a seasonal offer never lingers here.
+ */
+export interface AltPlan {
+  id: string;
+  nameAr: string;
+  /** What it gives, in a few words; how it is paid is worded by the page from `per`. */
+  lineAr?: string;
+  price: number;
+  /** What the price buys: a month, a year paid at once, or one visit. */
+  per: "month" | "year" | "visit";
+  /** The company words the price «from». */
+  from?: boolean;
+  offer?: { price: number; ar: string };
+}
+export interface Alt extends Brand {
+  bill: AltBill;
+  /** The branches the prices were read at, when they differ by branch. */
+  whereAr?: string;
+  plans: AltPlan[];
+}
+
+export const ALTS: Alt[] = [
+  {
+    id: "fitness-time",
+    nameAr: "وقت اللياقة",
+    logo: null,
+    bill: "gym",
+    readOn: READ_ON_3,
+    source: "https://join.fitnesstime.com.sa/ar-sa",
+    whereAr: "قرطبة اكسبرس، الخليج برو، حطين فتنس",
+    plans: [
+      { id: "ft-express-12", nameAr: "قرطبة اكسبرس · سنة", price: 1899, per: "year", offer: { price: 1234.34, ar: "عرض فت فرايدي" } },
+      { id: "ft-express-1", nameAr: "قرطبة اكسبرس · شهر", lineAr: "شهر واحد، بدون التزام", price: 319, per: "month" },
+      { id: "ft-pro-12", nameAr: "الخليج برو · سنة", price: 4639, per: "year", offer: { price: 2551.45, ar: "عرض فت فرايدي" } },
+      { id: "ft-pro-1", nameAr: "الخليج برو · شهر", lineAr: "شهر واحد، بدون التزام", price: 689, per: "month" },
+      { id: "ft-fitness-12", nameAr: "حطين فتنس · سنة", price: 6029, per: "year", offer: { price: 3315.96, ar: "عرض فت فرايدي" } },
+      { id: "ft-fitness-1", nameAr: "حطين فتنس · شهر", lineAr: "شهر واحد، بدون التزام", price: 919, per: "month" },
+    ],
+  },
+  {
+    id: "gymnation",
+    nameAr: "GymNation",
+    tile: "Gym Nation",
+    logo: null,
+    bill: "gym",
+    readOn: READ_ON_3,
+    source: "https://gymnation.com/en-sa/gymsnearme/qurtubah-mens/",
+    whereAr: "فرع قرطبة، رجال وسيدات",
+    plans: [
+      { id: "gn-core", nameAr: "Core", lineAr: "نادٍ واحد، دفع شهري", price: 229, per: "month" },
+      { id: "gn-plus", nameAr: "Plus", lineAr: "كل الفروع، دفع شهري", price: 250, per: "month" },
+      { id: "gn-signature", nameAr: "Signature", lineAr: "كل الفروع وكل الحصص", price: 399, per: "month" },
+    ],
+  },
+  {
+    id: "puregym",
+    nameAr: "PureGym",
+    tile: "Pure Gym",
+    logo: null,
+    bill: "gym",
+    readOn: READ_ON_3,
+    source: "https://ksa.puregymarabia.com/en-gb/membership-options",
+    plans: [
+      { id: "pg-core", nameAr: "Core", lineAr: "بدون التزام، ومعه رسوم انضمام", price: 242, per: "month", from: true },
+      { id: "pg-plus", nameAr: "Plus", lineAr: "كل الفروع، ومعه رسوم انضمام", price: 305, per: "month", from: true },
+    ],
+  },
+  {
+    id: "body-masters",
+    nameAr: "بودي ماسترز",
+    logo: null,
+    bill: "gym",
+    readOn: READ_ON_3,
+    source: "https://www.bodymasters.com.sa/ar/membership-application",
+    whereAr: "نادي الصحافة",
+    plans: [{ id: "bm-premium-12", nameAr: "بريميوم · سنة", price: 6380, per: "year", offer: { price: 2871, ar: "عرض «هنا تبدأ قوتك»" } }],
+  },
+  {
+    id: "justlife",
+    nameAr: "Justlife",
+    tile: "Just life",
+    logo: null,
+    bill: "help",
+    readOn: READ_ON_3,
+    source: "https://www.justlife.com/en-SA/home-cleaning/checkout/details?step=1",
+    plans: [{ id: "jl-4h", nameAr: "تنظيف 4 ساعات", lineAr: "بدون مواد التنظيف", price: 140, per: "visit" }],
+  },
+  {
+    id: "yammak",
+    nameAr: "Yammak",
+    logo: null,
+    bill: "help",
+    readOn: READ_ON_3,
+    source: "https://www.yammak.com/riyadh-maid-service",
+    plans: [
+      { id: "ym-4h", nameAr: "تنظيف 4 ساعات", lineAr: "مع مواد التنظيف", price: 159, per: "visit" },
+      { id: "ym-2h", nameAr: "تنظيف ساعتين", lineAr: "مع مواد التنظيف", price: 99, per: "visit" },
+    ],
+  },
+];
+export const altsOf = (bill: AltBill): Alt[] => ALTS.filter((a) => a.bill === bill);
+
+/** How long after its reading an offer price is still shown as today's. */
+export const OFFER_FRESH_DAYS = 14;
+export const offerFresh = (readOn: string, today: string): boolean => {
+  const since = daysUntil(today, readOn);
+  return since >= 0 && since <= OFFER_FRESH_DAYS;
+};
+
+/** How many visits a week he may pick for cleaning help. */
+export const VISITS = [1, 2, 3] as const;
+
+export interface AltRow {
+  alt: Alt;
+  plan: AltPlan;
+  /** The price that counts today: the offer's while its reading is fresh, the regular one after. */
+  price: number;
+  onOffer: boolean;
+  /** What it comes to in a year. */
+  yearly: number;
+  /** What he would keep in a year against what he typed; null when he typed nothing. */
+  saves: number | null;
+}
+
+/**
+ * The other sellers of a bill, cheapest in a year first. Once he types what he pays a month, only the ones that
+ * cost less stay, each with what he would keep. A visit is counted `visitsPerWeek` times a week, 52 weeks.
+ */
+export function altRows(bill: AltBill, hisMonthly: number, today: string, visitsPerWeek = 2): AltRow[] {
+  const his = hisMonthly > 0 ? hisMonthly * 12 : null;
+  return altsOf(bill)
+    .flatMap((alt) =>
+      alt.plans.map((plan): AltRow => {
+        const onOffer = !!plan.offer && offerFresh(alt.readOn ?? READ_ON_3, today);
+        const price = onOffer ? plan.offer!.price : plan.price;
+        const yearly = plan.per === "month" ? price * 12 : plan.per === "year" ? price : price * visitsPerWeek * 52;
+        return { alt, plan, price, onOffer, yearly, saves: his == null ? null : his - yearly };
+      }),
+    )
+    .filter((r) => r.saves == null || r.saves >= 1)
+    .sort((a, b) => a.yearly - b.yearly);
+}
+
+/**
+ * A bank offer at a gym, by the shop's own name. Only the two kinds of offer a gym is filed under, so a «نادي» that
+ * is a riding club or a kids' club («fun») is not taken for one.
+ */
+export const isGymOffer = (o: { merchantAr: string; category: string }): boolean =>
+  (o.category === "health" || o.category === "life") && /جيم|gym|فتنس|fitness|لياقة|f45|كروس ?فت|crossfit|^نادي\s/i.test(o.merchantAr.trim());
+
 /** Riyals with halalas only when there are any: 115, 113.85. */
 export const money = (n: number): string => (Math.abs(n - Math.round(n)) < 0.005 ? Math.round(n).toLocaleString("en-US") : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
-export const brandOf = (id: string): Brand | undefined => MOBILE_BRANDS.find((b) => b.id === id) ?? SERVICES.find((s) => s.id === id);
+export const brandOf = (id: string): Brand | undefined => MOBILE_BRANDS.find((b) => b.id === id) ?? SERVICES.find((s) => s.id === id) ?? ALTS.find((a) => a.id === id);
