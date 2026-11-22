@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AppWindow, Check, Cloud, ExternalLink, Gamepad2, Music, Package, ReceiptText, Smartphone, Tv, type LucideIcon } from "lucide-react";
+import { AppWindow, CalendarPlus, Check, ChevronDown, Cloud, Copy, ExternalLink, Gamepad2, House, Music, Package, Smartphone, Tv, type LucideIcon } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
 
 import { KButton, KLabel, KPageHeader } from "@/components/kit";
@@ -15,16 +15,24 @@ import {
   MOBILE_BRANDS,
   MOBILE_PLANS,
   NEEDS,
+  POWER,
   READ_ON,
+  READ_ON_3,
+  RENT_NOTICE_DAYS,
   SERVICES,
   SUB_KINDS,
+  billIcs,
   billsYearly,
   brandOf,
   cheaperPlans,
+  daysUntil,
   money,
+  nextDue,
   offerLive,
+  powerAfter,
   serviceTips,
   servicesOf,
+  type BillFix,
   type BillType,
   type MobilePlan,
   type Service,
@@ -41,7 +49,9 @@ import { riyadhToday } from "@/components/rp/offer-tile";
  * types he drags sideways on a phone, and one type open at a time, so eight types do not become eight stacked boxes.
  *  - The phone line: his plan, his need, and the published plans that cover it for less.
  *  - Six kinds of subscription: he taps what he has and picks his plan.
- *  - The bills with no published alternative (electricity, water, rent…): he types the amount; it joins his total.
+ *  - The home bills that have a real way down (Nasser, 22 Nov 2026: «what we can't decrease, we remove»): he types
+ *    the amount, and each bill opens on its ways, every one from the official body's own page. A due day adds a
+ *    reminder to his own calendar, since there is no account to send one from.
  * Under the open type sits one list of everything he could pay less for, whatever its type.
  *
  * Every plan and price is the company's own, read from its page on the date shown (lib/subs-catalog.ts). The phone
@@ -57,8 +67,13 @@ interface Picks {
   streams: Record<string, string>;
   /** The amounts he typed, by bill type. */
   bills: Record<string, number>;
+  /** When each bill falls due: a day of the month (1 to 28), or the day a lease ends. */
+  due: Record<string, string>;
+  /** His meter's breaker size, for the electricity estimate. */
+  breaker: string;
 }
-const START: Picks = { example: true, plan: "stc-3plus", needGb: 30, streams: {}, bills: {} };
+const START: Picks = { example: true, plan: "stc-3plus", needGb: 30, streams: {}, bills: {}, due: {}, breaker: POWER.breakers[0].id };
+const dueOk = (b: BillType, v: unknown): v is string => typeof v === "string" && (b.per === "month" ? /^([1-9]|1\d|2[0-8])$/.test(v) : /^\d{4}-\d{2}-\d{2}$/.test(v));
 
 function load(): Picks {
   try {
@@ -68,7 +83,9 @@ function load(): Picks {
     if (!p || typeof p.plan !== "string" || !MOBILE_PLANS.some((m) => m.id === p.plan)) return START;
     const streams = Object.fromEntries(Object.entries(p.streams ?? {}).filter(([id, plan]) => SERVICES.some((s) => s.id === id && s.plans.some((x) => x.id === plan))));
     const bills = Object.fromEntries(Object.entries(p.bills ?? {}).filter(([id, v]) => BILL_TYPES.some((b) => b.id === id) && typeof v === "number" && v > 0 && v <= BILL_MAX));
-    return { example: p.example === true, plan: p.plan, needGb: NEEDS.some((n) => n.gb === p.needGb) ? (p.needGb as number | null) : 30, streams, bills };
+    const due = Object.fromEntries(Object.entries(p.due ?? {}).filter(([id, v]) => BILL_TYPES.some((b) => b.id === id && dueOk(b, v))));
+    const breaker = POWER.breakers.some((b) => b.id === p.breaker) ? (p.breaker as string) : START.breaker;
+    return { example: p.example === true, plan: p.plan, needGb: NEEDS.some((n) => n.gb === p.needGb) ? (p.needGb as number | null) : 30, streams, bills, due, breaker };
   } catch {
     return START;
   }
@@ -79,12 +96,14 @@ const KIND_ICON: Record<SubKind, LucideIcon> = { video: Tv, music: Music, cloud:
 const TABS: { id: Tab; nameAr: string; titleAr: string; Icon: LucideIcon }[] = [
   { id: "mobile", nameAr: "الجوال", titleAr: "جوالك", Icon: Smartphone },
   ...SUB_KINDS.map((k) => ({ ...k, Icon: KIND_ICON[k.id] })),
-  { id: "bills", nameAr: "فواتير ثانية", titleAr: "فواتير ثانية", Icon: ReceiptText },
+  { id: "bills", nameAr: "فواتير البيت", titleAr: "فواتير البيت", Icon: House },
 ];
 
 export function WalletSubs({ pay }: { pay: { card: CreditCard; ratePct: number | null; categoryAr: string } | null }) {
   const [picks, setPicks] = useState<Picks>(load);
   const [tab, setTab] = useState<Tab>("mobile");
+  // What each bill was when the page opened: a bill he then types higher is shown as having gone up.
+  const [was] = useState<Record<string, number>>(() => picks.bills);
   useEffect(() => {
     try {
       window.localStorage.setItem(KEY, JSON.stringify(picks));
@@ -282,17 +301,14 @@ export function WalletSubs({ pay }: { pay: { card: CreditCard; ratePct: number |
             <p className="k-text">قارنّا على السعر والإنترنت. الدقائق والتغطية تختلف من شركة لشركة، وتقدر تنقل رقمك معك.</p>
           </>
         ) : tab === "bills" ? (
-          <>
-            <div className="wb-ask">
-              <p className="wb-q">كم تدفع على هذي الفواتير؟</p>
-              <ul className="wb-bills" data-testid="subs-bills">
-                {BILL_TYPES.map((b) => (
-                  <BillRow key={b.id} bill={b} value={picks.bills[b.id] ?? 0} onChange={(v) => setBill(b.id, v)} />
-                ))}
-              </ul>
-            </div>
-            <p className="k-text">هذي ما عندنا لها بديل منشور نقترحه اليوم. اكتب اللي يخصك منها ويدخل في مجموعك السنوي.</p>
-          </>
+          <HomeBills
+            picks={picks}
+            was={was}
+            today={today}
+            onAmount={setBill}
+            onDue={(id, v) => setPicks((p) => ({ ...p, due: v ? { ...p.due, [id]: v } : Object.fromEntries(Object.entries(p.due).filter(([k]) => k !== id)) }))}
+            onBreaker={(id) => setPicks((p) => ({ ...p, breaker: id }))}
+          />
         ) : (
           <KindPanel kind={tab} picked={picks.streams} today={today} onToggle={toggleService} onPlan={(id, planId) => setPicks((x) => ({ ...x, streams: { ...x.streams, [id]: planId } }))} />
         )}
@@ -354,6 +370,7 @@ export function WalletSubs({ pay }: { pay: { card: CreditCard; ratePct: number |
         <p>
           كل باقة وسعرها من صفحة الشركة نفسها، في التاريخ المكتوب جنبها. أسعار الجوال شاملة الضريبة، وأسعار الاشتراكات كما تعرضها كل شركة في صفحتها. الأسعار تتغيّر، فتأكد من صفحة الشركة قبل ما تبدّل. ريال+ ما ياخذ عمولة من أي شركة هنا.
         </p>
+        <p>حلول فواتير البيت من صفحات الجهات الرسمية، ورابط كل جهة جنب حلها. قرأناها {dayMonthAr(READ_ON_3, today)}.</p>
         <ul>
           {[...MOBILE_BRANDS, ...SERVICES].map((b) => (
             <li key={b.id}>
@@ -447,33 +464,222 @@ const digits = (s: string): string =>
     .replace(/^0+(?=\d)/, "")
     .slice(0, String(BILL_MAX).length);
 
-/** One bill he types: its name, the amount, and whether people count it by the month or by the year. */
-function BillRow({ bill, value, onChange }: { bill: BillType; value: number; onChange: (v: number) => void }) {
-  const [text, setText] = useState(value > 0 ? String(value) : "");
-  const id = `wb-bill-${bill.id}`;
+/** «بعد 3 أيام», in the forms Arabic counts days with. */
+const daysAr = (d: number): string => (d === 0 ? "اليوم" : d === 1 ? "بكرة" : d === 2 ? "بعد يومين" : d <= 10 ? `بعد ${d} أيام` : `بعد ${d} يوم`);
+
+/** Days until a bill is next due: its day this month or next, or the day its lease ends. Null when he set none. */
+const dueIn = (bill: BillType, due: string | undefined, today: string): number | null => (!due ? null : bill.per === "month" ? daysUntil(nextDue(Number(due), today), today) : daysUntil(due, today));
+
+/**
+ * The home bills that have a real way down. He types what he pays; each bill opens on its ways, one bill at a time.
+ * Above them, what falls due soon: a monthly bill within two weeks, a lease within four months of its end.
+ */
+function HomeBills({ picks, was, today, onAmount, onDue, onBreaker }: { picks: Picks; was: Record<string, number>; today: string; onAmount: (id: string, v: number) => void; onDue: (id: string, v: string) => void; onBreaker: (id: string) => void }) {
+  const [open, setOpen] = useState<string | null>(BILL_TYPES[0].id);
+  const soon = BILL_TYPES.map((b) => ({ b, d: dueIn(b, picks.due[b.id], today) }))
+    .filter((x): x is { b: BillType; d: number } => x.d != null && x.d >= 0 && x.d <= (x.b.per === "month" ? 14 : 120))
+    .sort((x, y) => x.d - y.d);
   return (
-    <li className={`wb-bill${value > 0 ? " is-on" : ""}`}>
-      <label htmlFor={id}>{bill.nameAr}</label>
-      <span className="wb-bill-field">
-        <input
-          id={id}
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          dir="ltr"
-          placeholder="0"
-          value={text}
-          onChange={(e) => {
-            const t = digits(e.target.value);
-            setText(t);
-            onChange(Math.min(BILL_MAX, Number(t) || 0));
-          }}
-          aria-describedby={`${id}-per`}
-          data-testid={`input-subs-bill-${bill.id}`}
-        />
-        <span id={`${id}-per`}>ريال {bill.per === "year" ? "بالسنة" : "بالشهر"}</span>
-      </span>
+    <>
+      <p className="wb-q">اكتب فاتورتك، وشوف كيف تنخفّض.</p>
+      {soon.length > 0 ? (
+        <p className="wb-soon" data-testid="subs-soon">
+          <b>الجاية</b>
+          {soon.map(({ b, d }) => (
+            <span key={b.id}>{b.per === "month" ? `${b.nameAr} ${daysAr(d)}` : `عقد ${b.nameAr} ينتهي ${daysAr(d)}`}</span>
+          ))}
+        </p>
+      ) : null}
+      <ul className="wb-bills" data-testid="subs-bills">
+        {BILL_TYPES.map((b) => (
+          <HomeBill
+            key={b.id}
+            bill={b}
+            value={picks.bills[b.id] ?? 0}
+            was={was[b.id] ?? 0}
+            due={picks.due[b.id]}
+            breaker={picks.breaker}
+            today={today}
+            open={open === b.id}
+            onToggle={() => {
+              setOpen(open === b.id ? null : b.id);
+              if (open !== b.id) trackEvent("wallet_subs_fixes", { bill: b.id });
+            }}
+            onAmount={(v) => onAmount(b.id, v)}
+            onDue={(v) => onDue(b.id, v)}
+            onBreaker={onBreaker}
+          />
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** One home bill: its amount, whether it went up since he last opened the page, and its ways down. */
+function HomeBill({ bill, value, was, due, breaker, today, open, onToggle, onAmount, onDue, onBreaker }: { bill: BillType; value: number; was: number; due: string | undefined; breaker: string; today: string; open: boolean; onToggle: () => void; onAmount: (v: number) => void; onDue: (v: string) => void; onBreaker: (id: string) => void }) {
+  const [text, setText] = useState(value > 0 ? String(value) : "");
+  const [copied, setCopied] = useState<string | null>(null);
+  const id = `wb-bill-${bill.id}`;
+  const rose = was > 0 && value > was ? value - was : 0;
+  const ics = due ? billIcs(bill, due, today) : null;
+  // The electricity estimate is a way of its own while the amended tariff is still ahead.
+  const estimate = bill.id === "power" && today < POWER.from;
+  const count = bill.fixes.length + (estimate ? 1 : 0);
+  const remind = () => {
+    if (!ics) return;
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `riyalplus-${bill.id}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    trackEvent("wallet_subs_remind", { bill: bill.id });
+  };
+  const copy = async (fix: BillFix) => {
+    try {
+      await navigator.clipboard.writeText(fix.copyAr ?? "");
+      setCopied(fix.id);
+      window.setTimeout(() => setCopied(null), 2500);
+    } catch {
+      // No clipboard here: the message is on the page for him to select.
+    }
+    trackEvent("wallet_subs_copy", { bill: bill.id, fix: fix.id });
+  };
+  return (
+    <li className={`wb-bill${value > 0 ? " is-on" : ""}${open ? " is-open" : ""}`} data-testid={`subs-bill-${bill.id}`}>
+      <div className="wb-bill-head">
+        <label htmlFor={id}>{bill.nameAr}</label>
+        <span className="wb-bill-field">
+          <input
+            id={id}
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            dir="ltr"
+            placeholder="0"
+            value={text}
+            onChange={(e) => {
+              const t = digits(e.target.value);
+              setText(t);
+              onAmount(Math.min(BILL_MAX, Number(t) || 0));
+            }}
+            aria-describedby={`${id}-per`}
+            data-testid={`input-subs-bill-${bill.id}`}
+          />
+          <span id={`${id}-per`}>ريال {bill.per === "year" ? "بالسنة" : "بالشهر"}</span>
+        </span>
+      </div>
+      {rose > 0 ? (
+        <p className="wb-bill-rose" data-testid={`subs-rose-${bill.id}`}>
+          زادت الفاتورة {num(rose)} ريال عن آخر مرة.
+        </p>
+      ) : null}
+      <button type="button" className="wb-bill-more" aria-expanded={open} aria-controls={`${id}-fixes`} onClick={onToggle} data-testid={`button-subs-fixes-${bill.id}`}>
+        <b>الحلول</b>
+        <span>{count}</span>
+        <ChevronDown aria-hidden />
+      </button>
+      {open ? (
+        <div id={`${id}-fixes`} className="wb-fixes" data-testid={`subs-fixes-${bill.id}`}>
+          {estimate ? <PowerNext amount={value} breaker={breaker} onBreaker={onBreaker} /> : null}
+          {bill.fixes.map((f) => (
+            <div key={f.id} className="wb-fix" data-testid={`subs-fix-${bill.id}-${f.id}`}>
+              <p className="wb-fix-title">{f.titleAr}</p>
+              <p className="wb-fix-line">{f.lineAr}</p>
+              {f.copyAr ? (
+                <div className="wb-fix-msg">
+                  <p>{f.copyAr}</p>
+                  <button type="button" className="k k-link" onClick={() => copy(f)} data-testid={`button-subs-copy-${f.id}`}>
+                    {copied === f.id ? (
+                      <>
+                        <Check aria-hidden /> انتسخت
+                      </>
+                    ) : (
+                      <>
+                        <Copy aria-hidden /> انسخ الرسالة
+                      </>
+                    )}
+                  </button>
+                </div>
+              ) : null}
+              <p className="wb-fix-acts">
+                {f.link && f.link.url !== f.source.url ? (
+                  <a className="k k-link" href={f.link.url} target="_blank" rel="noopener noreferrer">
+                    {f.link.labelAr} <ExternalLink aria-hidden />
+                  </a>
+                ) : null}
+                <a className="k k-link" href={f.source.url} target="_blank" rel="noopener noreferrer">
+                  المصدر: {f.source.nameAr} <ExternalLink aria-hidden />
+                </a>
+              </p>
+            </div>
+          ))}
+          <div className="wb-due">
+            <label htmlFor={`${id}-due`}>{bill.per === "month" ? "يوم استحقاقها من كل شهر" : "تاريخ نهاية العقد"}</label>
+            {bill.per === "month" ? (
+              <select id={`${id}-due`} value={due ?? ""} onChange={(e) => onDue(e.target.value)} data-testid={`select-subs-due-${bill.id}`}>
+                <option value="">ما حددت</option>
+                {Array.from({ length: 28 }, (_, i) => String(i + 1)).map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input id={`${id}-due`} type="date" value={due ?? ""} min={today} onChange={(e) => onDue(e.target.value)} data-testid={`input-subs-due-${bill.id}`} />
+            )}
+            <button type="button" className="k k-link" disabled={!ics} onClick={remind} data-testid={`button-subs-remind-${bill.id}`}>
+              <CalendarPlus aria-hidden /> {bill.per === "month" ? "ذكّرني قبلها بثلاثة أيام" : `ذكّرني قبل النهاية بـ${RENT_NOTICE_DAYS} يوم`}
+            </button>
+          </div>
+        </div>
+      ) : null}
     </li>
+  );
+}
+
+/**
+ * Electricity after 1 January 2027, from the bill he pays now: the company's own two tariffs, and the fixed monthly
+ * charge for his breaker size. An estimate, and it says how it was worked out.
+ */
+function PowerNext({ amount, breaker, onBreaker }: { amount: number; breaker: string; onBreaker: (id: string) => void }) {
+  const r = amount > 0 ? powerAfter(amount, breaker) : null;
+  return (
+    <div className="wb-fix wb-power" data-testid="subs-power-next">
+      <p className="wb-fix-title">
+        فاتورتك بعد 1 يناير 2027 <KLabel>تقدير</KLabel>
+      </p>
+      {r ? (
+        <p className="wb-power-fig">
+          <b data-testid="subs-power-figure">{num(r.next)}</b>
+          <span>
+            ريال بالشهر، بدل {num(amount)}. يعني {num(r.rise * 12)} ريال زيادة بالسنة.
+          </span>
+        </p>
+      ) : (
+        <p className="wb-fix-line">اكتب فاتورتك فوق، وتشوف كم تصير.</p>
+      )}
+      <p className="wb-fix-line">التعريفة السكنية تصير 21 هللة للكيلوواط بدل 18، ومعها مقابل ثابت كل شهر حسب سعة قاطعك:</p>
+      <div className="wb-chips" role="group" aria-label="سعة قاطع عدادك">
+        {POWER.breakers.map((b) => (
+          <button key={b.id} type="button" className={`wb-chip${b.id === breaker ? " is-on" : ""}`} aria-pressed={b.id === breaker} onClick={() => onBreaker(b.id)} data-testid={`button-subs-breaker-${b.id}`}>
+            <b>{b.labelAr}</b>
+            <span>{b.sar} ريال</span>
+          </button>
+        ))}
+      </div>
+      <p className="wb-fix-line">حسبنا فاتورتك الحالية كلها استهلاك. المقابل الثابت يحل محل «خدمة العداد» اللي تدفعها اليوم، فالزيادة الفعلية أقل بقليل.</p>
+      <p className="wb-fix-acts">
+        <a className="k k-link" href={POWER.calculator} target="_blank" rel="noopener noreferrer">
+          الرقم الدقيق: حاسبة السعودية للطاقة <ExternalLink aria-hidden />
+        </a>
+        <a className="k k-link" href={POWER.source} target="_blank" rel="noopener noreferrer">
+          المصدر: السعودية للطاقة <ExternalLink aria-hidden />
+        </a>
+      </p>
+    </div>
   );
 }
 

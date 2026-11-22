@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, SERVICES, SUB_KINDS, billsYearly, brandOf, cheaperPlans, offerLive, serviceTips, servicesOf } from "./subs-catalog";
+import { BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, POWER, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, nextDue, offerLive, powerAfter, serviceTips, servicesOf } from "./subs-catalog";
 
 const tip = (picked: Record<string, string>, service: string) => serviceTips(picked).find((t) => t.service === service);
 const near = (a: number | null | undefined, b: number) => assert.ok(a != null && Math.abs(a - b) < 0.005, `${a} ≠ ${b}`);
@@ -105,16 +105,89 @@ describe("«خفّض فواتيرك»: what a subscription could cost less", () 
   });
 });
 
-describe("«خفّض فواتيرك»: the bills he types", () => {
-  it("a monthly bill counts twelve times, a yearly one once", () => {
+describe("«فواتير البيت»: only bills with a way down, each way from an official page", () => {
+  it("the four bills, each with ways that carry a source", () => {
+    assert.deepEqual(BILL_TYPES.map((b) => b.id), ["power", "water", "help", "rent"]);
+    for (const b of BILL_TYPES) {
+      assert.ok(b.fixes.length >= 3, b.id);
+      assert.equal(new Set(b.fixes.map((f) => f.id)).size, b.fixes.length, b.id);
+      for (const f of b.fixes) {
+        assert.match(f.source.url, /^https:\/\//, `${b.id}/${f.id}`);
+        assert.ok(f.source.nameAr.length > 2 && f.titleAr.length > 3 && f.lineAr.length > 20, `${b.id}/${f.id}`);
+        if (f.link) assert.match(f.link.url, /^https:\/\//, `${b.id}/${f.id} link`);
+        if (f.copyAr !== undefined) assert.ok(f.copyAr.length > 30, `${b.id}/${f.id} message`);
+      }
+    }
+  });
+
+  it("a monthly bill counts twelve times, a yearly one once; a bill that is no longer on the page counts nothing", () => {
     assert.equal(billsYearly({}), 0);
     assert.equal(billsYearly({ power: 300 }), 3600);
     assert.equal(billsYearly({ rent: 30000 }), 30000);
-    assert.equal(billsYearly({ power: 300, water: 50, insurance: 1200, rent: 30000 }), 3600 + 600 + 1200 + 30000);
+    assert.equal(billsYearly({ power: 300, water: 50, help: 1500, rent: 30000 }), 3600 + 600 + 18000 + 30000);
+    assert.equal(billsYearly({ gym: 129, insurance: 1200, other: 77, "home-net": 287.5 } as Record<string, number>), 0);
+    assert.equal(billsYearly({ nope: 500, power: -3, water: Number.NaN } as Record<string, number>), 0);
+  });
+});
+
+describe("«فواتير البيت»: electricity after 1 January 2027", () => {
+  it("the company's two tariffs and its fixed charge, as its pages give them", () => {
+    assert.equal(POWER.from, "2027-01-01");
+    assert.deepEqual([POWER.now.low, POWER.now.high, POWER.next.low, POWER.next.high], [0.18, 0.3, 0.21, 0.33]);
+    assert.deepEqual(POWER.breakers.map((b) => b.sar), [70, 80, 90, 100]);
   });
 
-  it("anything that is not a known bill or a positive amount is left out", () => {
-    assert.equal(billsYearly({ nope: 500, power: -3, water: Number.NaN } as Record<string, number>), 0);
-    assert.equal(new Set(BILL_TYPES.map((b) => b.id)).size, BILL_TYPES.length);
+  it("a bill inside the first tier: the same units at 21 halalas, plus the fixed charge, plus VAT", () => {
+    const r = powerAfter(300, "lt100");
+    near(r.kwh, 300 / 1.15 / 0.18);
+    near(r.next, ((300 / 1.15 / 0.18) * 0.21 + 70) * 1.15);
+    assert.equal(Math.round(r.next), 431);
+    near(r.rise, r.next - 300);
+    // A bigger breaker only moves the fixed charge.
+    near(powerAfter(300, "ge300").next - r.next, 30 * 1.15);
+    // An unknown breaker is read as the smallest.
+    near(powerAfter(300, "nope").next, r.next);
+  });
+
+  it("a bill that crosses 6,000 units is split at the tier, before and after", () => {
+    // 6,000 units cost 1,080 before VAT today; 600 more riyals are 2,000 units of the upper tier.
+    const bill = (1080 + 600) * 1.15;
+    const r = powerAfter(bill, "lt200");
+    near(r.kwh, 8000);
+    near(r.next, (6000 * 0.21 + 2000 * 0.33 + 80) * 1.15);
+  });
+});
+
+describe("«فواتير البيت»: when a bill falls due, and the reminder", () => {
+  it("the next due day is this month's when it is still ahead, next month's when it has passed", () => {
+    assert.equal(nextDue(25, "2026-11-22"), "2026-11-25");
+    assert.equal(nextDue(22, "2026-11-22"), "2026-11-22");
+    assert.equal(nextDue(5, "2026-11-22"), "2026-12-05");
+    assert.equal(nextDue(5, "2026-12-22"), "2027-01-05");
+    assert.equal(daysUntil("2026-11-25", "2026-11-22"), 3);
+    assert.equal(daysUntil("2026-11-20", "2026-11-22"), -2);
+    assert.equal(daysUntil("2027-03-01", "2026-11-22"), 99);
+  });
+
+  it("a monthly bill: one repeating day with an alert three days ahead", () => {
+    const power = BILL_TYPES.find((b) => b.id === "power")!;
+    const ics = billIcs(power, "5", "2026-11-22")!;
+    assert.match(ics, /^BEGIN:VCALENDAR\r\n/);
+    assert.match(ics, /DTSTART;VALUE=DATE:20261205\r\n/);
+    assert.match(ics, /RRULE:FREQ=MONTHLY;BYMONTHDAY=5\r\n/);
+    assert.match(ics, /TRIGGER:-P3D\r\n/);
+    assert.match(ics, /SUMMARY:فاتورة الكهرباء \(ريال\+\)\r\n/);
+    assert.match(ics, /END:VCALENDAR\r\n$/);
+    assert.equal(billIcs(power, "31", "2026-11-22"), null);
+    assert.equal(billIcs(power, "", "2026-11-22"), null);
+  });
+
+  it("a lease: one day, ninety days before it ends", () => {
+    const rent = BILL_TYPES.find((b) => b.id === "rent")!;
+    assert.equal(RENT_NOTICE_DAYS, 90);
+    const ics = billIcs(rent, "2027-06-30", "2026-11-22")!;
+    assert.match(ics, /DTSTART;VALUE=DATE:20270401\r\n/);
+    assert.doesNotMatch(ics, /RRULE/);
+    assert.equal(billIcs(rent, "5", "2026-11-22"), null);
   });
 });

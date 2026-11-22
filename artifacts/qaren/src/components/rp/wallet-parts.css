@@ -178,11 +178,45 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
 .wb-kind-icon svg { width: 22px; height: 22px; }
 :root:not(#_):not(#_):not(#_) .wb-kind-icon i { position: absolute; inset-block-start: -5px; inset-inline-end: -5px; display: grid; place-items: center; min-width: 20px; height: 20px; padding-inline: 5px; border-radius: 999px; background: var(--wp-gold); color: var(--wp-plate); font-size: 13px; font-style: normal; font-weight: 700; line-height: 1; box-shadow: 0 0 0 2px var(--wp-note); }
 
-/* The bills he types: a name, the amount, and how people count it. */
-:root:not(#_):not(#_):not(#_) .wb-bills { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
-:root:not(#_):not(#_):not(#_) .wb-bill { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 6px 12px; border-radius: 12px; background: var(--wp-note); color: var(--wp-ink); box-shadow: inset 0 0 0 1px var(--wp-line); }
+/* The home bills (22 Nov 2026): the amount, then the ways down, one bill open at a time. */
+:root:not(#_):not(#_):not(#_) .wb-bills { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; }
+:root:not(#_):not(#_):not(#_) .wb-bill { min-width: 0; padding: 10px 12px; border-radius: 12px; background: var(--wp-note); color: var(--wp-ink); box-shadow: inset 0 0 0 1px var(--wp-line); }
 :root:not(#_):not(#_):not(#_) .wb-bill.is-on { box-shadow: inset 0 0 0 2px var(--wp-bronze); }
-:root:not(#_):not(#_):not(#_) .wb-bill label { flex: 1; min-width: 0; font-size: var(--k-fs-strong, 17px); font-weight: 700; line-height: 1.4; }
+:root:not(#_):not(#_):not(#_) .wb-bill-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; }
+:root:not(#_):not(#_):not(#_) .wb-bill-head label { flex: 1; min-width: 0; font-size: var(--k-fs-strong, 17px); font-weight: 700; line-height: 1.4; }
+:root:not(#_):not(#_):not(#_) .wb-bill-rose { margin: 6px 0 0; color: var(--k-danger, #9A2B1E); font-size: var(--k-fs-body, 15px); font-weight: 700; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .wb-bill-more { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 8px 0 0; padding: 6px 10px; border: 0; border-radius: 10px; background: var(--k-soft, #EEF2E9); color: var(--wp-ink); font: inherit; font-size: var(--k-fs-body, 15px); line-height: 1.4; text-align: start; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .wb-bill-more b { flex: 1; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .wb-bill-more span { display: grid; place-items: center; min-width: 24px; height: 24px; padding-inline: 6px; border-radius: 999px; background: var(--wp-plate); color: var(--wp-cream); font-size: 13px; font-weight: 700; line-height: 1; }
+.wb-bill-more svg { flex: none; width: 18px; height: 18px; transition: transform .16s ease; }
+.wb-bill.is-open .wb-bill-more svg { transform: rotate(180deg); }
+:root:not(#_):not(#_):not(#_) .wb-bill-more:focus-visible { outline: 2px solid var(--wp-money); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .wb-fixes { display: grid; gap: 10px; margin: 10px 0 0; }
+:root:not(#_):not(#_):not(#_) .wb-fix { display: grid; gap: 6px; min-width: 0; padding: 12px; border-radius: 10px; background: #fff; color: var(--wp-ink); box-shadow: inset 0 0 0 1px var(--wp-line); }
+:root:not(#_):not(#_):not(#_):not(#_) .rp-public .wb-fix-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; color: var(--wp-ink); font-family: var(--k-font); font-size: var(--k-fs-strong, 17px); font-weight: 700; line-height: 1.4; }
+:root:not(#_):not(#_):not(#_) .wb-fix-line { margin: 0; font-size: var(--k-fs-body, 15px); line-height: 1.7; overflow-wrap: anywhere; }
+:root:not(#_):not(#_):not(#_) .wb-fix-msg { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--wp-note); box-shadow: inset 0 0 0 1px var(--wp-line); }
+:root:not(#_):not(#_):not(#_) .wb-fix-msg p { margin: 0; font-size: var(--k-fs-body, 15px); line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .wb-fix-msg .k-link { justify-self: start; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .wb-fix-acts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; }
+:root:not(#_):not(#_):not(#_) .wb-fix-acts .k-link, :root:not(#_):not(#_):not(#_) .wb-due .k-link { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+.wb-fix svg, .wb-due svg { flex: none; width: 15px; height: 15px; }
+/* Electricity after the amended tariff: the one way with his own figure in it. */
+:root:not(#_):not(#_):not(#_) .wb-power { background: var(--wp-plate); color: var(--wp-cream); box-shadow: inset 0 0 0 1px var(--wp-gold); }
+:root:not(#_):not(#_):not(#_):not(#_) .rp-public .wb-power .wb-fix-title { color: var(--wp-cream); }
+:root:not(#_):not(#_):not(#_) .wb-power-fig { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 0; font-size: var(--k-fs-body, 15px); line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .wb-power-fig b { color: var(--wp-gold); font-family: var(--k-font-display, var(--k-font)); font-size: 34px; font-variant-numeric: tabular-nums; font-weight: 700; line-height: 1.1; }
+:root:not(#_):not(#_):not(#_) .wb-power .k-link { color: var(--wp-gold); }
+:root:not(#_):not(#_):not(#_) .wb-power .wb-chip { background: transparent; color: var(--wp-cream); box-shadow: inset 0 0 0 1px rgba(246, 241, 223, .4); }
+:root:not(#_):not(#_):not(#_) .wb-power .wb-chip.is-on { background: var(--wp-gold); color: var(--wp-plate); box-shadow: none; }
+/* When it falls due, and the reminder for his own calendar. */
+:root:not(#_):not(#_):not(#_) .wb-due { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; border-radius: 10px; background: var(--k-soft, #EEF2E9); font-size: var(--k-fs-body, 15px); line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .wb-due label { font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .wb-due select, :root:not(#_):not(#_):not(#_) .wb-due input { min-height: 40px; margin: 0; padding: 4px 10px; border: 0; border-radius: 10px; background: #fff; color: var(--wp-ink); font: inherit; font-size: var(--k-fs-strong, 17px); box-shadow: inset 0 0 0 1px var(--wp-line); }
+:root:not(#_):not(#_):not(#_) .wb-due .k-link { border: 0; background: none; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .wb-due .k-link:disabled { opacity: .5; cursor: default; }
+:root:not(#_):not(#_):not(#_) .wb-soon { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--wp-plate); color: var(--wp-cream); font-size: var(--k-fs-body, 15px); line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .wb-soon b { color: var(--wp-gold); font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .wb-bill-field { display: flex; flex: none; align-items: center; gap: 8px; font-size: var(--k-fs-body, 15px); line-height: 1.3; }
 :root:not(#_):not(#_):not(#_) .wb-bill-field input { width: 96px; min-height: 44px; margin: 0; padding: 4px 8px; border: 0; border-radius: 10px; background: #fff; color: var(--wp-ink); font: inherit; font-size: var(--k-fs-strong, 17px); font-weight: 700; text-align: center; box-shadow: inset 0 0 0 1px var(--wp-line); }
 :root:not(#_):not(#_):not(#_) .wb-bill-field input::placeholder { color: var(--wp-ink); opacity: .45; }
@@ -221,11 +255,12 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
   :root:not(#_):not(#_):not(#_) .wb-streams { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   :root:not(#_):not(#_):not(#_) .wb-kinds { flex-wrap: wrap; overflow: visible; }
   :root:not(#_):not(#_):not(#_) .wb-kind { width: 104px; }
-  :root:not(#_):not(#_):not(#_) .wb-bills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root:not(#_):not(#_):not(#_) .wb-bills { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wp-tab, .ws-row-more { transition: none; }
   :root:not(#_):not(#_):not(#_) .wb-kinds { scroll-behavior: auto; }
+  .wb-bill-more svg { transition: none; }
 }
 
 /* ---------- «تصفّح», the library ---------- */

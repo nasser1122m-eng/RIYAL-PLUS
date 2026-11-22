@@ -467,24 +467,146 @@ export function serviceTips(picked: Record<string, string>): ServiceTip[] {
 }
 
 /**
- * The bills with no published alternative to suggest today: he types what he pays, and it joins his yearly total.
- * Loans and instalments are left out on purpose (financing is closed until its licence).
+ * «فواتير البيت» (Nasser, 22 Nov 2026: «what we can't decrease their payment in, we remove it… if yes show them how or
+ * solutions»). Only the bills with a real way to pay less stay, and each carries its ways, every one read from the
+ * official body's own page on READ_ON_3 and linked beside it. No company and no price is invented here; where the
+ * page gives a figure, the figure is quoted with its date.
+ *
+ * Left out on purpose: home internet (it returns as a comparison once the operators' prices are read), the gym
+ * (no way we could stand behind), insurance (comparing it needs a licence; the section is closed on Nasser's word),
+ * and loans (the same).
  */
+export const READ_ON_3 = "2026-11-22";
+
+export interface BillFix {
+  id: string;
+  titleAr: string;
+  lineAr: string;
+  source: { nameAr: string; url: string };
+  /** A page of the official body where he acts on it. */
+  link?: { labelAr: string; url: string };
+  /** A ready message he copies and sends himself: we prepare it, he sends it. */
+  copyAr?: string;
+}
 export interface BillType {
   id: string;
   nameAr: string;
   /** How people here usually count it: by the month, or by the year. */
   per: "month" | "year";
+  fixes: BillFix[];
 }
+
+const SE = "https://www.se.com.sa/ar-SA/Ourservices/ColumnC/Bills-and-Consumption/ConsumptionTariffs";
+const NWC = "https://www.nwc.com.sa/AR/HousingSector/Pages";
+const EJAR_RULES = { nameAr: "أحكام إيجار، أكتوبر 2025 (أرقام)", url: "https://www.argaam.com/ar/article/articledetail/id/1853843" };
+
 export const BILL_TYPES: BillType[] = [
-  { id: "home-net", nameAr: "إنترنت البيت", per: "month" },
-  { id: "power", nameAr: "الكهرباء", per: "month" },
-  { id: "water", nameAr: "الماء", per: "month" },
-  { id: "gym", nameAr: "النادي", per: "month" },
-  { id: "help", nameAr: "العمالة المنزلية", per: "month" },
-  { id: "insurance", nameAr: "التأمين", per: "year" },
-  { id: "rent", nameAr: "الإيجار", per: "year" },
-  { id: "other", nameAr: "فاتورة ثانية", per: "month" },
+  {
+    id: "power",
+    nameAr: "الكهرباء",
+    per: "month",
+    fixes: [
+      {
+        id: "ac",
+        titleAr: "اضبط المكيف على 25",
+        lineAr: "التكييف ياخذ أكثر من 60% من كهرباء البيت. اضبط منظّم الحرارة على 25، ونظّف الفلتر كل أسبوعين.",
+        source: { nameAr: "السعودية للطاقة: ترشيد الاستهلاك", url: "https://www.se.com.sa/ar-SA/Electricity-Information/Consumption-Rationalization/Residential-Sector/" },
+      },
+      {
+        id: "breaker",
+        titleAr: "اعرف سعة قاطعك",
+        lineAr: "من 1 يناير 2027 فيه مقابل ثابت كل شهر على سعة القاطع: 70 ريال لأقل من 100 أمبير، ولغاية 100 ريال لـ300 أمبير وأكثر. السعة مكتوبة في فاتورتك وفي التطبيق، وتقدر تطلب تعديلها.",
+        source: { nameAr: "السعودية للطاقة: أسئلة التعريفة المعدلة", url: `${SE}/CT2/FAQs/` },
+      },
+      {
+        id: "idle-meter",
+        titleAr: "عندك عداد ما تستخدمه؟",
+        lineAr: "المقابل الثابت ينحسب على كل عداد كل شهر، حتى لو ما فيه استهلاك أو العداد مفصول.",
+        source: { nameAr: "السعودية للطاقة: أسئلة التعريفة المعدلة", url: `${SE}/CT2/FAQs/` },
+      },
+    ],
+  },
+  {
+    id: "water",
+    nameAr: "الماء",
+    per: "month",
+    fixes: [
+      {
+        id: "leak-test",
+        titleAr: "افحص التسرب بساعة",
+        lineAr: "شركة المياه: 93% من حالات ارتفاع الاستهلاك سببها تسرب داخل البيت. عبّ الخزان الأرضي، سكّر المحبس اللي بعد العداد، طفّ الدينمو، وقِس مستوى الماء. بعد ساعة قِس مرة ثانية: لو نزل، فيه تسرب.",
+        source: { nameAr: "شركة المياه الوطنية: مبادرة رشّد", url: `${NWC}/RashedInitiative.aspx` },
+        link: { labelAr: "خطوات الفحص كاملة", url: `${NWC}/Detecting-water-leaks-inside-your-home.aspx` },
+      },
+      {
+        id: "float",
+        titleAr: "العوامة والسيفون",
+        lineAr: "خلل عوامة الخزان وتسرب السيفون من أكبر أسباب ارتفاع الفاتورة، وإصلاحهما بسيط.",
+        source: { nameAr: "شركة المياه الوطنية: مبادرة رشّد", url: `${NWC}/RashedInitiative.aspx` },
+      },
+      {
+        id: "pros",
+        titleAr: "شركة كشف مؤهلة",
+        lineAr: "إصلاح التسربات مع أدوات الترشيد يخفّض الاستهلاك لغاية 46%. وقائمة شركات كشف التسربات المؤهلة عند المركز الوطني لكفاءة وترشيد المياه.",
+        source: { nameAr: "شركة المياه الوطنية: مبادرة رشّد", url: `${NWC}/RashedInitiative.aspx` },
+        link: { labelAr: "الشركات المؤهلة", url: "https://www.mewa.gov.sa/ar/Ministry/Agencies/TheWaterAgency/Topics/Pages/waterInspction2.aspx" },
+      },
+    ],
+  },
+  {
+    id: "help",
+    nameAr: "العمالة المنزلية",
+    per: "month",
+    fixes: [
+      {
+        id: "offices",
+        titleAr: "قارن المكاتب في مساند",
+        lineAr: "مساند يعرض مكاتب وشركات الاستقدام المرخّصة حسب مدينة الوصول، وتصنيف كل مكتب (ذهبي أو فضي). اطلب السعر من أكثر من مكتب قبل ما تتعاقد.",
+        source: { nameAr: "مساند", url: "https://musaned.gov.sa/ar/marketplace" },
+        link: { labelAr: "مكاتب الاستقدام في مساند", url: "https://musaned.gov.sa/ar/marketplace" },
+        copyAr: "السلام عليكم، أبغى استقدام عاملة منزلية. وش أقل سعر عندكم شامل الضريبة، وكم مدة الوصول والضمان؟ عندي عروض من مكاتب ثانية في مساند.",
+      },
+      {
+        id: "cap",
+        titleAr: "لا تدفع فوق السقف",
+        lineAr: "الوزارة تحدد حداً أعلى لتكلفة الاستقدام لكل جنسية. آخر إعلان (يناير 2024): الفلبين 14,700 · سريلانكا 13,800 · بنغلاديش 11,750 · كينيا 9,000 · أوغندا 8,300 · إثيوبيا 5,900 ريال. تأكد من السقف الحالي في مساند.",
+        source: { nameAr: "إعلان وزارة الموارد البشرية، يناير 2024 (Gulf News)", url: "https://gulfnews.com/amp/story/world%2Fgulf%2Fsaudi%2Fsaudi-arabia-cuts-domestic-worker-hiring-fee-from-philippines-sri-lanka-bangladesh-uganda-kenya-and-ethiopia-1.100458587" },
+      },
+      {
+        id: "hourly",
+        titleAr: "بالساعة أو بالشهر",
+        lineAr: "لو ما تحتاج عاملة مقيمة طول السنة، فيه خدمة رسمية لتأجير خدمات العمالة المنزلية بالساعة أو بالشهر عبر مساند.",
+        source: { nameAr: "وزارة الموارد البشرية", url: "https://www.hrsd.gov.sa/ministry-services/services/تأجير-خدمات-العمالة-المنزلية" },
+      },
+    ],
+  },
+  {
+    id: "rent",
+    nameAr: "الإيجار",
+    per: "year",
+    fixes: [
+      {
+        id: "riyadh",
+        titleAr: "في الرياض: الإيجار ما يزيد",
+        lineAr: "الزيادة السنوية موقوفة 5 سنوات داخل النطاق العمراني للرياض، للعقود القائمة والجديدة. والوحدة اللي كانت مؤجرة ما يتجاوز إيجارها آخر عقد مسجّل في إيجار.",
+        source: EJAR_RULES,
+      },
+      {
+        id: "renewal",
+        titleAr: "أي تعديل يحتاج موافقتك",
+        lineAr: "العقد يتجدد تلقائياً إذا ما أشعر أحد الطرفين الثاني قبل نهايته بـ60 يوماً. وطلب تعديل القيمة يقدّمه المؤجر قبل النهاية بـ90 يوماً، وتقدر تقبله أو ترفضه.",
+        source: EJAR_RULES,
+      },
+      {
+        id: "index",
+        titleAr: "اعرف سعر مدينتك قبل ما تفاوض",
+        lineAr: "منصة المؤشرات العقارية الرسمية تعرض مؤشرات أسعار الإيجار في مدينتك، من بيانات شبكة إيجار.",
+        source: { nameAr: "الهيئة العامة للعقار: المؤشرات العقارية", url: "https://rei.rega.gov.sa/ar" },
+        link: { labelAr: "منصة المؤشرات العقارية", url: "https://rei.rega.gov.sa/ar" },
+        copyAr: "السلام عليكم، عقد الإيجار قرّب ينتهي وأبغى أجدّد. حسب مؤشرات الإيجار المنشورة، أطلب تثبيت القيمة الحالية أو مراجعتها. وش رأيكم؟",
+      },
+    ],
+  },
 ];
 /** The most a typed amount may be, so a slip of the finger cannot make a nonsense total. */
 export const BILL_MAX = 999_999;
@@ -495,6 +617,76 @@ export const billsYearly = (bills: Record<string, number>): number =>
     const v = bills[b.id];
     return t + (typeof v === "number" && v > 0 ? (b.per === "year" ? v : v * 12) : 0);
   }, 0);
+
+/**
+ * The home electricity tariff, from the company's own pages (read 22 Nov 2026): what applies «حتى 2026/12/31» and the
+ * amended one «تطبق في 2027/1/1». Halalas a kilowatt-hour before VAT; the fixed monthly charge is by breaker size and
+ * takes the place of today's «خدمة العداد».
+ */
+export const POWER = {
+  source: `${SE}/CT2/CT2/`,
+  calculator: `${SE}/CT2/tariffDetails/`,
+  from: "2027-01-01",
+  tierKwh: 6000,
+  vat: 0.15,
+  now: { low: 0.18, high: 0.3 },
+  next: { low: 0.21, high: 0.33 },
+  breakers: [
+    { id: "lt100", labelAr: "أقل من 100 أمبير", sar: 70 },
+    { id: "lt200", labelAr: "100 إلى 199", sar: 80 },
+    { id: "lt300", labelAr: "200 إلى 299", sar: 90 },
+    { id: "ge300", labelAr: "300 وأكثر", sar: 100 },
+  ],
+};
+
+/**
+ * His monthly bill once the amended tariff applies, from the bill he pays now (VAT included in both). His bill is
+ * read as all consumption, so the units are a little over-counted: today's bill also holds «خدمة العداد», which the
+ * fixed charge replaces. The page says so, and sends him to the company's calculator for the exact figure.
+ */
+export function powerAfter(billNow: number, breakerId: string): { kwh: number; next: number; rise: number } {
+  const fixed = (POWER.breakers.find((b) => b.id === breakerId) ?? POWER.breakers[0]).sar;
+  const net = billNow / (1 + POWER.vat);
+  const lowCap = POWER.tierKwh * POWER.now.low;
+  const kwh = net <= lowCap ? net / POWER.now.low : POWER.tierKwh + (net - lowCap) / POWER.now.high;
+  const energy = Math.min(kwh, POWER.tierKwh) * POWER.next.low + Math.max(0, kwh - POWER.tierKwh) * POWER.next.high;
+  const next = (energy + fixed) * (1 + POWER.vat);
+  return { kwh, next, rise: next - billNow };
+}
+
+const dayMs = 86_400_000;
+const utc = (iso: string): number => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+const isoOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+
+/** The next day a monthly bill falls due, on or after today. The day is 1 to 28, so every month has it. */
+export function nextDue(day: number, today: string): string {
+  const y = Number(today.slice(0, 4));
+  const m = Number(today.slice(5, 7)) - 1;
+  const thisMonth = Date.UTC(y, m, day);
+  return isoOf(thisMonth >= utc(today) ? thisMonth : Date.UTC(y, m + 1, day));
+}
+/** Whole days from today to a date (negative once it has passed). */
+export const daysUntil = (iso: string, today: string): number => Math.round((utc(iso) - utc(today)) / dayMs);
+
+/** How long before a lease ends a rent change must be asked for (the notice is 60 days): the reminder's day. */
+export const RENT_NOTICE_DAYS = 90;
+
+/**
+ * A calendar file for his own phone, since there is no account to send a reminder from. A monthly bill repeats on
+ * its day with an alert three days ahead; a lease gets one day, RENT_NOTICE_DAYS before it ends.
+ */
+export function billIcs(bill: BillType, due: string, today: string): string | null {
+  const stamp = `${today.replace(/-/g, "")}T000000Z`;
+  const wrap = (lines: string[]) => ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Riyal+//Bills//AR", "CALSCALE:GREGORIAN", "BEGIN:VEVENT", `UID:rp-bill-${bill.id}@riyal-plus`, `DTSTAMP:${stamp}`, ...lines, "END:VEVENT", "END:VCALENDAR"].join("\r\n") + "\r\n";
+  if (bill.per === "month") {
+    const day = Number(due);
+    if (!Number.isInteger(day) || day < 1 || day > 28) return null;
+    return wrap([`DTSTART;VALUE=DATE:${nextDue(day, today).replace(/-/g, "")}`, `RRULE:FREQ=MONTHLY;BYMONTHDAY=${day}`, `SUMMARY:فاتورة ${bill.nameAr} (ريال+)`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:فاتورة ${bill.nameAr} بعد 3 أيام`, "TRIGGER:-P3D", "END:VALARM"]);
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) return null;
+  const on = isoOf(utc(due) - RENT_NOTICE_DAYS * dayMs);
+  return wrap([`DTSTART;VALUE=DATE:${on.replace(/-/g, "")}`, `SUMMARY:باقي ${RENT_NOTICE_DAYS} يوم على نهاية عقد ${bill.nameAr} (ريال+)`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:باقي ${RENT_NOTICE_DAYS} يوم على نهاية عقد ${bill.nameAr}`, "TRIGGER:PT9H", "END:VALARM"]);
+}
 
 /** Riyals with halalas only when there are any: 115, 113.85. */
 export const money = (n: number): string => (Math.abs(n - Math.round(n)) < 0.005 ? Math.round(n).toLocaleString("en-US") : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
