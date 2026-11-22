@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import {
   MutationCache,
   QueryClient,
@@ -12,6 +12,7 @@ import NotFound from "@/pages/not-found";
 import DemoPage from "@/demo/demo";
 import BrowsePage from "@/pages/browse";
 import { loadAsked } from "@/lib/my-wallet";
+import { beginVisit, visitBegun } from "@/lib/landing";
 import { BROWSE, HARVEST } from "@/lib/site-tabs";
 import { Link, Route, Switch, useLocation, Router as WouterRouter, Redirect } from "wouter";
 
@@ -255,11 +256,15 @@ function Router() {
   const [here] = useLocation();
   // A wallet taken from the signed-in account (loop 1, step 6) re-opens the page so it reads the new wallet.
   const walletVersion = useWalletVersion();
+  // The first page is on screen: from here on `/` is the home page, not the landing.
+  useEffect(() => beginVisit(), []);
   // A removed tool sends its old links to the page that does its job now.
   const moved = movedTo(here);
   if (moved) return <Redirect to={moved} replace />;
   // 20 Nov 2026 (Nasser's builder prompt): a visitor with a saved result on this phone lands on «حصادي», his home.
-  if (here === "/" && CARDS_ONLY && loadAsked()) return <Redirect to={HARVEST} replace />;
+  // Once a visit (22 Nov 2026: «we can't see the home page when we click Riyal+»): after the first page, `/` is the
+  // home page itself, so the logo opens it and a refresh keeps it (lib/landing.ts).
+  if (here === "/" && CARDS_ONLY && loadAsked() && !visitBegun()) return <Redirect to={HARVEST} replace />;
   // «صرفي» became «حصادي»: its first address still opens it.
   if (here === "/my-wallet/spending") return <Redirect to={HARVEST} replace />;
   // «Hide until real» (Nasser's builder prompt, 20 Nov 2026): on the cards website a switched-off address opens the
