@@ -1,18 +1,26 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
+import type { CreditCard } from "@workspace/api-client-react";
 
 import { trackEvent } from "@/lib/analytics";
+import { smallCardPicture } from "@/lib/card-assets";
 import { HARVEST } from "@/lib/site-tabs";
+import { CardRender } from "@/components/rp/primitives";
 import { useEstimateCurve } from "@/components/seal/seal-hero";
 
 /**
- * The home's hero in «صافي» (22 Nov 2026, Nasser through the architect's builder prompt: "the figure is the hero").
+ * The home's hero in «صافي» (22 Nov 2026; Nasser through the Head of Design's prompt: white, and not boring).
  *
- * The same hero as «النقش»'s in everything but its drawing: the approved words (the hook, the title, the line under
- * it, «مجاناً، بدون تسجيل.», the fine line), the one button «احسب حصادي», the slider and its event, and the engine's
- * own yearly figure (GET /api/advisor/estimate-curve), never a number written here. What is gone is the seal; what
- * is new is the order: the figure first and largest, the slider under it, then the button, so the three are on the
- * first screen of a phone, and the title reads under them.
+ * What stops the eye is real: the cards themselves, laid out like a hand of paper on white, and the figure they
+ * return. The cards are not chosen here. They are the wallet the engine builds for the monthly spend he slides to
+ * (GET /api/advisor/estimate-curve: each stop carries its figure and its cards), so the picture and the number always
+ * say the same thing, and a card joins or leaves the hand as the spend changes.
+ *
+ * The approved words are unchanged: the hook, the figure's unit, the slider's question, «احسب حصادي», «مجاناً، بدون
+ * تسجيل.», the title, the line under it and the fine line. The slider's event is unchanged too.
+ *
+ * No big figure without a line that says what it is: the fine line («الرقم تقدير، بالبطاقات اللي نقترحها لك…») sits
+ * directly under the figure, between the cards it speaks of and the slider that moves it.
  */
 const MIN = 1000;
 const MAX = 30000;
@@ -60,14 +68,90 @@ function useCountOnce(target: number | null): number | null {
   return shown;
 }
 
-export function SafiHero() {
-  const { curve, failed } = useEstimateCurve();
+/**
+ * One card of the hand: its real picture, from the smaller copy kept for the first screen (an eighth of the
+ * original's weight); the original if the copy is not there; and the catalogue's drawn face for a card with no
+ * picture at all.
+ */
+function HandFace({ card }: { card: CreditCard }) {
+  const original = card.imageUrl?.trim() ?? "";
+  const [src, setSrc] = useState(() => smallCardPicture(original) ?? original);
+  const [drawn, setDrawn] = useState(original === "");
+  if (drawn) return <CardRender size="sm" color={card.cardArtColor} bankName={card.bank.nameAr} bank={card.bank} cardName={card.nameAr} imageUrl={null} network={card.network} tier={card.tier} />;
+  return <img className="sf-fan-img" src={src} alt="" decoding="async" draggable={false} onError={() => (src !== original ? setSrc(original) : setDrawn(true))} />;
+}
+
+/**
+ * The hand of cards. Every card any stop of the slider names is drawn once and kept, so a slide only moves pictures:
+ * a card that is in this stop's wallet takes its place in the hand, and one that is not steps back out of sight.
+ * A card keeps its side as others join (the order is the one the cards first appear in, from the lowest spend up).
+ * The cards that are not in the first hand are fetched only once `warm` (the first screen has settled, or he has
+ * touched the slider), so they never slow the first paint. `spare` is shown only when there is no answer to draw
+ * from (the estimate failed, or an older server).
+ */
+function Hand({ ids, all, byId, spare, waiting, warm }: { ids: number[]; all: number[]; byId: Map<number, CreditCard>; spare: CreditCard[]; waiting: boolean; warm: boolean }) {
+  const known = all.filter((id) => byId.has(id));
+  const now = known.filter((id) => ids.includes(id)).slice(0, 3);
+  const face = (card: CreditCard) => <HandFace card={card} />;
+  if (waiting) {
+    return (
+      <div className="sf-fan is-waiting" data-n={2} aria-hidden>
+        <span className="sf-fan-card sf-fan-blank" data-slot={0} />
+        <span className="sf-fan-card sf-fan-blank" data-slot={1} />
+      </div>
+    );
+  }
+  if (now.length === 0) {
+    const three = spare.slice(0, 3);
+    if (three.length === 0) return null;
+    return (
+      <div className="sf-fan" data-n={three.length} aria-hidden data-testid="home-hand">
+        {three.map((card, i) => (
+          <span key={card.id} className="sf-fan-card" data-slot={i}>
+            {face(card)}
+          </span>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className="sf-fan" data-n={now.length} aria-hidden data-testid="home-hand">
+      {known.map((id) => {
+        const slot = now.indexOf(id);
+        if (slot < 0 && !warm) return null;
+        return (
+          <span key={id} className="sf-fan-card" data-slot={slot < 0 ? "out" : slot} data-card={id}>
+            {face(byId.get(id)!)}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+export function SafiHero({ cards, spare }: { cards: CreditCard[]; spare: CreditCard[] }) {
+  const { curve, cards: held, failed } = useEstimateCurve();
   const [monthly, setMonthly] = useState(START);
   const back = curve?.get(monthly) ?? null;
   const shown = useCountOnce(back);
   const told = useRef(false);
+  // The rest of the hand's pictures are fetched once the first screen has settled, or at his first touch.
+  const [warm, setWarm] = useState(false);
+  useEffect(() => {
+    let timer = 0;
+    const start = () => {
+      timer = window.setTimeout(() => setWarm(true), 1500);
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("load", start);
+    };
+  }, []);
   const slide = (value: number) => {
     setMonthly(value);
+    setWarm(true);
     if (!told.current) {
       told.current = true;
       trackEvent("home_seal_slide", {});
@@ -76,6 +160,15 @@ export function SafiHero() {
   const ask = !failed;
   const valueText = useMemo(() => `${fmt(monthly)} ريال بالشهر`, [monthly]);
   const fill = { "--sf-fill": `${((monthly - MIN) / (MAX - MIN)) * 100}%` } as CSSProperties;
+  const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
+  // Every card the slider can name, in the order they first appear going up the spend.
+  const all = useMemo(() => {
+    const seen: number[] = [];
+    if (held) for (const m of [...held.keys()].sort((a, b) => a - b)) for (const id of held.get(m) ?? []) if (!seen.includes(id)) seen.push(id);
+    return seen;
+  }, [held]);
+  const waiting = !failed && (curve == null || cards.length === 0);
+  const text = shown == null ? "" : fmt(shown);
 
   return (
     <section className="hf-wrap sf-hero" data-testid="home-my-wallet" aria-labelledby="dh-hero-title">
@@ -84,15 +177,23 @@ export function SafiHero() {
           <span>يطلع منك ريال…</span> <span>يرجع لك ريال+</span>
         </p>
         <div className="sf-hero-card">
+          <Hand ids={held?.get(monthly) ?? []} all={all} byId={byId} spare={spare} waiting={waiting} warm={warm} />
           {/* The figure's place is kept while it loads, so nothing under it jumps when it arrives. */}
-          <div className="sf-figure">
+          <div className={`sf-figure${text.replace(/\D/g, "").length >= 6 ? " is-long" : ""}`}>
             {back != null && shown != null ? (
-              <p aria-live="polite" data-testid="text-home-seal-back" style={{ display: "contents" }}>
-                <b>≈ {fmt(shown)}</b>
-                <span>ريال بالسنة</span>
+              <p aria-live="polite" data-testid="text-home-seal-back">
+                <b>≈ {text}</b> <span>ريال بالسنة</span>
               </p>
+            ) : ask ? (
+              <span className="sf-skel sf-figure-wait" aria-hidden />
             ) : null}
           </div>
+          {/* What the figure is, right under it. Its place is kept while the figure loads. */}
+          {ask ? (
+            <p className={`sf-fine${back == null ? " is-waiting" : ""}`}>
+              <span>الرقم تقدير، بالبطاقات اللي نقترحها لك، بعد الرسوم.</span> <span>حسب شروط البنك.</span>
+            </p>
+          ) : null}
           {ask ? (
             <div className="sf-ask">
               <label htmlFor="sl-range">
@@ -124,7 +225,6 @@ export function SafiHero() {
           بطاقتين أو ثلاث، كل وحدة لها دور، وكلها على صرفك.
         </h1>
         <p className="sf-body">ونقول لك وين تطلّع كل وحدة، وكم ترجع لك بالسنة بعد الرسوم.</p>
-        {back != null ? <p className="sf-fine">الرقم تقدير، بالبطاقات اللي نقترحها لك، بعد الرسوم. حسب شروط البنك.</p> : null}
       </div>
     </section>
   );

@@ -190,8 +190,9 @@ export default function DecisionHome() {
     {/* 19 Nov 2026, the redesign («النقش», Nasser's pick of three directions): the hero is the engraved plate. The
         approved words, both buttons and the offers box are unchanged; the phone picture gives its place to the seal,
         which shows the engine's own yearly figure for the monthly spend he slides to (components/seal/seal-hero.tsx). */}
-    {/* 22 Nov 2026, «صافي»: the same hero without the seal; the figure is first and largest (components/safi/safi-hero.tsx). */}
-    {CARDS_ONLY ? <SafiHero /> : <section className="hf-hero">
+    {/* 22 Nov 2026, «صافي»: the same hero without the seal, white: the real cards of the wallet the figure is built
+        on, the figure, the slider and the one button (components/safi/safi-hero.tsx). */}
+    {CARDS_ONLY ? <SafiHero cards={activeCards} spare={fanCards.length === 3 ? fanCards : activeCards.slice(0, 3)} /> : <section className="hf-hero">
       <img className="hf-hero-photo" src={art("home")} alt="صورة توضيحية: رجل سعودي يتصفح هاتفه في منزله، في ضوء النهار" fetchPriority="high" />
       <div className="hf-hero-shade" aria-hidden />
       <div className="hf-wrap hf-hero-inner">

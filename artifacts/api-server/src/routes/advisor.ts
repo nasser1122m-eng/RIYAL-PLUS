@@ -752,9 +752,11 @@ router.post("/advisor/holdings/best", async (req, res, next) => {
 // «النقش» (the redesign, 19 Nov 2026): the home's seal shows what a wallet built from nothing returns a year for the
 // monthly spend the visitor slides to. One answer per stop of the slider, from the same engine as «صمّم محفظتي»
 // (the usual mix of spending, the «best» preference), so the home never shows a figure the wallet would not.
+// 22 Nov 2026 («صافي», the white home): each stop also carries the cards of that wallet, so the home shows the real
+// cards its figure is built on. The cards are the engine's own choice for that spend; nothing here picks or orders one.
 const CURVE = { min: 1000, max: 30000, step: 500 } as const;
 const CURVE_TTL_MS = 10 * 60_000;
-type CurvePoints = { monthly: number; net: number | null }[];
+type CurvePoints = { monthly: number; net: number | null; cardIds: number[] }[];
 let curveGood: { at: number; points: CurvePoints } | null = null;
 let curveRun: Promise<CurvePoints> | null = null;
 function runCurve(): Promise<CurvePoints> {
@@ -763,7 +765,7 @@ function runCurve(): Promise<CurvePoints> {
       const points: CurvePoints = [];
       for (let monthly = CURVE.min; monthly <= CURVE.max; monthly += CURVE.step) {
         const best = await buildBest(spendFrom(monthly, {}).spend, "best");
-        points.push({ monthly, net: best?.net == null ? null : Math.round(best.net) });
+        points.push({ monthly, net: best?.net == null ? null : Math.round(best.net), cardIds: best?.cardIds ?? [] });
       }
       curveGood = { at: Date.now(), points };
       return points;

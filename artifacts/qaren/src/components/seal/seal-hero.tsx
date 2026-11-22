@@ -22,8 +22,11 @@ const START = 8000;
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 
 export type Curve = Map<number, number>;
-export function useEstimateCurve(): { curve: Curve | null; failed: boolean } {
+/** The cards of the wallet behind each stop's figure (22 Nov 2026): the engine's own choice, as ids of the catalogue. */
+export type CurveCards = Map<number, number[]>;
+export function useEstimateCurve(): { curve: Curve | null; cards: CurveCards | null; failed: boolean } {
   const [curve, setCurve] = useState<Curve | null>(null);
+  const [cards, setCards] = useState<CurveCards | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let alive = true;
@@ -32,13 +35,19 @@ export function useEstimateCurve(): { curve: Curve | null; failed: boolean } {
       .then((d) => {
         if (!alive) return;
         const map: Curve = new Map();
+        const held: CurveCards = new Map();
         if (Array.isArray(d.points)) {
-          for (const p of d.points as { monthly?: unknown; net?: unknown }[]) {
-            if (typeof p.monthly === "number" && typeof p.net === "number" && p.net > 0) map.set(p.monthly, p.net);
+          for (const p of d.points as { monthly?: unknown; net?: unknown; cardIds?: unknown }[]) {
+            if (typeof p.monthly === "number" && typeof p.net === "number" && p.net > 0) {
+              map.set(p.monthly, p.net);
+              if (Array.isArray(p.cardIds)) held.set(p.monthly, p.cardIds.filter((id): id is number => typeof id === "number"));
+            }
           }
         }
-        if (map.size > 0) setCurve(map);
-        else setFailed(true);
+        if (map.size > 0) {
+          setCurve(map);
+          setCards(held);
+        } else setFailed(true);
       })
       .catch(() => {
         if (alive) setFailed(true);
@@ -47,7 +56,7 @@ export function useEstimateCurve(): { curve: Curve | null; failed: boolean } {
       alive = false;
     };
   }, []);
-  return { curve, failed };
+  return { curve, cards, failed };
 }
 
 export function SealHero() {

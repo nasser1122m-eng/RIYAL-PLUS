@@ -1,0 +1,13 @@
+Safi Sans (safisans-400.woff2, safisans-700.woff2)
+
+These two files are a Modified Version of IBM Plex Sans Arabic, Regular and Bold, version 1.101:
+cut down to the letters, digits and marks this site writes, with hinting removed, and saved as WOFF2.
+Because the original reserves the font name "Plex", the modified files carry their own name.
+
+Original: Copyright 2019 IBM Corp. All rights reserved.
+IBM Plex(TM) is a trademark of IBM Corp, registered in many jurisdictions worldwide.
+Designers: Mike Abbink, Paul van der Laan, Pieter van Rosmalen, Wael Morcos, Khajak Apelian (Bold Monday).
+
+The original and these modified files are licensed under the SIL Open Font License, Version 1.1.
+The licence, with a FAQ, is at https://openfontlicense.org (also http://scripts.sil.org/OFL).
+The copyright and licence entries of the original are kept inside each file (name records 0, 7, 13 and 14).
