@@ -1,5 +1,5 @@
 /* The home page's hero and «رحلة الريال» (components/home/home-top.tsx). Colours and radii are «النقش»'s own. */
-:root:not(#_):not(#_):not(#_) .rh-hero { background: var(--rh-hero-bg, var(--seal-plate, #07261d)); color: var(--seal-cream, #f6f1df); position: relative; overflow: hidden; }
+:root:not(#_):not(#_):not(#_) .rh-hero { background: var(--rh-hero-bg, linear-gradient(150deg, #11574A 0%, var(--seal-plate, #0b3d2e) 46%, #062219 100%)); color: var(--seal-cream, #f6f1df); position: relative; overflow: hidden; }
 :root:not(#_):not(#_):not(#_) .rh-hero::after { content: ""; position: absolute; inset: auto 0 0; height: 16px; background: var(--seal-band-gold) 0 0 / auto 16px repeat-x; opacity: .7; pointer-events: none; }
 :root:not(#_):not(#_):not(#_) .rh-hero-in { display: grid; gap: 28px; width: 100%; max-width: var(--rp-container, 1200px); margin: 0 auto; padding: 28px 20px 52px; }
 :root:not(#_):not(#_):not(#_) .rh-copy { display: grid; gap: 14px; justify-items: start; min-width: 0; }
@@ -12,7 +12,7 @@
 :root:not(#_):not(#_):not(#_) .rh-btn--gold { order: -1; background: var(--seal-gold, #e6c66e); color: var(--seal-plate, #07261d); }
 :root:not(#_):not(#_):not(#_) .rh-btn--gold:hover { background: var(--seal-gold-2, #f2d88e); color: var(--seal-plate, #07261d); }
 :root:not(#_):not(#_):not(#_) .rh-btn--ghost { background: transparent; border-color: var(--seal-cream-2, #d9d3bf); color: var(--seal-cream, #f6f1df); }
-:root:not(#_):not(#_):not(#_) .rh-btn--ghost:hover { background: rgb(246 241 223 / .1); }
+:root:not(#_):not(#_):not(#_) .rh-btn--ghost:hover { background: rgb(243 251 246 / .1); }
 :root:not(#_):not(#_):not(#_) .rh-btn--plate { background: var(--seal-plate, #07261d); color: var(--seal-cream, #f6f1df); }
 :root:not(#_):not(#_):not(#_) .rh-btn--plate:hover { background: var(--seal-plate-2, #0d3a2c); color: var(--seal-cream, #f6f1df); }
 :root:not(#_):not(#_):not(#_) .rh-btn:active { transform: translateY(1px); }
@@ -56,7 +56,7 @@
 :root:not(#_):not(#_):not(#_) .rh-node--plus .rh-dot { font-size: 13px; }
 :root:not(#_):not(#_):not(#_) .rh-node.is-done .rh-dot { border-color: var(--seal-money, #0a6b48); color: var(--seal-money, #0a6b48); }
 :root:not(#_):not(#_):not(#_) .rh-node--coin.is-done .rh-dot { color: var(--seal-plate, #07261d); border-color: var(--seal-bronze, #6e5208); }
-:root:not(#_):not(#_):not(#_) .rh-node.is-on .rh-dot { transform: scale(1.14); background: var(--seal-plate, #07261d); border-color: var(--seal-plate, #07261d); color: var(--seal-cream, #f6f1df); box-shadow: 0 8px 18px rgb(7 38 29 / .28); }
+:root:not(#_):not(#_):not(#_) .rh-node.is-on .rh-dot { transform: scale(1.14); background: var(--seal-plate, #07261d); border-color: var(--seal-plate, #07261d); color: var(--seal-cream, #f6f1df); box-shadow: 0 8px 18px rgb(6 34 25 / .28); }
 :root:not(#_):not(#_):not(#_) .rh-node--coin.is-on .rh-dot { background: var(--seal-gold, #e6c66e); border-color: var(--seal-bronze, #6e5208); color: var(--seal-plate, #07261d); }
 :root:not(#_):not(#_):not(#_) .rh-node-name { display: none; font-size: 15px; line-height: 1.4; text-align: center; }
 :root:not(#_):not(#_):not(#_) .rh-node.is-on .rh-node-name { color: var(--seal-ink, #0a2a20); font-weight: 700; }
@@ -70,7 +70,7 @@
 :root:not(#_):not(#_):not(#_) .rh-spends li { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--seal-note, #fafbf6); color: var(--seal-ink, #0a2a20); font-size: 16px; }
 :root:not(#_):not(#_):not(#_) .rh-spends svg { color: var(--seal-money, #0a6b48); }
 :root:not(#_):not(#_):not(#_) .rh-proof { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 20px; }
-:root:not(#_):not(#_):not(#_) .rh-proof-art { width: 150px; aspect-ratio: 1.586; border-radius: 9px; overflow: hidden; box-shadow: 0 10px 22px rgb(7 38 29 / .28); transform: rotate(-4deg); }
+:root:not(#_):not(#_):not(#_) .rh-proof-art { width: 150px; aspect-ratio: 1.586; border-radius: 9px; overflow: hidden; box-shadow: 0 10px 22px rgb(6 34 25 / .28); transform: rotate(-4deg); }
 :root:not(#_):not(#_):not(#_) .rh-proof-art > *, :root:not(#_):not(#_):not(#_) .rh-proof-art .rp-card-art { display: block; width: 100%; height: 100%; }
 :root:not(#_):not(#_):not(#_) .rh-proof p { margin: 0; display: grid; gap: 2px; }
 :root:not(#_):not(#_):not(#_) .rh-proof span, :root:not(#_):not(#_):not(#_) .rh-total span { color: var(--seal-ink-2, #2f463c); font-size: 15px; }
@@ -120,8 +120,8 @@
 
 /* 25 Nov 2026, second pass: the hero's light, the «try it» tabs, the subscriptions side, the pointer lean. */
 :root:not(#_):not(#_):not(#_) .rh-glow { position: absolute; border-radius: 50%; pointer-events: none; filter: blur(8px); }
-:root:not(#_):not(#_):not(#_) .rh-glow--a { inset: -180px auto auto -140px; width: 520px; height: 520px; background: radial-gradient(circle, rgb(155 231 196 / .16), transparent 66%); animation: rh-float 14s ease-in-out infinite alternate; }
-:root:not(#_):not(#_):not(#_) .rh-glow--b { inset: auto -160px -220px auto; width: 560px; height: 560px; background: radial-gradient(circle, rgb(230 198 110 / .14), transparent 66%); animation: rh-float 18s ease-in-out infinite alternate-reverse; }
+:root:not(#_):not(#_):not(#_) .rh-glow--a { inset: -180px auto auto -140px; width: 520px; height: 520px; background: radial-gradient(circle, rgb(124 240 184 / .22), transparent 66%); animation: rh-float 14s ease-in-out infinite alternate; }
+:root:not(#_):not(#_):not(#_) .rh-glow--b { inset: auto -160px -220px auto; width: 560px; height: 560px; background: radial-gradient(circle, rgb(242 216 142 / .12), transparent 66%); animation: rh-float 18s ease-in-out infinite alternate-reverse; }
 :root:not(#_):not(#_):not(#_) .rh-hero-in { position: relative; z-index: 1; }
 :root:not(#_):not(#_):not(#_) .rh-brand { color: var(--seal-gold, #e6c66e); }
 :root:not(#_):not(#_):not(#_) .rh-hero h1 em { color: var(--seal-mint, #9be7c4); }
@@ -129,7 +129,7 @@
 :root:not(#_):not(#_):not(#_) .rh-copy > :nth-child(2) { animation-delay: .08s; }
 :root:not(#_):not(#_):not(#_) .rh-copy > :nth-child(3) { animation-delay: .16s; }
 :root:not(#_):not(#_):not(#_) .rh-copy > :nth-child(4) { animation-delay: .24s; }
-:root:not(#_):not(#_):not(#_) .rh-stage { --lx: 0; --ly: 0; position: relative; align-content: start; background: linear-gradient(160deg, var(--seal-plate-2, #0d3a2c), var(--seal-plate, #07261d)); border-color: color-mix(in srgb, var(--seal-gold, #e6c66e) 40%, transparent); box-shadow: 0 30px 70px -30px rgb(0 0 0 / .7), inset 0 1px 0 rgb(246 241 223 / .08); animation: rh-in .7s .2s cubic-bezier(.2, .7, .2, 1) both; }
+:root:not(#_):not(#_):not(#_) .rh-stage { --lx: 0; --ly: 0; position: relative; align-content: start; background: linear-gradient(160deg, var(--seal-plate-2, #0d3a2c), var(--seal-plate, #07261d)); border-color: color-mix(in srgb, var(--seal-gold, #e6c66e) 40%, transparent); box-shadow: 0 30px 70px -30px rgb(0 0 0 / .7), inset 0 1px 0 rgb(243 251 246 / .08); animation: rh-in .7s .2s cubic-bezier(.2, .7, .2, 1) both; }
 :root:not(#_):not(#_):not(#_) .rh-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; padding: 4px; border-radius: 999px; background: var(--seal-plate, #07261d); border: 1px solid var(--seal-plate-line, #24503f); }
 :root:not(#_):not(#_):not(#_) .rh-tab { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--seal-cream-2, #d9d3bf); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: background .25s, color .25s; }
 :root:not(#_):not(#_):not(#_) .rh-tab.is-on { background: var(--seal-cream, #f6f1df); color: var(--seal-plate, #07261d); }
@@ -138,7 +138,7 @@
 :root:not(#_):not(#_):not(#_) .rh-deck { transform: perspective(900px) rotateY(calc(var(--lx) * 7deg)) rotateX(calc(var(--ly) * -6deg)); transition: transform .25s ease-out; }
 :root:not(#_):not(#_):not(#_) .rh-q { margin: 0; color: var(--seal-cream, #f6f1df); font-size: 15px; font-weight: 700; text-align: center; }
 :root:not(#_):not(#_):not(#_) .rh-plans { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; width: 100%; }
-:root:not(#_):not(#_):not(#_) .rh-plan { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgb(246 241 223 / .06); border: 1px solid var(--seal-plate-line, #24503f); color: var(--seal-cream, #f6f1df); }
+:root:not(#_):not(#_):not(#_) .rh-plan { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgb(243 251 246 / .06); border: 1px solid var(--seal-plate-line, #24503f); color: var(--seal-cream, #f6f1df); }
 :root:not(#_):not(#_):not(#_) .rh-plan > span:not(.wp-logo) { display: grid; gap: 1px; min-width: 0; }
 :root:not(#_):not(#_):not(#_) .rh-plan small { color: var(--seal-cream-2, #d9d3bf); font-size: 13px; }
 :root:not(#_):not(#_):not(#_) .rh-plan b { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

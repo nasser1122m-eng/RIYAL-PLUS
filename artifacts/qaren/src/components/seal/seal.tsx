@@ -62,7 +62,7 @@ export function sealCut(monthly: number, back: number, min: number, max: number)
   };
 }
 
-export function Seal({ monthly, back, min = 1000, max = 30000, shimmer = true, drift = true, ground = "#07261D", className, children }: SealProps) {
+export function Seal({ monthly, back, min = 1000, max = 30000, shimmer = true, drift = true, ground = "#0B3D2E", className, children }: SealProps) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const live = useRef({ monthly, back, min, max });
