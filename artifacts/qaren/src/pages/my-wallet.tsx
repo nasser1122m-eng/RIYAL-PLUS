@@ -3,7 +3,8 @@ import { Link, useLocation, useRoute } from "wouter";
 import { Armchair, ArrowLeft, Calculator, Check, ChevronDown, ChevronLeft, ExternalLink, Gift, Globe, MapPin, Plane, Plus, ReceiptText, Repeat, Search, ShieldCheck, Tag } from "lucide-react";
 import { partOf } from "@/components/rp/wallet-parts";
 import { Harvest } from "@/components/rp/harvest";
-import { HARVEST } from "@/lib/site-tabs";
+import { HARVEST, SUBS } from "@/lib/site-tabs";
+import { GuideBubble, resetGuide } from "@/components/home/guide-bubble";
 import { WalletSubs } from "@/components/rp/wallet-subs";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -1141,9 +1142,12 @@ export default function MyWalletPage() {
   // The questions' last button reads «احسب حصادي», so it opens «حصادي» wherever they were answered: on «محفظتي»
   // (its tab on a first visit, an old link, «عدّل الأرقام») as on «حصادي» itself. The answers are stored before the
   // address changes, so the page reads them whichever way it is drawn next.
+  // 25 Nov 2026 (the owner's path from the home page): the result opens where the questions were answered. «ابدأ
+  // تصميم محفظتي» asks them on «محفظتي» and shows the wallet there; «حصادي» still shows its number.
   const openHarvest = (next: WalletChoice) => {
     saveChoice(next);
-    if (part !== "harvest") go(HARVEST);
+    // A new wallet is a new result to explain: the guide's second bubble shows again.
+    resetGuide("wallet");
     window.scrollTo({ top: 0 });
   };
   const finishQuick = (q: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare">) => {
@@ -1239,6 +1243,10 @@ export default function MyWalletPage() {
     return (
       <>
         <WalletSubs pay={payLine && payCard ? { card: payCard, ratePct: payLine.ratePct, categoryAr: payLine.categoryAr } : null} />
+        <GuideBubble id="subs" when title="خلنا نشوف اشتراكاتك بعد">
+          <p>الحين عرفت كيف توزّع مشترياتك على بطاقاتك.</p>
+          <p>أضف اللي تدفع عليه وقل لنا كم تستخدمه، ونوريك وش تقدر تفاوض عليه ووين ممكن توفّر.</p>
+        </GuideBubble>
       </>
     );
   }
@@ -1247,8 +1255,12 @@ export default function MyWalletPage() {
     <>
       {asking && quick ? (
         <div className="k k-page" data-testid="wallet-ask">
-          <KPageHeader title="خلنا نحسب حصادك" line="أربع ضغطات، بدون تسجيل وبدون رقم بطاقة." />
-          <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} />
+          <KPageHeader title={part === "cards" ? "خلنا نصمّم محفظتك" : "خلنا نحسب حصادك"} line="أربع ضغطات، بدون تسجيل وبدون رقم بطاقة." />
+          <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} doneLabel={part === "cards" ? "صمّم محفظتي" : "احسب حصادي"} />
+          <GuideBubble id="spend" when title="خلنا نبدأ بصرفك">
+            <p>كم تدفع تقريباً في شهر عادي على المقاضي، البنزين، المطاعم وغيرها؟ تقديرك يكفي.</p>
+            <p>البطاقة المناسبة لك تعتمد على وين تصرف ووش يهمك، وعشان كذا نستخدم إجاباتك عشان نقترح لك محفظة تناسبك.</p>
+          </GuideBubble>
         </div>
       ) : asking ? (
         <section className="rp-shell-band mw-band mw-ask">
@@ -1357,6 +1369,15 @@ export default function MyWalletPage() {
                     })}
                 </ul>
               </section>
+              {/* 25 Nov 2026 (the owner's path): the two next steps side by side, the offers on these cards and his subscriptions. */}
+              <div className="wm-next" data-testid="wallet-next">
+                <KButton variant="secondary" block href="/offers" testId="link-wallet-offers">
+                  <Tag aria-hidden /> عروض بطاقاتي
+                </KButton>
+                <KButton block href={SUBS} testId="link-wallet-add-subs">
+                  <Plus aria-hidden /> أضف اشتراكاتي
+                </KButton>
+              </div>
             </>
           ) : null}
         </WalletResult>
@@ -1497,6 +1518,11 @@ export default function MyWalletPage() {
           </KSheet>
         </>
       ) : null}
+
+      <GuideBubble id="wallet" when={part === "cards" && !asking && view != null && rows.length > 0} title="هذي البطاقات اللي تناسب صرفك">
+        <p>الحين أوريك كيف تستخدمها في يومك: مثلاً أي بطاقة تدفع فيها للبنزين؟ وأي وحدة تخليها للمقاضي؟</p>
+        <p>رتّبنا لك توصية لكل فئة، ومعها العروض اللي تقدر تستفيد منها على هذي البطاقات. وبعدها تقدر تعرف كيف توفّر في اشتراكاتك.</p>
+      </GuideBubble>
 
       <CardPicker open={picking} onOpenChange={setPicking} openerRef={addRef} cards={cards} ids={choice.ids} onToggle={toggle} />
     </>

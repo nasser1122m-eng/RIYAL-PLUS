@@ -1,0 +1,119 @@
+/* The home page's hero and «رحلة الريال» (components/home/home-top.tsx). Colours and radii are «النقش»'s own. */
+:root:not(#_):not(#_):not(#_) .rh-hero { background: var(--seal-plate, #07261d); color: var(--seal-cream, #f6f1df); position: relative; overflow: hidden; }
+:root:not(#_):not(#_):not(#_) .rh-hero::after { content: ""; position: absolute; inset: auto 0 0; height: 16px; background: var(--seal-band-gold) 0 0 / auto 16px repeat-x; opacity: .7; pointer-events: none; }
+:root:not(#_):not(#_):not(#_) .rh-hero-in { display: grid; gap: 28px; width: 100%; max-width: var(--rp-container, 1200px); margin: 0 auto; padding: 28px 20px 52px; }
+:root:not(#_):not(#_):not(#_) .rh-copy { display: grid; gap: 14px; justify-items: start; min-width: 0; }
+:root:not(#_):not(#_):not(#_) .rh-eyebrow { margin: 0; display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--seal-plate-line, #24503f); color: var(--seal-mint, #9be7c4); font-size: 14px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .rh-hero h1 { margin: 0; color: var(--seal-cream, #f6f1df); font-size: clamp(36px, 9.4vw, 46px); line-height: 1.22; font-weight: 700; text-wrap: balance; }
+:root:not(#_):not(#_):not(#_) .rh-hero h1 em { font-style: normal; color: var(--seal-gold, #e6c66e); }
+:root:not(#_):not(#_):not(#_) .rh-text { margin: 0; max-width: 54ch; color: var(--seal-cream-2, #d9d3bf); font-size: 17px; line-height: 1.85; }
+:root:not(#_):not(#_):not(#_) .rh-act { display: grid; grid-template-columns: 1fr; gap: 10px; width: 100%; margin-top: 6px; }
+:root:not(#_):not(#_):not(#_) .rh-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; padding: 0 26px; border-radius: 999px; border: 2px solid transparent; font: inherit; font-size: 17px; font-weight: 700; line-height: 1.2; text-decoration: none; cursor: pointer; transition: background .2s, color .2s, transform .2s; }
+:root:not(#_):not(#_):not(#_) .rh-btn--gold { order: -1; background: var(--seal-gold, #e6c66e); color: var(--seal-plate, #07261d); }
+:root:not(#_):not(#_):not(#_) .rh-btn--gold:hover { background: var(--seal-gold-2, #f2d88e); color: var(--seal-plate, #07261d); }
+:root:not(#_):not(#_):not(#_) .rh-btn--ghost { background: transparent; border-color: var(--seal-cream-2, #d9d3bf); color: var(--seal-cream, #f6f1df); }
+:root:not(#_):not(#_):not(#_) .rh-btn--ghost:hover { background: rgb(246 241 223 / .1); }
+:root:not(#_):not(#_):not(#_) .rh-btn--plate { background: var(--seal-plate, #07261d); color: var(--seal-cream, #f6f1df); }
+:root:not(#_):not(#_):not(#_) .rh-btn--plate:hover { background: var(--seal-plate-2, #0d3a2c); color: var(--seal-cream, #f6f1df); }
+:root:not(#_):not(#_):not(#_) .rh-btn:active { transform: translateY(1px); }
+:root:not(#_):not(#_):not(#_) .rh-hero .rh-btn:focus-visible { outline: 3px solid var(--seal-cream, #f6f1df); outline-offset: 3px; }
+:root:not(#_):not(#_):not(#_) .rh-journey .rh-btn:focus-visible, :root:not(#_):not(#_):not(#_) .rh-node:focus-visible, :root:not(#_):not(#_):not(#_) .rh-step:focus-visible { outline: 3px solid var(--seal-money, #0a6b48); outline-offset: 3px; }
+:root:not(#_):not(#_):not(#_) .rh-free { margin: 0; color: var(--seal-cream-2, #d9d3bf); font-size: 14px; }
+
+/* The deck: the card that carries the chosen spending comes to the front. */
+:root:not(#_):not(#_):not(#_) .rh-stage { display: grid; gap: 14px; justify-items: center; min-width: 0; padding: 22px 16px 18px; border-radius: 24px; background: var(--seal-plate-2, #0d3a2c); border: 1px solid var(--seal-plate-line, #24503f); }
+:root:not(#_):not(#_):not(#_) .rh-deck { --w: min(62vw, 236px); position: relative; width: var(--w); height: calc(var(--w) / 1.586 + 46px); margin-top: 34px; }
+:root:not(#_):not(#_):not(#_) .rh-card { position: absolute; inset: auto 0 0; width: 100%; aspect-ratio: 1.586; border-radius: 12px; overflow: hidden; box-shadow: 0 18px 34px rgb(0 0 0 / .42); transition: transform .6s cubic-bezier(.2, .7, .2, 1), filter .6s, opacity .6s; will-change: transform; }
+:root:not(#_):not(#_):not(#_) .rh-card > *, :root:not(#_):not(#_):not(#_) .rh-card img, :root:not(#_):not(#_):not(#_) .rh-card .rp-card-art { display: block; width: 100%; height: 100%; object-fit: cover; }
+:root:not(#_):not(#_):not(#_) .rh-card--0 { z-index: 3; transform: rotate(-3deg); }
+:root:not(#_):not(#_):not(#_) .rh-card--1 { z-index: 2; transform: translate(13%, -17%) rotate(7deg) scale(.93); filter: brightness(.82); }
+:root:not(#_):not(#_):not(#_) .rh-card--2 { z-index: 1; transform: translate(-13%, -30%) rotate(-11deg) scale(.86); filter: brightness(.68); }
+:root:not(#_):not(#_):not(#_) .rh-deck--1 .rh-card--0 { transform: rotate(-3deg); }
+:root:not(#_):not(#_):not(#_) .rh-answer { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; min-height: 44px; padding: 6px 16px; border-radius: 999px; background: var(--seal-note, #fafbf6); color: var(--seal-ink, #0a2a20); font-size: 15px; text-align: center; }
+:root:not(#_):not(#_):not(#_) .rh-answer span { color: var(--seal-ink-2, #2f463c); }
+:root:not(#_):not(#_):not(#_) .rh-answer span::after { content: " ←"; }
+:root:not(#_):not(#_):not(#_) .rh-answer b { font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .rh-answer em { font-style: normal; font-weight: 700; color: var(--seal-money, #0a6b48); font-size: 18px; }
+:root:not(#_):not(#_):not(#_) .rh-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+:root:not(#_):not(#_):not(#_) .rh-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--seal-plate-line, #24503f); background: transparent; color: var(--seal-cream, #f6f1df); font: inherit; font-size: 15px; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+:root:not(#_):not(#_):not(#_) .rh-chip:hover { border-color: var(--seal-gold, #e6c66e); }
+:root:not(#_):not(#_):not(#_) .rh-chip.is-on { background: var(--seal-gold, #e6c66e); border-color: var(--seal-gold, #e6c66e); color: var(--seal-plate, #07261d); font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .rh-chip:focus-visible { outline: 3px solid var(--seal-cream, #f6f1df); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .rh-fine { margin: 0; max-width: 46ch; color: var(--seal-cream-2, #d9d3bf); font-size: 13px; line-height: 1.6; text-align: center; }
+
+/* «رحلة الريال» */
+:root:not(#_):not(#_):not(#_) .rh-journey { background: var(--seal-paper, #eef2e9); color: var(--seal-ink, #0a2a20); scroll-margin-top: 72px; }
+:root:not(#_):not(#_):not(#_) .rh-wrap { display: grid; gap: 14px; width: 100%; max-width: var(--rp-container, 1200px); margin: 0 auto; padding: 44px 20px 48px; }
+:root:not(#_):not(#_):not(#_) .rh-kicker { margin: 0; color: var(--seal-money, #0a6b48); font-size: 15px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .rh-journey h2 { margin: 0; color: var(--seal-ink, #0a2a20); font-size: clamp(28px, 7.2vw, 34px); line-height: 1.3; font-weight: 700; text-wrap: balance; }
+:root:not(#_):not(#_):not(#_) .rh-lead { margin: 0; max-width: 60ch; color: var(--seal-ink-2, #2f463c); font-size: 16px; line-height: 1.8; }
+:root:not(#_):not(#_):not(#_) .rh-line { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 18px; }
+:root:not(#_):not(#_):not(#_) .rh-track { position: absolute; top: 25px; inset-inline: 10%; height: 2px; background: repeating-linear-gradient(to left, var(--seal-line-2, #9fb2a1) 0 6px, transparent 6px 12px); }
+:root:not(#_):not(#_):not(#_) .rh-track i { position: absolute; inset-block: -1px; inset-inline-start: 0; width: calc(var(--at) / var(--n) * 100%); background: var(--seal-money, #0a6b48); border-radius: 2px; transition: width .6s cubic-bezier(.2, .7, .2, 1); }
+:root:not(#_):not(#_):not(#_) .rh-node { position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; min-width: 0; padding: 0 2px; border: 0; background: none; color: var(--seal-ink-2, #2f463c); font: inherit; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .rh-dot { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--seal-note, #fafbf6); border: 2px solid var(--seal-line-2, #9fb2a1); color: var(--seal-ink, #0a2a20); font-size: 19px; font-weight: 700; transition: transform .3s cubic-bezier(.2, .7, .2, 1), background .3s, border-color .3s, color .3s, box-shadow .3s; }
+:root:not(#_):not(#_):not(#_) .rh-node--coin .rh-dot { background: var(--seal-gold, #e6c66e); border-color: var(--seal-bronze, #6e5208); color: var(--seal-plate, #07261d); font-size: 14px; }
+:root:not(#_):not(#_):not(#_) .rh-node--plus .rh-dot { font-size: 13px; }
+:root:not(#_):not(#_):not(#_) .rh-node.is-done .rh-dot { border-color: var(--seal-money, #0a6b48); color: var(--seal-money, #0a6b48); }
+:root:not(#_):not(#_):not(#_) .rh-node--coin.is-done .rh-dot { color: var(--seal-plate, #07261d); border-color: var(--seal-bronze, #6e5208); }
+:root:not(#_):not(#_):not(#_) .rh-node.is-on .rh-dot { transform: scale(1.14); background: var(--seal-plate, #07261d); border-color: var(--seal-plate, #07261d); color: var(--seal-cream, #f6f1df); box-shadow: 0 8px 18px rgb(7 38 29 / .28); }
+:root:not(#_):not(#_):not(#_) .rh-node--coin.is-on .rh-dot { background: var(--seal-gold, #e6c66e); border-color: var(--seal-bronze, #6e5208); color: var(--seal-plate, #07261d); }
+:root:not(#_):not(#_):not(#_) .rh-node-name { display: none; font-size: 15px; line-height: 1.4; text-align: center; }
+:root:not(#_):not(#_):not(#_) .rh-node.is-on .rh-node-name { color: var(--seal-ink, #0a2a20); font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .rh-panel { display: grid; gap: 18px; margin-top: 14px; padding: 22px 20px 16px; border-radius: 20px; background: var(--seal-note, #fafbf6); border: 1px solid var(--seal-line, #c7d3c4); animation: rh-in .4s cubic-bezier(.2, .7, .2, 1) both; }
+:root:not(#_):not(#_):not(#_) .rh-panel-words { display: grid; gap: 8px; }
+:root:not(#_):not(#_):not(#_) .rh-panel h3 { margin: 0; color: var(--seal-ink, #0a2a20); font-size: 24px; line-height: 1.35; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .rh-panel-words p { margin: 0; color: var(--seal-ink-2, #2f463c); font-size: 17px; line-height: 1.85; }
+:root:not(#_):not(#_):not(#_) .rh-show { display: grid; place-items: center; min-height: 148px; padding: 16px; border-radius: 16px; background: var(--seal-note-2, #e4ebde); }
+:root:not(#_):not(#_):not(#_) .rh-big-icon { width: 64px; height: 64px; color: var(--seal-money, #0a6b48); stroke-width: 1.5; }
+:root:not(#_):not(#_):not(#_) .rh-spends { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+:root:not(#_):not(#_):not(#_) .rh-spends li { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--seal-note, #fafbf6); color: var(--seal-ink, #0a2a20); font-size: 16px; }
+:root:not(#_):not(#_):not(#_) .rh-spends svg { color: var(--seal-money, #0a6b48); }
+:root:not(#_):not(#_):not(#_) .rh-proof { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 20px; }
+:root:not(#_):not(#_):not(#_) .rh-proof-art { width: 150px; aspect-ratio: 1.586; border-radius: 9px; overflow: hidden; box-shadow: 0 10px 22px rgb(7 38 29 / .28); transform: rotate(-4deg); }
+:root:not(#_):not(#_):not(#_) .rh-proof-art > *, :root:not(#_):not(#_):not(#_) .rh-proof-art .rp-card-art { display: block; width: 100%; height: 100%; }
+:root:not(#_):not(#_):not(#_) .rh-proof p { margin: 0; display: grid; gap: 2px; }
+:root:not(#_):not(#_):not(#_) .rh-proof span, :root:not(#_):not(#_):not(#_) .rh-total span { color: var(--seal-ink-2, #2f463c); font-size: 15px; }
+:root:not(#_):not(#_):not(#_) .rh-proof b { font-size: 18px; }
+:root:not(#_):not(#_):not(#_) .rh-proof em, :root:not(#_):not(#_):not(#_) .rh-total b { font-style: normal; font-weight: 700; color: var(--seal-money, #0a6b48); font-size: 40px; line-height: 1.1; }
+:root:not(#_):not(#_):not(#_) .rh-total { margin: 0; display: grid; gap: 4px; justify-items: center; text-align: center; }
+:root:not(#_):not(#_):not(#_) .rh-total em { font-style: normal; color: var(--seal-ink-2, #2f463c); font-size: 15px; }
+:root:not(#_):not(#_):not(#_) .rh-steps { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--seal-ink-2, #2f463c); font-size: 14px; }
+:root:not(#_):not(#_):not(#_) .rh-step { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--seal-ink, #0a2a20); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .rh-step:hover:not(:disabled) { background: var(--seal-note-2, #e4ebde); }
+:root:not(#_):not(#_):not(#_) .rh-step:disabled { color: var(--seal-line-2, #9fb2a1); cursor: default; }
+:root:not(#_):not(#_):not(#_) .rh-end { display: grid; gap: 8px; justify-items: center; margin-top: 18px; text-align: center; }
+:root:not(#_):not(#_):not(#_) .rh-end .rh-btn { width: min(100%, 360px); min-height: 58px; font-size: 18px; }
+:root:not(#_):not(#_):not(#_) .rh-end p { margin: 0; color: var(--seal-ink-2, #2f463c); font-size: 14px; }
+@keyframes rh-in { from { opacity: 0; transform: translateY(10px); } }
+
+@media (min-width: 560px) {
+  :root:not(#_):not(#_):not(#_) .rh-act { grid-template-columns: auto auto; justify-content: start; }
+  :root:not(#_):not(#_):not(#_) .rh-btn--gold { order: 0; }
+}
+@media (min-width: 768px) {
+  :root:not(#_):not(#_):not(#_) .rh-node-name { display: block; }
+  :root:not(#_):not(#_):not(#_) .rh-dot { width: 60px; height: 60px; font-size: 22px; }
+  :root:not(#_):not(#_):not(#_) .rh-node--coin .rh-dot, :root:not(#_):not(#_):not(#_) .rh-node--plus .rh-dot { font-size: 15px; }
+  :root:not(#_):not(#_):not(#_) .rh-track { top: 29px; }
+  :root:not(#_):not(#_):not(#_) .rh-panel { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: 20px 36px; padding: 32px 36px 20px; }
+  :root:not(#_):not(#_):not(#_) .rh-steps { grid-column: 1 / -1; }
+  :root:not(#_):not(#_):not(#_) .rh-show { min-height: 190px; }
+}
+@media (min-width: 960px) {
+  :root:not(#_):not(#_):not(#_) .rh-hero-in { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: center; gap: 56px; padding: 64px 24px 84px; }
+  :root:not(#_):not(#_):not(#_) .rh-hero h1 { font-size: 60px; line-height: 1.18; }
+  :root:not(#_):not(#_):not(#_) .rh-text { font-size: 19px; }
+  :root:not(#_):not(#_):not(#_) .rh-copy { gap: 18px; }
+  :root:not(#_):not(#_):not(#_) .rh-stage { padding: 34px 28px 26px; }
+  :root:not(#_):not(#_):not(#_) .rh-deck { --w: 300px; margin-top: 48px; }
+  :root:not(#_):not(#_):not(#_) .rh-wrap { padding: 80px 24px 88px; gap: 16px; }
+  :root:not(#_):not(#_):not(#_) .rh-journey h2 { font-size: 44px; }
+  :root:not(#_):not(#_):not(#_) .rh-lead { font-size: 18px; }
+  :root:not(#_):not(#_):not(#_) .rh-line { margin-top: 32px; }
+  :root:not(#_):not(#_):not(#_) .rh-panel h3 { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not(#_):not(#_):not(#_) .rh-card, :root:not(#_):not(#_):not(#_) .rh-track i, :root:not(#_):not(#_):not(#_) .rh-dot, :root:not(#_):not(#_):not(#_) .rh-btn { transition: none; }
+  :root:not(#_):not(#_):not(#_) .rh-panel { animation: none; }
+}

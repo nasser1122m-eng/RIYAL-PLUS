@@ -89,7 +89,10 @@ export function QuickEntry({
   initialIds,
   onDone,
   onDetailed,
+  doneLabel = "احسب حصادي",
 }: {
+  /** The last button names the page it opens: «احسب حصادي» on «حصادي», «صمّم محفظتي» on «محفظتي». */
+  doneLabel?: string;
   cards: CreditCard[];
   initialIds: number[];
   onDone: (choice: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare">) => void;
@@ -225,7 +228,7 @@ export function QuickEntry({
           </div>
           <KBar>
             <KButton block onClick={done} testId="button-wallet-quick-done">
-              احسب حصادي
+              {doneLabel}
             </KButton>
           </KBar>
         </section>

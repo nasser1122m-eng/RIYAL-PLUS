@@ -370,3 +370,5 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
 @media (min-width: 768px) and (max-width: 1199px) {
   :root:not(#_):not(#_) .rp-mega-nav.rp-mega-nav--tabs { display: flex; }
 }
+/* 25 Nov 2026: the wallet's two next steps, «عروض بطاقاتي» and «أضف اشتراكاتي», side by side. */
+:root:not(#_):not(#_):not(#_) .wm-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; }

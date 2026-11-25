@@ -1,0 +1,24 @@
+/* The guide's speech bubble (components/home/guide-bubble.tsx). */
+:root:not(#_):not(#_):not(#_) .gb { position: fixed; inset: 0; z-index: 120; display: grid; align-items: end; justify-items: center; padding: 16px 16px max(20px, env(safe-area-inset-bottom, 0px)); }
+:root:not(#_):not(#_):not(#_) .gb-shade { position: absolute; inset: 0; border: 0; padding: 0; background: rgb(7 38 29 / .55); cursor: default; animation: gb-fade .2s ease-out both; }
+:root:not(#_):not(#_):not(#_) .gb-box { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 10px; width: min(100%, 520px); animation: gb-rise .28s cubic-bezier(.2, .7, .2, 1) both; }
+:root:not(#_):not(#_):not(#_) .gb-face { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--seal-note, #fafbf6); box-shadow: 0 6px 18px rgb(7 38 29 / .35); }
+:root:not(#_):not(#_):not(#_) .gb-bubble { position: relative; display: grid; gap: 12px; padding: 20px 20px 18px; border-radius: 20px 20px 20px 6px; background: var(--seal-note, #fafbf6); color: var(--seal-ink, #0a2a20); box-shadow: 0 18px 44px rgb(7 38 29 / .4); }
+:root:not(#_):not(#_):not(#_) .gb-bubble::after { content: ""; position: absolute; bottom: 14px; inset-inline-start: -9px; width: 18px; height: 18px; background: inherit; transform: rotate(45deg); border-radius: 3px; }
+:root:not(#_):not(#_):not(#_) .gb-bubble h2 { margin: 0; font-size: 20px; line-height: 1.35; font-weight: 700; color: var(--seal-ink, #0a2a20); }
+:root:not(#_):not(#_):not(#_) .gb-words { display: grid; gap: 8px; font-size: 16px; line-height: 1.75; color: var(--seal-ink-2, #2f463c); }
+:root:not(#_):not(#_):not(#_) .gb-words p { margin: 0; }
+:root:not(#_):not(#_):not(#_) .gb-ok { justify-self: start; min-width: 132px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--seal-plate, #07261d); color: var(--seal-cream, #f6f1df); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .gb-ok:hover { background: var(--seal-plate-2, #0d3a2c); }
+:root:not(#_):not(#_):not(#_) .gb-ok:focus-visible { outline: 3px solid var(--seal-gold, #e6c66e); outline-offset: 3px; }
+@keyframes gb-fade { from { opacity: 0; } }
+@keyframes gb-rise { from { opacity: 0; transform: translateY(18px); } }
+@media (min-width: 768px) {
+  :root:not(#_):not(#_):not(#_) .gb { align-items: center; }
+  :root:not(#_):not(#_):not(#_) .gb-bubble { padding: 26px 28px 24px; }
+  :root:not(#_):not(#_):not(#_) .gb-bubble h2 { font-size: 22px; }
+  :root:not(#_):not(#_):not(#_) .gb-words { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not(#_):not(#_):not(#_) .gb-shade, :root:not(#_):not(#_):not(#_) .gb-box { animation: none; }
+}

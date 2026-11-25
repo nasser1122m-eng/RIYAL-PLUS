@@ -13,13 +13,13 @@ import { usePageMeta } from "@/lib/page-meta";
 import { trackEvent } from "@/lib/analytics";
 import { weeklyFigures } from "@/lib/home-figures";
 import { HeroSearch, HeroStarter, HomeTrio, QuickAnswer, useQuick } from "@/components/rp/home-merge";
-import { SealHero } from "@/components/seal/seal-hero";
 import { AgentTeaser } from "@/demo/home-teaser";
 import { HomeWallet } from "@/components/rp/home-wallet";
-import { HomeShops, HomeSteps, HomeTopCards } from "@/components/rp/home-cards-only";
+import { HomeShops, HomeTopCards } from "@/components/rp/home-cards-only";
 import { groupCards, type CardGroupKey } from "@/lib/card-groups";
 import { COUNT, NAMES, countAr } from "@/lib/names";
 import { COMPANY } from "@/lib/company";
+import { HomeHero, HomeJourney, useExampleWallet } from "@/components/home/home-top";
 
 /**
  * Home page (design approved 2 Nov 2026; calm edition 5 Nov 2026). Same layout: photo hero, three decisions,
@@ -49,6 +49,7 @@ const homeArticles = [
   })
   .filter((a): a is NonNullable<typeof a> & { image: string } => !!a);
 
+const NO_CARDS: CreditCard[] = [];
 const HERO_FAN_SLUGS = ["sab-cashback-visa", "alrajhi-signature-cashback-plus", "riyad-alhilal-platinum-cashback"];
 const BAND_CARD_SLUGS = ["riyad-alfursan-visa-infinite", "alrajhi-signature-cashback-plus"];
 
@@ -180,6 +181,8 @@ export default function DecisionHome() {
   // The hero box and Rayyan's answer under the hero share one question at a time.
   const quick = useQuick();
   const offerBanks = useOfferBanks();
+  // The hero's deck and the journey's figures: the engine's suggested wallet on an example spend, asked once.
+  const example = useExampleWallet(CARDS_ONLY ? activeCards : NO_CARDS);
 
   // 18 Nov 2026 (loop 1.1, Nasser: «أبي صفحة رئيسية عادية نفس اللي قبل»): one home page for everyone, hero first.
   // A returning visitor's cards, points and shops live on «محفظتي» (/my-wallet), not here.
@@ -191,7 +194,7 @@ export default function DecisionHome() {
     {/* 19 Nov 2026, the redesign («النقش», Nasser's pick of three directions): the hero is the engraved plate. The
         approved words, both buttons and the offers box are unchanged; the phone picture gives its place to the seal,
         which shows the engine's own yearly figure for the monthly spend he slides to (components/seal/seal-hero.tsx). */}
-    {CARDS_ONLY ? <SealHero /> : <section className="hf-hero">
+    {CARDS_ONLY ? <HomeHero example={example} /> : <section className="hf-hero">
       <img className="hf-hero-photo" src={art("home")} alt="صورة توضيحية: رجل سعودي يتصفح هاتفه في منزله، في ضوء النهار" fetchPriority="high" />
       <div className="hf-hero-shade" aria-hidden />
       <div className="hf-wrap hf-hero-inner">
@@ -217,7 +220,9 @@ export default function DecisionHome() {
     {/* 20 Nov 2026 (Nasser's builder prompt): the home page has one job, the first tap. After the hero come «كيف
         نشتغل؟», «ليش تثق بالرقم؟» and «أسئلة تتكرر». «البطاقات اللي ترجع أكثر» and «وين بتتسوّق؟» moved to the
         library («تصفّح»), with the door to the offers that sat inside the hero. */}
-    {CARDS_ONLY && <HomeSteps />}
+    {/* 25 Nov 2026 (the owner's pick from the ten home pages): the hero says what Riyal+ is for with real cards, and
+        «رحلة الريال» explains it station by station; «اعرف أكثر» scrolls to it and it ends on the same button. */}
+    {CARDS_ONLY && <HomeJourney example={example} />}
 
     {/* ---------- FIVE WAYS IN: the five sections (the five kinds of card repeated the top cards; off since 15 Nov) ---------- */}
     {!CARDS_ONLY && (
