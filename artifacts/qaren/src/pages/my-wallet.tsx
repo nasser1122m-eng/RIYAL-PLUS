@@ -6,6 +6,7 @@ import { Harvest } from "@/components/rp/harvest";
 import { HARVEST, SUBS } from "@/lib/site-tabs";
 import { GuideBubble, resetGuide } from "@/components/home/guide-bubble";
 import { BeforeAfter } from "@/components/rp/wallet-before-after";
+import { PayHere } from "@/components/rp/pay-here";
 import { WalletSubs } from "@/components/rp/wallet-subs";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -1352,6 +1353,8 @@ export default function MyWalletPage() {
                 <h2 id="wm-pay-t" className="k-section-title">
                   وين تستخدم كل بطاقة؟
                 </h2>
+                {/* 26 Nov 2026: at the till he types the place and reads the card (components/rp/pay-here.tsx). */}
+                <PayHere guide={h.guide} byId={byId} />
                 <ul className="ws-guide">
                   {h.guide
                     .filter((g) => g.monthly > 0)
