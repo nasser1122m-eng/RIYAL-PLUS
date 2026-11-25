@@ -209,7 +209,7 @@ export function HomeHero({ example }: { example: ExampleWallet | null }) {
               اعرف أكثر <ArrowDown size={18} aria-hidden />
             </button>
             <Link href={WALLET} className="rh-btn rh-btn--gold" onClick={() => trackEvent("home_design_wallet", { from: "hero" })} data-testid="link-home-design-wallet">
-              ابدأ تصميم محفظتي
+              ابدأ إدارة محفظتك
             </Link>
           </div>
           <p className="rh-free">مجاناً، بدون تسجيل وبدون رقم بطاقة.</p>
@@ -440,7 +440,7 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
 
         <div className="rh-end">
           <Link href={WALLET} className="rh-btn rh-btn--plate" onClick={() => trackEvent("home_design_wallet", { from: "journey" })} data-testid="link-home-design-wallet-2">
-            ابدأ تصميم محفظتي <ArrowLeft size={18} aria-hidden />
+            ابدأ إدارة محفظتك <ArrowLeft size={18} aria-hidden />
           </Link>
           <p>مجاناً، بدون تسجيل وبدون رقم بطاقة.</p>
         </div>
