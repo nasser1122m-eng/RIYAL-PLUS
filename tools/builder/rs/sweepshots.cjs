@@ -1,0 +1,6 @@
+// Phone (or computer) screenshots of a list of routes: node sweepshots.cjs <outdir> <m|d> route1 route2 ...
+const { launch, H } = require('../fx/lib.cjs'); const fs = require('fs');
+const OUT = '/home/claude/w/shots/' + process.argv[2]; fs.mkdirSync(OUT, { recursive: true }); const size = process.argv[3];
+(async () => { const b = await launch(); const ctx = await b.newContext(size === 'm' ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }); await ctx.route((u) => !u.toString().startsWith(H), (r) => r.abort()); const p = await ctx.newPage();
+  for (const route of process.argv.slice(4)) { await p.goto(H + route, { waitUntil: 'networkidle' }).catch(() => {}); await p.waitForTimeout(1500); const name = (route.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'home') + '-' + size; await p.screenshot({ path: `${OUT}/${name}.png` }); const total = await p.evaluate(() => document.documentElement.scrollHeight); await p.evaluate((y) => scrollTo(0, y), Math.min(900, total - 844)); await p.waitForTimeout(500); await p.screenshot({ path: `${OUT}/${name}-2.png` }); console.log(name); }
+  await b.close(); })();

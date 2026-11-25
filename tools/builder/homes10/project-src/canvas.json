@@ -1,0 +1,46 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-11-23T04:02:00Z" },
+  "title": "ريال+ · عشر صفحات رئيسية",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 2538, "title": "1 · الحاسبة", "expand": "fill" },
+    "Phone01.dc.html": { "x": 1520, "y": 0, "w": 390, "h": 3856, "title": "1 · الحاسبة · جوال" },
+    "Home02.dc.html": { "x": 2150, "y": 0, "w": 1440, "h": 3436, "title": "2 · الجولة", "expand": "fill" },
+    "Phone02.dc.html": { "x": 3670, "y": 0, "w": 390, "h": 4186, "title": "2 · الجولة · جوال" },
+    "Home03.dc.html": { "x": 4300, "y": 0, "w": 1440, "h": 2116, "title": "3 · الأبواب", "expand": "fill" },
+    "Phone03.dc.html": { "x": 5820, "y": 0, "w": 390, "h": 2971, "title": "3 · الأبواب · جوال" },
+    "Home04.dc.html": { "x": 6450, "y": 0, "w": 1440, "h": 1952, "title": "4 · وش معك؟", "expand": "fill" },
+    "Phone04.dc.html": { "x": 7970, "y": 0, "w": 390, "h": 2621, "title": "4 · وش معك؟ · جوال" },
+    "Home05.dc.html": { "x": 8600, "y": 0, "w": 1440, "h": 1886, "title": "5 · الإيصال", "expand": "fill" },
+    "Phone05.dc.html": { "x": 10120, "y": 0, "w": 390, "h": 2701, "title": "5 · الإيصال · جوال" },
+    "Home06.dc.html": { "x": 0, "y": 4640, "w": 1440, "h": 2402, "title": "6 · المنتج", "expand": "fill" },
+    "Phone06.dc.html": { "x": 1520, "y": 4640, "w": 390, "h": 3080, "title": "6 · المنتج · جوال" },
+    "Home07.dc.html": { "x": 2150, "y": 4640, "w": 1440, "h": 2437, "title": "7 · الليل", "expand": "fill" },
+    "Phone07.dc.html": { "x": 3670, "y": 4640, "w": 390, "h": 2992, "title": "7 · الليل · جوال" },
+    "Home08.dc.html": { "x": 4300, "y": 4640, "w": 1440, "h": 1706, "title": "8 · الصناديق", "expand": "fill" },
+    "Phone08.dc.html": { "x": 5820, "y": 4640, "w": 390, "h": 2803, "title": "8 · الصناديق · جوال" },
+    "Home09.dc.html": { "x": 6450, "y": 4640, "w": 1440, "h": 2310, "title": "9 · رحلة الريال", "expand": "fill" },
+    "Phone09.dc.html": { "x": 7970, "y": 4640, "w": 390, "h": 2481, "title": "9 · رحلة الريال · جوال" },
+    "Home10.dc.html": { "x": 8600, "y": 4640, "w": 1440, "h": 1757, "title": "10 · قبل ما تدفع", "expand": "fill" },
+    "Phone10.dc.html": { "x": 10120, "y": 4640, "w": 390, "h": 2753, "title": "10 · قبل ما تدفع · جوال" }
+  },
+  "order": [
+    "Main.dc.html", "Phone01.dc.html", "Home02.dc.html", "Phone02.dc.html", "Home03.dc.html", "Phone03.dc.html", "Home04.dc.html", "Phone04.dc.html", "Home05.dc.html", "Phone05.dc.html",
+    "Home06.dc.html", "Phone06.dc.html", "Home07.dc.html", "Phone07.dc.html", "Home08.dc.html", "Phone08.dc.html", "Home09.dc.html", "Phone09.dc.html", "Home10.dc.html", "Phone10.dc.html"
+  ],
+  "notes": {
+    "t01": { "x": 0, "y": -300, "text": "1 · الحاسبة", "kind": "title1", "maxW": 1910 },
+    "t02": { "x": 2150, "y": -300, "text": "2 · الجولة", "kind": "title1", "maxW": 1910 },
+    "t03": { "x": 4300, "y": -300, "text": "3 · الأبواب", "kind": "title1", "maxW": 1910 },
+    "t04": { "x": 6450, "y": -300, "text": "4 · وش معك؟", "kind": "title1", "maxW": 1910 },
+    "t05": { "x": 8600, "y": -300, "text": "5 · الإيصال", "kind": "title1", "maxW": 1910 },
+    "t06": { "x": 0, "y": 4340, "text": "6 · المنتج", "kind": "title1", "maxW": 1910 },
+    "t07": { "x": 2150, "y": 4340, "text": "7 · الليل", "kind": "title1", "maxW": 1910 },
+    "t08": { "x": 4300, "y": 4340, "text": "8 · الصناديق", "kind": "title1", "maxW": 1910 },
+    "t09": { "x": 6450, "y": 4340, "text": "9 · رحلة الريال", "kind": "title1", "maxW": 1910 },
+    "t10": { "x": 8600, "y": 4340, "text": "10 · قبل ما تدفع", "kind": "title1", "maxW": 1910 }
+  },
+  "designSystems": []
+}

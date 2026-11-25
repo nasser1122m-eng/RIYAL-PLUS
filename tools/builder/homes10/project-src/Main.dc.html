@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ريال+ · 1 الحاسبة</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0F5A44}a:hover{color:#0A7A50}
+</style>
+</helmet>
+<div id="top" dir="rtl" lang="ar" style="font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif; color: #0E1A16; background: #FFFFFF; font-size: 16px; line-height: 1.6; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; overflow-x: clip;">
+
+<header style="border-bottom: 1px solid rgba(14,26,22,.08);">
+<div style="max-width: 1200px; margin: 0 auto; padding: 10px clamp(20px, 4vw, 40px); display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+<a href="#top" aria-label="ريال+، الرئيسية" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 26px; font-weight: 700; color: #0E1A16; text-decoration: none;">ريال<span style="color: #0A7A50;">+</span></a>
+<nav aria-label="أقسام الموقع" style="display: flex; gap: 2px;">
+<a href="#calc" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; color: #0E1A16; font-weight: 700; text-decoration: none;">حصادي</a>
+<a href="#places" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; color: #55635C; text-decoration: none;">محفظتي</a>
+<a href="#places" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; color: #55635C; text-decoration: none;">تصفّح</a>
+</nav>
+</div>
+</header>
+
+<main>
+<section style="background: radial-gradient(120% 90% at 0% 0%, #E3F6EC 0%, rgba(227,246,236,0) 55%), #FFFFFF;">
+<div style="max-width: 1200px; margin: 0 auto; padding: clamp(28px, 5vw, 72px) clamp(20px, 4vw, 40px) clamp(40px, 6vw, 88px); display: flex; flex-wrap: wrap; align-items: center; gap: clamp(28px, 5vw, 72px);">
+
+<div style="flex: 1 1 400px; min-width: 0; display: grid; gap: 18px; justify-items: start;">
+<h1 style="margin: 0; font-size: clamp(38px, 5.2vw, 68px); line-height: 1.18; font-weight: 700; text-wrap: balance;">يطلع منك ريال… يرجع لك ريال<span style="color: #0A7A50;">+</span></h1>
+<p style="margin: 0; max-width: 32ch; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.7;">من بطاقتك، من فواتيرك، ومن عروض بنكك عند متاجرك. ريال+ يحسبها كلها، ويعطيك خطة مرتّبة من الأكبر.</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; width: 100%;">
+<a href="#steps" style="flex: 0 1 280px; display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px; border-radius: 999px; background: #0F5A44; color: #FFFFFF; font-weight: 700; text-decoration: none;">احسب حصادي</a>
+<span style="font-size: 14px; color: #55635C;">مجاناً، بدون تسجيل.</span>
+</div>
+</div>
+
+<div id="calc" style="flex: 1 1 420px; min-width: 0; max-width: 540px; margin-inline: auto; background: #FFFFFF; border-radius: 28px; box-shadow: 0 4px 8px rgba(14,26,22,.06), 0 24px 48px rgba(14,26,22,.12); padding: clamp(18px, 2.6vw, 28px); display: grid; gap: 14px;">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+<h2 style="margin: 0; font-size: 18px; font-weight: 700;">حاسبة حصادك</h2>
+<span style="display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: 999px; background: #E3F6EC; color: #0F5A44; font-size: 13px; font-weight: 700;">مثال، غيّره لأرقامك</span>
+</div>
+
+<div style="display: grid;">
+<p style="margin: 0; font-size: 14px; color: #55635C;">يرجع لك بالسنة</p>
+<p style="margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; line-height: 1.15;"><b style="font-size: clamp(46px, 6vw, 60px); color: #0A7A50;">≈ 4,502</b><span style="font-size: 18px; font-weight: 700;">ريال</span></p>
+</div>
+
+<div style="background: #F4F7F5; border-radius: 20px; padding: 14px 18px 6px; display: grid; gap: 2px;">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;">
+<label for="h1-spend" style="font-size: 14px; color: #55635C;">تصرف بالبطاقة بالشهر</label>
+<b style="font-size: 16px; white-space: nowrap;">8,000 ريال</b>
+</div>
+<input id="h1-spend" type="range" min="1000" max="30000" step="500" value="8000" style="width: 100%; height: 44px; margin: 0; accent-color: #0F5A44;">
+</div>
+
+<div style="background: #F4F7F5; border-radius: 20px; padding: 10px 12px 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+<span style="font-size: 14px; color: #55635C;">باقة جوالك</span>
+<button type="button" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid rgba(14,26,22,.12); border-radius: 12px; background: #FFFFFF; color: #0E1A16; font: inherit; font-weight: 700; cursor: pointer;">
+<img src="/_blob/9877cfbff38540dd62e1d1a2d2d2bd4c" alt="" width="28" height="28" style="border-radius: 7px;">
+<span>مفوتر 3+ · 225 ريال</span>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+</button>
+</div>
+
+<ul style="margin: 0; padding: 0; list-style: none; display: grid;">
+<li style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; border-bottom: 1px solid rgba(14,26,22,.08);">
+<span style="flex: none; position: relative; width: 52px; height: 40px;"><img src="/_blob/f5a28b7770c4d021cb858becac899783" alt="" style="position: absolute; top: 0; right: 0; width: 40px; height: 25px; object-fit: cover; border-radius: 4px; box-shadow: 0 1px 3px rgba(14,26,22,.25);"><img src="/_blob/30804ab16f1f9865a3956d710677f851" alt="" style="position: absolute; bottom: 0; left: 0; width: 40px; height: 25px; object-fit: cover; border-radius: 4px; box-shadow: 0 1px 3px rgba(14,26,22,.25);"></span>
+<span style="flex: 1; min-width: 0; display: grid;"><b>من بطاقاتك</b><span style="font-size: 13px; color: #55635C;">الأول كاش باك مع الراجحي كاش باك بلس</span></span>
+<b style="color: #0A7A50; white-space: nowrap;">≈ 3,168</b>
+</li>
+<li style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; border-bottom: 1px solid rgba(14,26,22,.08);">
+<span style="flex: none; width: 52px; height: 40px; display: grid; place-items: center;"><img src="/_blob/a87559aeb6c0636d128c7ca1a796d786" alt="" width="40" height="40" style="border-radius: 10px;"></span>
+<span style="flex: 1; min-width: 0; display: grid;"><b>من جوالك</b><span style="font-size: 13px; color: #55635C;">سولو 99 عند سلام بدل مفوتر 3+، ويكفيك 30 جيجا</span></span>
+<b style="color: #0A7A50; white-space: nowrap;">1,334</b>
+</li>
+<li style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0;">
+<span style="flex: none; width: 52px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: #E3F6EC; color: #0F5A44;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg></span>
+<span style="flex: 1; min-width: 0; display: grid;"><b>ومن عروض بنكك</b><span style="font-size: 13px; color: #55635C;">نفرزها على بطاقاتك ومتاجرك</span></span>
+<b style="white-space: nowrap;">757 عرض</b>
+</li>
+</ul>
+<p style="margin: 0; font-size: 13px; color: #55635C;">تقدير، بعد رسوم البطاقات. حسب شروط البنك وأسعار الشركات المنشورة.</p>
+
+</div>
+
+
+<ul style="flex: 1 1 100%; margin: 0; padding: 20px 0 0; list-style: none; border-top: 1px solid rgba(14,26,22,.08); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 10px 24px;">
+<li style="display: flex; gap: 10px; align-items: flex-start;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0A7A50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 3px;"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>كل رقم من موقع البنك أو الشركة، ومعه مصدره وتاريخه.</span></li>
+<li style="display: flex; gap: 10px; align-items: flex-start;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0A7A50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 3px;"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>ما نطلب بيانات بنكك ولا راتبك.</span></li>
+<li style="display: flex; gap: 10px; align-items: flex-start;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0A7A50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 3px;"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>ما أحد يدفع عشان يطلع فوق.</span></li>
+</ul>
+</div>
+</section>
+
+<section id="places" style="max-width: 1200px; margin: 0 auto; padding: clamp(40px, 6vw, 88px) clamp(20px, 4vw, 40px) 0;">
+<h2 style="margin: 0 0 clamp(20px, 3vw, 32px); font-size: clamp(24px, 3vw, 36px); line-height: 1.3; font-weight: 700;">ثلاث أماكن يرجع منها ريالك</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px;">
+
+<article style="background: #F4F7F5; border-radius: 20px; padding: 24px; display: grid; gap: 12px; align-content: start;">
+<div style="height: 132px; position: relative;">
+<img src="/_blob/f5a28b7770c4d021cb858becac899783" alt="" style="position: absolute; top: 8px; right: 8px; width: 172px; aspect-ratio: 860 / 542; object-fit: cover; border-radius: 10px; transform: rotate(5deg); box-shadow: 0 4px 8px rgba(14,26,22,.06), 0 16px 32px rgba(14,26,22,.14);">
+<img src="/_blob/30804ab16f1f9865a3956d710677f851" alt="" style="position: absolute; top: 18px; right: 96px; width: 172px; aspect-ratio: 860 / 542; object-fit: cover; border-radius: 10px; transform: rotate(-6deg); box-shadow: 0 4px 8px rgba(14,26,22,.06), 0 16px 32px rgba(14,26,22,.14);">
+</div>
+<h3 style="margin: 0; font-size: 20px; font-weight: 700;">بطاقاتك</h3>
+<p style="margin: 0;">بطاقتين أو ثلاث، كل وحدة لها دور. ونقول لك وين تطلّع كل وحدة، وكم ترجع لك بالسنة بعد الرسوم.</p>
+<a href="#top" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 700; color: #0F5A44; text-decoration: none;">شوف محفظتي<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
+</article>
+
+<article style="background: #F4F7F5; border-radius: 20px; padding: 24px; display: grid; gap: 12px; align-content: start;">
+<div style="height: 132px; display: grid; gap: 8px; align-content: center;">
+<div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: #FFFFFF; color: #55635C;"><img src="/_blob/9877cfbff38540dd62e1d1a2d2d2bd4c" alt="" width="32" height="32" style="border-radius: 8px;"><span style="flex: 1;">مفوتر 3+</span><span style="text-decoration: line-through;">225 ريال</span></div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(14,26,22,.04), 0 8px 24px rgba(14,26,22,.08);"><img src="/_blob/a87559aeb6c0636d128c7ca1a796d786" alt="" width="32" height="32" style="border-radius: 8px;"><b style="flex: 1;">سلام · سولو 99</b><b style="color: #0A7A50;">113.85 ريال</b></div>
+</div>
+<h3 style="margin: 0; font-size: 20px; font-weight: 700;">فواتيرك</h3>
+<p style="margin: 0;">قل لنا وش تدفع، ونوريك كم يكلّفك بالسنة ووين تدفع أقل: جوال، مشاهدة، توصيل، وفواتير البيت.</p>
+<a href="#top" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 700; color: #0F5A44; text-decoration: none;">خفّض فواتيرك<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
+</article>
+
+<article style="background: #F4F7F5; border-radius: 20px; padding: 24px; display: grid; gap: 12px; align-content: start;">
+<div style="height: 132px; display: grid; gap: 10px; align-content: center;">
+<div style="display: flex; gap: 8px;">
+<img src="/_blob/fc96fadf04aa7db78062f0b034de5771" alt="نون" width="44" height="44" style="border-radius: 12px; background: #FFFFFF;">
+<img src="/_blob/872d1c243e11bd0807aac77d99bb378b" alt="هنقرستيشن" width="44" height="44" style="border-radius: 12px; background: #FFFFFF;">
+<img src="/_blob/cc21259dcb302beffb86e3ff6fbd3ed6" alt="حلال بوكينج" width="44" height="44" style="border-radius: 12px; background: #FFFFFF;">
+<img src="/_blob/0591c8693d9221002f70e7ed91dfbcfc" alt="قولدن سنت" width="44" height="44" style="border-radius: 12px; background: #FFFFFF;">
+<img src="/_blob/4e6cfb30dac4b1c668a242fc58f0ae49" alt="بوكينج" width="44" height="44" style="border-radius: 12px; background: #FFFFFF;">
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 12px; background: #FFFFFF;"><span>قولدن سنت، ببطاقة الأهلي</span><b style="color: #0A7A50; white-space: nowrap;">11.6 من كل 100</b></div>
+</div>
+<h3 style="margin: 0; font-size: 20px; font-weight: 700;">متاجرك وعروضك</h3>
+<p style="margin: 0;">اختر المتجر، ونقول لك بأي بطاقة تدفع. وخصومات بنكك في المطاعم والفنادق والمحلات، حسب شروط البنك.</p>
+<a href="#top" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 700; color: #0F5A44; text-decoration: none;">شوف المتاجر<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
+</article>
+
+</div>
+</section>
+
+<section id="steps" style="max-width: 1200px; margin: 0 auto; padding: clamp(40px, 6vw, 88px) clamp(20px, 4vw, 40px) 0;">
+<h2 style="margin: 0 0 clamp(20px, 3vw, 32px); font-size: clamp(24px, 3vw, 36px); line-height: 1.3; font-weight: 700;">كيف نشتغل؟</h2>
+<ol style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 24px clamp(24px, 4vw, 48px);">
+<li style="display: grid; gap: 6px; padding-top: 16px; border-top: 2px solid #0E1A16;"><span style="font-size: 32px; font-weight: 700; line-height: 1.2; color: #0A7A50;">1</span><b style="font-size: 18px;">جاوب عن صرفك</b><span style="color: #55635C;">كم تصرف بالشهر وعلى وش. أربع ضغطات، بدون تسجيل.</span></li>
+<li style="display: grid; gap: 6px; padding-top: 16px; border-top: 2px solid #0E1A16;"><span style="font-size: 32px; font-weight: 700; line-height: 1.2; color: #0A7A50;">2</span><b style="font-size: 18px;">شوف كم ضاع عليك ووين</b><span style="color: #55635C;">رقم واحد بالسنة، وتحته الأسباب مرتّبة من الأكبر.</span></li>
+<li style="display: grid; gap: 6px; padding-top: 16px; border-top: 2px solid #0E1A16;"><span style="font-size: 32px; font-weight: 700; line-height: 1.2; color: #0A7A50;">3</span><b style="font-size: 18px;">امشِ على الخطة، خطوة خطوة</b><span style="color: #55635C;">كل خطوة صفحة وحدة وزر واحد، وتبدأ بالأكبر.</span></li>
+</ol>
+</section>
+
+<section style="max-width: 1200px; margin: 0 auto; padding: clamp(40px, 6vw, 88px) clamp(20px, 4vw, 40px);">
+<div style="background: #0F5A44; color: #FFFFFF; border-radius: 28px; padding: clamp(24px, 4vw, 48px); display: grid; gap: clamp(20px, 3vw, 32px);">
+<h2 style="margin: 0; font-size: clamp(24px, 3vw, 36px); line-height: 1.3; font-weight: 700;">ليش تثق بالرقم؟</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 20px clamp(24px, 4vw, 48px);">
+<div style="display: grid; gap: 6px; align-content: start;"><b style="font-size: 18px;">لأنه من موقع البنك</b><span style="color: #D8EEE3;">النسبة والسقف والرسوم من صفحة البنك نفسها، وعند كل رقم رابط المصدر وتاريخ آخر تحديث.</span></div>
+<div style="display: grid; gap: 6px; align-content: start;"><b style="font-size: 18px;">لأن المعيار مكتوب</b><span style="color: #D8EEE3;">«الأفضل» عندنا لها معيار واضح تشوفه قبل القائمة: كم ترجع لك بعد الرسوم.</span></div>
+<div style="display: grid; gap: 6px; align-content: start;"><b style="font-size: 18px;">لأن ما أحد يدفع يطلع فوق</b><span style="color: #D8EEE3;">إذا قدّمت من عندنا قد نأخذ عمولة من البنك، وما تغيّر الترتيب ولا الرقم.</span></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;">
+<a href="#calc" style="display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 32px; border-radius: 999px; background: #FFFFFF; color: #0F5A44; font-weight: 700; text-decoration: none;">احسب حصادي</a>
+<a href="#top" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 700; color: #FFFFFF; text-decoration: underline; text-underline-offset: 4px;">كيف نحسب؟</a>
+</div>
+</div>
+</section>
+</main>
+
+<footer style="border-top: 1px solid rgba(14,26,22,.08);">
+<div style="max-width: 1200px; margin: 0 auto; padding: 32px clamp(20px, 4vw, 40px) 40px; display: grid; gap: 12px;">
+<span style="font-size: 22px; font-weight: 700;">ريال<span style="color: #0A7A50;">+</span></span>
+<p style="margin: 0; max-width: 90ch; font-size: 13px; color: #55635C;">ريال+ منصة معلومات ومقارنة وليست بنكاً أو مستشاراً مالياً. المعلومات لأغراض التوعية والمقارنة ولا تمثل توصية ائتمانية. قد تختلف الشروط والأهلية والرسوم، وقد تتغير في أي وقت. تحقق دائماً من أحدث التفاصيل لدى الجهة المصدرة.</p>
+<nav aria-label="روابط الموقع" style="display: flex; flex-wrap: wrap; gap: 0 20px;">
+<a href="#top" style="display: inline-flex; align-items: center; min-height: 44px; color: #0E1A16; text-decoration: none;">من نحن</a>
+<a href="#top" style="display: inline-flex; align-items: center; min-height: 44px; color: #0E1A16; text-decoration: none;">كيف نحسب؟</a>
+<a href="#top" style="display: inline-flex; align-items: center; min-height: 44px; color: #0E1A16; text-decoration: none;">تواصل معنا</a>
+<a href="#top" style="display: inline-flex; align-items: center; min-height: 44px; color: #0E1A16; text-decoration: none;">سياسة الخصوصية</a>
+<a href="#top" style="display: inline-flex; align-items: center; min-height: 44px; color: #0E1A16; text-decoration: none;">شروط الاستخدام</a>
+</nav>
+</div>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2538}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

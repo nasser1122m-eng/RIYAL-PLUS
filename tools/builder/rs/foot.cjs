@@ -1,0 +1,3 @@
+const { launch, H } = require('../fx/lib.cjs');
+(async () => { const b = await launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); await ctx.route((u) => !u.toString().startsWith(H), (r) => r.abort()); const p = await ctx.newPage(); await p.goto(H + '/', { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
+  console.log(await p.evaluate(() => { for (const d of document.querySelectorAll('details')) d.open = true; const f = document.querySelector('footer'); const faq = document.querySelector('.dh-faq'); return (faq ? faq.innerText : '') + '\n---FOOTER---\n' + (f ? f.innerText : ''); })); await b.close(); })();
