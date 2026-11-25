@@ -9,9 +9,19 @@ import { trackEvent } from "@/lib/analytics";
 import { WALLET_CATS, type HeldLine } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { PLACE_MIN, placeCategory, storeMatches } from "@/lib/pay-here";
+import { storeFace } from "@/lib/store-order";
 
 const rateAr = (pct: number): string => `${Number.isInteger(pct) ? pct : pct.toFixed(1)}%`;
-const per100Ar = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+/**
+ * A store's one line, in the words of «المتاجر» (lib/store-order.ts): the number, and which of his cards gets it. At
+ * the till the card's name is the answer, so it is always there; a number that leans on a bank's offer says so.
+ */
+function storeLine(s: StoreTileData): string {
+  const face = s.mine?.per100 != null && s.mine.per100 > 0 ? storeFace(s, true) : null;
+  if (!face) return "شوف أي بطاقة وأي عرض";
+  return `${face.lead} ${face.figure} ${face.card}${s.mine?.offer ? "، مع عرض حسب شروط البنك" : ""}`;
+}
 
 /**
  * «وين بتدفع؟» (26 Nov 2026): the box above «وين تستخدم كل بطاقة؟». At the till he types the place and reads the
@@ -82,7 +92,7 @@ export function PayHere({ guide, byId }: { guide: HeldLine[]; byId: Map<number, 
               {s.imageUrl ? <img src={s.imageUrl} alt="" loading="lazy" /> : <span className="ph-store-none" aria-hidden />}
               <span className="ws-guide-words">
                 <b>{s.nameAr}</b>
-                <span>{s.mine?.per100 != null && s.mine.per100 > 0 ? `بطاقتك ترجع ${per100Ar(s.mine.per100)} من كل 100 ريال` : "شوف أي بطاقة وأي عرض"}</span>
+                <span>{storeLine(s)}</span>
               </span>
               <ChevronLeft size={18} aria-hidden />
             </Link>
