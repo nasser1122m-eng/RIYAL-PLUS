@@ -70,6 +70,7 @@ import {
   WalletPlanner,
   RayyanAdvisor,
   MyWalletPage,
+  DailyPage,
   BankOffersPage,
   ShopsPage,
   ShopPage,
@@ -303,6 +304,7 @@ function Router() {
           <Route path="/rayyan" component={RayyanAdvisor} />
           <Route path="/my-wallet/:part?" component={MyWalletPage} />
           <Route path="/harvest" component={MyWalletPage} />
+          <Route path="/daily" component={DailyPage} />
           <Route path="/browse" component={BrowsePage} />
           <Route path="/demo/:screen?" component={DemoPage} />
           <Route path="/shops" component={ShopsPage} />

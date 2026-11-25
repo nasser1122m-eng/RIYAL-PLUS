@@ -32,6 +32,7 @@ import BestCardCalculator from "@/pages/best-card";
 import WalletPlanner from "@/pages/wallet";
 import RayyanAdvisor from "@/pages/rayyan";
 import MyWalletPage from "@/pages/my-wallet";
+import DailyPage from "@/pages/daily";
 import BankOffersPage from "@/pages/bank-offers";
 import { ShopsPage, ShopPage } from "@/pages/shops";
 import { RewardsPage, MyPointsPage } from "@/pages/rewards";
@@ -122,6 +123,7 @@ export {
   WalletPlanner,
   RayyanAdvisor,
   MyWalletPage,
+  DailyPage,
   BankOffersPage,
   ShopsPage,
   ShopPage,
