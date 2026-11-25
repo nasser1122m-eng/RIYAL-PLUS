@@ -56,8 +56,7 @@ export function useExampleWallet(all: CreditCard[]): ExampleWallet | null {
   }, [reply, all]);
 }
 
-const HERO_TEXT =
-  "ريال+ دليلك لإدارة الصرف بذكاء. نساعدك تختار البطاقة الائتمانية المناسبة لك وكيف تستخدمها في كل عملية، ونوريك كيف توفّر في اشتراكاتك المعتادة بدون ما نقول لك الغها، عشان تستفيد أكثر من كل ريال تصرفه.";
+const HERO_TEXT = "ريال+ دليلك للصرف بذكاء. اختر البطاقة الائتمانية اللي تناسبك، واعرف متى تستخدمها، ووفّر في اشتراكاتك بدون إلغائها.";
 
 /**
  * The subscriptions side of the hero: a refund receipt (design 5 of the ten), because what comes back from
