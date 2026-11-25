@@ -113,6 +113,19 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
 :root:not(#_):not(#_):not(#_) .ws-guide-words { display: flex; flex: 1; min-width: 0; flex-direction: column; font-size: var(--k-fs-body, 15px); line-height: 1.4; }
 :root:not(#_):not(#_):not(#_) .ws-guide-rate { flex: none; padding: 2px 10px; border-radius: 999px; background: var(--wp-plate); color: var(--wp-gold); font-size: var(--k-fs-body, 15px); font-weight: 700; }
 
+/* «وين بتدفع؟» (26 Nov 2026): the box above the guide. The answer is a guide row with the money line around it; a store row opens its page. */
+.ph { display: flex; flex-direction: column; gap: 8px; }
+:root:not(#_):not(#_) .ph .ph-search { margin-top: 0; background: var(--wp-note); }
+/* The box is the label: the field inside it carries no frame of its own, and the label shows where he is typing. */
+:root:not(#_):not(#_):not(#_):not(#_) .rp-public .ph .ph-search input { border: 0; outline: 0; box-shadow: none; background: transparent; border-radius: 0; padding: 0; min-height: 44px; }
+:root:not(#_):not(#_) .ph .ph-search:focus-within { border-color: var(--wp-money); box-shadow: 0 0 0 3px color-mix(in srgb, var(--wp-money) 22%, transparent); }
+.ph-out { display: flex; flex-direction: column; gap: 8px; }
+:root:not(#_):not(#_):not(#_) :is(.ph-answer, .ph-store) { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 12px; border: 1px solid var(--wp-line); border-radius: 12px; background: var(--wp-note); color: var(--wp-ink); text-decoration: none; }
+:root:not(#_):not(#_):not(#_) .ph-answer { border: 2px solid var(--wp-money); }
+.ph-store :is(img, .ph-store-none) { flex: none; width: 36px; height: 36px; border-radius: 10px; object-fit: cover; background: var(--k-soft, #EEF2E9); }
+.ph-store > svg { flex: none; }
+.ph-store:focus-visible { outline: 3px solid var(--wp-money); outline-offset: 2px; }
+
 :root:not(#_):not(#_):not(#_) .ws-statement { display: flex; gap: 14px; padding: 16px; border: 2px dashed rgba(110, 82, 8, .55); border-radius: var(--wp-r); background: rgba(230, 198, 110, .12); color: var(--wp-ink); }
 .ws-statement-icon { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; background: var(--wp-plate); color: var(--wp-gold); }
 .ws-statement-icon svg { width: 24px; height: 24px; }
