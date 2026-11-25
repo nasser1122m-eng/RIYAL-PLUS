@@ -4,8 +4,13 @@
  * page: the bottom bar on a phone, the top bar on a wide screen. The demo has the same three; its first two open the
  * demo's own pages, and «تصفّح» opens the live library.
  */
-export type SiteTab = "harvest" | "wallet" | "browse";
-export const TAB_LABEL: Record<SiteTab, string> = { harvest: "حصادي", wallet: "محفظتي", browse: "تصفّح" };
+/**
+ * 26 Nov 2026 (the owner): the bar reads «الرئيسية», «محفظتي», «تواصل معنا». «حصادي» and «تصفّح» left the bar and
+ * keep their pages: «حصادي» is reached from «محفظتي» and the plan, the library from the home page and the footer.
+ */
+export type SiteTab = "home" | "wallet" | "contact";
+export const TAB_LABEL: Record<SiteTab, string> = { home: "الرئيسية", wallet: "محفظتي", contact: "تواصل معنا" };
+export const CONTACT = "/contact";
 export const HARVEST = "/harvest";
 export const WALLET = "/my-wallet";
 export const BROWSE = "/browse";
@@ -13,24 +18,24 @@ export const SUBS = "/my-wallet/subscriptions";
 
 const clean = (loc: string): string => loc.split("?")[0].replace(/\/+$/, "") || "/";
 export const onDemo = (loc: string): boolean => clean(loc) === "/demo" || clean(loc).startsWith("/demo/");
-const LIBRARY = ["/browse", "/cards", "/offers", "/shops", "/banks", "/learn", "/search", "/compare"];
 
 /** The three tabs for this address, with where each leads. */
 export function siteTabs(loc: string): { tab: SiteTab; label: string; href: string }[] {
   const demo = onDemo(loc);
   return [
-    { tab: "harvest", label: TAB_LABEL.harvest, href: demo ? "/demo/harvest" : HARVEST },
+    { tab: "home", label: TAB_LABEL.home, href: "/" },
     { tab: "wallet", label: TAB_LABEL.wallet, href: demo ? "/demo/cards" : WALLET },
-    { tab: "browse", label: TAB_LABEL.browse, href: BROWSE },
+    { tab: "contact", label: TAB_LABEL.contact, href: CONTACT },
   ];
 }
 
-/** The tab an address belongs to; none on the home page, the questions' own pages and the legal pages. */
+/** The tab an address belongs to; none on the library, the legal pages and the questions' own demo pages. */
 export function tabOf(loc: string): SiteTab | null {
   const path = clean(loc);
-  if (onDemo(path)) return path === "/demo/cards" ? "wallet" : path === "/demo" || path === "/demo/question" || path === "/demo/reading" ? null : "harvest";
-  if (path === HARVEST || path === "/my-wallet/spending" || path === SUBS) return "harvest";
-  if (path === WALLET) return "wallet";
-  if (LIBRARY.some((root) => path === root || path.startsWith(`${root}/`))) return "browse";
+  if (onDemo(path)) return path === "/demo/cards" || path === "/demo/harvest" ? "wallet" : null;
+  if (path === "/") return "home";
+  // «حصادي» and the subscriptions are parts of his wallet.
+  if (path === WALLET || path.startsWith(`${WALLET}/`) || path === HARVEST) return "wallet";
+  if (path === CONTACT || path.startsWith(`${CONTACT}/`)) return "contact";
   return null;
 }
