@@ -117,3 +117,47 @@
   :root:not(#_):not(#_):not(#_) .rh-card, :root:not(#_):not(#_):not(#_) .rh-track i, :root:not(#_):not(#_):not(#_) .rh-dot, :root:not(#_):not(#_):not(#_) .rh-btn { transition: none; }
   :root:not(#_):not(#_):not(#_) .rh-panel { animation: none; }
 }
+
+/* 25 Nov 2026, second pass: the hero's light, the «try it» tabs, the subscriptions side, the pointer lean. */
+:root:not(#_):not(#_):not(#_) .rh-glow { position: absolute; border-radius: 50%; pointer-events: none; filter: blur(8px); }
+:root:not(#_):not(#_):not(#_) .rh-glow--a { inset: -180px auto auto -140px; width: 520px; height: 520px; background: radial-gradient(circle, rgb(155 231 196 / .16), transparent 66%); animation: rh-float 14s ease-in-out infinite alternate; }
+:root:not(#_):not(#_):not(#_) .rh-glow--b { inset: auto -160px -220px auto; width: 560px; height: 560px; background: radial-gradient(circle, rgb(230 198 110 / .14), transparent 66%); animation: rh-float 18s ease-in-out infinite alternate-reverse; }
+:root:not(#_):not(#_):not(#_) .rh-hero-in { position: relative; z-index: 1; }
+:root:not(#_):not(#_):not(#_) .rh-brand { color: var(--seal-gold, #e6c66e); }
+:root:not(#_):not(#_):not(#_) .rh-hero h1 em { color: var(--seal-mint, #9be7c4); }
+:root:not(#_):not(#_):not(#_) .rh-copy > * { animation: rh-in .6s cubic-bezier(.2, .7, .2, 1) both; }
+:root:not(#_):not(#_):not(#_) .rh-copy > :nth-child(2) { animation-delay: .08s; }
+:root:not(#_):not(#_):not(#_) .rh-copy > :nth-child(3) { animation-delay: .16s; }
+:root:not(#_):not(#_):not(#_) .rh-copy > :nth-child(4) { animation-delay: .24s; }
+:root:not(#_):not(#_):not(#_) .rh-stage { --lx: 0; --ly: 0; position: relative; align-content: start; background: linear-gradient(160deg, rgb(13 58 44 / .96), rgb(7 38 29 / .96)); border-color: rgb(230 198 110 / .35); box-shadow: 0 30px 70px -30px rgb(0 0 0 / .7), inset 0 1px 0 rgb(246 241 223 / .08); animation: rh-in .7s .2s cubic-bezier(.2, .7, .2, 1) both; }
+:root:not(#_):not(#_):not(#_) .rh-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; padding: 4px; border-radius: 999px; background: rgb(7 38 29 / .7); border: 1px solid var(--seal-plate-line, #24503f); }
+:root:not(#_):not(#_):not(#_) .rh-tab { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--seal-cream-2, #d9d3bf); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: background .25s, color .25s; }
+:root:not(#_):not(#_):not(#_) .rh-tab.is-on { background: var(--seal-cream, #f6f1df); color: var(--seal-plate, #07261d); }
+:root:not(#_):not(#_):not(#_) .rh-tab:focus-visible { outline: 3px solid var(--seal-gold, #e6c66e); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .rh-cards, :root:not(#_):not(#_):not(#_) .rh-subs { display: grid; gap: 14px; justify-items: center; width: 100%; animation: rh-in .4s cubic-bezier(.2, .7, .2, 1) both; }
+:root:not(#_):not(#_):not(#_) .rh-deck { transform: perspective(900px) rotateY(calc(var(--lx) * 7deg)) rotateX(calc(var(--ly) * -6deg)); transition: transform .25s ease-out; }
+:root:not(#_):not(#_):not(#_) .rh-q { margin: 0; color: var(--seal-cream, #f6f1df); font-size: 15px; font-weight: 700; text-align: center; }
+:root:not(#_):not(#_):not(#_) .rh-plans { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; width: 100%; }
+:root:not(#_):not(#_):not(#_) .rh-plan { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgb(246 241 223 / .06); border: 1px solid var(--seal-plate-line, #24503f); color: var(--seal-cream, #f6f1df); }
+:root:not(#_):not(#_):not(#_) .rh-plan > span:not(.wp-logo) { display: grid; gap: 1px; min-width: 0; }
+:root:not(#_):not(#_):not(#_) .rh-plan small { color: var(--seal-cream-2, #d9d3bf); font-size: 13px; }
+:root:not(#_):not(#_):not(#_) .rh-plan b { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .rh-plan em { font-style: normal; font-weight: 700; font-size: 17px; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .rh-plan--now em { color: var(--seal-cream-2, #d9d3bf); text-decoration: line-through; text-decoration-thickness: 1px; }
+:root:not(#_):not(#_):not(#_) .rh-plan--best { background: var(--seal-note, #fafbf6); border-color: var(--seal-note, #fafbf6); color: var(--seal-ink, #0a2a20); animation: rh-in .35s cubic-bezier(.2, .7, .2, 1) both; }
+:root:not(#_):not(#_):not(#_) .rh-plan--best small { color: var(--seal-ink-2, #2f463c); }
+:root:not(#_):not(#_):not(#_) .rh-plan--best em { color: var(--seal-money, #0a6b48); }
+:root:not(#_):not(#_):not(#_) .rh-plan .wp-logo { border-radius: 10px; overflow: hidden; background: #fff; display: grid; place-items: center; color: var(--seal-ink, #0a2a20); font-size: 11px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .rh-plan .wp-logo img { width: 100%; height: 100%; object-fit: cover; }
+:root:not(#_):not(#_):not(#_) .rh-answer--save { background: var(--seal-gold, #e6c66e); }
+:root:not(#_):not(#_):not(#_) .rh-answer--save span::after { content: ""; }
+:root:not(#_):not(#_):not(#_) .rh-answer--save span, :root:not(#_):not(#_):not(#_) .rh-answer--save em { color: var(--seal-plate, #07261d); }
+@keyframes rh-float { to { transform: translate(40px, 30px) scale(1.08); } }
+@media (min-width: 960px) {
+  :root:not(#_):not(#_):not(#_) .rh-hero h1 { font-size: 54px; line-height: 1.24; }
+  :root:not(#_):not(#_):not(#_) .rh-stage { min-height: 664px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not(#_):not(#_):not(#_) .rh-glow, :root:not(#_):not(#_):not(#_) .rh-copy > *, :root:not(#_):not(#_):not(#_) .rh-stage, :root:not(#_):not(#_):not(#_) .rh-cards, :root:not(#_):not(#_):not(#_) .rh-subs, :root:not(#_):not(#_):not(#_) .rh-plan--best { animation: none; }
+  :root:not(#_):not(#_):not(#_) .rh-deck { transform: none; }
+}

@@ -9,6 +9,8 @@ import { CardArt, useHoldings } from "@/components/rp/wallet-phone";
 import { trackEvent } from "@/lib/analytics";
 import { num, type HeldLine } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
+import { MOBILE_BRANDS, MOBILE_PLANS, NEEDS, cheaperPlans, money } from "@/lib/subs-catalog";
+import { BrandLogo } from "@/components/rp/wallet-parts";
 import { WALLET } from "@/lib/site-tabs";
 
 import "./home-top.css";
@@ -58,17 +60,72 @@ export function useExampleWallet(all: CreditCard[]): ExampleWallet | null {
 const HERO_TEXT =
   "ريال+ دليلك لإدارة الصرف بذكاء. نساعدك تختار البطاقة الائتمانية المناسبة لك وكيف تستخدمها في كل عملية، ونوريك كيف توفّر في اشتراكاتك المعتادة بدون ما نقول لك الغها، عشان تستفيد أكثر من كل ريال تصرفه.";
 
+/** The subscriptions side of the hero: the page's own example plan, and the cheapest published plan that covers the need he taps. */
+const SUBS_NOW = MOBILE_PLANS.find((p) => p.id === "stc-3plus") ?? MOBILE_PLANS[0];
+const SUBS_NEEDS = NEEDS.filter((n) => n.gb != null && n.gb <= (SUBS_NOW.dataGb ?? 0));
+const brandAr = (id: string) => MOBILE_BRANDS.find((b) => b.id === id);
+
+function SubsDemo() {
+  const [need, setNeed] = useState<number | null>(SUBS_NEEDS[1]?.gb ?? SUBS_NEEDS[0]?.gb ?? null);
+  const best = cheaperPlans(SUBS_NOW, need, 1)[0] ?? null;
+  const nowBrand = brandAr(SUBS_NOW.brand);
+  const bestBrand = best ? brandAr(best.brand) : undefined;
+  const saved = best ? SUBS_NOW.price - best.price : 0;
+  return (
+    <div className="rh-subs" data-testid="home-subs-demo">
+      <p className="rh-q">كم جيجا تحتاج بالشهر؟</p>
+      <div className="rh-chips" role="group" aria-label="حاجتك من الإنترنت">
+        {SUBS_NEEDS.map((n) => (
+          <button key={n.label} type="button" className={`rh-chip${n.gb === need ? " is-on" : ""}`} aria-pressed={n.gb === need} onClick={() => { setNeed(n.gb); trackEvent("home_subs_need", {}); }} data-testid={`button-home-subs-${n.gb}`}>
+            {n.label}
+          </button>
+        ))}
+      </div>
+      <ul className="rh-plans" aria-live="polite">
+        <li className="rh-plan rh-plan--now">
+          {nowBrand ? <BrandLogo brand={nowBrand} size={40} /> : null}
+          <span>
+            <small>تدفع الحين · مثال</small>
+            <b>{SUBS_NOW.name}</b>
+          </span>
+          <em><bdi>{money(SUBS_NOW.price)}</bdi> ريال</em>
+        </li>
+        {best ? (
+          <li className="rh-plan rh-plan--best" key={best.id}>
+            {bestBrand ? <BrandLogo brand={bestBrand} size={40} /> : null}
+            <span>
+              <small>نفس حاجتك، بسعر أقل</small>
+              <b>{bestBrand?.nameAr} · {best.name}</b>
+            </span>
+            <em><bdi>{money(best.price)}</bdi> ريال</em>
+          </li>
+        ) : null}
+      </ul>
+      {best ? (
+        <p className="rh-answer rh-answer--save" data-testid="text-home-subs-save">
+          <span>توفّر</span>
+          <em><bdi>{num(saved * 12)}</bdi> ريال بالسنة</em>
+        </p>
+      ) : (
+        <p className="rh-answer">باقتك أرخص المنشور لهالحاجة.</p>
+      )}
+      <p className="rh-fine">أسعار الشركات المنشورة، شاملة الضريبة. المقارنة على السعر والإنترنت، وما نقول لك الغِ الخدمة.</p>
+    </div>
+  );
+}
+
 export function HomeHero({ example }: { example: ExampleWallet | null }) {
   const reduce = useReducedMotion();
+  const [side, setSide] = useState<"cards" | "subs">("cards");
   const [active, setActive] = useState(0);
   const [touched, setTouched] = useState(false);
   const lines = example?.lines ?? [];
   // The deck plays by itself until he picks a kind of spending; still for visitors who ask for less motion.
   useEffect(() => {
-    if (touched || reduce || lines.length < 2) return;
+    if (touched || reduce || side !== "cards" || lines.length < 2) return;
     const t = window.setInterval(() => setActive((i) => (i + 1) % lines.length), 2800);
     return () => window.clearInterval(t);
-  }, [touched, reduce, lines.length]);
+  }, [touched, reduce, side, lines.length]);
   const line = lines[Math.min(active, Math.max(0, lines.length - 1))];
   const pick = (i: number) => {
     setActive(i);
@@ -83,14 +140,31 @@ export function HomeHero({ example }: { example: ExampleWallet | null }) {
     trackEvent("home_more", {});
     document.getElementById("journey")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   };
+  // On a computer the deck leans toward the pointer, a few degrees.
+  const stage = useRef<HTMLDivElement | null>(null);
+  const lean = (e: React.PointerEvent) => {
+    if (reduce || e.pointerType !== "mouse" || !stage.current) return;
+    const r = stage.current.getBoundingClientRect();
+    stage.current.style.setProperty("--lx", String(((e.clientX - r.left) / r.width - 0.5) * 2));
+    stage.current.style.setProperty("--ly", String(((e.clientY - r.top) / r.height - 0.5) * 2));
+  };
+  const rest = () => {
+    stage.current?.style.setProperty("--lx", "0");
+    stage.current?.style.setProperty("--ly", "0");
+  };
+  const tabs: { key: "cards" | "subs"; label: string; Icon: typeof CardIcon }[] = [
+    { key: "cards", label: "بطاقاتك", Icon: CardIcon },
+    { key: "subs", label: "اشتراكاتك", Icon: Repeat },
+  ];
 
   return (
     <section className="rh-hero" aria-labelledby="rh-hero-title" data-testid="home-hero">
+      <span className="rh-glow rh-glow--a" aria-hidden />
+      <span className="rh-glow rh-glow--b" aria-hidden />
       <div className="rh-hero-in">
         <div className="rh-copy">
-          <p className="rh-eyebrow">قارن البطاقات الائتمانية</p>
           <h1 id="rh-hero-title">
-            البطاقة الصح، <em>لكل ريال تصرفه.</em>
+            <span className="rh-brand">ريال+</span> هنا تعرف كيف تستغل كل ريال، <em>وتستفيد منه.</em>
           </h1>
           <p className="rh-text">{HERO_TEXT}</p>
           <div className="rh-act">
@@ -104,42 +178,56 @@ export function HomeHero({ example }: { example: ExampleWallet | null }) {
           <p className="rh-free">مجاناً، بدون تسجيل وبدون رقم بطاقة.</p>
         </div>
 
-        <div className="rh-stage" data-testid="home-deck">
-          <div className={`rh-deck rh-deck--${Math.min(3, Math.max(1, order.length || 3))}`} aria-hidden>
-            {example
-              ? order.map((card, slot) => (
-                  <div key={card.id} className={`rh-card rh-card--${slot}`}>
-                    <CardArt card={card} />
-                  </div>
-                ))
-              : FALLBACK_FACES.map((slug, slot) => (
-                  <div key={slug} className={`rh-card rh-card--${slot}`}>
-                    <img src={`${import.meta.env.BASE_URL}assets/cards/official/${slug}.png`} alt="" />
-                  </div>
-                ))}
+        <div className="rh-stage" ref={stage} onPointerMove={lean} onPointerLeave={rest} data-testid="home-deck">
+          <div className="rh-tabs" role="tablist" aria-label="جرّب بنفسك">
+            {tabs.map(({ key, label, Icon }) => (
+              <button key={key} type="button" role="tab" aria-selected={side === key} className={`rh-tab${side === key ? " is-on" : ""}`} onClick={() => { setSide(key); setTouched(true); trackEvent("home_stage_tab", { tab: key }); }} data-testid={`button-home-tab-${key}`}>
+                <Icon size={18} aria-hidden /> {label}
+              </button>
+            ))}
           </div>
-          {example && line ? (
-            <>
-              <p className="rh-answer" aria-live="polite" data-testid="text-home-deck-answer">
-                <span>{line.categoryAr}</span>
-                <b>{shortCardName(line.card.nameAr, line.card.bank.slug)}</b>
-                <em dir="ltr">{rate(line.ratePct!)}</em>
-              </p>
-              <div className="rh-chips" role="group" aria-label="نوع الصرف">
-                {lines.map((l, i) => {
-                  const Icon = categoryIcon(l.category);
-                  return (
-                    <button key={l.category} type="button" className={`rh-chip${i === active ? " is-on" : ""}`} aria-pressed={i === active} onClick={() => pick(i)} data-testid={`button-home-deck-${l.category}`}>
-                      {Icon ? <Icon size={18} aria-hidden /> : null}
-                      {l.categoryAr}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="rh-fine">مثال على صرف {num(example.monthly)} ريال بالشهر. اضغط نوع الصرف وشوف أي بطاقة تطلّع. النسب حسب شروط البنك.</p>
-            </>
+          {side === "subs" ? (
+            <SubsDemo />
           ) : (
-            <p className="rh-fine">لكل نوع صرف بطاقة ترجع لك أكثر. نرتّبها لك على صرفك أنت.</p>
+            <div className="rh-cards">
+              <div className={`rh-deck rh-deck--${Math.min(3, Math.max(1, order.length || 3))}`} aria-hidden>
+                {example
+                  ? order.map((card, slot) => (
+                      <div key={card.id} className={`rh-card rh-card--${slot}`}>
+                        <CardArt card={card} />
+                      </div>
+                    ))
+                  : FALLBACK_FACES.map((slug, slot) => (
+                      <div key={slug} className={`rh-card rh-card--${slot}`}>
+                        <img src={`${import.meta.env.BASE_URL}assets/cards/official/${slug}.png`} alt="" />
+                      </div>
+                    ))}
+              </div>
+              {example && line ? (
+                <>
+                  <p className="rh-answer" aria-live="polite" data-testid="text-home-deck-answer">
+                    <span>{line.categoryAr}</span>
+                    <b>{shortCardName(line.card.nameAr, line.card.bank.slug)}</b>
+                    <em dir="ltr">{rate(line.ratePct!)}</em>
+                  </p>
+                  <p className="rh-q">وين تصرف؟ اضغط وشوف أي بطاقة تطلّع.</p>
+                  <div className="rh-chips" role="group" aria-label="نوع الصرف">
+                    {lines.map((l, i) => {
+                      const Icon = categoryIcon(l.category);
+                      return (
+                        <button key={l.category} type="button" className={`rh-chip${i === active ? " is-on" : ""}`} aria-pressed={i === active} onClick={() => pick(i)} data-testid={`button-home-deck-${l.category}`}>
+                          {Icon ? <Icon size={18} aria-hidden /> : null}
+                          {l.categoryAr}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="rh-fine">مثال على صرف {num(example.monthly)} ريال بالشهر. النسب حسب شروط البنك.</p>
+                </>
+              ) : (
+                <p className="rh-fine">لكل نوع صرف بطاقة ترجع لك أكثر. نرتّبها لك على صرفك أنت.</p>
+              )}
+            </div>
           )}
         </div>
       </div>

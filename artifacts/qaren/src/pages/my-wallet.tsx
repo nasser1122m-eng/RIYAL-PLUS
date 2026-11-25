@@ -1369,15 +1369,20 @@ export default function MyWalletPage() {
                     })}
                 </ul>
               </section>
-              {/* 25 Nov 2026 (the owner's path): the two next steps side by side, the offers on these cards and his subscriptions. */}
-              <div className="wm-next" data-testid="wallet-next">
-                <KButton variant="secondary" block href="/offers" testId="link-wallet-offers">
-                  <Tag aria-hidden /> عروض بطاقاتي
-                </KButton>
-                <KButton block href={SUBS} testId="link-wallet-add-subs">
+              {/* 25 Nov 2026 (the owner's path): the offers on these cards, then, clearly apart, the next feature: his subscriptions. */}
+              <KButton variant="secondary" block href="/offers" testId="link-wallet-offers">
+                <Tag aria-hidden /> عروض بطاقاتي
+              </KButton>
+              <section className="wm-feature" aria-labelledby="wm-feature-t" data-testid="wallet-next">
+                <p className="wm-feature-tag">
+                  <Repeat size={16} aria-hidden /> جديد · الخطوة الجاية
+                </p>
+                <h2 id="wm-feature-t">وفّر في اشتراكاتك بعد</h2>
+                <p className="wm-feature-line">عرفت كيف توزّع مشترياتك على بطاقاتك. أضف جوالك واشتراكاتك وفواتيرك، ونوريك وين تدفع أقل على نفس الخدمة، بدون ما نقول لك الغها.</p>
+                <Link href={SUBS} className="wm-feature-btn" onClick={() => trackEvent("wallet_add_subs", {})} data-testid="link-wallet-add-subs">
                   <Plus aria-hidden /> أضف اشتراكاتي
-                </KButton>
-              </div>
+                </Link>
+              </section>
             </>
           ) : null}
         </WalletResult>
