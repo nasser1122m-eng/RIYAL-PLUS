@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowLeft, CalendarClock, Check, ChevronLeft, ChevronRight, CreditCard as CardIcon, Repeat, ShoppingBag, Sprout, Wallet } from "lucide-react";
+import { ArrowDown, ArrowLeft, CalendarClock, Check, ChevronLeft, ChevronRight, CreditCard as CardIcon, Repeat, ShoppingBag, Sparkles, Sprout, Wallet } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import type { CreditCard } from "@workspace/api-client-react";
 
@@ -244,6 +244,7 @@ export function HomeHero({ example }: { example: ExampleWallet | null }) {
               {example && line ? (
                 <>
                   <p className="rh-answer" aria-live="polite" data-testid="text-home-deck-answer">
+                    <i>مثال</i>
                     <span>{line.categoryAr}</span>
                     <b>{shortCardName(line.card.nameAr, line.card.bank.slug)}</b>
                     <em dir="ltr">{rate(line.ratePct!)}</em>
@@ -260,7 +261,7 @@ export function HomeHero({ example }: { example: ExampleWallet | null }) {
                       );
                     })}
                   </div>
-                  <p className="rh-fine">مثال على صرف {num(example.monthly)} ريال بالشهر. النسب حسب شروط البنك.</p>
+                  <p className="rh-note">ما فيه شي اسمه «أفضل بطاقة» بشكل عام. أفضل بطاقة لك تعتمد على صرفك، وفئاته، ووش تبي من المردود. وهنا نساعدك تعرفها.</p>
                 </>
               ) : (
                 <p className="rh-fine">لكل نوع صرف بطاقة ترجع لك أكثر. نرتّبها لك على صرفك أنت.</p>
@@ -286,16 +287,15 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
   const reduce = useReducedMotion();
   const top = example?.lines[0] ?? null;
   const stations: Station[] = [
-    { key: "out", node: "ريال", title: "يطلع منك ريال", text: "تدفعه مثل كل يوم: مقاضي، بنزين، مطعم، أو اشتراك يتجدد كل شهر." },
     {
       key: "card",
       node: "1",
-      title: "بالبطاقة الصح",
+      title: "ادفع بالبطاقة الصح",
       text: "لكل نوع صرف بطاقة ترجع لك أكثر. نقارن البطاقات الائتمانية على صرفك أنت، ونقول لك أي وحدة تدفع فيها للبنزين وأي وحدة تخليها للمقاضي.",
     },
     { key: "offer", node: "2", title: "عند متجر عليه عرض", text: "بنكك ينشر عروض على بطاقتك في المطاعم والفنادق والمتاجر. نجمعها لك تحت بطاقاتك، عشان ما يفوتك عرض وأنت تدفع." },
     { key: "bill", node: "3", title: "واشتراك بسعر أقل", text: "جوالك، مشاهدتك، وفواتير بيتك: نوريك وين تدفع أقل على نفس الخدمة، بأسعار الشركات المنشورة. بدون ما نقول لك الغها." },
-    { key: "back", node: "ريال+", title: "ويرجع لك ريال+", text: "وكله في مكان واحد: وش تصرف، وبأي بطاقة، واشتراكاتك ومتى تتجدد. رقم واحد بالسنة، وتحته خطة مرتّبة من الأكبر." },
+    { key: "back", node: "ريال+", title: "ويرجع لك ريال+", text: "رقم واحد بالسنة على صرفك، وتحته خطة مرتّبة من الأكبر. وبعدها تتابع كل شي من لوحة وحدة." },
   ];
   const last = stations.length - 1;
   const [at, setAt] = useState(0);
@@ -337,9 +337,9 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
       <div className="rh-wrap" ref={box}>
         <p className="rh-kicker">رحلة الريال</p>
         <h2 id="rh-journey-title">يطلع منك ريال… ويرجع لك ريال+</h2>
-        <p className="rh-lead">في طريقه يمر على ثلاث محطات، وريال+ يتأكد إنه ما يعدّي وحدة منها بدون ما يرجّع لك شي. اضغط كل محطة.</p>
+        <p className="rh-lead">كل ريال تصرفه يمر على ثلاث محطات، وريال+ يتأكد إنه ما يعدّي وحدة منها بدون ما يرجّع لك شي. اضغط كل محطة.</p>
 
-        <div className="rh-line" role="tablist" aria-label="محطات رحلة الريال" onKeyDown={onKeys} style={{ ["--at" as string]: at, ["--n" as string]: last }}>
+        <div className="rh-line" role="tablist" aria-label="محطات رحلة الريال" onKeyDown={onKeys} style={{ ["--at" as string]: at, ["--n" as string]: last, ["--count" as string]: stations.length }}>
           <span className="rh-track" aria-hidden>
             <i />
           </span>
@@ -352,7 +352,7 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
               aria-selected={i === at}
               aria-controls="rh-panel"
               tabIndex={i === at ? 0 : -1}
-              className={`rh-node${i === at ? " is-on" : i < at ? " is-done" : ""}${i === 0 ? " rh-node--coin" : i === last ? " rh-node--plus" : ""}`}
+              className={`rh-node${i === at ? " is-on" : i < at ? " is-done" : ""}${i === last ? " rh-node--plus" : ""}`}
               onClick={() => go(i)}
               data-testid={`button-home-station-${st.key}`}
             >
@@ -368,24 +368,7 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
             <p>{s.text}</p>
           </div>
           <div className={`rh-show rh-show--${s.key}`}>
-            {s.key === "out" ? (
-              <ul className="rh-spends" aria-label="أمثلة على الصرف">
-                {(example?.lines.slice(0, 4).map((l) => ({ key: l.category, label: l.categoryAr })) ?? [
-                  { key: "groceries", label: "البقالة" },
-                  { key: "fuel", label: "البنزين" },
-                  { key: "dining", label: "المطاعم" },
-                  { key: "online", label: "الأونلاين" },
-                ]).map((k) => {
-                  const Icon = categoryIcon(k.key) ?? Wallet;
-                  return (
-                    <li key={k.key}>
-                      <Icon size={22} aria-hidden />
-                      {k.label}
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : s.key === "card" ? (
+            {s.key === "card" ? (
               top ? (
                 <div className="rh-proof">
                   <div className="rh-proof-art" aria-hidden>
@@ -429,23 +412,29 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
 
         {/* 25 Nov 2026 (the owner: «وضّح موضوع التكامل»): the three stations are one picture of his money, not three tools. */}
         <div className="rh-one" aria-labelledby="rh-one-t" data-testid="home-one-place">
+          <p className="rh-one-tag">لوحة المتابعة · قريباً</p>
           <h3 id="rh-one-t">وكل هذا قدّامك في مكان واحد</h3>
-          <p>ريال+ ما يجاوبك عن بطاقة وحدة ويمشي. يخليك على اطلاع بكل ريال يطلع منك: وين راح، وكيف دفعته، ومتى يتجدد.</p>
+          <p>ما نجاوبك مرة ونمشي. لوحة متابعة وحدة تخليك على اطلاع بكل ريال يطلع منك: صرفك وفئاته، اشتراكاتك ومواعيدها، وبطاقاتك وعروضها. ومعك مساعدك المالي الذكي، تسأله ويجاوبك من أرقامك أنت.</p>
           <ul>
             <li>
               <Wallet aria-hidden />
-              <b>صرفك</b>
-              <span>وين يروح كل شهر، وأي بطاقة تدفع فيها لكل نوع.</span>
-            </li>
-            <li>
-              <CardIcon aria-hidden />
-              <b>بطاقاتك</b>
-              <span>كم ترجع لك كل وحدة بعد رسومها، وأي عرض عليها الحين.</span>
+              <b>صرفك وفئاته</b>
+              <span>وين يروح كل شهر، على أي فئة، وبأي بطاقة دفعته.</span>
             </li>
             <li>
               <CalendarClock aria-hidden />
-              <b>اشتراكاتك</b>
-              <span>كم تدفع عليها بالسنة، ومتى يحين كل واحد، ووين تقدر توفّر أو تفاوض.</span>
+              <b>اشتراكاتك ومواعيدها</b>
+              <span>كل اشتراك وفاتورة: كم تدفع عليه، ومتى موعده الجاي، ووين تقدر توفّر أو تفاوض.</span>
+            </li>
+            <li>
+              <CardIcon aria-hidden />
+              <b>بطاقاتك وعروضها</b>
+              <span>كم ترجع لك كل وحدة بعد رسومها، وأي عرض عليها الحين.</span>
+            </li>
+            <li>
+              <Sparkles aria-hidden />
+              <b>مساعدك المالي الذكي</b>
+              <span>تسأله عن صرفك واشتراكاتك، ويرتّب لك الخطوة الجاية.</span>
             </li>
           </ul>
         </div>
