@@ -33,8 +33,9 @@
   --seal-line-2: #9FB2A1;
   --seal-money: #0A6B48;        /* riyals back, on paper */
   /* 25 Nov 2026 (the owner: «خط مناسب لمنصة مالية ذكية»): one sans face for reading and for headings, IBM Plex Sans
-     Arabic, whose figures line up in tables. The calligraphic face stays for the «ريال+» wordmark only. */
-  --seal-logo: "Aref Ruqaa", "IBM Plex Sans Arabic", serif;
+     Arabic, whose figures line up in tables. The same evening the «ريال+» wordmark took it too: bold, cream, with a
+     mint plus. */
+  --seal-logo: "IBM Plex Sans Arabic", system-ui, sans-serif;
   --seal-display: "IBM Plex Sans Arabic", system-ui, sans-serif;
   --seal-text: "IBM Plex Sans Arabic", system-ui, sans-serif;
   --seal-adjust: none;
@@ -137,8 +138,8 @@ html:has(.rp-public) body { background: var(--seal-paper); }
 :root:not(#_):not(#_):not(#_) .rp-public .rp-shell-header { background: var(--seal-plate); color: var(--seal-cream); border: 0; box-shadow: none; backdrop-filter: none; }
 :root:not(#_):not(#_):not(#_) .rp-public .rp-shell-header::after { content: ""; position: absolute; inset: auto 0 0; height: 5px; background: var(--seal-band-gold) 0 50% / auto 5px repeat-x; opacity: .55; pointer-events: none; }
 :root:not(#_):not(#_):not(#_) .rp-public .rp-shell-header { position: sticky; }
-:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) .rp-shell-logo { color: var(--seal-gold); font-family: var(--seal-logo); font-weight: 400; font-size-adjust: none; letter-spacing: 0; }
-:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) .rp-shell-logo span { color: var(--seal-gold); }
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) .rp-shell-logo { color: var(--seal-cream); font-family: var(--seal-logo); font-weight: 700; font-size: 28px; font-size-adjust: none; letter-spacing: -.01em; }
+:root:not(#_):not(#_):not(#_) :is(.rp-public, .rp-public-portal) .rp-shell-logo span { color: var(--seal-mint); margin-inline-start: 1px; }
 :root:not(#_):not(#_):not(#_) .rp-public .rp-shell-header :is(.rp-shell-icon, .rp-mega-trigger, .rp-shell-more, .rp-shell-signin) { color: var(--seal-cream); background: transparent; }
 :root:not(#_):not(#_):not(#_) .rp-public .rp-shell-header :is(.rp-shell-icon, .rp-mega-trigger, .rp-shell-more):hover { color: var(--seal-gold); background: transparent; }
 :root:not(#_):not(#_):not(#_) .rp-public .rp-shell-header .rp-mega-trigger[aria-current="page"] { color: var(--seal-gold); box-shadow: inset 0 -2px 0 var(--seal-gold); border-radius: 0; background: transparent; }

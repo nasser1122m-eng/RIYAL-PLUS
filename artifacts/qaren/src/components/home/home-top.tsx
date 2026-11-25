@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowLeft, ChevronLeft, ChevronRight, CreditCard as CardIcon, Repeat, ShoppingBag, Sprout, Wallet } from "lucide-react";
+import { ArrowDown, ArrowLeft, CalendarClock, Check, ChevronLeft, ChevronRight, CreditCard as CardIcon, Repeat, ShoppingBag, Sprout, Wallet } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import type { CreditCard } from "@workspace/api-client-react";
 
@@ -9,8 +9,7 @@ import { CardArt, useHoldings } from "@/components/rp/wallet-phone";
 import { trackEvent } from "@/lib/analytics";
 import { num, type HeldLine } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
-import { MOBILE_BRANDS, MOBILE_PLANS, NEEDS, cheaperPlans, money } from "@/lib/subs-catalog";
-import { BrandLogo } from "@/components/rp/wallet-parts";
+import { BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, SERVICES, cheaperPlans, serviceTips } from "@/lib/subs-catalog";
 import { WALLET } from "@/lib/site-tabs";
 
 import "./home-top.css";
@@ -60,56 +59,79 @@ export function useExampleWallet(all: CreditCard[]): ExampleWallet | null {
 const HERO_TEXT =
   "ريال+ دليلك لإدارة الصرف بذكاء. نساعدك تختار البطاقة الائتمانية المناسبة لك وكيف تستخدمها في كل عملية، ونوريك كيف توفّر في اشتراكاتك المعتادة بدون ما نقول لك الغها، عشان تستفيد أكثر من كل ريال تصرفه.";
 
-/** The subscriptions side of the hero: the page's own example plan, and the cheapest published plan that covers the need he taps. */
-const SUBS_NOW = MOBILE_PLANS.find((p) => p.id === "stc-3plus") ?? MOBILE_PLANS[0];
-const SUBS_NEEDS = NEEDS.filter((n) => n.gb != null && n.gb <= (SUBS_NOW.dataGb ?? 0));
-const brandAr = (id: string) => MOBILE_BRANDS.find((b) => b.id === id);
+/**
+ * The subscriptions side of the hero: a refund receipt (design 5 of the ten), because what comes back from
+ * subscriptions is more than a cheaper price. Three ways, each from the subscriptions page's own catalogue: a
+ * published phone plan that covers the same need, a subscription paid by the year at the company's own yearly price,
+ * and the ready message to negotiate a lease from the official rent index. He ticks what he has and the total follows.
+ */
+interface ReceiptLine {
+  key: string;
+  way: string;
+  title: string;
+  line: string;
+  /** Riyals a year; null when it is a way with no published figure. */
+  yearly: number | null;
+  valueAr?: string;
+}
+const RECEIPT: ReceiptLine[] = (() => {
+  const out: ReceiptLine[] = [];
+  const now = MOBILE_PLANS.find((p) => p.id === "stc-3plus");
+  const best = now ? cheaperPlans(now, 30, 1)[0] : undefined;
+  if (now && best) {
+    const brand = MOBILE_BRANDS.find((b) => b.id === best.brand)?.nameAr ?? "";
+    out.push({ key: "mobile", way: "بدّل", title: "باقة جوال تغطي حاجتك بأقل", line: `${best.name} عند ${brand} بدل ${now.name}، على 30 جيجا.`, yearly: (now.price - best.price) * 12 });
+  }
+  const video = SERVICES.find((s) => s.kind === "video" && s.plans.some((p) => p.yearly != null && p.price * 12 - p.yearly >= 1));
+  const plan = video?.plans.find((p) => p.yearly != null && p.price * 12 - p.yearly >= 1);
+  const tip = video && plan ? serviceTips({ [video.id]: plan.id })[0] : undefined;
+  if (tip && tip.yearly != null) out.push({ key: "yearly", way: "سنوي", title: tip.titleAr, line: tip.lineAr, yearly: tip.yearly });
+  const rent = BILL_TYPES.flatMap((b) => b.fixes).find((f) => f.copyAr);
+  if (rent) out.push({ key: "talk", way: "فاوض", title: "فاوض على إيجارك قبل التجديد", line: "رسالة جاهزة ترسلها أنت، ومعها مؤشر الإيجار الرسمي لمدينتك.", yearly: null, valueAr: "رسالة جاهزة" });
+  return out;
+})();
 
 function SubsDemo() {
-  const [need, setNeed] = useState<number | null>(SUBS_NEEDS[1]?.gb ?? SUBS_NEEDS[0]?.gb ?? null);
-  const best = cheaperPlans(SUBS_NOW, need, 1)[0] ?? null;
-  const nowBrand = brandAr(SUBS_NOW.brand);
-  const bestBrand = best ? brandAr(best.brand) : undefined;
-  const saved = best ? SUBS_NOW.price - best.price : 0;
+  const [on, setOn] = useState<string[]>(() => RECEIPT.map((l) => l.key));
+  const total = RECEIPT.filter((l) => on.includes(l.key)).reduce((t, l) => t + (l.yearly ?? 0), 0);
+  const toggle = (key: string) => {
+    setOn((now) => (now.includes(key) ? now.filter((k) => k !== key) : [...now, key]));
+    trackEvent("home_receipt_toggle", {});
+  };
   return (
     <div className="rh-subs" data-testid="home-subs-demo">
-      <p className="rh-q">كم جيجا تحتاج بالشهر؟</p>
-      <div className="rh-chips" role="group" aria-label="حاجتك من الإنترنت">
-        {SUBS_NEEDS.map((n) => (
-          <button key={n.label} type="button" className={`rh-chip${n.gb === need ? " is-on" : ""}`} aria-pressed={n.gb === need} onClick={() => { setNeed(n.gb); trackEvent("home_subs_need", {}); }} data-testid={`button-home-subs-${n.gb}`}>
-            {n.label}
-          </button>
-        ))}
-      </div>
-      <ul className="rh-plans" aria-live="polite">
-        <li className="rh-plan rh-plan--now">
-          {nowBrand ? <BrandLogo brand={nowBrand} size={40} /> : null}
-          <span>
-            <small>تدفع الحين · مثال</small>
-            <b>{SUBS_NOW.name}</b>
-          </span>
-          <em><bdi>{money(SUBS_NOW.price)}</bdi> ريال</em>
-        </li>
-        {best ? (
-          <li className="rh-plan rh-plan--best" key={best.id}>
-            {bestBrand ? <BrandLogo brand={bestBrand} size={40} /> : null}
-            <span>
-              <small>نفس حاجتك، بسعر أقل</small>
-              <b>{bestBrand?.nameAr} · {best.name}</b>
-            </span>
-            <em><bdi>{money(best.price)}</bdi> ريال</em>
-          </li>
-        ) : null}
-      </ul>
-      {best ? (
-        <p className="rh-answer rh-answer--save" data-testid="text-home-subs-save">
-          <span>توفّر</span>
-          <em><bdi>{num(saved * 12)}</bdi> ريال بالسنة</em>
+      <p className="rh-q">وش عندك منها؟ اضغط وشوف الإيصال يتغيّر.</p>
+      <div className="rh-receipt">
+        <p className="rh-receipt-head">
+          <b>ريال<i>+</i></b>
+          <span>إيصال استرجاع · مثال</span>
         </p>
-      ) : (
-        <p className="rh-answer">باقتك أرخص المنشور لهالحاجة.</p>
-      )}
-      <p className="rh-fine">أسعار الشركات المنشورة، شاملة الضريبة. المقارنة على السعر والإنترنت، وما نقول لك الغِ الخدمة.</p>
+        <ul>
+          {RECEIPT.map((l) => {
+            const picked = on.includes(l.key);
+            return (
+              <li key={l.key}>
+                <button type="button" className={`rh-rline${picked ? " is-on" : ""}`} aria-pressed={picked} onClick={() => toggle(l.key)} data-testid={`button-home-receipt-${l.key}`}>
+                  <span className="rh-rcheck" aria-hidden>{picked ? <Check size={16} /> : null}</span>
+                  <span className="rh-rwords">
+                    <span className="rh-rtop">
+                      <i>{l.way}</i>
+                      <b>{l.title}</b>
+                    </span>
+                    <small>{l.line}</small>
+                  </span>
+                  <em>{l.yearly != null ? <bdi>{num(l.yearly)}</bdi> : l.valueAr}</em>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="rh-receipt-total" aria-live="polite" data-testid="text-home-receipt-total">
+          <span>يرجع لك بالسنة</span>
+          <b>≈ <bdi>{num(total)}</bdi> <small>ريال</small></b>
+        </p>
+      </div>
+      <p className="rh-fine">من أسعار الشركات المنشورة والمصادر الرسمية. نبدّل ونفاوض ونرتّب، وما نقول لك الغِ الخدمة.</p>
     </div>
   );
 }
@@ -257,7 +279,7 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
     },
     { key: "offer", node: "2", title: "عند متجر عليه عرض", text: "بنكك ينشر عروض على بطاقتك في المطاعم والفنادق والمتاجر. نجمعها لك تحت بطاقاتك، عشان ما يفوتك عرض وأنت تدفع." },
     { key: "bill", node: "3", title: "واشتراك بسعر أقل", text: "جوالك، مشاهدتك، وفواتير بيتك: نوريك وين تدفع أقل على نفس الخدمة، بأسعار الشركات المنشورة. بدون ما نقول لك الغها." },
-    { key: "back", node: "ريال+", title: "ويرجع لك ريال+", text: "رقم واحد بالسنة على صرفك، وتحته خطة مرتّبة من الأكبر: أي بطاقة، أي عرض، وأي اشتراك." },
+    { key: "back", node: "ريال+", title: "ويرجع لك ريال+", text: "وكله في مكان واحد: وش تصرف، وبأي بطاقة، واشتراكاتك ومتى تتجدد. رقم واحد بالسنة، وتحته خطة مرتّبة من الأكبر." },
   ];
   const last = stations.length - 1;
   const [at, setAt] = useState(0);
@@ -387,6 +409,29 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
               التالي <ChevronLeft size={20} aria-hidden />
             </button>
           </div>
+        </div>
+
+        {/* 25 Nov 2026 (the owner: «وضّح موضوع التكامل»): the three stations are one picture of his money, not three tools. */}
+        <div className="rh-one" aria-labelledby="rh-one-t" data-testid="home-one-place">
+          <h3 id="rh-one-t">وكل هذا قدّامك في مكان واحد</h3>
+          <p>ريال+ ما يجاوبك عن بطاقة وحدة ويمشي. يخليك على اطلاع بكل ريال يطلع منك: وين راح، وكيف دفعته، ومتى يتجدد.</p>
+          <ul>
+            <li>
+              <Wallet aria-hidden />
+              <b>صرفك</b>
+              <span>وين يروح كل شهر، وأي بطاقة تدفع فيها لكل نوع.</span>
+            </li>
+            <li>
+              <CardIcon aria-hidden />
+              <b>بطاقاتك</b>
+              <span>كم ترجع لك كل وحدة بعد رسومها، وأي عرض عليها الحين.</span>
+            </li>
+            <li>
+              <CalendarClock aria-hidden />
+              <b>اشتراكاتك</b>
+              <span>كم تدفع عليها بالسنة، ومتى يحين كل واحد، ووين تقدر توفّر أو تفاوض.</span>
+            </li>
+          </ul>
         </div>
 
         <div className="rh-end">
