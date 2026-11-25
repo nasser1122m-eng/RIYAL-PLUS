@@ -8,8 +8,13 @@
  * 26 Nov 2026 (the owner): the bar reads «الرئيسية», «محفظتي», «تواصل معنا». «حصادي» and «تصفّح» left the bar and
  * keep their pages: «حصادي» is reached from «محفظتي» and the plan, the library from the home page and the footer.
  */
-export type SiteTab = "home" | "wallet" | "contact";
-export const TAB_LABEL: Record<SiteTab, string> = { home: "الرئيسية", wallet: "محفظتي", contact: "تواصل معنا" };
+/**
+ * 26 Nov 2026 («صرفي اليومي», the owner's brief): a fourth tab, «صرفي», between «محفظتي» and «تواصل معنا». The name and
+ * the place are the builder's proposal and wait for the owner's word.
+ */
+export type SiteTab = "home" | "wallet" | "daily" | "contact";
+export const TAB_LABEL: Record<SiteTab, string> = { home: "الرئيسية", wallet: "محفظتي", daily: "صرفي", contact: "تواصل معنا" };
+export const DAILY = "/daily";
 export const CONTACT = "/contact";
 export const HARVEST = "/harvest";
 export const WALLET = "/my-wallet";
@@ -25,6 +30,7 @@ export function siteTabs(loc: string): { tab: SiteTab; label: string; href: stri
   return [
     { tab: "home", label: TAB_LABEL.home, href: "/" },
     { tab: "wallet", label: TAB_LABEL.wallet, href: demo ? "/demo/cards" : WALLET },
+    { tab: "daily", label: TAB_LABEL.daily, href: DAILY },
     { tab: "contact", label: TAB_LABEL.contact, href: CONTACT },
   ];
 }
@@ -36,6 +42,7 @@ export function tabOf(loc: string): SiteTab | null {
   if (path === "/") return "home";
   // «حصادي» and the subscriptions are parts of his wallet.
   if (path === WALLET || path.startsWith(`${WALLET}/`) || path === HARVEST) return "wallet";
+  if (path === DAILY) return "daily";
   if (path === CONTACT || path.startsWith(`${CONTACT}/`)) return "contact";
   return null;
 }

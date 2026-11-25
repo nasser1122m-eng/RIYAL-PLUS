@@ -1,0 +1,91 @@
+/*
+ * «صرفي اليومي» (26 Nov 2026). Built from the kit's tokens (components/kit/tokens.css); the same :root:not(#_) prefix
+ * as kit.css, so these rules sit beside the kit's and never fight them. Owner's rules: no text under 13px, nothing
+ * tappable under 44px, no small grey side notes, and a colour never says something on its own: the words say it too.
+ */
+:root:not(#_) .dy { --dy-near: #8A5A00; --dy-near-fill: #E0A100; }
+
+/* The big number */
+:root:not(#_) .dy-top { display: flex; flex-direction: column; gap: var(--k-s1); padding: var(--k-s5) var(--k-s4); border-radius: var(--k-r-card); background: var(--k-panel); color: var(--k-on-action); }
+:root:not(#_) .dy-top p { margin: 0; }
+:root:not(#_) .dy-top-label { font-size: var(--k-fs-strong); font-weight: var(--k-w-semi); line-height: var(--k-lh-title); }
+:root:not(#_) .dy-top-figure { display: flex; align-items: baseline; gap: var(--k-s2); color: var(--k-money-on-panel); font-size: 56px; font-weight: var(--k-w-bold); line-height: 1.15; font-variant-numeric: tabular-nums; }
+:root:not(#_) .dy-top-figure small { color: var(--k-on-action); font-size: var(--k-fs-section); font-weight: var(--k-w-semi); }
+:root:not(#_) .dy-top-sub { font-size: var(--k-fs-strong); line-height: var(--k-lh-text); }
+/* Past the budget: the number is never hidden, and it is red on white, where red can be read. */
+:root:not(#_) .dy-top.is-over { background: var(--k-surface); color: var(--k-ink); box-shadow: inset 0 0 0 var(--k-chosen-w) var(--k-warning); }
+:root:not(#_) .dy-top.is-over .dy-top-label, :root:not(#_) .dy-top.is-over .dy-top-figure, :root:not(#_) .dy-top.is-over .dy-top-figure small { color: var(--k-warning); }
+
+/* The pace */
+:root:not(#_) .dy-pace { display: flex; flex-direction: column; gap: var(--k-s3); padding: var(--k-s4); border-radius: var(--k-r-card); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); --dy-tone: var(--k-money); --dy-fill: var(--k-money); }
+:root:not(#_) .dy-pace.is-near { --dy-tone: var(--dy-near); --dy-fill: var(--dy-near-fill); }
+:root:not(#_) .dy-pace.is-over { --dy-tone: var(--k-warning); --dy-fill: var(--k-warning); }
+:root:not(#_) .dy-pace p { margin: 0; }
+:root:not(#_) .dy-pace-words { display: flex; align-items: center; gap: var(--k-s2); color: var(--dy-tone); font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
+:root:not(#_) .dy-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--dy-fill); }
+:root:not(#_) .dy-pace-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--k-s2); color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+:root:not(#_) .dy-bar { position: relative; height: 14px; border-radius: 999px; background: var(--k-label-bg); }
+:root:not(#_) .dy-bar-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px; background: var(--dy-fill, var(--k-money)); }
+/* Where the plan has him today. */
+:root:not(#_) .dy-bar-day { position: absolute; inset-block: -5px; width: 3px; margin-inline-start: -1.5px; border-radius: 2px; background: var(--k-ink); }
+:root:not(#_) .dy-bar.dy-bar--thin { height: 8px; }
+
+/* The list */
+:root:not(#_) .dy section { display: flex; flex-direction: column; gap: var(--k-s3); }
+:root:not(#_) .dy-list, :root:not(#_) .dy-cats { display: flex; flex-direction: column; gap: var(--k-s2); margin: 0; padding: 0; list-style: none; }
+:root:not(#_) .dy-tx { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: start; gap: var(--k-s2) var(--k-s3); width: 100%; min-height: 64px; margin: 0; padding: var(--k-s3) var(--k-s4); border: 0; border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); color: var(--k-ink); font-family: var(--k-font); text-align: start; cursor: pointer; }
+:root:not(#_) .dy-tx:hover { box-shadow: inset 0 0 0 var(--k-line-w) var(--k-action); }
+:root:not(#_) .dy-tx:focus-visible { outline: var(--k-chosen-w) solid var(--k-action); outline-offset: var(--k-chosen-w); }
+:root:not(#_) .dy-tx-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--k-r-tile); background: var(--k-chosen); color: var(--k-action); }
+:root:not(#_) .dy-tx-icon svg { width: var(--k-icon); height: var(--k-icon); }
+:root:not(#_) .dy-tx-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+:root:not(#_) .dy-tx-words b { font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); overflow-wrap: anywhere; }
+:root:not(#_) .dy-tx-words > span { color: var(--k-ink-2); }
+/* The lost riyal has the row's whole width under the store, so it reads in one or two lines on a phone. */
+:root:not(#_) .dy-tx-lost { grid-column: 2 / -1; color: var(--k-warning); font-size: var(--k-fs-body); font-weight: var(--k-w-semi); line-height: var(--k-lh-text); }
+:root:not(#_) .dy-tx-end { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: var(--k-s1); font-size: var(--k-fs-strong); line-height: var(--k-lh-title); font-variant-numeric: tabular-nums; }
+:root:not(#_) .dy-tx-end b { font-weight: var(--k-w-bold); white-space: nowrap; }
+:root:not(#_) .dy-tx-end b.is-back { color: var(--k-money); }
+:root:not(#_) .dy-tick { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--k-money); color: #fff; }
+:root:not(#_) .dy-tick svg { width: 16px; height: 16px; stroke-width: 3; }
+
+/* The kinds */
+:root:not(#_) .dy-cats li { display: flex; flex-direction: column; gap: var(--k-s2); padding: var(--k-s3) var(--k-s4); border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); }
+:root:not(#_) .dy-cats p { margin: 0; }
+:root:not(#_) .dy-cat-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--k-s2); color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); font-variant-numeric: tabular-nums; }
+:root:not(#_) .dy-cat-name { display: inline-flex; align-items: center; gap: var(--k-s2); font-weight: var(--k-w-semi); }
+:root:not(#_) .dy-cat-name svg { width: var(--k-icon); height: var(--k-icon); color: var(--k-action); }
+:root:not(#_) .dy-cats li.is-past { --dy-fill: var(--k-warning); }
+:root:not(#_) .dy-cat-past { color: var(--k-warning); font-size: var(--k-fs-body); font-weight: var(--k-w-semi); }
+
+/* The month's lost riyals */
+:root:not(#_) .dy-lost { padding: var(--k-s4); border-radius: var(--k-r-card); background: var(--k-soft); gap: var(--k-s2); }
+:root:not(#_) .dy-lost p, :root:not(#_) .dy-lost h2 { margin: 0; }
+:root:not(#_) .dy-lost-title { color: var(--k-ink); font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
+:root:not(#_) .dy-lost-figure { color: var(--k-ink); font-size: var(--k-fs-strong); line-height: var(--k-lh-title); }
+:root:not(#_) .dy-lost-figure b { font-size: var(--k-fs-figure); font-weight: var(--k-w-bold); font-variant-numeric: tabular-nums; }
+:root:not(#_) .dy-device { margin: 0; color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+
+/* Forms */
+:root:not(#_) .dy-form { display: flex; flex-direction: column; gap: var(--k-s4); }
+:root:not(#_) .dy-form-lead, :root:not(#_) .dy-note, :root:not(#_) .dy-total { margin: 0; color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+:root:not(#_) .dy-total b { font-size: var(--k-fs-section); }
+:root:not(#_) .dy-note { padding: var(--k-s3) var(--k-s4); border-radius: var(--k-r-tile); background: var(--k-soft); }
+:root:not(#_) .dy-limits { display: flex; flex-direction: column; gap: var(--k-s2); }
+:root:not(#_) .dy-field { display: flex; flex-direction: column; gap: var(--k-s2); margin: 0; color: var(--k-ink); font-family: var(--k-font); font-size: var(--k-fs-body); font-weight: var(--k-w-semi); line-height: var(--k-lh-text); }
+:root:not(#_) .dy-field.dy-field--row { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--k-s3); }
+:root:not(#_) .dy-field.dy-field--row .dy-input { flex: none; width: 150px; }
+:root:not(#_) .dy-input { display: flex; align-items: center; gap: var(--k-s2); min-height: var(--k-h-input); padding: 0 var(--k-s4); border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-control); }
+:root:not(#_) .dy-input:focus-within { box-shadow: inset 0 0 0 var(--k-chosen-w) var(--k-action); }
+:root:not(#_) .dy-input :is(input, select) { flex: 1; min-width: 0; min-height: var(--k-tap); margin: 0; padding: 0; border: 0; outline: 0; background: transparent; box-shadow: none; color: var(--k-ink); font-family: var(--k-font); font-size: 17px; font-weight: var(--k-w-semi); font-variant-numeric: tabular-nums; }
+:root:not(#_) .dy-input small { flex: none; color: var(--k-ink-2); font-size: var(--k-fs-body); font-weight: var(--k-w-regular); }
+:root:not(#_) .dy-paste { width: 100%; min-height: 140px; margin: 0; padding: var(--k-s3) var(--k-s4); border: 0; border-radius: var(--k-r-tile); outline: 0; background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-control); color: var(--k-ink); font-family: var(--k-font); font-size: 17px; font-weight: var(--k-w-regular); line-height: var(--k-lh-text); resize: vertical; }
+:root:not(#_) .dy-paste:focus { box-shadow: inset 0 0 0 var(--k-chosen-w) var(--k-action); }
+:root:not(#_) .dy-field.is-bad .dy-input { box-shadow: inset 0 0 0 var(--k-chosen-w) var(--k-warning); }
+:root:not(#_) .dy-bad { color: var(--k-warning); font-size: var(--k-fs-body); font-weight: var(--k-w-semi); }
+:root:not(#_) .dy-draft { display: flex; flex-direction: column; gap: var(--k-s3); padding: var(--k-s4); border-radius: var(--k-r-card); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); }
+:root:not(#_) .dy-draft-head { display: flex; align-items: center; justify-content: space-between; margin: 0; font-size: var(--k-fs-strong); }
+
+@media (min-width: 900px) {
+  :root:not(#_) .dy-top-figure { font-size: 72px; }
+}

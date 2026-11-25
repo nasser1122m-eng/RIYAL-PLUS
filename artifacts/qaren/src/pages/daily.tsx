@@ -1,0 +1,705 @@
+import { useEffect, useMemo, useState } from "react";
+import { Check, Plus } from "lucide-react";
+import { useListCards } from "@workspace/api-client-react";
+import { KButton, KChip, KPageHeader, KSheet } from "@/components/kit";
+import { categoryIcon } from "@/components/rp/category-icon";
+import { trackEvent } from "@/lib/analytics";
+import { plainText, readBankSms, type SmsRead } from "@/lib/bank-sms";
+import {
+  DAILY_CATS,
+  DAILY_MAX_AMOUNT,
+  budgetOf,
+  catLabel,
+  categoryOf,
+  cycleOf,
+  inCycle,
+  limitsFromWallet,
+  loadDaily,
+  merchantKey,
+  moneyAr,
+  monthPlan,
+  newId,
+  paceAr,
+  riyadhNow,
+  saveDaily,
+  spentByCat,
+  spentIn,
+  type DailyCat,
+  type DailyState,
+  type DailyTx,
+  type KnownStore,
+} from "@/lib/daily";
+import { loadChoice } from "@/lib/my-wallet";
+import { shortCardName } from "@/lib/offer-words";
+import { usePageMeta } from "@/lib/page-meta";
+import { WALLET } from "@/lib/site-tabs";
+import "@/components/rp/daily.css";
+
+/**
+ * «صرفي اليومي» (26 Nov 2026, the owner's brief; lib/daily.ts has its rules). From the top: what is left this month
+ * and a day; how the spending runs against the plan; «أضف عملية»; the latest purchases; each kind against its limit;
+ * the month's «الريال الضائع». Everything he enters stays in this browser, and the page says so.
+ */
+
+interface CardOption {
+  id: number;
+  name: string;
+}
+
+/** What the engine says of one purchase (api-server/src/routes/purchase-values.ts). */
+interface PurchaseValue {
+  id: string;
+  paid: { cardId: number; sar: number | null; approx: boolean } | null;
+  best: { cardId: number; sar: number | null; approx: boolean } | null;
+  lostSar: number | null;
+}
+
+/** A purchase while he is still entering or confirming it. */
+interface Draft {
+  id: string;
+  amount: string;
+  refund: boolean;
+  merchant: string;
+  cat: DailyCat | null;
+  /** He picked the kind himself, so the store's name no longer changes it. */
+  catPicked: boolean;
+  /** One of his cards, 0 for «غيرها», null while he has not said. */
+  cardId: number | null;
+  at: string;
+  src: "paste" | "manual";
+  key?: string;
+  last4?: string | null;
+  foreign?: SmsRead["foreign"];
+}
+
+const toAmount = (text: string): number | null => {
+  const n = Number(plainText(text).replace(/,/g, "").trim());
+  return Number.isFinite(n) && n > 0 && n <= DAILY_MAX_AMOUNT ? Math.round(n * 100) / 100 : null;
+};
+
+const dayAr = (at: string, today: string): string => {
+  const day = at.slice(0, 10);
+  if (day === today) return `اليوم ${at.slice(11)}`;
+  const [, m, d] = day.split("-");
+  return `${Number(d)}/${Number(m)}`;
+};
+
+export default function DailyPage() {
+  usePageMeta({ title: "صرفي اليومي", description: "كم باقي لك تصرف هذا الشهر، وهل دفعت بأفضل بطاقة عندك. بياناتك محفوظة على جهازك فقط." });
+  const [state, setState] = useState<DailyState>(loadDaily);
+  const [kept, setKept] = useState(true);
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<DailyTx | null>(null);
+  const [budgeting, setBudgeting] = useState(false);
+  const [all, setAll] = useState(false);
+  const [stores, setStores] = useState<KnownStore[]>([]);
+  const [values, setValues] = useState<Record<string, PurchaseValue>>({});
+  const wallet = useMemo(loadChoice, []);
+  const { data: catalog = [] } = useListCards({ limit: 250 });
+
+  const cards: CardOption[] = useMemo(
+    () => wallet.ids.map((id) => catalog.find((c) => c.id === id)).flatMap((c) => (c ? [{ id: c.id, name: shortCardName(c.nameAr, c.bank?.slug) }] : [])),
+    [wallet.ids, catalog],
+  );
+  const cardName = (id: number | null): string | null => (id ? (cards.find((c) => c.id === id)?.name ?? null) : null);
+
+  const update = (next: DailyState) => {
+    setState(next);
+    setKept(saveDaily(next));
+  };
+
+  // The library's stores, for reading a store's kind from its name. Without them the names we know still answer.
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/stores")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d: { stores?: KnownStore[] }) => alive && setStores(Array.isArray(d.stores) ? d.stores : []))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const today = riyadhNow().slice(0, 10);
+  const cycle = useMemo(() => cycleOf(today, state.startDay), [today, state.startDay]);
+  const month = useMemo(() => state.txs.filter((t) => inCycle(t, cycle)).sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)), [state.txs, cycle]);
+  const budget = budgetOf(state.limits);
+  const plan = monthPlan(budget, spentIn(state.txs, cycle), cycle.days, cycle.dayNo);
+  const byCat = spentByCat(state.txs, cycle);
+
+  // «الريال الضائع»: the engine values this month's purchases on his own cards. Only amounts and kinds are sent.
+  const asked = useMemo(
+    () => month.filter((t) => t.amount > 0 && t.cardId != null && wallet.ids.includes(t.cardId)).map((t) => ({ id: t.id, amount: t.amount, category: t.cat, paid: t.cardId as number })),
+    [month, wallet.ids],
+  );
+  const askedKey = JSON.stringify(asked);
+  useEffect(() => {
+    if (asked.length === 0 || wallet.ids.length < 2) {
+      setValues({});
+      return;
+    }
+    let alive = true;
+    fetch("/api/purchase-values", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mine: wallet.ids.slice(0, 12), items: asked.slice(0, 300) }) })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d: { results?: PurchaseValue[] }) => alive && setValues(Object.fromEntries((d.results ?? []).map((v) => [v.id, v]))))
+      .catch(() => alive && setValues({}));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedKey]);
+  const lostTotal = Math.round(month.reduce((s, t) => s + (values[t.id]?.lostSar ?? 0), 0) * 10) / 10;
+  const valued = month.filter((t) => values[t.id]?.lostSar != null).length;
+
+  const saveDrafts = (drafts: Draft[]) => {
+    const next: DailyState = { ...state, txs: [...state.txs], merchantCats: { ...state.merchantCats }, last4: { ...state.last4 } };
+    for (const d of drafts) {
+      const amount = toAmount(d.amount);
+      if (amount == null || d.cat == null) continue;
+      const tx: DailyTx = { id: d.id, amount: d.refund ? -amount : amount, merchant: d.merchant.trim().slice(0, 60), at: d.at, cat: d.cat, cardId: d.cardId ? d.cardId : null, src: d.src, ...(d.key ? { key: d.key } : {}) };
+      const at = next.txs.findIndex((t) => t.id === tx.id);
+      if (at >= 0) next.txs[at] = tx;
+      else next.txs.push(tx);
+      // What he said once is remembered: this store's kind, and which card these four digits are.
+      const key = merchantKey(tx.merchant);
+      if (key && categoryOf(tx.merchant, {}, stores) !== tx.cat) next.merchantCats[key] = tx.cat;
+      else if (key) delete next.merchantCats[key];
+      if (d.last4 && d.cardId != null) next.last4[d.last4] = d.cardId;
+    }
+    update(next);
+    trackEvent("daily_saved", { count: drafts.length, source: drafts[0]?.src ?? "manual" });
+  };
+
+  if (!state.set) {
+    return (
+      <div className="k k-page dy" dir="rtl" data-testid="daily-setup">
+        <KPageHeader title="صرفي اليومي" line="حدّد ميزانية صرفك للشهر، ونقول لك كل يوم كم باقي لك." />
+        <BudgetForm
+          limits={wallet.ids.length > 0 || Object.keys(wallet.amounts).length > 0 ? limitsFromWallet(wallet, true) : state.limits}
+          fromWallet={wallet.ids.length > 0 || Object.keys(wallet.amounts).length > 0}
+          startDay={state.startDay}
+          action="اعتمد الميزانية"
+          onSave={(limits, startDay) => {
+            update({ ...state, set: true, limits, startDay });
+            trackEvent("daily_setup");
+          }}
+        />
+        <DeviceNote kept={kept} />
+      </div>
+    );
+  }
+
+  const over = plan.left < 0;
+  const shown = all ? month : month.slice(0, 8);
+  const spentPct = budget > 0 ? Math.min(100, Math.max(0, (plan.spent / budget) * 100)) : 0;
+  const dayPct = Math.min(100, (cycle.dayNo / cycle.days) * 100);
+
+  return (
+    <div className="k k-page dy" dir="rtl" data-testid="daily-page">
+      <KPageHeader title="صرفي اليومي" />
+
+      <section className={`dy-top${over ? " is-over" : ""}`} aria-live="polite" data-testid="daily-left">
+        <p className="dy-top-label">{over ? "تجاوزت ميزانيتك بـ" : "باقي لك"}</p>
+        <p className="dy-top-figure">
+          <span data-testid="daily-left-figure">{moneyAr(Math.floor(Math.abs(plan.left)))}</span>
+          <small>ريال</small>
+        </p>
+        <p className="dy-top-sub" data-testid="daily-per-day">
+          {over ? `صرفت ${moneyAr(plan.spent)} ريال من ${moneyAr(budget)} ريال.` : `${moneyAr(plan.perDay)} ريال باليوم حتى نهاية الشهر`}
+        </p>
+      </section>
+
+      <section className={`dy-pace is-${plan.pace}`} data-testid="daily-pace">
+        <p className="dy-pace-words">
+          <span className="dy-dot" aria-hidden />
+          {paceAr(plan)}
+        </p>
+        <div className="dy-bar" role="img" aria-label={`صرفت ${moneyAr(plan.spent)} ريال من ${moneyAr(budget)} ريال، واليوم ${cycle.dayNo} من ${cycle.days}`}>
+          <span className="dy-bar-fill" style={{ width: `${spentPct}%` }} />
+          <span className="dy-bar-day" style={{ insetInlineStart: `${dayPct}%` }} />
+        </div>
+        <p className="dy-pace-row">
+          <span>
+            صرفت <b>{moneyAr(plan.spent)}</b> من {moneyAr(budget)} ريال
+          </span>
+          <span>
+            اليوم {cycle.dayNo} من {cycle.days}
+          </span>
+        </p>
+      </section>
+
+      <KButton block onClick={() => setAdding(true)} testId="button-daily-add">
+        <Plus aria-hidden />
+        أضف عملية
+      </KButton>
+
+      <section aria-labelledby="dy-last" data-testid="daily-list">
+        <h2 id="dy-last" className="k-section-title">
+          آخر العمليات
+        </h2>
+        {month.length === 0 ? (
+          <p className="k-text-2">ما سجّلت عملية هذا الشهر. اضغط «أضف عملية» والصق رسالة البنك.</p>
+        ) : (
+          <ul className="dy-list">
+            {shown.map((t) => {
+              const v = values[t.id];
+              const Icon = categoryIcon(t.cat);
+              const better = v && v.lostSar != null && v.lostSar > 0 && v.best ? cardName(v.best.cardId) : null;
+              return (
+                <li key={t.id}>
+                  <button type="button" className="dy-tx" onClick={() => setEditing(t)} data-testid={`daily-tx-${t.id}`} aria-label={`عدّل عملية ${t.merchant || catLabel(t.cat)}`}>
+                    <span className="dy-tx-icon">{Icon ? <Icon aria-hidden /> : null}</span>
+                    <span className="dy-tx-words">
+                      <b>{t.merchant || catLabel(t.cat)}</b>
+                      <span>
+                        {[catLabel(t.cat), cardName(t.cardId), dayAr(t.at, today)].filter(Boolean).join("، ")}
+                      </span>
+                    </span>
+                    <span className="dy-tx-end">
+                      <b className={t.amount < 0 ? "is-back" : undefined}>
+                        {t.amount < 0 ? "مرتجع " : ""}
+                        {moneyAr(t.amount)} ريال
+                      </b>
+                      {v && v.lostSar === 0 ? (
+                        <span className="dy-tick" data-testid="daily-tx-best">
+                          <Check aria-hidden />
+                          <span className="sr-only">دفعت بأفضل بطاقة عندك</span>
+                        </span>
+                      ) : null}
+                    </span>
+                    {better && v?.lostSar != null ? (
+                      <span className="dy-tx-lost" data-testid="daily-tx-lost">
+                        لو دفعت بـ{better} كان رجع لك {v.best?.approx ? "≈ " : ""}
+                        {moneyAr(v.lostSar)} ريال زيادة
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {month.length > 8 ? (
+          <KButton variant="link" onClick={() => setAll((v) => !v)} testId="button-daily-all">
+            {all ? "أقل" : `كل عمليات الشهر (${month.length})`}
+          </KButton>
+        ) : null}
+      </section>
+
+      <section aria-labelledby="dy-cats" data-testid="daily-cats">
+        <h2 id="dy-cats" className="k-section-title">
+          الفئات
+        </h2>
+        <ul className="dy-cats">
+          {DAILY_CATS.filter(({ key }) => state.limits[key] > 0 || byCat[key] !== 0).map(({ key, label }) => {
+            const limit = state.limits[key];
+            const spent = byCat[key];
+            const past = spent > limit;
+            const Icon = categoryIcon(key);
+            return (
+              <li key={key} className={past ? "is-past" : undefined} data-testid={`daily-cat-${key}`}>
+                <p className="dy-cat-row">
+                  <span className="dy-cat-name">
+                    {Icon ? <Icon aria-hidden /> : null}
+                    {label}
+                  </span>
+                  <span>
+                    <b>{moneyAr(spent)}</b> من {moneyAr(limit)} ريال
+                  </span>
+                </p>
+                <div className="dy-bar dy-bar--thin" aria-hidden>
+                  <span className="dy-bar-fill" style={{ width: `${limit > 0 ? Math.min(100, Math.max(0, (spent / limit) * 100)) : spent > 0 ? 100 : 0}%` }} />
+                </div>
+                {past ? <p className="dy-cat-past">زايد {moneyAr(spent - limit)} ريال عن حدّها</p> : null}
+              </li>
+            );
+          })}
+        </ul>
+        <KButton variant="link" onClick={() => setBudgeting(true)} testId="button-daily-budget">
+          عدّل الميزانية
+        </KButton>
+      </section>
+
+      <section className="dy-lost" data-testid="daily-lost">
+        <h2 className="dy-lost-title">الريال الضائع هذا الشهر</h2>
+        {wallet.ids.length < 2 ? (
+          <p className="k-text-2">
+            نحسبه لما يكون عندك بطاقتين أو أكثر في محفظتك.{" "}
+            <KButton variant="link" href={WALLET}>
+              أضف بطاقاتك
+            </KButton>
+          </p>
+        ) : valued === 0 ? (
+          <p className="k-text-2">سجّل عملية واختر البطاقة اللي دفعت فيها، ونقول لك لو فيه بطاقة عندك كانت ترجع أكثر.</p>
+        ) : (
+          <>
+            <p className="dy-lost-figure">
+              <b data-testid="daily-lost-figure">{moneyAr(lostTotal)}</b> ريال
+            </p>
+            <p className="k-text-2">{lostTotal > 0 ? "الفرق بين اللي رجع لك واللي كان يرجع لو دفعت كل عملية بأفضل بطاقة عندك. بدون عروض البنوك." : "كل عملياتك دفعتها بأفضل بطاقة عندك."}</p>
+          </>
+        )}
+      </section>
+
+      <DeviceNote kept={kept} />
+
+      <AddSheet open={adding} onOpenChange={setAdding} state={state} stores={stores} cards={cards} onSave={saveDrafts} />
+      <EditSheet
+        tx={editing}
+        onClose={() => setEditing(null)}
+        stores={stores}
+        state={state}
+        cards={cards}
+        onSave={(d) => saveDrafts([d])}
+        onDelete={(id) => {
+          update({ ...state, txs: state.txs.filter((t) => t.id !== id) });
+          trackEvent("daily_deleted");
+        }}
+      />
+      <KSheet open={budgeting} onOpenChange={setBudgeting} title="ميزانية الشهر">
+        <BudgetForm
+          limits={state.limits}
+          fromWallet={false}
+          startDay={state.startDay}
+          action="احفظ"
+          onSave={(limits, startDay) => {
+            update({ ...state, limits, startDay });
+            setBudgeting(false);
+          }}
+        />
+      </KSheet>
+    </div>
+  );
+}
+
+/** Where his entries live, said plainly; and when this browser would not keep them, that too. */
+function DeviceNote({ kept }: { kept: boolean }) {
+  return (
+    <p className="dy-device" data-testid="daily-device">
+      {kept ? "بياناتك محفوظة على جهازك هذا فقط. ما نحفظ رصيدك ولا نص رسائل البنك، ولو مسحت بيانات المتصفح تروح عملياتك." : "متصفحك ما سمح لنا نحفظ. عملياتك بتروح لما تقفل الصفحة."}
+    </p>
+  );
+}
+
+function BudgetForm({ limits, fromWallet, startDay, action, onSave }: { limits: Record<DailyCat, number>; fromWallet: boolean; startDay: number; action: string; onSave: (limits: Record<DailyCat, number>, startDay: number) => void }) {
+  const [text, setText] = useState<Record<DailyCat, string>>(() => Object.fromEntries(DAILY_CATS.map(({ key }) => [key, limits[key] > 0 ? String(limits[key]) : ""])) as Record<DailyCat, string>);
+  const [day, setDay] = useState(startDay);
+  const parsed = Object.fromEntries(DAILY_CATS.map(({ key }) => [key, Math.round(toAmount(text[key]) ?? 0)])) as Record<DailyCat, number>;
+  const total = budgetOf(parsed);
+  return (
+    <form
+      className="dy-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (total > 0) onSave(parsed, day);
+      }}
+      data-testid="daily-budget-form"
+    >
+      {fromWallet ? <p className="dy-form-lead">هذي أرقامك في «محفظتي». نعتمدها ميزانيتك؟ عدّل أي رقم.</p> : <p className="dy-form-lead">كم تصرف بالشهر على كل فئة؟ اترك اللي ما يخصّك فاضي.</p>}
+      <div className="dy-limits">
+        {DAILY_CATS.map(({ key, label }) => (
+          <label key={key} className="dy-field dy-field--row">
+            <span>{label}</span>
+            <span className="dy-input">
+              <input inputMode="numeric" value={text[key]} onChange={(e) => setText({ ...text, [key]: e.target.value })} placeholder="0" aria-label={`${label}، ريال بالشهر`} data-testid={`input-limit-${key}`} />
+              <small>ريال</small>
+            </span>
+          </label>
+        ))}
+      </div>
+      <p className="dy-total" data-testid="daily-budget-total">
+        ميزانية الشهر: <b>{moneyAr(total)} ريال</b>
+      </p>
+      <label className="dy-field">
+        <span>شهرك يبدأ يوم كم؟</span>
+        <span className="dy-input">
+          <select value={day} onChange={(e) => setDay(Number(e.target.value))} data-testid="select-start-day">
+            {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+        </span>
+      </label>
+      <KButton type="submit" block disabled={total <= 0} testId="button-budget-save">
+        {action}
+      </KButton>
+    </form>
+  );
+}
+
+/** One purchase's fields: the amount, the store or the kind, the card, and when. */
+function TxFields({ draft, onChange, stores, state, cards, showDate, missing }: { draft: Draft; onChange: (d: Draft) => void; stores: KnownStore[]; state: DailyState; cards: CardOption[]; showDate: boolean; missing: boolean }) {
+  const [dateOpen, setDateOpen] = useState(showDate);
+  const setMerchant = (merchant: string) => {
+    const guess = draft.catPicked ? draft.cat : categoryOf(merchant, state.merchantCats, stores);
+    onChange({ ...draft, merchant, cat: draft.catPicked ? draft.cat : guess });
+  };
+  const amountBad = missing && toAmount(draft.amount) == null;
+  return (
+    <div className="dy-form">
+      {draft.foreign ? (
+        <p className="dy-form-lead">
+          العملية بعملة ثانية ({moneyAr(draft.foreign.amount)} {draft.foreign.currency}). اكتب كم انخصم عليك بالريال.
+        </p>
+      ) : null}
+      <label className={`dy-field${amountBad ? " is-bad" : ""}`}>
+        <span>{draft.refund ? "المبلغ المرتجع" : "المبلغ"}</span>
+        <span className="dy-input">
+          <input inputMode="decimal" value={draft.amount} onChange={(e) => onChange({ ...draft, amount: e.target.value })} placeholder="0" data-testid="input-tx-amount" aria-invalid={amountBad} />
+          <small>ريال</small>
+        </span>
+        {amountBad ? <span className="dy-bad">اكتب المبلغ</span> : null}
+      </label>
+      <div className="k-chips">
+        <KChip chosen={draft.refund} onClick={() => onChange({ ...draft, refund: !draft.refund })} testId="chip-tx-refund">
+          هذا مبلغ رجع لي
+        </KChip>
+      </div>
+      <label className="dy-field">
+        <span>المتجر</span>
+        <span className="dy-input">
+          <input value={draft.merchant} onChange={(e) => setMerchant(e.target.value)} placeholder="بنده، نون، مطعم…" maxLength={60} data-testid="input-tx-merchant" />
+        </span>
+      </label>
+      <div className={`dy-field${missing && draft.cat == null ? " is-bad" : ""}`} role="group" aria-label="الفئة">
+        <span>{draft.cat == null && draft.merchant.trim() ? "وش فئة هالمتجر؟ نحفظها للمرات الجاية." : "الفئة"}</span>
+        <div className="k-chips">
+          {DAILY_CATS.map(({ key, label }) => (
+            <KChip key={key} as="radio" chosen={draft.cat === key} onClick={() => onChange({ ...draft, cat: key, catPicked: true })} testId={`chip-cat-${key}`}>
+              {label}
+            </KChip>
+          ))}
+        </div>
+        {missing && draft.cat == null ? <span className="dy-bad">اختر الفئة</span> : null}
+      </div>
+      {cards.length > 0 ? (
+        <div className={`dy-field${missing && draft.cardId == null ? " is-bad" : ""}`} role="group" aria-label="البطاقة">
+          <span>{draft.last4 && draft.cardId == null ? `البطاقة اللي تنتهي بـ${draft.last4}، أي وحدة هي؟ نسألك مرة وحدة.` : "دفعت بأي بطاقة؟"}</span>
+          <div className="k-chips">
+            {cards.map((c) => (
+              <KChip key={c.id} as="radio" chosen={draft.cardId === c.id} onClick={() => onChange({ ...draft, cardId: c.id })} testId={`chip-card-${c.id}`}>
+                {c.name}
+              </KChip>
+            ))}
+            <KChip as="radio" chosen={draft.cardId === 0} onClick={() => onChange({ ...draft, cardId: 0 })} testId="chip-card-none">
+              غيرها
+            </KChip>
+          </div>
+          {missing && draft.cardId == null ? <span className="dy-bad">اختر البطاقة</span> : null}
+        </div>
+      ) : null}
+      {dateOpen ? (
+        <label className="dy-field">
+          <span>التاريخ والوقت</span>
+          <span className="dy-input">
+            <input type="datetime-local" value={draft.at} max={riyadhNow()} onChange={(e) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(e.target.value) && onChange({ ...draft, at: e.target.value.slice(0, 16) })} data-testid="input-tx-at" />
+          </span>
+        </label>
+      ) : (
+        <KButton variant="link" onClick={() => setDateOpen(true)} testId="button-tx-date">
+          العملية ما كانت اليوم؟ غيّر التاريخ
+        </KButton>
+      )}
+    </div>
+  );
+}
+
+const complete = (d: Draft, needCard: boolean): boolean => toAmount(d.amount) != null && d.cat != null && (!needCard || d.cardId != null);
+
+const emptyDraft = (cards: CardOption[]): Draft => ({ id: newId(), amount: "", refund: false, merchant: "", cat: null, catPicked: false, cardId: cards.length === 1 ? cards[0]!.id : null, at: riyadhNow(), src: "manual" });
+
+function AddSheet({ open, onOpenChange, state, stores, cards, onSave }: { open: boolean; onOpenChange: (v: boolean) => void; state: DailyState; stores: KnownStore[]; cards: CardOption[]; onSave: (drafts: Draft[]) => void }) {
+  const [mode, setMode] = useState<"paste" | "manual">("paste");
+  const [text, setText] = useState("");
+  const [drafts, setDrafts] = useState<Draft[] | null>(null);
+  const [note, setNote] = useState<string[]>([]);
+  const [manual, setManual] = useState<Draft>(() => emptyDraft(cards));
+  const [missing, setMissing] = useState(false);
+  const needCard = cards.length > 0;
+
+  // A fresh sheet each time it opens.
+  useEffect(() => {
+    if (!open) return;
+    setMode("paste");
+    setText("");
+    setDrafts(null);
+    setNote([]);
+    setManual(emptyDraft(cards));
+    setMissing(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const read = () => {
+    const now = riyadhNow();
+    const result = readBankSms(text, now);
+    const have = new Set(state.txs.map((t) => t.key).filter(Boolean));
+    const fresh = result.reads.filter((m) => !have.has(m.key));
+    const again = result.reads.length - fresh.length;
+    const lines: string[] = [];
+    if (result.ignored > 0) lines.push(result.ignored === 1 ? "تجاهلنا رسالة ما هي عملية شراء (رمز تحقق، راتب، تحويل أو رصيد)." : `تجاهلنا ${result.ignored} رسائل ما هي عمليات شراء (رمز تحقق، راتب، تحويل أو رصيد).`);
+    if (again > 0) lines.push(again === 1 ? "رسالة مسجّلة عندك من قبل، ما كرّرناها." : `${again} رسائل مسجّلة عندك من قبل، ما كرّرناها.`);
+    let next: Draft[] = fresh.map((m) => {
+      const cat = categoryOf(m.merchant, state.merchantCats, stores);
+      const known = m.last4 != null ? state.last4[m.last4] : undefined;
+      return {
+        id: newId(),
+        amount: m.amount != null ? String(m.amount) : "",
+        refund: m.refund,
+        merchant: m.merchant,
+        cat,
+        catPicked: false,
+        cardId: known != null ? known : cards.length === 0 ? 0 : null,
+        at: m.at,
+        src: "paste",
+        key: m.key,
+        last4: m.last4,
+        foreign: m.foreign,
+      };
+    });
+    // Text we could not read is never refused: he fills the fields himself.
+    if (next.length === 0 && result.ignored === 0 && again === 0) {
+      lines.push("ما قدرنا نقرأ الرسالة. عبّي الخانات بيدك.");
+      next = [{ ...emptyDraft(cards), src: "paste" }];
+    }
+    setNote(lines);
+    setDrafts(next);
+    setMissing(false);
+    trackEvent("daily_paste", { read: fresh.length, ignored: result.ignored });
+  };
+
+  const save = (list: Draft[]) => {
+    if (!list.every((d) => complete(d, needCard))) {
+      setMissing(true);
+      return;
+    }
+    onSave(list);
+    onOpenChange(false);
+  };
+
+  const confirming = mode === "paste" && drafts != null;
+  return (
+    <KSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="أضف عملية"
+      foot={
+        mode === "manual" ? (
+          <KButton block onClick={() => save([manual])} testId="button-tx-save">
+            احفظ العملية
+          </KButton>
+        ) : confirming && drafts.length > 0 ? (
+          <KButton block onClick={() => save(drafts)} testId="button-tx-save">
+            {drafts.length === 1 ? "احفظ العملية" : `احفظ العمليات (${drafts.length})`}
+          </KButton>
+        ) : confirming ? (
+          <KButton block variant="secondary" onClick={() => onOpenChange(false)} testId="button-tx-close">
+            تمام
+          </KButton>
+        ) : (
+          <KButton block disabled={text.trim().length < 4} onClick={read} testId="button-tx-read">
+            اقرأ الرسالة
+          </KButton>
+        )
+      }
+    >
+      <div className="k-chips k-chips--row" role="radiogroup" aria-label="طريقة الإضافة">
+        <KChip as="radio" chosen={mode === "paste"} onClick={() => setMode("paste")} testId="chip-mode-paste">
+          الصق رسالة البنك
+        </KChip>
+        <KChip as="radio" chosen={mode === "manual"} onClick={() => setMode("manual")} testId="chip-mode-manual">
+          إدخال يدوي
+        </KChip>
+      </div>
+      {mode === "manual" ? (
+        <TxFields draft={manual} onChange={setManual} stores={stores} state={state} cards={cards} showDate={false} missing={missing} />
+      ) : !confirming ? (
+        <label className="dy-field">
+          <span>الصق رسالة الشراء من البنك، وحدة أو أكثر. نقرأها على جهازك وما نحفظ نصها.</span>
+          <textarea className="dy-paste" value={text} onChange={(e) => setText(e.target.value)} rows={6} dir="auto" placeholder="شراء عبر نقاط البيع، مبلغ: …" data-testid="input-tx-paste" />
+        </label>
+      ) : (
+        <>
+          {note.map((line) => (
+            <p key={line} className="dy-note" data-testid="daily-paste-note">
+              {line}
+            </p>
+          ))}
+          {drafts.length === 0 ? <p className="k-text-2">ما فيه عملية شراء جديدة في اللي لصقته.</p> : null}
+          {drafts.map((d, i) => (
+            <div key={d.id} className="dy-draft" data-testid={`daily-draft-${i}`}>
+              {drafts.length > 1 ? (
+                <p className="dy-draft-head">
+                  <b>
+                    عملية {i + 1} من {drafts.length}
+                  </b>
+                  <KButton variant="link" onClick={() => setDrafts(drafts.filter((x) => x.id !== d.id))}>
+                    شيلها
+                  </KButton>
+                </p>
+              ) : null}
+              <TxFields draft={d} onChange={(nd) => setDrafts(drafts.map((x) => (x.id === d.id ? nd : x)))} stores={stores} state={state} cards={cards} showDate missing={missing} />
+            </div>
+          ))}
+          <KButton variant="link" onClick={() => setDrafts(null)} testId="button-tx-again">
+            الصق رسالة ثانية
+          </KButton>
+        </>
+      )}
+    </KSheet>
+  );
+}
+
+function EditSheet({ tx, onClose, stores, state, cards, onSave, onDelete }: { tx: DailyTx | null; onClose: () => void; stores: KnownStore[]; state: DailyState; cards: CardOption[]; onSave: (d: Draft) => void; onDelete: (id: string) => void }) {
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [sure, setSure] = useState(false);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    setSure(false);
+    setMissing(false);
+    setDraft(tx ? { id: tx.id, amount: String(Math.abs(tx.amount)), refund: tx.amount < 0, merchant: tx.merchant, cat: tx.cat, catPicked: true, cardId: tx.cardId ?? 0, at: tx.at, src: tx.src, key: tx.key } : null);
+  }, [tx]);
+  if (!tx || !draft) return null;
+  return (
+    <KSheet
+      open
+      onOpenChange={(v) => !v && onClose()}
+      title="عدّل العملية"
+      foot={
+        <>
+          <KButton
+            block
+            onClick={() => {
+              if (!complete(draft, cards.length > 0)) return setMissing(true);
+              onSave(draft);
+              onClose();
+            }}
+            testId="button-tx-save"
+          >
+            احفظ التعديل
+          </KButton>
+          {sure ? (
+            <KButton
+              block
+              variant="secondary"
+              onClick={() => {
+                onDelete(tx.id);
+                onClose();
+              }}
+              testId="button-tx-delete-sure"
+            >
+              متأكد؟ احذفها نهائياً
+            </KButton>
+          ) : (
+            <KButton variant="link" onClick={() => setSure(true)} testId="button-tx-delete">
+              احذف العملية
+            </KButton>
+          )}
+        </>
+      }
+    >
+      <TxFields draft={draft} onChange={setDraft} stores={stores} state={state} cards={cards} showDate missing={missing} />
+    </KSheet>
+  );
+}
