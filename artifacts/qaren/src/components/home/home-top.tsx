@@ -92,15 +92,31 @@ const RECEIPT: ReceiptLine[] = (() => {
 })();
 
 function SubsDemo() {
-  const [on, setOn] = useState<string[]>(() => RECEIPT.map((l) => l.key));
+  const reduce = useReducedMotion();
+  const all = RECEIPT.map((l) => l.key);
+  const [on, setOn] = useState<string[]>(all);
+  const [touched, setTouched] = useState(false);
+  // The receipt plays by itself: one line is struck out, the total drops, the line comes back, then the next one.
+  // It stops as soon as he ticks a line himself; still for visitors who ask for less motion.
+  const beat = useRef(0);
+  useEffect(() => {
+    if (touched || reduce || RECEIPT.length < 2) return;
+    const t = window.setInterval(() => {
+      beat.current += 1;
+      const off = beat.current % 2 === 1 ? RECEIPT[((beat.current - 1) / 2) % RECEIPT.length].key : null;
+      setOn(RECEIPT.map((l) => l.key).filter((k) => k !== off));
+    }, 1700);
+    return () => window.clearInterval(t);
+  }, [touched, reduce]);
   const total = RECEIPT.filter((l) => on.includes(l.key)).reduce((t, l) => t + (l.yearly ?? 0), 0);
   const toggle = (key: string) => {
+    setTouched(true);
     setOn((now) => (now.includes(key) ? now.filter((k) => k !== key) : [...now, key]));
     trackEvent("home_receipt_toggle", {});
   };
   return (
     <div className="rh-subs" data-testid="home-subs-demo">
-      <p className="rh-q">وش عندك منها؟ اضغط وشوف الإيصال يتغيّر.</p>
+      <p className="rh-q">وش عندك منها؟ اشطب اللي ما عندك، والمجموع يتغيّر.</p>
       <div className="rh-receipt">
         <p className="rh-receipt-head">
           <b>ريال<i>+</i></b>
@@ -232,7 +248,7 @@ export function HomeHero({ example }: { example: ExampleWallet | null }) {
                     <b>{shortCardName(line.card.nameAr, line.card.bank.slug)}</b>
                     <em dir="ltr">{rate(line.ratePct!)}</em>
                   </p>
-                  <p className="rh-q">وين تصرف؟ اضغط وشوف أي بطاقة تطلّع.</p>
+                  <p className="rh-q">وين تصرف؟ اضغط وشوف أي بطاقة ترجع لك أكثر.</p>
                   <div className="rh-chips" role="group" aria-label="نوع الصرف">
                     {lines.map((l, i) => {
                       const Icon = categoryIcon(l.category);

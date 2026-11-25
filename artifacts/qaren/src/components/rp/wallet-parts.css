@@ -387,3 +387,25 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
   :root:not(#_):not(#_):not(#_) .wm-feature h2 { font-size: 30px; }
   :root:not(#_):not(#_):not(#_) .wm-feature-btn { width: auto; min-width: 280px; }
 }
+/* 25 Nov 2026: «قبل وبعد» on «محفظتي» (components/rp/wallet-before-after.tsx). */
+:root:not(#_):not(#_):not(#_) .wba { display: grid; gap: 14px; padding: 22px 18px; border-radius: 18px; background: var(--seal-note, #fafbf6); border: 1px solid var(--seal-line, #c7d3c4); }
+:root:not(#_):not(#_):not(#_) .wba-bars { display: grid; gap: 12px; }
+:root:not(#_):not(#_):not(#_) .wba-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; }
+:root:not(#_):not(#_):not(#_) .wba-bar span { grid-column: 1 / -1; color: var(--seal-ink-2, #2f463c); font-size: 15px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .wba-bar i { display: block; block-size: 18px; border-radius: 999px; background: var(--seal-line-2, #9fb2a1); transition: inline-size .8s cubic-bezier(.2, .7, .2, 1); }
+:root:not(#_):not(#_):not(#_) .wba-bar--new i { background: var(--seal-money, #0a6b48); }
+:root:not(#_):not(#_):not(#_) .wba-bar b { font-size: 17px; font-weight: 700; white-space: nowrap; color: var(--seal-ink, #0a2a20); }
+:root:not(#_):not(#_):not(#_) .wba-bar--new b { color: var(--seal-money, #0a6b48); }
+:root:not(#_):not(#_):not(#_) .wba-bar small { font-size: 13px; font-weight: 400; color: var(--seal-ink-2, #2f463c); }
+:root:not(#_):not(#_):not(#_) .wba-gap { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--seal-note-2, #e4ebde); color: var(--seal-ink, #0a2a20); font-size: 16px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .wba-gap b { color: var(--seal-money, #0a6b48); font-size: 22px; }
+:root:not(#_):not(#_):not(#_) .wba-table { display: grid; gap: 0; font-size: 14.5px; }
+:root:not(#_):not(#_):not(#_) .wba-row { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; padding: 10px 0; border-top: 1px solid var(--seal-line, #c7d3c4); }
+:root:not(#_):not(#_):not(#_) .wba-row--head { border-top: 0; padding-top: 0; color: var(--seal-ink-2, #2f463c); font-size: 13px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .wba-cat { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .wba-cat svg { width: 18px; height: 18px; color: var(--seal-money, #0a6b48); flex: none; }
+:root:not(#_):not(#_):not(#_) .wba-was { color: var(--seal-ink-2, #2f463c); }
+:root:not(#_):not(#_):not(#_) .wba-new { font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .wba-row em { font-style: normal; font-weight: 700; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .wba-new em { color: var(--seal-money, #0a6b48); }
+@media (prefers-reduced-motion: reduce) { :root:not(#_):not(#_):not(#_) .wba-bar i { transition: none; } }

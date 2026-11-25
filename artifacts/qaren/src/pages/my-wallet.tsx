@@ -5,6 +5,7 @@ import { partOf } from "@/components/rp/wallet-parts";
 import { Harvest } from "@/components/rp/harvest";
 import { HARVEST, SUBS } from "@/lib/site-tabs";
 import { GuideBubble, resetGuide } from "@/components/home/guide-bubble";
+import { BeforeAfter } from "@/components/rp/wallet-before-after";
 import { WalletSubs } from "@/components/rp/wallet-subs";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -1346,6 +1347,7 @@ export default function MyWalletPage() {
           {/* 3 and 4 of «محفظتي» (Nasser's builder prompt, 20 Nov 2026): where to use each card, then the perks, closed. */}
           {h && reply && rows.length > 0 ? (
             <>
+              {view && heldIds.length > 0 && view.heldNet != null && view.sugNet != null ? <BeforeAfter heldNet={view.heldNet} sugNet={view.sugNet} heldH={view.heldH} sugH={view.sugH} byId={byId} /> : null}
               <section className="k-stack" aria-labelledby="wm-pay-t" data-testid="wallet-pay">
                 <h2 id="wm-pay-t" className="k-section-title">
                   وين تستخدم كل بطاقة؟

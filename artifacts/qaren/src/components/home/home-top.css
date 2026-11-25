@@ -1,5 +1,5 @@
 /* The home page's hero and «رحلة الريال» (components/home/home-top.tsx). Colours and radii are «النقش»'s own. */
-:root:not(#_):not(#_):not(#_) .rh-hero { background: var(--seal-plate, #07261d); color: var(--seal-cream, #f6f1df); position: relative; overflow: hidden; }
+:root:not(#_):not(#_):not(#_) .rh-hero { background: var(--rh-hero-bg, var(--seal-plate, #07261d)); color: var(--seal-cream, #f6f1df); position: relative; overflow: hidden; }
 :root:not(#_):not(#_):not(#_) .rh-hero::after { content: ""; position: absolute; inset: auto 0 0; height: 16px; background: var(--seal-band-gold) 0 0 / auto 16px repeat-x; opacity: .7; pointer-events: none; }
 :root:not(#_):not(#_):not(#_) .rh-hero-in { display: grid; gap: 28px; width: 100%; max-width: var(--rp-container, 1200px); margin: 0 auto; padding: 28px 20px 52px; }
 :root:not(#_):not(#_):not(#_) .rh-copy { display: grid; gap: 14px; justify-items: start; min-width: 0; }
