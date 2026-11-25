@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Plus } from "lucide-react";
+import { Check, ChevronLeft, Plus } from "lucide-react";
 import { useListCards } from "@workspace/api-client-react";
 import { KButton, KChip, KPageHeader, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
@@ -10,6 +10,8 @@ import {
   DAILY_MAX_AMOUNT,
   budgetOf,
   catLabel,
+  pastMonths,
+  progressOf,
   categoryOf,
   cycleOf,
   inCycle,
@@ -28,6 +30,7 @@ import {
   type DailyState,
   type DailyTx,
   type KnownStore,
+  type MonthSummary,
 } from "@/lib/daily";
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
@@ -84,6 +87,77 @@ const dayAr = (at: string, today: string): string => {
   return `${Number(d)}/${Number(m)}`;
 };
 
+/**
+ * «الريال الضائع» for a list of purchases: the engine values each on his own cards. Only amounts, kinds of spending and
+ * card ids are sent; nothing is asked with fewer than two cards, where there is nothing to compare.
+ */
+function useValues(txs: DailyTx[], ids: number[]): Record<string, PurchaseValue> {
+  const [values, setValues] = useState<Record<string, PurchaseValue>>({});
+  const asked = useMemo(() => txs.filter((t) => t.amount > 0 && t.cardId != null && ids.includes(t.cardId)).map((t) => ({ id: t.id, amount: t.amount, category: t.cat, paid: t.cardId as number })), [txs, ids]);
+  const askedKey = JSON.stringify(asked);
+  useEffect(() => {
+    if (asked.length === 0 || ids.length < 2) {
+      setValues({});
+      return;
+    }
+    let alive = true;
+    fetch("/api/purchase-values", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mine: ids.slice(0, 12), items: asked.slice(0, 300) }) })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d: { results?: PurchaseValue[] }) => alive && setValues(Object.fromEntries((d.results ?? []).map((v) => [v.id, v]))))
+      .catch(() => alive && setValues({}));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedKey]);
+  return values;
+}
+
+const lostOf = (txs: DailyTx[], values: Record<string, PurchaseValue>): { total: number; valued: number } => ({
+  total: Math.round(txs.reduce((s, t) => s + (values[t.id]?.lostSar ?? 0), 0) * 10) / 10,
+  valued: txs.filter((t) => values[t.id]?.lostSar != null).length,
+});
+
+/** «شهرين», «3 شهور». */
+const lastMonthsAr = (n: number): string => (n === 2 ? "شهرين" : `${n} شهور`);
+
+const byLatest = (a: DailyTx, b: DailyTx): number => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0);
+
+/** One purchase in a list: the store, its kind, card and day, the amount, and the lost riyal or the tick. */
+function TxRow({ t, v, cardName, today, onOpen }: { t: DailyTx; v: PurchaseValue | undefined; cardName: (id: number | null) => string | null; today: string; onOpen: (t: DailyTx) => void }) {
+  const Icon = categoryIcon(t.cat);
+  const better = v && v.lostSar != null && v.lostSar > 0 && v.best ? cardName(v.best.cardId) : null;
+  return (
+    <li>
+      <button type="button" className="dy-tx" onClick={() => onOpen(t)} data-testid={`daily-tx-${t.id}`} aria-label={`عدّل عملية ${t.merchant || catLabel(t.cat)}`}>
+        <span className="dy-tx-icon">{Icon ? <Icon aria-hidden /> : null}</span>
+        <span className="dy-tx-words">
+          <b>{t.merchant || catLabel(t.cat)}</b>
+          <span>{[catLabel(t.cat), cardName(t.cardId), dayAr(t.at, today)].filter(Boolean).join("، ")}</span>
+        </span>
+        <span className="dy-tx-end">
+          <b className={t.amount < 0 ? "is-back" : undefined}>
+            {t.amount < 0 ? "مرتجع " : ""}
+            {moneyAr(t.amount)} ريال
+          </b>
+          {v && v.lostSar === 0 ? (
+            <span className="dy-tick" data-testid="daily-tx-best">
+              <Check aria-hidden />
+              <span className="sr-only">دفعت بأفضل بطاقة عندك</span>
+            </span>
+          ) : null}
+        </span>
+        {better && v?.lostSar != null ? (
+          <span className="dy-tx-lost" data-testid="daily-tx-lost">
+            لو دفعت بـ{better} كان رجع لك {v.best?.approx ? "≈ " : ""}
+            {moneyAr(v.lostSar)} ريال زيادة
+          </span>
+        ) : null}
+      </button>
+    </li>
+  );
+}
+
 export default function DailyPage() {
   usePageMeta({ title: "صرفي اليومي", description: "كم باقي لك تصرف هذا الشهر، وهل دفعت بأفضل بطاقة عندك. بياناتك محفوظة على جهازك فقط." });
   const [state, setState] = useState<DailyState>(loadDaily);
@@ -93,7 +167,8 @@ export default function DailyPage() {
   const [budgeting, setBudgeting] = useState(false);
   const [all, setAll] = useState(false);
   const [stores, setStores] = useState<KnownStore[]>([]);
-  const [values, setValues] = useState<Record<string, PurchaseValue>>({});
+  const [reviewing, setReviewing] = useState<MonthSummary | null>(null);
+  const [allMonths, setAllMonths] = useState(false);
   const wallet = useMemo(loadChoice, []);
   const { data: catalog = [] } = useListCards({ limit: 250 });
 
@@ -103,7 +178,9 @@ export default function DailyPage() {
   );
   const cardName = (id: number | null): string | null => (id ? (cards.find((c) => c.id === id)?.name ?? null) : null);
 
-  const update = (next: DailyState) => {
+  // Every save also notes this month's budget, so the month can be read against it once it has ended.
+  const update = (raw: DailyState) => {
+    const next = raw.set ? { ...raw, budgets: { ...raw.budgets, [cycleOf(riyadhNow().slice(0, 10), raw.startDay).start]: budgetOf(raw.limits) } } : raw;
     setState(next);
     setKept(saveDaily(next));
   };
@@ -122,34 +199,22 @@ export default function DailyPage() {
 
   const today = riyadhNow().slice(0, 10);
   const cycle = useMemo(() => cycleOf(today, state.startDay), [today, state.startDay]);
-  const month = useMemo(() => state.txs.filter((t) => inCycle(t, cycle)).sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)), [state.txs, cycle]);
+  const month = useMemo(() => state.txs.filter((t) => inCycle(t, cycle)).sort(byLatest), [state.txs, cycle]);
   const budget = budgetOf(state.limits);
   const plan = monthPlan(budget, spentIn(state.txs, cycle), cycle.days, cycle.dayNo);
   const byCat = spentByCat(state.txs, cycle);
 
-  // «الريال الضائع»: the engine values this month's purchases on his own cards. Only amounts and kinds are sent.
-  const asked = useMemo(
-    () => month.filter((t) => t.amount > 0 && t.cardId != null && wallet.ids.includes(t.cardId)).map((t) => ({ id: t.id, amount: t.amount, category: t.cat, paid: t.cardId as number })),
-    [month, wallet.ids],
-  );
-  const askedKey = JSON.stringify(asked);
+  const values = useValues(month, wallet.ids);
+  const { total: lostTotal, valued } = lostOf(month, values);
+
+  // A month he opens the page in has its budget noted, even when he saves nothing in it.
   useEffect(() => {
-    if (asked.length === 0 || wallet.ids.length < 2) {
-      setValues({});
-      return;
-    }
-    let alive = true;
-    fetch("/api/purchase-values", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mine: wallet.ids.slice(0, 12), items: asked.slice(0, 300) }) })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((d: { results?: PurchaseValue[] }) => alive && setValues(Object.fromEntries((d.results ?? []).map((v) => [v.id, v]))))
-      .catch(() => alive && setValues({}));
-    return () => {
-      alive = false;
-    };
+    if (state.set && budget > 0 && state.budgets[cycle.start] !== budget) update(state);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [askedKey]);
-  const lostTotal = Math.round(month.reduce((s, t) => s + (values[t.id]?.lostSar ?? 0), 0) * 10) / 10;
-  const valued = month.filter((t) => values[t.id]?.lostSar != null).length;
+  }, [state.set, cycle.start, budget]);
+
+  const months = useMemo(() => pastMonths(state, today), [state, today]);
+  const progress = useMemo(() => progressOf(state, today), [state, today]);
 
   const saveDrafts = (drafts: Draft[]) => {
     const next: DailyState = { ...state, txs: [...state.txs], merchantCats: { ...state.merchantCats }, last4: { ...state.last4 } };
@@ -241,42 +306,9 @@ export default function DailyPage() {
           <p className="k-text-2">ما سجّلت عملية هذا الشهر. اضغط «أضف عملية» والصق رسالة البنك.</p>
         ) : (
           <ul className="dy-list">
-            {shown.map((t) => {
-              const v = values[t.id];
-              const Icon = categoryIcon(t.cat);
-              const better = v && v.lostSar != null && v.lostSar > 0 && v.best ? cardName(v.best.cardId) : null;
-              return (
-                <li key={t.id}>
-                  <button type="button" className="dy-tx" onClick={() => setEditing(t)} data-testid={`daily-tx-${t.id}`} aria-label={`عدّل عملية ${t.merchant || catLabel(t.cat)}`}>
-                    <span className="dy-tx-icon">{Icon ? <Icon aria-hidden /> : null}</span>
-                    <span className="dy-tx-words">
-                      <b>{t.merchant || catLabel(t.cat)}</b>
-                      <span>
-                        {[catLabel(t.cat), cardName(t.cardId), dayAr(t.at, today)].filter(Boolean).join("، ")}
-                      </span>
-                    </span>
-                    <span className="dy-tx-end">
-                      <b className={t.amount < 0 ? "is-back" : undefined}>
-                        {t.amount < 0 ? "مرتجع " : ""}
-                        {moneyAr(t.amount)} ريال
-                      </b>
-                      {v && v.lostSar === 0 ? (
-                        <span className="dy-tick" data-testid="daily-tx-best">
-                          <Check aria-hidden />
-                          <span className="sr-only">دفعت بأفضل بطاقة عندك</span>
-                        </span>
-                      ) : null}
-                    </span>
-                    {better && v?.lostSar != null ? (
-                      <span className="dy-tx-lost" data-testid="daily-tx-lost">
-                        لو دفعت بـ{better} كان رجع لك {v.best?.approx ? "≈ " : ""}
-                        {moneyAr(v.lostSar)} ريال زيادة
-                      </span>
-                    ) : null}
-                  </button>
-                </li>
-              );
-            })}
+            {shown.map((t) => (
+              <TxRow key={t.id} t={t} v={values[t.id]} cardName={cardName} today={today} onOpen={setEditing} />
+            ))}
           </ul>
         )}
         {month.length > 8 ? (
@@ -341,8 +373,88 @@ export default function DailyPage() {
         )}
       </section>
 
+      <section aria-labelledby="dy-months" data-testid="daily-months">
+        <h2 id="dy-months" className="k-section-title">
+          شهورك
+        </h2>
+        {progress.sameDay ? (
+          <div className={`dy-progress ${progress.sameDay.now < progress.sameDay.before ? "is-ok" : progress.sameDay.now > progress.sameDay.before ? "is-over" : ""}`} data-testid="daily-progress">
+            <p className="dy-progress-verdict">
+              <span className="dy-dot" aria-hidden />
+              {progress.sameDay.now < progress.sameDay.before
+                ? `أقل من الشهر الماضي بـ${moneyAr(progress.sameDay.before - progress.sameDay.now)} ريال`
+                : progress.sameDay.now > progress.sameDay.before
+                  ? `أكثر من الشهر الماضي بـ${moneyAr(progress.sameDay.now - progress.sameDay.before)} ريال`
+                  : "نفس صرف الشهر الماضي"}
+            </p>
+            <div className="dy-versus" role="img" aria-label={`حتى اليوم ${progress.sameDay.dayNo}: هذا الشهر ${moneyAr(progress.sameDay.now)} ريال، و${progress.sameDay.label} ${moneyAr(progress.sameDay.before)} ريال`}>
+              {(
+                [
+                  ["هذا الشهر", progress.sameDay.now, true],
+                  [progress.sameDay.label, progress.sameDay.before, false],
+                ] as const
+              ).map(([name, amount, mine]) => (
+                <p key={name} className={mine ? "is-now" : undefined}>
+                  <span>{name}</span>
+                  <span className="dy-bar dy-bar--thin">
+                    <span className="dy-bar-fill" style={{ width: `${Math.max(progress.sameDay!.now, progress.sameDay!.before) > 0 ? Math.max(0, (amount / Math.max(progress.sameDay!.now, progress.sameDay!.before)) * 100) : 0}%` }} />
+                  </span>
+                  <b>{moneyAr(amount)} ريال</b>
+                </p>
+              ))}
+            </div>
+            <p className="dy-progress-line">المقارنة حتى اليوم {progress.sameDay.dayNo} من كل شهر.</p>
+            {progress.ended > 1 ? (
+              <p className="dy-progress-line" data-testid="daily-progress-within">
+                {progress.within === 0 ? `تجاوزت ميزانيتك في آخر ${lastMonthsAr(progress.ended)}.` : progress.within === progress.ended ? `آخر ${lastMonthsAr(progress.ended)} كلها داخل ميزانيتك.` : `داخل ميزانيتك في ${progress.within} من آخر ${lastMonthsAr(progress.ended)}.`}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        {months.length === 0 ? (
+          <p className="k-text-2">هذا أول شهر لك. لما يخلص تلقاه هنا، وتقارن شهورك ببعض.</p>
+        ) : (
+          <ul className="dy-list">
+            {(allMonths ? months : months.slice(0, 6)).map((m) => (
+              <li key={m.cycle.start}>
+                <button type="button" className={`dy-month${m.left < 0 ? " is-over" : ""}`} onClick={() => setReviewing(m)} data-testid={`daily-month-${m.cycle.start}`}>
+                  <span className="dy-month-row">
+                    <b>{m.label}</b>
+                    <span className="dy-month-verdict">{m.left < 0 ? `تجاوزت بـ${moneyAr(-m.left)} ريال` : `باقي ${moneyAr(m.left)} ريال`}</span>
+                    <ChevronLeft aria-hidden />
+                  </span>
+                  <span className="dy-bar dy-bar--thin" aria-hidden>
+                    <span className="dy-bar-fill" style={{ width: `${m.budget > 0 ? Math.min(100, Math.max(0, (m.spent / m.budget) * 100)) : 100}%` }} />
+                  </span>
+                  <span className="dy-month-sub">
+                    صرفت {moneyAr(m.spent)} من {moneyAr(m.budget)} ريال
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {months.length > 6 ? (
+          <KButton variant="link" onClick={() => setAllMonths((v) => !v)} testId="button-daily-months">
+            {allMonths ? "أقل" : `كل الشهور (${months.length})`}
+          </KButton>
+        ) : null}
+      </section>
+
       <DeviceNote kept={kept} />
 
+      <MonthSheet
+        month={reviewing}
+        txs={state.txs}
+        ids={wallet.ids}
+        cardName={cardName}
+        today={today}
+        onClose={() => setReviewing(null)}
+        onOpen={(t) => {
+          setReviewing(null);
+          setEditing(t);
+        }}
+      />
       <AddSheet open={adding} onOpenChange={setAdding} state={state} stores={stores} cards={cards} onSave={saveDrafts} />
       <EditSheet
         tx={editing}
@@ -369,6 +481,61 @@ export default function DailyPage() {
         />
       </KSheet>
     </div>
+  );
+}
+
+/** One past month, reviewed: what it ended at, where the money went, its lost riyals, and its purchases. */
+function MonthSheet({ month, txs, ids, cardName, today, onClose, onOpen }: { month: MonthSummary | null; txs: DailyTx[]; ids: number[]; cardName: (id: number | null) => string | null; today: string; onClose: () => void; onOpen: (t: DailyTx) => void }) {
+  const list = useMemo(() => (month ? txs.filter((t) => inCycle(t, month.cycle)).sort(byLatest) : []), [txs, month]);
+  const values = useValues(list, ids);
+  if (!month) return null;
+  const byCat = spentByCat(txs, month.cycle);
+  const top = Math.max(1, ...DAILY_CATS.map(({ key }) => byCat[key]));
+  const lost = lostOf(list, values);
+  return (
+    <KSheet open onOpenChange={(v) => !v && onClose()} title={month.label}>
+      <div className={`dy-review${month.left < 0 ? " is-over" : ""}`} data-testid="daily-review">
+        <p className="dy-review-verdict">{month.left < 0 ? `تجاوزت ميزانيتك بـ${moneyAr(-month.left)} ريال` : `خلّصت الشهر وباقي لك ${moneyAr(month.left)} ريال`}</p>
+        <p className="dy-review-line">
+          صرفت <b>{moneyAr(month.spent)}</b> من {moneyAr(month.budget)} ريال
+        </p>
+        {lost.valued > 0 ? (
+          <p className="dy-review-line" data-testid="daily-review-lost">
+            الريال الضائع: <b>{moneyAr(lost.total)}</b> ريال، حسب بطاقاتك اليوم
+          </p>
+        ) : null}
+      </div>
+      <h3 className="dy-sub">وين راح صرفك</h3>
+      <ul className="dy-cats">
+        {DAILY_CATS.filter(({ key }) => byCat[key] !== 0)
+          .sort((a, b) => byCat[b.key] - byCat[a.key])
+          .map(({ key, label }) => {
+            const Icon = categoryIcon(key);
+            return (
+              <li key={key}>
+                <p className="dy-cat-row">
+                  <span className="dy-cat-name">
+                    {Icon ? <Icon aria-hidden /> : null}
+                    {label}
+                  </span>
+                  <span>
+                    <b>{moneyAr(byCat[key])}</b> ريال
+                  </span>
+                </p>
+                <div className="dy-bar dy-bar--thin" aria-hidden>
+                  <span className="dy-bar-fill" style={{ width: `${Math.max(0, (byCat[key] / top) * 100)}%` }} />
+                </div>
+              </li>
+            );
+          })}
+      </ul>
+      <h3 className="dy-sub">عمليات الشهر ({list.length})</h3>
+      <ul className="dy-list">
+        {list.map((t) => (
+          <TxRow key={t.id} t={t} v={values[t.id]} cardName={cardName} today={today} onOpen={onOpen} />
+        ))}
+      </ul>
+    </KSheet>
   );
 }
 

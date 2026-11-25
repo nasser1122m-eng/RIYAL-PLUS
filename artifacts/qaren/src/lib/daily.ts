@@ -51,6 +51,11 @@ export interface DailyState {
   txs: DailyTx[];
   /** What he answered once for a store we did not know: its folded name → the kind. */
   merchantCats: Record<string, DailyCat>;
+  /**
+   * The month's budget as it stood in each of his months (the month's first day → riyals), so a past month is read
+   * against the budget he had then, not today's.
+   */
+  budgets: Record<string, number>;
   /** The last four digits a bank's message showed → which of his cards it is (0: none of them, a debit card say). He says so once. */
   last4: Record<string, number>;
 }
@@ -60,7 +65,7 @@ export const DAILY_MAX_AMOUNT = 1_000_000;
 export const DAILY_MAX_TXS = 5000;
 
 const noLimits = (): Record<DailyCat, number> => ({ dining: 0, groceries: 0, fuel: 0, online: 0, shopping: 0, travel: 0, international: 0, other: 0 });
-export const emptyDaily = (): DailyState => ({ v: 1, set: false, limits: noLimits(), startDay: 1, txs: [], merchantCats: {}, last4: {} });
+export const emptyDaily = (): DailyState => ({ v: 1, set: false, limits: noLimits(), startDay: 1, txs: [], merchantCats: {}, last4: {}, budgets: {} });
 
 const money = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= DAILY_MAX_AMOUNT ? Math.round(v * 100) / 100 : null);
 const AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
@@ -101,6 +106,12 @@ export function cleanDaily(raw: unknown): DailyState {
   }
   if (r.merchantCats && typeof r.merchantCats === "object") {
     for (const [k, v] of Object.entries(r.merchantCats as Record<string, unknown>)) if (k && k.length <= 60 && isCat(v)) out.merchantCats[k] = v;
+  }
+  if (r.budgets && typeof r.budgets === "object") {
+    for (const [k, v] of Object.entries(r.budgets as Record<string, unknown>)) {
+      const b = money(v);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && b != null && b > 0) out.budgets[k] = Math.round(b);
+    }
   }
   if (r.last4 && typeof r.last4 === "object") {
     for (const [k, v] of Object.entries(r.last4 as Record<string, unknown>)) if (/^\d{4}$/.test(k) && typeof v === "number" && Number.isInteger(v) && v >= 0) out.last4[k] = v;
@@ -223,6 +234,88 @@ export function spentByCat(txs: DailyTx[], c: Cycle): Record<DailyCat, number> {
   const out = noLimits();
   for (const t of txs) if (inCycle(t, c)) out[t.cat] = Math.round((out[t.cat] + t.amount) * 100) / 100;
   return out;
+}
+
+// ------------------------------------------------------------------ his months, one after another
+
+const MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+
+/** A month's name: «نوفمبر 2026» when his month is the calendar's, else its two ends, «27 أكتوبر إلى 26 نوفمبر». */
+export function cycleLabel(c: Cycle): string {
+  const [sy, sm, sd] = c.start.split("-").map(Number) as [number, number, number];
+  const [, em, ed] = c.end.split("-").map(Number) as [number, number, number];
+  if (sd === 1 && sm === em) return `${MONTHS_AR[sm - 1]} ${sy}`;
+  return `${sd} ${MONTHS_AR[sm - 1]} إلى ${ed} ${MONTHS_AR[em - 1]}`;
+}
+
+/** The month before a month. */
+export const cycleBefore = (c: Cycle, startDay: number): Cycle => {
+  const [y, m, d] = c.start.split("-").map(Number) as [number, number, number];
+  const before = new Date((dayNumber(y, m, d) - 1) * 86_400_000);
+  const day = `${before.getUTCFullYear()}-${pad(before.getUTCMonth() + 1)}-${pad(before.getUTCDate())}`;
+  const prev = cycleOf(day, startDay);
+  // Read on its last day, so «today» there is the whole month.
+  return { ...prev, dayNo: prev.days };
+};
+
+/** What he had spent in a month by the end of its n-th day. */
+export function spentUntil(txs: DailyTx[], c: Cycle, dayNo: number): number {
+  const [y, m, d] = c.start.split("-").map(Number) as [number, number, number];
+  const last = new Date((dayNumber(y, m, d) + Math.min(dayNo, c.days) - 1) * 86_400_000);
+  const until = `${last.getUTCFullYear()}-${pad(last.getUTCMonth() + 1)}-${pad(last.getUTCDate())}`;
+  return Math.round(txs.filter((t) => t.at.slice(0, 10) >= c.start && t.at.slice(0, 10) <= until).reduce((s, t) => s + t.amount, 0) * 100) / 100;
+}
+
+export interface MonthSummary {
+  cycle: Cycle;
+  label: string;
+  /** The budget he had that month; today's when that month's was not kept. */
+  budget: number;
+  spent: number;
+  /** Budget minus spent: above zero he ended the month under his budget. */
+  left: number;
+  count: number;
+}
+
+/** The months that have ended and have purchases in them, the latest first. */
+export function pastMonths(state: Pick<DailyState, "txs" | "startDay" | "budgets" | "limits">, today: string): MonthSummary[] {
+  const now = cycleOf(today, state.startDay).start;
+  const starts = new Map<string, Cycle>();
+  for (const t of state.txs) {
+    const c = cycleOf(t.at.slice(0, 10), state.startDay);
+    if (c.start < now && !starts.has(c.start)) starts.set(c.start, { ...c, dayNo: c.days });
+  }
+  return [...starts.values()]
+    .sort((a, b) => (a.start < b.start ? 1 : -1))
+    .map((cycle) => {
+      const budget = state.budgets[cycle.start] ?? budgetOf(state.limits);
+      const spent = spentIn(state.txs, cycle);
+      return { cycle, label: cycleLabel(cycle), budget, spent, left: Math.round((budget - spent) * 100) / 100, count: state.txs.filter((t) => inCycle(t, cycle)).length };
+    });
+}
+
+export interface Progress {
+  /** This month against the last one, up to the same day of each; null when last month has nothing in it. */
+  sameDay: { dayNo: number; now: number; before: number; label: string } | null;
+  /** Of the months that have ended (the latest six), how many ended within their budget. */
+  ended: number;
+  within: number;
+}
+
+export function progressOf(state: Pick<DailyState, "txs" | "startDay" | "budgets" | "limits">, today: string): Progress {
+  const cycle = cycleOf(today, state.startDay);
+  const prev = cycleBefore(cycle, state.startDay);
+  const months = pastMonths(state, today).slice(0, 6);
+  // Last month counts only when he was already recording in it by this day; a month he started late in says nothing.
+  const [py, pm, pd] = prev.start.split("-").map(Number) as [number, number, number];
+  const last = new Date((dayNumber(py, pm, pd) + Math.min(cycle.dayNo, prev.days) - 1) * 86_400_000);
+  const until = `${last.getUTCFullYear()}-${pad(last.getUTCMonth() + 1)}-${pad(last.getUTCDate())}`;
+  const had = state.txs.some((t) => t.at.slice(0, 10) >= prev.start && t.at.slice(0, 10) <= until);
+  return {
+    sameDay: had ? { dayNo: cycle.dayNo, now: spentUntil(state.txs, cycle, cycle.dayNo), before: spentUntil(state.txs, prev, cycle.dayNo), label: cycleLabel(prev) } : null,
+    ended: months.length,
+    within: months.filter((m) => m.left >= 0).length,
+  };
 }
 
 // ------------------------------------------------------------------ words and small tools

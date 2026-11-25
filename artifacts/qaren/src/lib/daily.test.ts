@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { budgetOf, categoryOf, cleanDaily, cycleOf, emptyDaily, limitsFromWallet, merchantKey, monthPlan, paceAr, spentByCat, spentIn, type DailyTx } from "./daily";
+import { budgetOf, categoryOf, cleanDaily, cycleBefore, cycleLabel, cycleOf, pastMonths, progressOf, spentUntil, emptyDaily, limitsFromWallet, merchantKey, monthPlan, paceAr, spentByCat, spentIn, type DailyTx } from "./daily";
 
 test("the brief's own example: 4,000 a month, 30 days, day 12, 1,900 spent", () => {
   const p = monthPlan(4000, 1900, 30, 12);
@@ -117,4 +117,48 @@ test("a store's kind: his own answer first, then a store of the library, then th
   assert.equal(categoryOf("NAHDI PHARMACY 77", { "nahdi pharmacy": "other" }, stores), "other");
   assert.equal(categoryOf("PANDA RIYADH 12", { "panda riyadh": "shopping" }, stores), "shopping");
   assert.equal(categoryOf("", {}, stores), null);
+});
+
+test("a month's name: the calendar's, or its two ends when his month starts on another day", () => {
+  assert.equal(cycleLabel(cycleOf("2026-11-12", 1)), "نوفمبر 2026");
+  assert.equal(cycleLabel(cycleOf("2026-11-26", 27)), "27 أكتوبر إلى 26 نوفمبر");
+  assert.equal(cycleBefore(cycleOf("2026-11-12", 1), 1).start, "2026-10-01");
+  assert.equal(cycleBefore(cycleOf("2027-01-05", 27), 27).start, "2026-11-27");
+});
+
+const history: DailyTx[] = [
+  tx({ id: "s1", amount: 4300, at: "2026-09-10T10:00" }),
+  tx({ id: "o1", amount: 1500, at: "2026-10-05T10:00" }),
+  tx({ id: "o2", amount: 800, at: "2026-10-12T23:59" }),
+  tx({ id: "o3", amount: 1400, at: "2026-10-13T00:00" }),
+  tx({ id: "n1", amount: 1900, at: "2026-11-08T10:00" }),
+];
+const kept = { txs: history, startDay: 1, budgets: { "2026-09-01": 4500, "2026-10-01": 4000 }, limits: { ...emptyDaily().limits, other: 3800 } };
+
+test("the months that ended, the latest first, each against the budget he had then", () => {
+  const months = pastMonths(kept, "2026-11-12");
+  assert.deepEqual(months.map((m) => [m.label, m.budget, m.spent, m.left, m.count]), [
+    ["أكتوبر 2026", 4000, 3700, 300, 3],
+    ["سبتمبر 2026", 4500, 4300, 200, 1],
+  ]);
+  // A month whose budget was not kept is read against today's.
+  assert.equal(pastMonths({ ...kept, budgets: {} }, "2026-11-12")[0]!.budget, 3800);
+  // This month is not a past month.
+  assert.equal(pastMonths(kept, "2026-11-12").some((m) => m.cycle.start === "2026-11-01"), false);
+});
+
+test("progress: this month against the last, up to the same day, and how many months ended within budget", () => {
+  assert.equal(spentUntil(history, cycleOf("2026-10-20", 1), 12), 2300);
+  const p = progressOf(kept, "2026-11-12");
+  assert.deepEqual(p.sameDay, { dayNo: 12, now: 1900, before: 2300, label: "أكتوبر 2026" });
+  assert.equal(p.ended, 2);
+  assert.equal(p.within, 2);
+  assert.equal(progressOf({ ...kept, budgets: { "2026-09-01": 4000 } }, "2026-11-12").within, 1);
+  assert.equal(progressOf({ ...kept, txs: history.slice(4) }, "2026-11-12").sameDay, null);
+  // He began recording late last month: there is nothing fair to compare the first days with.
+  assert.equal(progressOf({ ...kept, txs: [history[3]!, history[4]!] }, "2026-11-12").sameDay, null);
+});
+
+test("the budgets of past months are kept clean", () => {
+  assert.deepEqual(cleanDaily({ budgets: { "2026-10-01": 4000.4, bad: 5, "2026-09-01": -1 } }).budgets, { "2026-10-01": 4000 });
 });
