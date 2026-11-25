@@ -76,6 +76,12 @@
 .rp-home.dh .dh-trust-copy h2 { margin: 0 0 2px; font-size: 24px; line-height: 1.3; }
 .rp-home.dh .dh-trust-copy p { margin: 0; font-size: 14.5px; line-height: 1.65; color: var(--rp-ink-700); }
 .rp-home.dh .dh-trust-copy p b { display: block; margin-bottom: 2px; font-size: 15.5px; color: var(--rp-ink-900); }
+.rp-home.dh .dh-contact { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; margin-top: 44px; margin-bottom: 44px; padding: 28px 24px; border: 1px solid var(--rp-line); border-radius: var(--seal-r-tile, 14px); }
+.rp-home.dh .dh-contact h2 { margin: 0 0 8px; font-size: 22px; line-height: 1.3; }
+.rp-home.dh .dh-contact-copy > p { margin: 0; font-size: 14.5px; line-height: 1.65; color: var(--rp-ink-500); }
+.rp-home.dh .dh-contact-copy .dh-contact-mail { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--rp-green-700); }
+.rp-home.dh .dh-contact-mail a { font-weight: 700; color: var(--rp-green-700); text-decoration: underline; }
+.rp-home.dh .dh-contact .dh-pb-cta { align-self: flex-start; margin-top: 0; }
 .rp-home.dh .dh-trust-copy .hf-link { align-self: flex-start; min-height: 0; }
 
 /* ---- how it works + questions: text only ---- */
@@ -149,6 +155,8 @@
 
 /* ---- desktop ---- */
 @media (min-width: 900px) {
+  .rp-home.dh .dh-contact { flex-direction: row; align-items: center; justify-content: space-between; padding: 32px 40px; margin-top: 72px; margin-bottom: 72px; }
+  .rp-home.dh .dh-contact .dh-pb-cta { align-self: center; }
   .rp-home.dh .hf-heading h2 { font-size: 34px; }
   .rp-home.dh .hf-kicker { font-size: 15px; }
   .rp-home.dh .hf-link { font-size: 16px; }

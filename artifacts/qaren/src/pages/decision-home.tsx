@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, isClosed, HOME_EXTRAS } from "@/lib/features";
 import { SoonRibbon } from "@/components/rp/soon";
-import { ArrowLeft, Wallet, CreditCard as CreditCardIcon } from "lucide-react";
+import { ArrowLeft, Mail, Wallet, CreditCard as CreditCardIcon } from "lucide-react";
 import { Link } from "wouter";
 import { getGetHomeQueryKey, useGetHome, useListCards, type CreditCard, type Offer } from "@workspace/api-client-react";
 import { ARTICLES } from "@/lib/articles";
@@ -19,6 +19,7 @@ import { HomeWallet } from "@/components/rp/home-wallet";
 import { HomeShops, HomeSteps, HomeTopCards } from "@/components/rp/home-cards-only";
 import { groupCards, type CardGroupKey } from "@/lib/card-groups";
 import { COUNT, NAMES, countAr } from "@/lib/names";
+import { COMPANY } from "@/lib/company";
 
 /**
  * Home page (design approved 2 Nov 2026; calm edition 5 Nov 2026). Same layout: photo hero, three decisions,
@@ -385,6 +386,19 @@ export default function DecisionHome() {
         ))}
       </div>
     </section>}
+
+    {/* ---------- CONTACT: one button to the contact page, and the email ---------- */}
+    <section className="hf-wrap dh-contact" aria-labelledby="dh-contact-title" data-testid="home-contact">
+      <div className="dh-contact-copy">
+        <h2 id="dh-contact-title">عندك سؤال أو ملاحظة؟</h2>
+        <p>استفسار، أو معلومة تغيّرت، أو شراكة: راسلنا ونرد عليك.</p>
+        {COMPANY.email && <p className="dh-contact-mail">
+          <Mail size={18} aria-hidden />
+          <a href={`mailto:${COMPANY.email}`} dir="ltr" data-testid="link-home-contact-email">{COMPANY.email}</a>
+        </p>}
+      </div>
+      <Link className="dh-pb-cta" href="/contact" data-testid="link-home-contact">تواصل معنا <ArrowLeft size={18} aria-hidden /></Link>
+    </section>
 
     {/* On the cards website the footer carries the same notice, a few lines below. */}
     {!CARDS_ONLY && <p className="hf-wrap hf-fine dh-fine">الأرقام والشروط قد تتغير. راجع المصدر الرسمي قبل التقديم. المعلومات للمقارنة فقط وليست نصيحة مالية.</p>}

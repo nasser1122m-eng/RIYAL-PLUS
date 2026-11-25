@@ -6,7 +6,7 @@ export const COMPANY = {
   brand: "ريال+",
   legalName: null as string | null,
   crNumber: null as string | null,
-  email: null as string | null,
+  email: "contact@riyalplus.org" as string | null,
   city: null as string | null,
   /** Date the privacy policy and terms drafts were last edited (ISO). */
   policiesUpdated: "2026-10-22",
