@@ -153,7 +153,7 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
   });
   // An address that leads to no page answers 404 (the website still shows its own «الصفحة غير موجودة» page), so
   // search engines do not list addresses that do not exist. Keep the first parts in step with the routes in App.tsx.
-  const knownFirst = new Set(["", "about", "account", "admin", "banks", "best-card", "business", "calculators", "cards", "companies", "compare", "contact", "current-card", "demo", "email", "favorites", "how-we-compare", "insurance", "investments", "learn", "loans", "market-index", "harvest", "browse", "my-wallet", "offers", "points", "privacy", "rayyan", "rewards", "search", "shops", "sign-in", "sign-up", "terms", "travel", "v2", "wallet", "where-to-pay"]);
+  const knownFirst = new Set(["", "about", "account", "admin", "banks", "best-card", "business", "calculators", "cards", "companies", "compare", "contact", "current-card", "daily", "demo", "email", "favorites", "how-we-compare", "insurance", "investments", "learn", "loans", "market-index", "harvest", "browse", "my-wallet", "offers", "points", "privacy", "rayyan", "rewards", "search", "shops", "sign-in", "sign-up", "terms", "travel", "v2", "wallet", "where-to-pay"]);
   // The page shell, read once per build. Share previews (WhatsApp, X) only fetch a picture from a full address, so
   // «/og.jpg» gets the address the page itself was opened on: the picture always comes from the same site as the
   // link (17 Nov 2026: PUBLIC_SITE_URL pointed at someone else's domain).
