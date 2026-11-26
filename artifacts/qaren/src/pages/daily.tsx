@@ -32,7 +32,9 @@ import {
   type KnownStore,
   type MonthSummary,
 } from "@/lib/daily";
+import { InvoiceSheet } from "@/components/rp/invoice-sheet";
 import { loadCommit, matchCommitment, paidByMessage, saveCommit } from "@/lib/commitments";
+import { proveBankMessage } from "@/lib/deals-flow";
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
@@ -174,6 +176,7 @@ export default function DailyPage() {
   const [all, setAll] = useState(false);
   const [stores, setStores] = useState<KnownStore[]>([]);
   const [reviewing, setReviewing] = useState<MonthSummary | null>(null);
+  const [invoicing, setInvoicing] = useState(false);
   const [allMonths, setAllMonths] = useState(false);
   const wallet = useMemo(loadChoice, []);
   const { data: catalog = [] } = useListCards({ limit: 250 });
@@ -236,6 +239,8 @@ export default function DailyPage() {
       if (key && categoryOf(tx.merchant, {}, stores) !== tx.cat) next.merchantCats[key] = tx.cat;
       else if (key) delete next.merchantCats[key];
       if (d.last4 && d.cardId != null) next.last4[d.last4] = d.cardId;
+      // «عروضي» (a trial): a bank message from one of its partner shops is proof of the purchase too, counted once.
+      if (d.src === "paste" && !d.refund && at < 0) proveBankMessage(tx.merchant, amount, tx.at);
     }
     update(next);
     trackEvent("daily_saved", { count: drafts.length, source: drafts[0]?.src ?? "manual" });
@@ -461,7 +466,9 @@ export default function DailyPage() {
           setEditing(t);
         }}
       />
-      <AddSheet open={adding} onOpenChange={setAdding} state={state} stores={stores} cards={cards} onSave={saveDrafts} />
+      <AddSheet open={adding} onOpenChange={setAdding} state={state} stores={stores} cards={cards} onSave={saveDrafts} onInvoice={() => (setAdding(false), setInvoicing(true))} />
+      {/* An invoice proved here is written by lib/deals-flow.ts: the list is read again from what is kept. */}
+      <InvoiceSheet open={invoicing} onOpenChange={setInvoicing} cards={cards} hasWallet={wallet.ids.length > 0} onDone={() => setState(loadDaily())} />
       <EditSheet
         tx={editing}
         onClose={() => setEditing(null)}
@@ -683,7 +690,7 @@ const complete = (d: Draft, needCard: boolean): boolean => toAmount(d.amount) !=
 
 const emptyDraft = (cards: CardOption[]): Draft => ({ id: newId(), amount: "", refund: false, merchant: "", cat: null, catPicked: false, cardId: cards.length === 1 ? cards[0]!.id : null, at: riyadhNow(), src: "manual" });
 
-function AddSheet({ open, onOpenChange, state, stores, cards, onSave }: { open: boolean; onOpenChange: (v: boolean) => void; state: DailyState; stores: KnownStore[]; cards: CardOption[]; onSave: (drafts: Draft[]) => void }) {
+function AddSheet({ open, onOpenChange, state, stores, cards, onSave, onInvoice }: { open: boolean; onOpenChange: (v: boolean) => void; state: DailyState; stores: KnownStore[]; cards: CardOption[]; onSave: (drafts: Draft[]) => void; onInvoice: () => void }) {
   const [mode, setMode] = useState<"paste" | "manual">("paste");
   const [text, setText] = useState("");
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
@@ -709,7 +716,9 @@ function AddSheet({ open, onOpenChange, state, stores, cards, onSave }: { open: 
     const result = readBankSms(text, now);
     const commitments = loadCommit();
     const have = new Set([...state.txs.map((t) => t.key).filter(Boolean), ...commitments.paidKeys]);
-    const fresh = result.reads.filter((m) => !have.has(m.key));
+    // A purchase already here from its invoice («عروضي») is the same purchase: the same day and the same total.
+    const invoiced = (m: SmsRead) => m.amount != null && state.txs.some((t) => t.key?.startsWith("inv|") && t.at.slice(0, 10) === m.at.slice(0, 10) && Math.abs(t.amount - (m.amount as number)) < 0.005);
+    const fresh = result.reads.filter((m) => !have.has(m.key) && !invoiced(m));
     const again = result.reads.length - fresh.length;
     const lines: string[] = [];
     if (result.ignored > 0) lines.push(result.ignored === 1 ? "تجاهلنا رسالة ما هي عملية شراء (رمز تحقق، راتب، تحويل أو رصيد)." : `تجاهلنا ${result.ignored} رسائل ما هي عمليات شراء (رمز تحقق، راتب، تحويل أو رصيد).`);
@@ -800,6 +809,9 @@ function AddSheet({ open, onOpenChange, state, stores, cards, onSave }: { open: 
         </KChip>
         <KChip as="radio" chosen={mode === "manual"} onClick={() => setMode("manual")} testId="chip-mode-manual">
           إدخال يدوي
+        </KChip>
+        <KChip as="radio" chosen={false} onClick={onInvoice} testId="chip-mode-invoice">
+          صوّر فاتورة
         </KChip>
       </div>
       {mode === "manual" ? (

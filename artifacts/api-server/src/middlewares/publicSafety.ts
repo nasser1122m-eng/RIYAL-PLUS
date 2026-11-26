@@ -82,7 +82,11 @@ export function securityHeaders(
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  // «عروضي» (/deals, 26 Nov 2026, with the owner's word) may ask where he is, to sort shops by the nearest: the
+  // browser still asks him, and the answer never leaves the page. Every other page keeps all three closed. The
+  // camera stays closed everywhere: an invoice is photographed through the phone's own picker, which needs no
+  // permission from the site.
+  res.setHeader("Permissions-Policy", req.path === "/deals" ? "camera=(), microphone=(), geolocation=(self)" : "camera=(), microphone=(), geolocation=()");
   res.setHeader("Cross-Origin-Resource-Policy", "same-site");
   // The temporary friends' link (riyal-plus-share.command, a Cloudflare quick tunnel) stays out of search engines.
   if (/\.(trycloudflare\.com|onrender\.com)$/i.test(req.hostname ?? "")) {

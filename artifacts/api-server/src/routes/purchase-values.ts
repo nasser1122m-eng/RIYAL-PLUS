@@ -102,4 +102,35 @@ router.post("/purchase-values", async (req, res, next) => {
   }
 });
 
+/**
+ * «عروضي» (26 Nov 2026): what each of his cards returns on a bill in a kind of spending, so the page can show his
+ * best card at a shop before he pays. The same figures as above, one row per card; nothing is kept.
+ */
+const FacesBody = z.object({
+  mine: z.array(z.number().int().positive()).min(1).max(12),
+  items: z.array(z.object({ id: z.string().min(1).max(40), amount: z.number().positive().max(1_000_000), category: z.enum(CATEGORIES) })).max(40),
+});
+
+router.post("/purchase-faces", async (req, res, next) => {
+  try {
+    const parsed = FacesBody.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "bad_request", messageAr: "ما قدرنا نقرأ الطلب." });
+      return;
+    }
+    const { mine, items } = parsed.data;
+    const catalog = await loadCatalog();
+    const held = (catalog.cards as CreditCard[]).filter((c) => mine.includes(c.id));
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      results: items.map((item) => ({
+        id: item.id,
+        faces: held.map((c) => purchaseFace(c, item.category, item.amount)).filter((f): f is PurchaseFace => f != null),
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;

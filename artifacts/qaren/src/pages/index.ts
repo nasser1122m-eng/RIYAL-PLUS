@@ -34,6 +34,7 @@ import RayyanAdvisor from "@/pages/rayyan";
 import MyWalletPage from "@/pages/my-wallet";
 import DailyPage from "@/pages/daily";
 import CommitmentsPage from "@/pages/commitments";
+import DealsPage from "@/pages/deals";
 import BankOffersPage from "@/pages/bank-offers";
 import { ShopsPage, ShopPage } from "@/pages/shops";
 import { RewardsPage, MyPointsPage } from "@/pages/rewards";
@@ -80,6 +81,7 @@ import MarketIndexPage from "@/pages/market-index";
 import AdminMarketIndex from "@/pages/admin/market-index";
 import AdminEmailDigest from "@/pages/admin/email-digest";
 import AdminEvents from "@/pages/admin/events";
+import AdminDealsTest from "@/pages/admin/deals-test";
 import AdminCardChecks from "@/pages/admin/card-checks";
 import AdminPointsClaims from "@/pages/admin/points-claims";
 import AdminPointsSettings from "@/pages/admin/points-settings";
@@ -126,6 +128,7 @@ export {
   MyWalletPage,
   DailyPage,
   CommitmentsPage,
+  DealsPage,
   BankOffersPage,
   ShopsPage,
   ShopPage,
@@ -167,6 +170,7 @@ export {
   AdminMarketIndex,
   AdminEmailDigest,
   AdminEvents,
+  AdminDealsTest,
   AdminCardChecks,
   AdminPointsClaims,
   AdminPointsSettings,

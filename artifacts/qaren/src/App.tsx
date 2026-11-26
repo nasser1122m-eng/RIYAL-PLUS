@@ -72,6 +72,7 @@ import {
   MyWalletPage,
   DailyPage,
   CommitmentsPage,
+  DealsPage,
   BankOffersPage,
   ShopsPage,
   ShopPage,
@@ -119,6 +120,7 @@ import {
   AdminMarketIndex,
   AdminEmailDigest,
   AdminEvents,
+  AdminDealsTest,
   AdminCardChecks,
   AdminPointsClaims,
   AdminPointsSettings,
@@ -311,6 +313,7 @@ function Router() {
           <Route path="/harvest" component={MyWalletPage} />
           <Route path="/daily" component={DailyPage} />
           <Route path="/commitments" component={CommitmentsPage} />
+          <Route path="/deals" component={DealsPage} />
           <Route path="/browse" component={BrowsePage} />
           <Route path="/demo/:screen?" component={DemoPage} />
           <Route path="/shops" component={ShopsPage} />
@@ -394,6 +397,7 @@ function Router() {
           <Route path="/admin/market-index" component={AdminMarketIndex} />
           <Route path="/admin/email-digest" component={AdminEmailDigest} />
           <Route path="/admin/events" component={AdminEvents} />
+          <Route path="/admin/deals-test" component={AdminDealsTest} />
           <Route path="/admin/card-checks" component={AdminCardChecks} />
           <Route path="/admin/points" component={AdminPointsClaims} />
           <Route path="/admin/points/settings" component={AdminPointsSettings} />

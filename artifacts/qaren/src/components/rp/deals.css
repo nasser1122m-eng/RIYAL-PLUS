@@ -1,0 +1,65 @@
+/*
+ * «عروضي», a trial (26 Nov 2026). The kit's tokens and the same :root:not(#_) prefix as kit.css; the forms and the
+ * lists are «صرفي اليومي»'s (daily.css). Owner's rules: no text under 13px, nothing tappable under 44px.
+ */
+/* It stays in view under the site's own bar (64px high, itself stuck to the top) however far the page is scrolled. */
+:root:not(#_) .dl-trial { position: sticky; top: 72px; z-index: 30; margin: 0; padding: var(--k-s2) var(--k-s4); border-radius: var(--k-r-tile); background: var(--dy-near-fill, #E0A100); color: #1F1A00; font-size: var(--k-fs-body); font-weight: var(--k-w-bold); line-height: var(--k-lh-text); text-align: center; }
+:root:not(#_) .dl-sec { display: flex; flex-direction: column; gap: var(--k-s4); }
+:root:not(#_) .dl p { margin: 0; }
+
+/* The balance */
+:root:not(#_) .dl-balance { display: flex; align-items: center; gap: var(--k-s3); width: 100%; min-height: 64px; margin: 0; padding: var(--k-s3) var(--k-s4); border: 0; border-radius: var(--k-r-card); background: var(--k-panel); color: var(--k-on-action); font-family: var(--k-font); text-align: start; cursor: pointer; }
+:root:not(#_) .dl-balance:focus-visible, :root:not(#_) .dl-shop:focus-visible { outline: var(--k-chosen-w) solid var(--k-action); outline-offset: var(--k-chosen-w); }
+:root:not(#_) .dl-balance-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--k-fs-body); font-weight: var(--k-w-semi); line-height: var(--k-lh-text); }
+:root:not(#_) .dl-balance-main b { color: var(--k-money-on-panel); font-size: var(--k-fs-figure); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); font-variant-numeric: tabular-nums; }
+:root:not(#_) .dl-balance-pending { flex: none; padding: var(--k-s1) var(--k-s3); border-radius: 999px; background: rgba(255, 255, 255, 0.14); font-size: var(--k-fs-body); font-weight: var(--k-w-semi); font-variant-numeric: tabular-nums; }
+:root:not(#_) .dl-balance svg { flex: none; width: var(--k-icon); height: var(--k-icon); }
+
+/* The map */
+:root:not(#_) .dl-map { position: relative; height: 300px; border-radius: var(--k-r-card); overflow: hidden; background: #E8ECE6; box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); }
+:root:not(#_) .dl-map-view { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
+:root:not(#_) .dl-map-tile { position: absolute; width: 256px; height: 256px; max-width: none; user-select: none; pointer-events: none; }
+:root:not(#_) .dl-map-mark { position: absolute; min-width: 44px; min-height: 44px; margin: 0; padding: 0 var(--k-s2); transform: translate(-50%, -50%); border: 2px solid #fff; border-radius: 999px; background: var(--k-ink); color: #fff; font-family: var(--k-font); font-size: var(--k-fs-body); font-weight: var(--k-w-bold); font-variant-numeric: tabular-nums; cursor: pointer; }
+:root:not(#_) .dl-map-mark.is-strong { background: var(--k-money); }
+:root:not(#_) .dl-map-mark.is-picked { z-index: 2; box-shadow: 0 0 0 3px var(--k-action); }
+:root:not(#_) .dl-map-mark:focus-visible { outline: 3px solid var(--k-action); outline-offset: 2px; z-index: 3; }
+:root:not(#_) .dl-map-me { position: absolute; width: 16px; height: 16px; transform: translate(-50%, -50%); border: 3px solid #fff; border-radius: 50%; background: #1A73E8; box-shadow: 0 0 0 4px rgba(26, 115, 232, 0.25); }
+:root:not(#_) .dl-map-zoom { position: absolute; top: var(--k-s2); left: var(--k-s2); display: flex; flex-direction: column; gap: var(--k-s1); }
+:root:not(#_) .dl-map-zoom button { display: grid; place-items: center; width: var(--k-tap); height: var(--k-tap); margin: 0; padding: 0; border: 0; border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-control); color: var(--k-ink); cursor: pointer; }
+:root:not(#_) .dl-map-zoom button:disabled { color: var(--k-ink-2); cursor: default; }
+:root:not(#_) .dl-map-zoom svg { width: var(--k-icon); height: var(--k-icon); }
+:root:not(#_) .dl-map-credit { position: absolute; bottom: 0; right: 0; display: flex; align-items: center; min-height: 28px; padding: 0 var(--k-s2); background: rgba(255, 255, 255, 0.85); color: var(--k-ink); font-family: var(--k-font); font-size: var(--k-fs-caption); text-decoration: underline; }
+
+/* A shop, a store */
+:root:not(#_) .dl-shop { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: var(--k-s3); width: 100%; min-height: 64px; margin: 0; padding: var(--k-s3) var(--k-s4); border: 0; border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); color: var(--k-ink); font-family: var(--k-font); text-align: start; cursor: pointer; }
+:root:not(#_) .dl-shop:hover { box-shadow: inset 0 0 0 var(--k-line-w) var(--k-action); }
+:root:not(#_) .dl-pct { flex: none; display: flex; flex-direction: column; align-items: center; color: var(--k-ink); font-size: var(--k-fs-caption); line-height: 1.3; }
+:root:not(#_) .dl-pct b { color: var(--k-money); font-size: var(--k-fs-section); font-weight: var(--k-w-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root:not(#_) .dl-store, :root:not(#_) .dl-entry { display: flex; flex-direction: column; gap: var(--k-s2); padding: var(--k-s3) var(--k-s4); border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); color: var(--k-ink); }
+:root:not(#_) .dl-store-head { display: flex; align-items: center; justify-content: space-between; gap: var(--k-s3); margin: 0; }
+:root:not(#_) .dl-store-head > b { min-width: 0; font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); overflow-wrap: anywhere; }
+:root:not(#_) .dl-store-line { margin: 0; color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+:root:not(#_) .dl-store-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-s2); }
+:root:not(#_) .dl-entry.is-pending { box-shadow: inset 0 0 0 var(--k-chosen-w) var(--dy-near-fill, #E0A100); }
+:root:not(#_) .dl-foot { margin: 0; }
+
+/* Sheets */
+:root:not(#_) .dl-lines { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+:root:not(#_) .dl-lines li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--k-s3); min-height: var(--k-tap); padding: var(--k-s2) 0; color: var(--k-ink); font-size: var(--k-fs-strong); line-height: var(--k-lh-text); font-variant-numeric: tabular-nums; }
+:root:not(#_) .dl-lines li + li { box-shadow: inset 0 var(--k-line-w) 0 var(--k-line); }
+:root:not(#_) .dl-lines b { font-weight: var(--k-w-bold); white-space: nowrap; }
+:root:not(#_) .dl-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--k-s1) var(--k-s3); padding: var(--k-s4); border-radius: var(--k-r-card); background: var(--k-panel); color: var(--k-on-action); font-size: var(--k-fs-strong); font-weight: var(--k-w-semi); }
+:root:not(#_) .dl-total b { color: var(--k-money-on-panel); font-size: 40px; font-weight: var(--k-w-bold); line-height: 1.15; font-variant-numeric: tabular-nums; }
+:root:not(#_) .dl-total-card { flex: 0 0 100%; font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); }
+:root:not(#_) .dl-sums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-s3); margin-top: var(--k-s3); }
+:root:not(#_) .dl-sums p { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: var(--k-s3) var(--k-s4); border-radius: var(--k-r-tile); background: var(--k-soft); color: var(--k-ink); font-size: var(--k-fs-body); }
+:root:not(#_) .dl-sums b { font-size: var(--k-fs-section); font-weight: var(--k-w-bold); font-variant-numeric: tabular-nums; }
+:root:not(#_) .dl-ask { display: flex; flex-direction: column; gap: var(--k-s2); padding: var(--k-s4); border-radius: var(--k-r-card); background: var(--k-soft); color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+:root:not(#_) .dl-ask p { margin: 0; }
+:root:not(#_) .dl-links { display: flex; flex-wrap: wrap; gap: var(--k-s2) var(--k-s5); }
+:root:not(#_) .dl-done { display: flex; flex-direction: column; align-items: flex-start; gap: var(--k-s2); margin-top: var(--k-s3); padding: var(--k-s4); border-radius: var(--k-r-card); background: var(--k-chosen); color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+:root:not(#_) .dl-done p { margin: 0; }
+:root:not(#_) .dl-done-figure { font-size: var(--k-fs-section); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
+:root:not(#_) .dl-done.is-refused { background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-chosen-w) var(--k-warning); }
+:root:not(#_) .dl-done.is-refused .dl-done-figure { color: var(--k-warning); }
+:root:not(#_) .k-sheet-body > :is(.dl-sums, .dl-done):first-child { margin-top: var(--k-s3); }

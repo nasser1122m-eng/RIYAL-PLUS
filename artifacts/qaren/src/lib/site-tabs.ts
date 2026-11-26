@@ -16,8 +16,13 @@
  * 26 Nov 2026 (the owner: «خلها قسم لحالها تماما»): «التزاماتي» is a section of its own, the fifth tab, on its own
  * address. It was inside «محفظتي» for a few hours, where he could not find it; the old address leads here.
  */
-export type SiteTab = "home" | "wallet" | "daily" | "commit" | "contact";
-export const TAB_LABEL: Record<SiteTab, string> = { home: "الرئيسية", wallet: "محفظتي", daily: "صرفي", commit: "التزاماتي", contact: "تواصل معنا" };
+/**
+ * 26 Nov 2026 («عروضي», a trial, with the owner's word): the bar's fifth place is «عروضي». «تواصل معنا» left the bar
+ * (a phone's bar holds five) and keeps its page, reached from the foot of every page.
+ */
+export type SiteTab = "home" | "wallet" | "daily" | "commit" | "deals";
+export const TAB_LABEL: Record<SiteTab, string> = { home: "الرئيسية", wallet: "محفظتي", daily: "صرفي", commit: "التزاماتي", deals: "عروضي" };
+export const DEALS = "/deals";
 export const DAILY = "/daily";
 export const CONTACT = "/contact";
 export const HARVEST = "/harvest";
@@ -38,7 +43,7 @@ export function siteTabs(loc: string): { tab: SiteTab; label: string; href: stri
     { tab: "wallet", label: TAB_LABEL.wallet, href: demo ? "/demo/cards" : WALLET },
     { tab: "daily", label: TAB_LABEL.daily, href: DAILY },
     { tab: "commit", label: TAB_LABEL.commit, href: SUBS },
-    { tab: "contact", label: TAB_LABEL.contact, href: CONTACT },
+    { tab: "deals", label: TAB_LABEL.deals, href: DEALS },
   ];
 }
 
@@ -51,6 +56,6 @@ export function tabOf(loc: string): SiteTab | null {
   // «حصادي» is a part of his wallet.
   if (path === WALLET || path.startsWith(`${WALLET}/`) || path === HARVEST) return "wallet";
   if (path === DAILY) return "daily";
-  if (path === CONTACT || path.startsWith(`${CONTACT}/`)) return "contact";
+  if (path === DEALS) return "deals";
   return null;
 }
