@@ -96,7 +96,9 @@ function download(name: string, text: string): void {
 export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCard[] }) {
   const [state, setState] = useState<CommitState>(loadCommit);
   const [kept, setKept] = useState(true);
-  const [tab, setTab] = useState<"next" | "all">("next");
+  // 26 Nov 2026 (the owner: «خلّ التجربة سهلة لعميل أول مرة»): the page opens on his list. The dates are a second
+  // view he opens when he wants it, and he sets them from «صرفي».
+  const [tab, setTab] = useState<"next" | "all">("all");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Commitment | null>(null);
   const [menu, setMenu] = useState<Commitment | null>(null);
@@ -156,16 +158,23 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
 
   return (
     <div className="k k-page cm" dir="rtl" data-testid="commitments">
-      <KPageHeader title="التزاماتي" line="كل اللي يتكرر عليك دفعه: كم يطلع بالشهر والسنة، ووش الجاي." />
+      <KPageHeader title="التزاماتي" line="أي شي تدفعه بشكل متكرر: جوالك، اشتراكاتك، فواتيرك. أضفها مرة وحدة، ونحسب لك كم تطلع بالشهر والسنة." />
 
-      <div className="k-chips k-chips--row" role="radiogroup" aria-label="العرض">
-        <KChip as="radio" chosen={tab === "next"} onClick={() => setTab("next")} testId="tab-commit-next">
-          قادم
-        </KChip>
-        <KChip as="radio" chosen={tab === "all"} onClick={() => setTab("all")} testId="tab-commit-all">
-          الكل
-        </KChip>
-      </div>
+      {state.items.length === 0 ? (
+        <div className="cm-first" data-testid="commit-first">
+          <b>ابدأ بثلاثة أشياء تدفعها كل شهر</b>
+          <span>مثل باقة جوالك، اشتراك مشاهدة، وفاتورة الكهرباء. الاسم والمبلغ يكفون، والموعد اختياري تضيفه بعدين من «صرفي».</span>
+        </div>
+      ) : (
+        <div className="k-chips k-chips--row" role="radiogroup" aria-label="العرض">
+          <KChip as="radio" chosen={tab === "all"} onClick={() => setTab("all")} testId="tab-commit-all">
+            قائمتي
+          </KChip>
+          <KChip as="radio" chosen={tab === "next"} onClick={() => setTab("next")} testId="tab-commit-next">
+            المواعيد الجاية
+          </KChip>
+        </div>
+      )}
 
       <KButton block onClick={() => setAdding(true)} testId="button-commit-add">
         <Plus aria-hidden />
@@ -174,6 +183,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
 
       {tab === "next" ? (
         <section className="cm-sec" data-testid="commit-next">
+          <p className="cm-explain" data-testid="commit-next-explain">هذي الأربعة عشر يوم الجاية. اليوم اللي تحته نقطة فيه دفعة عليك، وتحتها تفاصيلها.</p>
           <ol className="cm-cal" aria-label="الأيام الأربعة عشر الجاية">
             {days.map((d, i) => (
               <li key={d.date} className={`${i === 0 ? "is-today " : ""}${d.count > 0 ? "has-pay" : ""}`} data-testid={`cal-${d.date}`} aria-label={`${d.weekday} ${dateAr(d.date)}${d.count > 0 ? `، ${d.count === 1 ? "دفعة" : `${d.count} دفعات`}` : ""}`}>
@@ -546,7 +556,7 @@ function CommitFields({ draft, amountText, onAmount, onChange, cards, missing, q
         </div>
       </div>
       <label className="dy-field">
-        <span>موعد الدفع الجاي</span>
+        <span>موعد الدفع الجاي (اختياري)</span>
         <span className="dy-input">
           <input type="date" value={draft.next ?? ""} onChange={(e) => onChange({ ...draft, next: /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) ? e.target.value : null })} data-testid="input-commit-next" />
         </span>

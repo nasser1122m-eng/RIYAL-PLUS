@@ -137,3 +137,25 @@
 :root:not(#_):not(#_):not(#_) .dy-soon li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; color: var(--seal-ink-2, #3a5a4c); font-size: 15px; line-height: 1.75; }
 :root:not(#_):not(#_):not(#_) .dy-soon li svg { width: 22px; height: 22px; margin-top: 3px; color: var(--seal-money, #0a7a50); }
 :root:not(#_):not(#_):not(#_) .dy-soon li b { color: var(--seal-ink, #0b3d2e); }
+
+/* 26 Nov 2026: the commitments' dates on the board, and a plain line under each part. */
+:root:not(#_):not(#_):not(#_) .dy-help { margin: -4px 0 4px; color: var(--seal-ink-2, #3a5a4c); font-size: 14.5px; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .dy-due-sum { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--seal-note-2, #e3f0e8); color: var(--seal-ink, #0b3d2e); font-size: 15.5px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .dy-due { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+:root:not(#_):not(#_):not(#_) .dy-due li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 14px 16px; border-radius: 14px; background: var(--seal-note, #fff); border: 1px solid var(--seal-line, #cbddd2); }
+:root:not(#_):not(#_):not(#_) .dy-due li.is-soon { border-color: #D9A441; background: #FFF9EC; }
+:root:not(#_):not(#_):not(#_) .dy-due li.is-paused { background: var(--seal-note-2, #e3f0e8); border-style: dashed; }
+:root:not(#_):not(#_):not(#_) .dy-due-main { display: grid; gap: 1px; min-width: 0; }
+:root:not(#_):not(#_):not(#_) .dy-due-main b { color: var(--seal-ink, #0b3d2e); font-size: 16.5px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .dy-due-main span { color: var(--seal-ink-2, #3a5a4c); font-size: 14px; }
+:root:not(#_):not(#_):not(#_) .dy-due-when { display: grid; justify-items: end; gap: 0; }
+:root:not(#_):not(#_):not(#_) .dy-due-when b { color: var(--seal-money, #0a7a50); font-size: 15.5px; font-weight: 700; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .dy-due li.is-soon .dy-due-when b { color: #8A5A00; }
+:root:not(#_):not(#_):not(#_) .dy-due-when span { color: var(--seal-ink-2, #3a5a4c); font-size: 13px; }
+:root:not(#_):not(#_):not(#_) .dy-due-set { display: grid; gap: 2px; justify-items: end; color: var(--seal-ink-2, #3a5a4c); font-size: 13px; }
+:root:not(#_):not(#_):not(#_) .dy-due-set input { min-height: 40px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--seal-line-2, #94b3a3); background: #fff; color: var(--seal-ink, #0b3d2e); font: inherit; font-size: 14px; }
+:root:not(#_):not(#_):not(#_) .dy-due-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+:root:not(#_):not(#_):not(#_) .dy-due-acts button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--seal-line-2, #94b3a3); background: #fff; color: var(--seal-ink, #0b3d2e); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .dy-due-acts button:hover { border-color: var(--seal-money, #0a7a50); color: var(--seal-money, #0a7a50); }
+:root:not(#_):not(#_):not(#_) .dy-due-acts button:focus-visible, :root:not(#_):not(#_):not(#_) .dy-due-set input:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .dy-due-acts svg { width: 18px; height: 18px; }

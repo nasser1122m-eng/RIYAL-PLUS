@@ -75,3 +75,9 @@
 
 /* A sheet's close button sits in its top corner: our first line starts under it, never beside it. */
 :root:not(#_) .k-sheet-body > :is(.dy-modes, .dy-form, .dy-form-lead, .dy-field, .dy-review, .cm-menu, .cm-list, .cm-steps):first-child { margin-top: var(--k-s3); }
+
+/* 26 Nov 2026 (the owner: easy for a first-time visitor): the first words, and what the dates view is. */
+:root:not(#_):not(#_):not(#_) .cm-first { display: grid; gap: 4px; padding: 16px 18px; border-radius: 16px; background: var(--seal-note-2, #e3f0e8); color: var(--seal-ink, #0b3d2e); }
+:root:not(#_):not(#_):not(#_) .cm-first b { font-size: 17px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .cm-first span { color: var(--seal-ink-2, #3a5a4c); font-size: 15px; line-height: 1.75; }
+:root:not(#_):not(#_):not(#_) .cm-explain { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--seal-note-2, #e3f0e8); color: var(--seal-ink-2, #3a5a4c); font-size: 14.5px; line-height: 1.7; }

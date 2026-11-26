@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, Check, ChevronLeft, Plus, Sparkles, Target } from "lucide-react";
+import { BellRing, CalendarClock, Check, ChevronLeft, CirclePause, CirclePlay, Plus, Sparkles, Target } from "lucide-react";
 import { useListCards } from "@workspace/api-client-react";
 import { KButton, KChip, KPageHeader, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
@@ -33,7 +33,7 @@ import {
   type MonthSummary,
 } from "@/lib/daily";
 import { InvoiceSheet } from "@/components/rp/invoice-sheet";
-import { activeFirst, daysAr, loadCommit, matchCommitment, paidByMessage, saveCommit, totals, upcoming } from "@/lib/commitments";
+import { activeFirst, amountOf, commitIcs, dateAr, daysAr, daysBetween, everyLabel, inactive, loadCommit, matchCommitment, paidByMessage, saveCommit, totals, type CommitState, type Commitment } from "@/lib/commitments";
 import { proveBankMessage } from "@/lib/deals-flow";
 import { loadAsked, loadChoice } from "@/lib/my-wallet";
 import { GuideBubble } from "@/components/home/guide-bubble";
@@ -236,11 +236,30 @@ export default function DailyPage() {
     // Once, when the page opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // His commitments, read from «التزاماتي»: what they take a month, and the next one due.
-  const commit = useMemo(() => {
-    const items = activeFirst(loadCommit().items);
-    return { count: items.length, month: totals(items).month, next: upcoming(items, today)[0] ?? null };
-  }, [today]);
+  // His commitments, kept by «التزاماتي» and followed here: what they take a month, each one's date (he sets it
+  // here, it is optional there), a reminder in his own calendar, and pausing or resuming one.
+  const [commits, setCommits] = useState<CommitState>(loadCommit);
+  const changeCommit = (id: string, fn: (c: Commitment) => Commitment) => {
+    const next = { ...commits, items: commits.items.map((c) => (c.id === id ? fn(c) : c)) };
+    setCommits(next);
+    saveCommit(next);
+  };
+  const dueRows = useMemo(() => [...activeFirst(commits.items)].sort((a, b) => (a.next ?? "9999").localeCompare(b.next ?? "9999")), [commits.items]);
+  const pausedRows = useMemo(() => inactive(commits.items).filter((c) => c.status === "paused"), [commits.items]);
+  const commitMonth = totals(commits.items).month;
+  const remind = (c: Commitment) => {
+    const ics = commitIcs(c, today);
+    if (!ics) return;
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `riyalplus-${c.id}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+    trackEvent("commit_calendar", { from: "daily" });
+  };
 
   const months = useMemo(() => pastMonths(state, today), [state, today]);
   const progress = useMemo(() => progressOf(state, today), [state, today]);
@@ -329,34 +348,90 @@ export default function DailyPage() {
         أضف عملية
       </KButton>
 
-      {/* 26 Nov 2026 (the owner: one path): his commitments beside his spending, from «التزاماتي». */}
-      <a className="dy-commit" href={SUBS} data-testid="daily-commitments">
-        <span className="dy-commit-icon" aria-hidden>
-          <CalendarClock />
-        </span>
-        {commit.count > 0 ? (
-          <span className="dy-commit-words">
-            <b>
-              التزاماتك: {moneyAr(Math.round(commit.month))} ريال بالشهر
-            </b>
-            <span>
-              {commit.count === 1 ? "التزام واحد" : commit.count === 2 ? "التزامين" : `${commit.count} التزامات`}
-              {commit.next ? ` · الجاي: ${commit.next.item.name}، ${daysAr(commit.next.daysLeft)}` : " · ما فيه دفعة في 14 يوم"}
+      {/* 26 Nov 2026 (the owner): his commitments' dates live on the board. He sets a date here (it is optional in
+          «التزاماتي»), takes a reminder into his own calendar, and pauses or resumes one. */}
+      <section aria-labelledby="dy-due" data-testid="daily-commitments">
+        <h2 id="dy-due" className="k-section-title">
+          مواعيد التزاماتك
+        </h2>
+        <p className="dy-help">اللي يتكرر عليك دفعه، مرتّب بالأقرب. حدّد موعد أي واحد وخذ تذكير قبله، عشان ما تفاجئك دفعة.</p>
+        {dueRows.length === 0 && pausedRows.length === 0 ? (
+          <a className="dy-commit" href={SUBS} data-testid="link-daily-add-commitments">
+            <span className="dy-commit-icon" aria-hidden>
+              <CalendarClock />
             </span>
-          </span>
+            <span className="dy-commit-words">
+              <b>أضف التزاماتك</b>
+              <span>جوالك واشتراكاتك وفواتيرك. تضيفها مرة وحدة في «التزاماتي» وتطلع لك هنا بمواعيدها.</span>
+            </span>
+            <ChevronLeft aria-hidden />
+          </a>
         ) : (
-          <span className="dy-commit-words">
-            <b>أضف التزاماتك</b>
-            <span>اشتراكاتك وفواتيرك: كم تطلع بالشهر، ومتى موعد كل واحد.</span>
-          </span>
+          <>
+            <p className="dy-due-sum" data-testid="daily-commit-month">
+              تطلع منك <b>{moneyAr(Math.round(commitMonth))} ريال</b> بالشهر على {dueRows.length === 1 ? "التزام واحد" : dueRows.length === 2 ? "التزامين" : `${dueRows.length} التزامات`}.
+            </p>
+            <ul className="dy-due">
+              {dueRows.map((c) => {
+                const left = c.next ? daysBetween(today, c.next) : null;
+                return (
+                  <li key={c.id} className={left != null && left <= 3 ? "is-soon" : undefined} data-testid={`daily-due-${c.id}`}>
+                    <span className="dy-due-main">
+                      <b>{c.name}</b>
+                      <span>
+                        {moneyAr(amountOf(c))} ريال، {everyLabel(c.every)}
+                      </span>
+                    </span>
+                    {c.next ? (
+                      <span className="dy-due-when">
+                        <b>{daysAr(left!)}</b>
+                        <span>{dateAr(c.next)}</span>
+                      </span>
+                    ) : (
+                      <label className="dy-due-set">
+                        <span>حدّد موعده</span>
+                        <input type="date" min={today} onChange={(e) => /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) && changeCommit(c.id, (x) => ({ ...x, next: e.target.value }))} data-testid={`input-daily-due-${c.id}`} />
+                      </label>
+                    )}
+                    <span className="dy-due-acts">
+                      {c.next ? (
+                        <button type="button" onClick={() => remind(c)} data-testid={`button-daily-remind-${c.id}`}>
+                          <BellRing aria-hidden /> ذكّرني
+                        </button>
+                      ) : null}
+                      <button type="button" onClick={() => changeCommit(c.id, (x) => ({ ...x, status: "paused" }))} data-testid={`button-daily-pause-${c.id}`}>
+                        <CirclePause aria-hidden /> وقّفه
+                      </button>
+                    </span>
+                  </li>
+                );
+              })}
+              {pausedRows.map((c) => (
+                <li key={c.id} className="is-paused" data-testid={`daily-due-${c.id}`}>
+                  <span className="dy-due-main">
+                    <b>{c.name}</b>
+                    <span>موقوف مؤقتاً، {moneyAr(amountOf(c))} ريال</span>
+                  </span>
+                  <span className="dy-due-acts">
+                    <button type="button" onClick={() => changeCommit(c.id, (x) => ({ ...x, status: "active" }))} data-testid={`button-daily-resume-${c.id}`}>
+                      <CirclePlay aria-hidden /> كمّله
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <a className="k k-link" href={SUBS} data-testid="link-daily-commitments">
+              أضف أو عدّل في «التزاماتي»
+            </a>
+          </>
         )}
-        <ChevronLeft aria-hidden />
-      </a>
+      </section>
 
       <section aria-labelledby="dy-last" data-testid="daily-list">
         <h2 id="dy-last" className="k-section-title">
           آخر العمليات
         </h2>
+        <p className="dy-help">اللي سجّلته من مشترياتك. الصق رسالة البنك أو اكتبها، ونحسبها من بندها.</p>
         {month.length === 0 ? (
           <p className="k-text-2">ما سجّلت عملية هذا الشهر. اضغط «أضف عملية» والصق رسالة البنك.</p>
         ) : (
@@ -377,6 +452,7 @@ export default function DailyPage() {
         <h2 id="dy-cats" className="k-section-title">
           الفئات
         </h2>
+        <p className="dy-help">كل بند وكم صرفت منه هالشهر من اللي حطّيته له. الشريط يمتلي كل ما صرفت.</p>
         <ul className="dy-cats">
           {DAILY_CATS.filter(({ key }) => state.limits[key] > 0 || byCat[key] !== 0).map(({ key, label }) => {
             const limit = state.limits[key];
@@ -447,9 +523,9 @@ export default function DailyPage() {
         </ul>
       </section>
 
-      <GuideBubble id="daily" when title="هنا لوحتك: كل شي في مكان واحد">
-        <p>جمعنا أجوبتك من «محفظتي» و«التزاماتي»: بنود صرفك وكم حطّيت لكل بند، وكم باقي لك هالشهر.</p>
-        <p>أضف عملياتك وتابع كل بند، وشوف مواعيد التزاماتك: توقف أي واحد، تكمله، أو تاخذ تذكير قبل موعده.</p>
+      <GuideBubble id="daily" when title="هذي لوحتك في «صرفي»">
+        <p><b>وش هذا؟</b> مكان واحد جمعنا فيه أجوبتك: بنود صرفك وكم حطّيت لكل بند، والتزاماتك ومواعيدها.</p>
+        <p><b>وش الفايدة؟</b> تعرف كل يوم كم باقي لك تصرف، وتشوف أي بند زاد، وما تفاجئك دفعة: حدّد موعد أي التزام وخذ تذكير قبله، ووقّفه أو كمّله متى ما تبي.</p>
         <p>وقريباً: تحط هدف، ومديرك المالي الذكي يساعدك توصله.</p>
       </GuideBubble>
 
