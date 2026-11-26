@@ -267,3 +267,39 @@
 @media (min-width: 768px) { :root:not(#_):not(#_):not(#_) .rh-unit .rh-line { padding: 26px 16px 0; } :root:not(#_):not(#_):not(#_) .rh-unit .rh-track { top: 55px; } }
 @media (min-width: 1100px) { :root:not(#_):not(#_):not(#_) .rh-journey .rh-lead { white-space: nowrap; } }
 :root:not(#_):not(#_):not(#_) .rf-back li i.is-trial { background: #FFF2D6; color: #6B4A0A; }
+
+/* 27 Nov 2026 (the owner: «خلها تفاعلية وتتحرك»): the hero's path plays by itself, a station at a time. */
+:root:not(#_):not(#_):not(#_) .rh-path-row { transition: background .35s, transform .35s cubic-bezier(.2, .7, .2, 1), box-shadow .35s; }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-on .rh-path-row { background: rgb(243 251 246 / .1); transform: scale(1.025); box-shadow: 0 14px 30px -18px rgb(0 0 0 / .7), inset 0 0 0 1px color-mix(in srgb, var(--seal-gold, #7cf0b8) 55%, transparent); }
+:root:not(#_):not(#_):not(#_) .rh-path-dot { transition: background .35s, border-color .35s, color .35s, box-shadow .35s; }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-on .rh-path-dot { background: var(--seal-gold, #7cf0b8); border-color: var(--seal-gold, #7cf0b8); color: var(--seal-plate, #0b3d2e); box-shadow: 0 0 0 0 rgb(124 240 184 / .55); animation: rh-pulse 1.6s ease-out infinite; }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-done .rh-path-dot { border-color: var(--seal-gold, #7cf0b8); color: var(--seal-gold, #7cf0b8); }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-done:not(.is-end)::after, :root:not(#_):not(#_):not(#_) .rh-path li.is-on:not(.is-end)::after { opacity: 1; background: linear-gradient(to bottom, var(--seal-gold, #7cf0b8), var(--seal-gold, #7cf0b8)); }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-on:not(.is-end)::after { background: linear-gradient(to bottom, var(--seal-gold, #7cf0b8) 0 50%, transparent 50%), repeating-linear-gradient(to bottom, var(--seal-cream-2, #c5ddd0) 0 5px, transparent 5px 10px); background-size: 100% 200%, auto; animation: rh-flow 2.4s linear both; }
+:root:not(#_):not(#_):not(#_) .rh-path-words b, :root:not(#_):not(#_):not(#_) .rh-path-words span { transition: color .35s; }
+:root:not(#_):not(#_):not(#_) .rh-path li:not(.is-on) .rs-art { opacity: .78; transition: opacity .35s; }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-on .rs-art { opacity: 1; }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-on .rs-face { animation: rh-card 2.4s ease-in-out both; }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-on .rs-plus { animation: rh-pop .6s .15s cubic-bezier(.2, 1.4, .4, 1) both; }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-on .rs-art--bill s { animation: rh-strike .5s .1s ease-out both; }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-on .rs-art--bill svg { animation: rh-nudge .9s .3s ease-in-out both; }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-on .rs-art--bill b { animation: rh-pop .6s .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-on .rs-ring { animation: rh-spin 1.2s cubic-bezier(.2, .7, .2, 1) both; }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-on .rs-bars i { transform-origin: 100% 50%; animation: rh-grow .7s cubic-bezier(.2, .7, .2, 1) both; }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-on .rs-bars i:nth-child(2) { animation-delay: .12s; }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-on .rs-bars i:nth-child(3) { animation-delay: .24s; }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-on .rs-art--board svg { animation: rh-ring 1s .4s ease-in-out both; }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-on .rs-art--back b { animation: rh-pop .6s cubic-bezier(.2, 1.4, .4, 1) both; background: var(--seal-gold, #7cf0b8); color: var(--seal-plate, #0b3d2e); }
+@keyframes rh-pulse { to { box-shadow: 0 0 0 14px rgb(124 240 184 / 0); } }
+@keyframes rh-flow { from { background-position: 0 100%, 0 0; } to { background-position: 0 0, 0 0; } }
+@keyframes rh-card { 0% { transform: rotate(-5deg) translateY(0); } 35% { transform: rotate(4deg) translateY(-5px) scale(1.08); } 100% { transform: rotate(-5deg) translateY(0); } }
+@keyframes rh-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes rh-strike { from { opacity: 1; text-decoration-color: transparent; } to { opacity: .8; } }
+@keyframes rh-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-5px); } }
+@keyframes rh-spin { from { transform: rotate(-200deg); opacity: .3; } to { transform: rotate(0); opacity: 1; } }
+@keyframes rh-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes rh-ring { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
+@media (prefers-reduced-motion: reduce) {
+  :root:not(#_):not(#_):not(#_) .rh-path li.is-on .rh-path-row { transform: none; }
+  :root:not(#_):not(#_):not(#_) .rh-path li.is-on .rh-path-dot, :root:not(#_):not(#_):not(#_) .rh-path li.is-on:not(.is-end)::after, :root:not(#_):not(#_):not(#_) .rh-path li.is-on .rs-art *, :root:not(#_):not(#_):not(#_) .rh-path li.is-on .rs-art--back b { animation: none; }
+}

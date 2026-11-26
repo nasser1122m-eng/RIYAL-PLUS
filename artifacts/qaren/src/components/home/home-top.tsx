@@ -84,13 +84,13 @@ const STATIONS: Station[] = [
 ];
 
 /** The small picture a station carries: a card and what it adds, a price and the cheaper one, a board, the total. */
-export function StationArt({ station, example, size }: { station: StationKey; example: ExampleWallet | null; size: "sm" | "lg" }) {
+export function StationArt({ station, example, size, figure }: { station: StationKey; example: ExampleWallet | null; size: "sm" | "lg"; figure?: number }) {
   const top = example?.lines[0]?.card ?? example?.cards[0] ?? null;
   if (station === "card")
     return (
       <span className={`rs-art rs-art--card rs-art--${size}`} aria-hidden>
         <span className="rs-face">{top ? <CardArt card={top} /> : <img src={`${import.meta.env.BASE_URL}assets/cards/official/${FALLBACK_FACE}.png`} alt="" />}</span>
-        <b className="rs-plus">{example ? `+${num(example.net)}` : "+"}</b>
+        <b className="rs-plus">{example ? `+${num(figure ?? example.net)}` : "+"}</b>
       </span>
     );
   if (station === "bill")
@@ -121,7 +121,7 @@ export function StationArt({ station, example, size }: { station: StationKey; ex
     );
   return (
     <span className={`rs-art rs-art--back rs-art--${size}`} aria-hidden>
-      <b>{example && PLAN_SAVES ? `≈ ${num(example.net + PLAN_SAVES)}` : "ريال+"}</b>
+      <b>{example && PLAN_SAVES ? `≈ ${num(figure ?? example.net + PLAN_SAVES)}` : "ريال+"}</b>
     </span>
   );
 }
@@ -291,8 +291,37 @@ function artNote(station: StationKey, example: ExampleWallet | null): string | n
   return example && PLAN_SAVES ? "مثال: بطاقات والتزامات، ريال بالسنة." : null;
 }
 
+/** A figure that counts up from zero each time `run` turns true; still for visitors who ask for less motion. */
+function useCountTo(target: number, run: boolean, still: boolean): number {
+  const [shown, setShown] = useState(target);
+  useEffect(() => {
+    if (!run || still || target <= 0) return setShown(target);
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / 900);
+      setShown(Math.round(target * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, run, still]);
+  return shown;
+}
+
 export function HomeHero({ example }: { example: ExampleWallet | null }) {
   const reduce = useReducedMotion();
+  // The path plays by itself: each station lights in turn, its picture moves and its figure counts up. Under his
+  // pointer or finger it stops on that station; it goes on again when he leaves.
+  const [at, setAt] = useState(0);
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (held || reduce) return;
+    const t = window.setInterval(() => setAt((i) => (i + 1) % STATIONS.length), 2400);
+    return () => window.clearInterval(t);
+  }, [held, reduce]);
+  const net = useCountTo(example?.net ?? 0, at === 0, !!reduce);
+  const total = useCountTo(example && PLAN_SAVES ? example.net + PLAN_SAVES : 0, at === STATIONS.length - 1, !!reduce);
   const toJourney = (station?: StationKey) => {
     trackEvent("home_more", station ? { station } : {});
     if (station) window.dispatchEvent(new CustomEvent("rp-station", { detail: station }));
@@ -321,16 +350,16 @@ export function HomeHero({ example }: { example: ExampleWallet | null }) {
 
         {/* The path itself, as a short line: each station is a picture and a few words, and opens its card below. */}
         <div className="rh-path-box">
-        <ol className="rh-path" aria-label="رحلتك مع ريال+" data-testid="home-path">
+        <ol className="rh-path" aria-label="رحلتك مع ريال+" data-testid="home-path" onPointerLeave={() => setHeld(false)}>
           {STATIONS.map((s, i) => (
-            <li key={s.key} className={i === STATIONS.length - 1 ? "is-end" : undefined}>
-              <button type="button" className="rh-path-row" onClick={() => toJourney(s.key)} data-testid={`button-home-path-${s.key}`}>
+            <li key={s.key} className={`${i === STATIONS.length - 1 ? "is-end" : ""}${i === at ? " is-on" : i < at ? " is-done" : ""}`}>
+              <button type="button" className="rh-path-row" onPointerEnter={() => (setHeld(true), setAt(i))} onFocus={() => (setHeld(true), setAt(i))} onBlur={() => setHeld(false)} onClick={() => toJourney(s.key)} data-testid={`button-home-path-${s.key}`}>
                 <span className="rh-path-dot">{s.node}</span>
                 <span className="rh-path-words">
                   <b>{s.title}</b>
                   <span>{s.short}</span>
                 </span>
-                <StationArt station={s.key} example={example} size="sm" />
+                <StationArt station={s.key} example={example} size="sm" figure={s.key === "card" ? net : s.key === "back" ? total : undefined} />
               </button>
             </li>
           ))}
