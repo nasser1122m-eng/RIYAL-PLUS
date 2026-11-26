@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowLeft, BadgePercent, BellRing, CalendarClock, ChevronLeft, ChevronRight, CreditCard as CardIcon, GitCompareArrows, Handshake, LayoutDashboard, RotateCcw, Sparkles, Tags, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowLeft, BadgePercent, CalendarClock, Check, ChevronLeft, ChevronRight, CreditCard as CardIcon, LayoutDashboard, RotateCcw, Sparkles, Tags, Wallet, type LucideIcon } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import type { CreditCard } from "@workspace/api-client-react";
 
@@ -398,8 +398,8 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
     <section id="journey" className="rh-journey" aria-labelledby="rh-journey-title" data-testid="home-journey">
       <div className="rh-wrap" ref={box}>
         <p className="rh-kicker">رحلتك مع ريال+</p>
-        <h2 id="rh-journey-title">جاوب مرة وحدة، وأجوبتك تمشي معك</h2>
-        <p className="rh-lead">كل محطة تبني على اللي قبلها، لين لوحة وحدة تتابع فيها كل ريال: صرفك، التزاماتك، وبطاقاتك.</p>
+        <h2 id="rh-journey-title">كل ريال له خطة</h2>
+        <p className="rh-lead">محطة بعد محطة تبني لوحة متابعتك: تعرف وين يروح كل ريال وكيف تستغله، وتدير أموالك بذكاء.</p>
 
         <div className="rh-line" role="tablist" aria-label="محطات الرحلة" onKeyDown={onKeys} style={{ ["--at" as string]: at, ["--n" as string]: last, ["--count" as string]: STATIONS.length }}>
           <span className="rh-track" aria-hidden>
@@ -459,26 +459,20 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
 
 interface Feature {
   key: string;
-  /** The face of the card: a word or two under its picture. */
-  word: string;
-  title: string;
-  line: string;
+  /** The face of the card: its section, and a few words under its picture. */
   where: string;
+  word: string;
+  /** Turned over: what the section does, a line each. `soon` marks one that is not built yet. */
+  points: { text: string; soon?: boolean }[];
   href: string;
   Icon: LucideIcon;
-  soon?: boolean;
 }
-/** Every feature of the site, in the path's order. A card shows its picture and a word; turned over, what it does. */
+/** The site's four sections, a card each (the owner, 26 Nov 2026: «بالكثير أربع بطاقات»). */
 const FEATURES: Feature[] = [
-  { key: "pick", word: "بطاقات على صرفك", title: "بطاقات على صرفك أنت", line: "تجاوب كم تصرف على كل فئة، ونقترح لك بطاقتين أو ثلاث ترجع لك أكثر بعد رسومها.", where: "بطاقاتي", href: WALLET, Icon: CardIcon },
-  { key: "use", word: "بطاقة لكل فئة", title: "أي بطاقة تدفع فيها؟", line: "لكل نوع صرف بطاقته: المقاضي، البنزين، المطاعم، والأونلاين، مع نسبة كل وحدة.", where: "بطاقاتي", href: WALLET, Icon: Wallet },
-  { key: "before", word: "قبل وبعد", title: "قبل وبعد", line: "كم ترجع لك بطاقاتك الحين، وكم بترجع بعد اقتراحنا، والفرق بالريال.", where: "بطاقاتي", href: WALLET, Icon: GitCompareArrows },
-  { key: "cheaper", word: "نفس الخدمة بأقل", title: "اشتراكك بسعر أقل", line: "نقارن جوالك واشتراكاتك وفواتيرك بالمنشور عند الشركات، ونوريك الأرخص وكم توفّر. بدون ما تلغي شي.", where: "التزاماتي", href: SUBS, Icon: Tags },
-  { key: "talk", word: "رسالة تفاوض", title: "تفاوض برسالة جاهزة", line: "وين ما فيه مجال تفاوض، مثل تجديد الإيجار، نجهّز لك الرسالة ومعها المصدر الرسمي، وترسلها أنت.", where: "التزاماتي", href: SUBS, Icon: Handshake },
-  { key: "left", word: "كم باقي لك", title: "لوحة صرفك", line: "بنودك وكم حطّيت لكل بند، وكم باقي لك هالشهر. تسجّل مشترياتك وتشوف أي بند زاد.", where: "صرفي", href: DAILY, Icon: LayoutDashboard },
-  { key: "dates", word: "تذكير قبل الدفعة", title: "مواعيد التزاماتك", line: "كل التزام بموعده، مرتّب بالأقرب. تاخذ تذكير قبله، وتوقّفه أو تكمّله متى ما تبي.", where: "صرفي", href: DAILY, Icon: BellRing },
-  { key: "deals", word: "عروض بطاقاتك", title: "عروض على بطاقاتك", line: "العروض اللي ينشرها بنكك على بطاقاتك أنت، بدل ما تدوّر عليها.", where: "عروضي", href: DEALS, Icon: BadgePercent },
-  { key: "ai", word: "مديرك المالي", title: "مديرك المالي الذكي", line: "تحط هدف، ويرتّب لك أذكى طريق له من صرفك والتزاماتك، وتسأله متى ما احتجت.", where: "قريباً", href: DAILY, Icon: Sparkles, soon: true },
+  { key: "cards", where: "بطاقاتي", word: "البطاقة الصح لصرفك", href: WALLET, Icon: CardIcon, points: [{ text: "بطاقات تناسب صرفك، بعد رسومها." }, { text: "أي بطاقة تدفع فيها لكل فئة." }, { text: "قبل وبعد: بطاقاتك الحين مقابل اقتراحنا." }] },
+  { key: "commit", where: "التزاماتي", word: "نفس الخدمة بأقل", href: SUBS, Icon: Tags, points: [{ text: "سعر أقل منشور لجوالك واشتراكاتك وفواتيرك." }, { text: "رسالة تفاوض جاهزة وين ما فيه مجال." }, { text: "بدون ما تلغي شي." }] },
+  { key: "board", where: "صرفي", word: "لوحة تتابع كل ريال", href: DAILY, Icon: LayoutDashboard, points: [{ text: "كم باقي لك هالشهر، وبنودك." }, { text: "مواعيد التزاماتك، وتذكير قبلها." }, { text: "مديرك المالي الذكي وهدفك.", soon: true }] },
+  { key: "deals", where: "عروضي", word: "عروض على بطاقاتك", href: DEALS, Icon: BadgePercent, points: [{ text: "عروض بنكك على بطاقاتك أنت." }, { text: "في المتاجر والأونلاين." }, { text: "بدل ما تدوّر عليها." }] },
 ];
 
 export function HomeFeatures() {
@@ -491,35 +485,41 @@ export function HomeFeatures() {
     <section className="rf" aria-labelledby="rf-title" data-testid="home-features">
       <div className="rh-wrap">
         <p className="rh-kicker">اعرف أكثر</p>
-        <h2 id="rf-title">كل اللي في ريال+</h2>
+        <h2 id="rf-title">أربعة أقسام، وكل واحد له شغله</h2>
         <p className="rh-lead">اقلب البطاقة وشوف وش تسوي لك.</p>
         <ul className="rf-cards">
           {FEATURES.map((f) => {
             const on = turned.includes(f.key);
             return (
-              <li key={f.key} className={`rf-flip${on ? " is-on" : ""}${f.soon ? " is-soon" : ""}`}>
+              <li key={f.key} className={`rf-flip${on ? " is-on" : ""}`}>
                 <div className="rf-inner">
                   <button type="button" className="rf-face rf-front" onClick={() => turn(f.key)} aria-expanded={on} aria-controls={`rf-back-${f.key}`} tabIndex={on ? -1 : 0} data-testid={`button-home-feature-${f.key}`}>
-                    <span className="rf-where">{f.soon ? "قريباً" : f.where}</span>
                     <span className="rf-icon" aria-hidden>
                       <f.Icon />
                     </span>
-                    <b>{f.word}</b>
+                    <b className="rf-name">{f.where}</b>
+                    <span className="rf-word">{f.word}</span>
                     <span className="rf-turn" aria-hidden>
                       <RotateCcw /> اقلب
                     </span>
                   </button>
                   <div className="rf-face rf-back" id={`rf-back-${f.key}`} aria-hidden={!on} data-testid={`home-feature-back-${f.key}`}>
-                    <h3>{f.title}</h3>
-                    <p>{f.line}</p>
+                    <h3>{f.where}</h3>
+                    <ul>
+                      {f.points.map((pt) => (
+                        <li key={pt.text}>
+                          <Check aria-hidden />
+                          <span>
+                            {pt.text}
+                            {pt.soon ? <i>قريباً</i> : null}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
                     <div className="rf-back-acts">
-                      {f.soon ? (
-                        <span className="rf-soon">قريباً</span>
-                      ) : (
-                        <Link href={f.href} tabIndex={on ? 0 : -1} onClick={() => trackEvent("home_feature_open", { key: f.key })} data-testid={`link-home-feature-${f.key}`}>
-                          افتح {f.where} <ArrowLeft size={16} aria-hidden />
-                        </Link>
-                      )}
+                      <Link href={f.href} tabIndex={on ? 0 : -1} onClick={() => trackEvent("home_feature_open", { key: f.key })} data-testid={`link-home-feature-${f.key}`}>
+                        افتح {f.where} <ArrowLeft size={16} aria-hidden />
+                      </Link>
                       <button type="button" onClick={() => turn(f.key)} tabIndex={on ? 0 : -1} aria-label="ارجع لوجه البطاقة">
                         <RotateCcw />
                       </button>

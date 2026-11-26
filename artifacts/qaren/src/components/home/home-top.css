@@ -241,3 +241,17 @@
   :root:not(#_):not(#_):not(#_) .rp-shot--receipt { transform: none; }
 }
 :root:not(#_):not(#_):not(#_) .rp-shot .wp-logo { color: var(--seal-ink, #0b3d2e); }
+
+/* 26 Nov 2026: four cards, a section each; turned over, what the section does, a line each. */
+:root:not(#_):not(#_):not(#_) .rf-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:root:not(#_):not(#_):not(#_) .rf-flip, :root:not(#_):not(#_):not(#_) .rf-inner { min-height: 268px; }
+:root:not(#_):not(#_):not(#_) .rf-front .rf-icon { width: 76px; height: 76px; margin-top: 0; }
+:root:not(#_):not(#_):not(#_) .rf-front .rf-icon svg { width: 38px; height: 38px; }
+:root:not(#_):not(#_):not(#_) .rf-front b.rf-name { font-size: 22px; }
+:root:not(#_):not(#_):not(#_) .rf-word { color: var(--seal-ink-2, #3a5a4c); font-size: 15px; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .rf-back h3 { font-size: 20px; }
+:root:not(#_):not(#_):not(#_) .rf-back ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; width: 100%; }
+:root:not(#_):not(#_):not(#_) .rf-back li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; color: var(--seal-cream, #f3fbf6); font-size: 14.5px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .rf-back li svg { width: 18px; height: 18px; margin-top: 3px; color: var(--seal-gold, #7cf0b8); }
+:root:not(#_):not(#_):not(#_) .rf-back li i { font-style: normal; margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; background: rgb(243 251 246 / .16); font-size: 12px; font-weight: 700; white-space: nowrap; }
+@media (min-width: 900px) { :root:not(#_):not(#_):not(#_) .rf-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } :root:not(#_):not(#_):not(#_) .rf-flip, :root:not(#_):not(#_):not(#_) .rf-inner { min-height: 300px; } :root:not(#_):not(#_):not(#_) .rf-back li { font-size: 15.5px; } }
