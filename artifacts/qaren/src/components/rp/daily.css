@@ -159,3 +159,33 @@
 :root:not(#_):not(#_):not(#_) .dy-due-acts button:hover { border-color: var(--seal-money, #0a7a50); color: var(--seal-money, #0a7a50); }
 :root:not(#_):not(#_):not(#_) .dy-due-acts button:focus-visible, :root:not(#_):not(#_):not(#_) .dy-due-set input:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
 :root:not(#_):not(#_):not(#_) .dy-due-acts svg { width: 18px; height: 18px; }
+
+/* 26 Nov 2026 (a trial): «ارفع كشف حسابك». */
+:root:not(#_):not(#_):not(#_) .dy-statement { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border-radius: 16px; background: var(--seal-note, #fff); border: 1.5px dashed var(--seal-money, #0a7a50); color: var(--seal-ink, #0b3d2e); font: inherit; text-align: start; cursor: pointer; transition: background .2s; }
+:root:not(#_):not(#_):not(#_) .dy-statement:hover { background: #EAF7F0; }
+:root:not(#_):not(#_):not(#_) .dy-statement:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .dy-statement b i, :root:not(#_):not(#_):not(#_) .rf-back li i.is-trial { font-style: normal; margin-inline-start: 6px; padding: 1px 9px; border-radius: 999px; background: #FFF2D6; color: #6B4A0A; font-size: 12.5px; font-weight: 700; vertical-align: middle; }
+:root:not(#_):not(#_):not(#_) .st { display: grid; gap: 14px; }
+:root:not(#_):not(#_):not(#_) .st-private { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; padding: 12px 14px; border-radius: 12px; background: var(--seal-note-2, #e3f0e8); color: var(--seal-ink, #0b3d2e); font-size: 14.5px; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .st-private svg { width: 20px; height: 20px; margin-top: 3px; color: var(--seal-money, #0a7a50); }
+:root:not(#_):not(#_):not(#_) .st-or { margin: 4px 0 -6px; color: var(--seal-ink-2, #3a5a4c); font-size: 14px; text-align: center; }
+:root:not(#_):not(#_):not(#_) .st-error { margin: 0; padding: 12px 14px; border-radius: 12px; background: #FFF9EC; border: 1px solid #D9A441; color: #6B4A0A; font-size: 14.5px; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .st-found { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: 16px; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .st-part { display: grid; gap: 10px; padding: 16px; border-radius: 16px; border: 1px solid var(--seal-line, #cbddd2); background: var(--seal-note, #fff); }
+:root:not(#_):not(#_):not(#_) .st-part h3 { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: 17px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .st-cats, :root:not(#_):not(#_):not(#_) .st-rec { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+:root:not(#_):not(#_):not(#_) .st-cats li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 10px; background: var(--seal-paper, #f2f7f4); font-size: 15px; }
+:root:not(#_):not(#_):not(#_) .st-cats span { display: inline-flex; align-items: center; gap: 8px; }
+:root:not(#_):not(#_):not(#_) .st-cats svg { width: 18px; height: 18px; color: var(--seal-money, #0a7a50); }
+:root:not(#_):not(#_):not(#_) .st-cats b { font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .st-note { margin: 0; color: var(--seal-ink-2, #3a5a4c); font-size: 13.5px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .st-rec button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px; border: 1px solid var(--seal-line, #cbddd2); border-radius: 12px; background: #fff; color: var(--seal-ink, #0b3d2e); font: inherit; text-align: start; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .st-rec button.is-on { border-color: var(--seal-money, #0a7a50); background: #EAF7F0; }
+:root:not(#_):not(#_):not(#_) .st-rec button:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .st-check { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--seal-ink, #0b3d2e); color: #fff; }
+:root:not(#_):not(#_):not(#_) .st-rec button.is-on .st-check { background: var(--seal-ink, #0b3d2e); }
+:root:not(#_):not(#_):not(#_) .st-check svg { width: 14px; height: 14px; }
+:root:not(#_):not(#_):not(#_) .st-rec-w { display: grid; gap: 0; min-width: 0; }
+:root:not(#_):not(#_):not(#_) .st-rec-w b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .st-rec-w small { color: var(--seal-ink-2, #3a5a4c); font-size: 13px; }
+:root:not(#_):not(#_):not(#_) .st-rec em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }

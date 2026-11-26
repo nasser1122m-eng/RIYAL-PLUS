@@ -266,3 +266,4 @@
 :root:not(#_):not(#_):not(#_) .rh-unit .rh-panel { margin-top: 0; border: 0; border-radius: 0; background: none; }
 @media (min-width: 768px) { :root:not(#_):not(#_):not(#_) .rh-unit .rh-line { padding: 26px 16px 0; } :root:not(#_):not(#_):not(#_) .rh-unit .rh-track { top: 55px; } }
 @media (min-width: 1100px) { :root:not(#_):not(#_):not(#_) .rh-journey .rh-lead { white-space: nowrap; } }
+:root:not(#_):not(#_):not(#_) .rf-back li i.is-trial { background: #FFF2D6; color: #6B4A0A; }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BellRing, CalendarClock, Check, ChevronLeft, CirclePause, CirclePlay, Plus, Sparkles, Target } from "lucide-react";
+import { BellRing, FileUp, CalendarClock, Check, ChevronLeft, CirclePause, CirclePlay, Plus, Sparkles, Target } from "lucide-react";
 import { useListCards } from "@workspace/api-client-react";
 import { KButton, KChip, KPageHeader, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
@@ -33,7 +33,9 @@ import {
   type MonthSummary,
 } from "@/lib/daily";
 import { InvoiceSheet } from "@/components/rp/invoice-sheet";
-import { activeFirst, amountOf, commitIcs, dateAr, daysAr, daysBetween, everyLabel, inactive, loadCommit, matchCommitment, paidByMessage, saveCommit, totals, type CommitState, type Commitment } from "@/lib/commitments";
+import { StatementSheet } from "@/components/rp/statement-sheet";
+import { nextDue } from "@/lib/subs-catalog";
+import { activeFirst, amountOf, commitIcs, dateAr, daysAr, daysBetween, everyLabel, blank, inactive, loadCommit, matchCommitment, paidByMessage, saveCommit, totals, type CommitState, type Commitment } from "@/lib/commitments";
 import { proveBankMessage } from "@/lib/deals-flow";
 import { loadAsked, loadChoice } from "@/lib/my-wallet";
 import { GuideBubble } from "@/components/home/guide-bubble";
@@ -178,6 +180,7 @@ export default function DailyPage() {
   const [stores, setStores] = useState<KnownStore[]>([]);
   const [reviewing, setReviewing] = useState<MonthSummary | null>(null);
   const [invoicing, setInvoicing] = useState(false);
+  const [statement, setStatement] = useState(false);
   const [allMonths, setAllMonths] = useState(false);
   const wallet = useMemo(loadChoice, []);
   const { data: catalog = [] } = useListCards({ limit: 250 });
@@ -347,6 +350,20 @@ export default function DailyPage() {
         <Plus aria-hidden />
         أضف عملية
       </KButton>
+
+      {/* 26 Nov 2026 (the owner, a trial): his bank's statement fills the board for him, read in his browser. */}
+      <button type="button" className="dy-statement" onClick={() => setStatement(true)} data-testid="button-daily-statement">
+        <span className="dy-commit-icon" aria-hidden>
+          <FileUp />
+        </span>
+        <span className="dy-commit-words">
+          <b>
+            ارفع كشف حسابك <i>تجريبي</i>
+          </b>
+          <span>نقرأه ونعبّي عنك بنود صرفك والتزاماتك المتكررة، بدل ما تكتبها بيدك.</span>
+        </span>
+        <ChevronLeft aria-hidden />
+      </button>
 
       {/* 26 Nov 2026 (the owner): his commitments' dates live on the board. He sets a date here (it is optional in
           «التزاماتي»), takes a reminder into his own calendar, and pauses or resumes one. */}
@@ -526,7 +543,7 @@ export default function DailyPage() {
       <GuideBubble id="daily" when title="هذي لوحتك في «صرفي»">
         <p><b>وش هذا؟</b> مكان واحد جمعنا فيه أجوبتك: بنود صرفك وكم حطّيت لكل بند، والتزاماتك ومواعيدها.</p>
         <p><b>وش الفايدة؟</b> تعرف كل يوم كم باقي لك تصرف، وتشوف أي بند زاد، وما تفاجئك دفعة: حدّد موعد أي التزام وخذ تذكير قبله، ووقّفه أو كمّله متى ما تبي.</p>
-        <p>وقريباً: تحط هدف، ومديرك المالي الذكي يساعدك توصله.</p>
+        <p>وتقدر ترفع كشف حسابك (تجريبي) ونعبّي عنك. وقريباً: تحط هدف، ومديرك المالي الذكي يساعدك توصله.</p>
       </GuideBubble>
 
       <section aria-labelledby="dy-months" data-testid="daily-months">
@@ -613,6 +630,19 @@ export default function DailyPage() {
       />
       <AddSheet open={adding} onOpenChange={setAdding} state={state} stores={stores} cards={cards} onSave={saveDrafts} onInvoice={() => (setAdding(false), setInvoicing(true))} />
       {/* An invoice proved here is written by lib/deals-flow.ts: the list is read again from what is kept. */}
+      <StatementSheet
+        open={statement}
+        onOpenChange={setStatement}
+        answered={state.merchantCats}
+        stores={stores}
+        onBudget={(limits) => update({ ...state, set: true, limits })}
+        onCommitments={(list) => {
+          const have = new Set(commits.items.map((c) => c.name));
+          const next = { ...commits, items: [...commits.items, ...list.filter((r) => !have.has(r.name)).map((r) => blank({ name: r.name, amount: r.amount, next: nextDue(Math.min(28, Math.max(1, r.day)), today) }))] };
+          setCommits(next);
+          saveCommit(next);
+        }}
+      />
       <InvoiceSheet open={invoicing} onOpenChange={setInvoicing} cards={cards} hasWallet={wallet.ids.length > 0} onDone={() => setState(loadDaily())} />
       <EditSheet
         tx={editing}

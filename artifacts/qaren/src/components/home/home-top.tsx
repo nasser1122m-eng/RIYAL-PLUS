@@ -79,7 +79,7 @@ interface Station {
 const STATIONS: Station[] = [
   { key: "card", node: "1", title: "بطاقاتي", short: "البطاقة الصح لكل فئة صرف", line: "جاوب كم تصرف على كل فئة، ونقول لك أي بطاقة ترجع لك أكثر.", href: WALLET, cta: "ابدأ من بطاقاتي", Icon: CardIcon },
   { key: "bill", node: "2", title: "التزاماتي", short: "نفس الخدمة، بسعر أقل", line: "أضف اشتراكاتك وفواتيرك، ونوريك وين أرخص ووين تفاوض.", href: SUBS, cta: "افتح التزاماتي", Icon: Tags },
-  { key: "board", node: "3", title: "صرفي", short: "لوحة وحدة تتابع فيها كل شي", line: "لوحة تجمع أجوبتك: كم باقي لك، بنودك، ومواعيد التزاماتك.", href: DAILY, cta: "افتح صرفي", Icon: LayoutDashboard },
+  { key: "board", node: "3", title: "صرفي", short: "لوحة وحدة تتابع فيها كل شي", line: "لوحة تجمع أجوبتك: كم باقي لك، بنودك، ومواعيد التزاماتك. وتقدر ترفع كشف حسابك ونعبّي عنك (تجريبي).", href: DAILY, cta: "افتح صرفي", Icon: LayoutDashboard },
   { key: "back", node: "ريال+", title: "ويرجع لك ريال+", short: "وكل ريال يرجّع لك شي", line: "امشِ على الخطة، وكل ريال تصرفه يرجّع لك شي.", href: WALLET, cta: "ابدأ إدارة بطاقاتي", Icon: Sparkles },
 ];
 
@@ -466,7 +466,7 @@ interface Feature {
   where: string;
   word: string;
   /** Turned over: what the section does, a line each. `soon` marks one that is not built yet. */
-  points: { text: string; soon?: boolean }[];
+  points: { text: string; soon?: boolean; trial?: boolean }[];
   href: string;
   Icon: LucideIcon;
 }
@@ -474,7 +474,7 @@ interface Feature {
 const FEATURES: Feature[] = [
   { key: "cards", where: "بطاقاتي", word: "البطاقة الصح لصرفك", href: WALLET, Icon: CardIcon, points: [{ text: "بطاقات تناسب صرفك، بعد رسومها." }, { text: "أي بطاقة تدفع فيها لكل فئة." }, { text: "قبل وبعد: بطاقاتك الحين مقابل اقتراحنا." }] },
   { key: "commit", where: "التزاماتي", word: "نفس الخدمة بأقل", href: SUBS, Icon: Tags, points: [{ text: "سعر أقل منشور لجوالك واشتراكاتك وفواتيرك." }, { text: "رسالة تفاوض جاهزة وين ما فيه مجال." }, { text: "بدون ما تلغي شي." }] },
-  { key: "board", where: "صرفي", word: "لوحة تتابع كل ريال", href: DAILY, Icon: LayoutDashboard, points: [{ text: "كم باقي لك هالشهر، وبنودك." }, { text: "مواعيد التزاماتك، وتذكير قبلها." }, { text: "مديرك المالي الذكي وهدفك.", soon: true }] },
+  { key: "board", where: "صرفي", word: "لوحة تتابع كل ريال", href: DAILY, Icon: LayoutDashboard, points: [{ text: "كم باقي لك هالشهر، وبنودك." }, { text: "مواعيد التزاماتك، وتذكير قبلها." }, { text: "ارفع كشف حسابك ونعبّي عنك.", trial: true }, { text: "مديرك المالي الذكي وهدفك.", soon: true }] },
   { key: "deals", where: "عروضي", word: "عروض على بطاقاتك", href: DEALS, Icon: BadgePercent, points: [{ text: "عروض بنكك على بطاقاتك أنت." }, { text: "في المتاجر والأونلاين." }, { text: "بدل ما تدوّر عليها." }] },
 ];
 
@@ -515,6 +515,7 @@ export function HomeFeatures() {
                           <span>
                             {pt.text}
                             {pt.soon ? <i>قريباً</i> : null}
+                            {pt.trial ? <i className="is-trial">تجريبي</i> : null}
                           </span>
                         </li>
                       ))}
