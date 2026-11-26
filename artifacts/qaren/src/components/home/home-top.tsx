@@ -401,6 +401,8 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
         <h2 id="rh-journey-title">كل ريال له خطة</h2>
         <p className="rh-lead">محطة بعد محطة تبني لوحة متابعتك: تعرف وين يروح كل ريال وكيف تستغله، وتدير أموالك بذكاء.</p>
 
+        {/* The numbers and the card under them are one piece: the stations are the card's own head. */}
+        <div className="rh-unit">
         <div className="rh-line" role="tablist" aria-label="محطات الرحلة" onKeyDown={onKeys} style={{ ["--at" as string]: at, ["--n" as string]: last, ["--count" as string]: STATIONS.length }}>
           <span className="rh-track" aria-hidden>
             <i />
@@ -450,6 +452,7 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
             </button>
           </div>
         </div>
+        </div>
       </div>
     </section>
   );
@@ -485,7 +488,7 @@ export function HomeFeatures() {
     <section className="rf" aria-labelledby="rf-title" data-testid="home-features">
       <div className="rh-wrap">
         <p className="rh-kicker">اعرف أكثر</p>
-        <h2 id="rf-title">أربعة أقسام، وكل واحد له شغله</h2>
+        <h2 id="rf-title">كل اللي في ريال+</h2>
         <p className="rh-lead">اقلب البطاقة وشوف وش تسوي لك.</p>
         <ul className="rf-cards">
           {FEATURES.map((f) => {

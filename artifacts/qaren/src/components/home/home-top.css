@@ -255,3 +255,14 @@
 :root:not(#_):not(#_):not(#_) .rf-back li svg { width: 18px; height: 18px; margin-top: 3px; color: var(--seal-gold, #7cf0b8); }
 :root:not(#_):not(#_):not(#_) .rf-back li i { font-style: normal; margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; background: rgb(243 251 246 / .16); font-size: 12px; font-weight: 700; white-space: nowrap; }
 @media (min-width: 900px) { :root:not(#_):not(#_):not(#_) .rf-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } :root:not(#_):not(#_):not(#_) .rf-flip, :root:not(#_):not(#_):not(#_) .rf-inner { min-height: 300px; } :root:not(#_):not(#_):not(#_) .rf-back li { font-size: 15.5px; } }
+
+/* 26 Nov 2026: the stations and their card are one piece, and the line over them stays on one line where it fits. */
+:root:not(#_):not(#_):not(#_) .rh-journey .rh-lead { max-width: none; text-wrap: balance; }
+:root:not(#_):not(#_):not(#_) .rh-unit { margin-top: 14px; border-radius: 22px; background: var(--seal-note, #fff); border: 1px solid var(--seal-line, #cbddd2); box-shadow: 0 20px 44px -30px rgb(6 34 25 / .45); overflow: hidden; }
+:root:not(#_):not(#_):not(#_) .rh-unit .rh-line { margin-top: 0; padding: 20px 8px 0; background: var(--seal-note-2, #e3f0e8); }
+:root:not(#_):not(#_):not(#_) .rh-unit .rh-track { top: 45px; }
+:root:not(#_):not(#_):not(#_) .rh-unit .rh-node { padding-bottom: 18px; }
+:root:not(#_):not(#_):not(#_) .rh-unit .rh-node.is-on::after { content: ""; position: absolute; inset-block-end: -1px; inset-inline-start: 50%; width: 22px; height: 12px; margin-inline-start: -11px; background: var(--seal-note, #fff); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+:root:not(#_):not(#_):not(#_) .rh-unit .rh-panel { margin-top: 0; border: 0; border-radius: 0; background: none; }
+@media (min-width: 768px) { :root:not(#_):not(#_):not(#_) .rh-unit .rh-line { padding: 26px 16px 0; } :root:not(#_):not(#_):not(#_) .rh-unit .rh-track { top: 55px; } }
+@media (min-width: 1100px) { :root:not(#_):not(#_):not(#_) .rh-journey .rh-lead { white-space: nowrap; } }

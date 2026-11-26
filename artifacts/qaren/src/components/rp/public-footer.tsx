@@ -37,7 +37,7 @@ function FootLink({ label, href }: { label: string; href: string }) {
 
 /** Who runs the site and the rules it works by; always visible, never folded on phones. */
 const companyLinks = CARDS_ONLY
-  ? [["تصفّح البطاقات", "/browse"], ["حصادي", "/harvest"], ["من نحن", "/about"], [NAMES.method, "/how-we-compare"], ["تواصل معنا", "/contact"], ["سياسة الخصوصية", "/privacy"], ["شروط الاستخدام", "/terms"]]
+  ? [["تصفّح البطاقات", "/browse"], ["تواصل معنا", "/contact"], ["سياسة الخصوصية", "/privacy"], ["شروط الاستخدام", "/terms"]]
   : [["من نحن", "/about"], ["تواصل معنا", "/contact"], ["سياسة الخصوصية", "/privacy"], ["شروط الاستخدام", "/terms"], ["كيف نكسب المال", "/how-we-compare#revenue"], ["منهجية المقارنة", "/how-we-compare"]];
 export function PublicFooter() {
   // Phones get one collapsible row per sitemap column (the full list was ~1,800px of links);
