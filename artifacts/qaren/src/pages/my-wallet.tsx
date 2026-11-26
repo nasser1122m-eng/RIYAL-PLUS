@@ -7,7 +7,7 @@ import { HARVEST, SUBS } from "@/lib/site-tabs";
 import { GuideBubble, resetGuide } from "@/components/home/guide-bubble";
 import { BeforeAfter } from "@/components/rp/wallet-before-after";
 import { PayHere } from "@/components/rp/pay-here";
-import { WalletSubs } from "@/components/rp/wallet-subs";
+import { Commitments } from "@/components/rp/commitments";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Breadcrumbs } from "@/components/rp/shell";
@@ -1035,7 +1035,7 @@ export default function MyWalletPage() {
     part === "harvest"
       ? { title: "حصادي: كم ضاع عليك هالسنة، ووش تسوي | ريال+", description: "رقم واحد بالسنة على صرفك وبطاقاتك، وتحته خطتك مرتّبة من الأكبر ريالاً، خطوة خطوة." }
       : part === "subs"
-        ? { title: "خفّض فواتيرك: جوالك واشتراكاتك وفواتيرك | ريال+", description: "قل وش تدفع على جوالك واشتراكاتك وفواتيرك، وشوف كم تكلّفك بالسنة ووين تدفع أقل، بأسعار الشركات المنشورة وتاريخ قراءتها." }
+        ? { title: "التزاماتي: كل اللي يتكرر عليك دفعه | ريال+", description: "اشتراكاتك وجوالك وفواتيرك والتزاماتك في مكان واحد: كم تطلع بالشهر والسنة، ووش الجاي في 14 يوم. بدون ربط بنكي." }
         : {
             title: "محفظتي: كم ترجع لك بطاقاتك مع بعض؟",
             description: "أضف البطاقات الائتمانية اللي معك وشوف كم ترجع لك مع بعض بالسنة بعد رسومها، وأي بطاقة تدفع فيها على كل نوع صرف، وعروض بطاقاتك.",
@@ -1244,7 +1244,14 @@ export default function MyWalletPage() {
   if (part === "subs") {
     return (
       <>
-        <WalletSubs pay={payLine && payCard ? { card: payCard, ratePct: payLine.ratePct, categoryAr: payLine.categoryAr } : null} />
+        {/* 26 Nov 2026: «التزاماتي» takes the place of «خفّض فواتيرك» here (components/rp/commitments.tsx). */}
+        <Commitments
+          pay={payLine && payCard ? { cardId: payCard.id, name: shortCardName(payCard.nameAr, payCard.bank?.slug), ratePct: payLine.ratePct } : null}
+          cards={heldIds.flatMap((id) => {
+            const c = byId.get(id);
+            return c ? [{ id: c.id, name: shortCardName(c.nameAr, c.bank?.slug), annualFee: c.annualFee ?? null }] : [];
+          })}
+        />
         <GuideBubble id="subs" when title="خلنا نشوف اشتراكاتك بعد">
           <p>الحين عرفت كيف توزّع مشترياتك على بطاقاتك.</p>
           <p>أضف اللي تدفع عليه وقل لنا كم تستخدمه، ونوريك وش تقدر تفاوض عليه ووين ممكن توفّر.</p>

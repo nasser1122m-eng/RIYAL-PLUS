@@ -32,6 +32,7 @@ import {
   type KnownStore,
   type MonthSummary,
 } from "@/lib/daily";
+import { loadCommit, matchCommitment, paidByMessage, saveCommit } from "@/lib/commitments";
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
@@ -73,6 +74,11 @@ interface Draft {
   key?: string;
   last4?: string | null;
   foreign?: SmsRead["foreign"];
+  /**
+   * The message is a payment of one of his commitments («التزاماتي»: the same store, and an amount within a tenth):
+   * it is marked paid there and is not a purchase here, unless he says it is an ordinary purchase.
+   */
+  commit?: { id: string; name: string } | null;
 }
 
 const toAmount = (text: string): number | null => {
@@ -701,7 +707,8 @@ function AddSheet({ open, onOpenChange, state, stores, cards, onSave }: { open: 
   const read = () => {
     const now = riyadhNow();
     const result = readBankSms(text, now);
-    const have = new Set(state.txs.map((t) => t.key).filter(Boolean));
+    const commitments = loadCommit();
+    const have = new Set([...state.txs.map((t) => t.key).filter(Boolean), ...commitments.paidKeys]);
     const fresh = result.reads.filter((m) => !have.has(m.key));
     const again = result.reads.length - fresh.length;
     const lines: string[] = [];
@@ -723,6 +730,10 @@ function AddSheet({ open, onOpenChange, state, stores, cards, onSave }: { open: 
         key: m.key,
         last4: m.last4,
         foreign: m.foreign,
+        commit: (() => {
+          const c = !m.refund && m.amount != null ? matchCommitment(commitments.items, m.merchant, m.amount) : null;
+          return c ? { id: c.id, name: c.name } : null;
+        })(),
       };
     });
     // Text we could not read is never refused: he fills the fields himself.
@@ -737,11 +748,23 @@ function AddSheet({ open, onOpenChange, state, stores, cards, onSave }: { open: 
   };
 
   const save = (list: Draft[]) => {
-    if (!list.every((d) => complete(d, needCard))) {
+    const linked = list.filter((d) => d.commit);
+    const plain = list.filter((d) => !d.commit);
+    if (!plain.every((d) => complete(d, needCard))) {
       setMissing(true);
       return;
     }
-    onSave(list);
+    // The brief's one link: a commitment's payment is marked paid in «التزاماتي» and is not counted here.
+    if (linked.length > 0) {
+      const store = loadCommit();
+      for (const d of linked) {
+        store.items = store.items.map((c) => (c.id === d.commit?.id ? paidByMessage(c, d.at.slice(0, 10), toAmount(d.amount) ?? undefined) : c));
+        if (d.key) store.paidKeys = [...store.paidKeys, d.key];
+      }
+      saveCommit(store);
+      trackEvent("daily_commit_paid", { count: linked.length });
+    }
+    if (plain.length > 0) onSave(plain);
     onOpenChange(false);
   };
 
@@ -758,7 +781,7 @@ function AddSheet({ open, onOpenChange, state, stores, cards, onSave }: { open: 
           </KButton>
         ) : confirming && drafts.length > 0 ? (
           <KButton block onClick={() => save(drafts)} testId="button-tx-save">
-            {drafts.length === 1 ? "احفظ العملية" : `احفظ العمليات (${drafts.length})`}
+            {drafts.every((d) => d.commit) ? "علّمها مدفوعة" : drafts.length === 1 ? "احفظ العملية" : `احفظ العمليات (${drafts.length})`}
           </KButton>
         ) : confirming ? (
           <KButton block variant="secondary" onClick={() => onOpenChange(false)} testId="button-tx-close">
@@ -771,7 +794,7 @@ function AddSheet({ open, onOpenChange, state, stores, cards, onSave }: { open: 
         )
       }
     >
-      <div className="k-chips k-chips--row" role="radiogroup" aria-label="طريقة الإضافة">
+      <div className="k-chips k-chips--row dy-modes" role="radiogroup" aria-label="طريقة الإضافة">
         <KChip as="radio" chosen={mode === "paste"} onClick={() => setMode("paste")} testId="chip-mode-paste">
           الصق رسالة البنك
         </KChip>
@@ -806,7 +829,18 @@ function AddSheet({ open, onOpenChange, state, stores, cards, onSave }: { open: 
                   </KButton>
                 </p>
               ) : null}
-              <TxFields draft={d} onChange={(nd) => setDrafts(drafts.map((x) => (x.id === d.id ? nd : x)))} stores={stores} state={state} cards={cards} showDate missing={missing} />
+              {d.commit ? (
+                <div className="dy-form" data-testid="daily-draft-commit">
+                  <p className="dy-note">
+                    هذي دفعة التزامك «{d.commit.name}»: {d.amount} ريال لدى {d.merchant}. نعلّمها مدفوعة في «التزاماتي» وما نحسبها في صرفك اليومي.
+                  </p>
+                  <KButton variant="link" onClick={() => setDrafts(drafts.map((x) => (x.id === d.id ? { ...x, commit: null } : x)))} testId="button-not-commit">
+                    لا، احسبها عملية عادية
+                  </KButton>
+                </div>
+              ) : (
+                <TxFields draft={d} onChange={(nd) => setDrafts(drafts.map((x) => (x.id === d.id ? nd : x)))} stores={stores} state={state} cards={cards} showDate missing={missing} />
+              )}
             </div>
           ))}
           <KButton variant="link" onClick={() => setDrafts(null)} testId="button-tx-again">

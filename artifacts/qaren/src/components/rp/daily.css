@@ -114,6 +114,9 @@
 :root:not(#_) .dy-review-line { color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); font-variant-numeric: tabular-nums; }
 :root:not(#_) .dy-sub { margin: var(--k-s2) 0 0; color: var(--k-ink); font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
 
+/* A sheet's close button sits in its top corner: our first line starts under it, never beside it. */
+:root:not(#_) .k-sheet-body > :is(.dy-modes, .dy-form, .dy-form-lead, .dy-field, .dy-review, .dy-note):first-child { margin-top: var(--k-s3); }
+
 @media (min-width: 900px) {
   :root:not(#_) .dy-top-figure { font-size: 72px; }
 }

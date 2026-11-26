@@ -1,0 +1,77 @@
+/*
+ * «التزاماتي» (26 Nov 2026). The kit's tokens and the same :root:not(#_) prefix as kit.css; the forms are «صرفي
+ * اليومي»'s (daily.css). Owner's rules: no text under 13px, nothing tappable under 44px, no small grey side notes,
+ * and a colour never says something on its own.
+ */
+:root:not(#_) .cm-sec { display: flex; flex-direction: column; gap: var(--k-s4); }
+:root:not(#_) .cm-list { display: flex; flex-direction: column; gap: var(--k-s2); margin: 0; padding: 0; list-style: none; }
+:root:not(#_) .cm-amount { font-weight: var(--k-w-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* The 14 days */
+:root:not(#_) .cm-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--k-s2); margin: 0; padding: var(--k-s3); border-radius: var(--k-r-card); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); list-style: none; }
+:root:not(#_) .cm-cal li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--k-s2) 0; border-radius: var(--k-r-tile); color: var(--k-ink); font-size: var(--k-fs-caption); line-height: 1.3; }
+:root:not(#_) .cm-cal li span { color: var(--k-ink-2); font-weight: var(--k-w-semi); }
+:root:not(#_) .cm-cal li b { font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); font-variant-numeric: tabular-nums; }
+:root:not(#_) .cm-cal li i { width: 8px; height: 8px; border-radius: 50%; background: transparent; }
+:root:not(#_) .cm-cal li.has-pay { background: var(--k-chosen); }
+:root:not(#_) .cm-cal li.has-pay i { background: var(--k-money); }
+:root:not(#_) .cm-cal li.is-today { box-shadow: inset 0 0 0 var(--k-chosen-w) var(--k-action); }
+
+/* What falls due */
+:root:not(#_) .cm-up { display: flex; flex-direction: column; gap: var(--k-s1); padding: var(--k-s3) var(--k-s4); border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); color: var(--k-ink); }
+:root:not(#_) .cm-up p { margin: 0; font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+:root:not(#_) .cm-up-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--k-s3); }
+:root:not(#_) .cm-up-row b { min-width: 0; font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); overflow-wrap: anywhere; }
+:root:not(#_) .cm-up.is-late { box-shadow: inset 0 0 0 var(--k-chosen-w) var(--k-warning); }
+:root:not(#_) .cm-up.is-late .cm-up-when { color: var(--k-warning); font-weight: var(--k-w-bold); }
+:root:not(#_) .cm-ask { display: flex; align-items: center; justify-content: space-between; gap: var(--k-s3); font-weight: var(--k-w-bold); }
+
+/* The two sums, and the counter */
+:root:not(#_) .cm-sums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-s3); padding: var(--k-s4); border-radius: var(--k-r-card); background: var(--k-panel); color: var(--k-on-action); }
+:root:not(#_) .cm-sums p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--k-s2); margin: 0; }
+:root:not(#_) .cm-sums span { flex: 0 0 100%; font-size: var(--k-fs-body); font-weight: var(--k-w-semi); line-height: var(--k-lh-text); }
+:root:not(#_) .cm-sums b { color: var(--k-money-on-panel); font-size: var(--k-fs-figure); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); font-variant-numeric: tabular-nums; }
+:root:not(#_) .cm-sums small { font-size: var(--k-fs-body); font-weight: var(--k-w-semi); }
+:root:not(#_) .cm-saved { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-s2); margin: 0; padding: var(--k-s3) var(--k-s4); border-radius: var(--k-r-tile); background: var(--k-chosen); color: var(--k-ink); font-size: var(--k-fs-body); font-weight: var(--k-w-semi); line-height: var(--k-lh-text); }
+:root:not(#_) .cm-saved svg { flex: none; width: var(--k-icon); height: var(--k-icon); color: var(--k-money); }
+:root:not(#_) .cm-saved b { color: var(--k-money); font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); font-variant-numeric: tabular-nums; }
+
+/* A commitment */
+:root:not(#_) .cm-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--k-s2) var(--k-s3); padding: var(--k-s3) var(--k-s4); border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); color: var(--k-ink); }
+:root:not(#_) .cm-row.is-off { background: var(--k-soft); }
+:root:not(#_) .cm-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: var(--k-fs-body); line-height: var(--k-lh-text); font-variant-numeric: tabular-nums; }
+:root:not(#_) .cm-row-main b { font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); overflow-wrap: anywhere; }
+:root:not(#_) .cm-more { display: grid; place-items: center; width: var(--k-tap); height: var(--k-tap); margin: 0; margin-inline-end: calc(-1 * var(--k-s2)); padding: 0; border: 0; border-radius: var(--k-r-tile); background: transparent; color: var(--k-ink); cursor: pointer; }
+:root:not(#_) .cm-more:hover { background: var(--k-soft); }
+:root:not(#_) .cm-more svg { width: var(--k-icon); height: var(--k-icon); }
+:root:not(#_) :is(.cm-more, .cm-hint, .cm-menu-item, .cm-ready):focus-visible { outline: var(--k-chosen-w) solid var(--k-action); outline-offset: var(--k-chosen-w); }
+:root:not(#_) .cm-hint { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--k-s2); width: 100%; min-height: var(--k-tap); margin: 0; padding: var(--k-s2) var(--k-s3); border: 0; border-radius: var(--k-r-tile); background: var(--k-chosen); color: var(--k-ink); font-family: var(--k-font); font-size: var(--k-fs-body); font-weight: var(--k-w-semi); line-height: var(--k-lh-text); text-align: start; }
+:root:not(#_) button.cm-hint { cursor: pointer; }
+:root:not(#_) .cm-hint svg { flex: none; width: var(--k-icon); height: var(--k-icon); }
+
+/* The row's menu */
+:root:not(#_) .cm-menu { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+:root:not(#_) .cm-menu-item { display: flex; align-items: center; gap: var(--k-s3); width: 100%; min-height: 52px; margin: 0; padding: 0 var(--k-s2); border: 0; border-radius: var(--k-r-tile); background: transparent; color: var(--k-ink); font-family: var(--k-font); font-size: var(--k-fs-strong); font-weight: var(--k-w-semi); text-align: start; cursor: pointer; }
+:root:not(#_) .cm-menu-item:hover { background: var(--k-soft); }
+:root:not(#_) .cm-menu-item svg { flex: none; width: var(--k-icon); height: var(--k-icon); color: var(--k-action); }
+:root:not(#_) .cm-menu li + li { box-shadow: inset 0 var(--k-line-w) 0 var(--k-line); }
+
+/* The ready list */
+:root:not(#_) .cm-ready { display: flex; align-items: center; gap: var(--k-s3); width: 100%; min-height: 52px; margin: 0; padding: var(--k-s2) var(--k-s4); border: 0; border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); color: var(--k-ink); font-family: var(--k-font); font-size: var(--k-fs-body); line-height: var(--k-lh-text); text-align: start; cursor: pointer; }
+:root:not(#_) .cm-ready:hover { box-shadow: inset 0 0 0 var(--k-line-w) var(--k-action); }
+:root:not(#_) .cm-ready-name { flex: 1; min-width: 0; font-weight: var(--k-w-semi); overflow-wrap: anywhere; }
+:root:not(#_) .cm-ready svg { flex: none; width: var(--k-icon); height: var(--k-icon); color: var(--k-action); }
+:root:not(#_) .cm-ready.is-added { background: var(--k-chosen); cursor: default; }
+:root:not(#_) .cm-ready.is-added svg { color: var(--k-money); }
+
+/* Sheets: steps, alternatives, the question after the steps */
+:root:not(#_) .cm-note { color: var(--k-ink); font-size: var(--k-fs-body); font-weight: var(--k-w-regular); }
+:root:not(#_) .cm-steps { display: flex; flex-direction: column; gap: var(--k-s2); margin: 0; padding-inline-start: var(--k-s6); list-style: decimal; color: var(--k-ink); font-size: var(--k-fs-strong); line-height: var(--k-lh-text); }
+:root:not(#_) .cm-did { display: flex; flex-direction: column; gap: var(--k-s2); color: var(--k-ink); font-size: var(--k-fs-strong); }
+:root:not(#_) .cm-alt { display: flex; flex-direction: column; align-items: flex-start; gap: var(--k-s1); padding: var(--k-s3) var(--k-s4); border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+:root:not(#_) .cm-alt b { font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
+:root:not(#_) .cm-alt p { margin: 0; }
+:root:not(#_) .cm-alt-save { color: var(--k-money); font-weight: var(--k-w-bold); }
+
+/* A sheet's close button sits in its top corner: our first line starts under it, never beside it. */
+:root:not(#_) .k-sheet-body > :is(.dy-modes, .dy-form, .dy-form-lead, .dy-field, .dy-review, .cm-menu, .cm-list, .cm-steps):first-child { margin-top: var(--k-s3); }

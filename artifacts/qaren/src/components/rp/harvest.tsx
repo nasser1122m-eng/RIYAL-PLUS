@@ -93,7 +93,7 @@ export function Harvest({
             ]
           : []),
         ...(own && offersCount ? [{ key: "offers", name: own && heldIds.length > 1 ? "عروض بطاقاتك" : "عروض بطاقتك", line: heldIds.length > 1 ? "عروض على بطاقاتك" : "عروض على بطاقتك", sar: null, count: `${num(offersCount)} عرض`, href: "/offers?scope=mine" }] : []),
-        { key: "bills", name: "خفّض فواتيرك", line: "بدائل أرخص لاشتراكاتك", sar: null, href: SUBS },
+        { key: "bills", name: "التزاماتي", line: "اشتراكاتك وفواتيرك: كم تطلع، ووش الجاي", sar: null, href: SUBS },
       ]),
     [losing, own, gap, offersCount, heldIds.length],
   );

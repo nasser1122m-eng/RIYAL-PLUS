@@ -761,7 +761,7 @@ function AltDeal({ row, first, today }: { row: AltRow; first: boolean; today: st
  * The banks' own offers at gyms, from the offers the site already reads: a discount at the gym itself, whichever
  * card of his it is on. The biggest discount first; the tile is the site's own, with its last day and «حسب شروط البنك».
  */
-function GymCardOffers({ today }: { today: string }) {
+export function GymCardOffers({ today }: { today: string }) {
   const reply = usePublicOffers();
   const held = useHeldCards();
   const offers = (reply?.offers ?? [])
@@ -786,7 +786,7 @@ function GymCardOffers({ today }: { today: string }) {
  * Electricity after 1 January 2027, from the bill he pays now: the company's own two tariffs, and the fixed monthly
  * charge for his breaker size. An estimate, and it says how it was worked out.
  */
-function PowerNext({ amount, breaker, onBreaker }: { amount: number; breaker: string; onBreaker: (id: string) => void }) {
+export function PowerNext({ amount, breaker, onBreaker }: { amount: number; breaker: string; onBreaker: (id: string) => void }) {
   const r = amount > 0 ? powerAfter(amount, breaker) : null;
   return (
     <div className="wb-fix wb-power" data-testid="subs-power-next">
