@@ -8,7 +8,7 @@ import { useAuth, useClerk } from "@/lib/auth";
 import { ChevronDown, Heart, Menu, Search, User, X } from "lucide-react";
 import { AGENT_DOORS, agentDoor } from "@/lib/agent-doors";
 import { siteTabs, tabOf } from "@/lib/site-tabs";
-import { isGuest } from "@/lib/guest";
+import { isBarGuest } from "@/lib/guest";
 import { useGetMarketSnapshot, useListCards } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -131,7 +131,7 @@ export function PublicHeader() {
   const searchButton = useRef<HTMLButtonElement>(null);
   const closeSearch = () => { setSearch(false); searchButton.current?.focus(); };
   const { isSignedIn, isLoaded: authLoaded } = useAuth();
-  const guest = isGuest(authLoaded, isSignedIn);
+  const guest = isBarGuest(authLoaded, isSignedIn);
   const { signOut } = useClerk();
   const redirect = `?redirect_url=${encodeURIComponent(typeof window === "undefined" ? loc : window.location.pathname + window.location.search)}`;
   useEffect(() => { setMenu(""); setSheet(false); setSearch(false); }, [loc]);

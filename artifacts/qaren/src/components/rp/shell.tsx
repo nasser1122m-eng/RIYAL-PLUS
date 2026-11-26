@@ -5,7 +5,7 @@ import { useAuth, useClerk, useUser, SignInButton } from "@/lib/auth";
 import { Bell, ChevronDown, ChevronLeft, Heart, Menu, Search, Settings, User, CreditCard, LogOut, TrendingUp, Tag, House, Landmark, Calculator, MessageCircle, Scale, BookOpen, Wallet, Wheat, Compass, Mail, ReceiptText, CalendarClock, BadgePercent, LogIn, UserPlus } from "lucide-react";
 import { agentDoor } from "@/lib/agent-doors";
 import { siteTabs, tabOf, type SiteTab } from "@/lib/site-tabs";
-import { isGuest } from "@/lib/guest";
+import { isBarGuest } from "@/lib/guest";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -291,7 +291,7 @@ export function MobileBottomNav() {
   const TAB_ICON = { home: House, wallet: Wallet, daily: ReceiptText, commit: CalendarClock, deals: BadgePercent, signin: LogIn, signup: UserPlus } as const;
   // 26 Nov 2026 (the owner): without an account the bar is «الرئيسية» and «تسجيل الدخول», on a phone as on a computer.
   const { isSignedIn: member, isLoaded: authLoaded } = useAuth();
-  const guest = isGuest(authLoaded, member);
+  const guest = isBarGuest(authLoaded, member);
   const three = siteTabs(loc, !guest).map(({ tab, label, href }) => [label, href, TAB_ICON[tab], tab] as const);
   const items: readonly (readonly [string, string, typeof Wallet, SiteTab?])[] = CARDS_ONLY ? three : ([
     ["الرئيسية", "/", House],

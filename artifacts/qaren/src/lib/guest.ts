@@ -48,6 +48,16 @@ export function isGuest(isLoaded: boolean | undefined, isSignedIn: boolean | nul
   return authWorks() && !wasSignedIn();
 }
 
+/**
+ * The bar's own rule (27 Nov 2026, the owner): without an account it reads «الرئيسية» and «تسجيل الدخول», whether or
+ * not the sign-in service has answered. The services stay reachable from «الخدمات» at the foot of every page, and
+ * their pages are closed only where isGuest says so.
+ */
+export function isBarGuest(isLoaded: boolean | undefined, isSignedIn: boolean | null | undefined): boolean {
+  if (!GATED) return false;
+  return isLoaded ? !isSignedIn : !wasSignedIn();
+}
+
 /** The sign-in service has answered: remember it for the next page load. */
 export function markSignedIn(on: boolean): void {
   try {

@@ -137,6 +137,7 @@ import {
 } from "@/pages/index";
 import { usePrivatePathRobots } from "@/lib/page-meta";
 import { AuthFrame, MembersOnly } from "@/components/home/auth-frame";
+import ServicesPage from "@/pages/services";
 import { isGuest, isMemberPage, markSignedIn } from "@/lib/guest";
 import { useAuth } from "@/lib/auth";
 import { PointsHost } from "@/components/rp/points";
@@ -314,6 +315,7 @@ function Router() {
           <Route path="/commitments" component={CommitmentsPage} />
           <Route path="/deals" component={DealsPage} />
           <Route path="/browse" component={BrowsePage} />
+          <Route path="/services" component={ServicesPage} />
           <Route path="/demo/:screen?" component={DemoPage} />
           <Route path="/shops" component={ShopsPage} />
           <Route path="/shops/:slug" component={ShopPage} />
