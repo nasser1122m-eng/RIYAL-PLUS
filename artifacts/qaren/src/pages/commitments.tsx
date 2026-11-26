@@ -1,0 +1,33 @@
+import { useMemo } from "react";
+import { useListCards } from "@workspace/api-client-react";
+import { Commitments } from "@/components/rp/commitments";
+import { useHoldings } from "@/components/rp/wallet-phone";
+import { effectiveTotal, loadChoice } from "@/lib/my-wallet";
+import { shortCardName } from "@/lib/offer-words";
+import { usePageMeta } from "@/lib/page-meta";
+
+/**
+ * «التزاماتي» on its own address, /commitments, with its own tab (26 Nov 2026, the owner: «خلها قسم لحالها تماما»).
+ * It was first put inside «محفظتي» (/my-wallet/subscriptions), where he could not find it; that address now leads
+ * here. The page reads his wallet only to name his cards for «طريقة الدفع», to add a card's yearly fee, and to know
+ * his best card for subscriptions (the engine's own guide); with no wallet it works the same, without those.
+ */
+export default function CommitmentsPage() {
+  usePageMeta({
+    title: "التزاماتي: كل اللي يتكرر عليك دفعه",
+    description: "اشتراكاتك وجوالك وفواتيرك والتزاماتك في مكان واحد: كم تطلع بالشهر والسنة، ووش الجاي في 14 يوم. بدون ربط بنكي. بياناتك محفوظة على جهازك فقط.",
+  });
+  const wallet = useMemo(loadChoice, []);
+  const { data: catalog = [] } = useListCards({ limit: 250 });
+  const { reply } = useHoldings(wallet.ids, effectiveTotal(wallet), wallet.amounts, wallet.pref, false, false, wallet.compare === "islamic");
+  const cards = useMemo(
+    () => wallet.ids.flatMap((id) => {
+      const c = catalog.find((x) => x.id === id);
+      return c ? [{ id: c.id, name: shortCardName(c.nameAr, c.bank?.slug), annualFee: c.annualFee ?? null }] : [];
+    }),
+    [wallet.ids, catalog],
+  );
+  const line = wallet.ids.length > 0 ? (reply?.holdings?.guide.find((g) => g.category === "online") ?? null) : null;
+  const best = line ? cards.find((c) => c.id === line.cardId) : undefined;
+  return <Commitments pay={line && best ? { cardId: best.id, name: best.name, ratePct: line.ratePct } : null} cards={cards} />;
+}

@@ -71,6 +71,7 @@ import {
   RayyanAdvisor,
   MyWalletPage,
   DailyPage,
+  CommitmentsPage,
   BankOffersPage,
   ShopsPage,
   ShopPage,
@@ -302,9 +303,14 @@ function Router() {
           <Route path="/best-card" component={BestCardCalculator} />
           <Route path="/wallet" component={WalletPlanner} />
           <Route path="/rayyan" component={RayyanAdvisor} />
+          {/* 26 Nov 2026: «التزاماتي» moved to its own address; the one it had inside «محفظتي» leads there. */}
+          <Route path="/my-wallet/subscriptions">
+            <Redirect to="/commitments" replace />
+          </Route>
           <Route path="/my-wallet/:part?" component={MyWalletPage} />
           <Route path="/harvest" component={MyWalletPage} />
           <Route path="/daily" component={DailyPage} />
+          <Route path="/commitments" component={CommitmentsPage} />
           <Route path="/browse" component={BrowsePage} />
           <Route path="/demo/:screen?" component={DemoPage} />
           <Route path="/shops" component={ShopsPage} />

@@ -12,14 +12,20 @@
  * 26 Nov 2026 («صرفي اليومي», the owner's brief): a fourth tab, «صرفي», between «محفظتي» and «تواصل معنا». The name and
  * the place are the builder's proposal and wait for the owner's word.
  */
-export type SiteTab = "home" | "wallet" | "daily" | "contact";
-export const TAB_LABEL: Record<SiteTab, string> = { home: "الرئيسية", wallet: "محفظتي", daily: "صرفي", contact: "تواصل معنا" };
+/**
+ * 26 Nov 2026 (the owner: «خلها قسم لحالها تماما»): «التزاماتي» is a section of its own, the fifth tab, on its own
+ * address. It was inside «محفظتي» for a few hours, where he could not find it; the old address leads here.
+ */
+export type SiteTab = "home" | "wallet" | "daily" | "commit" | "contact";
+export const TAB_LABEL: Record<SiteTab, string> = { home: "الرئيسية", wallet: "محفظتي", daily: "صرفي", commit: "التزاماتي", contact: "تواصل معنا" };
 export const DAILY = "/daily";
 export const CONTACT = "/contact";
 export const HARVEST = "/harvest";
 export const WALLET = "/my-wallet";
 export const BROWSE = "/browse";
-export const SUBS = "/my-wallet/subscriptions";
+export const SUBS = "/commitments";
+/** Where «خفّض فواتيرك», then «التزاماتي», lived until 26 Nov 2026. Links people kept still work: it leads to SUBS. */
+export const SUBS_OLD = "/my-wallet/subscriptions";
 
 const clean = (loc: string): string => loc.split("?")[0].replace(/\/+$/, "") || "/";
 export const onDemo = (loc: string): boolean => clean(loc) === "/demo" || clean(loc).startsWith("/demo/");
@@ -31,6 +37,7 @@ export function siteTabs(loc: string): { tab: SiteTab; label: string; href: stri
     { tab: "home", label: TAB_LABEL.home, href: "/" },
     { tab: "wallet", label: TAB_LABEL.wallet, href: demo ? "/demo/cards" : WALLET },
     { tab: "daily", label: TAB_LABEL.daily, href: DAILY },
+    { tab: "commit", label: TAB_LABEL.commit, href: SUBS },
     { tab: "contact", label: TAB_LABEL.contact, href: CONTACT },
   ];
 }
@@ -40,7 +47,8 @@ export function tabOf(loc: string): SiteTab | null {
   const path = clean(loc);
   if (onDemo(path)) return path === "/demo/cards" || path === "/demo/harvest" ? "wallet" : null;
   if (path === "/") return "home";
-  // «حصادي» and the subscriptions are parts of his wallet.
+  if (path === SUBS || path === SUBS_OLD) return "commit";
+  // «حصادي» is a part of his wallet.
   if (path === WALLET || path.startsWith(`${WALLET}/`) || path === HARVEST) return "wallet";
   if (path === DAILY) return "daily";
   if (path === CONTACT || path.startsWith(`${CONTACT}/`)) return "contact";
