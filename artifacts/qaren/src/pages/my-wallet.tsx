@@ -6,7 +6,7 @@ import { Harvest } from "@/components/rp/harvest";
 import { HARVEST, SUBS } from "@/lib/site-tabs";
 import { GuideBubble, resetGuide } from "@/components/home/guide-bubble";
 import { BeforeAfter } from "@/components/rp/wallet-before-after";
-import { GATED } from "@/lib/guest";
+import { isGuest } from "@/lib/guest";
 import { PayHere } from "@/components/rp/pay-here";
 import { Commitments } from "@/components/rp/commitments";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
@@ -1051,7 +1051,7 @@ export default function MyWalletPage() {
   const [picking, setPicking] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
   const addRef = useRef<HTMLButtonElement | null>(null);
-  const { isSignedIn: signedIn } = useAuth();
+  const { isSignedIn: signedIn, isLoaded: authLoaded } = useAuth();
   // The questions come first, once per browser; after «صمّم محفظتي» the page opens on the wallet.
   const [asking, setAsking] = useState(() => !loadAsked());
   // 17 Nov 2026 (loop 1): a first visit answers the 30-second entry; «عدّل» opens the detailed questions.
@@ -1383,7 +1383,7 @@ export default function MyWalletPage() {
               <KButton variant="secondary" block href="/offers" testId="link-wallet-offers">
                 <Tag aria-hidden /> عروض بطاقاتي
               </KButton>
-              {GATED && !signedIn ? (
+              {isGuest(authLoaded, signedIn) ? (
                 <section className="wm-feature" aria-labelledby="wm-save-t" data-testid="wallet-save">
                   <p className="wm-feature-tag">
                     <Check size={16} aria-hidden /> لا تضيّع نتيجتك

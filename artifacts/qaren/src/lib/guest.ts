@@ -12,6 +12,7 @@ export const GATED = ACCOUNTS_OPEN;
 
 const VISIT = "rp-guest-visit";
 const SIGNED = "rp-signed";
+const WORKS = "rp-auth-ok";
 /** What a guest's try leaves in this browser: his wallet's answers and the bubbles he has closed. */
 const GUEST_KEYS = ["rp-my-wallet", "rp-my-wallet-asked", "rp-my-wallet-estimate", "rp-my-wallet-draft", "rp-my-wallet-saved-at", "rp-guide-spend", "rp-guide-wallet"];
 
@@ -24,9 +25,33 @@ export function wasSignedIn(): boolean {
   }
 }
 
+/**
+ * Whether the sign-in service has ever answered in this browser. Until it has, nothing is closed and nothing is
+ * cleared: on an address where sign-in is not working (its keys are missing, say), every visitor would otherwise be a
+ * guest for ever, with no way in and nothing kept.
+ */
+export function authWorks(): boolean {
+  try {
+    return window.localStorage.getItem(WORKS) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether to treat him as a visitor without an account: the service's own answer once it has loaded; before that,
+ * what this browser last knew, and only if the service has ever answered here.
+ */
+export function isGuest(isLoaded: boolean | undefined, isSignedIn: boolean | null | undefined): boolean {
+  if (!GATED) return false;
+  if (isLoaded) return !isSignedIn;
+  return authWorks() && !wasSignedIn();
+}
+
 /** The sign-in service has answered: remember it for the next page load. */
 export function markSignedIn(on: boolean): void {
   try {
+    window.localStorage.setItem(WORKS, "1");
     if (on) window.localStorage.setItem(SIGNED, "1");
     else window.localStorage.removeItem(SIGNED);
   } catch {
@@ -43,7 +68,7 @@ export function startGuestVisit(): void {
   try {
     if (window.sessionStorage.getItem(VISIT) === "1") return;
     window.sessionStorage.setItem(VISIT, "1");
-    if (wasSignedIn()) return;
+    if (wasSignedIn() || !authWorks()) return;
     for (const key of GUEST_KEYS) window.localStorage.removeItem(key);
   } catch {
     // Storage refused: nothing was kept anyway.

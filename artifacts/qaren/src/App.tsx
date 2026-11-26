@@ -137,7 +137,7 @@ import {
 } from "@/pages/index";
 import { usePrivatePathRobots } from "@/lib/page-meta";
 import { AuthFrame, MembersOnly } from "@/components/home/auth-frame";
-import { GATED, isMemberPage, markSignedIn, wasSignedIn } from "@/lib/guest";
+import { isGuest, isMemberPage, markSignedIn } from "@/lib/guest";
 import { useAuth } from "@/lib/auth";
 import { PointsHost } from "@/components/rp/points";
 import { WalletSyncHost, useWalletVersion } from "@/components/rp/wallet-sync";
@@ -267,7 +267,7 @@ function Router() {
   // Once a visit (22 Nov 2026: «we can't see the home page when we click Riyal+»): after the first page, `/` is the
   // home page itself, so the logo opens it and a refresh keeps it (lib/landing.ts).
   if (here === "/" && CARDS_ONLY && loadAsked() && !visitBegun()) return <Redirect to={HARVEST} replace />;
-  if (GATED && isMemberPage(here) && !isSignedIn && (authLoaded || !wasSignedIn())) return <RoutedErrorBoundary><Shell><MembersOnly path={here} /></Shell></RoutedErrorBoundary>;
+  if (isMemberPage(here) && isGuest(authLoaded, isSignedIn)) return <RoutedErrorBoundary><Shell><MembersOnly path={here} /></Shell></RoutedErrorBoundary>;
   // «صرفي» became «حصادي»: its first address still opens it.
   if (here === "/my-wallet/spending") return <Redirect to={HARVEST} replace />;
   // «Hide until real» (Nasser's builder prompt, 20 Nov 2026): on the cards website a switched-off address opens the
