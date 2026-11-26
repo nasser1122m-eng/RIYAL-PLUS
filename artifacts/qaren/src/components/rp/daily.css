@@ -120,3 +120,20 @@
 @media (min-width: 900px) {
   :root:not(#_) .dy-top-figure { font-size: 72px; }
 }
+
+/* 26 Nov 2026 (one path): his commitments on «صرفي», and what comes next. */
+:root:not(#_):not(#_):not(#_) .dy-commit { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--seal-note, #fff); border: 1px solid var(--seal-line, #cbddd2); color: var(--seal-ink, #0b3d2e); text-decoration: none; transition: border-color .2s, box-shadow .2s; }
+:root:not(#_):not(#_):not(#_) .dy-commit:hover { border-color: var(--seal-money, #0a7a50); box-shadow: 0 8px 20px -14px rgb(6 34 25 / .5); }
+:root:not(#_):not(#_):not(#_) .dy-commit:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .dy-commit-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--seal-note-2, #e3f0e8); color: var(--seal-money, #0a7a50); }
+:root:not(#_):not(#_):not(#_) .dy-commit-words { display: grid; gap: 2px; min-width: 0; }
+:root:not(#_):not(#_):not(#_) .dy-commit-words b { font-size: 17px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .dy-commit-words span { color: var(--seal-ink-2, #3a5a4c); font-size: 14px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .dy-commit > svg { color: var(--seal-ink-2, #3a5a4c); }
+:root:not(#_):not(#_):not(#_) .dy-soon { display: grid; gap: 10px; padding: 20px 18px; border-radius: 16px; background: var(--seal-note-2, #e3f0e8); border: 1px dashed var(--seal-line-2, #94b3a3); }
+:root:not(#_):not(#_):not(#_) .dy-soon-tag { margin: 0; justify-self: start; padding: 2px 12px; border-radius: 999px; background: var(--seal-plate, #0b3d2e); color: var(--seal-cream, #f3fbf6); font-size: 13px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .dy-soon h2 { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: 20px; line-height: 1.4; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .dy-soon ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+:root:not(#_):not(#_):not(#_) .dy-soon li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; color: var(--seal-ink-2, #3a5a4c); font-size: 15px; line-height: 1.75; }
+:root:not(#_):not(#_):not(#_) .dy-soon li svg { width: 22px; height: 22px; margin-top: 3px; color: var(--seal-money, #0a7a50); }
+:root:not(#_):not(#_):not(#_) .dy-soon li b { color: var(--seal-ink, #0b3d2e); }

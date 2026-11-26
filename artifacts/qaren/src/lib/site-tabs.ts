@@ -41,8 +41,10 @@ export function siteTabs(loc: string): { tab: SiteTab; label: string; href: stri
   return [
     { tab: "home", label: TAB_LABEL.home, href: "/" },
     { tab: "wallet", label: TAB_LABEL.wallet, href: demo ? "/demo/cards" : WALLET },
-    { tab: "daily", label: TAB_LABEL.daily, href: DAILY },
+    // 26 Nov 2026 (the owner: one path): the bar follows the path, his wallet, then his commitments, then «صرفي»,
+    // the board that gathers both.
     { tab: "commit", label: TAB_LABEL.commit, href: SUBS },
+    { tab: "daily", label: TAB_LABEL.daily, href: DAILY },
     { tab: "deals", label: TAB_LABEL.deals, href: DEALS },
   ];
 }

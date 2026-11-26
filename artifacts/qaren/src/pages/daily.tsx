@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronLeft, Plus } from "lucide-react";
+import { CalendarClock, Check, ChevronLeft, Plus, Sparkles, Target } from "lucide-react";
 import { useListCards } from "@workspace/api-client-react";
 import { KButton, KChip, KPageHeader, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
@@ -33,12 +33,13 @@ import {
   type MonthSummary,
 } from "@/lib/daily";
 import { InvoiceSheet } from "@/components/rp/invoice-sheet";
-import { loadCommit, matchCommitment, paidByMessage, saveCommit } from "@/lib/commitments";
+import { activeFirst, daysAr, loadCommit, matchCommitment, paidByMessage, saveCommit, totals, upcoming } from "@/lib/commitments";
 import { proveBankMessage } from "@/lib/deals-flow";
-import { loadChoice } from "@/lib/my-wallet";
+import { loadAsked, loadChoice } from "@/lib/my-wallet";
+import { GuideBubble } from "@/components/home/guide-bubble";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
-import { WALLET } from "@/lib/site-tabs";
+import { SUBS, WALLET } from "@/lib/site-tabs";
 import "@/components/rp/daily.css";
 
 /**
@@ -222,6 +223,25 @@ export default function DailyPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.set, cycle.start, budget]);
 
+  // 26 Nov 2026 (the owner: one path): he answered «محفظتي»'s questions, so «صرفي» opens on those numbers as his
+  // budget instead of asking again. «عدّل الميزانية» still changes them here.
+  const answered = useMemo(() => loadAsked() && (wallet.ids.length > 0 || Object.keys(wallet.amounts).length > 0), [wallet]);
+  useEffect(() => {
+    if (state.set || !answered) return;
+    const limits = limitsFromWallet(wallet, true);
+    if (budgetOf(limits) > 0) {
+      update({ ...state, set: true, limits });
+      trackEvent("daily_setup", { from: "wallet" });
+    }
+    // Once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // His commitments, read from «التزاماتي»: what they take a month, and the next one due.
+  const commit = useMemo(() => {
+    const items = activeFirst(loadCommit().items);
+    return { count: items.length, month: totals(items).month, next: upcoming(items, today)[0] ?? null };
+  }, [today]);
+
   const months = useMemo(() => pastMonths(state, today), [state, today]);
   const progress = useMemo(() => progressOf(state, today), [state, today]);
 
@@ -309,6 +329,30 @@ export default function DailyPage() {
         أضف عملية
       </KButton>
 
+      {/* 26 Nov 2026 (the owner: one path): his commitments beside his spending, from «التزاماتي». */}
+      <a className="dy-commit" href={SUBS} data-testid="daily-commitments">
+        <span className="dy-commit-icon" aria-hidden>
+          <CalendarClock />
+        </span>
+        {commit.count > 0 ? (
+          <span className="dy-commit-words">
+            <b>
+              التزاماتك: {moneyAr(Math.round(commit.month))} ريال بالشهر
+            </b>
+            <span>
+              {commit.count === 1 ? "التزام واحد" : commit.count === 2 ? "التزامين" : `${commit.count} التزامات`}
+              {commit.next ? ` · الجاي: ${commit.next.item.name}، ${daysAr(commit.next.daysLeft)}` : " · ما فيه دفعة في 14 يوم"}
+            </span>
+          </span>
+        ) : (
+          <span className="dy-commit-words">
+            <b>أضف التزاماتك</b>
+            <span>اشتراكاتك وفواتيرك: كم تطلع بالشهر، ومتى موعد كل واحد.</span>
+          </span>
+        )}
+        <ChevronLeft aria-hidden />
+      </a>
+
       <section aria-labelledby="dy-last" data-testid="daily-list">
         <h2 id="dy-last" className="k-section-title">
           آخر العمليات
@@ -383,6 +427,31 @@ export default function DailyPage() {
           </>
         )}
       </section>
+
+      <section className="dy-soon" aria-labelledby="dy-soon-t" data-testid="daily-soon">
+        <p className="dy-soon-tag">قريباً</p>
+        <h2 id="dy-soon-t">هدفك، ومديرك المالي الذكي</h2>
+        <ul>
+          <li>
+            <Target aria-hidden />
+            <span>
+              <b>حط هدف</b> مثل «أوفّر 500 ريال بالشهر»، ونرتّب لك أذكى طريق له من صرفك والتزاماتك.
+            </span>
+          </li>
+          <li>
+            <Sparkles aria-hidden />
+            <span>
+              <b>مديرك المالي الذكي</b> يعطيك نصايح من أرقامك أنت، وتسأله إذا احتجت مساعدة أو استشارة.
+            </span>
+          </li>
+        </ul>
+      </section>
+
+      <GuideBubble id="daily" when title="هنا لوحتك: كل شي في مكان واحد">
+        <p>جمعنا أجوبتك من «محفظتي» و«التزاماتي»: بنود صرفك وكم حطّيت لكل بند، وكم باقي لك هالشهر.</p>
+        <p>أضف عملياتك وتابع كل بند، وشوف مواعيد التزاماتك: توقف أي واحد، تكمله، أو تاخذ تذكير قبل موعده.</p>
+        <p>وقريباً: تحط هدف، ومديرك المالي الذكي يساعدك توصله.</p>
+      </GuideBubble>
 
       <section aria-labelledby="dy-months" data-testid="daily-months">
         <h2 id="dy-months" className="k-section-title">

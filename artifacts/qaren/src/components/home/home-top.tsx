@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowLeft, CalendarClock, Check, ChevronLeft, ChevronRight, CreditCard as CardIcon, Repeat, ShoppingBag, Sparkles, Sprout, Wallet } from "lucide-react";
+import { ArrowDown, ArrowLeft, CalendarClock, Check, ChevronLeft, ChevronRight, CreditCard as CardIcon, LayoutDashboard, Repeat, ShoppingBag, Sparkles, Sprout, Wallet } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import type { CreditCard } from "@workspace/api-client-react";
 
@@ -10,7 +10,7 @@ import { trackEvent } from "@/lib/analytics";
 import { num, type HeldLine } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, SERVICES, cheaperPlans, serviceTips } from "@/lib/subs-catalog";
-import { WALLET } from "@/lib/site-tabs";
+import { DAILY, SUBS, WALLET } from "@/lib/site-tabs";
 
 import "./home-top.css";
 
@@ -279,22 +279,23 @@ interface Station {
   key: string;
   node: string;
   title: string;
-  text: string;
+  /** What he does at this step, and what he gets from it. */
+  doAr: string;
+  getAr: string;
+  href: string;
+  cta: string;
 }
 
 export function HomeJourney({ example }: { example: ExampleWallet | null }) {
   const reduce = useReducedMotion();
   const top = example?.lines[0] ?? null;
+  // 26 Nov 2026 (the owner: one path, clear stations): the stations are the site's own steps in the order he walks
+  // them. Each says what he does there and what he gets, and opens its page.
   const stations: Station[] = [
-    {
-      key: "card",
-      node: "1",
-      title: "ادفع بالبطاقة الصح",
-      text: "لكل نوع صرف بطاقة ترجع لك أكثر. نقارن البطاقات الائتمانية على صرفك أنت، ونقول لك أي وحدة تدفع فيها للبنزين وأي وحدة تخليها للمقاضي.",
-    },
-    { key: "offer", node: "2", title: "عند متجر عليه عرض", text: "بنكك ينشر عروض على بطاقتك في المطاعم والفنادق والمتاجر. نجمعها لك تحت بطاقاتك، عشان ما يفوتك عرض وأنت تدفع." },
-    { key: "bill", node: "3", title: "واشتراك بسعر أقل", text: "جوالك، مشاهدتك، وفواتير بيتك: نوريك وين تدفع أقل على نفس الخدمة، بأسعار الشركات المنشورة. بدون ما نقول لك الغها." },
-    { key: "back", node: "ريال+", title: "ويرجع لك ريال+", text: "رقم واحد بالسنة على صرفك، وتحته خطة مرتّبة من الأكبر. وبعدها تتابع كل شي من لوحة وحدة." },
+    { key: "card", node: "1", title: "محفظتي", doAr: "جاوب كم تصرف على كل فئة: مقاضي، بنزين، مطاعم وغيرها. أربع خطوات، بدون تسجيل.", getAr: "نقترح لك البطاقات اللي تناسب صرفك، ونقول لك أي بطاقة تدفع فيها لكل فئة، وكم ترجع لك بالسنة.", href: WALLET, cta: "ابدأ من محفظتي" },
+    { key: "bill", node: "2", title: "التزاماتي", doAr: "أضف اللي يتكرر عليك دفعه: جوالك، اشتراكاتك، وفواتيرك.", getAr: "تشوف كم تطلع بالشهر والسنة، وموعد كل واحد، ووين تقدر توفّر أو تفاوض. توقف أي التزام، تكمله، أو تاخذ تذكير قبل موعده.", href: SUBS, cta: "افتح التزاماتي" },
+    { key: "board", node: "3", title: "صرفي", doAr: "ما تعبّي شي من جديد: اللوحة تجمع أجوبتك من «محفظتي» و«التزاماتي».", getAr: "بنود صرفك وكم حطّيت لكل بند، كم باقي لك هالشهر، ومواعيد التزاماتك. كل شي قدّامك وتتابعه بسهولة.", href: DAILY, cta: "افتح صرفي" },
+    { key: "back", node: "ريال+", title: "ويرجع لك ريال+", doAr: "امشِ على الخطة: البطاقة الصح، والاشتراك الأرخص، والعرض اللي على بطاقتك.", getAr: "كل ريال تصرفه يرجّع لك شي. وقريباً تحط هدف، ومديرك المالي الذكي يساعدك توصله.", href: WALLET, cta: "ابدأ إدارة محفظتك" },
   ];
   const last = stations.length - 1;
   const [at, setAt] = useState(0);
@@ -334,9 +335,9 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
   return (
     <section id="journey" className="rh-journey" aria-labelledby="rh-journey-title" data-testid="home-journey">
       <div className="rh-wrap" ref={box}>
-        <p className="rh-kicker">رحلة الريال</p>
-        <h2 id="rh-journey-title">يطلع منك ريال… ويرجع لك ريال+</h2>
-        <p className="rh-lead">كل ريال تصرفه يمر على ثلاث محطات، وريال+ يتأكد إنه ما يعدّي وحدة منها بدون ما يرجّع لك شي. اضغط كل محطة.</p>
+        <p className="rh-kicker">رحلتك مع ريال+</p>
+        <h2 id="rh-journey-title">أربع محطات، وكل ريال يرجّع لك شي</h2>
+        <p className="rh-lead">كل محطة تبني على اللي قبلها: تجاوب مرة وحدة، وأجوبتك تمشي معك لين لوحتك. اضغط كل محطة وشوف وش تسوي فيها ووش تستفيد.</p>
 
         <div className="rh-line" role="tablist" aria-label="محطات رحلة الريال" onKeyDown={onKeys} style={{ ["--at" as string]: at, ["--n" as string]: last, ["--count" as string]: stations.length }}>
           <span className="rh-track" aria-hidden>
@@ -364,7 +365,19 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
         <div id="rh-panel" role="tabpanel" aria-labelledby={`rh-tab-${s.key}`} className="rh-panel" key={s.key} data-testid="home-station-panel">
           <div className="rh-panel-words">
             <h3>{s.title}</h3>
-            <p>{s.text}</p>
+            <dl className="rh-dl">
+              <div>
+                <dt>وش تسوي؟</dt>
+                <dd>{s.doAr}</dd>
+              </div>
+              <div>
+                <dt>وش تستفيد؟</dt>
+                <dd>{s.getAr}</dd>
+              </div>
+            </dl>
+            <Link href={s.href} className="rh-open" onClick={() => trackEvent("home_station_open", { station: s.key })} data-testid={`link-home-station-${s.key}`}>
+              {s.cta} <ArrowLeft size={18} aria-hidden />
+            </Link>
           </div>
           <div className={`rh-show rh-show--${s.key}`}>
             {s.key === "card" ? (
@@ -382,10 +395,10 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
               ) : (
                 <CardIcon className="rh-big-icon" aria-hidden />
               )
-            ) : s.key === "offer" ? (
-              <ShoppingBag className="rh-big-icon" aria-hidden />
             ) : s.key === "bill" ? (
-              <Repeat className="rh-big-icon" aria-hidden />
+              <CalendarClock className="rh-big-icon" aria-hidden />
+            ) : s.key === "board" ? (
+              <LayoutDashboard className="rh-big-icon" aria-hidden />
             ) : example ? (
               <p className="rh-total">
                 <span>مثال: يرجع بالسنة</span>
@@ -411,7 +424,7 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
 
         {/* 25 Nov 2026 (the owner: «وضّح موضوع التكامل»): the three stations are one picture of his money, not three tools. */}
         <div className="rh-one" aria-labelledby="rh-one-t" data-testid="home-one-place">
-          <p className="rh-one-tag">لوحة المتابعة · قريباً</p>
+          <p className="rh-one-tag">لوحة «صرفي»</p>
           <h3 id="rh-one-t">وكل هذا قدّامك في مكان واحد</h3>
           <p>ما نجاوبك مرة ونمشي. لوحة متابعة وحدة تخليك على اطلاع بكل ريال يطلع منك: صرفك وفئاته، اشتراكاتك ومواعيدها، وبطاقاتك وعروضها. ومعك مساعدك المالي الذكي، تسأله ويجاوبك من أرقامك أنت.</p>
           <ul>
@@ -432,8 +445,8 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
             </li>
             <li>
               <Sparkles aria-hidden />
-              <b>مساعدك المالي الذكي</b>
-              <span>تسأله عن صرفك واشتراكاتك، ويرتّب لك الخطوة الجاية.</span>
+              <b>مساعدك المالي الذكي <i>قريباً</i></b>
+              <span>تحط هدف ويرتّب لك أذكى طريق له، وتسأله عن صرفك والتزاماتك.</span>
             </li>
           </ul>
         </div>

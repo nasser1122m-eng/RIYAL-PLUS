@@ -1152,13 +1152,14 @@ export default function MyWalletPage() {
     resetGuide("wallet");
     window.scrollTo({ top: 0 });
   };
-  const finishQuick = (q: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare">) => {
+  const finishQuick = (q: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare"> & { exact?: boolean }) => {
     clearDraft();
     const next: WalletChoice = { ...choice, ids: q.ids, total: q.total, amounts: q.amounts, pref: "best", compare: q.compare };
     setChoice(next);
     saveAsked();
-    saveEstimate(true);
-    setEstimate(true);
+    // His own numbers for each kind are not an estimate.
+    saveEstimate(!q.exact);
+    setEstimate(!q.exact);
     setAsking(false);
     trackEvent("wallet_finish", { total: q.total, cards: q.ids.length, quick: true });
     countHeldCards(q.ids);
@@ -1252,10 +1253,6 @@ export default function MyWalletPage() {
             return c ? [{ id: c.id, name: shortCardName(c.nameAr, c.bank?.slug), annualFee: c.annualFee ?? null }] : [];
           })}
         />
-        <GuideBubble id="subs" when title="خلنا نشوف اشتراكاتك بعد">
-          <p>الحين عرفت كيف توزّع مشترياتك على بطاقاتك.</p>
-          <p>أضف اللي تدفع عليه وقل لنا كم تستخدمه، ونوريك وش تقدر تفاوض عليه ووين ممكن توفّر.</p>
-        </GuideBubble>
       </>
     );
   }
@@ -1264,7 +1261,7 @@ export default function MyWalletPage() {
     <>
       {asking && quick ? (
         <div className="k k-page" data-testid="wallet-ask">
-          <KPageHeader title={part === "cards" ? "خلنا نصمّم محفظتك" : "خلنا نحسب حصادك"} line="أربع ضغطات، بدون تسجيل وبدون رقم بطاقة." />
+          <KPageHeader title={part === "cards" ? "خلنا نصمّم محفظتك" : "خلنا نحسب حصادك"} line="أربع خطوات، بدون تسجيل وبدون رقم بطاقة." />
           <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} doneLabel={part === "cards" ? "صمّم محفظتي" : "احسب حصادي"} />
           <GuideBubble id="spend" when title="خلنا نبدأ بصرفك">
             <p>كم تدفع تقريباً في شهر عادي على المقاضي، البنزين، المطاعم وغيرها؟ تقديرك يكفي.</p>
@@ -1387,10 +1384,10 @@ export default function MyWalletPage() {
               </KButton>
               <section className="wm-feature" aria-labelledby="wm-feature-t" data-testid="wallet-next">
                 <p className="wm-feature-tag">
-                  <Repeat size={16} aria-hidden /> جديد · الخطوة الجاية
+                  <Repeat size={16} aria-hidden /> الخطوة الجاية
                 </p>
-                <h2 id="wm-feature-t">وفّر في اشتراكاتك بعد</h2>
-                <p className="wm-feature-line">عرفت كيف توزّع مشترياتك على بطاقاتك. أضف جوالك واشتراكاتك وفواتيرك، ونوريك وين تدفع أقل على نفس الخدمة، بدون ما نقول لك الغها.</p>
+                <h2 id="wm-feature-t">الخطوة الثانية: التزاماتك</h2>
+                <p className="wm-feature-line">عرفت كيف توزّع مشترياتك على بطاقاتك. أضف جوالك واشتراكاتك وفواتيرك في «التزاماتي»: نوريك مواعيدها ووين تدفع أقل، وبعدها تجتمع كلها مع صرفك في لوحة «صرفي».</p>
                 <Link href={SUBS} className="wm-feature-btn" onClick={() => trackEvent("wallet_add_subs", {})} data-testid="link-wallet-add-subs">
                   <Plus aria-hidden /> أضف اشتراكاتي
                 </Link>
