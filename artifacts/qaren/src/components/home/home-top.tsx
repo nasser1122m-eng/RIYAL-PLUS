@@ -56,7 +56,7 @@ export function useExampleWallet(all: CreditCard[]): ExampleWallet | null {
   }, [reply, all]);
 }
 
-const HERO_TEXT = "ريال+ دليلك للصرف بذكاء. اختر البطاقة الائتمانية اللي تناسبك، واعرف متى تستخدمها، ووفّر في اشتراكاتك بدون إلغائها.";
+const HERO_TEXT = "ريال+ دليلك للصرف بذكاء. اختر البطاقة اللي تناسبك، واعرف متى تستخدمها، ووفّر في مصاريفك واشتراكاتك.";
 
 /**
  * The subscriptions side of the hero: a refund receipt (design 5 of the ten), because what comes back from
@@ -209,7 +209,7 @@ export function HomeHero({ example }: { example: ExampleWallet | null }) {
               اعرف أكثر <ArrowDown size={18} aria-hidden />
             </button>
             <Link href={WALLET} className="rh-btn rh-btn--gold" onClick={() => trackEvent("home_design_wallet", { from: "hero" })} data-testid="link-home-design-wallet">
-              ابدأ إدارة محفظتك
+              ابدأ إدارة بطاقاتي
             </Link>
           </div>
           <p className="rh-free">مجاناً، بدون تسجيل وبدون رقم بطاقة.</p>
@@ -295,7 +295,7 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
     { key: "card", node: "1", title: "محفظتي", doAr: "جاوب كم تصرف على كل فئة: مقاضي، بنزين، مطاعم وغيرها. أربع خطوات، بدون تسجيل.", getAr: "نقترح لك البطاقات اللي تناسب صرفك، ونقول لك أي بطاقة تدفع فيها لكل فئة، وكم ترجع لك بالسنة.", href: WALLET, cta: "ابدأ من محفظتي" },
     { key: "bill", node: "2", title: "التزاماتي", doAr: "أضف اللي يتكرر عليك دفعه: جوالك، اشتراكاتك، وفواتيرك.", getAr: "تشوف كم تطلع بالشهر والسنة، وموعد كل واحد، ووين تقدر توفّر أو تفاوض. توقف أي التزام، تكمله، أو تاخذ تذكير قبل موعده.", href: SUBS, cta: "افتح التزاماتي" },
     { key: "board", node: "3", title: "صرفي", doAr: "ما تعبّي شي من جديد: اللوحة تجمع أجوبتك من «محفظتي» و«التزاماتي».", getAr: "بنود صرفك وكم حطّيت لكل بند، كم باقي لك هالشهر، ومواعيد التزاماتك. كل شي قدّامك وتتابعه بسهولة.", href: DAILY, cta: "افتح صرفي" },
-    { key: "back", node: "ريال+", title: "ويرجع لك ريال+", doAr: "امشِ على الخطة: البطاقة الصح، والاشتراك الأرخص، والعرض اللي على بطاقتك.", getAr: "كل ريال تصرفه يرجّع لك شي. وقريباً تحط هدف، ومديرك المالي الذكي يساعدك توصله.", href: WALLET, cta: "ابدأ إدارة محفظتك" },
+    { key: "back", node: "ريال+", title: "ويرجع لك ريال+", doAr: "امشِ على الخطة: البطاقة الصح، والاشتراك الأرخص، والعرض اللي على بطاقتك.", getAr: "كل ريال تصرفه يرجّع لك شي. وقريباً تحط هدف، ومديرك المالي الذكي يساعدك توصله.", href: WALLET, cta: "ابدأ إدارة بطاقاتي" },
   ];
   const last = stations.length - 1;
   const [at, setAt] = useState(0);
@@ -453,7 +453,7 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
 
         <div className="rh-end">
           <Link href={WALLET} className="rh-btn rh-btn--plate" onClick={() => trackEvent("home_design_wallet", { from: "journey" })} data-testid="link-home-design-wallet-2">
-            ابدأ إدارة محفظتك <ArrowLeft size={18} aria-hidden />
+            ابدأ إدارة بطاقاتي <ArrowLeft size={18} aria-hidden />
           </Link>
           <p>مجاناً، بدون تسجيل وبدون رقم بطاقة.</p>
         </div>
