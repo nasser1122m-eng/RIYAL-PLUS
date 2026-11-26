@@ -37,3 +37,14 @@
 :root:not(#_):not(#_):not(#_) .af-late { display: grid; gap: 8px; justify-items: stretch; width: min(100%, 440px); padding: 18px; border-radius: 16px; background: #FFF9EC; border: 1px solid #D9A441; color: var(--seal-ink, #0b3d2e); text-align: center; }
 :root:not(#_):not(#_):not(#_) .af-late b { font-size: 17px; font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .af-late span { color: #6B4A0A; font-size: 15px; line-height: 1.7; }
+
+/* 26 Nov 2026: what an account opens, as pictures with a word or two. */
+:root:not(#_):not(#_):not(#_) .af-side ul.af-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+:root:not(#_):not(#_):not(#_) .af-side .af-tiles li { grid-template-columns: 1fr; justify-items: center; gap: 4px; padding: 16px 10px 14px; text-align: center; cursor: default; transition: transform .35s cubic-bezier(.2, .7, .2, 1), background .35s, border-color .35s, box-shadow .35s; }
+:root:not(#_):not(#_):not(#_) .af-side .af-tiles li.is-on { transform: translateY(-4px) scale(1.03); background: rgb(124 240 184 / .14); border-color: var(--seal-gold, #7cf0b8); box-shadow: 0 18px 34px -18px rgb(0 0 0 / .6); }
+:root:not(#_):not(#_):not(#_) .af-side .af-tiles li > span.af-pic { display: grid; place-items: center; width: 100%; height: 72px; background: none; border-radius: 0; color: var(--seal-gold, #7cf0b8); }
+:root:not(#_):not(#_):not(#_) .af-pic-icon { width: 44px; height: 44px; }
+:root:not(#_):not(#_):not(#_) .af-side .af-tiles li b { font-size: 17px; }
+:root:not(#_):not(#_):not(#_) .af-side .af-tiles li small { font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { :root:not(#_):not(#_):not(#_) .af-side .af-tiles li { transition: none; } :root:not(#_):not(#_):not(#_) .af-side .af-tiles li.is-on { transform: none; } }
+:root:not(#_):not(#_):not(#_) .af-side .af-tiles li svg.af-pic-icon { width: 46px; height: 46px; }

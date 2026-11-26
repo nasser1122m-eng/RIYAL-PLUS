@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowLeft, BadgePercent, BellRing, CalendarClock, ChevronLeft, ChevronRight, CreditCard as CardIcon, GitCompareArrows, Handshake, LayoutDashboard, Sparkles, Tags, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowLeft, BadgePercent, BellRing, CalendarClock, ChevronLeft, ChevronRight, CreditCard as CardIcon, GitCompareArrows, Handshake, LayoutDashboard, RotateCcw, Sparkles, Tags, Wallet, type LucideIcon } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import type { CreditCard } from "@workspace/api-client-react";
 
 import { CardArt, useHoldings } from "@/components/rp/wallet-phone";
 import { trackEvent } from "@/lib/analytics";
 import { num, type HeldLine } from "@/lib/my-wallet";
-import { MOBILE_PLANS, cheaperPlans, money } from "@/lib/subs-catalog";
+import { MOBILE_BRANDS, MOBILE_PLANS, cheaperPlans, money } from "@/lib/subs-catalog";
+import { BrandLogo } from "@/components/rp/wallet-parts";
+import { categoryIcon } from "@/components/rp/category-icon";
+import { shortCardName } from "@/lib/offer-words";
 import { DAILY, DEALS, SUBS, WALLET } from "@/lib/site-tabs";
 
 import "./home-top.css";
@@ -81,7 +84,7 @@ const STATIONS: Station[] = [
 ];
 
 /** The small picture a station carries: a card and what it adds, a price and the cheaper one, a board, the total. */
-function StationArt({ station, example, size }: { station: StationKey; example: ExampleWallet | null; size: "sm" | "lg" }) {
+export function StationArt({ station, example, size }: { station: StationKey; example: ExampleWallet | null; size: "sm" | "lg" }) {
   const top = example?.lines[0]?.card ?? example?.cards[0] ?? null;
   if (station === "card")
     return (
@@ -123,12 +126,169 @@ function StationArt({ station, example, size }: { station: StationKey; example: 
   );
 }
 
+/**
+ * The station's own picture, as he will meet it on the site (the owner, 26 Nov 2026: «صور واقعية»): his cards with
+ * where each is used, a phone bill with the cheaper published plans, the board, and the receipt of what comes back.
+ * The cards and their rates are the engine's example; the plans are the catalogue's; the board's spending is drawn
+ * for the picture and says so.
+ */
+function StationPanel({ station, example }: { station: StationKey; example: ExampleWallet | null }) {
+  if (station === "card") {
+    const rows = example?.lines.slice(0, 3) ?? [];
+    return (
+      <div className="rp-shot" aria-hidden>
+        <p className="rp-shot-t">وين تستخدم كل بطاقة؟</p>
+        {rows.length > 0 ? (
+          rows.map((l) => {
+            const Icon = categoryIcon(l.category);
+            return (
+              <div key={l.category} className="rp-shot-row">
+                <span className="rp-shot-card">
+                  <CardArt card={l.card} />
+                </span>
+                <span className="rp-shot-w">
+                  <b>{shortCardName(l.card.nameAr, l.card.bank.slug)}</b>
+                  <span>
+                    {Icon ? <Icon /> : null} {l.categoryAr}
+                  </span>
+                </span>
+                <em dir="ltr">{Number.isInteger(l.ratePct!) ? l.ratePct : l.ratePct!.toFixed(1)}%</em>
+              </div>
+            );
+          })
+        ) : (
+          <div className="rp-shot-row">
+            <span className="rp-shot-card">
+              <img src={`${import.meta.env.BASE_URL}assets/cards/official/${FALLBACK_FACE}.png`} alt="" />
+            </span>
+            <span className="rp-shot-w">
+              <b>بطاقة لكل فئة</b>
+              <span>على صرفك أنت</span>
+            </span>
+          </div>
+        )}
+        {example ? (
+          <p className="rp-shot-sum">
+            <span>ترجع لك بالسنة</span>
+            <b>≈ {num(example.net)} ريال</b>
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+  if (station === "bill") {
+    const alts = PLAN_NOW ? cheaperPlans(PLAN_NOW, 30, 2) : [];
+    const brand = (id: string) => MOBILE_BRANDS.find((b) => b.id === id);
+    const nowBrand = PLAN_NOW ? brand(PLAN_NOW.brand) : undefined;
+    return (
+      <div className="rp-shot rp-shot--bill" aria-hidden>
+        {PLAN_NOW ? (
+          <div className="rp-shot-now">
+            {nowBrand ? <BrandLogo brand={nowBrand} size={40} /> : null}
+            <span className="rp-shot-w">
+              <b>تدفع الحين {money(PLAN_NOW.price)} ريال</b>
+              <span>
+                {nowBrand?.nameAr} {PLAN_NOW.name} · يكفيك 30 جيجا
+              </span>
+            </span>
+          </div>
+        ) : null}
+        {alts.map((p) => {
+          const b = brand(p.brand);
+          return (
+            <div key={p.id} className="rp-shot-row">
+              {b ? <BrandLogo brand={b} size={36} /> : null}
+              <span className="rp-shot-w">
+                <b>
+                  {b?.nameAr} · {p.name}
+                </b>
+                <span>{money(p.price)} ريال بالشهر</span>
+              </span>
+              <em>وفّر {money(Math.round((PLAN_NOW!.price - p.price) * 100) / 100)}</em>
+            </div>
+          );
+        })}
+        {PLAN_SAVES ? (
+          <p className="rp-shot-sum">
+            <span>توفّر بالسنة</span>
+            <b>{num(PLAN_SAVES)} ريال</b>
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+  if (station === "board") {
+    const cats = (example?.lines.slice(0, 3) ?? []).map((l, i) => ({ key: l.category, label: l.categoryAr, limit: l.monthly, fill: [72, 45, 88][i] }));
+    const budget = example?.monthly ?? EXAMPLE_MONTHLY;
+    return (
+      <div className="rp-shot rp-shot--board" aria-hidden>
+        <div className="rp-shot-left">
+          <span>باقي لك هالشهر</span>
+          <b>{num(Math.round(budget * 0.4))} ريال</b>
+          <i>
+            <u style={{ inlineSize: "60%" }} />
+          </i>
+        </div>
+        {cats.map((c) => {
+          const Icon = categoryIcon(c.key);
+          return (
+            <div key={c.key} className="rp-shot-cat">
+              <span>
+                {Icon ? <Icon /> : null} {c.label}
+              </span>
+              <small>من {num(c.limit)}</small>
+              <i>
+                <u style={{ inlineSize: `${c.fill}%` }} />
+              </i>
+            </div>
+          );
+        })}
+        <div className="rp-shot-due">
+          <CalendarClock />
+          <span>باقة الجوال</span>
+          <b>باقي يومين</b>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="rp-shot rp-shot--receipt" aria-hidden>
+      <p className="rp-shot-head">
+        <b>
+          ريال<i>+</i>
+        </b>
+        <span>إيصال استرجاع</span>
+      </p>
+      {example ? (
+        <p className="rp-shot-line">
+          <span>بطاقات على صرفك</span>
+          <b>{num(example.net)}</b>
+        </p>
+      ) : null}
+      {PLAN_SAVES ? (
+        <p className="rp-shot-line">
+          <span>باقة جوال أرخص</span>
+          <b>{num(PLAN_SAVES)}</b>
+        </p>
+      ) : null}
+      <p className="rp-shot-line">
+        <span>عروض بنكك عند متاجرك</span>
+        <b>+</b>
+      </p>
+      <p className="rp-shot-total">
+        <span>يرجع لك بالسنة</span>
+        <b>{example && PLAN_SAVES ? `≈ ${num(example.net + PLAN_SAVES)}` : "ريال+"}</b>
+      </p>
+    </div>
+  );
+}
+
 /** What the picture's figure is, in a few words; null when the picture carries none. */
 function artNote(station: StationKey, example: ExampleWallet | null): string | null {
-  if (station === "card") return example ? `مثال: ريال بالسنة على صرف ${num(example.monthly)} بالشهر` : null;
-  if (station === "bill") return PLAN_SAVES ? `مثال: باقة جوال، وفّر ${num(PLAN_SAVES)} ريال بالسنة` : null;
-  if (station === "back") return example && PLAN_SAVES ? "مثال: ريال بالسنة، بطاقات والتزامات" : null;
-  return null;
+  if (station === "card") return example ? `مثال على صرف ${num(example.monthly)} ريال بالشهر. النسب حسب شروط البنك.` : null;
+  if (station === "bill") return PLAN_NOW ? "مثال بأسعار الشركات المنشورة، شاملة الضريبة." : null;
+  if (station === "board") return "صورة توضيحية للوحة، بأرقام مثال.";
+  return example && PLAN_SAVES ? "مثال: بطاقات والتزامات، ريال بالسنة." : null;
 }
 
 export function HomeHero({ example }: { example: ExampleWallet | null }) {
@@ -266,7 +426,7 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
 
         <div id="rh-panel" role="tabpanel" aria-labelledby={`rh-tab-${s.key}`} className="rh-panel" key={s.key} data-testid="home-station-panel">
           <div className="rh-show">
-            <StationArt station={s.key} example={example} size="lg" />
+            <StationPanel station={s.key} example={example} />
             {note ? <small>{note}</small> : null}
           </div>
           <div className="rh-panel-words">
@@ -295,12 +455,12 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
   );
 }
 
-// ------------------------------------------------------------------ اكتشف أكثر
+// ------------------------------------------------------------------ اعرف أكثر
 
 interface Feature {
   key: string;
-  /** The question he might ask, as the chip reads. */
-  ask: string;
+  /** The face of the card: a word or two under its picture. */
+  word: string;
   title: string;
   line: string;
   where: string;
@@ -308,51 +468,68 @@ interface Feature {
   Icon: LucideIcon;
   soon?: boolean;
 }
-/** Every feature of the site behind a question, in the path's order. */
+/** Every feature of the site, in the path's order. A card shows its picture and a word; turned over, what it does. */
 const FEATURES: Feature[] = [
-  { key: "pick", ask: "أي بطاقة تناسبني؟", title: "بطاقات على صرفك أنت", line: "تجاوب كم تصرف على كل فئة، ونقترح لك بطاقتين أو ثلاث ترجع لك أكثر بعد رسومها. ما فيه «أفضل بطاقة» للكل.", where: "بطاقاتي", href: WALLET, Icon: CardIcon },
-  { key: "use", ask: "أدفع بأي بطاقة؟", title: "بطاقة لكل فئة", line: "لكل نوع صرف نقول لك أي بطاقة تطلّع: المقاضي، البنزين، المطاعم، والأونلاين، مع نسبة كل وحدة.", where: "بطاقاتي", href: WALLET, Icon: Wallet },
-  { key: "before", ask: "وش يتغيّر عن بطاقاتي الحين؟", title: "قبل وبعد", line: "أضف بطاقاتك الحالية، وتشوف كم ترجع لك الحين، وكم بترجع بعد اقتراحنا، والفرق بالريال.", where: "بطاقاتي", href: WALLET, Icon: GitCompareArrows },
-  { key: "cheaper", ask: "وين ألقى اشتراكي أرخص؟", title: "نفس الخدمة، بسعر أقل", line: "جوالك واشتراكاتك وفواتيرك: نقارن سعرك بالمنشور عند الشركات، ونوريك الأرخص وكم توفّر بالسنة. بدون ما تلغي شي.", where: "التزاماتي", href: SUBS, Icon: Tags },
-  { key: "talk", ask: "أقدر أفاوض؟", title: "رسالة تفاوض جاهزة", line: "وين ما فيه مجال تفاوض، مثل تجديد الإيجار، نجهّز لك الرسالة ومعها المصدر الرسمي، وترسلها أنت.", where: "التزاماتي", href: SUBS, Icon: Handshake },
-  { key: "left", ask: "كم باقي لي أصرف؟", title: "لوحة صرفك", line: "بنودك وكم حطّيت لكل بند، وكم باقي لك هالشهر. تسجّل مشترياتك وتشوف أي بند زاد.", where: "صرفي", href: DAILY, Icon: LayoutDashboard },
-  { key: "dates", ask: "متى تنسحب اشتراكاتي؟", title: "مواعيد التزاماتك", line: "كل التزام بموعده، مرتّب بالأقرب. تاخذ تذكير قبله، وتوقّفه أو تكمّله متى ما تبي.", where: "صرفي", href: DAILY, Icon: BellRing },
-  { key: "deals", ask: "فيه عروض على بطاقتي؟", title: "عروض بطاقاتك", line: "العروض اللي ينشرها بنكك على بطاقاتك أنت، بدل ما تدوّر عليها.", where: "عروضي", href: DEALS, Icon: BadgePercent },
-  { key: "ai", ask: "أبي أحد يساعدني", title: "مديرك المالي الذكي", line: "تحط هدف، ويرتّب لك أذكى طريق له من صرفك والتزاماتك، وتسأله متى ما احتجت.", where: "قريباً", href: DAILY, Icon: Sparkles, soon: true },
+  { key: "pick", word: "بطاقات على صرفك", title: "بطاقات على صرفك أنت", line: "تجاوب كم تصرف على كل فئة، ونقترح لك بطاقتين أو ثلاث ترجع لك أكثر بعد رسومها.", where: "بطاقاتي", href: WALLET, Icon: CardIcon },
+  { key: "use", word: "بطاقة لكل فئة", title: "أي بطاقة تدفع فيها؟", line: "لكل نوع صرف بطاقته: المقاضي، البنزين، المطاعم، والأونلاين، مع نسبة كل وحدة.", where: "بطاقاتي", href: WALLET, Icon: Wallet },
+  { key: "before", word: "قبل وبعد", title: "قبل وبعد", line: "كم ترجع لك بطاقاتك الحين، وكم بترجع بعد اقتراحنا، والفرق بالريال.", where: "بطاقاتي", href: WALLET, Icon: GitCompareArrows },
+  { key: "cheaper", word: "نفس الخدمة بأقل", title: "اشتراكك بسعر أقل", line: "نقارن جوالك واشتراكاتك وفواتيرك بالمنشور عند الشركات، ونوريك الأرخص وكم توفّر. بدون ما تلغي شي.", where: "التزاماتي", href: SUBS, Icon: Tags },
+  { key: "talk", word: "رسالة تفاوض", title: "تفاوض برسالة جاهزة", line: "وين ما فيه مجال تفاوض، مثل تجديد الإيجار، نجهّز لك الرسالة ومعها المصدر الرسمي، وترسلها أنت.", where: "التزاماتي", href: SUBS, Icon: Handshake },
+  { key: "left", word: "كم باقي لك", title: "لوحة صرفك", line: "بنودك وكم حطّيت لكل بند، وكم باقي لك هالشهر. تسجّل مشترياتك وتشوف أي بند زاد.", where: "صرفي", href: DAILY, Icon: LayoutDashboard },
+  { key: "dates", word: "تذكير قبل الدفعة", title: "مواعيد التزاماتك", line: "كل التزام بموعده، مرتّب بالأقرب. تاخذ تذكير قبله، وتوقّفه أو تكمّله متى ما تبي.", where: "صرفي", href: DAILY, Icon: BellRing },
+  { key: "deals", word: "عروض بطاقاتك", title: "عروض على بطاقاتك", line: "العروض اللي ينشرها بنكك على بطاقاتك أنت، بدل ما تدوّر عليها.", where: "عروضي", href: DEALS, Icon: BadgePercent },
+  { key: "ai", word: "مديرك المالي", title: "مديرك المالي الذكي", line: "تحط هدف، ويرتّب لك أذكى طريق له من صرفك والتزاماتك، وتسأله متى ما احتجت.", where: "قريباً", href: DAILY, Icon: Sparkles, soon: true },
 ];
 
 export function HomeFeatures() {
-  const [on, setOn] = useState(FEATURES[0].key);
-  const f = FEATURES.find((x) => x.key === on) ?? FEATURES[0];
+  const [turned, setTurned] = useState<string[]>([]);
+  const turn = (key: string) => {
+    setTurned((now) => (now.includes(key) ? now.filter((k) => k !== key) : [...now, key]));
+    trackEvent("home_feature", { key });
+  };
   return (
     <section className="rf" aria-labelledby="rf-title" data-testid="home-features">
       <div className="rh-wrap">
-        <p className="rh-kicker">اكتشف أكثر</p>
-        <h2 id="rf-title">وش تبي تعرف؟</h2>
-        <p className="rh-lead">اضغط سؤالك، ونوريك وين تلقى جوابه في ريال+.</p>
-        <div className="rf-grid">
-          <div className="rf-asks" role="tablist" aria-label="أسئلة">
-            {FEATURES.map((x) => (
-              <button key={x.key} type="button" role="tab" aria-selected={x.key === on} aria-controls="rf-card" className={`rf-ask${x.key === on ? " is-on" : ""}`} onClick={() => { setOn(x.key); trackEvent("home_feature", { key: x.key }); }} data-testid={`button-home-feature-${x.key}`}>
-                <x.Icon aria-hidden />
-                {x.ask}
-              </button>
-            ))}
-          </div>
-          <div id="rf-card" role="tabpanel" className="rf-card" key={f.key} data-testid="home-feature-card">
-            <span className="rf-icon" aria-hidden>
-              <f.Icon />
-            </span>
-            <p className={`rf-where${f.soon ? " is-soon" : ""}`}>{f.soon ? "قريباً" : `في «${f.where}»`}</p>
-            <h3>{f.title}</h3>
-            <p className="rf-line">{f.line}</p>
-            {f.soon ? null : (
-              <Link href={f.href} className="rh-open" onClick={() => trackEvent("home_feature_open", { key: f.key })} data-testid="link-home-feature-open">
-                افتح {f.where} <ArrowLeft size={18} aria-hidden />
-              </Link>
-            )}
-          </div>
-        </div>
+        <p className="rh-kicker">اعرف أكثر</p>
+        <h2 id="rf-title">كل اللي في ريال+</h2>
+        <p className="rh-lead">اقلب البطاقة وشوف وش تسوي لك.</p>
+        <ul className="rf-cards">
+          {FEATURES.map((f) => {
+            const on = turned.includes(f.key);
+            return (
+              <li key={f.key} className={`rf-flip${on ? " is-on" : ""}${f.soon ? " is-soon" : ""}`}>
+                <div className="rf-inner">
+                  <button type="button" className="rf-face rf-front" onClick={() => turn(f.key)} aria-expanded={on} aria-controls={`rf-back-${f.key}`} tabIndex={on ? -1 : 0} data-testid={`button-home-feature-${f.key}`}>
+                    <span className="rf-where">{f.soon ? "قريباً" : f.where}</span>
+                    <span className="rf-icon" aria-hidden>
+                      <f.Icon />
+                    </span>
+                    <b>{f.word}</b>
+                    <span className="rf-turn" aria-hidden>
+                      <RotateCcw /> اقلب
+                    </span>
+                  </button>
+                  <div className="rf-face rf-back" id={`rf-back-${f.key}`} aria-hidden={!on} data-testid={`home-feature-back-${f.key}`}>
+                    <h3>{f.title}</h3>
+                    <p>{f.line}</p>
+                    <div className="rf-back-acts">
+                      {f.soon ? (
+                        <span className="rf-soon">قريباً</span>
+                      ) : (
+                        <Link href={f.href} tabIndex={on ? 0 : -1} onClick={() => trackEvent("home_feature_open", { key: f.key })} data-testid={`link-home-feature-${f.key}`}>
+                          افتح {f.where} <ArrowLeft size={16} aria-hidden />
+                        </Link>
+                      )}
+                      <button type="button" onClick={() => turn(f.key)} tabIndex={on ? 0 : -1} aria-label="ارجع لوجه البطاقة">
+                        <RotateCcw />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
         <div className="rh-end">
           <Link href={WALLET} className="rh-btn rh-btn--plate" onClick={() => trackEvent("home_design_wallet", { from: "features" })} data-testid="link-home-design-wallet-2">
             ابدأ إدارة بطاقاتي <ArrowLeft size={18} aria-hidden />

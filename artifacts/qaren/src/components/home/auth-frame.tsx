@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "wouter";
-import { ArrowRight, BadgePercent, CalendarClock, ReceiptText, Wallet } from "lucide-react";
+import { ArrowRight, BadgePercent } from "lucide-react";
+
+import { StationArt } from "@/components/home/home-top";
 
 import { useAuth } from "@/lib/auth";
 
@@ -11,14 +13,23 @@ import "./auth-frame.css";
  * page (26 Nov 2026, the owner: «نطور صفحة تسجيل الدخول»). One side says what an account opens, in the site's own
  * four sections; the other holds the form. The form itself is the sign-in service's.
  */
-const OPENS = [
-  { Icon: Wallet, title: "محفظتي", line: "بطاقاتك ونتيجتك محفوظة، وما تعيد الأسئلة كل مرة." },
-  { Icon: CalendarClock, title: "التزاماتي", line: "وين تلقى اشتراكاتك وفواتيرك أرخص، ووين فيه مجال تفاوض." },
-  { Icon: ReceiptText, title: "صرفي", line: "لوحة وحدة: كم باقي لك هالشهر، بنودك، ومواعيد التزاماتك." },
-  { Icon: BadgePercent, title: "عروضي", line: "العروض اللي على بطاقاتك أنت." },
+type TileKey = "card" | "bill" | "board" | "deals";
+const OPENS: { key: TileKey; title: string; words: string }[] = [
+  { key: "card", title: "محفظتي", words: "بطاقاتك محفوظة" },
+  { key: "bill", title: "التزاماتي", words: "نفس الخدمة بأقل" },
+  { key: "board", title: "صرفي", words: "كم باقي لك" },
+  { key: "deals", title: "عروضي", words: "عروض بطاقاتك" },
 ];
 
+/** What an account opens, as four pictures with a word or two each; they light up in turn, and under his finger. */
 export function AuthBenefits({ title, line }: { title: string; line: string }) {
+  const [on, setOn] = useState(0);
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (held || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = window.setInterval(() => setOn((i) => (i + 1) % OPENS.length), 2200);
+    return () => window.clearInterval(t);
+  }, [held]);
   return (
     <div className="af-side">
       <Link href="/" className="af-logo" aria-label="ريال+، الرئيسية">
@@ -26,16 +37,14 @@ export function AuthBenefits({ title, line }: { title: string; line: string }) {
       </Link>
       <h1>{title}</h1>
       <p className="af-line">{line}</p>
-      <ul>
-        {OPENS.map(({ Icon, title: t, line: l }) => (
-          <li key={t}>
-            <span aria-hidden>
-              <Icon />
+      <ul className="af-tiles" onPointerLeave={() => setHeld(false)}>
+        {OPENS.map((o, i) => (
+          <li key={o.key} className={i === on ? "is-on" : undefined} onPointerEnter={() => { setHeld(true); setOn(i); }} onClick={() => { setHeld(true); setOn(i); }}>
+            <span className="af-pic" aria-hidden>
+              {o.key === "deals" ? <BadgePercent className="af-pic-icon" /> : <StationArt station={o.key} example={null} size="sm" />}
             </span>
-            <div>
-              <b>{t}</b>
-              <small>{l}</small>
-            </div>
+            <b>{o.title}</b>
+            <small>{o.words}</small>
           </li>
         ))}
       </ul>
@@ -56,7 +65,7 @@ export function AuthFrame({ mode, children, note }: { mode: "in" | "up"; childre
   return (
     <div dir="rtl" className="rp-public af" data-testid={`auth-${mode}`}>
       <AuthBenefits
-        title={mode === "in" ? "أهلاً برجعتك. كمّل من وين وقفت." : "أنشئ حسابك، واحفظ بطاقاتك."}
+        title={mode === "in" ? "أهلاً برجعتك. كمّل من وين وقفت." : "أنشئ حسابك، وابدأ إدارة أموالك بذكاء."}
         line={mode === "in" ? "سجّل دخولك وتلقى بطاقاتك والتزاماتك وصرفك مثل ما تركتها." : "الحساب مجاني وياخذ دقيقة. بدون رقم بطاقة وبدون ربط بنكي."}
       />
       <div className="af-form">

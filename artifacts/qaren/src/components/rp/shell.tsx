@@ -289,10 +289,10 @@ export function MobileBottomNav() {
   // 15 Nov 2026: the first door led back to the home page; it now opens the questions themselves.
   // 20 Nov 2026 (Nasser's builder prompt): the same three tabs on every page, in this order (lib/site-tabs.ts).
   const TAB_ICON = { home: House, wallet: Wallet, daily: ReceiptText, commit: CalendarClock, deals: BadgePercent, signin: LogIn, signup: UserPlus } as const;
-  // 26 Nov 2026 (the owner): without an account the bar is «الرئيسية», «تسجيل الدخول» and, on a phone, «أنشئ حساب».
+  // 26 Nov 2026 (the owner): without an account the bar is «الرئيسية» and «تسجيل الدخول», on a phone as on a computer.
   const { isSignedIn: member } = useAuth();
   const guest = GATED && !member;
-  const three = [...siteTabs(loc, !guest), ...(guest ? [{ tab: "signup" as const, label: "أنشئ حساب", href: "/sign-up" }] : [])].map(({ tab, label, href }) => [label, href, TAB_ICON[tab], tab] as const);
+  const three = siteTabs(loc, !guest).map(({ tab, label, href }) => [label, href, TAB_ICON[tab], tab] as const);
   const items: readonly (readonly [string, string, typeof Wallet, SiteTab?])[] = CARDS_ONLY ? three : ([
     ["الرئيسية", "/", House],
     ["البطاقات", "/cards", CreditCard],
