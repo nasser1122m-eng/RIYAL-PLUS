@@ -5,7 +5,20 @@ import { KButton, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
 import { trackEvent } from "@/lib/analytics";
 import { DAILY_CATS, budgetOf, moneyAr, type DailyCat, type KnownStore } from "@/lib/daily";
-import { readStatement, summarize, type Recurring, type StatementRead } from "@/lib/statement";
+import { readStatement, summarize, type RecurEvery, type RecurKind, type Recurring, type StatementRead } from "@/lib/statement";
+
+const KINDS: { key: RecurKind; label: string }[] = [
+  { key: "sub", label: "اشتراك" },
+  { key: "bill", label: "فاتورة" },
+  { key: "rent", label: "إيجار" },
+  { key: "loan", label: "قسط" },
+];
+const EVERY: { key: RecurEvery; label: string }[] = [
+  { key: "month", label: "كل شهر" },
+  { key: "quarter", label: "كل 3 شهور" },
+  { key: "half", label: "كل 6 شهور" },
+  { key: "year", label: "كل سنة" },
+];
 
 /**
  * «ارفع كشف حسابك» on «صرفي» (a trial, 26 Nov 2026): he picks his statement's file or pastes its rows, sees what we
@@ -33,6 +46,9 @@ export function StatementSheet({
   const [error, setError] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
+  // What he changed on a row before adding it: what it is, and how often it comes.
+  const [edits, setEdits] = useState<Record<string, { kind?: RecurKind; every?: RecurEvery }>>({});
+  const rowOf = (r: Recurring): Recurring => ({ ...r, ...edits[r.key] });
   const [done, setDone] = useState<{ budget: boolean; commits: number }>({ budget: false, commits: 0 });
   const file = useRef<HTMLInputElement | null>(null);
   const sum = useMemo(() => (read && read.txs.length > 0 ? summarize(read.txs, answered, stores) : null), [read, answered, stores]);
@@ -48,7 +64,10 @@ export function StatementSheet({
     }
     setError(null);
     setRead(result);
-    setPicked(summarize(result.txs, answered, stores).recurring.map((r) => r.key));
+    // Ticked from the start: the names we know sell a subscription or send a bill. Rent, instalments and the names we
+    // do not know wait for his word.
+    setPicked(summarize(result.txs, answered, stores).recurring.filter((r) => r.sure && (r.kind === "sub" || r.kind === "bill")).map((r) => r.key));
+    setEdits({});
     trackEvent("statement_read", { source, rows: result.txs.length });
   };
   const onFile = (f: File | undefined) => {
@@ -139,28 +158,53 @@ export function StatementSheet({
 
             <section className="st-part" aria-labelledby="st-c">
               <h3 id="st-c">يتكرر عليك دفعه</h3>
-              <p className="st-note">نفس الاسم كل شهر، بنفس المبلغ والموعد تقريباً. شيل العلامة عن اللي مو التزام.</p>
+              <p className="st-note">نفس الاسم بنفس المبلغ والموعد تقريباً. علّمنا على الشركات اللي نعرف إن لها اشتراك أو فاتورة، والباقي نسألك عنه. عدّل النوع والتكرار قبل الإضافة.</p>
               {sum.recurring.length === 0 ? (
-                <p className="st-note">ما لقينا دفعة تتكرر كل شهر في هالكشف. كشف شهرين أو أكثر يبيّنها.</p>
+                <p className="st-note">ما لقينا دفعة تتكرر في هالكشف. كشف ثلاثة أشهر أو أكثر يبيّنها.</p>
               ) : (
                 <>
                   <ul className="st-rec">
-                    {sum.recurring.map((r) => {
+                    {sum.recurring.map((raw) => {
+                      const r = rowOf(raw);
                       const on = picked.includes(r.key);
+                      const ask = !raw.sure ? "ما نعرف هالاسم. هل هو اشتراك أو التزام عليك؟" : raw.kind === "rent" ? "يبدو إنه إيجار. نعتمده تحت «الإيجار»؟" : raw.kind === "loan" ? "يبدو إنه قسط. نعتمده تحت «قسط»؟" : null;
                       return (
-                        <li key={r.key}>
-                          <button type="button" className={on ? "is-on" : undefined} aria-pressed={on} onClick={() => setPicked((now) => (on ? now.filter((k) => k !== r.key) : [...now, r.key]))} data-testid={`button-statement-rec-${r.key.replace(/\s+/g, "-")}`}>
+                        <li key={r.key} className={on ? "is-on" : undefined} data-testid={`statement-rec-${r.key.replace(/\s+/g, "-")}`}>
+                          <button type="button" className="st-rec-main" aria-pressed={on} onClick={() => setPicked((now) => (on ? now.filter((k) => k !== r.key) : [...now, r.key]))} data-testid={`button-statement-rec-${r.key.replace(/\s+/g, "-")}`}>
                             <span className="st-check" aria-hidden>
                               {on ? <Check /> : null}
                             </span>
                             <span className="st-rec-w">
                               <b>{r.name}</b>
                               <small>
-                                تكرر {r.months === 2 ? "شهرين" : `${r.months} شهور`}، يوم {r.day}
+                                شفناه {r.times === 2 ? "مرتين" : `${r.times} مرات`}، يوم {r.day}
                               </small>
                             </span>
                             <em>{moneyAr(r.amount)} ريال</em>
                           </button>
+                          {ask ? <p className="st-ask">{ask}</p> : null}
+                          <div className="st-rec-set">
+                            <label>
+                              <span>النوع</span>
+                              <select value={r.kind} onChange={(e) => setEdits((now) => ({ ...now, [r.key]: { ...now[r.key], kind: e.target.value as RecurKind } }))} data-testid={`select-statement-kind-${r.key.replace(/\s+/g, "-")}`}>
+                                {KINDS.map((k) => (
+                                  <option key={k.key} value={k.key}>
+                                    {k.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label>
+                              <span>يتكرر</span>
+                              <select value={r.every} onChange={(e) => setEdits((now) => ({ ...now, [r.key]: { ...now[r.key], every: e.target.value as RecurEvery } }))} data-testid={`select-statement-every-${r.key.replace(/\s+/g, "-")}`}>
+                                {EVERY.map((k) => (
+                                  <option key={k.key} value={k.key}>
+                                    {k.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          </div>
                         </li>
                       );
                     })}
@@ -170,7 +214,7 @@ export function StatementSheet({
                     variant="secondary"
                     disabled={done.commits > 0 || picked.length === 0}
                     onClick={() => {
-                      const list = sum.recurring.filter((r) => picked.includes(r.key));
+                      const list = sum.recurring.filter((r) => picked.includes(r.key)).map(rowOf);
                       onCommitments(list);
                       setDone((d) => ({ ...d, commits: list.length }));
                       trackEvent("statement_commitments", { count: list.length });

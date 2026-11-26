@@ -19,6 +19,8 @@ export interface StatementTx {
   merchant: string;
   /** Riyals out of the account, above zero. */
   amount: number;
+  /** A transfer or a payment by SADAD: never spending, but a rent or an instalment is often one. */
+  move?: boolean;
 }
 
 export interface StatementRead {
@@ -64,7 +66,9 @@ const HEAD_AMOUNT = /(المبلغ|مبلغ|amount|value|القيمة)/i;
 const HEAD_BALANCE = /(رصيد|balance)/i;
 
 const INCOME = /(راتب|رواتب|salary|payroll|إيداع|ايداع|deposit|refund|استرجاع|استرداد|reversal|cashback|كاش باك)/i;
-const MOVE = /(حوالة|حواله|تحويل|transfer|سداد بطاقة|تسديد بطاقة|card payment|سحب نقدي|صراف|\batm\b|cash withdrawal)/i;
+/** Money that only moves between his own things: never spending, never a commitment. */
+const OWN = /(سداد بطاقة|تسديد بطاقة|card payment|سحب نقدي|صراف|\batm\b|cash withdrawal)/i;
+const MOVE = /(حوالة|حواله|تحويل|transfer|سداد|sadad)/i;
 
 /** «26/11/2026», «2026-11-26», «26-Nov-2026», «26 نوفمبر 2026»: the date as «2026-11-26», or null. */
 const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12, يناير: 1, فبراير: 2, مارس: 3, أبريل: 4, ابريل: 4, مايو: 5, يونيو: 6, يوليو: 7, أغسطس: 8, اغسطس: 8, سبتمبر: 9, أكتوبر: 10, اكتوبر: 10, نوفمبر: 11, ديسمبر: 12 };
@@ -146,11 +150,11 @@ export function readStatement(raw: string): StatementRead {
       out.unread++;
       continue;
     }
-    if (INCOME.test(text) || MOVE.test(text)) {
+    if (INCOME.test(text) || OWN.test(text)) {
       out.ignored++;
       continue;
     }
-    out.txs.push({ date, merchant: text.replace(/\s+/g, " ").trim().slice(0, 60), amount });
+    out.txs.push({ date, merchant: text.replace(/\s+/g, " ").trim().slice(0, 60), amount, ...(MOVE.test(text) ? { move: true } : {}) });
   }
   return out;
 }
@@ -164,15 +168,44 @@ export interface StatementSummary {
   unknown: number;
   recurring: Recurring[];
 }
+/** What a repeating payment is: he confirms it, and may change it, before anything is added. */
+export type RecurKind = "sub" | "bill" | "rent" | "loan";
+export type RecurEvery = "month" | "quarter" | "half" | "year";
 export interface Recurring {
   key: string;
   name: string;
   /** What it takes each time, the middle of the amounts seen. */
   amount: number;
-  /** The months it was seen in. */
-  months: number;
+  /** How many times it was seen. */
+  times: number;
   /** The day of the month it last fell on. */
   day: number;
+  kind: RecurKind;
+  every: RecurEvery;
+  /**
+   * We know the name: a company that sells a subscription or sends a bill, or the row says rent or instalment. When
+   * false the row only looks like one (same amount, same day), and it is left unticked for him to judge.
+   */
+  sure: boolean;
+}
+
+/**
+ * Names that sell a subscription or a membership (the catalogue's services, and the apps people here subscribe to),
+ * and names that send a bill. A restaurant or a shop he visits every month is not in either, however regular.
+ */
+const SUB_NAMES = /(netflix|نتفل[يى]كس|shahid|شاهد|osn|disney|youtube|يوتيوب|spotify|anghami|أنغامي|انغامي|apple\.com|itunes|icloud|google\s?(one|storage|play)|playstation|xbox|prime|noon|نون|ninja|نينجا|careem|كريم|hungerstation|هنقرستيشن|jahez|جاهز|talabat|chatgpt|openai|microsoft|adobe|canva|linkedin|snapchat|telegram|\btod\b|jawwy|stc tv|thmanyah|ثمانية|crunchyroll|اشتراك|subscription|membership|عضوية)/i;
+const BILL_NAMES = /(\bstc\b|mobily|موبايلي|zain|زين|virgin|salam|سلام|الكهرباء|كهرباء|electricity|\bsec\b|المياه|مياه|water|\bnwc\b|إنترنت|انترنت|internet|fiber|فايبر|تأمين|تامين|insurance|gym|fitness|نادي|لياقة|مفوتر)/i;
+const RENT_NAMES = /(إيجار|ايجار|أجار|اجار|ejar|\brent)/i;
+const LOAN_NAMES = /(قسط|أقساط|اقساط|تمويل|قرض|installment|instalment|financ|\bloan|murabaha|مرابحة|tamara|تمارا|tabby|تابي)/i;
+
+/** The steps between the months it was seen in: 1 monthly, 3 quarterly, 6 half-yearly, 12 yearly; null when uneven. */
+function everyOf(months: string[]): RecurEvery | null {
+  const at = [...new Set(months)].sort().map((m) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)));
+  const gaps = at.slice(1).map((v, i) => v - at[i]);
+  if (gaps.length === 0) return null;
+  const step = gaps[0];
+  if (!gaps.every((g) => g === step)) return null;
+  return step === 1 ? "month" : step === 3 ? "quarter" : step === 6 ? "half" : step === 12 ? "year" : null;
 }
 
 const middle = (xs: number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
@@ -183,9 +216,11 @@ const EVERYDAY: DailyCat[] = ["groceries", "dining", "fuel", "shopping"];
 /**
  * What the statement says: what repeats, and a month's spending on each kind without it.
  *
- * A payment repeats when the same name appears in two months or more, once a month, on about the same day (five days
- * either way) and for about the same amount (a twentieth either way), and the name is not an everyday shop. What
- * repeats is a commitment, so it is left out of the kinds' sums: it would be counted twice otherwise.
+ * A payment repeats when the same name appears twice or more at an even step (every month, every three, six or
+ * twelve), once each time, on about the same day (five days either way) and for about the same amount (a twentieth
+ * either way). Then its name decides: a company that sells a subscription or sends a bill is one; a row that says rent
+ * or instalment is asked about under that name; a restaurant or a shop is dropped; any other name is shown unticked,
+ * for him to judge. What he may add is a commitment, so it is left out of the kinds' sums.
  */
 export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>, stores: KnownStore[]): StatementSummary {
   const months = [...new Set(txs.map((t) => t.date.slice(0, 7)))].sort();
@@ -198,25 +233,31 @@ export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>
   const recurring: Recurring[] = [];
   const repeats = new Set<string>();
   for (const [key, list] of byName) {
-    const seen = new Set(list.map((t) => t.date.slice(0, 7))).size;
-    if (seen < 2 || list.length !== seen) continue;
-    const cat = categoryOf(list[0].merchant, answered, stores);
-    if (cat && EVERYDAY.includes(cat)) continue;
+    const seen = list.map((t) => t.date.slice(0, 7));
+    if (list.length < 2 || new Set(seen).size !== list.length) continue;
+    const every = everyOf(seen);
+    if (!every) continue;
     const mid = middle(list.map((t) => t.amount));
     const days = list.map((t) => Number(t.date.slice(8, 10)));
     if (!list.every((t) => Math.abs(t.amount - mid) <= mid * 0.05) || Math.max(...days) - Math.min(...days) > 5) continue;
+    const name = list[0].merchant;
+    const kind: RecurKind | null = RENT_NAMES.test(name) ? "rent" : LOAN_NAMES.test(name) ? "loan" : SUB_NAMES.test(name) ? "sub" : BILL_NAMES.test(name) ? "bill" : null;
+    const cat = categoryOf(name, answered, stores);
+    // A plain transfer with no word for what it is, and an everyday shop, are not commitments.
+    if (!kind && (list[0].move || (cat && EVERYDAY.includes(cat)))) continue;
     const last = [...list].sort((a, b) => b.date.localeCompare(a.date))[0];
-    recurring.push({ key, name: last.merchant, amount: mid, months: seen, day: Number(last.date.slice(8, 10)) });
+    recurring.push({ key, name: last.merchant, amount: mid, times: list.length, day: Number(last.date.slice(8, 10)), kind: kind ?? "sub", every, sure: kind != null });
+    // Every row shown under «يتكرر» is out of the kinds' sums, ticked or not: the page says so over the sums.
     repeats.add(key);
   }
   const sums = Object.fromEntries(DAILY_CATS.map(({ key }) => [key, 0])) as Record<DailyCat, number>;
   let unknown = 0;
   for (const t of txs) {
-    if (repeats.has(merchantKey(t.merchant))) continue;
+    if (t.move || repeats.has(merchantKey(t.merchant))) continue;
     const cat = categoryOf(t.merchant, answered, stores);
     if (!cat) unknown++;
     sums[cat ?? "other"] += t.amount;
   }
   const monthly = Object.fromEntries(DAILY_CATS.map(({ key }) => [key, Math.round(sums[key] / n / 10) * 10])) as Record<DailyCat, number>;
-  return { months, monthly, unknown, recurring: recurring.sort((a, b) => b.amount - a.amount).slice(0, 20) };
+  return { months, monthly, unknown, recurring: recurring.sort((a, b) => Number(b.sure) - Number(a.sure) || b.amount - a.amount).slice(0, 20) };
 }

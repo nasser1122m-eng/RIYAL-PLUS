@@ -189,3 +189,14 @@
 :root:not(#_):not(#_):not(#_) .st-rec-w b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root:not(#_):not(#_):not(#_) .st-rec-w small { color: var(--seal-ink-2, #3a5a4c); font-size: 13px; }
 :root:not(#_):not(#_):not(#_) .st-rec em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 26 Nov 2026: a repeating payment's row: what it is and how often, his to change, and a question where we are not sure. */
+:root:not(#_):not(#_):not(#_) .st-rec li { display: grid; gap: 8px; padding: 8px; border: 1px solid var(--seal-line, #cbddd2); border-radius: 14px; background: #fff; }
+:root:not(#_):not(#_):not(#_) .st-rec li.is-on { border-color: var(--seal-money, #0a7a50); background: #EAF7F0; }
+:root:not(#_):not(#_):not(#_) .st-rec li .st-rec-main { border: 0; background: none; padding: 4px; min-height: 44px; }
+:root:not(#_):not(#_):not(#_) .st-rec li.is-on .st-check { background: var(--seal-ink, #0b3d2e); }
+:root:not(#_):not(#_):not(#_) .st-ask { margin: 0; padding: 8px 12px; border-radius: 10px; background: #FFF9EC; border: 1px solid #D9A441; color: #6B4A0A; font-size: 14px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .st-rec-set { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+:root:not(#_):not(#_):not(#_) .st-rec-set label { display: grid; gap: 2px; color: var(--seal-ink-2, #3a5a4c); font-size: 12.5px; }
+:root:not(#_):not(#_):not(#_) .st-rec-set select { min-height: 40px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--seal-line-2, #94b3a3); background: #fff; color: var(--seal-ink, #0b3d2e); font: inherit; font-size: 14.5px; }
+:root:not(#_):not(#_):not(#_) .st-rec-set select:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }

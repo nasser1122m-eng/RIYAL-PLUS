@@ -638,7 +638,7 @@ export default function DailyPage() {
         onBudget={(limits) => update({ ...state, set: true, limits })}
         onCommitments={(list) => {
           const have = new Set(commits.items.map((c) => c.name));
-          const next = { ...commits, items: [...commits.items, ...list.filter((r) => !have.has(r.name)).map((r) => blank({ name: r.name, amount: r.amount, next: nextDue(Math.min(28, Math.max(1, r.day)), today) }))] };
+          const next = { ...commits, items: [...commits.items, ...list.filter((r) => !have.has(r.name)).map((r) => blank({ name: r.kind === "loan" ? `قسط: ${r.name}` : r.kind === "rent" ? `الإيجار: ${r.name}` : r.name, amount: r.amount, every: r.every, next: nextDue(Math.min(28, Math.max(1, r.day)), today), ...(r.kind === "rent" ? { ref: { type: "bill" as const, bill: "rent" } } : {}) }))] };
           setCommits(next);
           saveCommit(next);
         }}
