@@ -81,3 +81,28 @@
 :root:not(#_):not(#_):not(#_) .cm-first b { font-size: 17px; font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .cm-first span { color: var(--seal-ink-2, #3a5a4c); font-size: 15px; line-height: 1.75; }
 :root:not(#_):not(#_):not(#_) .cm-explain { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--seal-note-2, #e3f0e8); color: var(--seal-ink-2, #3a5a4c); font-size: 14.5px; line-height: 1.7; }
+
+/* 26 Nov 2026 (the owner: «الأساسي وين أرخص، وإذا فيه مجال تفاوض»): the saving leads, on the page and on each row. */
+:root:not(#_):not(#_):not(#_) .cm-save { display: grid; gap: 2px; padding: 18px 20px; border-radius: 16px; background: var(--seal-plate, #0b3d2e); color: var(--seal-cream, #f3fbf6); }
+:root:not(#_):not(#_):not(#_) .cm-save > span { color: var(--seal-cream-2, #c5ddd0); font-size: 14.5px; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .cm-save b { color: var(--seal-gold, #7cf0b8); font-size: 34px; line-height: 1.15; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .cm-save b small { color: var(--seal-cream, #f3fbf6); font-size: 16px; font-weight: 400; }
+:root:not(#_):not(#_):not(#_) .cm-save b.cm-save-quiet { color: var(--seal-cream, #f3fbf6); font-size: 19px; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .cm-sums--quiet { background: var(--seal-note, #fff); color: var(--seal-ink, #0b3d2e); border: 1px solid var(--seal-line, #cbddd2); }
+:root:not(#_):not(#_):not(#_) .cm-sums--quiet span, :root:not(#_):not(#_):not(#_) .cm-sums--quiet small { color: var(--seal-ink-2, #3a5a4c); }
+:root:not(#_):not(#_):not(#_) .cm-sums--quiet b { color: var(--seal-ink, #0b3d2e); font-size: 20px; }
+:root:not(#_):not(#_):not(#_) .cm-deal { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; width: 100%; padding: 12px 14px; border: 1px solid var(--seal-money, #0a7a50); border-radius: 12px; background: #EAF7F0; color: var(--seal-ink, #0b3d2e); font: inherit; text-align: start; cursor: pointer; transition: background .2s; }
+:root:not(#_):not(#_):not(#_) .cm-deal:hover { background: #DDF2E6; }
+:root:not(#_):not(#_):not(#_) .cm-deal:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .cm-deal-tag { padding: 3px 10px; border-radius: 999px; background: var(--seal-money, #0a7a50); color: #fff; font-size: 13px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .cm-deal-words { display: grid; gap: 1px; min-width: 0; }
+:root:not(#_):not(#_):not(#_) .cm-deal-words b { font-size: 15.5px; font-weight: 700; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .cm-deal-words span { color: var(--seal-money, #0a7a50); font-size: 15px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .cm-deal-go { display: inline-flex; align-items: center; gap: 2px; color: var(--seal-ink, #0b3d2e); font-size: 14.5px; font-weight: 700; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .cm-deal-go svg { width: 18px; height: 18px; }
+:root:not(#_):not(#_):not(#_) .cm-deal--talk { border-color: #D9A441; background: #FFF9EC; }
+:root:not(#_):not(#_):not(#_) .cm-deal--talk:hover { background: #FFF2D6; }
+:root:not(#_):not(#_):not(#_) .cm-deal--talk .cm-deal-tag { background: #8A5A00; }
+:root:not(#_):not(#_):not(#_) .cm-deal--talk .cm-deal-words span { color: #6B4A0A; font-weight: 400; }
+:root:not(#_):not(#_):not(#_) .cm-none { grid-column: 1 / -1; margin: 0; color: var(--seal-ink-2, #3a5a4c); font-size: 14px; line-height: 1.6; }
+@media (max-width: 520px) { :root:not(#_):not(#_):not(#_) .cm-deal { grid-template-columns: auto minmax(0, 1fr); } :root:not(#_):not(#_):not(#_) .cm-deal-go { grid-column: 1 / -1; justify-self: end; } }

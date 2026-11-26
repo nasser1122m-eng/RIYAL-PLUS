@@ -140,6 +140,19 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   const sums = totals(state.items);
   const saved = savedOf(state.items);
   const active = useMemo(() => activeFirst(state.items), [state.items]);
+  // 26 Nov 2026 (the owner: «الهدف الأساسي وين أرخص، وإذا فيه مجال تفاوض»): each commitment leads with what it could
+  // cost less, the biggest saving first; dates and reminders are second and live on «صرفي».
+  const cheaper = useMemo(() => {
+    const rows = active.map((c) => {
+      const best = alternativesOf(c, state.items, today).find((a) => a.yearly != null && a.yearly >= 1) ?? null;
+      const fixes = billOf(c)?.fixes ?? [];
+      return { c, best, ways: fixes.length, talk: fixes.some((f) => f.copyAr) };
+    });
+    return rows.sort((a, b) => (b.best?.yearly ?? (b.ways ? 0.5 : 0)) - (a.best?.yearly ?? (a.ways ? 0.5 : 0)));
+  }, [active, state.items, today]);
+  const canSave = Math.round(cheaper.reduce((t, r) => t + (r.best?.yearly ?? 0), 0));
+  const withAlt = cheaper.filter((r) => r.best).length;
+  const withTalk = cheaper.filter((r) => !r.best && r.ways > 0).length;
   const off = useMemo(() => inactive(state.items), [state.items]);
   const rows = useMemo(() => upcoming(state.items, today), [state.items, today]);
   const days = useMemo(() => calendar(state.items, today), [state.items, today]);
@@ -158,12 +171,12 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
 
   return (
     <div className="k k-page cm" dir="rtl" data-testid="commitments">
-      <KPageHeader title="التزاماتي" line="أي شي تدفعه بشكل متكرر: جوالك، اشتراكاتك، فواتيرك. أضفها مرة وحدة، ونحسب لك كم تطلع بالشهر والسنة." />
+      <KPageHeader title="التزاماتي" line="أضف اللي تدفعه بشكل متكرر، ونوريك وين تلقاه أرخص، ووين فيه مجال تفاوض على سعره." />
 
       {state.items.length === 0 ? (
         <div className="cm-first" data-testid="commit-first">
-          <b>ابدأ بثلاثة أشياء تدفعها كل شهر</b>
-          <span>مثل باقة جوالك، اشتراك مشاهدة، وفاتورة الكهرباء. الاسم والمبلغ يكفون، والموعد اختياري تضيفه بعدين من «صرفي».</span>
+          <b>أضف اللي تدفعه، ونشوف لك وين أرخص</b>
+          <span>ابدأ بباقة جوالك واشتراكاتك وفواتيرك. لكل واحد ندوّر لك على سعر أقل منشور لنفس الخدمة، وإذا فيه مجال تفاوض نجهّز لك الرسالة.</span>
         </div>
       ) : (
         <div className="k-chips k-chips--row" role="radiogroup" aria-label="العرض">
@@ -226,7 +239,28 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
         </section>
       ) : (
         <section className="cm-sec" data-testid="commit-all">
-          <div className="cm-sums">
+          {active.length > 0 ? (
+            <div className={`cm-save${canSave > 0 ? "" : " is-none"}`} data-testid="commit-can-save">
+              {canSave > 0 ? (
+                <>
+                  <span>تقدر توفّر لغاية</span>
+                  <b>
+                    {money(canSave)} <small>ريال بالسنة</small>
+                  </b>
+                  <span>
+                    {withAlt === 1 ? "التزام واحد له" : withAlt === 2 ? "التزامين لهم" : `${withAlt} التزامات لها`} سعر أقل منشور لنفس الخدمة
+                    {withTalk > 0 ? `، و${withTalk === 1 ? "واحد" : withTalk} فيه طرق تخفّضه` : ""}.
+                  </span>
+                </>
+              ) : (
+                <>
+                  <b className="cm-save-quiet">{withTalk > 0 ? "فيه طرق تخفّض بعض التزاماتك" : "ما لقينا سعر أقل منشور لالتزاماتك الحين"}</b>
+                  <span>{withTalk > 0 ? "افتح «شوف الطرق» تحت الالتزام." : "اختر التزامك من القائمة الجاهزة (جوال، اشتراك، فاتورة) عشان نقارن سعره بالمنشور."}</span>
+                </>
+              )}
+            </div>
+          ) : null}
+          <div className="cm-sums cm-sums--quiet">
             <p>
               <span>مجموع الشهر</span>
               <b data-testid="sum-month">{money(sums.month)}</b>
@@ -248,7 +282,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             <p className="k-text-2">ما عندك التزام نشط. اضغط «أضف التزام».</p>
           ) : (
             <ul className="cm-list">
-              {active.map((c) => {
+              {cheaper.map(({ c, best, ways, talk }) => {
                 const hint = hintOf(c, state.items, pay, today);
                 return (
                   <li key={c.id} className="cm-row" data-testid={`row-${c.id}`}>
@@ -258,21 +292,42 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                         {money(amountOf(c))} ريال، {everyLabel(c.every)}
                         {c.variable ? "، متوسط آخر 3 أشهر" : ""}
                       </span>
-                      <span data-testid={`next-${c.id}`}>{c.next ? `الدفعة الجاية ${dateAr(c.next)}، ${daysAr(daysBetween(today, c.next))}` : "ما حدّدت موعد الدفع"}</span>
+                      {c.next ? <span data-testid={`next-${c.id}`}>الدفعة الجاية {dateAr(c.next)}، {daysAr(daysBetween(today, c.next))}</span> : null}
                     </div>
                     <button type="button" className="cm-more" onClick={() => setMenu(c)} aria-label={`خيارات ${c.name}`} data-testid={`more-${c.id}`}>
                       <MoreVertical aria-hidden />
                     </button>
-                    {hint?.kind === "alt" ? (
-                      <button type="button" className="cm-hint" onClick={() => setAlts(c)} data-testid={`hint-${c.id}`}>
-                        <span>{hint.textAr}</span>
-                        <ChevronLeft aria-hidden />
+                    {best ? (
+                      <button type="button" className="cm-deal" onClick={() => setAlts(c)} data-testid={`hint-${c.id}`}>
+                        <span className="cm-deal-tag">أرخص</span>
+                        <span className="cm-deal-words">
+                          <b>{best.titleAr}</b>
+                          <span>وفّر {money(Math.round(best.yearly as number))} ريال بالسنة</span>
+                        </span>
+                        <span className="cm-deal-go">
+                          شوف البدائل <ChevronLeft aria-hidden />
+                        </span>
                       </button>
-                    ) : hint ? (
+                    ) : ways > 0 ? (
+                      <button type="button" className="cm-deal cm-deal--talk" onClick={() => setWays(c)} data-testid={`ways-${c.id}`}>
+                        <span className="cm-deal-tag">{talk ? "فاوض" : "خفّضه"}</span>
+                        <span className="cm-deal-words">
+                          <b>{talk ? "فيه مجال تفاوض على سعره" : "فيه طرق تدفع أقل"}</b>
+                          <span>{talk ? "جهّزنا لك رسالة ترسلها أنت، ومعها المصدر الرسمي." : "من صفحة الجهة الرسمية نفسها."}</span>
+                        </span>
+                        <span className="cm-deal-go">
+                          شوف الطرق <ChevronLeft aria-hidden />
+                        </span>
+                      </button>
+                    ) : hint?.kind === "card" ? (
                       <p className="cm-hint" data-testid={`hint-${c.id}`}>
                         <span>{hint.textAr}</span>
                       </p>
-                    ) : null}
+                    ) : (
+                      <p className="cm-none" data-testid={`none-${c.id}`}>
+                        {c.ref ? "سعرك هو الأقل المنشور لهالخدمة الحين." : "كتبته بيدك، فما نقدر نقارن سعره. اختره من القائمة الجاهزة لو موجود."}
+                      </p>
+                    )}
                   </li>
                 );
               })}
