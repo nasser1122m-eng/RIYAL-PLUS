@@ -99,6 +99,30 @@ export function AuthFrame({ mode, children, note }: { mode: "in" | "up"; childre
   );
 }
 
+/**
+ * «تسجيل الدخول» on an address where sign-in cannot work yet (the hosting company's own address: the sign-in service
+ * needs the site's own domain). The same frame, and plain words in the form's place.
+ */
+export function AuthSoon() {
+  return (
+    <div dir="rtl" className="rp-public af" data-testid="auth-soon">
+      <AuthBenefits title="الحسابات تنفتح قريب" line="تسجيل الدخول يشتغل أول ما ينربط ريال+ بدومينه. لين ذاك الوقت كل الخدمات مفتوحة لك بدون حساب." />
+      <div className="af-form">
+        <Link href="/" className="af-back">
+          <ArrowRight aria-hidden /> الرئيسية
+        </Link>
+        <div className="af-late" role="status">
+          <b>تسجيل الدخول مو متاح على هذا العنوان</b>
+          <span>تقدر تستخدم كل الخدمات الحين بدون حساب.</span>
+          <Link href="/services" className="af-btn" data-testid="link-auth-soon-services">
+            افتح الخدمات
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** A members' page opened without an account: what it is, and the two ways in, coming back to the same page. */
 export function MembersOnly({ path }: { path: string }) {
   const back = `?redirect_url=${encodeURIComponent(path)}`;

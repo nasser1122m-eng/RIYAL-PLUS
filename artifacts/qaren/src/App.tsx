@@ -136,7 +136,7 @@ import {
   TermsPage,
 } from "@/pages/index";
 import { usePrivatePathRobots } from "@/lib/page-meta";
-import { AuthFrame, MembersOnly } from "@/components/home/auth-frame";
+import { AuthFrame, AuthSoon, MembersOnly } from "@/components/home/auth-frame";
 import ServicesPage from "@/pages/services";
 import { isGuest, isMemberPage, markSignedIn } from "@/lib/guest";
 import { useAuth } from "@/lib/auth";
@@ -451,8 +451,8 @@ function App() {
             <Switch>
               <Route path="/v2" component={TwinHome} />
               <Route path="/v2/cards" component={TwinCards} />
-              {!ACCOUNTS_SOON && <Route path="/sign-in/*?" component={SignInPage} />}
-              {!ACCOUNTS_SOON && <Route path="/sign-up/*?" component={SignUpPage} />}
+              <Route path="/sign-in/*?" component={ACCOUNTS_SOON ? AuthSoon : SignInPage} />
+              <Route path="/sign-up/*?" component={ACCOUNTS_SOON ? AuthSoon : SignUpPage} />
               <Route path="*" component={Router} />
             </Switch>
             <PrivatePathRobots />

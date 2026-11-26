@@ -54,7 +54,8 @@ export function isGuest(isLoaded: boolean | undefined, isSignedIn: boolean | nul
  * their pages are closed only where isGuest says so.
  */
 export function isBarGuest(isLoaded: boolean | undefined, isSignedIn: boolean | null | undefined): boolean {
-  if (!GATED) return false;
+  // On every address, the hosting company's own (onrender.com) included: there nobody can sign in yet, and the bar
+  // is the two all the same (the owner, 27 Nov 2026: «ليش باقي الشريط ما تغير»).
   return isLoaded ? !isSignedIn : !wasSignedIn();
 }
 
