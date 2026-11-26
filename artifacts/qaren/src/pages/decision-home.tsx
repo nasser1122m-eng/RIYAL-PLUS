@@ -19,7 +19,7 @@ import { HomeShops, HomeTopCards } from "@/components/rp/home-cards-only";
 import { groupCards, type CardGroupKey } from "@/lib/card-groups";
 import { COUNT, NAMES, countAr } from "@/lib/names";
 import { COMPANY } from "@/lib/company";
-import { HomeHero, HomeJourney, useExampleWallet } from "@/components/home/home-top";
+import { HomeFeatures, HomeHero, HomeJourney, useExampleWallet } from "@/components/home/home-top";
 
 /**
  * Home page (design approved 2 Nov 2026; calm edition 5 Nov 2026). Same layout: photo hero, three decisions,
@@ -223,6 +223,7 @@ export default function DecisionHome() {
     {/* 25 Nov 2026 (the owner's pick from the ten home pages): the hero says what Riyal+ is for with real cards, and
         «رحلة الريال» explains it station by station; «اعرف أكثر» scrolls to it and it ends on the same button. */}
     {CARDS_ONLY && <HomeJourney example={example} />}
+    {CARDS_ONLY && <HomeFeatures />}
 
     {/* ---------- FIVE WAYS IN: the five sections (the five kinds of card repeated the top cards; off since 15 Nov) ---------- */}
     {!CARDS_ONLY && (

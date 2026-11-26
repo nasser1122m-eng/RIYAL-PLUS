@@ -1,38 +1,35 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowLeft, CalendarClock, Check, ChevronLeft, ChevronRight, CreditCard as CardIcon, LayoutDashboard, Repeat, ShoppingBag, Sparkles, Sprout, Wallet } from "lucide-react";
+import { ArrowDown, ArrowLeft, BadgePercent, BellRing, CalendarClock, ChevronLeft, ChevronRight, CreditCard as CardIcon, GitCompareArrows, Handshake, LayoutDashboard, Sparkles, Tags, Wallet, type LucideIcon } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import type { CreditCard } from "@workspace/api-client-react";
 
-import { categoryIcon } from "@/components/rp/category-icon";
 import { CardArt, useHoldings } from "@/components/rp/wallet-phone";
 import { trackEvent } from "@/lib/analytics";
 import { num, type HeldLine } from "@/lib/my-wallet";
-import { shortCardName } from "@/lib/offer-words";
-import { BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, SERVICES, cheaperPlans, serviceTips } from "@/lib/subs-catalog";
-import { DAILY, SUBS, WALLET } from "@/lib/site-tabs";
+import { MOBILE_PLANS, cheaperPlans, money } from "@/lib/subs-catalog";
+import { DAILY, DEALS, SUBS, WALLET } from "@/lib/site-tabs";
 
 import "./home-top.css";
 
 /**
- * The home page's first two screens (25 Nov 2026, the owner's pick from «عشر صفحات رئيسية»): the hero says what
- * Riyal+ is for and shows it with real cards, and «رحلة الريال» (design 9 of the ten) explains the three places a
- * riyal comes back from, one station at a time.
+ * The home page's first screens (26 Nov 2026, the owner: «أسهل وأقل كلام، ورموز أكثر، بدون تقليل المعلومات»).
+ *  - The hero: the title, one line, two buttons, and beside them the path itself as a short line of stations
+ *    (design 9 of the ten, «رحلة الريال»), the site's own sections in the order he walks them.
+ *  - «رحلتك»: the same stations, one at a time, each a picture and a sentence or two.
+ *  - «اكتشف أكثر»: for the visitor who wants to read on, every feature behind a question he might ask.
  *
- * Nothing here is a typed figure. The cards, the «which card for which spending» lines, the rates and the yearly
- * total are the engine's own answer for a wallet built from nothing on 8,000 riyals a month (POST
- * /api/advisor/holdings, the request «محفظتي» sends), and are labelled as an example. Until it answers, or if it
- * fails, the hero shows three card faces with no claim on them and the stations keep their words without figures.
+ * No figure is typed. The card and the yearly total are the engine's answer for a wallet built from nothing on 8,000
+ * riyals a month (POST /api/advisor/holdings); the phone plans are the subscriptions catalogue's published prices.
+ * Each is marked «مثال». Until the engine answers, the pictures stay without a figure.
  */
 const EXAMPLE_MONTHLY = 8000;
 const NO_IDS: number[] = [];
 const NO_AMOUNTS = {};
-const FALLBACK_FACES = ["sab-cashback-visa", "alrajhi-signature-cashback-plus", "riyad-alhilal-platinum-cashback"];
-const rate = (pct: number) => `${Number.isInteger(pct) ? pct : pct.toFixed(1)}%`;
+const FALLBACK_FACE = "alrajhi-signature-cashback-plus";
 
 export interface ExampleWallet {
   cards: CreditCard[];
-  /** Which card carries each kind of spending, biggest spending first. */
   lines: (HeldLine & { card: CreditCard })[];
   net: number;
   monthly: number;
@@ -56,144 +53,91 @@ export function useExampleWallet(all: CreditCard[]): ExampleWallet | null {
   }, [reply, all]);
 }
 
+/** The subscriptions page's own example: a published phone plan, and the cheapest published one that covers 30 GB. */
+const PLAN_NOW = MOBILE_PLANS.find((p) => p.id === "stc-3plus") ?? null;
+const PLAN_BEST = PLAN_NOW ? (cheaperPlans(PLAN_NOW, 30, 1)[0] ?? null) : null;
+const PLAN_SAVES = PLAN_NOW && PLAN_BEST ? Math.round((PLAN_NOW.price - PLAN_BEST.price) * 12) : null;
+
 const HERO_TEXT = "ريال+ دليلك للصرف بذكاء. اختر البطاقة اللي تناسبك، واعرف متى تستخدمها، ووفّر في مصاريفك واشتراكاتك.";
 
-/**
- * The subscriptions side of the hero: a refund receipt (design 5 of the ten), because what comes back from
- * subscriptions is more than a cheaper price. Three ways, each from the subscriptions page's own catalogue: a
- * published phone plan that covers the same need, a subscription paid by the year at the company's own yearly price,
- * and the ready message to negotiate a lease from the official rent index. He ticks what he has and the total follows.
- */
-interface ReceiptLine {
-  key: string;
-  way: string;
+type StationKey = "card" | "bill" | "board" | "back";
+interface Station {
+  key: StationKey;
+  node: string;
   title: string;
+  /** A few words for the hero's line of stations. */
+  short: string;
+  /** A sentence or two for the station's own card. */
   line: string;
-  /** Riyals a year; null when it is a way with no published figure. */
-  yearly: number | null;
-  valueAr?: string;
+  href: string;
+  cta: string;
+  Icon: LucideIcon;
 }
-const RECEIPT: ReceiptLine[] = (() => {
-  const out: ReceiptLine[] = [];
-  const now = MOBILE_PLANS.find((p) => p.id === "stc-3plus");
-  const best = now ? cheaperPlans(now, 30, 1)[0] : undefined;
-  if (now && best) {
-    const brand = MOBILE_BRANDS.find((b) => b.id === best.brand)?.nameAr ?? "";
-    out.push({ key: "mobile", way: "بدّل", title: "باقة جوال تغطي حاجتك بأقل", line: `${best.name} عند ${brand} بدل ${now.name}، على 30 جيجا.`, yearly: (now.price - best.price) * 12 });
-  }
-  const video = SERVICES.find((s) => s.kind === "video" && s.plans.some((p) => p.yearly != null && p.price * 12 - p.yearly >= 1));
-  const plan = video?.plans.find((p) => p.yearly != null && p.price * 12 - p.yearly >= 1);
-  const tip = video && plan ? serviceTips({ [video.id]: plan.id })[0] : undefined;
-  if (tip && tip.yearly != null) out.push({ key: "yearly", way: "سنوي", title: tip.titleAr, line: tip.lineAr, yearly: tip.yearly });
-  const rent = BILL_TYPES.flatMap((b) => b.fixes).find((f) => f.copyAr);
-  if (rent) out.push({ key: "talk", way: "فاوض", title: "فاوض على إيجارك قبل التجديد", line: "رسالة جاهزة ترسلها أنت، ومعها مؤشر الإيجار الرسمي لمدينتك.", yearly: null, valueAr: "رسالة جاهزة" });
-  return out;
-})();
+const STATIONS: Station[] = [
+  { key: "card", node: "1", title: "بطاقاتي", short: "البطاقة الصح لكل فئة صرف", line: "جاوب كم تصرف على كل فئة، ونقول لك أي بطاقة ترجع لك أكثر.", href: WALLET, cta: "ابدأ من بطاقاتي", Icon: CardIcon },
+  { key: "bill", node: "2", title: "التزاماتي", short: "نفس الخدمة، بسعر أقل", line: "أضف اشتراكاتك وفواتيرك، ونوريك وين أرخص ووين تفاوض.", href: SUBS, cta: "افتح التزاماتي", Icon: Tags },
+  { key: "board", node: "3", title: "صرفي", short: "لوحة وحدة تتابع فيها كل شي", line: "لوحة تجمع أجوبتك: كم باقي لك، بنودك، ومواعيد التزاماتك.", href: DAILY, cta: "افتح صرفي", Icon: LayoutDashboard },
+  { key: "back", node: "ريال+", title: "ويرجع لك ريال+", short: "وكل ريال يرجّع لك شي", line: "امشِ على الخطة، وكل ريال تصرفه يرجّع لك شي.", href: WALLET, cta: "ابدأ إدارة بطاقاتي", Icon: Sparkles },
+];
 
-function SubsDemo() {
-  const reduce = useReducedMotion();
-  const all = RECEIPT.map((l) => l.key);
-  const [on, setOn] = useState<string[]>(all);
-  const [touched, setTouched] = useState(false);
-  // The receipt plays by itself: one line is struck out, the total drops, the line comes back, then the next one.
-  // It stops as soon as he ticks a line himself; still for visitors who ask for less motion.
-  const beat = useRef(0);
-  useEffect(() => {
-    if (touched || reduce || RECEIPT.length < 2) return;
-    const t = window.setInterval(() => {
-      beat.current += 1;
-      const off = beat.current % 2 === 1 ? RECEIPT[((beat.current - 1) / 2) % RECEIPT.length].key : null;
-      setOn(RECEIPT.map((l) => l.key).filter((k) => k !== off));
-    }, 1700);
-    return () => window.clearInterval(t);
-  }, [touched, reduce]);
-  const total = RECEIPT.filter((l) => on.includes(l.key)).reduce((t, l) => t + (l.yearly ?? 0), 0);
-  const toggle = (key: string) => {
-    setTouched(true);
-    setOn((now) => (now.includes(key) ? now.filter((k) => k !== key) : [...now, key]));
-    trackEvent("home_receipt_toggle", {});
-  };
+/** The small picture a station carries: a card and what it adds, a price and the cheaper one, a board, the total. */
+function StationArt({ station, example, size }: { station: StationKey; example: ExampleWallet | null; size: "sm" | "lg" }) {
+  const top = example?.lines[0]?.card ?? example?.cards[0] ?? null;
+  if (station === "card")
+    return (
+      <span className={`rs-art rs-art--card rs-art--${size}`} aria-hidden>
+        <span className="rs-face">{top ? <CardArt card={top} /> : <img src={`${import.meta.env.BASE_URL}assets/cards/official/${FALLBACK_FACE}.png`} alt="" />}</span>
+        <b className="rs-plus">{example ? `+${num(example.net)}` : "+"}</b>
+      </span>
+    );
+  if (station === "bill")
+    return (
+      <span className={`rs-art rs-art--bill rs-art--${size}`} aria-hidden>
+        {PLAN_NOW && PLAN_BEST ? (
+          <>
+            <s>{money(PLAN_NOW.price)}</s>
+            <ArrowLeft />
+            <b>{money(PLAN_BEST.price)}</b>
+          </>
+        ) : (
+          <Tags />
+        )}
+      </span>
+    );
+  if (station === "board")
+    return (
+      <span className={`rs-art rs-art--board rs-art--${size}`} aria-hidden>
+        <i className="rs-ring" />
+        <span className="rs-bars">
+          <i style={{ inlineSize: "82%" }} />
+          <i style={{ inlineSize: "56%" }} />
+          <i style={{ inlineSize: "34%" }} />
+        </span>
+        <CalendarClock />
+      </span>
+    );
   return (
-    <div className="rh-subs" data-testid="home-subs-demo">
-      <p className="rh-q">وش عندك منها؟ اشطب اللي ما عندك، والمجموع يتغيّر.</p>
-      <div className="rh-receipt">
-        <p className="rh-receipt-head">
-          <b>ريال<i>+</i></b>
-          <span>إيصال استرجاع · مثال</span>
-        </p>
-        <ul>
-          {RECEIPT.map((l) => {
-            const picked = on.includes(l.key);
-            return (
-              <li key={l.key}>
-                <button type="button" className={`rh-rline${picked ? " is-on" : ""}`} aria-pressed={picked} onClick={() => toggle(l.key)} data-testid={`button-home-receipt-${l.key}`}>
-                  <span className="rh-rcheck" aria-hidden>{picked ? <Check size={16} /> : null}</span>
-                  <span className="rh-rwords">
-                    <span className="rh-rtop">
-                      <i>{l.way}</i>
-                      <b>{l.title}</b>
-                    </span>
-                    <small>{l.line}</small>
-                  </span>
-                  <em>{l.yearly != null ? <bdi>{num(l.yearly)}</bdi> : l.valueAr}</em>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="rh-receipt-total" aria-live="polite" data-testid="text-home-receipt-total">
-          <span>يرجع لك بالسنة</span>
-          <b>≈ <bdi>{num(total)}</bdi> <small>ريال</small></b>
-        </p>
-      </div>
-      <p className="rh-fine">من أسعار الشركات المنشورة والمصادر الرسمية. نبدّل ونفاوض ونرتّب، وما نقول لك الغِ الخدمة.</p>
-    </div>
+    <span className={`rs-art rs-art--back rs-art--${size}`} aria-hidden>
+      <b>{example && PLAN_SAVES ? `≈ ${num(example.net + PLAN_SAVES)}` : "ريال+"}</b>
+    </span>
   );
+}
+
+/** What the picture's figure is, in a few words; null when the picture carries none. */
+function artNote(station: StationKey, example: ExampleWallet | null): string | null {
+  if (station === "card") return example ? `مثال: ريال بالسنة على صرف ${num(example.monthly)} بالشهر` : null;
+  if (station === "bill") return PLAN_SAVES ? `مثال: باقة جوال، وفّر ${num(PLAN_SAVES)} ريال بالسنة` : null;
+  if (station === "back") return example && PLAN_SAVES ? "مثال: ريال بالسنة، بطاقات والتزامات" : null;
+  return null;
 }
 
 export function HomeHero({ example }: { example: ExampleWallet | null }) {
   const reduce = useReducedMotion();
-  const [side, setSide] = useState<"cards" | "subs">("cards");
-  const [active, setActive] = useState(0);
-  const [touched, setTouched] = useState(false);
-  const lines = example?.lines ?? [];
-  // The deck plays by itself until he picks a kind of spending; still for visitors who ask for less motion.
-  useEffect(() => {
-    if (touched || reduce || side !== "cards" || lines.length < 2) return;
-    const t = window.setInterval(() => setActive((i) => (i + 1) % lines.length), 2800);
-    return () => window.clearInterval(t);
-  }, [touched, reduce, side, lines.length]);
-  const line = lines[Math.min(active, Math.max(0, lines.length - 1))];
-  const pick = (i: number) => {
-    setActive(i);
-    if (!touched) {
-      setTouched(true);
-      trackEvent("home_deck_pick", {});
-    }
-  };
-  // The card that carries the chosen spending comes to the front; the others keep their order behind it.
-  const order = example ? [...example.cards].sort((a, b) => Number(b.id === line?.cardId) - Number(a.id === line?.cardId)) : [];
-  const more = () => {
-    trackEvent("home_more", {});
+  const toJourney = (station?: StationKey) => {
+    trackEvent("home_more", station ? { station } : {});
+    if (station) window.dispatchEvent(new CustomEvent("rp-station", { detail: station }));
     document.getElementById("journey")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   };
-  // On a computer the deck leans toward the pointer, a few degrees.
-  const stage = useRef<HTMLDivElement | null>(null);
-  const lean = (e: React.PointerEvent) => {
-    if (reduce || e.pointerType !== "mouse" || !stage.current) return;
-    const r = stage.current.getBoundingClientRect();
-    stage.current.style.setProperty("--lx", String(((e.clientX - r.left) / r.width - 0.5) * 2));
-    stage.current.style.setProperty("--ly", String(((e.clientY - r.top) / r.height - 0.5) * 2));
-  };
-  const rest = () => {
-    stage.current?.style.setProperty("--lx", "0");
-    stage.current?.style.setProperty("--ly", "0");
-  };
-  const tabs: { key: "cards" | "subs"; label: string; Icon: typeof CardIcon }[] = [
-    { key: "cards", label: "بطاقاتك", Icon: CardIcon },
-    { key: "subs", label: "اشتراكاتك", Icon: Repeat },
-  ];
-
   return (
     <section className="rh-hero" aria-labelledby="rh-hero-title" data-testid="home-hero">
       <span className="rh-glow rh-glow--a" aria-hidden />
@@ -205,7 +149,7 @@ export function HomeHero({ example }: { example: ExampleWallet | null }) {
           </h1>
           <p className="rh-text">{HERO_TEXT}</p>
           <div className="rh-act">
-            <button type="button" className="rh-btn rh-btn--ghost" onClick={more} data-testid="button-home-more">
+            <button type="button" className="rh-btn rh-btn--ghost" onClick={() => toJourney()} data-testid="button-home-more">
               اعرف أكثر <ArrowDown size={18} aria-hidden />
             </button>
             <Link href={WALLET} className="rh-btn rh-btn--gold" onClick={() => trackEvent("home_design_wallet", { from: "hero" })} data-testid="link-home-design-wallet">
@@ -215,94 +159,39 @@ export function HomeHero({ example }: { example: ExampleWallet | null }) {
           <p className="rh-free">مجاناً، وبدون رقم بطاقة.</p>
         </div>
 
-        <div className="rh-stage" ref={stage} onPointerMove={lean} onPointerLeave={rest} data-testid="home-deck">
-          <div className="rh-tabs" role="tablist" aria-label="جرّب بنفسك">
-            {tabs.map(({ key, label, Icon }) => (
-              <button key={key} type="button" role="tab" aria-selected={side === key} className={`rh-tab${side === key ? " is-on" : ""}`} onClick={() => { setSide(key); setTouched(true); trackEvent("home_stage_tab", { tab: key }); }} data-testid={`button-home-tab-${key}`}>
-                <Icon size={18} aria-hidden /> {label}
+        {/* The path itself, as a short line: each station is a picture and a few words, and opens its card below. */}
+        <div className="rh-path-box">
+        <ol className="rh-path" aria-label="رحلتك مع ريال+" data-testid="home-path">
+          {STATIONS.map((s, i) => (
+            <li key={s.key} className={i === STATIONS.length - 1 ? "is-end" : undefined}>
+              <button type="button" className="rh-path-row" onClick={() => toJourney(s.key)} data-testid={`button-home-path-${s.key}`}>
+                <span className="rh-path-dot">{s.node}</span>
+                <span className="rh-path-words">
+                  <b>{s.title}</b>
+                  <span>{s.short}</span>
+                </span>
+                <StationArt station={s.key} example={example} size="sm" />
               </button>
-            ))}
-          </div>
-          {side === "subs" ? (
-            <SubsDemo />
-          ) : (
-            <div className="rh-cards">
-              <div className={`rh-deck rh-deck--${Math.min(3, Math.max(1, order.length || 3))}`} aria-hidden>
-                {example
-                  ? order.map((card, slot) => (
-                      <div key={card.id} className={`rh-card rh-card--${slot}`}>
-                        <CardArt card={card} />
-                      </div>
-                    ))
-                  : FALLBACK_FACES.map((slug, slot) => (
-                      <div key={slug} className={`rh-card rh-card--${slot}`}>
-                        <img src={`${import.meta.env.BASE_URL}assets/cards/official/${slug}.png`} alt="" />
-                      </div>
-                    ))}
-              </div>
-              {example && line ? (
-                <>
-                  <p className="rh-answer" aria-live="polite" data-testid="text-home-deck-answer">
-                    <i>مثال</i>
-                    <span>{line.categoryAr}</span>
-                    <b>{shortCardName(line.card.nameAr, line.card.bank.slug)}</b>
-                    <em dir="ltr">{rate(line.ratePct!)}</em>
-                  </p>
-                  <p className="rh-q">وين تصرف؟ اضغط وشوف أي بطاقة ترجع لك أكثر.</p>
-                  <div className="rh-chips" role="group" aria-label="نوع الصرف">
-                    {lines.map((l, i) => {
-                      const Icon = categoryIcon(l.category);
-                      return (
-                        <button key={l.category} type="button" className={`rh-chip${i === active ? " is-on" : ""}`} aria-pressed={i === active} onClick={() => pick(i)} data-testid={`button-home-deck-${l.category}`}>
-                          {Icon ? <Icon size={18} aria-hidden /> : null}
-                          {l.categoryAr}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <p className="rh-note">ما فيه شي اسمه «أفضل بطاقة» بشكل عام. أفضل بطاقة لك تعتمد على صرفك، وفئاته، ووش تبي من المردود. وهنا نساعدك تعرفها.</p>
-                </>
-              ) : (
-                <p className="rh-fine">لكل نوع صرف بطاقة ترجع لك أكثر. نرتّبها لك على صرفك أنت.</p>
-              )}
-            </div>
-          )}
+            </li>
+          ))}
+        </ol>
+        {example ? <p className="rh-path-note">الأرقام مثال: ريال بالسنة على صرف {num(example.monthly)} بالشهر، وباقة جوال بسعر الشهر.</p> : null}
         </div>
       </div>
     </section>
   );
 }
 
-// ------------------------------------------------------------------ رحلة الريال
-
-interface Station {
-  key: string;
-  node: string;
-  title: string;
-  /** What he does at this step, and what he gets from it. */
-  doAr: string;
-  getAr: string;
-  href: string;
-  cta: string;
-}
+// ------------------------------------------------------------------ رحلتك، محطة محطة
 
 export function HomeJourney({ example }: { example: ExampleWallet | null }) {
   const reduce = useReducedMotion();
-  const top = example?.lines[0] ?? null;
-  // 26 Nov 2026 (the owner: one path, clear stations): the stations are the site's own steps in the order he walks
-  // them. Each says what he does there and what he gets, and opens its page.
-  const stations: Station[] = [
-    { key: "card", node: "1", title: "بطاقاتي", doAr: "جاوب كم تصرف على كل فئة: مقاضي، بنزين، مطاعم وغيرها. أربع خطوات.", getAr: "نقترح لك البطاقات اللي تناسب صرفك، ونقول لك أي بطاقة تدفع فيها لكل فئة، وكم ترجع لك بالسنة.", href: WALLET, cta: "ابدأ من بطاقاتي" },
-    { key: "bill", node: "2", title: "التزاماتي", doAr: "أضف اللي يتكرر عليك دفعه: جوالك، اشتراكاتك، وفواتيرك.", getAr: "تشوف كم تطلع بالشهر والسنة، وموعد كل واحد، ووين تقدر توفّر أو تفاوض. توقف أي التزام، تكمله، أو تاخذ تذكير قبل موعده.", href: SUBS, cta: "افتح التزاماتي" },
-    { key: "board", node: "3", title: "صرفي", doAr: "ما تعبّي شي من جديد: اللوحة تجمع أجوبتك من «بطاقاتي» و«التزاماتي».", getAr: "بنود صرفك وكم حطّيت لكل بند، كم باقي لك هالشهر، ومواعيد التزاماتك. كل شي قدّامك وتتابعه بسهولة.", href: DAILY, cta: "افتح صرفي" },
-    { key: "back", node: "ريال+", title: "ويرجع لك ريال+", doAr: "امشِ على الخطة: البطاقة الصح، والاشتراك الأرخص، والعرض اللي على بطاقتك.", getAr: "كل ريال تصرفه يرجّع لك شي. وقريباً تحط هدف، ومديرك المالي الذكي يساعدك توصله.", href: WALLET, cta: "ابدأ إدارة بطاقاتي" },
-  ];
-  const last = stations.length - 1;
+  const last = STATIONS.length - 1;
   const [at, setAt] = useState(0);
   const [touched, setTouched] = useState(false);
   const [seen, setSeen] = useState(false);
   const box = useRef<HTMLDivElement | null>(null);
-  // The riyal starts walking when the section is on screen, and stops as soon as he takes over.
+  // The path walks by itself once it is on screen, and stops as soon as he takes over.
   useEffect(() => {
     const el = box.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
@@ -315,6 +204,18 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
     const t = window.setTimeout(() => setAt((i) => Math.min(last, i + 1)), 3200);
     return () => window.clearTimeout(t);
   }, [seen, touched, reduce, at, last]);
+  // A station tapped in the hero opens here.
+  useEffect(() => {
+    const open = (e: Event) => {
+      const i = STATIONS.findIndex((s) => s.key === (e as CustomEvent<StationKey>).detail);
+      if (i >= 0) {
+        setAt(i);
+        setTouched(true);
+      }
+    };
+    window.addEventListener("rp-station", open);
+    return () => window.removeEventListener("rp-station", open);
+  }, []);
   const go = (i: number) => {
     setAt(Math.max(0, Math.min(last, i)));
     if (!touched) {
@@ -330,20 +231,21 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
     e.preventDefault();
     window.requestAnimationFrame(() => box.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus());
   };
-  const s = stations[at];
+  const s = STATIONS[at];
+  const note = artNote(s.key, example);
 
   return (
     <section id="journey" className="rh-journey" aria-labelledby="rh-journey-title" data-testid="home-journey">
       <div className="rh-wrap" ref={box}>
         <p className="rh-kicker">رحلتك مع ريال+</p>
-        <h2 id="rh-journey-title">أربع محطات، وكل ريال يرجّع لك شي</h2>
-        <p className="rh-lead">كل محطة تبني على اللي قبلها: تجاوب مرة وحدة، وأجوبتك تمشي معك لين لوحتك. اضغط كل محطة وشوف وش تسوي فيها ووش تستفيد.</p>
+        <h2 id="rh-journey-title">جاوب مرة وحدة، وأجوبتك تمشي معك</h2>
+        <p className="rh-lead">كل محطة تبني على اللي قبلها، لين لوحة وحدة تتابع فيها كل ريال: صرفك، التزاماتك، وبطاقاتك.</p>
 
-        <div className="rh-line" role="tablist" aria-label="محطات رحلة الريال" onKeyDown={onKeys} style={{ ["--at" as string]: at, ["--n" as string]: last, ["--count" as string]: stations.length }}>
+        <div className="rh-line" role="tablist" aria-label="محطات الرحلة" onKeyDown={onKeys} style={{ ["--at" as string]: at, ["--n" as string]: last, ["--count" as string]: STATIONS.length }}>
           <span className="rh-track" aria-hidden>
             <i />
           </span>
-          {stations.map((st, i) => (
+          {STATIONS.map((st, i) => (
             <button
               key={st.key}
               type="button"
@@ -363,96 +265,96 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
         </div>
 
         <div id="rh-panel" role="tabpanel" aria-labelledby={`rh-tab-${s.key}`} className="rh-panel" key={s.key} data-testid="home-station-panel">
+          <div className="rh-show">
+            <StationArt station={s.key} example={example} size="lg" />
+            {note ? <small>{note}</small> : null}
+          </div>
           <div className="rh-panel-words">
-            <h3>{s.title}</h3>
-            <dl className="rh-dl">
-              <div>
-                <dt>وش تسوي؟</dt>
-                <dd>{s.doAr}</dd>
-              </div>
-              <div>
-                <dt>وش تستفيد؟</dt>
-                <dd>{s.getAr}</dd>
-              </div>
-            </dl>
+            <h3>
+              <s.Icon aria-hidden /> {s.title}
+            </h3>
+            <p>{s.line}</p>
             <Link href={s.href} className="rh-open" onClick={() => trackEvent("home_station_open", { station: s.key })} data-testid={`link-home-station-${s.key}`}>
               {s.cta} <ArrowLeft size={18} aria-hidden />
             </Link>
-          </div>
-          <div className={`rh-show rh-show--${s.key}`}>
-            {s.key === "card" ? (
-              top ? (
-                <div className="rh-proof">
-                  <div className="rh-proof-art" aria-hidden>
-                    <CardArt card={top.card} />
-                  </div>
-                  <p>
-                    <span>مثال: {top.categoryAr}</span>
-                    <b>{shortCardName(top.card.nameAr, top.card.bank.slug)}</b>
-                    <em dir="ltr">{rate(top.ratePct!)}</em>
-                  </p>
-                </div>
-              ) : (
-                <CardIcon className="rh-big-icon" aria-hidden />
-              )
-            ) : s.key === "bill" ? (
-              <CalendarClock className="rh-big-icon" aria-hidden />
-            ) : s.key === "board" ? (
-              <LayoutDashboard className="rh-big-icon" aria-hidden />
-            ) : example ? (
-              <p className="rh-total">
-                <span>مثال: يرجع بالسنة</span>
-                <b>≈ {num(example.net)}</b>
-                <em>ريال، على صرف {num(example.monthly)} بالشهر، بعد الرسوم.</em>
-              </p>
-            ) : (
-              <Sprout className="rh-big-icon" aria-hidden />
-            )}
           </div>
           <div className="rh-steps">
             <button type="button" className="rh-step" onClick={() => go(at - 1)} disabled={at === 0} data-testid="button-home-station-prev">
               <ChevronRight size={20} aria-hidden /> السابق
             </button>
             <span aria-hidden>
-              {at + 1} / {stations.length}
+              {at + 1} / {STATIONS.length}
             </span>
             <button type="button" className="rh-step" onClick={() => go(at + 1)} disabled={at === last} data-testid="button-home-station-next">
               التالي <ChevronLeft size={20} aria-hidden />
             </button>
           </div>
         </div>
+      </div>
+    </section>
+  );
+}
 
-        {/* 25 Nov 2026 (the owner: «وضّح موضوع التكامل»): the three stations are one picture of his money, not three tools. */}
-        <div className="rh-one" aria-labelledby="rh-one-t" data-testid="home-one-place">
-          <p className="rh-one-tag">لوحة «صرفي»</p>
-          <h3 id="rh-one-t">وكل هذا قدّامك في مكان واحد</h3>
-          <p>ما نجاوبك مرة ونمشي. لوحة متابعة وحدة تخليك على اطلاع بكل ريال يطلع منك: صرفك وفئاته، اشتراكاتك ومواعيدها، وبطاقاتك وعروضها. ومعك مساعدك المالي الذكي، تسأله ويجاوبك من أرقامك أنت.</p>
-          <ul>
-            <li>
-              <Wallet aria-hidden />
-              <b>صرفك وفئاته</b>
-              <span>وين يروح كل شهر، على أي فئة، وبأي بطاقة دفعته.</span>
-            </li>
-            <li>
-              <CalendarClock aria-hidden />
-              <b>اشتراكاتك ومواعيدها</b>
-              <span>كل اشتراك وفاتورة: كم تدفع عليه، ومتى موعده الجاي، ووين تقدر توفّر أو تفاوض.</span>
-            </li>
-            <li>
-              <CardIcon aria-hidden />
-              <b>بطاقاتك وعروضها</b>
-              <span>كم ترجع لك كل وحدة بعد رسومها، وأي عرض عليها الحين.</span>
-            </li>
-            <li>
-              <Sparkles aria-hidden />
-              <b>مساعدك المالي الذكي <i>قريباً</i></b>
-              <span>تحط هدف ويرتّب لك أذكى طريق له، وتسأله عن صرفك والتزاماتك.</span>
-            </li>
-          </ul>
+// ------------------------------------------------------------------ اكتشف أكثر
+
+interface Feature {
+  key: string;
+  /** The question he might ask, as the chip reads. */
+  ask: string;
+  title: string;
+  line: string;
+  where: string;
+  href: string;
+  Icon: LucideIcon;
+  soon?: boolean;
+}
+/** Every feature of the site behind a question, in the path's order. */
+const FEATURES: Feature[] = [
+  { key: "pick", ask: "أي بطاقة تناسبني؟", title: "بطاقات على صرفك أنت", line: "تجاوب كم تصرف على كل فئة، ونقترح لك بطاقتين أو ثلاث ترجع لك أكثر بعد رسومها. ما فيه «أفضل بطاقة» للكل.", where: "بطاقاتي", href: WALLET, Icon: CardIcon },
+  { key: "use", ask: "أدفع بأي بطاقة؟", title: "بطاقة لكل فئة", line: "لكل نوع صرف نقول لك أي بطاقة تطلّع: المقاضي، البنزين، المطاعم، والأونلاين، مع نسبة كل وحدة.", where: "بطاقاتي", href: WALLET, Icon: Wallet },
+  { key: "before", ask: "وش يتغيّر عن بطاقاتي الحين؟", title: "قبل وبعد", line: "أضف بطاقاتك الحالية، وتشوف كم ترجع لك الحين، وكم بترجع بعد اقتراحنا، والفرق بالريال.", where: "بطاقاتي", href: WALLET, Icon: GitCompareArrows },
+  { key: "cheaper", ask: "وين ألقى اشتراكي أرخص؟", title: "نفس الخدمة، بسعر أقل", line: "جوالك واشتراكاتك وفواتيرك: نقارن سعرك بالمنشور عند الشركات، ونوريك الأرخص وكم توفّر بالسنة. بدون ما تلغي شي.", where: "التزاماتي", href: SUBS, Icon: Tags },
+  { key: "talk", ask: "أقدر أفاوض؟", title: "رسالة تفاوض جاهزة", line: "وين ما فيه مجال تفاوض، مثل تجديد الإيجار، نجهّز لك الرسالة ومعها المصدر الرسمي، وترسلها أنت.", where: "التزاماتي", href: SUBS, Icon: Handshake },
+  { key: "left", ask: "كم باقي لي أصرف؟", title: "لوحة صرفك", line: "بنودك وكم حطّيت لكل بند، وكم باقي لك هالشهر. تسجّل مشترياتك وتشوف أي بند زاد.", where: "صرفي", href: DAILY, Icon: LayoutDashboard },
+  { key: "dates", ask: "متى تنسحب اشتراكاتي؟", title: "مواعيد التزاماتك", line: "كل التزام بموعده، مرتّب بالأقرب. تاخذ تذكير قبله، وتوقّفه أو تكمّله متى ما تبي.", where: "صرفي", href: DAILY, Icon: BellRing },
+  { key: "deals", ask: "فيه عروض على بطاقتي؟", title: "عروض بطاقاتك", line: "العروض اللي ينشرها بنكك على بطاقاتك أنت، بدل ما تدوّر عليها.", where: "عروضي", href: DEALS, Icon: BadgePercent },
+  { key: "ai", ask: "أبي أحد يساعدني", title: "مديرك المالي الذكي", line: "تحط هدف، ويرتّب لك أذكى طريق له من صرفك والتزاماتك، وتسأله متى ما احتجت.", where: "قريباً", href: DAILY, Icon: Sparkles, soon: true },
+];
+
+export function HomeFeatures() {
+  const [on, setOn] = useState(FEATURES[0].key);
+  const f = FEATURES.find((x) => x.key === on) ?? FEATURES[0];
+  return (
+    <section className="rf" aria-labelledby="rf-title" data-testid="home-features">
+      <div className="rh-wrap">
+        <p className="rh-kicker">اكتشف أكثر</p>
+        <h2 id="rf-title">وش تبي تعرف؟</h2>
+        <p className="rh-lead">اضغط سؤالك، ونوريك وين تلقى جوابه في ريال+.</p>
+        <div className="rf-grid">
+          <div className="rf-asks" role="tablist" aria-label="أسئلة">
+            {FEATURES.map((x) => (
+              <button key={x.key} type="button" role="tab" aria-selected={x.key === on} aria-controls="rf-card" className={`rf-ask${x.key === on ? " is-on" : ""}`} onClick={() => { setOn(x.key); trackEvent("home_feature", { key: x.key }); }} data-testid={`button-home-feature-${x.key}`}>
+                <x.Icon aria-hidden />
+                {x.ask}
+              </button>
+            ))}
+          </div>
+          <div id="rf-card" role="tabpanel" className="rf-card" key={f.key} data-testid="home-feature-card">
+            <span className="rf-icon" aria-hidden>
+              <f.Icon />
+            </span>
+            <p className={`rf-where${f.soon ? " is-soon" : ""}`}>{f.soon ? "قريباً" : `في «${f.where}»`}</p>
+            <h3>{f.title}</h3>
+            <p className="rf-line">{f.line}</p>
+            {f.soon ? null : (
+              <Link href={f.href} className="rh-open" onClick={() => trackEvent("home_feature_open", { key: f.key })} data-testid="link-home-feature-open">
+                افتح {f.where} <ArrowLeft size={18} aria-hidden />
+              </Link>
+            )}
+          </div>
         </div>
-
         <div className="rh-end">
-          <Link href={WALLET} className="rh-btn rh-btn--plate" onClick={() => trackEvent("home_design_wallet", { from: "journey" })} data-testid="link-home-design-wallet-2">
+          <Link href={WALLET} className="rh-btn rh-btn--plate" onClick={() => trackEvent("home_design_wallet", { from: "features" })} data-testid="link-home-design-wallet-2">
             ابدأ إدارة بطاقاتي <ArrowLeft size={18} aria-hidden />
           </Link>
           <p>مجاناً، وبدون رقم بطاقة.</p>
