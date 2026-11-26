@@ -20,8 +20,12 @@
  * 26 Nov 2026 («عروضي», a trial, with the owner's word): the bar's fifth place is «عروضي». «تواصل معنا» left the bar
  * (a phone's bar holds five) and keeps its page, reached from the foot of every page.
  */
-export type SiteTab = "home" | "wallet" | "daily" | "commit" | "deals";
-export const TAB_LABEL: Record<SiteTab, string> = { home: "الرئيسية", wallet: "محفظتي", daily: "صرفي", commit: "التزاماتي", deals: "عروضي" };
+/**
+ * 26 Nov 2026 (the owner): a visitor without an account sees «الرئيسية» and «تسجيل الدخول» only; the four sections
+ * join the bar once he signs in (lib/guest.ts says where this applies).
+ */
+export type SiteTab = "home" | "wallet" | "daily" | "commit" | "deals" | "signin" | "signup";
+export const TAB_LABEL: Record<SiteTab, string> = { home: "الرئيسية", wallet: "محفظتي", daily: "صرفي", commit: "التزاماتي", deals: "عروضي", signin: "تسجيل الدخول", signup: "أنشئ حساب" };
 export const DEALS = "/deals";
 export const DAILY = "/daily";
 export const CONTACT = "/contact";
@@ -36,8 +40,13 @@ const clean = (loc: string): string => loc.split("?")[0].replace(/\/+$/, "") || 
 export const onDemo = (loc: string): boolean => clean(loc) === "/demo" || clean(loc).startsWith("/demo/");
 
 /** The three tabs for this address, with where each leads. */
-export function siteTabs(loc: string): { tab: SiteTab; label: string; href: string }[] {
+export function siteTabs(loc: string, member = true): { tab: SiteTab; label: string; href: string }[] {
   const demo = onDemo(loc);
+  if (!member && !demo)
+    return [
+      { tab: "home", label: TAB_LABEL.home, href: "/" },
+      { tab: "signin", label: TAB_LABEL.signin, href: "/sign-in" },
+    ];
   return [
     { tab: "home", label: TAB_LABEL.home, href: "/" },
     { tab: "wallet", label: TAB_LABEL.wallet, href: demo ? "/demo/cards" : WALLET },

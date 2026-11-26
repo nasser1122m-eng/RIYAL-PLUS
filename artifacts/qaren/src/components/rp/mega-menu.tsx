@@ -8,6 +8,7 @@ import { useAuth, useClerk } from "@/lib/auth";
 import { ChevronDown, Heart, Menu, Search, User, X } from "lucide-react";
 import { AGENT_DOORS, agentDoor } from "@/lib/agent-doors";
 import { siteTabs, tabOf } from "@/lib/site-tabs";
+import { GATED } from "@/lib/guest";
 import { useGetMarketSnapshot, useListCards } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -135,14 +136,14 @@ export function PublicHeader() {
   useEffect(() => { setMenu(""); setSheet(false); setSearch(false); }, [loc]);
   const actions = <>{isSignedIn ? <><PointsPill /><DropdownMenu dir="rtl"><DropdownMenuTrigger asChild><button className="rp-shell-icon" data-testid="button-account-menu" aria-label="حسابي"><User size={21} /></button></DropdownMenuTrigger>
     <DropdownMenuContent className="rp-public-portal rp-shell-account">{accountLinks.map(([label, href]) => <DropdownMenuItem asChild key={href}><Link href={href}>{label}</Link></DropdownMenuItem>)}<DropdownMenuItem asChild><button data-testid="button-sign-out" onClick={() => signOut({ redirectUrl: "/" })}>تسجيل الخروج</button></DropdownMenuItem></DropdownMenuContent></DropdownMenu></> :
-    <><Link className="rp-shell-signin" data-testid="button-sign-in" href={`/sign-in${redirect}`}>تسجيل الدخول</Link><Link className="rp-shell-signup" data-testid="link-sign-up" href={`/sign-up${redirect}`}>أنشئ حسابك</Link></>}</>;
+    <>{GATED && CARDS_ONLY ? null : <Link className="rp-shell-signin" data-testid="button-sign-in" href={`/sign-in${redirect}`}>تسجيل الدخول</Link>}<Link className="rp-shell-signup" data-testid="link-sign-up" href={`/sign-up${redirect}`}>أنشئ حسابك</Link></>}</>;
   return <header className="rp-shell-header">
     <div className="rp-shell-header-inner">
       <Link href="/" className="rp-shell-logo" aria-label="ريال+">ريال<span>+</span></Link>
       <Navigation.Root dir="rtl" delayDuration={180} skipDelayDuration={300} value={menu} onValueChange={setMenu} className={CARDS_ONLY ? "rp-mega-nav rp-mega-nav--tabs" : "rp-mega-nav"} aria-label="التنقل الرئيسي">
         {/* 20 Nov 2026 (Nasser's builder prompt): on a wide screen the top bar is the same three tabs as the phone's
             bottom bar, in the same order. The long menus return with the other sections. */}
-        {CARDS_ONLY ? <Navigation.List className="rp-mega-triggers">{siteTabs(loc).map(({ tab, label, href }) => <Navigation.Item key={tab}>
+        {CARDS_ONLY ? <Navigation.List className="rp-mega-triggers">{siteTabs(loc, !GATED || !!isSignedIn).map(({ tab, label, href }) => <Navigation.Item key={tab}>
           <Navigation.Link asChild active={tabOf(loc) === tab}><Link className="rp-mega-trigger rp-mega-plain" href={href} data-testid={`link-nav-${tab}`} aria-current={tabOf(loc) === tab ? "page" : undefined}>{label}</Link></Navigation.Link>
         </Navigation.Item>)}</Navigation.List> : <Navigation.List className="rp-mega-triggers">{publicMenus.map(item => item.plain ? <Navigation.Item key={item.id}>
           <Navigation.Link asChild active={here(item.href)}><Link className="rp-mega-trigger rp-mega-plain" href={item.href} data-testid={`link-nav-${item.id}`} aria-current={here(item.href) ? "page" : undefined}>{item.id === "my-wallet" ? walletDoorAr() : item.label}</Link></Navigation.Link>

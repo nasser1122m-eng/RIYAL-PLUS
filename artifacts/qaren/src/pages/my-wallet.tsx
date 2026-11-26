@@ -6,6 +6,7 @@ import { Harvest } from "@/components/rp/harvest";
 import { HARVEST, SUBS } from "@/lib/site-tabs";
 import { GuideBubble, resetGuide } from "@/components/home/guide-bubble";
 import { BeforeAfter } from "@/components/rp/wallet-before-after";
+import { GATED } from "@/lib/guest";
 import { PayHere } from "@/components/rp/pay-here";
 import { Commitments } from "@/components/rp/commitments";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
@@ -1261,7 +1262,7 @@ export default function MyWalletPage() {
     <>
       {asking && quick ? (
         <div className="k k-page" data-testid="wallet-ask">
-          <KPageHeader title={part === "cards" ? "خلنا نصمّم محفظتك" : "خلنا نحسب حصادك"} line="أربع خطوات، بدون تسجيل وبدون رقم بطاقة." />
+          <KPageHeader title={part === "cards" ? "خلنا نصمّم محفظتك" : "خلنا نحسب حصادك"} line="أربع خطوات، وبدون رقم بطاقة." />
           <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} doneLabel={part === "cards" ? "صمّم محفظتي" : "احسب حصادي"} />
           <GuideBubble id="spend" when title="خلنا نبدأ بصرفك">
             <p>كم تدفع تقريباً في شهر عادي على المقاضي، البنزين، المطاعم وغيرها؟ تقديرك يكفي.</p>
@@ -1281,7 +1282,7 @@ export default function MyWalletPage() {
               onPick={() => setPicking(true)}
               onFinish={finish}
             />
-            <p className="mw-private">بدون تسجيل وبدون رقم بطاقة.</p>
+            <p className="mw-private">بدون رقم بطاقة.</p>
           </div>
         </section>
       ) : part === "harvest" ? (
@@ -1382,16 +1383,32 @@ export default function MyWalletPage() {
               <KButton variant="secondary" block href="/offers" testId="link-wallet-offers">
                 <Tag aria-hidden /> عروض بطاقاتي
               </KButton>
-              <section className="wm-feature" aria-labelledby="wm-feature-t" data-testid="wallet-next">
-                <p className="wm-feature-tag">
-                  <Repeat size={16} aria-hidden /> الخطوة الجاية
-                </p>
-                <h2 id="wm-feature-t">الخطوة الثانية: التزاماتك</h2>
-                <p className="wm-feature-line">عرفت كيف توزّع مشترياتك على بطاقاتك. أضف جوالك واشتراكاتك وفواتيرك في «التزاماتي»: نوريك مواعيدها ووين تدفع أقل، وبعدها تجتمع كلها مع صرفك في لوحة «صرفي».</p>
-                <Link href={SUBS} className="wm-feature-btn" onClick={() => trackEvent("wallet_add_subs", {})} data-testid="link-wallet-add-subs">
-                  <Plus aria-hidden /> أضف اشتراكاتي
-                </Link>
-              </section>
+              {GATED && !signedIn ? (
+                <section className="wm-feature" aria-labelledby="wm-save-t" data-testid="wallet-save">
+                  <p className="wm-feature-tag">
+                    <Check size={16} aria-hidden /> لا تضيّع نتيجتك
+                  </p>
+                  <h2 id="wm-save-t">احفظ بطاقاتك بحساب مجاني</h2>
+                  <p className="wm-feature-line">بدون حساب ما نحفظ أجوبتك، وتعيد الأسئلة كل مرة. احفظها الحين، وتنفتح لك «التزاماتي» و«صرفي» و«عروضي».</p>
+                  <Link href={`/sign-up?redirect_url=${encodeURIComponent("/my-wallet")}`} className="wm-feature-btn" onClick={() => trackEvent("wallet_save_cards", {})} data-testid="link-wallet-save-cards">
+                    احفظ بطاقاتي
+                  </Link>
+                  <Link href={`/sign-in?redirect_url=${encodeURIComponent("/my-wallet")}`} className="wm-feature-alt" data-testid="link-wallet-save-sign-in">
+                    عندي حساب، سجّل دخولي
+                  </Link>
+                </section>
+              ) : (
+                <section className="wm-feature" aria-labelledby="wm-feature-t" data-testid="wallet-next">
+                  <p className="wm-feature-tag">
+                    <Repeat size={16} aria-hidden /> الخطوة الجاية
+                  </p>
+                  <h2 id="wm-feature-t">الخطوة الثانية: التزاماتك</h2>
+                  <p className="wm-feature-line">عرفت كيف توزّع مشترياتك على بطاقاتك. أضف جوالك واشتراكاتك وفواتيرك في «التزاماتي»: نوريك مواعيدها ووين تدفع أقل، وبعدها تجتمع كلها مع صرفك في لوحة «صرفي».</p>
+                  <Link href={SUBS} className="wm-feature-btn" onClick={() => trackEvent("wallet_add_subs", {})} data-testid="link-wallet-add-subs">
+                    <Plus aria-hidden /> أضف اشتراكاتي
+                  </Link>
+                </section>
+              )}
             </>
           ) : null}
         </WalletResult>

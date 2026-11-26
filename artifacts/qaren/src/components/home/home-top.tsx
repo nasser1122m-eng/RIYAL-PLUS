@@ -212,7 +212,7 @@ export function HomeHero({ example }: { example: ExampleWallet | null }) {
               ابدأ إدارة بطاقاتي
             </Link>
           </div>
-          <p className="rh-free">مجاناً، بدون تسجيل وبدون رقم بطاقة.</p>
+          <p className="rh-free">مجاناً، وبدون رقم بطاقة.</p>
         </div>
 
         <div className="rh-stage" ref={stage} onPointerMove={lean} onPointerLeave={rest} data-testid="home-deck">
@@ -292,7 +292,7 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
   // 26 Nov 2026 (the owner: one path, clear stations): the stations are the site's own steps in the order he walks
   // them. Each says what he does there and what he gets, and opens its page.
   const stations: Station[] = [
-    { key: "card", node: "1", title: "بطاقاتي", doAr: "جاوب كم تصرف على كل فئة: مقاضي، بنزين، مطاعم وغيرها. أربع خطوات، بدون تسجيل.", getAr: "نقترح لك البطاقات اللي تناسب صرفك، ونقول لك أي بطاقة تدفع فيها لكل فئة، وكم ترجع لك بالسنة.", href: WALLET, cta: "ابدأ من بطاقاتي" },
+    { key: "card", node: "1", title: "بطاقاتي", doAr: "جاوب كم تصرف على كل فئة: مقاضي، بنزين، مطاعم وغيرها. أربع خطوات.", getAr: "نقترح لك البطاقات اللي تناسب صرفك، ونقول لك أي بطاقة تدفع فيها لكل فئة، وكم ترجع لك بالسنة.", href: WALLET, cta: "ابدأ من بطاقاتي" },
     { key: "bill", node: "2", title: "التزاماتي", doAr: "أضف اللي يتكرر عليك دفعه: جوالك، اشتراكاتك، وفواتيرك.", getAr: "تشوف كم تطلع بالشهر والسنة، وموعد كل واحد، ووين تقدر توفّر أو تفاوض. توقف أي التزام، تكمله، أو تاخذ تذكير قبل موعده.", href: SUBS, cta: "افتح التزاماتي" },
     { key: "board", node: "3", title: "صرفي", doAr: "ما تعبّي شي من جديد: اللوحة تجمع أجوبتك من «بطاقاتي» و«التزاماتي».", getAr: "بنود صرفك وكم حطّيت لكل بند، كم باقي لك هالشهر، ومواعيد التزاماتك. كل شي قدّامك وتتابعه بسهولة.", href: DAILY, cta: "افتح صرفي" },
     { key: "back", node: "ريال+", title: "ويرجع لك ريال+", doAr: "امشِ على الخطة: البطاقة الصح، والاشتراك الأرخص، والعرض اللي على بطاقتك.", getAr: "كل ريال تصرفه يرجّع لك شي. وقريباً تحط هدف، ومديرك المالي الذكي يساعدك توصله.", href: WALLET, cta: "ابدأ إدارة بطاقاتي" },
@@ -455,7 +455,7 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
           <Link href={WALLET} className="rh-btn rh-btn--plate" onClick={() => trackEvent("home_design_wallet", { from: "journey" })} data-testid="link-home-design-wallet-2">
             ابدأ إدارة بطاقاتي <ArrowLeft size={18} aria-hidden />
           </Link>
-          <p>مجاناً، بدون تسجيل وبدون رقم بطاقة.</p>
+          <p>مجاناً، وبدون رقم بطاقة.</p>
         </div>
       </div>
     </section>
