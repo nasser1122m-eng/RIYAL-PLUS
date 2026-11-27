@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Link } from "wouter";
-import { AlertCircle, Armchair, BadgePercent, CalendarClock, Check, ChevronLeft, Clock, CreditCard as CardIcon, Gauge, Gift, Globe, Lightbulb, MapPin, Plane, Plus, ReceiptText, ShieldCheck, Tag, TrendingUp, Wallet } from "lucide-react";
+import { AlertCircle, Armchair, BadgePercent, CalendarClock, Check, ChevronLeft, Clock, CreditCard as CardIcon, Gauge, Gift, Globe, Lightbulb, MapPin, Plane, Plus, ReceiptText, ShieldCheck, Tag, TrendingUp, Wallet, X } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
 import { KButton, KChip, KLabel, KMoney, KPageHeader, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
@@ -169,6 +169,7 @@ export function WalletDash({
   failed,
   onRetry,
   onAdd,
+  onRemove,
   addRef,
   onOwn,
   save,
@@ -195,6 +196,8 @@ export function WalletDash({
   failed: boolean;
   onRetry?: () => void;
   onAdd?: () => void;
+  /** He says he cancelled a card: it leaves his wallet here, and the page works the sum out again. */
+  onRemove?: (cardId: number) => void;
   addRef?: RefObject<HTMLButtonElement | null>;
   /** No cards of his own: the way to add them. */
   onOwn?: () => void;
@@ -293,9 +296,14 @@ export function WalletDash({
   const mine = (view?.heldH?.cards ?? []).filter((r) => byId.has(r.cardId));
   const scale = Math.max(1, maxNet ?? 0, mine.reduce((t, r) => t + Math.max(0, r.net), 0));
   const gap = heldNet != null && maxNet != null ? Math.max(0, maxNet - heldNet) : null;
-  const cardNotes = insights.filter((i) => i.kind === "costly" || i.kind === "idle").slice(0, 3);
-  // At the most: nothing to add, and no card of his that costs more than it returns.
-  const atTop = reach != null && (reach >= 100 || (plan.length === 0 && !cardNotes.some((i) => i.kind === "costly")));
+  // The owner, 28 Nov 2026: «to reach the maximum value we sometimes need to advise him to cancel a card, and this is
+  // not there now». A card the suggested wallet leaves out (its fee is more than what it adds on his spend) is now said
+  // as a step, in the engine's own riyals: «نقترح تلغيها». We still cancel nothing for him: the bank does, and the
+  // page says so, and says the sum counts riyals only, not the card's perks.
+  const drops = held.filter((c) => c.costs != null && c.costs > 0);
+  const cardNotes = insights.filter((i) => i.kind === "idle").slice(0, 2);
+  // At the most: nothing to add, and no card of his that costs more than it adds.
+  const atTop = reach != null && (reach >= 100 || (plan.length === 0 && drops.length === 0));
 
   // ---- 3. How to spend: each card with the kinds of spending it is the one for, and its share of his spend.
   const lines = (h?.guide ?? []).filter((g) => byId.has(g.cardId));
@@ -460,13 +468,57 @@ export function WalletDash({
               <>
                 <TrendingUp aria-hidden />
                 <span>
-                  ناقصك <b>{num(gap ?? 0)} ريال بالسنة</b> عن أقصى قيمة.{" "}
-                  {plan.length > 0 ? null : held.length === 1 ? "رسوم بطاقتك أكثر من اللي ترجعه على صرفك." : "عندك بطاقة رسومها أكثر من اللي ترجعه على صرفك."}
+                  ناقصك <b>{num(gap ?? 0)} ريال بالسنة</b> عن أقصى قيمة. عشان توصلها، نقترح:
                 </span>
               </>
             )}
           </p>
-          {plan.length > 0 ? <div id="wd-plan">{planTiles}</div> : null}
+          {plan.length > 0 ? (
+            <div id="wd-plan" className="wd-step-block">
+              <p className="wd-step-title" data-testid="wallet-step-add">
+                <Plus aria-hidden /> {plan.length > 1 ? "تضيف هذي البطاقات" : "تضيف هذي البطاقة"}
+              </p>
+              {planTiles}
+            </div>
+          ) : null}
+          {drops.length > 0 ? (
+            <div className="wd-step-block" data-testid="wallet-drops">
+              <p className="wd-step-title" data-testid="wallet-step-drop">
+                <X aria-hidden /> {drops.length > 1 ? "تلغي هذي البطاقات" : "تلغي هذي البطاقة"}
+              </p>
+              <ul className="wd-card-grid">
+                {drops.map((c) => (
+                  <li key={c.card.id} className="wd-card wd-drop" data-testid={`wallet-drop-${c.card.slug}`}>
+                    <span className="wd-card-art" aria-hidden>
+                      <CardArt card={c.card} />
+                    </span>
+                    <div className="wd-card-body">
+                      <p className="wd-card-top">
+                        <KLabel>نقترح تلغيها</KLabel>
+                        {!sug?.checked ? <KLabel>تقدير</KLabel> : null}
+                      </p>
+                      <h3>{shortCardName(c.card.nameAr, c.card.bank.slug)}</h3>
+                      <p className="wd-card-role">{bankNameAr(c.card.bank.slug, c.card.bank.nameAr)}</p>
+                      <p className="wd-card-money">
+                        توفّر <b>{num(c.costs ?? 0)} ريال بالسنة</b>
+                      </p>
+                      <p className="wd-drop-why">على صرفك هذا، رسومها أكثر من اللي تزيده لمحفظتك.</p>
+                    </div>
+                    {onRemove ? (
+                      <div className="wd-card-go">
+                        <KButton variant="secondary" size="row" onClick={() => onRemove(c.card.id)} testId={`button-wallet-drop-${c.card.slug}`}>
+                          ألغيتها؟ شيلها من محفظتي
+                        </KButton>
+                      </div>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+              <p className="wd-drop-note" data-testid="wallet-drop-note">
+                حسبناها بالريال بس: لو تستفيد من مزاياها، مثل الصالات أو التأمين، خلّها. والإلغاء من البنك نفسه، بعد ما تسدد المبلغ كامل وتستخدم مكافآتك.
+              </p>
+            </div>
+          ) : null}
           {cardNotes.length > 0 ? (
             <ul className="wd-insight-list" data-testid="wallet-insights">
               {cardNotes.map((item) => (
@@ -596,6 +648,11 @@ export function WalletDash({
               <CardArt card={seenCard.card} />
             </span>
             <p className="wd-card-money">{seenIsPlan ? planMoney(seenCard.r, inUnits) : heldMoney(seenCard.r, seenCard.costs, inUnits)}</p>
+            {!seenIsPlan && seenCard.costs != null && seenCard.costs > 0 ? (
+              <p className="wd-sheet-drop" data-testid="wallet-sheet-drop">
+                نقترح تلغيها: توفّر {num(seenCard.costs)} ريال بالسنة. على صرفك هذا، رسومها أكثر من اللي تزيده لمحفظتك{!sug?.checked ? " (تقدير)" : ""}.
+              </p>
+            ) : null}
             {seenCard.role && seenCard.costs == null ? <p className="wd-sheet-role">{seenIsPlan ? "نقترحها" : "استخدمها"} {seenCard.role.labelAr}</p> : null}
             {!seenIsPlan && split && shares.get(seenCard.card.id) ? (
               <dl className={`wd-card-meters wd-tone-${tone.get(seenCard.card.id) ?? TONES}`}>

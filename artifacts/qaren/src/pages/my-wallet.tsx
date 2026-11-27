@@ -1323,6 +1323,10 @@ export default function MyWalletPage() {
           failed={state === "error"}
           onRetry={retry}
           onAdd={heldIds.length > 0 ? () => setPicking(true) : undefined}
+          onRemove={(id) => {
+            trackEvent("my_wallet_drop", { card: id });
+            remove(id);
+          }}
           addRef={addRef}
           onOwn={heldIds.length === 0 ? () => setPicking(true) : undefined}
           save={
