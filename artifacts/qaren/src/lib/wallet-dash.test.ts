@@ -3,7 +3,7 @@ import test from "node:test";
 import { emptyCommit, type Commitment } from "./commitments";
 import { emptyDaily, type DailyState } from "./daily";
 import { emptyDeals } from "./deals";
-import { INSIGHTS_MAX, insightsOf, monthOf, reachOf, sharesOf, wholeShares, type InsightInput } from "./wallet-dash";
+import { INSIGHTS_MAX, insightsOf, monthOf, reachOf, sharesOf, slicesOf, wholeShares, type InsightInput } from "./wallet-dash";
 
 const TODAY = "2026-11-27";
 const names: Record<number, string> = { 1: "الأول كاش باك", 2: "الراجحي بلس", 3: "الأهلي سفر" };
@@ -111,4 +111,14 @@ test("lost riyals, a budget passed, a payment in three days and an offer ending 
   // Less than a riyal lost, a payment far off and an offer far off say nothing.
   const quiet = insightsOf({ ...base, lost: { total: 0.4, count: 1 }, month: monthOf(dailyWith(100), { ...emptyCommit(), items: [commit({ next: "2026-12-10" })] }, emptyDeals(), TODAY), offers: [{ merchantAr: "بعيد", pct: null, titleAr: "خصم", endsAt: "2027-01-30", cardsAr: "" }] });
   assert.deepEqual(quiet.map((i) => i.kind), ["fine"]);
+});
+
+test("the ring: a card's slices sit together, its largest first, and the ring closes", () => {
+  const line = (category: string, cardId: number, monthly: number) => ({ category, categoryAr: category, cardId, monthly, ratePct: 1 });
+  const ring = slicesOf([line("fuel", 1, 600), line("groceries", 2, 2000), line("online", 1, 1200), line("dining", 2, 1500), line("travel", 1, 0), line("other", 1, 700)], [1, 2]);
+  assert.deepEqual(ring.map((s) => [s.category, s.shade]), [["online", 0], ["other", 1], ["fuel", 2], ["groceries", 0], ["dining", 1]]);
+  assert.equal(ring[0]!.start, 0);
+  assert.ok(Math.abs(ring.reduce((t, s) => t + s.pct, 0) - 100) < 1e-9);
+  assert.ok(Math.abs(ring[3]!.start - (2500 / 6000) * 100) < 1e-9);
+  assert.deepEqual(slicesOf([line("fuel", 1, 0)], [1]), []);
 });

@@ -1,7 +1,7 @@
 import { amountOf, daysAr, totals, upcoming, type CommitState, type Upcoming } from "./commitments";
 import { budgetOf, cycleOf, inCycle, monthPlan, spentIn, type DailyState, type Pace } from "./daily";
 import { balanceOf, type DealsState } from "./deals";
-import { UPGRADE_MIN_GAIN, daysLeft, num, type HeldResult, type ResultState, type SuggestedWallet, type WalletOffer } from "./my-wallet";
+import { UPGRADE_MIN_GAIN, daysLeft, num, type HeldLine, type HeldResult, type ResultState, type SuggestedWallet, type WalletOffer } from "./my-wallet";
 
 /**
  * «محفظتي» as a dashboard (27 Nov 2026, the owner: «make it super smart dashboard, not like this boring»).
@@ -55,6 +55,46 @@ export function sharesOf(cards: Pick<HeldResult, "cardId" | "monthlySpend" | "re
   const spend = wholeShares(cards.map((c) => c.monthlySpend));
   const back = wholeShares(cards.map((c) => c.rewardsSar));
   return cards.map((c, i) => ({ cardId: c.cardId, monthly: c.monthlySpend, spendPct: spend[i] ?? 0, rewards: Math.max(0, c.rewardsSar), backPct: back[i] ?? 0 }));
+}
+
+// ------------------------------------------------------------------ the ring of his spend
+
+export interface Slice {
+  category: string;
+  categoryAr: string;
+  cardId: number;
+  monthly: number;
+  ratePct: number | null;
+  /** Its share of the ring, in hundredths of the circle, and where it starts. */
+  pct: number;
+  start: number;
+  /** Which of its card's kinds of spending this is (0 for the largest): the card's colour, a step lighter each time. */
+  shade: number;
+}
+
+/**
+ * His monthly spend as a ring: one slice for each kind of spending he wrote, the slices of one card side by side (in
+ * the order the cards are shown), each card's largest first.
+ */
+export function slicesOf(guide: Pick<HeldLine, "category" | "categoryAr" | "cardId" | "monthly" | "ratePct">[], cardOrder: number[]): Slice[] {
+  const rows = guide.filter((g) => g.monthly > 0);
+  const total = rows.reduce((t, g) => t + g.monthly, 0);
+  if (total <= 0) return [];
+  const place = (id: number) => {
+    const i = cardOrder.indexOf(id);
+    return i < 0 ? cardOrder.length : i;
+  };
+  const sorted = [...rows].sort((a, b) => place(a.cardId) - place(b.cardId) || b.monthly - a.monthly);
+  let start = 0;
+  const seen = new Map<number, number>();
+  return sorted.map((g) => {
+    const pct = (g.monthly / total) * 100;
+    const shade = seen.get(g.cardId) ?? 0;
+    seen.set(g.cardId, shade + 1);
+    const slice: Slice = { category: g.category, categoryAr: g.categoryAr, cardId: g.cardId, monthly: g.monthly, ratePct: g.ratePct, pct, start, shade };
+    start += pct;
+    return slice;
+  });
 }
 
 // ------------------------------------------------------------------ his month, from this device

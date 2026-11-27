@@ -522,7 +522,7 @@ function afterFees(r: HeldResult, inUnits: boolean): ReactNode {
 }
 
 /** A suggested card's line: what it leaves him a year after its fees (green). */
-function planMoney(r: HeldResult | undefined, inUnits: boolean): ReactNode {
+export function planMoney(r: HeldResult | undefined, inUnits: boolean): ReactNode {
   if (!r) return " ";
   if (r.monthlySpend === 0) return <span className="k-text-2">ما تحتاجها على صرفك</span>;
   if (!r.priced) return <span className="k-text-2">غير محسوبة</span>;
@@ -530,7 +530,7 @@ function planMoney(r: HeldResult | undefined, inUnits: boolean): ReactNode {
 }
 
 /** A held card's line: what it leaves him after its fees (green), or «تكلّفك X ريال بالسنة» in ink. */
-function heldMoney(r: HeldResult | undefined, costs: number | null | undefined, inUnits: boolean): ReactNode {
+export function heldMoney(r: HeldResult | undefined, costs: number | null | undefined, inUnits: boolean): ReactNode {
   if (costs != null && costs > 0) return <span className="k-money k-money--ink">تكلّفك {num(costs)} ريال بالسنة</span>;
   if (!r) return " ";
   if (r.monthlySpend === 0) return <span className="k-text-2">ما تحتاجها على صرفك</span>;
@@ -539,7 +539,7 @@ function heldMoney(r: HeldResult | undefined, costs: number | null | undefined, 
 }
 
 /** «قدّم الآن» on a suggested card (the bank's page), or its card page when we have no bank link. */
-function ApplyAction({ card, first }: { card: CreditCard; first: boolean }) {
+export function ApplyAction({ card, first }: { card: CreditCard; first: boolean }) {
   const apply = cardApplyTarget(card);
   if (!apply) {
     return (
