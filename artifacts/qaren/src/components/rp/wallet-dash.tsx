@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode, type RefObject } from "react";
+import { useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Link } from "wouter";
 import { AlertCircle, Armchair, BadgePercent, CalendarClock, Check, ChevronLeft, Clock, CreditCard as CardIcon, Gauge, Gift, Globe, Lightbulb, MapPin, Plane, Plus, ReceiptText, ShieldCheck, Tag, TrendingUp, Wallet } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
@@ -16,7 +16,7 @@ import { cycleOf, inCycle, loadDaily } from "@/lib/daily";
 import { loadDeals } from "@/lib/deals";
 import { ACCOUNTS_OPEN } from "@/lib/features";
 import { formatDate, formatPercent } from "@/lib/format";
-import { WALLET_MAX_CARDS, abroadFact, cardsAr, kindLineAr, loungeAr, num, type KindTotal, type Holdings, type SuggestedWallet, type WalletOffer } from "@/lib/my-wallet";
+import { WALLET_MAX_CARDS, abroadFact, cardsAr, kindLineAr, loungeAr, num, offersAr, type KindTotal, type Holdings, type SuggestedWallet, type WalletOffer } from "@/lib/my-wallet";
 import { bankNameAr, shortCardName } from "@/lib/offer-words";
 import { DEALS, DAILY, SUBS } from "@/lib/site-tabs";
 import { trackEvent } from "@/lib/analytics";
@@ -105,7 +105,7 @@ function InsightRow({ item, onGo }: { item: Insight; onGo: (to: string) => void 
 }
 
 /** One card as a tile: its picture, whose it is, its job, its money line, and its share of the spend and the return. */
-function CardTile({ c, tone, share, plan, first, inUnits }: { c: ResultCard; tone: number; share?: CardShare; plan: boolean; first: boolean; inUnits: boolean }) {
+function CardTile({ c, tone, color, share, plan, first, inUnits }: { c: ResultCard; tone: number; color?: string; share?: CardShare; plan: boolean; first: boolean; inUnits: boolean }) {
   const Icon = categoryIcon(c.role?.key);
   return (
     <li className={`wd-card wd-tone-${tone}`} data-testid={`wallet-row-${c.card.slug}`}>
@@ -114,7 +114,7 @@ function CardTile({ c, tone, share, plan, first, inUnits }: { c: ResultCard; ton
       </span>
       <div className="wd-card-body">
         <p className="wd-card-top">
-          <i aria-hidden />
+          {color ? <i aria-hidden style={{ background: color }} /> : null}
           <KLabel>{plan ? "نقترح" : "معك"}</KLabel>
         </p>
         <h3>{shortCardName(c.card.nameAr, c.card.bank.slug)}</h3>
@@ -215,6 +215,11 @@ export function WalletDash({
 }) {
   const [seen, setSeen] = useState<number | null>(null);
   const [offersShown, setOffersShown] = useState(3);
+  const [offerCard, setOfferCard] = useState<number | null>(null);
+  const pickOfferCard = (id: number | null) => {
+    setOfferCard(id);
+    setOffersShown(3);
+  };
   const own = heldIds.length > 0;
   const waiting = !view || (busy && !view);
   const plan = view?.plan ?? [];
@@ -288,7 +293,9 @@ export function WalletDash({
   const mine = (view?.heldH?.cards ?? []).filter((r) => byId.has(r.cardId));
   const scale = Math.max(1, maxNet ?? 0, mine.reduce((t, r) => t + Math.max(0, r.net), 0));
   const gap = heldNet != null && maxNet != null ? Math.max(0, maxNet - heldNet) : null;
-  const cardNotes = insights.filter((i) => i.kind === "costly" || i.kind === "idle").slice(0, 2);
+  const cardNotes = insights.filter((i) => i.kind === "costly" || i.kind === "idle").slice(0, 3);
+  // At the most: nothing to add, and no card of his that costs more than it returns.
+  const atTop = reach != null && (reach >= 100 || (plan.length === 0 && !cardNotes.some((i) => i.kind === "costly")));
 
   // ---- 3. How to spend: each card with the kinds of spending it is the one for, and its share of his spend.
   const lines = (h?.guide ?? []).filter((g) => byId.has(g.cardId));
@@ -300,8 +307,12 @@ export function WalletDash({
     .filter((u) => u.kinds.length > 0);
   const useParts: DonutPart[] = uses.filter((u) => u.monthly > 0).map((u) => ({ key: String(u.card.id), label: shortCardName(u.card.nameAr, u.card.bank.slug), value: u.monthly, color: cardTone(cards.indexOf(u.card)), Icon: CardIcon }));
 
+  const useTotal = uses.reduce((t, u) => t + u.monthly, 0);
+
   // ---- 4. The offers on the cards he holds, the soonest to end first. No other card's offer is shown.
-  const hisOffers = own ? [...offers].sort((x, y) => x.endsAt.localeCompare(y.endsAt)) : [];
+  const allOffers = own ? [...offers].sort((x, y) => x.endsAt.localeCompare(y.endsAt)) : [];
+  const offerCards = held.map((c) => ({ card: c.card, count: allOffers.filter((o) => o.cardIds.includes(c.card.id)).length })).filter((x) => x.count > 0);
+  const hisOffers = offerCard != null && offerCards.some((x) => x.card.id === offerCard) ? allOffers.filter((o) => o.cardIds.includes(offerCard)) : allOffers;
 
   const seenCard = seen == null ? null : ([...held, ...plan].find((c) => c.card.id === seen) ?? null);
   const seenIsPlan = seenCard != null && plan.some((c) => c.card.id === seenCard.card.id);
@@ -310,7 +321,7 @@ export function WalletDash({
     <>
       <ul className="wd-card-grid" data-testid="wallet-plan" aria-label="البطاقات اللي نقترحها">
         {plan.map((c, i) => (
-          <CardTile key={c.card.id} c={c} tone={TONES} plan first={i === 0} inUnits={inUnits} />
+          <CardTile key={c.card.id} c={c} tone={TONES} color={own ? undefined : cardTone(cards.findIndex((x) => x.id === c.card.id))} plan first={i === 0} inUnits={inUnits} />
         ))}
       </ul>
       <PlanFoot save={save} />
@@ -336,25 +347,39 @@ export function WalletDash({
           <span data-testid="text-wallet-net">{net == null ? "…" : num(shown)}</span>
           <small>ريال بالسنة</small>
         </p>
-        {sub && !own ? <p className="dy-plate-sub">{sub}</p> : null}
+        {sub && (!own || (kind != null && kind.kind !== "cash")) ? <p className="dy-plate-sub">{sub}</p> : null}
         {failed && onRetry ? (
           <KButton variant="link" onPanel onClick={onRetry} testId="button-wallet-retry">
             جرّب مرة ثانية
           </KButton>
         ) : null}
         {own && held.length > 0 ? (
-          <ul className="wd-hand" data-testid="wallet-held" aria-label="بطاقاتك">
-            {held.map((c) => (
-              <li key={c.card.id} data-testid={`wallet-row-${c.card.slug}`}>
-                <button type="button" onClick={() => setSeen(c.card.id)} data-testid={`button-wallet-card-${c.card.slug}`}>
-                  <span className="wd-hand-art" aria-hidden>
-                    <CardArt card={c.card} />
-                  </span>
-                  <span>{shortCardName(c.card.nameAr, c.card.bank.slug)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className={`wd-hand wd-hand--${Math.min(held.length, 3)}`} data-testid="wallet-held" aria-label="بطاقاتك">
+              {held.map((c) => (
+                <li key={c.card.id} data-testid={`wallet-row-${c.card.slug}`}>
+                  <button type="button" onClick={() => setSeen(c.card.id)} aria-label={`تفاصيل ${shortCardName(c.card.nameAr, c.card.bank.slug)}`} data-testid={`button-wallet-card-${c.card.slug}`}>
+                    <span className="wd-hand-art" aria-hidden>
+                      <CardArt card={c.card} />
+                    </span>
+                    <span className="wd-hand-name">{shortCardName(c.card.nameAr, c.card.bank.slug)}</span>
+                    {c.costs != null && c.costs > 0 ? (
+                      <span className="wd-hand-worth is-cost">
+                        تكلّفك <b>{num(c.costs)}</b> ريال
+                      </span>
+                    ) : c.r && c.r.priced && c.r.monthlySpend > 0 ? (
+                      <span className="wd-hand-worth">
+                        <b>{num(c.r.net)}</b> ريال
+                      </span>
+                    ) : c.r && c.r.monthlySpend === 0 ? (
+                      <span className="wd-hand-worth is-cost">ما تحتاجها</span>
+                    ) : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="dy-plate-hint">اضغط أي بطاقة وشوف تفاصيلها.</p>
+          </>
         ) : null}
         {own && onAdd && held.length < WALLET_MAX_CARDS ? (
           <button type="button" className="dy-add" onClick={onAdd} ref={addRef} data-testid="button-wallet-add">
@@ -376,14 +401,21 @@ export function WalletDash({
         </p>
       </section>
 
+      {waiting && !failed ? (
+        <div className="wd-wait" aria-hidden data-testid="wallet-wait">
+          <span />
+          <span />
+        </div>
+      ) : null}
+
       {/* 2. Their value against the most: a ring for the share, two bars for the riyals, and the card that closes the gap. */}
       {!waiting && own && heldNet != null && maxNet != null && reach != null ? (
-        <Box id="wd-value" title="قيمة بطاقاتك" line="مقارنة بأقصى قيمة لصرفك: المحفظة اللي نقترحها، بعد الرسوم." icon={<Gauge />} className="wd-value" testId="wallet-value">
+        <Box id="wd-value" title="قيمة بطاقاتك" line="مقابل أقصى قيمة يرجعها صرفك." icon={<Gauge />} className="wd-value" testId="wallet-value">
           <div className="wd-value-top">
             <div className="wd-dial" data-testid="wallet-reach">
               <svg viewBox="0 0 120 120" aria-hidden>
                 <circle cx="60" cy="60" r="50" className="wd-dial-track" />
-                <circle cx="60" cy="60" r="50" className="wd-dial-fill" strokeDasharray={`${(reach / 100) * 2 * Math.PI * 50} ${2 * Math.PI * 50}`} transform="rotate(-90 60 60)" />
+                {reach > 0 ? <circle cx="60" cy="60" r="50" pathLength={100} className="wd-dial-fill" strokeDasharray={`${reach} 100`} transform="rotate(-90 60 60)" /> : null}
               </svg>
               <p>
                 <b data-testid="text-wallet-reach">
@@ -399,16 +431,12 @@ export function WalletDash({
                   <b data-testid="text-wallet-now">{num(heldNet)} ريال</b>
                 </p>
                 <div className="wd-bar" aria-hidden>
-                  {mine.map((r) =>
-                    r.net > 0 ? <i key={r.cardId} style={{ inlineSize: `${(r.net / scale) * 100}%`, background: cardTone(cards.findIndex((c) => c.id === r.cardId)) }} /> : null,
-                  )}
+                  <i className="is-now" style={{ inlineSize: `${Math.max(0, (heldNet / scale) * 100)}%` }} />
                 </div>
               </div>
               <div className="wd-bar-row">
                 <p>
-                  <span>
-                    أقصى قيمة {!sug?.checked ? <KLabel>تقدير</KLabel> : null}
-                  </span>
+                  <span>أقصى قيمة</span>
                   <b data-testid="text-wallet-max">{num(maxNet)} ريال</b>
                 </p>
                 <div className="wd-bar" aria-hidden>
@@ -417,19 +445,11 @@ export function WalletDash({
               </div>
             </div>
           </div>
-          {mine.length > 1 ? (
-            <ul className="wd-key" aria-label="قيمة كل بطاقة بالسنة">
-              {mine.map((r) => (
-                <li key={r.cardId}>
-                  <i aria-hidden style={{ background: cardTone(cards.findIndex((c) => c.id === r.cardId)) }} />
-                  <span>{name(r.cardId)}</span>
-                  <b>{r.net < 0 ? `تكلّفك ${num(-r.net)}` : num(r.net)} ريال</b>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <p className={`wd-verdict${reach >= 100 || plan.length === 0 ? " is-top" : ""}`} data-testid="wallet-verdict">
-            {reach >= 100 || plan.length === 0 || gap == null ? (
+          <p className="wd-basis" data-testid="text-wallet-max-basis">
+            أقصى قيمة: المحفظة اللي نقترحها لنفس صرفك، بعد الرسوم{!sug?.checked ? " (تقدير)" : ""}.
+          </p>
+          <p className={`wd-verdict${atTop ? " is-top" : ""}`} data-testid="wallet-verdict">
+            {atTop ? (
               <>
                 <Check aria-hidden />
                 <span>
@@ -440,7 +460,8 @@ export function WalletDash({
               <>
                 <TrendingUp aria-hidden />
                 <span>
-                  ناقصك <b>{num(gap)} ريال بالسنة</b> عشان توصل أقصى قيمة. نقترح:
+                  ناقصك <b>{num(gap ?? 0)} ريال بالسنة</b> عن أقصى قيمة.{" "}
+                  {plan.length > 0 ? null : held.length === 1 ? "رسوم بطاقتك أكثر من اللي ترجعه على صرفك." : "عندك بطاقة رسومها أكثر من اللي ترجعه على صرفك."}
                 </span>
               </>
             )}
@@ -458,7 +479,7 @@ export function WalletDash({
 
       {/* With no card of his own: the cards we suggest are the answer. */}
       {!waiting && !own && plan.length > 0 ? (
-        <Box id="wd-plan" title={plan.length > 1 ? "البطاقات الصح" : "البطاقة الصح"} line="أقصى قيمة لصرفك اللي كتبته، بعد رسومها." icon={<CardIcon />} className="wd-cards" end={<KLabel>نقترح</KLabel>}>
+        <Box id="wd-plan" title={plan.length > 1 ? "البطاقات الصح" : "البطاقة الصح"} line="أقصى قيمة لصرفك اللي كتبته، بعد رسومها." icon={<CardIcon />} className="wd-cards">
           {planTiles}
         </Box>
       ) : null}
@@ -472,31 +493,41 @@ export function WalletDash({
             </div>
           ) : null}
           <ul className="wd-uses" data-testid="wallet-uses">
-            {uses.map((u) => (
-              <li key={u.card.id} data-testid={`wallet-use-${u.card.slug}`}>
-                <div className="wd-use-head">
-                  <i aria-hidden style={{ background: cardTone(cards.indexOf(u.card)) }} />
-                  <span className="wd-use-art" aria-hidden>
-                    <CardArt card={u.card} />
-                  </span>
-                  <p>
-                    <b>ادفع بـ{shortCardName(u.card.nameAr, u.card.bank.slug)} في:</b>
-                  </p>
-                </div>
-                <ul className="wd-use-kinds">
-                  {u.kinds.map((g) => {
-                    const Icon = categoryIcon(g.category) ?? Wallet;
-                    return (
-                      <li key={g.category} data-testid={`wallet-cat-${g.category}`}>
-                        <Icon aria-hidden />
-                        <span>{g.categoryAr}</span>
-                        {g.ratePct != null ? <b dir="ltr">{rateAr(g.ratePct)}</b> : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </li>
-            ))}
+            {uses.map((u) => {
+              const best = Math.max(0, ...u.kinds.map((g) => g.ratePct ?? 0));
+              const share = useTotal > 0 ? Math.round((u.monthly / useTotal) * 100) : 0;
+              return (
+                <li key={u.card.id} style={{ "--wd-card": cardTone(cards.indexOf(u.card)) } as CSSProperties} data-testid={`wallet-use-${u.card.slug}`}>
+                  <div className="wd-use-head">
+                    <span className="wd-use-art" aria-hidden>
+                      <CardArt card={u.card} />
+                    </span>
+                    <p>
+                      <small>ادفع بـ</small>
+                      <b>{shortCardName(u.card.nameAr, u.card.bank.slug)}</b>
+                    </p>
+                    {useParts.length > 1 && u.monthly > 0 ? (
+                      <span className="wd-use-share">
+                        <b dir="ltr">{share}%</b>
+                        <small>من صرفك</small>
+                      </span>
+                    ) : null}
+                  </div>
+                  <ul className="wd-use-kinds">
+                    {u.kinds.map((g) => {
+                      const Icon = categoryIcon(g.category) ?? Wallet;
+                      return (
+                        <li key={g.category} className={g.ratePct != null && g.ratePct === best && best > 0 && u.kinds.some((x) => (x.ratePct ?? 0) < best) ? "is-best" : undefined} data-testid={`wallet-cat-${g.category}`}>
+                          <Icon aria-hidden />
+                          <span>{g.categoryAr}</span>
+                          {g.ratePct != null ? <b dir="ltr">{rateAr(g.ratePct)}</b> : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </li>
+              );
+            })}
           </ul>
           <PayHere guide={h?.guide ?? []} byId={byId} />
         </Box>
@@ -504,9 +535,21 @@ export function WalletDash({
 
       {/* 4. The offers on the cards he holds, and only those. */}
       {ready && own ? (
-        <Box id="wd-offers" title="عروض بطاقاتك" line="على البطاقات اللي معك بس، حسب شروط البنك." icon={<Tag />} className="wd-offers" testId="wallet-fine-offers">
+        <Box id="wd-offers" title="عروض بطاقاتك" line="على بطاقاتك بس." icon={<Tag />} className="wd-offers" testId="wallet-fine-offers" end={allOffers.length > 0 ? <KLabel>{offersAr(allOffers.length)}</KLabel> : undefined}>
           {hisOffers.length > 0 ? (
             <>
+              {offerCards.length > 1 ? (
+                <div className="wd-chips" role="radiogroup" aria-label="عروض أي بطاقة" data-testid="wallet-offer-cards">
+                  <KChip as="radio" chosen={offerCard == null} onClick={() => pickOfferCard(null)} testId="chip-wallet-offers-all">
+                    كل بطاقاتك
+                  </KChip>
+                  {offerCards.map((x) => (
+                    <KChip key={x.card.id} as="radio" chosen={offerCard === x.card.id} onClick={() => pickOfferCard(x.card.id)} testId={`chip-wallet-offers-${x.card.slug}`}>
+                      {shortCardName(x.card.nameAr, x.card.bank.slug)}
+                    </KChip>
+                  ))}
+                </div>
+              ) : null}
               <ul className="ot-tiles">
                 {hisOffers.slice(0, offersShown).map((o) => (
                   <OfferTile key={o.id} offer={o} today={today} held={o.cardIds.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null)} where="my_wallet_result" />
