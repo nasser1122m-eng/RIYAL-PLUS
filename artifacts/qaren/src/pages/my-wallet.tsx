@@ -1360,8 +1360,8 @@ export default function MyWalletPage() {
       {!asking && heldIds.length > 0 && opinion && h ? (
         <>
           {part === "cards" ? (
-            <button type="button" className="wm-ask" onClick={() => setAskOpen(true)} data-testid="button-wallet-ask-float">
-              <RayyanFace size={28} /> اسأل ريال+
+            <button type="button" className="wm-ask" onClick={() => setAskOpen(true)} aria-label="اسأل ريال+" data-testid="button-wallet-ask-float">
+              <RayyanFace size={28} /> <span>اسأل ريال+</span>
             </button>
           ) : null}
           <KSheet open={askOpen} onOpenChange={setAskOpen} title="اسأل ريال+ عن محفظتك">
