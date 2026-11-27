@@ -6,6 +6,7 @@ import { Harvest } from "@/components/rp/harvest";
 import { HARVEST, SUBS } from "@/lib/site-tabs";
 import { GuideBubble, resetGuide } from "@/components/home/guide-bubble";
 import { BeforeAfter } from "@/components/rp/wallet-before-after";
+import { isGuest } from "@/lib/guest";
 import { PayHere } from "@/components/rp/pay-here";
 import { Commitments } from "@/components/rp/commitments";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
@@ -1051,7 +1052,7 @@ export default function MyWalletPage() {
   const [picking, setPicking] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
   const addRef = useRef<HTMLButtonElement | null>(null);
-  const { isSignedIn: signedIn } = useAuth();
+  const { isSignedIn: signedIn, isLoaded: authLoaded } = useAuth();
   // The questions come first, once per browser; after «صمّم محفظتي» the page opens on the wallet.
   const [asking, setAsking] = useState(() => !loadAsked());
   // 17 Nov 2026 (loop 1): a first visit answers the 30-second entry; «عدّل» opens the detailed questions.
@@ -1153,13 +1154,14 @@ export default function MyWalletPage() {
     resetGuide("wallet");
     window.scrollTo({ top: 0 });
   };
-  const finishQuick = (q: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare">) => {
+  const finishQuick = (q: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare"> & { exact?: boolean }) => {
     clearDraft();
     const next: WalletChoice = { ...choice, ids: q.ids, total: q.total, amounts: q.amounts, pref: "best", compare: q.compare };
     setChoice(next);
     saveAsked();
-    saveEstimate(true);
-    setEstimate(true);
+    // His own numbers for each kind are not an estimate.
+    saveEstimate(!q.exact);
+    setEstimate(!q.exact);
     setAsking(false);
     trackEvent("wallet_finish", { total: q.total, cards: q.ids.length, quick: true });
     countHeldCards(q.ids);
@@ -1253,10 +1255,6 @@ export default function MyWalletPage() {
             return c ? [{ id: c.id, name: shortCardName(c.nameAr, c.bank?.slug), annualFee: c.annualFee ?? null }] : [];
           })}
         />
-        <GuideBubble id="subs" when title="خلنا نشوف اشتراكاتك بعد">
-          <p>الحين عرفت كيف توزّع مشترياتك على بطاقاتك.</p>
-          <p>أضف اللي تدفع عليه وقل لنا كم تستخدمه، ونوريك وش تقدر تفاوض عليه ووين ممكن توفّر.</p>
-        </GuideBubble>
       </>
     );
   }
@@ -1265,7 +1263,7 @@ export default function MyWalletPage() {
     <>
       {asking && quick ? (
         <div className="k k-page" data-testid="wallet-ask">
-          <KPageHeader title={part === "cards" ? "خلنا نصمّم محفظتك" : "خلنا نحسب حصادك"} line="أربع ضغطات، بدون تسجيل وبدون رقم بطاقة." />
+          <KPageHeader title={part === "cards" ? "خلنا نصمّم محفظتك" : "خلنا نحسب حصادك"} line="أربع خطوات، وبدون رقم بطاقة." />
           <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} doneLabel={part === "cards" ? "صمّم محفظتي" : "احسب حصادي"} />
           <GuideBubble id="spend" when title="خلنا نبدأ بصرفك">
             <p>كم تدفع تقريباً في شهر عادي على المقاضي، البنزين، المطاعم وغيرها؟ تقديرك يكفي.</p>
@@ -1285,7 +1283,7 @@ export default function MyWalletPage() {
               onPick={() => setPicking(true)}
               onFinish={finish}
             />
-            <p className="mw-private">بدون تسجيل وبدون رقم بطاقة.</p>
+            <p className="mw-private">بدون رقم بطاقة.</p>
           </div>
         </section>
       ) : part === "harvest" ? (
@@ -1348,6 +1346,7 @@ export default function MyWalletPage() {
           sug={sug}
           offers={heldIds.length > 0 && offers ? offers.offers : []}
           today={today}
+          guest={isGuest(authLoaded, signedIn)}
           disclaimer={reply && rows.length > 0 ? reply.disclaimerAr : undefined}
         />
       )}

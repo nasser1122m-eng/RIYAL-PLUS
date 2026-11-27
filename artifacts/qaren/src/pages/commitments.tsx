@@ -1,4 +1,8 @@
 import { useMemo } from "react";
+import { Link } from "wouter";
+import { ArrowLeft } from "lucide-react";
+import { GuideBubble } from "@/components/home/guide-bubble";
+import { DAILY } from "@/lib/site-tabs";
 import { useListCards } from "@workspace/api-client-react";
 import { Commitments } from "@/components/rp/commitments";
 import { useHoldings } from "@/components/rp/wallet-phone";
@@ -29,5 +33,24 @@ export default function CommitmentsPage() {
   );
   const line = wallet.ids.length > 0 ? (reply?.holdings?.guide.find((g) => g.category === "online") ?? null) : null;
   const best = line ? cards.find((c) => c.id === line.cardId) : undefined;
-  return <Commitments pay={line && best ? { cardId: best.id, name: best.name, ratePct: line.ratePct } : null} cards={cards} />;
+  return (
+    <>
+      <Commitments pay={line && best ? { cardId: best.id, name: best.name, ratePct: line.ratePct } : null} cards={cards} />
+      {/* 26 Nov 2026 (the owner: one path): from here the path goes on to «صرفي», the board that gathers his answers. */}
+      <div className="k k-page pth-next">
+        <Link href={DAILY} className="pth-next-card" data-testid="link-commitments-daily">
+          <span>
+            <small>الخطوة الجاية</small>
+            <b>شوف لوحتك في «صرفي»</b>
+            <span>صرفك والتزاماتك في مكان واحد، وكم باقي لك هالشهر.</span>
+          </span>
+          <ArrowLeft aria-hidden />
+        </Link>
+      </div>
+      <GuideBubble id="subs" when title="خلنا نشوف اشتراكاتك بعد">
+        <p>الحين عرفت كيف توزّع مشترياتك على بطاقاتك.</p>
+        <p>أضف اللي تدفع عليه كل شهر: اشتراكاتك وجوالك وفواتيرك. لكل واحد نوريك وين تلقاه أرخص، ووش تقدر تفاوض على سعره.</p>
+      </GuideBubble>
+    </>
+  );
 }

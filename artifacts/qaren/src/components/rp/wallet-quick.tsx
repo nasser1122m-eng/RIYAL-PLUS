@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { CreditCard } from "@workspace/api-client-react";
 import { CardArt } from "@/components/rp/wallet-phone";
 import { categoryIcon } from "@/components/rp/category-icon";
-import { KBar, KButton, KCardRow, KChip, KSteps, KTile } from "@/components/kit";
+import { KBar, KButton, KCardRow, KSteps, KTile } from "@/components/kit";
+import { Wallet } from "lucide-react";
+import "./wallet-split.css";
 import { trackEvent } from "@/lib/analytics";
-import { QUICK_KINDS, QUICK_MAX_KINDS, QUICK_TOTALS, WALLET_MAX_CARDS, quickSplit, type CatKey, type WalletChoice } from "@/lib/my-wallet";
+import { QUICK_TOTALS, WALLET_CATS, WALLET_MAX_CARDS, num, quickSplit, type CatKey, type WalletChoice } from "@/lib/my-wallet";
 
 /**
  * «صمّم محفظتي» in 30 seconds (17 Nov 2026, loop 1; the Architect's brief, the Head of Design's brief §1):
@@ -95,7 +97,7 @@ export function QuickEntry({
   doneLabel?: string;
   cards: CreditCard[];
   initialIds: number[];
-  onDone: (choice: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare">) => void;
+  onDone: (choice: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare"> & { exact?: boolean }) => void;
   onDetailed: () => void;
 }) {
   // 20 Nov 2026 (Nasser's builder prompt): «وش نقارن بطاقتك فيه؟» comes first, before any card is shown, with the
@@ -104,7 +106,6 @@ export function QuickEntry({
   const [compare, setCompare] = useState<"all" | "islamic" | null>(null);
   const [ids, setIds] = useState<number[]>(initialIds);
   const [total, setTotal] = useState<number | null>(null);
-  const [kinds, setKinds] = useState<CatKey[]>([]);
   // A new question starts at the top of the page, and the screen reader starts at the question.
   const first = useRef(true);
   useEffect(() => {
@@ -117,11 +118,11 @@ export function QuickEntry({
   }, [step]);
 
   const toggle = (id: number) => setIds((now) => (now.includes(id) ? now.filter((x) => x !== id) : now.length >= WALLET_MAX_CARDS ? now : [...now, id]));
-  const pickKind = (k: CatKey) => setKinds((now) => (now.includes(k) ? now.filter((x) => x !== k) : now.length >= QUICK_MAX_KINDS ? now : [...now, k]));
-  const done = () => {
-    const spend = quickSplit(total ?? 8000, kinds);
-    trackEvent("wallet_quick_done", { cards: ids.length, total: spend.total, kinds: kinds.length });
-    onDone({ ids, total: spend.total, amounts: spend.amounts, compare: compare ?? "all" });
+  // 26 Nov 2026 (the owner: one path): the last step is what he spends on each kind, the same kinds «صرفي» follows,
+  // so «صرفي» opens on his own numbers. `exact` says he set them himself (or kept the split as his).
+  const doneSplit = (spend: { total: number; amounts: WalletChoice["amounts"] }) => {
+    trackEvent("wallet_quick_done", { cards: ids.length, total: spend.total, kinds: Object.keys(spend.amounts).length });
+    onDone({ ids, total: spend.total, amounts: spend.amounts, compare: compare ?? "all", exact: true });
   };
 
   return (
@@ -209,29 +210,7 @@ export function QuickEntry({
           </div>
         </section>
       ) : (
-        <section className="k-stack" aria-labelledby="wq-kinds">
-          <h2 id="wq-kinds" className="k-question" tabIndex={-1}>
-            وين يروح أغلبه؟
-          </h2>
-          <p className="k-text-2">اختر لين ثلاث. الباقي نحسبه بمتوسط، وتقدر تعدّل الأرقام بعدين.</p>
-          <div className="k-chips" role="group" aria-labelledby="wq-kinds">
-            {QUICK_KINDS.map((k) => {
-              const Icon = categoryIcon(k.key);
-              return (
-                <KChip key={k.key} multi chosen={kinds.includes(k.key)} onClick={() => pickKind(k.key)} testId={`button-wallet-quick-kind-${k.key}`}>
-                  {/* A chosen chip shows the kit's check instead, so a chip never carries two icons. */}
-                  {Icon && !kinds.includes(k.key) ? <Icon aria-hidden /> : null}
-                  {k.label}
-                </KChip>
-              );
-            })}
-          </div>
-          <KBar>
-            <KButton block onClick={done} testId="button-wallet-quick-done">
-              {doneLabel}
-            </KButton>
-          </KBar>
-        </section>
+        <SpendSplit total={total ?? 8000} doneLabel={doneLabel} onDone={doneSplit} />
       )}
 
       <div className="k-row">
@@ -240,5 +219,79 @@ export function QuickEntry({
         </KButton>
       </div>
     </div>
+  );
+}
+
+// ------------------------------------------------------------------ what he spends on each kind
+
+type SplitKey = CatKey | "other";
+const SPLIT: { key: SplitKey; label: string; tone: string }[] = [
+  ...WALLET_CATS.map((c, i) => ({ ...c, tone: ["#0A7A50", "#E0A93B", "#2F7DD1", "#8B5CF6", "#E0607E", "#14A3A3", "#C2703D"][i % 7] })),
+  { key: "other", label: "باقي مصاريفك", tone: "#94B3A3" },
+];
+const STEP = 50;
+
+/**
+ * «كم تصرف على كل فئة؟»: one slider a kind, a bar that shows the split, and the month's total as he moves them. It
+ * opens on the usual split of the total he tapped, so a visitor who changes nothing still gets an answer; what he
+ * leaves here is what «محفظتي» works on and what «صرفي» follows as his budget.
+ */
+function SpendSplit({ total, doneLabel, onDone }: { total: number; doneLabel: string; onDone: (spend: { total: number; amounts: WalletChoice["amounts"] }) => void }) {
+  const [amounts, setAmounts] = useState<Record<SplitKey, number>>(() => {
+    const guess = quickSplit(total, []).amounts;
+    const named = Object.values(guess).reduce((t, v) => t + (v ?? 0), 0);
+    return Object.fromEntries(SPLIT.map(({ key }) => [key, key === "other" ? Math.max(0, total - named) : (guess[key] ?? 0)])) as Record<SplitKey, number>;
+  });
+  const sum = SPLIT.reduce((t, { key }) => t + amounts[key], 0);
+  const top = Math.max(3000, Math.ceil((total * 0.6) / 500) * 500);
+  const set = (key: SplitKey, v: number) => setAmounts((now) => ({ ...now, [key]: Math.max(0, Math.min(99_999, Math.round(v))) }));
+  const finish = () => {
+    const out: WalletChoice["amounts"] = {};
+    for (const { key } of WALLET_CATS) if (amounts[key] > 0) out[key] = amounts[key];
+    onDone({ total: Math.max(sum, 0), amounts: out });
+  };
+  return (
+    <section className="k-stack wsp" aria-labelledby="wq-kinds" data-testid="wallet-split">
+      <h2 id="wq-kinds" className="k-question" tabIndex={-1}>
+        كم تصرف على كل فئة بالشهر؟
+      </h2>
+      <p className="k-text-2">حرّك كل فئة لين تقرب من صرفك. تقديرك يكفي، وتقدر تعدّله بعدين.</p>
+      <div className="wsp-sum" aria-live="polite">
+        <span>مجموع صرفك بالشهر</span>
+        <b data-testid="text-wallet-split-total">
+          {num(sum)} <small>ريال</small>
+        </b>
+        <div className="wsp-bar" role="img" aria-label="توزيع صرفك على الفئات">
+          {SPLIT.map(({ key, tone }) => (amounts[key] > 0 ? <i key={key} style={{ flexGrow: amounts[key], background: tone }} /> : null))}
+        </div>
+      </div>
+      <ul className="wsp-rows">
+        {SPLIT.map(({ key, label, tone }) => {
+          const Icon = categoryIcon(key) ?? Wallet;
+          const pct = sum > 0 ? Math.round((amounts[key] / sum) * 100) : 0;
+          return (
+            <li key={key} className="wsp-row" style={{ ["--tone" as string]: tone, ["--fill" as string]: `${Math.min(100, (amounts[key] / top) * 100)}%` }}>
+              <span className="wsp-icon" aria-hidden>
+                <Icon size={20} />
+              </span>
+              <label htmlFor={`wsp-${key}`} className="wsp-name">
+                {label}
+                <small>{pct}%</small>
+              </label>
+              <span className="wsp-amount">
+                <input inputMode="numeric" value={amounts[key] === 0 ? "" : String(amounts[key])} placeholder="0" onChange={(e) => set(key, Number(e.target.value.replace(/[^0-9]/g, "")) || 0)} aria-label={`${label}، ريال بالشهر`} data-testid={`input-wallet-split-${key}`} />
+                <small>ريال</small>
+              </span>
+              <input id={`wsp-${key}`} className="wsp-range" type="range" min={0} max={Math.max(top, amounts[key])} step={STEP} value={amounts[key]} onChange={(e) => set(key, Number(e.currentTarget.value))} aria-valuetext={`${num(amounts[key])} ريال`} data-testid={`range-wallet-split-${key}`} />
+            </li>
+          );
+        })}
+      </ul>
+      <KBar>
+        <KButton block onClick={finish} disabled={sum < 500} testId="button-wallet-quick-done">
+          {doneLabel}
+        </KButton>
+      </KBar>
+    </section>
   );
 }

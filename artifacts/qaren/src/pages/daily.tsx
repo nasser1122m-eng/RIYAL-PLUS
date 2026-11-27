@@ -1,6 +1,6 @@
 import { lostOf, useValues, type PurchaseValue } from "@/components/rp/purchase-values";
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronLeft, Plus } from "lucide-react";
+import { BellRing, FileUp, CalendarClock, Check, ChevronLeft, CirclePause, CirclePlay, Plus, Sparkles, Target, CalendarPlus, ChevronDown, Info, Lightbulb, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useListCards } from "@workspace/api-client-react";
 import { KButton, KChip, KPageHeader, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
@@ -34,12 +34,16 @@ import {
   type MonthSummary,
 } from "@/lib/daily";
 import { InvoiceSheet } from "@/components/rp/invoice-sheet";
-import { loadCommit, matchCommitment, paidByMessage, saveCommit } from "@/lib/commitments";
+import { StatementSheet } from "@/components/rp/statement-sheet";
+import { KIND_MAIN, SpendDonut, kindTone, type DonutPart } from "@/components/rp/spend-donut";
+import { nextDue } from "@/lib/subs-catalog";
+import { activeFirst, amountOf, commitIcs, dateAr, daysAr, daysBetween, everyLabel, blank, inactive, loadCommit, matchCommitment, paidByMessage, saveCommit, totals, type CommitState, type Commitment } from "@/lib/commitments";
 import { proveBankMessage } from "@/lib/deals-flow";
-import { loadChoice } from "@/lib/my-wallet";
+import { loadAsked, loadChoice } from "@/lib/my-wallet";
+import { GuideBubble } from "@/components/home/guide-bubble";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
-import { WALLET } from "@/lib/site-tabs";
+import { SUBS, WALLET } from "@/lib/site-tabs";
 import "@/components/rp/daily.css";
 
 /**
@@ -128,6 +132,13 @@ function TxRow({ t, v, cardName, today, onOpen }: { t: DailyTx; v: PurchaseValue
   );
 }
 
+/**
+ * A kind's colour, the same on the ring and in the list. Six colours for eight kinds: the three small ones share the
+ * sixth. The set passed the palette check on white (lib note in components/rp/spend-donut.tsx).
+ */
+const MAIN_CATS: DailyCat[] = [...KIND_MAIN];
+const toneOf = (key: DailyCat): string => kindTone(key);
+
 export default function DailyPage() {
   usePageMeta({ title: "صرفي اليومي", description: "كم باقي لك تصرف هذا الشهر، وهل دفعت بأفضل بطاقة عندك. بياناتك محفوظة على جهازك فقط." });
   const [state, setState] = useState<DailyState>(loadDaily);
@@ -139,6 +150,7 @@ export default function DailyPage() {
   const [stores, setStores] = useState<KnownStore[]>([]);
   const [reviewing, setReviewing] = useState<MonthSummary | null>(null);
   const [invoicing, setInvoicing] = useState(false);
+  const [statement, setStatement] = useState(false);
   const [allMonths, setAllMonths] = useState(false);
   const wallet = useMemo(loadChoice, []);
   const { data: catalog = [] } = useListCards({ limit: 250 });
@@ -184,6 +196,84 @@ export default function DailyPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.set, cycle.start, budget]);
 
+  // 26 Nov 2026 (the owner: one path): he answered «محفظتي»'s questions, so «صرفي» opens on those numbers as his
+  // budget instead of asking again. «عدّل الميزانية» still changes them here.
+  const answered = useMemo(() => loadAsked() && (wallet.ids.length > 0 || Object.keys(wallet.amounts).length > 0), [wallet]);
+  useEffect(() => {
+    if (state.set || !answered) return;
+    const limits = limitsFromWallet(wallet, true);
+    if (budgetOf(limits) > 0) {
+      update({ ...state, set: true, limits });
+      trackEvent("daily_setup", { from: "wallet" });
+    }
+    // Once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // His commitments, kept by «التزاماتي» and followed here: what they take a month, each one's date (he sets it
+  // here, it is optional there), a reminder in his own calendar, and pausing or resuming one.
+  const [commits, setCommits] = useState<CommitState>(loadCommit);
+  const changeCommit = (id: string, fn: (c: Commitment) => Commitment) => {
+    const next = { ...commits, items: commits.items.map((c) => (c.id === id ? fn(c) : c)) };
+    setCommits(next);
+    saveCommit(next);
+  };
+  const dueRows = useMemo(() => [...activeFirst(commits.items)].sort((a, b) => (a.next ?? "9999").localeCompare(b.next ?? "9999")), [commits.items]);
+  const pausedRows = useMemo(() => inactive(commits.items).filter((c) => c.status === "paused"), [commits.items]);
+  const commitMonth = totals(commits.items).month;
+  const remind = (c: Commitment) => {
+    const ics = commitIcs(c, today);
+    if (!ics) return;
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `riyalplus-${c.id}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+    trackEvent("commit_calendar", { from: "daily" });
+  };
+
+  // The ring: what he spent this month by kind, or his budget by kind until he has entered a purchase. Six parts at
+  // most: the three small kinds (travel, abroad, other) are one part, and share its colour in the list below.
+  const donut = useMemo(() => {
+    const spent = plan.spent > 0;
+    const of = (key: DailyCat) => Math.max(0, spent ? byCat[key] : state.limits[key]);
+    const parts: DonutPart[] = [
+      ...MAIN_CATS.map((key) => ({ key, label: catLabel(key), value: of(key), color: toneOf(key), Icon: categoryIcon(key) })),
+      { key: "rest", label: "سفر وأخرى", value: of("travel") + of("international") + of("other"), color: toneOf("other"), Icon: Wallet },
+    ].filter((p) => p.value > 0);
+    return { spent, parts };
+    // `byCat` is a new object each render; the purchases and the limits are what matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan.spent, state.txs, state.limits, cycle.start]);
+  // The kind furthest past its limit, for the one sentence of advice.
+  const worst = DAILY_CATS.map(({ key }) => ({ key, by: byCat[key] - state.limits[key] }))
+    .filter((x) => state.limits[x.key] > 0 && x.by > 0)
+    .sort((a, b) => b.by - a.by)[0];
+  const nearest = dueRows.filter((c) => c.next).map((c) => ({ c, left: daysBetween(today, c.next as string) }))[0] ?? null;
+  const [limitHelp, setLimitHelp] = useState(false);
+  const [dueOpen, setDueOpen] = useState(false);
+  // Every dated commitment in one calendar file.
+  const remindAll = () => {
+    const events = dueRows.flatMap((c) => {
+      const ics = commitIcs(c, today);
+      const m = ics ? /BEGIN:VEVENT[\s\S]*END:VEVENT/.exec(ics) : null;
+      return m ? [m[0]] : [];
+    });
+    if (events.length === 0) return;
+    const text = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Riyal+//Commitments//AR", "CALSCALE:GREGORIAN", ...events, "END:VCALENDAR"].join("\r\n");
+    const url = URL.createObjectURL(new Blob([text], { type: "text/calendar;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "riyalplus-commitments.ics";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+    trackEvent("commit_calendar", { from: "daily", all: events.length });
+  };
+
   const months = useMemo(() => pastMonths(state, today), [state, today]);
   const progress = useMemo(() => progressOf(state, today), [state, today]);
 
@@ -228,7 +318,6 @@ export default function DailyPage() {
   }
 
   const over = plan.left < 0;
-  const shown = all ? month : month.slice(0, 8);
   const spentPct = budget > 0 ? Math.min(100, Math.max(0, (plan.spent / budget) * 100)) : 0;
   const dayPct = Math.min(100, (cycle.dayNo / cycle.days) * 100);
 
@@ -236,93 +325,231 @@ export default function DailyPage() {
     <div className="k k-page dy" dir="rtl" data-testid="daily-page">
       <KPageHeader title="صرفي اليومي" />
 
-      <section className={`dy-top${over ? " is-over" : ""}`} aria-live="polite" data-testid="daily-left">
-        <p className="dy-top-label">{over ? "تجاوزت ميزانيتك بـ" : "باقي لك"}</p>
-        <p className="dy-top-figure">
+      {/* 27 Nov 2026 (the owner's pick of the boards): one dark plate holds the answer and the ring; then the statement
+          under «أضف عملية», three small answers, one sentence of advice, and each kind against its limit. */}
+      <section className={`dy-plate${over ? " is-over" : ""}`} aria-live="polite" data-testid="daily-left">
+        <p className="dy-plate-label">{over ? "تجاوزت ميزانيتك بـ" : "باقي لك هالشهر"}</p>
+        <p className="dy-plate-figure">
           <span data-testid="daily-left-figure">{moneyAr(Math.floor(Math.abs(plan.left)))}</span>
           <small>ريال</small>
         </p>
-        <p className="dy-top-sub" data-testid="daily-per-day">
-          {over ? `صرفت ${moneyAr(plan.spent)} ريال من ${moneyAr(budget)} ريال.` : `${moneyAr(plan.perDay)} ريال باليوم حتى نهاية الشهر`}
+        <p className="dy-plate-sub" data-testid="daily-per-day">
+          {over ? `صرفت ${moneyAr(plan.spent)} ريال من ${moneyAr(budget)} ريال.` : `${moneyAr(plan.perDay)} ريال باليوم · باقي ${plan.daysLeft === 1 ? "يوم واحد" : plan.daysLeft === 2 ? "يومين" : `${plan.daysLeft} يوم`}`}
         </p>
-      </section>
-
-      <section className={`dy-pace is-${plan.pace}`} data-testid="daily-pace">
-        <p className="dy-pace-words">
-          <span className="dy-dot" aria-hidden />
-          {paceAr(plan)}
-        </p>
-        <div className="dy-bar" role="img" aria-label={`صرفت ${moneyAr(plan.spent)} ريال من ${moneyAr(budget)} ريال، واليوم ${cycle.dayNo} من ${cycle.days}`}>
-          <span className="dy-bar-fill" style={{ width: `${spentPct}%` }} />
-          <span className="dy-bar-day" style={{ insetInlineStart: `${dayPct}%` }} />
+        <div className="dy-disc">
+          <SpendDonut parts={donut.parts} totalLabel={donut.spent ? "صرفت" : "ميزانيتك"} />
         </div>
-        <p className="dy-pace-row">
-          <span>
-            صرفت <b>{moneyAr(plan.spent)}</b> من {moneyAr(budget)} ريال
-          </span>
-          <span>
-            اليوم {cycle.dayNo} من {cycle.days}
-          </span>
-        </p>
+        <p className="dy-plate-hint">{donut.spent ? "اضغط أي لون وشوف بنده." : "ما سجّلت صرف هالشهر، فهذي ميزانيتك حسب البند. اضغط أي لون."}</p>
+        <button type="button" className="dy-add" onClick={() => setAdding(true)} data-testid="button-daily-add">
+          <Plus aria-hidden />
+          أضف عملية
+        </button>
+        {/* A trial: his bank's statement fills the board for him, read in his browser. Right under «أضف عملية». */}
+        <div className="dy-trial">
+          <span className="dy-trial-tag">تجريبي</span>
+          <button type="button" className="dy-statement" onClick={() => setStatement(true)} data-testid="button-daily-statement">
+            <FileUp aria-hidden />
+            <span>
+              <b>ارفع كشف حسابك</b>
+              <small>نقرأه ونعبّي عنك بنودك والتزاماتك.</small>
+            </span>
+            <ChevronLeft aria-hidden />
+          </button>
+        </div>
       </section>
 
-      <KButton block onClick={() => setAdding(true)} testId="button-daily-add">
-        <Plus aria-hidden />
-        أضف عملية
-      </KButton>
+      <ul className="dy-tiles" data-testid="daily-tiles">
+        <li>
+          <span className="dy-tile-icon" aria-hidden>
+            <Wallet />
+          </span>
+          <small>تقدر تصرف باليوم</small>
+          <b>{over ? "0" : moneyAr(plan.perDay)}</b>
+          <small>ريال</small>
+        </li>
+        <li className={nearest && nearest.left <= 3 ? "is-soon" : undefined}>
+          <span className="dy-tile-icon" aria-hidden>
+            <CalendarClock />
+          </span>
+          <small>أقرب دفعة</small>
+          <b className="dy-tile-name">{nearest ? nearest.c.name : "ما فيه موعد"}</b>
+          <small>{nearest ? `${daysAr(nearest.left)} · ${moneyAr(amountOf(nearest.c))} ريال` : "حدّد مواعيدك تحت"}</small>
+        </li>
+        <li>
+          <span className="dy-tile-icon" aria-hidden>
+            {progress.sameDay && progress.sameDay.now > progress.sameDay.before ? <TrendingUp /> : <TrendingDown />}
+          </span>
+          <small>عن الشهر اللي فات</small>
+          <b className="dy-tile-name">
+            {progress.sameDay ? (progress.sameDay.now <= progress.sameDay.before ? `أقل بـ${moneyAr(Math.round(progress.sameDay.before - progress.sameDay.now))}` : `أكثر بـ${moneyAr(Math.round(progress.sameDay.now - progress.sameDay.before))}`) : "أول شهر لك"}
+          </b>
+          <small>{progress.sameDay ? "لنفس اليوم من الشهر" : "نقارن لك الشهر الجاي"}</small>
+        </li>
+      </ul>
 
-      <section aria-labelledby="dy-last" data-testid="daily-list">
-        <h2 id="dy-last" className="k-section-title">
-          آخر العمليات
-        </h2>
-        {month.length === 0 ? (
-          <p className="k-text-2">ما سجّلت عملية هذا الشهر. اضغط «أضف عملية» والصق رسالة البنك.</p>
-        ) : (
-          <ul className="dy-list">
-            {shown.map((t) => (
-              <TxRow key={t.id} t={t} v={values[t.id]} cardName={cardName} today={today} onOpen={setEditing} />
-            ))}
-          </ul>
-        )}
-        {month.length > 8 ? (
-          <KButton variant="link" onClick={() => setAll((v) => !v)} testId="button-daily-all">
-            {all ? "أقل" : `كل عمليات الشهر (${month.length})`}
-          </KButton>
-        ) : null}
-      </section>
+      <p className={`dy-tip is-${worst ? "warn" : plan.pace === "ok" ? "ok" : "warn"}`} data-testid="daily-pace">
+        <Lightbulb aria-hidden />
+        <span>{worst ? `${catLabel(worst.key)} زادت عن حدّها بـ${moneyAr(Math.round(worst.by))} ريال. خفّف فيها باقي الشهر وترجع لخطتك.` : paceAr(plan)}</span>
+      </p>
 
-      <section aria-labelledby="dy-cats" data-testid="daily-cats">
-        <h2 id="dy-cats" className="k-section-title">
-          الفئات
-        </h2>
-        <ul className="dy-cats">
+      <section className="dy-card" aria-labelledby="dy-cats" data-testid="daily-cats">
+        <div className="dy-card-head">
+          <span className="dy-card-icon" aria-hidden>
+            <Wallet />
+          </span>
+          <div>
+            <h2 id="dy-cats">بنودي وحدودها</h2>
+            <p>الشريط يمتلي كل ما صرفت من البند.</p>
+          </div>
+          <button type="button" className="dy-info" onClick={() => setLimitHelp((v) => !v)} aria-expanded={limitHelp} aria-label="وش يعني الحد؟" data-testid="button-daily-limit-help">
+            <Info aria-hidden />
+          </button>
+        </div>
+        {limitHelp ? <p className="dy-explain" data-testid="daily-limit-help">«الحد» هو المبلغ اللي حطّيته لهالبند بالشهر. إذا امتلى الشريط فمعناه إنك صرفت كل اللي خصّصته له، واللي يزيد ينكتب بالأحمر.</p> : null}
+        <ul className="dy-meters">
           {DAILY_CATS.filter(({ key }) => state.limits[key] > 0 || byCat[key] !== 0).map(({ key, label }) => {
             const limit = state.limits[key];
             const spent = byCat[key];
             const past = spent > limit;
-            const Icon = categoryIcon(key);
+            const Icon = categoryIcon(key) ?? Wallet;
             return (
               <li key={key} className={past ? "is-past" : undefined} data-testid={`daily-cat-${key}`}>
-                <p className="dy-cat-row">
-                  <span className="dy-cat-name">
-                    {Icon ? <Icon aria-hidden /> : null}
-                    {label}
-                  </span>
-                  <span>
-                    <b>{moneyAr(spent)}</b> من {moneyAr(limit)} ريال
-                  </span>
-                </p>
-                <div className="dy-bar dy-bar--thin" aria-hidden>
-                  <span className="dy-bar-fill" style={{ width: `${limit > 0 ? Math.min(100, Math.max(0, (spent / limit) * 100)) : spent > 0 ? 100 : 0}%` }} />
+                <span className="dy-meter-icon" style={{ background: toneOf(key) }} aria-hidden>
+                  <Icon />
+                </span>
+                <span className="dy-meter-name">{label}</span>
+                <span className="dy-meter-amount">
+                  <b>{moneyAr(spent)}</b> {past ? <em>زاد {moneyAr(spent - limit)}</em> : <small>من {moneyAr(limit)}</small>}
+                </span>
+                <div className="dy-meter-bar" aria-hidden>
+                  <span style={{ width: `${limit > 0 ? Math.min(100, Math.max(0, (spent / limit) * 100)) : spent > 0 ? 100 : 0}%`, background: toneOf(key) }} />
                 </div>
-                {past ? <p className="dy-cat-past">زايد {moneyAr(spent - limit)} ريال عن حدّها</p> : null}
               </li>
             );
           })}
         </ul>
-        <KButton variant="link" onClick={() => setBudgeting(true)} testId="button-daily-budget">
-          عدّل الميزانية
-        </KButton>
+        <div className="dy-card-links">
+          <KButton variant="link" onClick={() => setBudgeting(true)} testId="button-daily-budget">
+            عدّل الميزانية
+          </KButton>
+          {month.length > 0 ? (
+            <KButton variant="link" onClick={() => setAll((v) => !v)} testId="button-daily-all">
+              {all ? "اطوِ عملياتي" : `عملياتي هالشهر (${month.length})`}
+            </KButton>
+          ) : null}
+        </div>
+        {/* 27 Nov 2026 (the owner: «آخر العمليات زيادة على الفاضي»): the list is off the board. It opens here, on his
+            word, because this is where a purchase is corrected or deleted. */}
+        {all && month.length > 0 ? (
+          <ul className="dy-list" data-testid="daily-list">
+            {month.map((t) => (
+              <TxRow key={t.id} t={t} v={values[t.id]} cardName={cardName} today={today} onOpen={setEditing} />
+            ))}
+          </ul>
+        ) : null}
+      </section>
+
+      {/* 27 Nov 2026 (the owner): «مواعيد الاشتراكات». The nearest three; the arrow opens the month, where each goes into
+          his phone's calendar, alone or all at once. A date is set here (it is optional in «التزاماتي»). */}
+      <section className="dy-card" aria-labelledby="dy-due" data-testid="daily-commitments">
+        <div className="dy-card-head">
+          <span className="dy-card-icon" aria-hidden>
+            <CalendarClock />
+          </span>
+          <div>
+            <h2 id="dy-due">مواعيد الاشتراكات</h2>
+            <p>{dueRows.length === 0 ? "اللي يتكرر عليك دفعه، بمواعيده." : `تطلع منك ${moneyAr(Math.round(commitMonth))} ريال بالشهر.`}</p>
+          </div>
+          {dueRows.length > 0 ? (
+            <button type="button" className={`dy-info${dueOpen ? " is-open" : ""}`} onClick={() => setDueOpen((v) => !v)} aria-expanded={dueOpen} aria-label={dueOpen ? "اطوِ" : "شوف الشهر كامل"} data-testid="button-daily-due-more">
+              <ChevronDown aria-hidden />
+            </button>
+          ) : null}
+        </div>
+        {dueRows.length === 0 && pausedRows.length === 0 ? (
+          <a className="dy-commit" href={SUBS} data-testid="link-daily-add-commitments">
+            <span className="dy-commit-words">
+              <b>أضف اشتراكاتك وفواتيرك</b>
+              <span>تضيفها مرة وحدة في «التزاماتي»، وتطلع لك هنا بمواعيدها.</span>
+            </span>
+            <ChevronLeft aria-hidden />
+          </a>
+        ) : (
+          <>
+            <p className="dy-due-sum" data-testid="daily-commit-month" hidden>
+              {moneyAr(Math.round(commitMonth))}
+            </p>
+            <ul className="dy-due">
+              {(dueOpen ? dueRows : dueRows.slice(0, 3)).map((c) => {
+                const left = c.next ? daysBetween(today, c.next) : null;
+                return (
+                  <li key={c.id} className={left != null && left <= 3 ? "is-soon" : undefined} data-testid={`daily-due-${c.id}`}>
+                    <span className="dy-due-main">
+                      <b>{c.name}</b>
+                      <span>
+                        {moneyAr(amountOf(c))} ريال، {everyLabel(c.every)}
+                      </span>
+                    </span>
+                    {c.next ? (
+                      <span className="dy-due-when">
+                        <b>{daysAr(left!)}</b>
+                        <span>{dateAr(c.next)}</span>
+                      </span>
+                    ) : (
+                      <label className="dy-due-set">
+                        <span>حدّد موعده</span>
+                        <input type="date" min={today} onChange={(e) => /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) && changeCommit(c.id, (x) => ({ ...x, next: e.target.value }))} data-testid={`input-daily-due-${c.id}`} />
+                      </label>
+                    )}
+                    {dueOpen ? (
+                      <span className="dy-due-acts">
+                        {c.next ? (
+                          <button type="button" onClick={() => remind(c)} data-testid={`button-daily-remind-${c.id}`}>
+                            <CalendarPlus aria-hidden /> أضف للتقويم
+                          </button>
+                        ) : null}
+                        <button type="button" onClick={() => changeCommit(c.id, (x) => ({ ...x, status: "paused" }))} data-testid={`button-daily-pause-${c.id}`}>
+                          <CirclePause aria-hidden /> وقّفه
+                        </button>
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
+              {dueOpen
+                ? pausedRows.map((c) => (
+                    <li key={c.id} className="is-paused" data-testid={`daily-due-${c.id}`}>
+                      <span className="dy-due-main">
+                        <b>{c.name}</b>
+                        <span>موقوف مؤقتاً، {moneyAr(amountOf(c))} ريال</span>
+                      </span>
+                      <span className="dy-due-acts">
+                        <button type="button" onClick={() => changeCommit(c.id, (x) => ({ ...x, status: "active" }))} data-testid={`button-daily-resume-${c.id}`}>
+                          <CirclePlay aria-hidden /> كمّله
+                        </button>
+                      </span>
+                    </li>
+                  ))
+                : null}
+            </ul>
+            {dueOpen ? (
+              <div className="dy-due-foot">
+                {dueRows.some((c) => c.next) ? (
+                  <button type="button" className="dy-cal-all" onClick={remindAll} data-testid="button-daily-remind-all">
+                    <CalendarPlus aria-hidden /> أضف الكل لتقويم جوالك
+                  </button>
+                ) : null}
+                <a className="k k-link" href={SUBS} data-testid="link-daily-commitments">
+                  أضف أو عدّل في «التزاماتي»
+                </a>
+              </div>
+            ) : dueRows.length > 3 || pausedRows.length > 0 ? (
+              <button type="button" className="k k-link" onClick={() => setDueOpen(true)} data-testid="button-daily-due-all">
+                شوف الشهر كامل ({dueRows.length})
+              </button>
+            ) : null}
+          </>
+        )}
       </section>
 
       <section className="dy-lost" data-testid="daily-lost">
@@ -345,6 +572,31 @@ export default function DailyPage() {
           </>
         )}
       </section>
+
+      <section className="dy-soon" aria-labelledby="dy-soon-t" data-testid="daily-soon">
+        <p className="dy-soon-tag">قريباً</p>
+        <h2 id="dy-soon-t">هدفك، ومديرك المالي الذكي</h2>
+        <ul>
+          <li>
+            <Target aria-hidden />
+            <span>
+              <b>حط هدف</b> مثل «أوفّر 500 ريال بالشهر»، ونرتّب لك أذكى طريق له من صرفك والتزاماتك.
+            </span>
+          </li>
+          <li>
+            <Sparkles aria-hidden />
+            <span>
+              <b>مديرك المالي الذكي</b> يعطيك نصايح من أرقامك أنت، وتسأله إذا احتجت مساعدة أو استشارة.
+            </span>
+          </li>
+        </ul>
+      </section>
+
+      <GuideBubble id="daily" when title="هذي لوحتك في «صرفي»">
+        <p><b>وش هذا؟</b> مكان واحد جمعنا فيه أجوبتك: بنود صرفك وكم حطّيت لكل بند، والتزاماتك ومواعيدها.</p>
+        <p><b>وش الفايدة؟</b> تعرف كل يوم كم باقي لك تصرف، وتشوف أي بند زاد، وما تفاجئك دفعة: حدّد موعد أي التزام وخذ تذكير قبله، ووقّفه أو كمّله متى ما تبي.</p>
+        <p>وتقدر ترفع كشف حسابك (تجريبي) ونعبّي عنك. وقريباً: تحط هدف، ومديرك المالي الذكي يساعدك توصله.</p>
+      </GuideBubble>
 
       <section aria-labelledby="dy-months" data-testid="daily-months">
         <h2 id="dy-months" className="k-section-title">
@@ -430,6 +682,19 @@ export default function DailyPage() {
       />
       <AddSheet open={adding} onOpenChange={setAdding} state={state} stores={stores} cards={cards} onSave={saveDrafts} onInvoice={() => (setAdding(false), setInvoicing(true))} />
       {/* An invoice proved here is written by lib/deals-flow.ts: the list is read again from what is kept. */}
+      <StatementSheet
+        open={statement}
+        onOpenChange={setStatement}
+        answered={state.merchantCats}
+        stores={stores}
+        onBudget={(limits) => update({ ...state, set: true, limits })}
+        onCommitments={(list) => {
+          const have = new Set(commits.items.map((c) => c.name));
+          const next = { ...commits, items: [...commits.items, ...list.filter((r) => !have.has(r.name)).map((r) => blank({ name: r.kind === "loan" ? `قسط: ${r.name}` : r.kind === "rent" ? `الإيجار: ${r.name}` : r.name, amount: r.amount, every: r.every, next: nextDue(Math.min(28, Math.max(1, r.day)), today), ...(r.kind === "rent" ? { ref: { type: "bill" as const, bill: "rent" } } : {}) }))] };
+          setCommits(next);
+          saveCommit(next);
+        }}
+      />
       <InvoiceSheet open={invoicing} onOpenChange={setInvoicing} cards={cards} hasWallet={wallet.ids.length > 0} onDone={() => setState(loadDaily())} />
       <EditSheet
         tx={editing}

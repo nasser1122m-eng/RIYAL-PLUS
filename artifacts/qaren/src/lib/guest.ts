@@ -1,0 +1,91 @@
+import { ACCOUNTS_OPEN } from "@/lib/features";
+
+/**
+ * A visitor without an account (26 Nov 2026, the owner's word): he may try «محفظتي» as often as he likes, but
+ * nothing he answers is kept: each visit starts from the questions again. «احفظ بطاقاتي» under his result opens the
+ * sign-up page; with an account his wallet is kept, and the bar shows «محفظتي», «التزاماتي», «صرفي» and «عروضي».
+ *
+ * Where sign-in is not set up at all (ACCOUNTS_OPEN is false: the friends' link, the demo address) none of this
+ * applies: the bar and the pages stay as they were, since nobody there could ever sign in.
+ */
+export const GATED = ACCOUNTS_OPEN;
+
+const VISIT = "rp-guest-visit";
+const SIGNED = "rp-signed";
+const WORKS = "rp-auth-ok";
+/** What a guest's try leaves in this browser: his wallet's answers and the bubbles he has closed. */
+const GUEST_KEYS = ["rp-my-wallet", "rp-my-wallet-asked", "rp-my-wallet-estimate", "rp-my-wallet-draft", "rp-my-wallet-saved-at", "rp-guide-spend", "rp-guide-wallet"];
+
+/** Whether this browser was signed in the last time we knew: the answer before the sign-in service has loaded. */
+export function wasSignedIn(): boolean {
+  try {
+    return window.localStorage.getItem(SIGNED) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether the sign-in service has ever answered in this browser. Until it has, nothing is closed and nothing is
+ * cleared: on an address where sign-in is not working (its keys are missing, say), every visitor would otherwise be a
+ * guest for ever, with no way in and nothing kept.
+ */
+export function authWorks(): boolean {
+  try {
+    return window.localStorage.getItem(WORKS) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether to treat him as a visitor without an account: the service's own answer once it has loaded; before that,
+ * what this browser last knew, and only if the service has ever answered here.
+ */
+export function isGuest(isLoaded: boolean | undefined, isSignedIn: boolean | null | undefined): boolean {
+  if (!GATED) return false;
+  if (isLoaded) return !isSignedIn;
+  return authWorks() && !wasSignedIn();
+}
+
+/**
+ * The bar's own rule (27 Nov 2026, the owner): without an account it reads «الرئيسية» and «تسجيل الدخول», whether or
+ * not the sign-in service has answered. The services stay reachable from «الخدمات» at the foot of every page, and
+ * their pages are closed only where isGuest says so.
+ */
+export function isBarGuest(isLoaded: boolean | undefined, isSignedIn: boolean | null | undefined): boolean {
+  // On every address, the hosting company's own (onrender.com) included: there nobody can sign in yet, and the bar
+  // is the two all the same (the owner, 27 Nov 2026: «ليش باقي الشريط ما تغير»).
+  return isLoaded ? !isSignedIn : !wasSignedIn();
+}
+
+/** The sign-in service has answered: remember it for the next page load. */
+export function markSignedIn(on: boolean): void {
+  try {
+    window.localStorage.setItem(WORKS, "1");
+    if (on) window.localStorage.setItem(SIGNED, "1");
+    else window.localStorage.removeItem(SIGNED);
+  } catch {
+    // No storage here: every visit is a guest's.
+  }
+}
+
+/**
+ * Run once before the first page is drawn. A guest's new visit (a new tab) starts clean; within the visit his try
+ * stays, so a refresh, or coming back from the sign-up page, keeps it.
+ */
+export function startGuestVisit(): void {
+  if (!GATED || typeof window === "undefined") return;
+  try {
+    if (window.sessionStorage.getItem(VISIT) === "1") return;
+    window.sessionStorage.setItem(VISIT, "1");
+    if (wasSignedIn() || !authWorks()) return;
+    for (const key of GUEST_KEYS) window.localStorage.removeItem(key);
+  } catch {
+    // Storage refused: nothing was kept anyway.
+  }
+}
+
+/** The pages that open with an account only. */
+const MEMBER_PAGES = ["/commitments", "/daily", "/deals"];
+export const isMemberPage = (path: string): boolean => MEMBER_PAGES.some((root) => path === root || path.startsWith(`${root}/`) || path.startsWith(`${root}?`));

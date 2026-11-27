@@ -136,6 +136,10 @@ import {
   TermsPage,
 } from "@/pages/index";
 import { usePrivatePathRobots } from "@/lib/page-meta";
+import { AuthFrame, AuthSoon, MembersOnly } from "@/components/home/auth-frame";
+import ServicesPage from "@/pages/services";
+import { isGuest, isMemberPage, markSignedIn } from "@/lib/guest";
+import { useAuth } from "@/lib/auth";
 import { PointsHost } from "@/components/rp/points";
 import { WalletSyncHost, useWalletVersion } from "@/components/rp/wallet-sync";
 import { ACCOUNTS_OPEN, BUSINESS_ENABLED, CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, POINTS_ENABLED, isClosed, isFriendsPreview, movedTo } from "@/lib/features";
@@ -223,35 +227,27 @@ function AuthPrivacyNote() {
 }
 function SignInPage() {
   return (
-    <div
-      dir="rtl"
-      className="rp-public flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-[var(--rp-surface-2)] px-4 py-12"
-    >
+    <AuthFrame mode="in" note={!adminAuthEntry ? <AuthPrivacyNote /> : undefined}>
       <SignIn
-        appearance={adminAuthEntry ? undefined : { variables: { colorPrimary: "#0c6a4c", colorForeground: "#15302a", colorMutedForeground: "#56675f", colorDanger: "#b3261e", colorBackground: "#ffffff", colorInput: "#ffffff", colorInputForeground: "#15302a", colorNeutral: "#15302a", borderRadius: "8px" } }}
+        appearance={adminAuthEntry ? undefined : { variables: { colorPrimary: "#0b3d2e", colorForeground: "#15302a", colorMutedForeground: "#56675f", colorDanger: "#b3261e", colorBackground: "#ffffff", colorInput: "#ffffff", colorInputForeground: "#15302a", colorNeutral: "#15302a", borderRadius: "8px" } }}
         routing="path"
         path={`${basePath}/sign-in`}
         signUpUrl={`${basePath}/sign-up`}
       />
-      {!adminAuthEntry && <AuthPrivacyNote />}
-    </div>
+    </AuthFrame>
   );
 }
 
 function SignUpPage() {
   return (
-    <div
-      dir="rtl"
-      className="rp-public flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-[var(--rp-surface-2)] px-4 py-12"
-    >
+    <AuthFrame mode="up" note={<AuthPrivacyNote />}>
       <SignUp
-        appearance={adminAuthEntry ? undefined : { variables: { colorPrimary: "#0c6a4c", colorForeground: "#15302a", colorMutedForeground: "#56675f", colorDanger: "#b3261e", colorBackground: "#ffffff", colorInput: "#ffffff", colorInputForeground: "#15302a", colorNeutral: "#15302a", borderRadius: "8px" } }}
+        appearance={adminAuthEntry ? undefined : { variables: { colorPrimary: "#0b3d2e", colorForeground: "#15302a", colorMutedForeground: "#56675f", colorDanger: "#b3261e", colorBackground: "#ffffff", colorInput: "#ffffff", colorInputForeground: "#15302a", colorNeutral: "#15302a", borderRadius: "8px" } }}
         routing="path"
         path={`${basePath}/sign-up`}
         signInUrl={`${basePath}/sign-in`}
       />
-      <AuthPrivacyNote />
-    </div>
+    </AuthFrame>
   );
 }
 
@@ -260,6 +256,9 @@ function Router() {
   const [here] = useLocation();
   // A wallet taken from the signed-in account (loop 1, step 6) re-opens the page so it reads the new wallet.
   const walletVersion = useWalletVersion();
+  // 26 Nov 2026 (the owner): «التزاماتي», «صرفي» and «عروضي» open with an account. Until the sign-in service has
+  // answered, a browser that was signed in last time is trusted, so its owner never sees the gate flash by.
+  const { isLoaded: authLoaded, isSignedIn } = useAuth();
   // The first page is on screen: from here on `/` is the home page, not the landing.
   useEffect(() => beginVisit(), []);
   // A removed tool sends its old links to the page that does its job now.
@@ -269,6 +268,7 @@ function Router() {
   // Once a visit (22 Nov 2026: «we can't see the home page when we click Riyal+»): after the first page, `/` is the
   // home page itself, so the logo opens it and a refresh keeps it (lib/landing.ts).
   if (here === "/" && CARDS_ONLY && loadAsked() && !visitBegun()) return <Redirect to={HARVEST} replace />;
+  if (isMemberPage(here) && isGuest(authLoaded, isSignedIn)) return <RoutedErrorBoundary><Shell><MembersOnly path={here} /></Shell></RoutedErrorBoundary>;
   // «صرفي» became «حصادي»: its first address still opens it.
   if (here === "/my-wallet/spending") return <Redirect to={HARVEST} replace />;
   // «Hide until real» (Nasser's builder prompt, 20 Nov 2026): on the cards website a switched-off address opens the
@@ -315,6 +315,7 @@ function Router() {
           <Route path="/commitments" component={CommitmentsPage} />
           <Route path="/deals" component={DealsPage} />
           <Route path="/browse" component={BrowsePage} />
+          <Route path="/services" component={ServicesPage} />
           <Route path="/demo/:screen?" component={DemoPage} />
           <Route path="/shops" component={ShopsPage} />
           <Route path="/shops/:slug" component={ShopPage} />
@@ -419,6 +420,15 @@ function Router() {
   );
 }
 
+/** Remembers whether this browser is signed in, for the next page load (lib/guest.ts). */
+function GuestHost() {
+  const { isLoaded, isSignedIn } = useAuth();
+  useEffect(() => {
+    if (isLoaded) markSignedIn(!!isSignedIn);
+  }, [isLoaded, isSignedIn]);
+  return null;
+}
+
 /** Top level, so Clerk's sign-in/up screens (outside Shell) are covered too. */
 function PrivatePathRobots() {
   const [location] = useLocation();
@@ -441,13 +451,14 @@ function App() {
             <Switch>
               <Route path="/v2" component={TwinHome} />
               <Route path="/v2/cards" component={TwinCards} />
-              {!ACCOUNTS_SOON && <Route path="/sign-in/*?" component={SignInPage} />}
-              {!ACCOUNTS_SOON && <Route path="/sign-up/*?" component={SignUpPage} />}
+              <Route path="/sign-in/*?" component={ACCOUNTS_SOON ? AuthSoon : SignInPage} />
+              <Route path="/sign-up/*?" component={ACCOUNTS_SOON ? AuthSoon : SignUpPage} />
               <Route path="*" component={Router} />
             </Switch>
             <PrivatePathRobots />
             <PointsHost />
             <WalletSyncHost />
+            <GuestHost />
           </WouterRouter>
         </CompareProvider>
         <Toaster />

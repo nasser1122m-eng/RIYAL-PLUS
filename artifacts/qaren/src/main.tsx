@@ -4,6 +4,9 @@ import App from './App';
 import { ErrorBoundary } from '@/components/error-boundary';
 // Release A3: the visit (and the ?src= of its link) is logged as soon as the site loads, on any page.
 import '@/lib/analytics';
+// 26 Nov 2026: a visitor without an account starts each visit from the questions again (lib/guest.ts).
+import { startGuestVisit } from '@/lib/guest';
+startGuestVisit();
 
 import './index.css';
 // 17 Nov 2026 (loop 1): the one token file of the kit (components/kit).

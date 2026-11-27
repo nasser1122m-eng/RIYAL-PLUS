@@ -2,9 +2,10 @@ import { useEffect, useState, type ReactNode } from "react";
 import { rememberPath } from "@/lib/analytics";
 import { Link, useLocation } from "wouter";
 import { useAuth, useClerk, useUser, SignInButton } from "@/lib/auth";
-import { Bell, ChevronDown, ChevronLeft, Heart, Menu, Search, Settings, User, CreditCard, LogOut, TrendingUp, Tag, House, Landmark, Calculator, MessageCircle, Scale, BookOpen, Wallet, Wheat, Compass, Mail, ReceiptText, CalendarClock, BadgePercent } from "lucide-react";
+import { Bell, ChevronDown, ChevronLeft, Heart, Menu, Search, Settings, User, CreditCard, LogOut, TrendingUp, Tag, House, Landmark, Calculator, MessageCircle, Scale, BookOpen, Wallet, Wheat, Compass, Mail, ReceiptText, CalendarClock, BadgePercent, LogIn, UserPlus } from "lucide-react";
 import { agentDoor } from "@/lib/agent-doors";
 import { siteTabs, tabOf, type SiteTab } from "@/lib/site-tabs";
+import { isBarGuest } from "@/lib/guest";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -287,8 +288,11 @@ export function MobileBottomNav() {
   // home page, like «محفظتي» and «قارن». From any page the first door is one tap back to the path.
   // 15 Nov 2026: the first door led back to the home page; it now opens the questions themselves.
   // 20 Nov 2026 (Nasser's builder prompt): the same three tabs on every page, in this order (lib/site-tabs.ts).
-  const TAB_ICON = { home: House, wallet: Wallet, daily: ReceiptText, commit: CalendarClock, deals: BadgePercent } as const;
-  const three = siteTabs(loc).map(({ tab, label, href }) => [label, href, TAB_ICON[tab], tab] as const);
+  const TAB_ICON = { home: House, wallet: Wallet, daily: ReceiptText, commit: CalendarClock, deals: BadgePercent, signin: LogIn, signup: UserPlus } as const;
+  // 26 Nov 2026 (the owner): without an account the bar is «الرئيسية» and «تسجيل الدخول», on a phone as on a computer.
+  const { isSignedIn: member, isLoaded: authLoaded } = useAuth();
+  const guest = isBarGuest(authLoaded, member);
+  const three = siteTabs(loc, !guest).map(({ tab, label, href }) => [label, href, TAB_ICON[tab], tab] as const);
   const items: readonly (readonly [string, string, typeof Wallet, SiteTab?])[] = CARDS_ONLY ? three : ([
     ["الرئيسية", "/", House],
     ["البطاقات", "/cards", CreditCard],
