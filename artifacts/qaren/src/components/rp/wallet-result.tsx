@@ -31,7 +31,7 @@ import { WALLET_MAX_CARDS, cardsAr, num, type CardRole, type HeldResult, type Ho
  * before and after «احفظها»: saving keeps the plan and never marks a card as his.
  */
 /** «بطاقتك» for one card, «بطاقاتك» for more (the Copywriter's counting rule). */
-const yours = (n: number): string => (n === 1 ? "بطاقتك" : "بطاقاتك");
+export const yours = (n: number): string => (n === 1 ? "بطاقتك" : "بطاقاتك");
 
 /**
  * Head of Design (round 4, R1; launch list, option a), 19 Nov 2026: whenever the panel names the suggested wallet and he
@@ -215,7 +215,7 @@ export function WalletResult({
 }
 
 /** The dark panel: what leads depends on the state (see above). */
-function Panel({
+export function Panel({
   lead,
   view,
   kind,
@@ -381,7 +381,7 @@ function OwnLine({ heldNet, count }: { heldNet: number; count: number }) {
 }
 
 /** The cards to apply for: «نقترح», their yearly return in green, and «قدّم الآن». */
-function PlanRows({ cards, label, title, inUnits }: { cards: ResultCard[]; label: string; title?: string; inUnits: boolean }) {
+export function PlanRows({ cards, label, title, inUnits }: { cards: ResultCard[]; label: string; title?: string; inUnits: boolean }) {
   const list = (
     <ul className="k-cardrows" data-wallet-lineup aria-label={label} data-testid="wallet-plan">
       {cards.map(({ card, r, role }, i) => {
@@ -415,7 +415,7 @@ function PlanRows({ cards, label, title, inUnits }: { cards: ResultCard[]; label
 }
 
 /** His own cards: «معك», no button; the figure is what each leaves him on this spend, or what it costs. */
-function HeldRows({ cards, size, title, inUnits }: { cards: ResultCard[]; size: "compact" | "short"; title?: string; inUnits: boolean }) {
+export function HeldRows({ cards, size, title, inUnits }: { cards: ResultCard[]; size: "compact" | "short"; title?: string; inUnits: boolean }) {
   if (cards.length === 0) return null;
   const list = (
     <ul className="k-cardrows" aria-label={title ?? "بطاقاتك"} data-testid="wallet-held">

@@ -14,7 +14,8 @@ import { Breadcrumbs } from "@/components/rp/shell";
 import { RayyanFace } from "@/components/rp/rayyan-face";
 import { CardArt, useHoldings, useCountUp } from "@/components/rp/wallet-phone";
 import { QuickEntry } from "@/components/rp/wallet-quick";
-import { WalletResult, type ResultView } from "@/components/rp/wallet-result";
+import { type ResultView } from "@/components/rp/wallet-result";
+import { WalletDash } from "@/components/rp/wallet-dash";
 import { riyadhToday } from "@/components/rp/offer-tile";
 import { KButton, KChip, KLabel, KPageHeader, KSearch, KSheet } from "@/components/kit";
 import { useAuth } from "@/lib/auth";
@@ -1311,29 +1312,18 @@ export default function MyWalletPage() {
           }
         />
       ) : (
-        <WalletResult
-          title="محفظتي"
+        // 27 Nov 2026 (the owner: «make it super smart dashboard»): the cards part is a dashboard (components/rp/wallet-dash.tsx).
+        <WalletDash
           total={total}
           prefAr={choice.pref === "best" ? "" : `، وتبي ${KIND_AR[choice.pref]}`}
-          ownCount={heldIds.length}
-          onEditAnswers={() => {
-            setQuick(false);
-            setAskFrom(DONE_STEP);
-            setAsking(true);
-          }}
           estimate={estimate}
-          onEditEstimate={() => {
-            setQuick(false);
-            setAskFrom(0);
-            setAsking(true);
-          }}
+          onEdit={editNumbers}
           view={view}
           kind={resultKind}
           kindWorthAr={resultKind ? worthAr(resultKind.sar, resultKind.sarHigh, resultKind.lowAr, resultKind.highAr) : undefined}
           busy={state === "loading" || loadingCards}
           failed={state === "error"}
           onRetry={retry}
-          offers={fineOffers}
           onAdd={heldIds.length > 0 ? () => setPicking(true) : undefined}
           addRef={addRef}
           onOwn={heldIds.length === 0 ? () => setPicking(true) : undefined}
@@ -1351,167 +1341,16 @@ export default function MyWalletPage() {
                 }
               : null
           }
-        >
-          {/* 3 and 4 of «محفظتي» (Nasser's builder prompt, 20 Nov 2026): where to use each card, then the perks, closed. */}
-          {h && reply && rows.length > 0 ? (
-            <>
-              {view && heldIds.length > 0 && view.heldNet != null && view.sugNet != null ? <BeforeAfter heldNet={view.heldNet} sugNet={view.sugNet} heldH={view.heldH} sugH={view.sugH} byId={byId} /> : null}
-              <section className="k-stack" aria-labelledby="wm-pay-t" data-testid="wallet-pay">
-                <h2 id="wm-pay-t" className="k-section-title">
-                  وين تستخدم كل بطاقة؟
-                </h2>
-                {/* 26 Nov 2026: at the till he types the place and reads the card (components/rp/pay-here.tsx). */}
-                <PayHere guide={h.guide} byId={byId} />
-                <ul className="ws-guide">
-                  {h.guide
-                    .filter((g) => g.monthly > 0)
-                    .map((g) => {
-                      const Icon = categoryIcon(g.category);
-                      const card = byId.get(g.cardId);
-                      return (
-                        <li key={g.category}>
-                          <span className="ws-guide-icon">{Icon ? <Icon aria-hidden /> : null}</span>
-                          <span className="ws-guide-words">
-                            <b>{g.categoryAr}</b>
-                            <span>{card ? shortCardName(card.nameAr, card.bank.slug) : ""}</span>
-                          </span>
-                          {g.ratePct != null ? <span className="ws-guide-rate">{Number.isInteger(g.ratePct) ? g.ratePct : g.ratePct.toFixed(1)}%</span> : null}
-                        </li>
-                      );
-                    })}
-                </ul>
-              </section>
-              {/* 25 Nov 2026 (the owner's path): the offers on these cards, then, clearly apart, the next feature: his subscriptions. */}
-              <KButton variant="secondary" block href="/offers" testId="link-wallet-offers">
-                <Tag aria-hidden /> عروض بطاقاتي
-              </KButton>
-              <section className="wm-feature" aria-labelledby="wm-feature-t" data-testid="wallet-next">
-                <p className="wm-feature-tag">
-                  <Repeat size={16} aria-hidden /> جديد · الخطوة الجاية
-                </p>
-                <h2 id="wm-feature-t">وفّر في اشتراكاتك بعد</h2>
-                <p className="wm-feature-line">عرفت كيف توزّع مشترياتك على بطاقاتك. أضف جوالك واشتراكاتك وفواتيرك، ونوريك وين تدفع أقل على نفس الخدمة، بدون ما نقول لك الغها.</p>
-                <Link href={SUBS} className="wm-feature-btn" onClick={() => trackEvent("wallet_add_subs", {})} data-testid="link-wallet-add-subs">
-                  <Plus aria-hidden /> أضف اشتراكاتي
-                </Link>
-              </section>
-            </>
-          ) : null}
-        </WalletResult>
+          heldIds={heldIds}
+          h={reply && rows.length > 0 ? h : null}
+          cards={held}
+          byId={byId}
+          sug={sug}
+          offers={heldIds.length > 0 && offers ? offers.offers : []}
+          today={today}
+          disclaimer={reply && rows.length > 0 ? reply.disclaimerAr : undefined}
+        />
       )}
-
-      {/* 18 Nov 2026 (loop 1.1, Nasser: «محفظتي… بطاقاتك… نقاطك… ويكون في شوب»): under his cards, his Riyal+ points and
-          the shops, side by side on a computer. */}
-      {part === "cards" && !asking && h && reply && rows.length > 0 ? (
-        <div className={`rp-container mw-results${state === "loading" ? " is-busy" : ""}`} data-testid="wallet-results">
-          <div id="mw-parts" className="mw-parts">
-          <details className="mw-fold wm-perks" data-testid="wallet-perks">
-          <summary>{heldIds.length > 0 ? "مزايا بطاقاتك" : "مزايا هذي البطاقات"}</summary>
-          <section className="mw-perks" aria-labelledby="mw-perks-title">
-            <Part id="mw-perks-title" tab="perks" title={heldIds.length > 0 ? "مزايا بطاقاتك" : "مزايا هذي البطاقات"} note={num(held.reduce((t, c) => t + c.travelBenefitsAr.length + c.insuranceBenefitsAr.length + c.benefitsAr.length, 0))} wide={wide}>
-            {/* Three figures first, then one tile per card: its picture, two facts, and its first three benefits. */}
-            <ul className="mw-perk-stats">
-              <li className="is-lounge">
-                <span className="mw-perk-icon" aria-hidden>
-                  <Armchair size={26} />
-                </span>
-                <b>{lounges.length === 0 ? "ما فيه" : cardsAr(lounges.length)}</b>
-                <span className="mw-perk-k">{lounges.length === 0 ? "بطاقة تدخّلك صالات المطارات" : "تدخّلك صالات المطارات"}</span>
-              </li>
-              <li className="is-abroad">
-                <span className="mw-perk-icon" aria-hidden>
-                  <Globe size={26} />
-                </span>
-                <b>{abroad == null ? "غير منشورة" : abroad.lowest === 0 ? "بدون رسوم" : formatPercent(abroad.lowest)}</b>
-                <span className="mw-perk-k">{held.length === 1 || abroad == null ? "رسوم العملة برا السعودية" : "أقل رسوم عملة برا السعودية"}</span>
-              </li>
-              <li className="is-count">
-                <span className="mw-perk-icon" aria-hidden>
-                  <Gift size={26} />
-                </span>
-                <b>{num(held.reduce((t, c) => t + c.travelBenefitsAr.length + c.insuranceBenefitsAr.length + c.benefitsAr.length, 0))}</b>
-                <span className="mw-perk-k">ميزة منشورة على بطاقاتك</span>
-              </li>
-            </ul>
-            <ul className="mw-perk-cards">
-              {held.map((c) => {
-                const groups: [string, string[], typeof Plane][] = [
-                  ["السفر", c.travelBenefitsAr, Plane],
-                  ["التأمين والحماية", c.insuranceBenefitsAr, ShieldCheck],
-                  ["مزايا ثانية", c.benefitsAr, Gift],
-                ];
-                const count = groups.reduce((t, [, list]) => t + list.length, 0);
-                // The first benefit of each kind, then the rest in the bank's order: three on the tile.
-                const firsts = groups.filter(([, list]) => list.length > 0).map(([, list, Icon]) => ({ text: list[0], Icon }));
-                const rest = groups.flatMap(([, list, Icon]) => list.slice(1).map((text) => ({ text, Icon })));
-                const top = [...firsts, ...rest].slice(0, 3);
-                return (
-                  <li key={c.id} className="mw-perk-card" data-testid={`wallet-perks-${c.slug}`}>
-                    <div className="mw-perk-head">
-                      <span className="mw-perk-art" aria-hidden>
-                        <CardArt card={c} />
-                      </span>
-                      <div>
-                        <h3>{shortCardName(c.nameAr, c.bank.slug)}</h3>
-                        <p className="mw-card-bank">{bankNameAr(c.bank.slug, c.bank.nameAr)}</p>
-                      </div>
-                    </div>
-                    <p className="mw-perk-tags">
-                      <span className={c.loungeAccess ? "is-on" : undefined}>
-                        <Armchair size={16} aria-hidden /> {c.loungeAccess ? `صالات: ${loungeAr(c)}` : "بدون صالات"}
-                      </span>
-                      <span>
-                        <Globe size={16} aria-hidden /> {c.foreignTxFee == null ? "رسوم العملة برا غير منشورة" : c.foreignTxFee === 0 ? "بدون رسوم عملة برا" : `${formatPercent(c.foreignTxFee)} رسوم عملة برا`}
-                      </span>
-                    </p>
-                    {top.length > 0 ? (
-                      <ul className="mw-perk-top">
-                        {top.map(({ text, Icon }) => (
-                          <li key={text}>
-                            <Icon size={18} aria-hidden />
-                            <span>{text}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="mw-lead">ما عندنا مزايا مسجّلة لها.</p>
-                    )}
-                    {count > top.length ? (
-                      <details className="mw-fold mw-perk-all">
-                        <summary>كل المزايا ({num(count)})</summary>
-                        {groups.map(([title, list]) =>
-                          list.length > 0 ? (
-                            <div key={title}>
-                              <h4>{title}</h4>
-                              <ul>
-                                {list.map((t) => (
-                                  <li key={t}>{t}</li>
-                                ))}
-                              </ul>
-                            </div>
-                          ) : null,
-                        )}
-                      </details>
-                    ) : null}
-                    <p className="mw-perk-source">
-                      {c.sourceUrl ? (
-                        <a href={c.sourceUrl} target="_blank" rel="noopener">
-                          المصدر: موقع البنك
-                        </a>
-                      ) : null}
-                      <span>آخر تحديث عندنا: {formatDate(c.updatedAt)}</span>
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
-            </Part>
-          </section>
-          </details>
-          </div>
-          <p className="mw-disclaimer">{reply.disclaimerAr}</p>
-        </div>
-      ) : null}
 
       {/* «اسأل ريال+ عن محفظتك» left the page's flow (Nasser's builder prompt, 20 Nov 2026): one floating button on
           «حصادي» and «محفظتي» opens it. */}

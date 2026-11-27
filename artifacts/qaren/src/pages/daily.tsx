@@ -1,3 +1,4 @@
+import { lostOf, useValues, type PurchaseValue } from "@/components/rp/purchase-values";
 import { useEffect, useMemo, useState } from "react";
 import { Check, ChevronLeft, Plus } from "lucide-react";
 import { useListCards } from "@workspace/api-client-react";
@@ -52,14 +53,6 @@ interface CardOption {
   name: string;
 }
 
-/** What the engine says of one purchase (api-server/src/routes/purchase-values.ts). */
-interface PurchaseValue {
-  id: string;
-  paid: { cardId: number; sar: number | null; approx: boolean } | null;
-  best: { cardId: number; sar: number | null; approx: boolean } | null;
-  lostSar: number | null;
-}
-
 /** A purchase while he is still entering or confirming it. */
 interface Draft {
   id: string;
@@ -94,37 +87,6 @@ const dayAr = (at: string, today: string): string => {
   const [, m, d] = day.split("-");
   return `${Number(d)}/${Number(m)}`;
 };
-
-/**
- * «الريال الضائع» for a list of purchases: the engine values each on his own cards. Only amounts, kinds of spending and
- * card ids are sent; nothing is asked with fewer than two cards, where there is nothing to compare.
- */
-function useValues(txs: DailyTx[], ids: number[]): Record<string, PurchaseValue> {
-  const [values, setValues] = useState<Record<string, PurchaseValue>>({});
-  const asked = useMemo(() => txs.filter((t) => t.amount > 0 && t.cardId != null && ids.includes(t.cardId)).map((t) => ({ id: t.id, amount: t.amount, category: t.cat, paid: t.cardId as number })), [txs, ids]);
-  const askedKey = JSON.stringify(asked);
-  useEffect(() => {
-    if (asked.length === 0 || ids.length < 2) {
-      setValues({});
-      return;
-    }
-    let alive = true;
-    fetch("/api/purchase-values", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mine: ids.slice(0, 12), items: asked.slice(0, 300) }) })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((d: { results?: PurchaseValue[] }) => alive && setValues(Object.fromEntries((d.results ?? []).map((v) => [v.id, v]))))
-      .catch(() => alive && setValues({}));
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [askedKey]);
-  return values;
-}
-
-const lostOf = (txs: DailyTx[], values: Record<string, PurchaseValue>): { total: number; valued: number } => ({
-  total: Math.round(txs.reduce((s, t) => s + (values[t.id]?.lostSar ?? 0), 0) * 10) / 10,
-  valued: txs.filter((t) => values[t.id]?.lostSar != null).length,
-});
 
 /** «شهرين», «3 شهور». */
 const lastMonthsAr = (n: number): string => (n === 2 ? "شهرين" : `${n} شهور`);
