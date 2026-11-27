@@ -19,7 +19,7 @@ import { HomeShops, HomeTopCards } from "@/components/rp/home-cards-only";
 import { groupCards, type CardGroupKey } from "@/lib/card-groups";
 import { COUNT, NAMES, countAr } from "@/lib/names";
 import { COMPANY } from "@/lib/company";
-import { HomeFeatures, HomeHero, HomeJourney, useExampleWallet } from "@/components/home/home-top";
+import { HomeFeatures, HomeHero, HomeJourney, HomeTrust, useExampleWallet } from "@/components/home/home-top";
 
 /**
  * Home page (design approved 2 Nov 2026; calm edition 5 Nov 2026). Same layout: photo hero, three decisions,
@@ -183,6 +183,28 @@ export default function DecisionHome() {
   // The hero's deck and the journey's figures: the engine's suggested wallet on an example spend, asked once.
   const example = useExampleWallet(CARDS_ONLY ? activeCards : NO_CARDS);
 
+  const faq = <div className="dh-faq" aria-labelledby="dh-faq-title">
+    <h2 id="dh-faq-title">أسئلة تتكرر</h2>
+    {FAQ.map((f, i) => (
+      <details key={f.q} open={!CARDS_ONLY && i === 0} data-testid={`faq-home-${i + 1}`}>
+        <summary>{f.q}</summary>
+        <p>{f.a}</p>
+      </details>
+    ))}
+  </div>;
+  // The contact box: one button to the contact page, and the email.
+  const contact = (Tag: "section" | "div") => <Tag className={Tag === "section" ? "hf-wrap dh-contact" : "dh-contact"} aria-labelledby="dh-contact-title" data-testid="home-contact">
+    <div className="dh-contact-copy">
+      <h2 id="dh-contact-title">عندك سؤال أو ملاحظة؟</h2>
+      <p>استفسار، أو معلومة تغيّرت، أو شراكة: راسلنا ونرد عليك.</p>
+      {COMPANY.email && <p className="dh-contact-mail">
+        <Mail size={18} aria-hidden />
+        <a href={`mailto:${COMPANY.email}`} dir="ltr" data-testid="link-home-contact-email">{COMPANY.email}</a>
+      </p>}
+    </div>
+    <Link className="dh-pb-cta" href="/contact" data-testid="link-home-contact">تواصل معنا <ArrowLeft size={18} aria-hidden /></Link>
+  </Tag>;
+
   // 18 Nov 2026 (loop 1.1, Nasser: «أبي صفحة رئيسية عادية نفس اللي قبل»): one home page for everyone, hero first.
   // A returning visitor's cards, points and shops live on «محفظتي» (/my-wallet), not here.
   return <div className={`rp-home hf dh${CARDS_ONLY ? " is-one-path" : ""}`} dir="rtl">
@@ -222,7 +244,7 @@ export default function DecisionHome() {
     {/* 25 Nov 2026 (the owner's pick from the ten home pages): the hero says what Riyal+ is for with real cards, and
         «رحلة الريال» explains it station by station; «اعرف أكثر» scrolls to it and it ends on the same button. */}
     {CARDS_ONLY && <HomeJourney example={example} />}
-    {CARDS_ONLY && <HomeFeatures />}
+    {CARDS_ONLY && <HomeFeatures example={example} />}
 
     {/* ---------- FIVE WAYS IN: the five sections (the five kinds of card repeated the top cards; off since 15 Nov) ---------- */}
     {!CARDS_ONLY && (
@@ -346,8 +368,9 @@ export default function DecisionHome() {
     </section>}
 
     {/* ---------- TRUST: photo + three reasons, then the banks ---------- */}
-    {<section className={`dh-trust${CARDS_ONLY ? " dh-trust--plain" : ""}`} aria-labelledby="dh-trust-title">
-      {!CARDS_ONLY && <img src={premium("finish-trust.jpg")} alt="" loading="lazy" />}
+    {/* 28 Nov 2026, the polish: on the cards website each reason is a picture and one line (components/home/home-top.tsx). */}
+    {CARDS_ONLY ? <HomeTrust example={example} /> : <section className="dh-trust" aria-labelledby="dh-trust-title">
+      <img src={premium("finish-trust.jpg")} alt="" loading="lazy" />
       <div className="dh-trust-copy">
         <h2 id="dh-trust-title">ليش تثق بالرقم؟</h2>
         <p><b>لأنه من موقع البنك</b>النسبة والسقف والرسوم من صفحة البنك نفسها، وعند كل رقم رابط المصدر وتاريخ آخر تحديث.</p>
@@ -371,39 +394,26 @@ export default function DecisionHome() {
       </div>
     </section>}
 
-    {/* ---------- HOW IT WORKS + QUESTIONS (text only) ---------- */}
-    {<section className="hf-wrap dh-howfaq">
-      {!CARDS_ONLY && <div className="dh-how" aria-labelledby="dh-how-title">
-        <h2 id="dh-how-title">كيف يشتغل ريال+؟</h2>
-        <ol>
-          <li><b>جاوب عن صرفك</b><span>كم تصرف، على وش، وكم بطاقة تبي. بدون تسجيل.</span></li>
-          <li><b>شوف الرقم والسبب</b><span>كم ترجع لك كل بطاقة بالسنة بعد الرسوم، وليش هذي قبل تلك.</span></li>
-          <li><b>قدّم عند البنك مباشرة</b><span>الزر يوديك لصفحة البنك نفسها. ما نطلب بياناتك.</span></li>
-        </ol>
-      </div>}
-      <div className="dh-faq" aria-labelledby="dh-faq-title">
-        <h2 id="dh-faq-title">أسئلة تتكرر</h2>
-        {FAQ.map((f, i) => (
-          <details key={f.q} open={!CARDS_ONLY && i === 0} data-testid={`faq-home-${i + 1}`}>
-            <summary>{f.q}</summary>
-            <p>{f.a}</p>
-          </details>
-        ))}
-      </div>
-    </section>}
-
-    {/* ---------- CONTACT: one button to the contact page, and the email ---------- */}
-    <section className="hf-wrap dh-contact" aria-labelledby="dh-contact-title" data-testid="home-contact">
-      <div className="dh-contact-copy">
-        <h2 id="dh-contact-title">عندك سؤال أو ملاحظة؟</h2>
-        <p>استفسار، أو معلومة تغيّرت، أو شراكة: راسلنا ونرد عليك.</p>
-        {COMPANY.email && <p className="dh-contact-mail">
-          <Mail size={18} aria-hidden />
-          <a href={`mailto:${COMPANY.email}`} dir="ltr" data-testid="link-home-contact-email">{COMPANY.email}</a>
-        </p>}
-      </div>
-      <Link className="dh-pb-cta" href="/contact" data-testid="link-home-contact">تواصل معنا <ArrowLeft size={18} aria-hidden /></Link>
-    </section>
+    {/* ---------- HOW IT WORKS + QUESTIONS, and CONTACT ---------- */}
+    {/* 28 Nov 2026, the polish: on the cards website the questions and the contact box sit side by side on a wide
+        screen (the questions alone left half of it empty), and one under the other on a phone. */}
+    {CARDS_ONLY ? <section className="hf-wrap rq" data-testid="home-foot">
+      {faq}
+      {contact("div")}
+    </section> : <>
+      <section className="hf-wrap dh-howfaq">
+        <div className="dh-how" aria-labelledby="dh-how-title">
+          <h2 id="dh-how-title">كيف يشتغل ريال+؟</h2>
+          <ol>
+            <li><b>جاوب عن صرفك</b><span>كم تصرف، على وش، وكم بطاقة تبي. بدون تسجيل.</span></li>
+            <li><b>شوف الرقم والسبب</b><span>كم ترجع لك كل بطاقة بالسنة بعد الرسوم، وليش هذي قبل تلك.</span></li>
+            <li><b>قدّم عند البنك مباشرة</b><span>الزر يوديك لصفحة البنك نفسها. ما نطلب بياناتك.</span></li>
+          </ol>
+        </div>
+        {faq}
+      </section>
+      {contact("section")}
+    </>}
 
     {/* On the cards website the footer carries the same notice, a few lines below. */}
     {!CARDS_ONLY && <p className="hf-wrap hf-fine dh-fine">الأرقام والشروط قد تتغير. راجع المصدر الرسمي قبل التقديم. المعلومات للمقارنة فقط وليست نصيحة مالية.</p>}

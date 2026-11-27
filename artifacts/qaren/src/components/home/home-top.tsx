@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowLeft, BadgePercent, CalendarClock, Check, ChevronLeft, ChevronRight, CreditCard as CardIcon, LayoutDashboard, RotateCcw, Sparkles, Tags, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowLeft, BadgePercent, CalendarCheck, CalendarClock, Check, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard as CardIcon, LayoutDashboard, Link2, Lock, MapPin, RotateCcw, Sparkles, Tags, type LucideIcon } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import type { CreditCard } from "@workspace/api-client-react";
 
 import { CardArt, useHoldings } from "@/components/rp/wallet-phone";
 import { trackEvent } from "@/lib/analytics";
+import { formatDate } from "@/lib/format";
+import { NAMES } from "@/lib/names";
 import { num, type HeldLine } from "@/lib/my-wallet";
 import { MOBILE_BRANDS, MOBILE_PLANS, cheaperPlans, money } from "@/lib/subs-catalog";
 import { BrandLogo } from "@/components/rp/wallet-parts";
@@ -61,7 +63,8 @@ const PLAN_NOW = MOBILE_PLANS.find((p) => p.id === "stc-3plus") ?? null;
 const PLAN_BEST = PLAN_NOW ? (cheaperPlans(PLAN_NOW, 30, 1)[0] ?? null) : null;
 const PLAN_SAVES = PLAN_NOW && PLAN_BEST ? Math.round((PLAN_NOW.price - PLAN_BEST.price) * 12) : null;
 
-const HERO_TEXT = "ريال+ دليلك للصرف بذكاء. اختر البطاقة اللي تناسبك، واعرف متى تستخدمها، ووفّر في مصاريفك واشتراكاتك.";
+// 28 Nov 2026, the polish: the title already says what Riyal+ is; the line under it says what he does here.
+const HERO_TEXT = "اختر البطاقة اللي تناسبك، واعرف متى تستخدمها، ووفّر في مصاريفك واشتراكاتك.";
 
 type StationKey = "card" | "bill" | "board" | "back";
 interface Station {
@@ -79,7 +82,7 @@ interface Station {
 const STATIONS: Station[] = [
   { key: "card", node: "1", title: "بطاقاتي", short: "البطاقة الصح لكل فئة صرف", line: "جاوب كم تصرف على كل فئة، ونقول لك أي بطاقة ترجع لك أكثر.", href: WALLET, cta: "ابدأ من بطاقاتي", Icon: CardIcon },
   { key: "bill", node: "2", title: "التزاماتي", short: "نفس الخدمة، بسعر أقل", line: "أضف اشتراكاتك وفواتيرك، ونوريك وين أرخص ووين تفاوض.", href: SUBS, cta: "افتح التزاماتي", Icon: Tags },
-  { key: "board", node: "3", title: "صرفي", short: "لوحة وحدة تتابع فيها كل شي", line: "لوحة تجمع أجوبتك: كم باقي لك، بنودك، ومواعيد التزاماتك. وتقدر ترفع كشف حسابك ونعبّي عنك (تجريبي).", href: DAILY, cta: "افتح صرفي", Icon: LayoutDashboard },
+  { key: "board", node: "3", title: "صرفي", short: "لوحة وحدة تتابع فيها كل شي", line: "لوحة تجمع أجوبتك: كم باقي لك، بنودك، ومواعيد التزاماتك.", href: DAILY, cta: "افتح صرفي", Icon: LayoutDashboard },
   { key: "back", node: "ريال+", title: "ويرجع لك ريال+", short: "وكل ريال يرجّع لك شي", line: "امشِ على الخطة، وكل ريال تصرفه يرجّع لك شي.", href: WALLET, cta: "ابدأ إدارة بطاقاتي", Icon: Sparkles },
 ];
 
@@ -364,7 +367,7 @@ export function HomeHero({ example }: { example: ExampleWallet | null }) {
             </li>
           ))}
         </ol>
-        {example ? <p className="rh-path-note">الأرقام مثال: ريال بالسنة على صرف {num(example.monthly)} بالشهر، وباقة جوال بسعر الشهر.</p> : null}
+        {example ? <p className="rh-path-note">مثال على صرف {num(example.monthly)} ريال بالشهر: الأرقام بالسنة، والباقة بالشهر.</p> : null}
         </div>
       </div>
     </section>
@@ -428,7 +431,6 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
       <div className="rh-wrap" ref={box}>
         <p className="rh-kicker">رحلتك مع ريال+</p>
         <h2 id="rh-journey-title">كل ريال له خطة</h2>
-        <p className="rh-lead">محطة بعد محطة تبني لوحة متابعتك: تعرف وين يروح كل ريال وكيف تستغله، وتدير أموالك بذكاء.</p>
 
         {/* The numbers and the card under them are one piece: the stations are the card's own head. */}
         <div className="rh-unit">
@@ -473,9 +475,6 @@ export function HomeJourney({ example }: { example: ExampleWallet | null }) {
             <button type="button" className="rh-step" onClick={() => go(at - 1)} disabled={at === 0} data-testid="button-home-station-prev">
               <ChevronRight size={20} aria-hidden /> السابق
             </button>
-            <span aria-hidden>
-              {at + 1} / {STATIONS.length}
-            </span>
             <button type="button" className="rh-step" onClick={() => go(at + 1)} disabled={at === last} data-testid="button-home-station-next">
               التالي <ChevronLeft size={20} aria-hidden />
             </button>
@@ -507,7 +506,71 @@ const FEATURES: Feature[] = [
   { key: "deals", where: "عروضي", word: "عروض على بطاقاتك", href: DEALS, Icon: BadgePercent, points: [{ text: "عروض بنكك على بطاقاتك أنت." }, { text: "في المتاجر والأونلاين." }, { text: "بدل ما تدوّر عليها." }] },
 ];
 
-export function HomeFeatures() {
+/**
+ * A section's picture on the face of its card (28 Nov 2026, the owner: «تعبّي النواقص بصور ورسومات توضيحية»): the
+ * example's own cards, a published price against the cheaper published one, the board's ring, the offers on a map.
+ * Only the phone plans carry a figure, the catalogue's, and the face says «مثال».
+ */
+function FeatureArt({ feature, example }: { feature: string; example: ExampleWallet | null }) {
+  if (feature === "cards") {
+    const faces = (example?.cards ?? []).slice(0, 2);
+    return (
+      <span className={`rf-art rf-art--cards${faces.length > 1 ? " is-two" : ""}`} aria-hidden>
+        {faces.length > 0 ? (
+          faces.map((c) => (
+            <span key={c.id} className="rf-art-face">
+              <CardArt card={c} />
+            </span>
+          ))
+        ) : (
+          <span className="rf-art-face">
+            <img src={`${import.meta.env.BASE_URL}assets/cards/official/${FALLBACK_FACE}.png`} alt="" />
+          </span>
+        )}
+      </span>
+    );
+  }
+  if (feature === "commit")
+    return PLAN_NOW && PLAN_BEST ? (
+      <span className="rf-art rf-art--commit" aria-hidden>
+        <em>مثال</em>
+        <span className="rf-bar is-now">
+          <s>{money(PLAN_NOW.price)}</s>
+          <i />
+        </span>
+        <span className="rf-bar is-best" style={{ ["--h" as string]: `${Math.round((PLAN_BEST.price / PLAN_NOW.price) * 100)}%` }}>
+          <b>{money(PLAN_BEST.price)}</b>
+          <i />
+        </span>
+      </span>
+    ) : (
+      <span className="rf-art rf-art--icon" aria-hidden>
+        <Tags />
+      </span>
+    );
+  if (feature === "board")
+    return (
+      <span className="rf-art rf-art--board" aria-hidden>
+        <i className="rf-ring" />
+        <span className="rf-legend">
+          <i />
+          <i />
+          <i />
+        </span>
+      </span>
+    );
+  return (
+    <span className="rf-art rf-art--deals" aria-hidden>
+      <MapPin className="rf-pin rf-pin--a" />
+      <MapPin className="rf-pin rf-pin--b" />
+      <span className="rf-tag">
+        <BadgePercent />
+      </span>
+    </span>
+  );
+}
+
+export function HomeFeatures({ example }: { example: ExampleWallet | null }) {
   const [turned, setTurned] = useState<string[]>([]);
   const turn = (key: string) => {
     setTurned((now) => (now.includes(key) ? now.filter((k) => k !== key) : [...now, key]));
@@ -518,7 +581,6 @@ export function HomeFeatures() {
       <div className="rh-wrap">
         <p className="rh-kicker">اعرف أكثر</p>
         <h2 id="rf-title">كل اللي في ريال+</h2>
-        <p className="rh-lead">اقلب البطاقة وشوف وش تسوي لك.</p>
         <ul className="rf-cards">
           {FEATURES.map((f) => {
             const on = turned.includes(f.key);
@@ -526,9 +588,7 @@ export function HomeFeatures() {
               <li key={f.key} className={`rf-flip${on ? " is-on" : ""}`}>
                 <div className="rf-inner">
                   <button type="button" className="rf-face rf-front" onClick={() => turn(f.key)} aria-expanded={on} aria-controls={`rf-back-${f.key}`} tabIndex={on ? -1 : 0} data-testid={`button-home-feature-${f.key}`}>
-                    <span className="rf-icon" aria-hidden>
-                      <f.Icon />
-                    </span>
+                    <FeatureArt feature={f.key} example={example} />
                     <b className="rf-name">{f.where}</b>
                     <span className="rf-word">{f.word}</span>
                     <span className="rf-turn" aria-hidden>
@@ -536,7 +596,12 @@ export function HomeFeatures() {
                     </span>
                   </button>
                   <div className="rf-face rf-back" id={`rf-back-${f.key}`} aria-hidden={!on} data-testid={`home-feature-back-${f.key}`}>
-                    <h3>{f.where}</h3>
+                    <div className="rf-back-head">
+                      <h3>{f.where}</h3>
+                      <button type="button" onClick={() => turn(f.key)} tabIndex={on ? 0 : -1} aria-label="ارجع لوجه البطاقة">
+                        <RotateCcw />
+                      </button>
+                    </div>
                     <ul>
                       {f.points.map((pt) => (
                         <li key={pt.text}>
@@ -549,14 +614,9 @@ export function HomeFeatures() {
                         </li>
                       ))}
                     </ul>
-                    <div className="rf-back-acts">
-                      <Link href={f.href} tabIndex={on ? 0 : -1} onClick={() => trackEvent("home_feature_open", { key: f.key })} data-testid={`link-home-feature-${f.key}`}>
-                        افتح {f.where} <ArrowLeft size={16} aria-hidden />
-                      </Link>
-                      <button type="button" onClick={() => turn(f.key)} tabIndex={on ? 0 : -1} aria-label="ارجع لوجه البطاقة">
-                        <RotateCcw />
-                      </button>
-                    </div>
+                    <Link href={f.href} tabIndex={on ? 0 : -1} onClick={() => trackEvent("home_feature_open", { key: f.key })} data-testid={`link-home-feature-${f.key}`}>
+                      افتح {f.where} <ArrowLeft size={16} aria-hidden />
+                    </Link>
                   </div>
                 </div>
               </li>
@@ -567,8 +627,82 @@ export function HomeFeatures() {
           <Link href={WALLET} className="rh-btn rh-btn--plate" onClick={() => trackEvent("home_design_wallet", { from: "features" })} data-testid="link-home-design-wallet-2">
             ابدأ إدارة بطاقاتي <ArrowLeft size={18} aria-hidden />
           </Link>
-          <p>مجاناً، وبدون رقم بطاقة.</p>
         </div>
+      </div>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ ليش تثق بالرقم؟
+
+/**
+ * «ليش تثق بالرقم؟» (28 Nov 2026, the polish): the three reasons were three paragraphs; each is now a picture, its
+ * title and one line. The first picture is a real figure with what stands beside every figure on the site: the
+ * engine's own rate for the example's first card, and that card's last update. The commission line is unchanged.
+ */
+export function HomeTrust({ example }: { example: ExampleWallet | null }) {
+  const spec = example?.lines.find((l) => l.ratePct != null) ?? null;
+  return (
+    <section className="rt" aria-labelledby="rt-title" data-testid="home-trust">
+      <div className="rh-wrap">
+        <h2 id="rt-title">ليش تثق بالرقم؟</h2>
+        <ul className="rt-list">
+          <li>
+            <span className="rt-art rt-art--source" aria-hidden>
+              {spec ? (
+                <span className="rt-spec">
+                  <em dir="ltr">{Number.isInteger(spec.ratePct!) ? spec.ratePct : spec.ratePct!.toFixed(1)}%</em>
+                  <span>
+                    {spec.categoryAr} · {shortCardName(spec.card.nameAr, spec.card.bank.slug)}
+                  </span>
+                </span>
+              ) : null}
+              <span className="rt-chips">
+                <i>
+                  <Link2 /> المصدر: موقع البنك
+                </i>
+                <i>
+                  <CalendarCheck /> {spec ? `آخر تحديث: ${formatDate(spec.card.updatedAt)}` : "تاريخ آخر تحديث"}
+                </i>
+              </span>
+            </span>
+            <b>لأنه من موقع البنك</b>
+            <p>كل رقم معه رابط المصدر وتاريخ آخر تحديث.</p>
+          </li>
+          <li>
+            <span className="rt-art rt-art--rank" aria-hidden>
+              <i className="rt-chip">بعد الرسوم</i>
+              <span className="rt-rows">
+                {[100, 72, 46].map((w, i) => (
+                  <span key={w}>
+                    <em>{i + 1}</em>
+                    <u style={{ inlineSize: `${w}%` }} />
+                  </span>
+                ))}
+              </span>
+            </span>
+            <b>لأن المعيار مكتوب</b>
+            <p>«الأفضل» عندنا يعني: كم ترجع لك بعد الرسوم.</p>
+          </li>
+          <li>
+            <span className="rt-art rt-art--free" aria-hidden>
+              <span className="rt-coin">
+                <CircleDollarSign />
+              </span>
+              <span className="rt-locked">
+                <em>1</em>
+                <em>2</em>
+                <em>3</em>
+                <Lock />
+              </span>
+            </span>
+            <b>لأن ما أحد يدفع يطلع فوق</b>
+            <p>إذا قدّمت من عندنا قد نأخذ عمولة من البنك، وما تغيّر الترتيب ولا الرقم.</p>
+          </li>
+        </ul>
+        <Link className="rt-link" href="/how-we-compare" data-testid="link-home-methodology">
+          {NAMES.method} <ArrowLeft size={18} aria-hidden />
+        </Link>
       </div>
     </section>
   );
