@@ -357,7 +357,6 @@ export default function DailyPage() {
   }
 
   const over = plan.left < 0;
-  const shown = all ? month : month.slice(0, 8);
   const spentPct = budget > 0 ? Math.min(100, Math.max(0, (plan.spent / budget) * 100)) : 0;
   const dayPct = Math.min(100, (cycle.dayNo / cycle.days) * 100);
 
@@ -384,22 +383,19 @@ export default function DailyPage() {
           <Plus aria-hidden />
           أضف عملية
         </button>
+        {/* A trial: his bank's statement fills the board for him, read in his browser. Right under «أضف عملية». */}
+        <div className="dy-trial">
+          <span className="dy-trial-tag">تجريبي</span>
+          <button type="button" className="dy-statement" onClick={() => setStatement(true)} data-testid="button-daily-statement">
+            <FileUp aria-hidden />
+            <span>
+              <b>ارفع كشف حسابك</b>
+              <small>نقرأه ونعبّي عنك بنودك والتزاماتك.</small>
+            </span>
+            <ChevronLeft aria-hidden />
+          </button>
+        </div>
       </section>
-
-      {/* A trial: his bank's statement fills the board for him, read in his browser. Under «أضف عملية», marked. */}
-      <div className="dy-trial">
-        <span className="dy-trial-tag">تجريبي</span>
-        <button type="button" className="dy-statement" onClick={() => setStatement(true)} data-testid="button-daily-statement">
-          <span className="dy-commit-icon" aria-hidden>
-            <FileUp />
-          </span>
-          <span className="dy-commit-words">
-            <b>ارفع كشف حسابك</b>
-            <span>نقرأه ونعبّي عنك بنودك والتزاماتك، بدل ما تكتبها بيدك.</span>
-          </span>
-          <ChevronLeft aria-hidden />
-        </button>
-      </div>
 
       <ul className="dy-tiles" data-testid="daily-tiles">
         <li>
@@ -471,9 +467,25 @@ export default function DailyPage() {
             );
           })}
         </ul>
-        <KButton variant="link" onClick={() => setBudgeting(true)} testId="button-daily-budget">
-          عدّل الميزانية
-        </KButton>
+        <div className="dy-card-links">
+          <KButton variant="link" onClick={() => setBudgeting(true)} testId="button-daily-budget">
+            عدّل الميزانية
+          </KButton>
+          {month.length > 0 ? (
+            <KButton variant="link" onClick={() => setAll((v) => !v)} testId="button-daily-all">
+              {all ? "اطوِ عملياتي" : `عملياتي هالشهر (${month.length})`}
+            </KButton>
+          ) : null}
+        </div>
+        {/* 27 Nov 2026 (the owner: «آخر العمليات زيادة على الفاضي»): the list is off the board. It opens here, on his
+            word, because this is where a purchase is corrected or deleted. */}
+        {all && month.length > 0 ? (
+          <ul className="dy-list" data-testid="daily-list">
+            {month.map((t) => (
+              <TxRow key={t.id} t={t} v={values[t.id]} cardName={cardName} today={today} onOpen={setEditing} />
+            ))}
+          </ul>
+        ) : null}
       </section>
 
       {/* 27 Nov 2026 (the owner): «مواعيد الاشتراكات». The nearest three; the arrow opens the month, where each goes into
@@ -577,27 +589,6 @@ export default function DailyPage() {
             ) : null}
           </>
         )}
-      </section>
-
-      <section aria-labelledby="dy-last" data-testid="daily-list">
-        <h2 id="dy-last" className="k-section-title">
-          آخر العمليات
-        </h2>
-        <p className="dy-help">اللي سجّلته من مشترياتك. الصق رسالة البنك أو اكتبها، ونحسبها من بندها.</p>
-        {month.length === 0 ? (
-          <p className="k-text-2">ما سجّلت عملية هذا الشهر. اضغط «أضف عملية» والصق رسالة البنك.</p>
-        ) : (
-          <ul className="dy-list">
-            {shown.map((t) => (
-              <TxRow key={t.id} t={t} v={values[t.id]} cardName={cardName} today={today} onOpen={setEditing} />
-            ))}
-          </ul>
-        )}
-        {month.length > 8 ? (
-          <KButton variant="link" onClick={() => setAll((v) => !v)} testId="button-daily-all">
-            {all ? "أقل" : `كل عمليات الشهر (${month.length})`}
-          </KButton>
-        ) : null}
       </section>
 
       <section className="dy-lost" data-testid="daily-lost">
