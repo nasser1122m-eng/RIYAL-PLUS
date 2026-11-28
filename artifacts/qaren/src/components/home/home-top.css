@@ -345,11 +345,12 @@
 :root:not(#_):not(#_):not(#_) .rf .rh-end { margin-top: 26px; }
 
 /* «ليش تثق في ريال+؟» (28 Nov 2026, the owner: «change it completely»): four reasons about the person, a picture
-   beside each on a phone, over each on a wide screen. */
-:root:not(#_):not(#_):not(#_) .rt { background: var(--seal-plate, #0b3d2e); color: var(--seal-cream, #f3fbf6); }
-:root:not(#_):not(#_):not(#_) .rt h2 { margin: 0; color: var(--seal-cream, #f3fbf6); font-size: clamp(26px, 7vw, 34px); line-height: 1.3; font-weight: 700; }
+   beside each on a phone, over each on a wide screen. The band is the page's light green: the dark one was tried the
+   same day and the owner sent it back («the background color»). */
+:root:not(#_):not(#_):not(#_) .rt { background: var(--seal-note-2, #e3f0e8); color: var(--seal-ink, #0b3d2e); }
+:root:not(#_):not(#_):not(#_) .rt h2 { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: clamp(26px, 7vw, 34px); line-height: 1.3; font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .rt-list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
-:root:not(#_):not(#_):not(#_) .rt-list > li { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px; border-radius: 20px; background: var(--seal-note, #fff); color: var(--seal-ink, #0b3d2e); }
+:root:not(#_):not(#_):not(#_) .rt-list > li { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px; border-radius: 20px; background: var(--seal-note, #fff); border: 1px solid var(--seal-line, #cbddd2); color: var(--seal-ink, #0b3d2e); }
 :root:not(#_):not(#_):not(#_) .rt-list > li b { display: block; font-size: 17.5px; font-weight: 700; line-height: 1.5; }
 :root:not(#_):not(#_):not(#_) .rt-list > li p { margin: 2px 0 0; color: var(--seal-ink, #0b3d2e); font-size: 15px; line-height: 1.7; }
 :root:not(#_):not(#_):not(#_) .rt-art { position: relative; display: grid; place-items: center; width: 96px; height: 96px; border-radius: 14px; background: var(--seal-note-2, #e3f0e8); }
@@ -378,9 +379,9 @@
 :root:not(#_):not(#_):not(#_) .rt-locked em:nth-of-type(2) { width: 16px; opacity: .75; }
 :root:not(#_):not(#_):not(#_) .rt-locked em:nth-of-type(3) { width: 10px; opacity: .5; }
 :root:not(#_):not(#_):not(#_) .rt-locked svg { width: 14px; height: 14px; margin-top: 2px; }
-:root:not(#_):not(#_):not(#_) .rt-link { display: inline-flex; align-items: center; gap: 8px; justify-self: start; min-height: 46px; margin-top: 6px; padding: 0 20px; border-radius: 999px; border: 2px solid var(--seal-gold, #7cf0b8); color: var(--seal-gold, #7cf0b8); font-size: 16px; font-weight: 700; text-decoration: none; transition: background .2s, color .2s; }
-:root:not(#_):not(#_):not(#_) .rt-link:hover { background: var(--seal-gold, #7cf0b8); color: var(--seal-ink, #0b3d2e); }
-:root:not(#_):not(#_):not(#_) .rt-link:focus-visible { outline: 3px solid var(--seal-gold, #7cf0b8); outline-offset: 3px; }
+:root:not(#_):not(#_):not(#_) .rt-link { display: inline-flex; align-items: center; gap: 8px; justify-self: start; min-height: 46px; margin-top: 6px; padding: 0 20px; border-radius: 999px; border: 2px solid var(--seal-money, #0a7a50); color: var(--seal-money, #0a7a50); font-size: 16px; font-weight: 700; text-decoration: none; transition: background .2s, color .2s; }
+:root:not(#_):not(#_):not(#_) .rt-link:hover { background: var(--seal-money, #0a7a50); color: #fff; }
+:root:not(#_):not(#_):not(#_) .rt-link:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 3px; }
 @media (min-width: 640px) {
   :root:not(#_):not(#_):not(#_) .rt-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 }
