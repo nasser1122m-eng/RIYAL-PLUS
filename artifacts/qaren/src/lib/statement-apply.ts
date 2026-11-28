@@ -1,8 +1,8 @@
-import { blank, loadCommit, saveCommit, type Commitment } from "@/lib/commitments";
+import { loadCommit, saveCommit, type Commitment } from "@/lib/commitments";
 import { loadDaily, riyadhNow, saveDaily, type DailyCat } from "@/lib/daily";
 import { WALLET_CATS, loadChoice, saveChoice, type WalletChoice } from "@/lib/my-wallet";
 import type { Recurring } from "@/lib/statement";
-import { nextDue } from "@/lib/subs-catalog";
+import { commitmentsFrom } from "@/lib/statement-commitments";
 
 /**
  * One statement, three places (28 Nov 2026, the owner: «كشف الحساب يطلّع البيانات للفئات عشان البطاقات، والاشتراكات
@@ -11,13 +11,13 @@ import { nextDue } from "@/lib/subs-catalog";
  * month's budget on the board of «صرفي». Everything stays in his browser, as the pages themselves keep it.
  */
 
-/** The repeating payments he ticked, as commitments; the ones he already has (by name) are left out. */
+/**
+ * The repeating payments he ticked, as commitments; the ones he already follows are left out. The name kept is the
+ * company's as people know it, «الإيجار» for a rent and «قسط: …» for an instalment; a transfer's own text may name
+ * a person, and is never kept (lib/statement-commitments.ts).
+ */
 export function recurringToItems(list: Recurring[], have: Commitment[], today: string): Commitment[] {
-  const names = new Set(have.map((c) => c.name));
-  const nameOf = (r: Recurring) => (r.kind === "loan" ? `قسط: ${r.name}` : r.kind === "rent" ? `الإيجار: ${r.name}` : r.name);
-  return list
-    .filter((r) => !names.has(nameOf(r)) && !names.has(r.name))
-    .map((r) => blank({ name: nameOf(r), amount: r.amount, every: r.every, next: nextDue(Math.min(28, Math.max(1, r.day)), today), ...(r.kind === "rent" ? { ref: { type: "bill" as const, bill: "rent" } } : {}) }));
+  return commitmentsFrom(list, have, today);
 }
 
 /** Into «التزاماتي» as it is kept on this device; returns how many were added. */

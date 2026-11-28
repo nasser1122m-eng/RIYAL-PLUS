@@ -1,4 +1,5 @@
 import { plainText } from "./bank-sms";
+import { nameCategory } from "./statement-names";
 import { DAILY_CATS, categoryOf, merchantKey, type DailyCat, type KnownStore } from "./daily";
 
 /**
@@ -38,6 +39,14 @@ export interface StatementRead {
   ignored: number;
   /** Rows with no date or no amount we could read. */
   unread: number;
+  /**
+   * The reading checked against the statement itself, when it prints a balance after each row: a row is right when
+   * the balance moved by exactly its amount. `checked` rows could be tested, `ok` of them fit, `off` did not (a row
+   * the file holds and we did not read, or an amount read wrong), and `fixed` are rows whose direction (money out
+   * or money in) the balance corrected. Absent when the statement prints no balance. When few of the rows fit
+   * (`ok` well under `checked`), the reading and the statement disagree, and the figures are not to be relied on.
+   */
+  proof?: { checked: number; ok: number; off: number; fixed: number };
 }
 
 /** A statement as a table: each row its cells, as read from the file. */
@@ -82,12 +91,14 @@ export function textGrid(raw: string): Grid {
 }
 
 const HEAD_DATE = /(تاريخ|date)/i;
-const HEAD_TEXT = /(وصف|تفاصيل|البيان|بيان|العملية|description|details|narrat|particular|merchant|transaction)/i;
-const HEAD_OUT = /(مدين|سحب|مسحوب|خصم|debit|withdraw|paid out|money out)/i;
-const HEAD_IN = /(دائن|إيداع|ايداع|credit|deposit|paid in|money in)/i;
+const HEAD_TEXT = /(وصف|تفاصيل|البيان|بيان|العملية|الشرح|شرح|ملاحظ|description|details|narrat|particular|merchant|transaction|remark)/i;
+const HEAD_OUT = /(مدين|سحب|مسحوب|خصم|debit|withdraw|paid out|money out|\bdr\b)/i;
+const HEAD_IN = /(دائن|إيداع|ايداع|إضافة|اضافة|credit|deposit|paid in|money in|\bcr\b)/i;
 const HEAD_AMOUNT = /(المبلغ|مبلغ|amount|value|القيمة)/i;
 const HEAD_BALANCE = /(رصيد|balance)/i;
 
+/** Words that say a row is a purchase: with a balance beside it, they tell an account (it falls) from a card's debt (it rises). */
+const BOUGHT = /(\bpos\b|purchase|شراء|مشتريات|نقاط\s*(?:ال)?بيع)/i;
 const INCOME = /(راتب|رواتب|salary|payroll|إيداع|ايداع|deposit|refund|استرجاع|استرداد|reversal|cashback|كاش باك)/i;
 /** Money that only moves between his own things: never spending, never a commitment. */
 const OWN = /(سداد بطاقة|تسديد بطاقة|card payment|سحب نقدي|صراف|\batm\b|cash withdrawal)/i;
@@ -99,6 +110,8 @@ export const ownLine = (text: string): boolean => NOT_A_ROW.test(text) || /^\s*(
 /** A column that only says which way each row went. */
 const WAY_OUT = /^(?:dr|debit|d|مدين|خصم|سحب)\.?$/i;
 const WAY_IN = /^(?:cr|credit|c|دائن|إيداع|ايداع)\.?$/i;
+/** A cell that says only «DR» or «CR» (in either language): which way its row's money went. */
+export const wayOf = (cell: string): "out" | "in" | null => (WAY_OUT.test(cell.trim()) ? "out" : WAY_IN.test(cell.trim()) ? "in" : null);
 /** A header for a column that describes the row and never names the shop: its kind, its channel, its state. */
 const HEAD_SIDE = /(type|نوع|channel|قناة|status|حالة|category|تصنيف|فئة|currency|العملة|branch|فرع|\bmode\b|method|طريقة)/i;
 /** A cell that is a reference, not words: one run of letters and digits. */
@@ -152,6 +165,18 @@ export function dateOf(raw: string): string | null {
     const mon = month(m[1]);
     return mon ? iso(+m[3], mon, +m[2]) : null;
   }
+  // «Sep-2026-01», «2026-Sep-01»: «01-Sep-2026» as a right-to-left page shows it, its three parts turned round.
+  // (With a time, the day lands after it: «Nov-2026 19:29-25».)
+  m = /^([A-Za-z]{3,})[-/. ](\d{4})(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?[-/. ](\d{1,2})(?!\d)/.exec(t);
+  if (m) {
+    const mon = month(m[1]);
+    return mon ? iso(+m[2], mon, +m[3]) : null;
+  }
+  m = /^(\d{4})[-/. ]([A-Za-z]{3,})[-/. ](\d{1,2})(?!\d)/.exec(t);
+  if (m) {
+    const mon = month(m[2]);
+    return mon ? iso(+m[1], mon, +m[3]) : null;
+  }
   return null;
 }
 
@@ -177,7 +202,8 @@ export function amountOf(raw: string): Amount | null {
 /** A balance with its own sign, for telling money out from money in when the amounts carry no sign. */
 function balanceOf(raw: string): number | null {
   const a = amountOf(raw);
-  if (a) return a.out && !a.dr ? -a.value : a.value;
+  // A minus, brackets or «DR» on a balance: the account is overdrawn.
+  if (a) return a.out ? -a.value : a.value;
   return /^[\s(]*-?0+(?:[.,]0+)?[\s)]*(?:SAR|SR|ريال)?$/i.test(raw.trim()) ? 0 : null;
 }
 
@@ -277,9 +303,15 @@ export function readRows(grid: Grid): StatementRead {
   const most = textCols.filter((i) => !codes(i) && !side(i)).sort((x, y) => variety(y) - variety(x) || x - y)[0] ?? -1;
   const cText = named >= 0 && textCols.includes(named) && !codes(named) && variety(named) * 2 >= variety(most) ? named : most >= 0 ? most : named >= 0 ? named : col(HEAD_TEXT, HEAD_DATE);
 
+  const dateIn = (r: string[]): number => (cDate >= 0 && dateOf(r[cDate] ?? "") ? cDate : r.findIndex((c) => dateOf(c) != null));
+  const numbersOf = (r: string[], dateAt: number) => r.map((c, i) => ({ i, a: i === dateAt || i === cWay || i === cBalance || dateOf(c) ? null : amountOf(c) })).filter((x): x is { i: number; a: Amount } => x.a != null);
+  // With no header to name them: do this statement's rows carry two numbers, an amount and then the balance?
+  const counts = dated.map((r) => numbersOf(r, dateIn(r)).length).filter((n) => n > 0);
+  const paired = counts.length >= 4 && counts.filter((n) => n >= 2).length >= counts.length * 0.8;
+
   const read: Row[] = [];
   for (const r of data) {
-    const dateAt = cDate >= 0 && dateOf(r[cDate] ?? "") ? cDate : r.findIndex((c) => dateOf(c) != null);
+    const dateAt = dateIn(r);
     const date = dateAt >= 0 ? dateOf(r[dateAt]) : null;
     if (!date) {
       out.unread++;
@@ -299,9 +331,17 @@ export function readRows(grid: Grid): StatementRead {
       row.amount = amountOf(r[cAmount] ?? "");
     } else {
       // No header: the first number in the row that is not the date; in a wider row the last one is the balance.
-      const nums = r.map((c, i) => ({ i, a: i === dateAt || i === cWay || dateOf(c) ? null : amountOf(c) })).filter((x): x is { i: number; a: Amount } => x.a != null);
+      // (A header that names the balance and no amount: the balance's column is never the amount.)
+      const nums = numbersOf(r, dateAt);
       row.amount = nums[0]?.a ?? null;
-      if (nums.length > 1) row.balance = balanceOf(r[nums[nums.length - 1].i]);
+      if (cBalance < 0 && nums.length > 1) row.balance = balanceOf(r[nums[nums.length - 1].i]);
+      // Where the rows carry an amount and a balance, a row with one number carries the balance alone: a balance
+      // brought forward, whatever its words say (or fail to say, when the file's letters came through broken).
+      if (cBalance < 0 && nums.length === 1 && paired) (row.balance = balanceOf(r[nums[0].i])), (row.amount = null);
+      // A balance carried over («Opening Balance 11,539.07») holds one number: the balance the rows start from.
+      if (cBalance < 0 && nums.length === 1 && NOT_A_ROW.test(row.words)) (row.balance = balanceOf(r[nums[0].i])), (row.amount = null);
+      // A line of the account's details that came in with the rows carries several, and none of them is a row's.
+      if (nums.length > 1 && NOT_A_ROW.test(row.words)) (row.balance = null), (row.amount = null);
     }
     read.push(row);
   }
@@ -333,19 +373,66 @@ export function readRows(grid: Grid): StatementRead {
     if (agree + differ >= 3) minusIsOut = agree >= differ;
   }
 
-  read.forEach((x, i) => {
-    let amount: number | null = null;
-    if (cOut >= 0) {
-      if (x.out != null) amount = x.out;
-      else if (x.inn != null) return void out.ignored++;
-    } else if (x.amount) {
-      const a = x.amount;
-      const way: "out" | "in" = x.way ?? (anyDrCr ? (a.dr ? "out" : a.cr ? "in" : anyDr ? "in" : "out") : signed > 0 ? (a.out === minusIsOut ? "out" : "in") : (byBalance(i) ?? "out"));
-      if (way === "in") return void out.ignored++;
-      amount = a.value;
+  // Each row's direction as the statement's own marks give it: its column, «DR»/«CR», its sign. Null when it carries none.
+  const asRead = read.map((x): "out" | "in" | null => {
+    if (cOut >= 0) return x.out != null ? "out" : x.inn != null ? "in" : null;
+    if (!x.amount) return null;
+    const a = x.amount;
+    if (x.way) return x.way;
+    if (anyDrCr) return a.dr ? "out" : a.cr ? "in" : anyDr ? "in" : "out";
+    return signed > 0 ? (a.out === minusIsOut ? "out" : "in") : null;
+  });
+
+  // The proof. A statement that prints a balance after each row checks itself: the balance moves by exactly the
+  // row's amount. The rows may run oldest first or newest first (the way that fits more rows is the statement's),
+  // and the balance may be money he has (it falls when he pays) or money he owes on a card (it rises): which one,
+  // the rows that say what they are tell («شراء» is money out, «راتب» money in), and failing those, the marks.
+  const sums = read.map((x) => (NOT_A_ROW.test(x.words) ? [] : cOut >= 0 ? [x.out, x.inn] : [x.amount?.value ?? null]).filter((n): n is number => n != null && n > 0));
+  const stepsOf = (dir: 1 | -1) =>
+    read.map((x, i) => {
+      const before = read[i - dir];
+      if (x.balance == null || before?.balance == null || sums[i].length === 0) return null;
+      const moved = x.balance - before.balance;
+      return { moved, sum: sums[i].find((n) => Math.abs(Math.abs(moved) - n) <= 0.011) ?? null };
+    });
+  const fits = (steps: ReturnType<typeof stepsOf>): number => steps.filter((s) => s?.sum != null).length;
+  const [older, newer] = [stepsOf(1), stepsOf(-1)];
+  const steps = fits(older) === fits(newer) ? (asc ? older : newer) : fits(older) > fits(newer) ? older : newer;
+  const checked = steps.filter((s) => s != null).length;
+  const ok = fits(steps);
+  const sound = checked >= 3 && ok >= checked * 0.6;
+  let owed = false;
+  if (sound) {
+    let has = 0;
+    let owes = 0;
+    steps.forEach((s, i) => {
+      if (s?.sum == null) return;
+      const words = read[i].words;
+      const says = INCOME.test(words) ? 1 : BOUGHT.test(words) ? -1 : 0;
+      if (says !== 0) Math.sign(s.moved) === says ? has++ : owes++;
+    });
+    if (has + owes < 3) {
+      has = owes = 0;
+      steps.forEach((s, i) => {
+        if (s?.sum != null && asRead[i]) (s.moved < 0) === (asRead[i] === "out") ? has++ : owes++;
+      });
     }
+    owed = owes > has;
+  }
+  const byProof = steps.map((s): "out" | "in" | null => (s?.sum == null ? null : s.moved < 0 !== owed ? "out" : "in"));
+  // Told whenever the statement prints a balance to check against, also when the reading does not fit it: that
+  // is the reader's own doubt, and he is shown it.
+  if (checked >= 3) out.proof = { checked, ok, off: checked - ok, fixed: sound ? read.filter((_, i) => byProof[i] != null && asRead[i] != null && byProof[i] !== asRead[i]).length : 0 };
+
+  read.forEach((x, i) => {
+    // The balance, when it runs, is the last word on which way a row went; then the statement's marks; a row with
+    // neither is taken as money out, unless its words name it as income.
+    const way: "out" | "in" = (sound ? (byProof[i] ?? asRead[i]) : (asRead[i] ?? byBalance(i))) ?? "out";
+    const proven = sound ? steps[i]?.sum : null;
+    const amount = proven ?? (cOut >= 0 ? (way === "out" ? (x.out ?? x.inn) : (x.inn ?? x.out)) : (x.amount?.value ?? null));
     if (amount == null) return void out.unread++;
     if (NOT_A_ROW.test(x.words)) return void out.unread++;
+    if (way === "in") return void out.ignored++;
     if (INCOME.test(x.words) || OWN.test(x.words)) return void out.ignored++;
     out.txs.push({ date: x.date, merchant: shopOf(x.text), amount, ...(MOVE.test(x.words) ? { move: true } : {}), ...(PERSON.test(x.words) ? { person: true } : {}), ...(ONLINE.test(x.words) ? { online: true } : {}) });
   });
@@ -423,6 +510,8 @@ export interface Recurring {
   sure: boolean;
   /** A transfer: its text may name a person, so it is never sent anywhere and never kept as a commitment's name. */
   person?: boolean;
+  /** A bill whose amount changes from month to month: `amount` is the average of what it came to. */
+  varies?: boolean;
 }
 
 /** A second opinion on a name we did not know (lib/statement-ai.ts), by the name's key. */
@@ -469,9 +558,13 @@ const middle = (xs: number[]): number => [...xs].sort((a, b) => a - b)[Math.floo
 /** Everyday spending: a shop of these kinds visited every month is spending, never a commitment. */
 const EVERYDAY: DailyCat[] = ["groceries", "dining", "fuel", "shopping"];
 
-/** A purchase's kind: what we know of the shop, then the second opinion, then the row's own word that it was online. */
+/**
+ * A purchase's kind: what he answered and what the library knows of the shop; then the names a statement here
+ * carries most (lib/statement-names.ts); then the second opinion; then the row's own word that it was online.
+ */
+const ownKind = (merchant: string, answered: Record<string, DailyCat>, stores: KnownStore[]): DailyCat | null => categoryOf(merchant, answered, stores) ?? nameCategory(merchant);
 const catOf = (t: StatementTx, answered: Record<string, DailyCat>, stores: KnownStore[], verdicts: Record<string, Verdict>): DailyCat | null =>
-  categoryOf(t.merchant, answered, stores) ?? verdicts[merchantKey(t.merchant)]?.cat ?? (t.online ? "online" : null);
+  ownKind(t.merchant, answered, stores) ?? verdicts[merchantKey(t.merchant)]?.cat ?? (t.online ? "online" : null);
 
 /**
  * What the statement says: what repeats, and a month's spending on each kind without it.
@@ -510,13 +603,19 @@ export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>
     if (!every) continue;
     const mid = middle(list.map((t) => t.amount));
     const days = list.map((t) => Number(t.date.slice(8, 10)));
-    if (!list.every((t) => Math.abs(t.amount - mid) <= mid * 0.05) || Math.max(...days) - Math.min(...days) > 5) continue;
     const kind: RecurKind | null = ruleKind(name) ?? (isKind(said?.kind) ? said.kind : null);
+    // The same amount each time, on about the same day. A bill is the one that may change from month to month
+    // (electricity, water, a phone's line): it comes once a month from a company that sends bills, and what is
+    // kept for it is the average of what it came to.
+    const steady = list.every((t) => Math.abs(t.amount - mid) <= mid * 0.05);
+    const bill = kind === "bill" && !person && (ONLY_BILLS.test(name) || BILL_NAMES.test(name) || said?.kind === "bill");
+    if (steady ? Math.max(...days) - Math.min(...days) > 5 : !bill || Math.max(...days) - Math.min(...days) > 12) continue;
     const cat = catOf(list[0], answered, stores, verdicts);
     // A plain transfer with no word for what it is, and an everyday shop, are not commitments.
     if (!kind && (move || (cat && EVERYDAY.includes(cat)))) continue;
     const last = [...list].sort((a, b) => b.date.localeCompare(a.date))[0];
-    recurring.push({ key, name: last.merchant, ...(said?.label && !person ? { label: said.label } : {}), amount: mid, times: list.length, day: Number(last.date.slice(8, 10)), kind: kind ?? "sub", every, sure: kind != null, ...(person ? { person: true } : {}) });
+    const amount = steady ? mid : Math.round(list.reduce((sum, t) => sum + t.amount, 0) / list.length);
+    recurring.push({ key, name: last.merchant, ...(said?.label && !person ? { label: said.label } : {}), amount, times: list.length, day: Number(last.date.slice(8, 10)), kind: kind ?? "sub", every, sure: kind != null, ...(person ? { person: true } : {}), ...(steady ? {} : { varies: true }) });
     // Every row shown under «يتكرر» is out of the kinds' sums, ticked or not: the page says so over the sums.
     repeats.add(key);
   }
@@ -544,7 +643,7 @@ export function namesToAsk(txs: StatementTx[], answered: Record<string, DailyCat
     const key = merchantKey(t.merchant);
     if (key.length < 3) continue;
     // A bill paid through SADAD is never spending on a kind, so its kind is not asked; who sends it may be.
-    const row = by.get(key) ?? { name: t.merchant, sum: 0, months: new Set<string>(), unknown: !t.move && categoryOf(t.merchant, answered, stores) == null };
+    const row = by.get(key) ?? { name: t.merchant, sum: 0, months: new Set<string>(), unknown: !t.move && ownKind(t.merchant, answered, stores) == null };
     row.sum += t.amount;
     row.months.add(t.date.slice(0, 7));
     by.set(key, row);

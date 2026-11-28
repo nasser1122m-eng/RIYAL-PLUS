@@ -1,11 +1,13 @@
-import { useMemo, useRef, useState } from "react";
-import { CalendarClock, Check, CreditCard, FileUp, ReceiptText, ShieldCheck } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CalendarClock, Check, CreditCard, FileUp, ReceiptText, ShieldCheck, TriangleAlert } from "lucide-react";
 
-import { KButton, KSheet } from "@/components/kit";
+import { KButton, KChip, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
 import { trackEvent } from "@/lib/analytics";
 import { DAILY_CATS, budgetOf, moneyAr, type DailyCat, type KnownStore } from "@/lib/daily";
-import { readStatement, summarize, type RecurEvery, type RecurKind, type Recurring, type StatementRead } from "@/lib/statement";
+import { lastMonths, namesToAsk, readRows, readStatement, summarize, type RecurEvery, type RecurKind, type Recurring, type StatementRead, type Verdict } from "@/lib/statement";
+import { aiOn, secondOpinion } from "@/lib/statement-ai";
+import { FileError, fileGrid, type FileProblem } from "@/lib/statement-file";
 
 const KINDS: { key: RecurKind; label: string }[] = [
   { key: "sub", label: "اشتراك" },
@@ -23,9 +25,29 @@ const EVERY: { key: RecurEvery; label: string }[] = [
 /**
  * «ارفع كشف حسابك» on «صرفي» (a trial, 26 Nov 2026): he picks his statement's file or pastes its rows, sees what we
  * read (a month's spending on each kind, and what repeats), and accepts either or both. The reading is
- * lib/statement.ts, in his browser; nothing is sent or kept.
+ * lib/statement.ts, in his browser; the file is never sent or kept.
+ *
+ * 28 Nov 2026 (the owner: «يرفع كشف حساب لآخر شهر أو شهرين أو 3 شهور… وندرب AI إنه يحلل البيانات هذه», then «make
+ * sure the reading is smart and very good with no mistake»): the file may be the bank's own PDF or Excel
+ * (lib/statement-file.ts), he chooses how many months back count, the reading is checked against the statement's
+ * own running balance and the result of that check is shown, and the names of shops our rules do not know get a
+ * second opinion from the language model (names only: lib/statement-ai.ts).
  */
-const MAX_BYTES = 3_000_000;
+const WHY: Record<FileProblem, string> = {
+  "too-large": "الملف كبير. نزّل كشف ثلاثة أشهر أو أقل.",
+  "old-excel": "هذا ملف Excel قديم (xls). افتحه واحفظه بصيغة xlsx أو CSV، أو نزّل الكشف PDF.",
+  locked: "هذا الملف عليه كلمة سر، وحنا ما نطلب كلمة سر أبداً. نزّل الكشف من تطبيق بنكك بدون قفل.",
+  "no-text": "هذا الملف صورة للكشف، ما فيه نص ينقرأ. نزّل الكشف نفسه من تطبيق بنكك: PDF أو Excel.",
+  "old-browser": "متصفحك ما يقدر يفتح هذا الملف. جرّب متصفحاً أحدث، أو نزّل الكشف بصيغة CSV.",
+  failed: "ما قدرنا نفتح الملف.",
+};
+const MONTHS: { n: 1 | 2 | 3; label: string }[] = [
+  { n: 1, label: "شهر" },
+  { n: 2, label: "شهرين" },
+  { n: 3, label: "3 شهور" },
+];
+/** «2026-11-28» as «28/11». */
+const dayOf = (iso: string): string => `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}`;
 
 export function StatementSheet({
   open,
@@ -54,46 +76,107 @@ export function StatementSheet({
   const rowOf = (r: Recurring): Recurring => ({ ...r, ...edits[r.key] });
   const [done, setDone] = useState<{ budget: boolean; commits: number; wallet?: boolean }>({ budget: false, commits: 0 });
   const file = useRef<HTMLInputElement | null>(null);
-  const sum = useMemo(() => (read && read.txs.length > 0 ? summarize(read.txs, answered, stores) : null), [read, answered, stores]);
+  // How far back the statement counts: his choice, before the file and after it.
+  const [months, setMonths] = useState<1 | 2 | 3>(3);
+  const [busy, setBusy] = useState(false);
+  // The language model's second opinion on the names our rules do not know: off, asked for, or in.
+  const [model, setModel] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({});
+  // Each reading has a number: an answer that arrives for an earlier one is dropped.
+  const turn = useRef(0);
+  // The library's stores, for a shop's kind from its name. A page that has them hands them over; the others get them here.
+  const [library, setLibrary] = useState<KnownStore[]>([]);
+  const known = stores.length > 0 ? stores : library;
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    void aiOn().then((on) => alive && setModel(on));
+    if (stores.length === 0)
+      fetch("/api/stores")
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((d: { stores?: KnownStore[] }) => alive && setLibrary(Array.isArray(d.stores) ? d.stores : []))
+        .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [open, stores.length]);
 
-  const take = (raw: string, source: "file" | "paste") => {
-    const result = readStatement(raw);
+  const span = useMemo(() => (read && read.txs.length > 0 ? lastMonths(read.txs, months) : null), [read, months]);
+  const sum = useMemo(() => (span && span.txs.length > 0 ? summarize(span.txs, answered, known, { months: span.months, verdicts }) : null), [span, answered, known, verdicts]);
+  // Ticked from the start: the names known to sell a subscription or send a bill. Rent, instalments and the names
+  // we do not know wait for his word. Once he ticks or unticks one himself, the list is his.
+  const touched = useRef(false);
+  useEffect(() => {
+    if (sum && !touched.current) setPicked(sum.recurring.filter((r) => r.sure && (r.kind === "sub" || r.kind === "bill")).map((r) => r.key));
+  }, [sum]);
+
+  const take = (result: StatementRead, source: "file" | "paste", kind: string) => {
+    const mine = ++turn.current;
     setDone({ budget: false, commits: 0 });
+    setVerdicts({});
+    setAsking(false);
+    touched.current = false;
+    // The counter is told that a statement was read and what kind of file it was: nothing of what is in it.
+    trackEvent("statement_read", { source, kind, ok: result.txs.length > 0 });
     if (result.txs.length === 0) {
       setRead(null);
-      setError("ما قدرنا نقرأ عمليات من هذا الملف. نقرأ الحين ملفات CSV (أو جدول تنسخه من الكشف): كل صف فيه تاريخ ووصف ومبلغ.");
-      trackEvent("statement_read", { source, rows: 0 });
+      setError("ما لقينا عمليات في هذا الملف. نقرأ كشف الحساب بصيغة PDF أو Excel أو CSV: كل صف فيه تاريخ ووصف ومبلغ.");
       return;
     }
     setError(null);
     setRead(result);
-    // Ticked from the start: the names we know sell a subscription or send a bill. Rent, instalments and the names we
-    // do not know wait for his word.
-    setPicked(summarize(result.txs, answered, stores).recurring.filter((r) => r.sure && (r.kind === "sub" || r.kind === "bill")).map((r) => r.key));
     setEdits({});
-    trackEvent("statement_read", { source, rows: result.txs.length });
+    if (!model) return;
+    // Names only, and only the ones our own rules could not place (lib/statement.ts chooses them).
+    const names = namesToAsk(result.txs, answered, known);
+    if (names.length === 0) return;
+    setAsking(true);
+    void secondOpinion(names).then((got) => {
+      if (turn.current !== mine) return;
+      setVerdicts(got);
+      setAsking(false);
+    });
   };
   const onFile = (f: File | undefined) => {
     if (!f) return;
-    if (f.size > MAX_BYTES) return setError("الملف كبير. نزّل كشف ثلاثة أشهر أو أقل.");
-    if (!/\.(csv|txt|tsv)$/i.test(f.name) && !/^text\//.test(f.type)) return setError("نقرأ الحين ملفات CSV فقط. من تطبيق بنكك اختر تنزيل الكشف بصيغة CSV، أو افتح ملف Excel واحفظه CSV.");
-    f.text()
-      .then((raw) => take(raw, "file"))
-      .catch(() => setError("ما قدرنا نفتح الملف."));
+    setBusy(true);
+    setError(null);
+    fileGrid(f)
+      .then(({ grid, kind }) => take(readRows(grid), "file", kind))
+      .catch((err: unknown) => (setRead(null), setError(WHY[err instanceof FileError ? err.problem : "failed"])))
+      .finally(() => setBusy(false));
   };
   const reset = () => {
+    turn.current++;
     setRead(null);
     setError(null);
     setText("");
+    setVerdicts({});
+    setAsking(false);
     setDone({ budget: false, commits: 0 });
   };
+  const proof = read?.proof ?? null;
+  const proven = proof != null && proof.ok === proof.checked;
+  const doubtful = proof != null && proof.ok < proof.checked * 0.6;
+  const monthsPick = (
+    <div className="st-months" role="radiogroup" aria-label="كم شهر نحسب" data-testid="statement-months">
+      <span>نحسب آخر</span>
+      {MONTHS.map((m) => (
+        <KChip key={m.n} as="radio" chosen={months === m.n} onClick={() => setMonths(m.n)} testId={`chip-statement-months-${m.n}`}>
+          {m.label}
+        </KChip>
+      ))}
+    </div>
+  );
 
   return (
     <KSheet open={open} onOpenChange={(v) => (onOpenChange(v), !v && reset())} title="ارفع كشف حسابك" line="تجريبي: كشف واحد يعبّي عنك بطاقاتك والتزاماتك وصرفك.">
       <div className="st" data-testid="statement-sheet">
         <p className="st-private">
           <ShieldCheck aria-hidden />
-          الملف يُقرأ على جهازك فقط. ما يُرفع لنا، وما نحفظه، وما نقرأ رصيدك.
+          الملف يُقرأ على جهازك فقط: ما يُرفع لنا وما نحفظه، ورصيدك ما يطلع من جهازك.
+          {model ? " أسماء المتاجر اللي ما نعرفها فقط تروح لنموذج لغة يصنّفها، بدون مبالغ ولا تواريخ." : ""}
         </p>
 
         {!sum ? (
@@ -126,14 +209,25 @@ export function StatementSheet({
                 </li>
               </ul>
             </section>
-            <input ref={file} type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" hidden onChange={(e) => (onFile(e.target.files?.[0]), (e.target.value = ""))} data-testid="input-statement-file" />
-            <KButton block onClick={() => file.current?.click()} testId="button-statement-pick">
+            {monthsPick}
+            <input
+              ref={file}
+              type="file"
+              accept=".pdf,.xlsx,.xls,.csv,.txt,.tsv,.htm,.html,application/pdf,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+              hidden
+              onChange={(e) => (onFile(e.target.files?.[0]), (e.target.value = ""))}
+              data-testid="input-statement-file"
+            />
+            <KButton block disabled={busy} onClick={() => file.current?.click()} testId="button-statement-pick">
               <FileUp aria-hidden />
-              اختر ملف الكشف (CSV)
+              {busy ? "نقرأ الكشف…" : "اختر ملف الكشف"}
             </KButton>
+            <p className="st-kinds" data-testid="statement-kinds">
+              كشف بنكك كما ينزل من التطبيق: PDF أو Excel أو CSV.
+            </p>
             <p className="st-or">أو انسخ صفوف الكشف والصقها هنا</p>
             <textarea className="dy-paste" rows={5} dir="auto" value={text} onChange={(e) => setText(e.target.value)} placeholder="التاريخ، الوصف، المبلغ" data-testid="input-statement-paste" />
-            <KButton variant="secondary" block disabled={text.trim().length < 10} onClick={() => take(text, "paste")} testId="button-statement-read">
+            <KButton variant="secondary" block disabled={text.trim().length < 10} onClick={() => take(readStatement(text), "paste", "text")} testId="button-statement-read">
               اقرأ اللي لصقته
             </KButton>
             {error ? (
@@ -144,11 +238,28 @@ export function StatementSheet({
           </>
         ) : (
           <>
+            {monthsPick}
             <p className="st-found" data-testid="statement-found">
-              قرينا <b>{read!.txs.length}</b> عملية من <b>{sum.months.length === 1 ? "شهر واحد" : sum.months.length === 2 ? "شهرين" : `${sum.months.length} شهور`}</b>
-              {read!.ignored > 0 ? `، وتركنا ${read!.ignored} (إيداعات وتحويلات)` : ""}
+              قرينا <b>{span!.txs.length}</b> عملية، من <b>{dayOf(span!.from)}</b> إلى <b>{dayOf(span!.to)}</b>
+              {read!.ignored > 0 ? `. تركنا ${read!.ignored} (إيداعات وتحويلات)` : ""}
               {read!.unread > 0 ? `، و${read!.unread} صف ما انقرأ` : ""}.
             </p>
+            {/* The reading against the statement's own balance: a row is right when the balance moved by its amount. */}
+            {proof ? (
+              <p className={doubtful ? "st-proof is-doubt" : proven ? "st-proof is-ok" : "st-proof"} role={doubtful ? "alert" : undefined} data-testid="statement-proof">
+                {proven ? <Check aria-hidden /> : <TriangleAlert aria-hidden />}
+                {proven
+                  ? `طابقنا ${proof.checked} عملية مع رصيد الكشف نفسه: كلها مطابقة.`
+                  : doubtful
+                    ? "قراءتنا ما تطابق رصيد هذا الكشف، فلا تعتمد هذه الأرقام. جرّب تنزيل الكشف من بنكك بصيغة Excel أو CSV."
+                    : `طابقنا ${proof.ok} من ${proof.checked} عملية مع رصيد الكشف. ${proof.off === 1 ? "واحدة" : proof.off} ما تطابقت: راجع الأرقام قبل ما تعتمدها.`}
+              </p>
+            ) : null}
+            {asking ? (
+              <p className="st-note" role="status" data-testid="statement-ai">
+                نصنّف أسماء المتاجر اللي ما عرفناها…
+              </p>
+            ) : null}
 
             <section className="st-part" aria-labelledby="st-b">
               <h3 id="st-b">صرفك بالشهر على كل بند</h3>
@@ -222,17 +333,20 @@ export function StatementSheet({
                       const ask = !raw.sure ? "ما نعرف هالاسم. هل هو اشتراك أو التزام عليك؟" : raw.kind === "rent" ? "يبدو إنه إيجار. نعتمده تحت «الإيجار»؟" : raw.kind === "loan" ? "يبدو إنه قسط. نعتمده تحت «قسط»؟" : null;
                       return (
                         <li key={r.key} className={on ? "is-on" : undefined} data-testid={`statement-rec-${r.key.replace(/\s+/g, "-")}`}>
-                          <button type="button" className="st-rec-main" aria-pressed={on} onClick={() => setPicked((now) => (on ? now.filter((k) => k !== r.key) : [...now, r.key]))} data-testid={`button-statement-rec-${r.key.replace(/\s+/g, "-")}`}>
+                          <button type="button" className="st-rec-main" aria-pressed={on} onClick={() => ((touched.current = true), setPicked((now) => (on ? now.filter((k) => k !== r.key) : [...now, r.key])))} data-testid={`button-statement-rec-${r.key.replace(/\s+/g, "-")}`}>
                             <span className="st-check" aria-hidden>
                               {on ? <Check /> : null}
                             </span>
                             <span className="st-rec-w">
-                              <b>{r.name}</b>
+                              <b>{r.label ?? r.name}</b>
                               <small>
                                 شفناه {r.times === 2 ? "مرتين" : `${r.times} مرات`}، يوم {r.day}
                               </small>
                             </span>
-                            <em>{moneyAr(r.amount)} ريال</em>
+                            <em>
+                              {r.varies ? "حوالي " : ""}
+                              {moneyAr(r.amount)} ريال
+                            </em>
                           </button>
                           {ask ? <p className="st-ask">{ask}</p> : null}
                           <div className="st-rec-set">
@@ -269,7 +383,7 @@ export function StatementSheet({
                       const list = sum.recurring.filter((r) => picked.includes(r.key)).map(rowOf);
                       onCommitments(list);
                       setDone((d) => ({ ...d, commits: list.length }));
-                      trackEvent("statement_commitments", { count: list.length });
+                      trackEvent("statement_commitments", {});
                     }}
                     testId="button-statement-commitments"
                   >

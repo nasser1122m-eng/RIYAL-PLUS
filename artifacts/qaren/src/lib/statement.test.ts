@@ -5,7 +5,8 @@ import type { Commitment } from "./commitments";
 import { amountOf, dateOf, headKind, lastMonths, namesToAsk, readRows, readStatement, shopOf, summarize, type Recurring, type StatementTx } from "./statement";
 import { safeName, secondOpinion } from "./statement-ai";
 import { commitName, commitmentsFrom } from "./statement-commitments";
-import { decodeText, fileKind, htmlGrid, pdfGrid, xlsxGrid, type PdfItem } from "./statement-grid";
+import { nameCategory } from "./statement-names";
+import { decodeText, fileKind, htmlGrid, linesOf, pdfGrid, xlsxGrid, type PdfItem } from "./statement-grid";
 
 /**
  * «ارفع كشف حسابك» (lib/statement.ts and its neighbours). Every statement here is made up: no real statement was at
@@ -262,9 +263,9 @@ test("a rent paid by transfer is found by its own word, marked as a person's, an
 });
 
 test("the names asked about: shops we could not place, and names that repeat; never a transfer", () => {
-  const txs = [...three("NETFLIX.COM", 45), tx("2026-11-10", "بنده", 300), tx("2026-11-11", "HERFY JEDDAH RD", 90), tx("2026-11-12", "TRANSFER TO AHMED", 500, { move: true, person: true }), tx("2026-11-13", "STC", 230, { move: true }), tx("2026-11-14", "A WATER COMPANY", 80, { move: true })];
+  const txs = [...three("NETFLIX.COM", 45), tx("2026-11-10", "بنده", 300), tx("2026-11-11", "XQZ TRADING EST", 90), tx("2026-11-12", "TRANSFER TO AHMED", 500, { move: true, person: true }), tx("2026-11-13", "STC", 230, { move: true }), tx("2026-11-14", "A WATER COMPANY", 80, { move: true })];
   const names = namesToAsk(txs, {}, []);
-  assert.deepEqual(names.map((n) => n.name).sort(), ["HERFY JEDDAH RD", "NETFLIX.COM", "STC"]);
+  assert.deepEqual(names.map((n) => n.name).sort(), ["NETFLIX.COM", "STC", "XQZ TRADING EST"]);
   assert.ok(!JSON.stringify(names).includes("AHMED"));
   assert.equal(namesToAsk(txs, {}, [], 1).length, 1);
 });
@@ -521,4 +522,170 @@ test("a PDF with no header, each row one run of fixed-width letters: the balance
 test("a page with no payment on it gives no table", () => {
   assert.deepEqual(pdfGrid([[piece("Terms and conditions", 20, 700), piece("Page 1 of 1", 20, 40)]]), []);
   assert.deepEqual(pdfGrid([]), []);
+});
+
+// ------------------------------------------------------------------ the proof: the statement's own balance
+
+test("a statement that prints its balance checks the reading: every row moved the balance by its amount", () => {
+  const read = readStatement("Date,Description,Debit,Credit,Balance\n01/11/2026,Opening Balance,,,1000.00\n02/11/2026,POS PANDA,100.00,,900.00\n03/11/2026,SALARY,,5000.00,5900.00\n04/11/2026,POS HERFY,50.00,,5850.00\n05/11/2026,POS JARIR,200.00,,5650.00");
+  assert.deepEqual(read.proof, { checked: 4, ok: 4, off: 0, fixed: 0 });
+  assert.deepEqual(read.txs.map((t) => [t.merchant, t.amount]), [["PANDA", 100], ["HERFY", 50], ["JARIR", 200]]);
+  // Newest first reads the same.
+  const newest = readStatement("Date,Description,Debit,Credit,Balance\n05/11/2026,POS JARIR,200.00,,5650.00\n04/11/2026,POS HERFY,50.00,,5850.00\n03/11/2026,SALARY,,5000.00,5900.00\n02/11/2026,POS PANDA,100.00,,900.00\n01/11/2026,Opening Balance,,,1000.00");
+  assert.deepEqual(newest.proof, { checked: 4, ok: 4, off: 0, fixed: 0 });
+  assert.equal(newest.txs.length, 3);
+});
+
+test("the balance is the last word on which way a row went: amounts that landed under the wrong column are put right", () => {
+  // The purchases stand under «Credit» and the salary under «Debit»; the balance falls on a purchase all the same.
+  const read = readStatement("Date,Description,Debit,Credit,Balance\n01/11/2026,Opening Balance,,,1000.00\n02/11/2026,POS PANDA,,100.00,900.00\n03/11/2026,SALARY,5000.00,,5900.00\n04/11/2026,POS HERFY,,50.00,5850.00\n05/11/2026,POS JARIR,,200.00,5650.00");
+  assert.deepEqual(read.proof, { checked: 4, ok: 4, off: 0, fixed: 4 });
+  assert.deepEqual(read.txs.map((t) => [t.merchant, t.amount]), [["PANDA", 100], ["HERFY", 50], ["JARIR", 200]]);
+});
+
+test("a card's running balance is what he owes: it rises when he buys, and a payment to the card is not spending", () => {
+  const read = readStatement("Date,Description,Amount,Balance\n01/11/2026,PURCHASE PANDA,100.00,100.00\n02/11/2026,PURCHASE HERFY,50.00,150.00\n03/11/2026,THANK YOU,150.00,0.00\n04/11/2026,PURCHASE JARIR,200.00,200.00\n05/11/2026,PURCHASE IKEA,300.00,500.00");
+  assert.deepEqual(read.txs.map((t) => t.merchant), ["PANDA", "HERFY", "JARIR", "IKEA"]);
+  assert.equal(read.proof?.off, 0);
+});
+
+test("a row the balance does not agree with is counted, so the page can say so", () => {
+  // Between the 3rd and the 4th the balance fell by 80 and the row says 50: a row is missing, or an amount is wrong.
+  const read = readStatement("Date,Description,Debit,Credit,Balance\n01/11/2026,Opening Balance,,,1000.00\n02/11/2026,POS PANDA,100.00,,900.00\n03/11/2026,POS HERFY,50.00,,820.00\n04/11/2026,POS JARIR,200.00,,620.00\n05/11/2026,POS IKEA,20.00,,600.00");
+  assert.deepEqual(read.proof, { checked: 4, ok: 3, off: 1, fixed: 0 });
+});
+
+test("with no header, a row with one number among rows of two holds the balance alone: it is no payment, whatever its words", () => {
+  const grid = [
+    ["2026-11-01", "ا رصيد الافتت حي", "8,238.85"],
+    ["2026-11-02", "POS PANDA", "100.00", "8,138.85"],
+    ["2026-11-03", "POS HERFY", "50.00", "8,088.85"],
+    ["2026-11-04", "POS JARIR", "200.00", "7,888.85"],
+    ["2026-11-05", "POS IKEA", "300.00", "7,588.85"],
+  ];
+  const read = readRows(grid);
+  assert.deepEqual(read.txs.map((t) => t.amount), [100, 50, 200, 300]);
+  assert.deepEqual(read.proof, { checked: 4, ok: 4, off: 0, fixed: 0 });
+});
+
+test("a date with its month's name, as a right-to-left page turns it round", () => {
+  assert.equal(dateOf("Sep-2026-01"), "2026-09-01");
+  assert.equal(dateOf("Nov-2026 19:29-25"), "2026-11-25");
+  assert.equal(dateOf("2026-Sep-01"), "2026-09-01");
+});
+
+// ------------------------------------------------------------------ a PDF's pieces, as reports really print them
+
+test("columns that all but touch: an amount against words is its own cell, and so is a date", () => {
+  const page = [
+    piece("Date", 20, 780), piece("Hijri", 100, 780), piece("Details", 300, 780), piece("Debit", 180, 780), piece("Balance", 120, 760, 0),
+    piece("28/11/2026", 20, 740, 50), piece("1448/05/28", 72, 740, 50), piece("709.48", 180, 740, 30), piece("PURCHASE NAFT STATION TRX 7403044", 211, 740, 150),
+    piece("29/11/2026", 20, 720, 50), piece("1448/05/29", 72, 720, 50), piece("20.81", 185, 720, 25), piece("POS HERFY", 211, 720, 45),
+  ].filter((p) => p.w > 0);
+  assert.deepEqual(sumOf(pdfGrid([page])), [["2026-11-28", "NAFT STATION", 709.48], ["2026-11-29", "HERFY", 20.81]]);
+});
+
+test("«DR» is a word when it closes a name, an amount keeps its currency, and a column of «DR»/«CR» says which way each row went", () => {
+  const name = [
+    piece("Date", 20, 780), piece("Details", 100, 780), piece("Amount", 300, 780),
+    piece("01/11/2026", 20, 760, 50), piece("POS PURCHASE", 100, 760, 60), piece("DR", 162, 760, 12), piece("22.48", 176, 760, 25),
+    piece("SULAIMAN ALHABIB", 100, 750, 80),
+    piece("02/11/2026", 20, 730, 50), piece("PANDA KHOBAR", 100, 730, 56), piece("SAR", 158, 730, 16), piece("38.98", 176, 730, 25),
+  ];
+  assert.deepEqual(sumOf(pdfGrid([name])), [["2026-11-01", "DR SULAIMAN ALHABIB", 22.48], ["2026-11-02", "PANDA KHOBAR", 38.98]]);
+
+  const way = [
+    piece("Date", 20, 780), piece("Description", 100, 780), piece("Amount", 300, 780), piece("Type", 360, 780),
+    piece("01/11/2026", 20, 760, 50), piece("SALARY ACME", 100, 760, 60), piece("9000.00", 300, 760, 35), piece("Credit", 336, 760, 28),
+    piece("02/11/2026", 20, 740, 50), piece("POS PANDA", 100, 740, 50), piece("120.50", 305, 740, 30), piece("Debit", 336, 740, 25),
+    piece("03/11/2026", 20, 720, 50), piece("POS HERFY", 100, 720, 50), piece("45.00", 310, 720, 25), piece("Debit", 336, 720, 25),
+  ];
+  const grid = pdfGrid([way]);
+  assert.deepEqual(grid[0], ["Date", "Description", "Amount", "DR/CR"]);
+  assert.deepEqual(sumOf(grid), [["2026-11-02", "PANDA", 120.5], ["2026-11-03", "HERFY", 45]]);
+});
+
+test("the account's details over the header are not payments, though they carry a date and amounts", () => {
+  const page = [
+    piece("Statement Date:", 20, 800, 70), piece("30/11/2026", 96, 800, 50), piece("Opening Balance:", 160, 800, 75), piece("1,000.00", 240, 800, 40),
+    piece("Date", 20, 780), piece("Description", 100, 780), piece("Debit", 300, 780), piece("Balance", 400, 780),
+    piece("02/11/2026", 20, 760, 50), piece("POS PANDA", 100, 760, 50), piece("100.00", 300, 760, 30), piece("900.00", 400, 760, 30),
+    piece("03/11/2026", 20, 740, 50), piece("POS HERFY", 100, 740, 50), piece("50.00", 305, 740, 25), piece("850.00", 400, 740, 30),
+  ];
+  assert.deepEqual(sumOf(pdfGrid([page])), [["2026-11-02", "PANDA", 100], ["2026-11-03", "HERFY", 50]]);
+});
+
+test("a header that names no column of payments: the balance is never taken for one", () => {
+  // The amount's header ran into the balance's and came through as nothing we know; «Running Balance» is all that is named.
+  const page = [
+    piece("Date", 20, 780), piece("Narration", 100, 780), piece("Running Balance", 400, 780, 75),
+    piece("01/11/2026", 20, 760, 50), piece("SALARY", 100, 760, 35), piece("5,000.00", 300, 760, 40), piece("6,000.00", 400, 760, 40),
+    piece("02/11/2026", 20, 740, 50), piece("POS PANDA", 100, 740, 50), piece("100.00", 310, 740, 30), piece("5,900.00", 400, 740, 40),
+    piece("03/11/2026", 20, 720, 50), piece("POS HERFY", 100, 720, 50), piece("50.00", 315, 720, 25), piece("5,850.00", 400, 720, 40),
+    piece("04/11/2026", 20, 700, 50), piece("POS JARIR", 100, 700, 50), piece("200.00", 310, 700, 30), piece("5,650.00", 400, 700, 40),
+  ];
+  assert.deepEqual(sumOf(pdfGrid([page])), [["2026-11-02", "PANDA", 100], ["2026-11-03", "HERFY", 50], ["2026-11-04", "JARIR", 200]]);
+});
+
+test("a row printed at the foot of one page and again at the head of the next is one payment, when its balance says so", () => {
+  const head = (y: number) => [piece("Date", 20, y), piece("Description", 100, y), piece("Debit", 300, y), piece("Balance", 400, y)];
+  const row = (date: string, text: string, sum: string, bal: string, y: number) => [piece(date, 20, y, 50), piece(text, 100, y, 60), piece(sum, 300, y, 30), piece(bal, 400, y, 35)];
+  const one = [...head(780), ...row("01/11/2026", "POS PANDA", "100.00", "900.00", 760), ...row("02/11/2026", "POS HERFY", "50.00", "850.00", 60)];
+  const two = [...head(780), ...row("02/11/2026", "POS HERFY", "50.00", "850.00", 760), ...row("03/11/2026", "POS HERFY", "50.00", "800.00", 740)];
+  assert.deepEqual(sumOf(pdfGrid([one, two])), [["2026-11-01", "PANDA", 100], ["2026-11-02", "HERFY", 50], ["2026-11-03", "HERFY", 50]]);
+});
+
+test("a description's lines: under their row where the rows stand evenly, and over the page's end to the row they belong to", () => {
+  // No space between the rows, as a spreadsheet prints them: the step between two rows is no wider than a line's.
+  const p8 = (text: string, x: number, y: number, w: number): PdfItem => ({ ...piece(text, x, y, w), h: 8 });
+  const head = [p8("Date", 20, 780, 20), p8("Narration", 100, 780, 45), p8("Debit", 300, 780, 25)];
+  const one = [
+    ...head,
+    p8("01/11/2026", 20, 760, 50), p8("MADA PURCHASE", 100, 760, 70), p8("79.68", 300, 760, 25),
+    p8("ALDREES PETROL", 100, 751.8, 70), p8("Ref 492340", 100, 743.6, 50),
+    p8("02/11/2026", 20, 736.6, 50), p8("PURCHASE ZARA", 100, 736.6, 70), p8("243.09", 300, 736.6, 30),
+    p8("KHOBAR", 100, 728.4, 35),
+    p8("03/11/2026", 20, 721.4, 50), p8("POS PURCHASE", 100, 721.4, 60), p8("50.52", 300, 721.4, 25),
+  ];
+  const two = [...head, p8("EXTRA STORES", 100, 765, 60), p8("04/11/2026", 20, 750, 50), p8("POS HERFY", 100, 750, 45), p8("20.00", 300, 750, 25)];
+  assert.deepEqual(sumOf(pdfGrid([one, two])), [["2026-11-01", "ALDREES PETROL", 79.68], ["2026-11-02", "ZARA KHOBAR", 243.09], ["2026-11-03", "EXTRA STORES", 50.52], ["2026-11-04", "HERFY", 20]]);
+});
+
+test("«لا» comes back in order where a PDF read from the right turned it round, and a broken font's control codes are dropped", () => {
+  const cell = (s: string) => linesOf([{ s, x: 10, y: 10, w: 60, h: 10, rtl: true }])[0].cells[0].text;
+  assert.equal(cell("شراء عبر اإلنترنت"), "شراء عبر الإنترنت");
+  assert.equal(cell("الرصيد االفتتاحي"), "الرصيد الافتتاحي");
+  assert.equal(cell("حوا\u0005ة"), "حواة");
+});
+
+// ------------------------------------------------------------------ the names everybody knows, and a bill that changes
+
+test("the shops a statement here names most have their kind without anyone's answer", () => {
+  const kinds = (names: string[]) => names.map(nameCategory);
+  assert.deepEqual(kinds(["ALBAIK JEDDAH", "HERFY 7906", "مطعم الرومانسية", "BARNS CAFE 53 RIYADH"]), ["dining", "dining", "dining", "dining"]);
+  assert.deepEqual(kinds(["HYPERPANDA 1123", "ALOTHAIM MARKETS", "أسواق العثيم", "TAMIMI MARKETS 3105"]), ["groceries", "groceries", "groceries", "groceries"]);
+  assert.deepEqual(kinds(["ALDREES PETROL 8528", "محطة الدريس", "SASCO 2110"]), ["fuel", "fuel", "fuel"]);
+  assert.deepEqual(kinds(["HUNGERSTATIONRIYADH", "AMAZON.SA 2797", "APPLE.COM/BILL", "NOON.COM"]), ["online", "online", "online", "online"]);
+  assert.deepEqual(kinds(["JARIR BOOKSTORE", "IKEA 5228 KHOBAR", "H&M 9356", "CENTREPOINT RIYADH SA"]), ["shopping", "shopping", "shopping", "shopping"]);
+  assert.deepEqual(kinds(["FLYNAS", "SAUDIA AIRLINES JEDDAH", "BOOKING.COM", "ALMOSAFER 657"]), ["travel", "travel", "travel", "travel"]);
+  // Known, and none of the kinds a card pays back on: not the same as a name we do not know.
+  assert.deepEqual(kinds(["ALNAHDI PHARMACY 7403", "DR SULAIMAN ALHABIB", "صيدلية النهدي", "UBER TRIP"]), ["other", "other", "other", "other"]);
+  assert.deepEqual(kinds(["XQZ TRADING EST", "MAXIMUS", "عميل تجريبي"]), [null, null, null]);
+});
+
+test("a statement's sums use those names, and only the names nobody knows are asked about", () => {
+  const txs = [tx("2026-11-02", "ALBAIK JEDDAH", 40), tx("2026-11-03", "HYPERPANDA 1123", 300), tx("2026-11-04", "XQZ TRADING EST", 75)];
+  const sum = summarize(txs, {}, []);
+  assert.equal(sum.monthly.dining, 40);
+  assert.equal(sum.monthly.groceries, 300);
+  assert.equal(sum.unknown, 1);
+  assert.deepEqual(namesToAsk(txs, {}, []).map((n) => n.name), ["XQZ TRADING EST"]);
+});
+
+test("a bill whose amount changes from month to month still repeats; a shop whose amount changes does not", () => {
+  const bill = [tx("2026-09-06", "SAUDI ELECTRICITY", 310, { move: true }), tx("2026-10-08", "SAUDI ELECTRICITY", 420, { move: true }), tx("2026-11-05", "SAUDI ELECTRICITY", 265, { move: true })];
+  const shop = [tx("2026-09-06", "XQZ TRADING EST", 310), tx("2026-10-08", "XQZ TRADING EST", 420), tx("2026-11-05", "XQZ TRADING EST", 265)];
+  const found = summarize([...bill, ...shop], {}, []).recurring;
+  assert.equal(found.length, 1);
+  assert.deepEqual([found[0].name, found[0].kind, found[0].amount, found[0].varies, found[0].sure], ["SAUDI ELECTRICITY", "bill", 332, true, true]);
 });
