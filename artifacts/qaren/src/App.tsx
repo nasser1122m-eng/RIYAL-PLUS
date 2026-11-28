@@ -12,6 +12,7 @@ import NotFound from "@/pages/not-found";
 import DemoPage from "@/demo/demo";
 import BrowsePage from "@/pages/browse";
 import { loadAsked } from "@/lib/my-wallet";
+import { loadCommit } from "@/lib/commitments";
 import { beginVisit, endArrival, justArrived, landedOnTrust, markArrival, markTrustedLanding, visitBegun } from "@/lib/landing";
 import { BROWSE, HARVEST } from "@/lib/site-tabs";
 import { Link, Route, Switch, useLocation, Router as WouterRouter, Redirect } from "wouter";
@@ -273,7 +274,9 @@ function Router() {
   // the moment he signs in (lib/landing.ts). Until the sign-in service answers, a browser that was signed in last
   // time is trusted; if it then answers «not signed in», he is taken back to the home page, not left at the gate.
   const member = authLoaded ? !!isSignedIn : wasSignedIn();
-  if (here === "/" && CARDS_ONLY && member && loadAsked()) {
+  // «معبّي» (the owner, 28 Nov 2026): he has answered the questions and has added a commitment as well.
+  const filled = (): boolean => loadAsked() && loadCommit().items.length > 0;
+  if (here === "/" && CARDS_ONLY && member && filled()) {
     const start = !visitBegun();
     if (start || (authLoaded && justArrived())) {
       markTrustedLanding(start && !authLoaded);
