@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Check, FileUp, ShieldCheck } from "lucide-react";
+import { CalendarClock, Check, CreditCard, FileUp, ReceiptText, ShieldCheck } from "lucide-react";
 
 import { KButton, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
@@ -89,7 +89,7 @@ export function StatementSheet({
   };
 
   return (
-    <KSheet open={open} onOpenChange={(v) => (onOpenChange(v), !v && reset())} title="ارفع كشف حسابك" line="تجريبي: نقرأ الكشف ونعبّي عنك بنود صرفك والتزاماتك المتكررة.">
+    <KSheet open={open} onOpenChange={(v) => (onOpenChange(v), !v && reset())} title="ارفع كشف حسابك" line="تجريبي: كشف واحد يعبّي عنك بطاقاتك والتزاماتك وصرفك.">
       <div className="st" data-testid="statement-sheet">
         <p className="st-private">
           <ShieldCheck aria-hidden />
@@ -98,6 +98,34 @@ export function StatementSheet({
 
         {!sum ? (
           <>
+            {/* 28 Nov 2026 (the owner: «خلي البوب اب يشرح له وش الفايدة منه»): what the statement does for him, before
+                he picks a file. */}
+            <section className="st-why" aria-labelledby="st-why-t" data-testid="statement-why">
+              <h3 id="st-why-t">وش الفايدة؟</h3>
+              <ul>
+                <li>
+                  <CreditCard aria-hidden />
+                  <span>
+                    <b>بطاقات تناسب صرفك الفعلي</b>
+                    <small>نحسب فئات صرفك من عملياتك، بدل ما تقدّرها أنت.</small>
+                  </span>
+                </li>
+                <li>
+                  <CalendarClock aria-hidden />
+                  <span>
+                    <b>اشتراكاتك تنضاف لحالها</b>
+                    <small>نلقى الدفعات المتكررة ونحطها في «التزاماتي»، ونشوف وين أرخص.</small>
+                  </span>
+                </li>
+                <li>
+                  <ReceiptText aria-hidden />
+                  <span>
+                    <b>ميزانية جاهزة في «صرفي»</b>
+                    <small>متوسط صرفك بالشهر على كل بند يصير حدودك، وتتابع كم باقي لك.</small>
+                  </span>
+                </li>
+              </ul>
+            </section>
             <input ref={file} type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" hidden onChange={(e) => (onFile(e.target.files?.[0]), (e.target.value = ""))} data-testid="input-statement-file" />
             <KButton block onClick={() => file.current?.click()} testId="button-statement-pick">
               <FileUp aria-hidden />

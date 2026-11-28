@@ -21,6 +21,7 @@ const COMMIT_TOUR: TourStep[] = [
   { target: '[data-testid="commit-plate"]', title: "كم تدفع كل شهر", text: "مجموع اشتراكاتك وفواتيرك بالشهر وبالسنة، وكم تقدر توفّر منها." },
   { target: '[data-testid="commit-ring"]', title: "وين تروح", text: "كل لون التزام من التزاماتك. اضغط أي واحد وشوف كم ياخذ من المجموع." },
   { target: '[data-testid="button-commit-add"]', title: "أضف التزام", text: "اشتراك، جوال، فاتورة، إيجار أو قسط. أضفه مرة وحدة ونتابعه معك." },
+  { target: '[data-testid="button-commit-statement"]', title: "ارفع كشف حسابك (تجريبي)", text: "بدل ما تضيفها وحدة وحدة: نلقى اشتراكاتك وفواتيرك المتكررة من الكشف ونضيفها عنك. يُقرأ على جهازك فقط." },
   { target: '[data-testid="commit-all"]', title: "التزاماتك وحدة وحدة", text: "تحت كل التزام نوريك وين تلقاه أرخص، ووش تقدر تفاوض على سعره." },
 ];
 
