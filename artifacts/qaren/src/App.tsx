@@ -11,8 +11,7 @@ import NotFound from "@/pages/not-found";
 // The investor demo (20 Nov 2026): its own page at /demo, linked from nowhere on the site.
 import DemoPage from "@/demo/demo";
 import BrowsePage from "@/pages/browse";
-import { loadAsked } from "@/lib/my-wallet";
-import { beginVisit, visitBegun } from "@/lib/landing";
+import { beginVisit } from "@/lib/landing";
 import { BROWSE, HARVEST } from "@/lib/site-tabs";
 import { Link, Route, Switch, useLocation, Router as WouterRouter, Redirect } from "wouter";
 
@@ -267,7 +266,8 @@ function Router() {
   // 20 Nov 2026 (Nasser's builder prompt): a visitor with a saved result on this phone lands on «حصادي», his home.
   // Once a visit (22 Nov 2026: «we can't see the home page when we click Riyal+»): after the first page, `/` is the
   // home page itself, so the logo opens it and a refresh keeps it (lib/landing.ts).
-  if (here === "/" && CARDS_ONLY && loadAsked() && !visitBegun()) return <Redirect to={HARVEST} replace />;
+  // 28 Nov 2026 (the owner): the home address is the home page for every visitor. The start-of-visit jump to
+  // «حصادي» (20 Nov 2026) is gone, and a member is not sent to «صرفي» either (the owner: «نزلها بدون الثاني»).
   if (isMemberPage(here) && isGuest(authLoaded, isSignedIn)) return <RoutedErrorBoundary><Shell><MembersOnly path={here} /></Shell></RoutedErrorBoundary>;
   // «صرفي» became «حصادي»: its first address still opens it.
   if (here === "/my-wallet/spending") return <Redirect to={HARVEST} replace />;
