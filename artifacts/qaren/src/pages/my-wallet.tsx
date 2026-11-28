@@ -1030,7 +1030,7 @@ function Offers({ reply, byId, own }: { reply: WalletOffersReply; byId: Map<numb
 const WALLET_TOUR: TourStep[] = [
   { target: '[data-testid="wallet-plate"]', title: "بطاقاتك وكم ترجع لك", text: "هذي بطاقاتك، والرقم هو اللي ترجّعه لك بالسنة على صرفك. من «أضف أو شيل بطاقة» تعدّلها أي وقت." },
   { target: '[data-testid="wallet-value"]', title: "قيمة بطاقاتك", text: "نقارن اللي ترجّعه بطاقاتك الحين بأقصى قيمة نقدر نقترحها لك. النسبة تقول لك وين أنت منها." },
-  { target: '[data-testid="wallet-steps"]', title: "وش نقترح عليك", text: "الخطوات اللي توصّلك لأقصى قيمة: بطاقة تضيفها، أو بطاقة ما تحتاجها. وكل خطوة مكتوب كم تزيدك." },
+  { target: '[data-testid="wallet-steps"]', title: "وش نقترح عليك", text: "الخطوات اللي توصّلك لأقصى قيمة، وكل خطوة مكتوب كم تزيدك. إذا أخذت البطاقة، اضغط «أضفها لبطاقاتي» وتنضاف من هنا." },
   { target: '[data-testid="wallet-pay"]', title: "كيف تصرف صح", text: "لكل بند من صرفك، أي بطاقة تدفع فيها. واكتب اسم المتجر فوق ونقول لك البطاقة المناسبة له." },
   { target: '[data-testid="wallet-fine-offers"]', title: "عروض بطاقاتك", text: "عروض البنوك على بطاقاتك أنت. اختر الفئة من القائمة: مطاعم، سفر وفنادق، تسوّق، وغيرها." },
 ];
@@ -1333,6 +1333,10 @@ export default function MyWalletPage() {
           failed={state === "error"}
           onRetry={retry}
           onAdd={heldIds.length > 0 ? () => setPicking(true) : undefined}
+          onTake={(id) => {
+            trackEvent("my_wallet_take_suggested", { card: id });
+            toggle(id);
+          }}
           onRemove={(id) => {
             trackEvent("my_wallet_drop", { card: id });
             remove(id);

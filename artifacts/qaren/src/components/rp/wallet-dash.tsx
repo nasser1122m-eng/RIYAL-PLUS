@@ -143,6 +143,7 @@ export function WalletDash({
   failed,
   onRetry,
   onAdd,
+  onTake,
   onRemove,
   addRef,
   onOwn,
@@ -170,6 +171,8 @@ export function WalletDash({
   failed: boolean;
   onRetry?: () => void;
   onAdd?: () => void;
+  /** Put a suggested card among his own, from where it is suggested (28 Nov 2026, the owner: «علامة زايد أقدر أضيف البطاقات اللي تم اقتراحها لي»). */
+  onTake?: (id: number) => void;
   /** He says he cancelled a card: it leaves his wallet here, and the page works the sum out again. */
   onRemove?: (cardId: number) => void;
   addRef?: RefObject<HTMLButtonElement | null>;
@@ -253,6 +256,13 @@ export function WalletDash({
   const cat = offerCat != null && offerCats.includes(offerCat) ? offerCat : null;
   const hisOffers = cat ? cardOffers.filter((o) => o.category === cat) : cardOffers;
   const heldCards = held.map((c) => c.card);
+  // The suggested card goes among his own with one press, where it is suggested; not when his wallet is full.
+  const take = (card: CreditCard) =>
+    onTake && heldIds.length < WALLET_MAX_CARDS && !heldIds.includes(card.id) ? (
+      <KButton variant="primary" size="row" onClick={() => onTake(card.id)} testId={`button-wallet-take-${card.slug}`}>
+        <Plus aria-hidden /> أضفها لبطاقاتي
+      </KButton>
+    ) : null;
   const pickOfferCard = (id: number | null) => {
     setOfferCard(id);
     setOffersShown(4);
@@ -406,6 +416,7 @@ export function WalletDash({
                         )
                       }
                     >
+                      {take(c.card)}
                       <ApplyAction card={c.card} first={i === 0} />
                     </StepTile>
                   );
@@ -446,6 +457,7 @@ export function WalletDash({
           <ul className="wd-steps" data-testid="wallet-plan">
             {plan.map((c, i) => (
               <StepTile key={c.card.id} kind="add" card={c.card} testId={`wallet-row-${c.card.slug}`} line={planMoney(c.r, inUnits)}>
+                {take(c.card)}
                 <ApplyAction card={c.card} first={i === 0} />
               </StepTile>
             ))}
