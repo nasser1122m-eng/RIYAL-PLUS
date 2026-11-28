@@ -21,7 +21,9 @@ export default function AccountAlerts() {
   const list = useListMyAlerts({ query: { enabled: !!isSignedIn, queryKey: getListMyAlertsQueryKey() } });
   const { query: weekly, update } = useWeeklyEmail();
   const alerts: AlertItem[] | null = list.data
-    ? list.data.map((a) => ({ id: a.id, kind: KIND[a.type] ?? "note", kindLabel: ALERT_TYPE_LABELS[a.type] ?? "تنبيه", title: a.titleAr, body: a.bodyAr ?? "", date: formatDate(a.createdAt), href: a.href ?? null }))
+    ? // The server fills an empty list with one stand-in note («لا توجد تنبيهات جديدة», leading to the old cards page);
+      // the page has its own words for «none», so the stand-in is left out.
+      list.data.filter((a) => a.id !== "system-welcome").map((a) => ({ id: a.id, kind: KIND[a.type] ?? "note", kindLabel: ALERT_TYPE_LABELS[a.type] ?? "تنبيه", title: a.titleAr, body: a.bodyAr ?? "", date: formatDate(a.createdAt), href: a.href ?? null }))
     : null;
   return (
     <AccountGuard>

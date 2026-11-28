@@ -106,7 +106,6 @@ export function AlertsView(p: AlertsViewProps) {
           </button>
         </div>
         {p.weeklyFailed ? <p className="acct-bad" role="alert">ما قدرنا نحفظ اختيارك، جرّب مرة ثانية.</p> : null}
-        <Link href="/privacy#email" className="acct-link">وش نحفظ عشان الرسالة <ChevronLeft aria-hidden /></Link>
       </section>
     </div>
   );
