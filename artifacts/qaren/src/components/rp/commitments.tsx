@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, CalendarPlus, Check, ChevronDown, ChevronLeft, CircleCheck, CirclePause, CircleX, CreditCard, Droplets, Dumbbell, ExternalLink, Home, ListChecks, MessageSquareText, MoreVertical, Pencil, PiggyBank, Plus, RotateCcw, SlidersHorizontal, Smartphone, Tag, TrendingDown, Tv, Unlock, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
+import { CalendarClock, CalendarPlus, Check, ChevronDown, ChevronLeft, CircleCheck, CirclePause, CircleX, CreditCard, Droplets, Dumbbell, ExternalLink, Home, ListChecks, MessageSquareText, MoreVertical, Pencil, Plus, RotateCcw, SlidersHorizontal, Smartphone, Tag, TrendingDown, Tv, Unlock, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
 import { KButton, KChip, KLabel, KPageHeader, KSearch, KSheet } from "@/components/kit";
 import { SpendDonut, type DonutPart } from "@/components/rp/spend-donut";
 import { BrandLogo } from "@/components/rp/wallet-parts";
@@ -72,6 +72,20 @@ import "@/components/rp/wallet-dash.css";
  */
 
 const OLD_KEY = "rp-my-subs";
+/**
+ * The mark beside «تقدر توفّر»: the riyal that comes back to him, a coin carrying the logo's own plus (28 Nov 2026, the
+ * owner: «شيل الخنزير وحط شي له علاقة بثيم المنصة»).
+ */
+function BackCoin() {
+  return (
+    <svg className="cm2-coin" viewBox="0 0 28 28" aria-hidden>
+      <circle cx="14" cy="14" r="12.5" fill="currentColor" />
+      <circle cx="14" cy="14" r="9.4" fill="none" stroke="#0b3d2e" strokeOpacity=".28" strokeWidth="1" />
+      <path d="M14 8.6v10.8M8.6 14h10.8" fill="none" stroke="#0b3d2e" strokeWidth="2.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 const MONTH_SHORT = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 const WEEK_LETTER: Record<string, string> = { الأحد: "ح", الاثنين: "ن", الثلاثاء: "ث", الأربعاء: "ر", الخميس: "خ", الجمعة: "ج", السبت: "س" };
 
@@ -307,7 +321,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
           ) : null}
           {canSave > 0 ? (
             <button type="button" className="cm2-can" onClick={toList} data-testid="commit-can-save">
-              <PiggyBank aria-hidden />
+              <BackCoin />
               <span>
                 تقدر توفّر لغاية <b>{money(canSave)}</b> ريال بالسنة
               </span>

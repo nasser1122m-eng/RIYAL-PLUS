@@ -87,3 +87,6 @@
 :root:not(#_):not(#_):not(#_) .cm2-note-in i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--seal-money, #0a7a50); color: #fff; flex: none; }
 :root:not(#_):not(#_):not(#_) .cm2-note-in.is-card i { background: var(--seal-plate, #0b3d2e); color: var(--seal-gold, #7cf0b8); }
 :root:not(#_):not(#_):not(#_) .cm2-note-in i svg { width: 12px; height: 12px; }
+
+/* 28 Nov 2026: the coin with the logo's plus, beside «تقدر توفّر». */
+:root:not(#_):not(#_):not(#_) .cm2-can svg.cm2-coin { width: 26px; height: 26px; color: var(--seal-mint, #f2d88e); }
