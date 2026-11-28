@@ -138,7 +138,7 @@ import {
 import { usePrivatePathRobots } from "@/lib/page-meta";
 import { AuthFrame, AuthSoon, MembersOnly } from "@/components/home/auth-frame";
 import ServicesPage from "@/pages/services";
-import { isGuest, isMemberPage, markSignedIn } from "@/lib/guest";
+import { isGuest, isMemberPage, markSignedIn, wasSignedIn } from "@/lib/guest";
 import { useAuth } from "@/lib/auth";
 import { PointsHost } from "@/components/rp/points";
 import { WalletSyncHost, useWalletVersion } from "@/components/rp/wallet-sync";
@@ -267,7 +267,11 @@ function Router() {
   // 20 Nov 2026 (Nasser's builder prompt): a visitor with a saved result on this phone lands on «حصادي», his home.
   // Once a visit (22 Nov 2026: «we can't see the home page when we click Riyal+»): after the first page, `/` is the
   // home page itself, so the logo opens it and a refresh keeps it (lib/landing.ts).
-  if (here === "/" && CARDS_ONLY && loadAsked() && !visitBegun()) return <Redirect to={HARVEST} replace />;
+  // 28 Nov 2026 (the owner: «شيله، ويفتح للمسجّل اللي عبّى وخلص صرفي»): the home address is the home page for every
+  // visitor. Only a signed-in member who has answered the questions starts his visit on «صرفي», his board. Until the
+  // sign-in service answers, a browser that was signed in last time is trusted (as the gate below does).
+  const member = authLoaded ? !!isSignedIn : wasSignedIn();
+  if (here === "/" && CARDS_ONLY && member && loadAsked() && !visitBegun()) return <Redirect to="/daily" replace />;
   if (isMemberPage(here) && isGuest(authLoaded, isSignedIn)) return <RoutedErrorBoundary><Shell><MembersOnly path={here} /></Shell></RoutedErrorBoundary>;
   // «صرفي» became «حصادي»: its first address still opens it.
   if (here === "/my-wallet/spending") return <Redirect to={HARVEST} replace />;
