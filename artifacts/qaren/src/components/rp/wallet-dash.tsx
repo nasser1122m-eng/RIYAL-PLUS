@@ -1,6 +1,6 @@
 import { useState, type ReactNode, type RefObject } from "react";
 import { Link } from "wouter";
-import { Armchair, Check, ChevronLeft, CreditCard as CardIcon, Gauge, Gift, Globe, MapPin, Plus, Tag, Wallet, X } from "lucide-react";
+import { Armchair, Check, ChevronDown, ChevronLeft, CreditCard as CardIcon, Gauge, Gift, Globe, MapPin, Plus, Tag, Wallet, X } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
 import { KButton, KChip, KLabel, KMoney, KPageHeader, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
@@ -11,7 +11,7 @@ import { CardArt, useCountUp } from "@/components/rp/wallet-phone";
 import { ApplyAction, heldMoney, planMoney, yours, type ResultView } from "@/components/rp/wallet-result";
 import { trackEvent } from "@/lib/analytics";
 import { formatDate, formatPercent } from "@/lib/format";
-import { UPGRADE_MIN_GAIN, WALLET_MAX_CARDS, daysLeft, kindLineAr, loungeAr, num, offersAr, type HeldLine, type Holdings, type KindTotal, type SuggestedWallet, type WalletOffer } from "@/lib/my-wallet";
+import { OFFER_CATEGORY_AR, UPGRADE_MIN_GAIN, WALLET_MAX_CARDS, daysLeft, kindLineAr, loungeAr, num, offersAr, type HeldLine, type Holdings, type KindTotal, type SuggestedWallet, type WalletOffer , type OfferCategory } from "@/lib/my-wallet";
 import { bankNameAr, coveredCards, dayMonthAr, offerFigure, shortCardName } from "@/lib/offer-words";
 import { reachOf } from "@/lib/wallet-dash";
 import "./daily.css";
@@ -193,6 +193,7 @@ export function WalletDash({
   const [seen, setSeen] = useState<number | null>(null);
   const [offersShown, setOffersShown] = useState(4);
   const [offerCard, setOfferCard] = useState<number | null>(null);
+  const [offerCat, setOfferCat] = useState<OfferCategory | null>(null);
 
   const own = heldIds.length > 0;
   const waiting = !view || (busy && !view);
@@ -245,7 +246,12 @@ export function WalletDash({
   // ---- 4. The offers on the cards he holds, the soonest to end first. No other card's offer is shown.
   const allOffers = own ? [...offers].sort((x, y) => x.endsAt.localeCompare(y.endsAt)) : [];
   const offerCards = held.map((c) => ({ card: c.card, count: allOffers.filter((o) => o.cardIds.includes(c.card.id)).length })).filter((x) => x.count > 0);
-  const hisOffers = offerCard != null && offerCards.some((x) => x.card.id === offerCard) ? allOffers.filter((o) => o.cardIds.includes(offerCard)) : allOffers;
+  const cardOffers = offerCard != null && offerCards.some((x) => x.card.id === offerCard) ? allOffers.filter((o) => o.cardIds.includes(offerCard)) : allOffers;
+  // 28 Nov 2026 (the owner: «بدال عدد العروض، الفئات: يختار مطاعم ولا فنادق ولا غيره»): he picks the kind of offer,
+  // from the kinds his cards' offers have.
+  const offerCats = (Object.keys(OFFER_CATEGORY_AR) as OfferCategory[]).filter((c) => cardOffers.some((o) => o.category === c));
+  const cat = offerCat != null && offerCats.includes(offerCat) ? offerCat : null;
+  const hisOffers = cat ? cardOffers.filter((o) => o.category === cat) : cardOffers;
   const heldCards = held.map((c) => c.card);
   const pickOfferCard = (id: number | null) => {
     setOfferCard(id);
@@ -504,7 +510,30 @@ export function WalletDash({
 
       {/* 4. The offers on the cards he holds, and only those. */}
       {ready && own ? (
-        <Box id="wd-offers" title="عروض بطاقاتك" icon={<Tag />} testId="wallet-fine-offers" end={allOffers.length > 0 ? <KLabel>{offersAr(allOffers.length)}</KLabel> : undefined}>
+        <Box id="wd-offers" title="عروض بطاقاتك" icon={<Tag />} testId="wallet-fine-offers" end={
+            offerCats.length > 1 ? (
+              <label className="wd-cat">
+                <span className="sr-only">فئة العرض</span>
+                <select
+                  value={cat ?? ""}
+                  onChange={(e) => {
+                    setOfferCat((e.target.value || null) as OfferCategory | null);
+                    setOffersShown(4);
+                  }}
+                  data-testid="select-wallet-offer-kind"
+                >
+                  <option value="">كل الفئات</option>
+                  {offerCats.map((c) => (
+                    <option key={c} value={c}>
+                      {OFFER_CATEGORY_AR[c]}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown aria-hidden />
+              </label>
+            ) : undefined
+          }
+        >
           {hisOffers.length > 0 ? (
             <>
               {offerCards.length > 1 ? (

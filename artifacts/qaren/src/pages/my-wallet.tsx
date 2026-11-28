@@ -5,6 +5,7 @@ import { partOf } from "@/components/rp/wallet-parts";
 import { Harvest } from "@/components/rp/harvest";
 import { HARVEST, SUBS } from "@/lib/site-tabs";
 import { GuideBubble, resetGuide } from "@/components/home/guide-bubble";
+import { Tour, TourButton, type TourStep } from "@/components/home/tour";
 import { BeforeAfter } from "@/components/rp/wallet-before-after";
 import { isGuest } from "@/lib/guest";
 import { PayHere } from "@/components/rp/pay-here";
@@ -1025,6 +1026,15 @@ function Offers({ reply, byId, own }: { reply: WalletOffersReply; byId: Map<numb
 
 // ------------------------------------------------------------------ the page
 
+/** The walk through the wallet's result: one stop for each part of it that is on the page. */
+const WALLET_TOUR: TourStep[] = [
+  { target: '[data-testid="wallet-plate"]', title: "بطاقاتك وكم ترجع لك", text: "هذي بطاقاتك، والرقم هو اللي ترجّعه لك بالسنة على صرفك. من «أضف أو شيل بطاقة» تعدّلها أي وقت." },
+  { target: '[data-testid="wallet-value"]', title: "قيمة بطاقاتك", text: "نقارن اللي ترجّعه بطاقاتك الحين بأقصى قيمة نقدر نقترحها لك. النسبة تقول لك وين أنت منها." },
+  { target: '[data-testid="wallet-steps"]', title: "وش نقترح عليك", text: "الخطوات اللي توصّلك لأقصى قيمة: بطاقة تضيفها، أو بطاقة ما تحتاجها. وكل خطوة مكتوب كم تزيدك." },
+  { target: '[data-testid="wallet-pay"]', title: "كيف تصرف صح", text: "لكل بند من صرفك، أي بطاقة تدفع فيها. واكتب اسم المتجر فوق ونقول لك البطاقة المناسبة له." },
+  { target: '[data-testid="wallet-fine-offers"]', title: "عروض بطاقاتك", text: "عروض البنوك على بطاقاتك أنت. اختر الفئة من القائمة: مطاعم، سفر وفنادق، تسوّق، وغيرها." },
+];
+
 export default function MyWalletPage() {
   // 20 Nov 2026 (Nasser, 18:12): one wallet in three parts, each with its own address: his cards (/my-wallet), his
   // spending against them (/my-wallet/spending) and his subscriptions (/my-wallet/subscriptions).
@@ -1355,33 +1365,10 @@ export default function MyWalletPage() {
         />
       )}
 
-      {/* «اسأل ريال+ عن محفظتك» left the page's flow (Nasser's builder prompt, 20 Nov 2026): one floating button on
-          «حصادي» and «محفظتي» opens it. */}
-      {!asking && heldIds.length > 0 && opinion && h ? (
-        <>
-          {part === "cards" ? (
-            <button type="button" className="wm-ask" onClick={() => setAskOpen(true)} aria-label="اسأل ريال+" data-testid="button-wallet-ask-float">
-              <RayyanFace size={28} /> <span>اسأل ريال+</span>
-            </button>
-          ) : null}
-          <KSheet open={askOpen} onOpenChange={setAskOpen} title="اسأل ريال+ عن محفظتك">
-            <RayyanBox
-              opinion={opinion}
-              say={{
-                top,
-                idle: idle.map(({ card }) => card),
-                idleFees: h.idleFees,
-                idlePaid: idle.filter(({ r }) => r.fee > 0).length,
-              }}
-            />
-          </KSheet>
-        </>
-      ) : null}
-
-      <GuideBubble id="wallet" when={part === "cards" && !asking && view != null && rows.length > 0} title="هذي البطاقات اللي تناسب صرفك">
-        <p>الحين أوريك كيف تستخدمها في يومك: مثلاً أي بطاقة تدفع فيها للبنزين؟ وأي وحدة تخليها للمقاضي؟</p>
-        <p>رتّبنا لك توصية لكل فئة، ومعها العروض اللي تقدر تستفيد منها على هذي البطاقات. وبعدها تقدر تعرف كيف توفّر في اشتراكاتك.</p>
-      </GuideBubble>
+      {/* 28 Nov 2026 (the owner): the side button «اسأل ريال+» is on every service and opens the page's walk again;
+          the walk itself opens once, the first time the result is on screen (components/home/tour.tsx). */}
+      {part === "cards" && !asking && view != null && rows.length > 0 ? <TourButton id="wallet" /> : null}
+      <Tour id="wallet" when={part === "cards" && !asking && view != null && rows.length > 0} steps={WALLET_TOUR} />
 
       <CardPicker open={picking} onOpenChange={setPicking} openerRef={addRef} cards={cards} ids={choice.ids} onToggle={toggle} />
     </>

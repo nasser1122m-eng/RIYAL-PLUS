@@ -40,7 +40,7 @@ import { nextDue } from "@/lib/subs-catalog";
 import { activeFirst, amountOf, commitIcs, dateAr, daysAr, daysBetween, everyLabel, blank, inactive, loadCommit, matchCommitment, paidByMessage, saveCommit, totals, type CommitState, type Commitment } from "@/lib/commitments";
 import { proveBankMessage } from "@/lib/deals-flow";
 import { loadAsked, loadChoice } from "@/lib/my-wallet";
-import { GuideBubble } from "@/components/home/guide-bubble";
+import { Tour, TourButton, type TourStep } from "@/components/home/tour";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
 import { SUBS, WALLET } from "@/lib/site-tabs";
@@ -138,6 +138,17 @@ function TxRow({ t, v, cardName, today, onOpen }: { t: DailyTx; v: PurchaseValue
  */
 const MAIN_CATS: DailyCat[] = [...KIND_MAIN];
 const toneOf = (key: DailyCat): string => kindTone(key);
+
+/** The walk through the board on «صرفي» (components/home/tour.tsx). */
+const DAILY_TOUR: TourStep[] = [
+  { target: '[data-testid="daily-left"]', title: "كم باقي لك", text: "الرقم الكبير هو اللي باقي لك تصرفه هالشهر، وتحته كم تقدر تصرف باليوم." },
+  { target: '[data-testid="spend-donut"]', title: "وين راح صرفك", text: "كل لون بند من بنود صرفك. اضغط اللون أو اسمه وشوف كم صرفت فيه." },
+  { target: '[data-testid="button-daily-add"]', title: "أضف عملية", text: "سجّل أي شي دفعته: المبلغ والمتجر، ونحط له البند لحاله." },
+  { target: '[data-testid="button-daily-statement"]', title: "ارفع كشف حسابك (تجريبي)", text: "نقرأ الكشف على جهازك ونعبّي عنك بنودك والتزاماتك المتكررة." },
+  { target: '[data-testid="daily-tiles"]', title: "ملخصك بنظرة", text: "كم تقدر تصرف اليوم، وأقرب دفعة جاية، ومقارنتك بالشهر اللي فات." },
+  { target: '[data-testid="daily-cats"]', title: "بنودك وحدودها", text: "لكل بند حد حطّيته. الشريط يمتلي كل ما صرفت، ولو تجاوزت نقول لك بكم." },
+  { target: '[data-testid="daily-commitments"]', title: "مواعيد الاشتراكات", text: "الدفعات الجاية عليك. افتح الشهر كامل، وأضف أي موعد لتقويم جوالك." },
+];
 
 export default function DailyPage() {
   usePageMeta({ title: "صرفي اليومي", description: "كم باقي لك تصرف هذا الشهر، وهل دفعت بأفضل بطاقة عندك. بياناتك محفوظة على جهازك فقط." });
@@ -592,11 +603,8 @@ export default function DailyPage() {
         </ul>
       </section>
 
-      <GuideBubble id="daily" when title="هذي لوحتك في «صرفي»">
-        <p><b>وش هذا؟</b> مكان واحد جمعنا فيه أجوبتك: بنود صرفك وكم حطّيت لكل بند، والتزاماتك ومواعيدها.</p>
-        <p><b>وش الفايدة؟</b> تعرف كل يوم كم باقي لك تصرف، وتشوف أي بند زاد، وما تفاجئك دفعة: حدّد موعد أي التزام وخذ تذكير قبله، ووقّفه أو كمّله متى ما تبي.</p>
-        <p>وتقدر ترفع كشف حسابك (تجريبي) ونعبّي عنك. وقريباً: تحط هدف، ومديرك المالي الذكي يساعدك توصله.</p>
-      </GuideBubble>
+      <TourButton id="daily" />
+      <Tour id="daily" when steps={DAILY_TOUR} />
 
       <section aria-labelledby="dy-months" data-testid="daily-months">
         <h2 id="dy-months" className="k-section-title">

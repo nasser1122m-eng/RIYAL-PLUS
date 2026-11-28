@@ -14,6 +14,7 @@ import { DEMO_SHOPS, DEMO_STORES, RIYADH, balanceOf, confirmEntry, dealWith, dis
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
+import { Tour, TourButton, type TourStep } from "@/components/home/tour";
 import { BROWSE, WALLET } from "@/lib/site-tabs";
 import { mineTotal, storeFace } from "@/lib/store-order";
 import "@/components/rp/daily.css";
@@ -24,6 +25,14 @@ import "@/components/rp/deals.css";
  * and a list of the trial's shops and «صوّر فاتورتك», and «أونلاين» with the library's stores and the trial's.
  * One line stays above everything: «نسخة تجريبية: الرصيد وعروض ريال+ للتوضيح فقط».
  */
+
+/** The walk through «عروضي» (components/home/tour.tsx). */
+const DEALS_TOUR: TourStep[] = [
+  { target: '[data-testid="deals-trial"]', title: "نسخة تجريبية", text: "«عروضي» للتجربة: الرصيد وعروض ريال+ هنا للتوضيح فقط، مو مبالغ حقيقية." },
+  { target: '[data-testid="deals-balance"]', title: "رصيدك", text: "اللي رجع لك من مشترياتك. اضغطه وشوف المؤكد واللي ينتظر التأكيد." },
+  { target: '[data-testid="deals-shops"]', title: "في المحلات", text: "المحلات القريبة منك، ومع كل محل أي بطاقة من بطاقاتك ترجّع لك أكثر فيه." },
+  { target: '[data-testid="deals-online"]', title: "أونلاين", text: "المتاجر الإلكترونية، وكم يرجع لك من كل متجر ببطاقاتك." },
+];
 
 interface Face {
   cardId: number;
@@ -163,6 +172,8 @@ export default function DealsPage() {
 
   return (
     <div className="k k-page dl" dir="rtl" data-testid="deals-page">
+      <TourButton id="deals" />
+      <Tour id="deals" when steps={DEALS_TOUR} />
       <p className="dl-trial" role="note" data-testid="deals-trial">
         نسخة تجريبية: الرصيد وعروض ريال+ للتوضيح فقط
       </p>
