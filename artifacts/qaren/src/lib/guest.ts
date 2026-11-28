@@ -14,7 +14,7 @@ const VISIT = "rp-guest-visit";
 const SIGNED = "rp-signed";
 const WORKS = "rp-auth-ok";
 /** What a guest's try leaves in this browser: his wallet's answers and the bubbles he has closed. */
-const GUEST_KEYS = ["rp-my-wallet", "rp-my-wallet-asked", "rp-my-wallet-estimate", "rp-my-wallet-draft", "rp-my-wallet-saved-at", "rp-guide-spend", "rp-guide-wallet"];
+const GUEST_KEYS = ["rp-my-wallet", "rp-my-wallet-asked", "rp-my-wallet-estimate", "rp-my-wallet-draft", "rp-my-wallet-saved-at", "rp-guide-spend", "rp-guide-wallet", "rp-tour-wallet"];
 
 /** Whether this browser was signed in the last time we knew: the answer before the sign-in service has loaded. */
 export function wasSignedIn(): boolean {
@@ -84,6 +84,34 @@ export function startGuestVisit(): void {
   } catch {
     // Storage refused: nothing was kept anyway.
   }
+}
+
+/** His try leaves this browser: the wallet's answers, and the popups he has closed (so they greet him again). */
+function clearTry(): void {
+  try {
+    for (const key of GUEST_KEYS) window.localStorage.removeItem(key);
+  } catch {
+    // Storage refused: nothing was kept anyway.
+  }
+}
+
+/**
+ * 28 Nov 2026 (the owner: «إذا ما كنت مسجلة دخول، وفتحت الرئيسية وسويت إني بقارن بطاقة، يعيد من جديد كأني أول مرة»):
+ * a visitor without an account who starts from the home page starts from the questions, every time, not only in a
+ * new tab. A signed-in member keeps his wallet: it is his account's.
+ */
+export function guestStartsOver(): void {
+  if (!GATED || typeof window === "undefined" || wasSignedIn()) return;
+  clearTry();
+}
+
+/**
+ * He has just signed out: his wallet is in his account, so the copy in this browser goes, and whoever uses the
+ * browser next starts as a visitor. (His commitments and his board are kept on the device only; they stay.)
+ */
+export function clearOnSignOut(): void {
+  if (!GATED || typeof window === "undefined") return;
+  clearTry();
 }
 
 /** The pages that open with an account only. */
