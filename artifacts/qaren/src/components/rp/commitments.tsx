@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, CalendarPlus, Check, ChevronLeft, CircleCheck, CirclePause, CircleX, CreditCard, Droplets, Dumbbell, ExternalLink, Home, ListChecks, MessageSquareText, MoreVertical, Pencil, PiggyBank, Plus, RotateCcw, SlidersHorizontal, Smartphone, Tag, TrendingDown, Tv, Unlock, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
+import { CalendarClock, CalendarPlus, Check, ChevronDown, ChevronLeft, CircleCheck, CirclePause, CircleX, CreditCard, Droplets, Dumbbell, ExternalLink, Home, ListChecks, MessageSquareText, MoreVertical, Pencil, PiggyBank, Plus, RotateCcw, SlidersHorizontal, Smartphone, Tag, TrendingDown, Tv, Unlock, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
 import { KButton, KChip, KLabel, KPageHeader, KSearch, KSheet } from "@/components/kit";
 import { SpendDonut, type DonutPart } from "@/components/rp/spend-donut";
 import { BrandLogo } from "@/components/rp/wallet-parts";
@@ -146,6 +146,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   const [adding, setAdding] = useState(false);
   const [statement, setStatement] = useState(false);
   const [dating, setDating] = useState(false);
+  const [nextOpenBy, setNextOpen] = useState<boolean | null>(null);
   const [addStart, setAddStart] = useState<{ mode: "list" | "manual"; group?: string }>({ mode: "list" });
   const [editing, setEditing] = useState<Commitment | null>(null);
   const [menu, setMenu] = useState<Commitment | null>(null);
@@ -207,6 +208,14 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   const days = useMemo(() => calendar(state.items, today), [state.items, today]);
   // The payments among them: the end of a trial or a contract is on the list too, and is not a payment.
   const due = rows.filter((r) => r.kind !== "ends").length;
+  // Closed until he opens it; a late payment opens it by itself.
+  const late = rows.some((r) => r.daysLeft < 0);
+  const nextOpen = nextOpenBy ?? late;
+  const soonest = rows[0];
+  const nextLine =
+    rows.length === 0
+      ? "ما عليك دفعات في الـ14 يوم الجاية."
+      : `${due === 1 ? "دفعة وحدة" : due === 2 ? "دفعتين" : due > 2 ? `${due} دفعات` : "موعد واحد"} في 14 يوم. الأقرب: ${soonest!.item.name}، ${daysAr(soonest!.daysLeft)}.`;
   // The ring: the month's sum by kind, the largest first.
   const parts: DonutPart[] = useMemo(() => {
     const sum = new Map<Kind, number>();
@@ -326,23 +335,32 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
       {/* 2. What falls due: the fourteen days, and each payment in them. A late one asks whether he paid. */}
       {active.some((c) => c.next || c.endsOn) || undated.length > 0 ? (
         <section className="dy-card cm2-box" aria-labelledby="cm-next-t" data-testid="commit-next">
+          {/* 28 Nov 2026 (the owner: «ما يكون مفتوح على الأيام على طول… إذا ضغطت عليه ينزل»): closed, the box is one
+              line that says what is coming; the arrow on the left lowers the days and the payments. A late payment
+              opens it by itself, since it asks him something. */}
           <div className="dy-card-head">
             <span className="dy-card-icon" aria-hidden>
               <CalendarClock />
             </span>
-            <h2 id="cm-next-t">الجاي في 14 يوم</h2>
-            {due > 0 ? <KLabel>{due === 1 ? "دفعة" : due === 2 ? "دفعتين" : `${due} دفعات`}</KLabel> : <span />}
+            <div>
+              <h2 id="cm-next-t">مواعيد دفعاتك</h2>
+              <p data-testid="commit-next-line">{nextLine}</p>
+            </div>
+            <button type="button" className={`dy-info${nextOpen ? " is-open" : ""}`} onClick={() => setNextOpen(!nextOpen)} aria-expanded={nextOpen} aria-controls="cm-next-body" aria-label={nextOpen ? "اطوِ المواعيد" : "شوف المواعيد"} data-testid="button-commit-next-toggle">
+              <ChevronDown aria-hidden />
+            </button>
           </div>
           {undated.length > 0 ? (
-            <div className="cd-ask" data-testid="commit-undated">
-              <p>
-                {undated.length === 1 ? "التزام واحد" : undated.length === 2 ? "التزامين" : `${undated.length} التزامات`} بدون موعد. حدّدها في دقيقة، ونذكّرك قبل كل دفعة.
-              </p>
-              <KButton block onClick={() => setDating(true)} testId="button-commit-dates">
-                حدّد المواعيد ({undated.length})
-              </KButton>
-            </div>
+            <button type="button" className="cd-ask" onClick={() => setDating(true)} data-testid="button-commit-dates">
+              <span data-testid="commit-undated">
+                {undated.length === 1 ? "التزام واحد" : undated.length === 2 ? "التزامين" : `${undated.length} التزامات`} بدون موعد
+              </span>
+              <b>
+                حدّد المواعيد <ChevronLeft aria-hidden />
+              </b>
+            </button>
           ) : null}
+          <div id="cm-next-body" hidden={!nextOpen} className="cm2-next-body">
           <ol className="cm-cal" aria-label="الأيام الأربعة عشر الجاية">
             {days.map((d, i) => (
               <li key={d.date} className={`${i === 0 ? "is-today " : ""}${d.count > 0 ? "has-pay" : ""}`} data-testid={`cal-${d.date}`} aria-label={`${d.weekday} ${dateAr(d.date)}${d.count > 0 ? `، ${d.count === 1 ? "دفعة" : `${d.count} دفعات`}` : ""}`}>
@@ -386,6 +404,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
               ))}
             </ul>
           )}
+          </div>
         </section>
       ) : null}
 
