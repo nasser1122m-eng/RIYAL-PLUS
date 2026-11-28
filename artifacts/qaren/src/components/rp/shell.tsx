@@ -292,7 +292,9 @@ export function MobileBottomNav() {
   // 26 Nov 2026 (the owner): without an account the bar is «الرئيسية» and «تسجيل الدخول», on a phone as on a computer.
   const { isSignedIn: member, isLoaded: authLoaded } = useAuth();
   const guest = isBarGuest(authLoaded, member);
-  const three = siteTabs(loc, !guest).map(({ tab, label, href }) => [label, href, TAB_ICON[tab], tab] as const);
+  // 28 Nov 2026 (the owner): once he is signed in, the phone's bottom bar is his four boards; «الرئيسية» leaves it
+  // (the logo at the top still opens the home page).
+  const three = siteTabs(loc, !guest).filter(({ tab }) => guest || tab !== "home").map(({ tab, label, href }) => [label, href, TAB_ICON[tab], tab] as const);
   const items: readonly (readonly [string, string, typeof Wallet, SiteTab?])[] = CARDS_ONLY ? three : ([
     ["الرئيسية", "/", House],
     ["البطاقات", "/cards", CreditCard],

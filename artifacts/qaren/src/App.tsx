@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import {
   MutationCache,
   QueryClient,
@@ -11,7 +11,9 @@ import NotFound from "@/pages/not-found";
 // The investor demo (20 Nov 2026): its own page at /demo, linked from nowhere on the site.
 import DemoPage from "@/demo/demo";
 import BrowsePage from "@/pages/browse";
-import { beginVisit } from "@/lib/landing";
+import { beginVisit, endArrival, justArrived, markArrival, markTrustedLanding, trustedLanding, visitBegun } from "@/lib/landing";
+import { loadAsked } from "@/lib/my-wallet";
+import { loadCommit } from "@/lib/commitments";
 import { BROWSE, HARVEST } from "@/lib/site-tabs";
 import { Link, Route, Switch, useLocation, Router as WouterRouter, Redirect } from "wouter";
 
@@ -137,7 +139,7 @@ import {
 import { usePrivatePathRobots } from "@/lib/page-meta";
 import { AuthFrame, AuthSoon, MembersOnly } from "@/components/home/auth-frame";
 import ServicesPage from "@/pages/services";
-import { isGuest, isMemberPage, markSignedIn } from "@/lib/guest";
+import { isGuest, isMemberPage, markSignedIn, wasSignedIn } from "@/lib/guest";
 import { useAuth } from "@/lib/auth";
 import { PointsHost } from "@/components/rp/points";
 import { WalletSyncHost, useWalletVersion } from "@/components/rp/wallet-sync";
@@ -260,14 +262,31 @@ function Router() {
   const { isLoaded: authLoaded, isSignedIn } = useAuth();
   // The first page is on screen: from here on `/` is the home page, not the landing.
   useEffect(() => beginVisit(), []);
+  useEffect(() => { if (here !== "/" && !here.startsWith("/sign-")) endArrival(); }, [here]);
   // A removed tool sends its old links to the page that does its job now.
   const moved = movedTo(here);
   if (moved) return <Redirect to={moved} replace />;
   // 20 Nov 2026 (Nasser's builder prompt): a visitor with a saved result on this phone lands on «حصادي», his home.
   // Once a visit (22 Nov 2026: «we can't see the home page when we click Riyal+»): after the first page, `/` is the
   // home page itself, so the logo opens it and a refresh keeps it (lib/landing.ts).
-  // 28 Nov 2026 (the owner): the home address is the home page for every visitor. The start-of-visit jump to
-  // «حصادي» (20 Nov 2026) is gone, and a member is not sent to «صرفي» either (the owner: «نزلها بدون الثاني»).
+  // 28 Nov 2026 (the owner): the home address is the home page for a visitor, and for a member who is not signed
+  // in. A signed-in member opens where he stopped on the path (lib/landing.ts): the questions, then «التزاماتي»,
+  // then «صرفي» once both are filled. At the start of his visit, and at the moment he signs in. Until the sign-in
+  // service answers, a browser that was signed in last time is trusted; if it then answers «not signed in», he is
+  // taken back to the home page, not left at the gate.
+  const member = authLoaded ? !!isSignedIn : wasSignedIn();
+  if (here === "/" && CARDS_ONLY && member) {
+    const start = !visitBegun();
+    if (start || (authLoaded && justArrived())) {
+      const to = !loadAsked() ? "/my-wallet" : loadCommit().items.length === 0 ? "/commitments" : "/daily";
+      markTrustedLanding(start && !authLoaded ? to : null);
+      return <Redirect to={to} replace />;
+    }
+  }
+  if (trustedLanding() === here && authLoaded) {
+    markTrustedLanding(null);
+    if (!isSignedIn) return <Redirect to="/" replace />;
+  }
   if (isMemberPage(here) && isGuest(authLoaded, isSignedIn)) return <RoutedErrorBoundary><Shell><MembersOnly path={here} /></Shell></RoutedErrorBoundary>;
   // «صرفي» became «حصادي»: its first address still opens it.
   if (here === "/my-wallet/spending") return <Redirect to={HARVEST} replace />;
@@ -423,8 +442,13 @@ function Router() {
 /** Remembers whether this browser is signed in, for the next page load (lib/guest.ts). */
 function GuestHost() {
   const { isLoaded, isSignedIn } = useAuth();
+  // The moment he signs in, in this tab: the sign-in service had answered «not signed in», and now answers «signed in».
+  const before = useRef<boolean | null>(null);
   useEffect(() => {
-    if (isLoaded) markSignedIn(!!isSignedIn);
+    if (!isLoaded) return;
+    if (before.current === false && isSignedIn) markArrival();
+    before.current = !!isSignedIn;
+    markSignedIn(!!isSignedIn);
   }, [isLoaded, isSignedIn]);
   return null;
 }

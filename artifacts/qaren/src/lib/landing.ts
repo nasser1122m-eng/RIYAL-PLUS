@@ -34,3 +34,36 @@ export function beginVisit(): void {
     // No storage here: the visit is kept in memory.
   }
 }
+
+/*
+ * 28 Nov 2026 (the owner): a signed-in member does not open on the home page. He opens where he stopped on the
+ * path: the questions if he has not answered them, «التزاماتي» if he has added none, and «صرفي», his board, once
+ * both are filled. This holds at the start of a visit when he is signed in, and at the moment he signs in. A member
+ * who is not signed in sees the home page like anyone else.
+ */
+let arrivedAt = 0;
+let trusted: string | null = null;
+
+/** He has just signed in, in this tab: when the sign-in form sends him to the home address, he goes to his place. */
+export function markArrival(): void {
+  arrivedAt = Date.now();
+}
+
+/** Whether he signed in a moment ago. It lapses by itself, so a later tap on the logo opens the home page. */
+export function justArrived(): boolean {
+  return arrivedAt > 0 && Date.now() - arrivedAt < 15000;
+}
+
+/** He is on his page: the arrival is spent. */
+export function endArrival(): void {
+  arrivedAt = 0;
+}
+
+/** The page he was sent to on trust (the sign-in service had not answered yet); null when there is none. */
+export function markTrustedLanding(to: string | null): void {
+  trusted = to;
+}
+
+export function trustedLanding(): string | null {
+  return trusted;
+}
