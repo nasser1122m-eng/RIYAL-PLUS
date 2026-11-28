@@ -82,8 +82,6 @@ export function AccountView(p: AccountViewProps) {
         </div>
       </section>
 
-      {p.steps.length > 0 ? <Progress steps={p.steps} /> : null}
-
       <form className="acct-card" onSubmit={submit} noValidate data-testid="account-details">
         <header className="acct-card-head">
           <span className="acct-card-icon" aria-hidden><UserRound /></span>
@@ -141,6 +139,9 @@ export function AccountView(p: AccountViewProps) {
       </section>
 
       <PasswordCard has={p.hasPassword} busy={p.passwordBusy} done={p.passwordDone} error={p.passwordError} onSave={p.onPassword} />
+
+      {/* 28 Nov 2026 (the owner): under his details and his password, and before the way out. */}
+      {p.steps.length > 0 ? <Progress steps={p.steps} /> : null}
 
       <button type="button" className="acct-out" onClick={p.onSignOut} data-testid="button-account-sign-out"><LogOut aria-hidden /> تسجيل الخروج</button>
     </div>
