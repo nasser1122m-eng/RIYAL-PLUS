@@ -13,7 +13,7 @@ import { CARD_SAVED_EVENT } from "@/lib/weekly-email";
 
 export const WEEKLY_EMAIL_LABEL = "أرسل لي عروض بطاقاتي كل أسبوع بالبريد";
 
-function useWeeklyEmail() {
+export function useWeeklyEmail() {
   const { isSignedIn, userId } = useAuth();
   const queryClient = useQueryClient();
   // Scoped to the signed-in account so switching accounts never shows the previous person's email or choice.

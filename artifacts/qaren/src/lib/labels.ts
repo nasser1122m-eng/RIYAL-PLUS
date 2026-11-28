@@ -169,7 +169,7 @@ export const ALERT_TYPE_LABELS: Record<AlertType, string> = {
   [AlertType.offer_expiring]: 'عرض ينتهي قريباً',
   [AlertType.fee_updated]: 'تحديث في الرسوم',
   [AlertType.new_opportunity]: 'فرصة استثمارية جديدة',
-  [AlertType.system]: 'إشعار من قارن',
+  [AlertType.system]: 'إشعار من ريال+',
 };
 
 export const PRODUCT_STATUS_LABELS: Record<ProductStatus, string> = {
