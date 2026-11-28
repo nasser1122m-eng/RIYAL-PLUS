@@ -225,6 +225,16 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   // the closed box still speaks of the fourteen.
   const days = useMemo(() => calendar(state.items, today, 30), [state.items, today]);
   const monthRows = useMemo(() => upcoming(state.items, today, 30), [state.items, today]);
+  // What falls on each day, in riyals (payments only; the end of a trial is marked with no amount).
+  const dayTotals = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const r of monthRows) if (r.kind === "payment") out[r.markOn] = (out[r.markOn] ?? 0) + amountOf(r.item);
+    return out;
+  }, [monthRows]);
+  const topDay = Math.max(0, ...Object.values(dayTotals));
+  const monthTotal = Object.values(dayTotals).reduce((t, v) => t + v, 0);
+  // The week starts on Saturday: blanks before today put each day under its own letter.
+  const monthLead = (new Date(`${today}T00:00:00Z`).getUTCDay() + 1) % 7;
   // The payments among them: the end of a trial or a contract is on the list too, and is not a payment.
   const due = rows.filter((r) => r.kind !== "ends").length;
   // Closed until he opens it; a late payment opens it by itself.
@@ -380,16 +390,34 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             </button>
           ) : null}
           <div id="cm-next-body" hidden={!nextOpen} className="cm2-next-body">
-          <ol className="cm-cal cm-cal--month" aria-label="الثلاثين يوم الجاية">
-            {days.map((d, i) => (
-              <li key={d.date} className={`${i === 0 ? "is-today " : ""}${d.count > 0 ? "has-pay" : ""}`} data-testid={`cal-${d.date}`} aria-label={`${d.weekday} ${dateAr(d.date)}${d.count > 0 ? `، ${d.count === 1 ? "دفعة" : `${d.count} دفعات`}` : ""}`}>
-                <span aria-hidden>{WEEK_LETTER[d.weekday]}</span>
-                <b aria-hidden>{d.day}</b>
-                {d.day === 1 || i === 0 ? <em aria-hidden>{MONTH_SHORT[Number(d.date.slice(5, 7)) - 1]}</em> : null}
-                <i aria-hidden />
-              </li>
-            ))}
-          </ol>
+          {/* 28 Nov 2026 (the owner's pick, «شهر فاتح بالمبالغ»): a light month, the weekdays over it, each payment's
+              amount under its day, the biggest day filled dark, and the thirty days' total under it. */}
+          <div className="mc" data-testid="commit-month">
+            <ol className="mc-week" aria-hidden>
+              {["س", "ح", "ن", "ث", "ر", "خ", "ج"].map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ol>
+            <ol className="mc-grid" aria-label="الثلاثين يوم الجاية">
+              {Array.from({ length: monthLead }, (_, k) => (
+                <li key={`lead-${k}`} className="is-blank" aria-hidden />
+              ))}
+              {days.map((d, i) => {
+                const sum = dayTotals[d.date] ?? 0;
+                return (
+                  <li key={d.date} className={`${i === 0 ? "is-today " : ""}${d.count > 0 ? "has-pay " : ""}${sum > 0 && sum === topDay ? "is-top" : ""}`} data-testid={`cal-${d.date}`} aria-label={`${d.weekday} ${dateAr(d.date)}${d.count > 0 ? `، ${d.count === 1 ? "دفعة" : `${d.count} دفعات`}${sum > 0 ? `، ${money(sum)} ريال` : ""}` : ""}`}>
+                    {d.day === 1 || i === 0 ? <em aria-hidden>{MONTH_SHORT[Number(d.date.slice(5, 7)) - 1]}</em> : null}
+                    <b aria-hidden>{d.day}</b>
+                    {sum > 0 ? <small aria-hidden>{money(Math.round(sum))}</small> : d.count > 0 ? <i aria-hidden /> : null}
+                  </li>
+                );
+              })}
+            </ol>
+            <p className="mc-total" data-testid="commit-month-total">
+              <span>مجموع الـ30 يوم</span>
+              <b>{money(Math.round(monthTotal))} ريال</b>
+            </p>
+          </div>
           {monthRows.length === 0 ? (
             <p className="cm2-note">ما عليك دفعات في الـ30 يوم الجاية.</p>
           ) : (
