@@ -1,6 +1,6 @@
 /* The home page's hero, «رحلتك» and «اكتشف أكثر» (components/home/home-top.tsx). Colours are the site's tokens. */
 :root:not(#_):not(#_):not(#_) .rh-hero { position: relative; overflow: hidden; background: var(--rh-hero-bg, linear-gradient(150deg, #11574A 0%, var(--seal-plate, #0b3d2e) 46%, #062219 100%)); color: var(--seal-cream, #f3fbf6); }
-:root:not(#_):not(#_):not(#_) .rh-hero::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(90deg, transparent, rgb(124 240 184 / .85) 18%, #f2d88e 50%, rgb(124 240 184 / .85) 82%, transparent); pointer-events: none; }
+:root:not(#_):not(#_):not(#_) .rh-hero::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(90deg, rgb(242 216 142 / .55), #f2d88e 50%, rgb(242 216 142 / .55)); pointer-events: none; }
 :root:not(#_):not(#_):not(#_) .rh-hero::before { content: ""; position: absolute; inset: auto 0 0; z-index: 1; height: 3px; background: linear-gradient(90deg, transparent 0 40%, rgb(255 255 255 / .9) 50%, transparent 60% 100%) 0 0 / 300% 100% no-repeat; pointer-events: none; opacity: 0; }
 :root:not(#_):not(#_):not(#_) .rh-glow { position: absolute; border-radius: 50%; pointer-events: none; filter: blur(8px); }
 :root:not(#_):not(#_):not(#_) .rh-glow--a { inset: -180px auto auto -140px; width: 520px; height: 520px; background: radial-gradient(circle, rgb(124 240 184 / .22), transparent 66%); animation: rh-float 14s ease-in-out infinite alternate; }
