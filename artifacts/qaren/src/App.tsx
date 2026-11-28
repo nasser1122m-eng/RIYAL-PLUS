@@ -17,7 +17,7 @@ import { BROWSE, HARVEST } from "@/lib/site-tabs";
 import { Link, Route, Switch, useLocation, Router as WouterRouter, Redirect } from "wouter";
 
 import { ClerkProvider, SignIn, SignUp } from "@clerk/react";
-import { publishableKeyFromHost } from "@clerk/react/internal";
+import { clerkKeyFor } from "@/lib/clerk-key";
 import { arSA } from "@clerk/localizations";
 import { Shell } from "@/components/layout/shell";
 import { CompareProvider } from "@/hooks/use-compare";
@@ -146,7 +146,7 @@ import { ACCOUNTS_OPEN, BUSINESS_ENABLED, CARDS_ONLY, INSURANCE_ENABLED, OFFERS_
 /** On the friends' link sign-in is not set up yet: account pages show the «قريباً» page instead of an empty screen. */
 const ACCOUNTS_SOON = isFriendsPreview();
 
-const clerkPubKey = publishableKeyFromHost(
+const clerkPubKey = clerkKeyFor(
   window.location.hostname,
   import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
 );
