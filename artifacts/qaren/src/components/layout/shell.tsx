@@ -1,6 +1,7 @@
 import * as React from "react";
 import { MobileBottomNav, SiteFooter, SiteHeader } from "@/components/rp/shell";
 import { CompareBar } from "@/components/rp/compare-bar";
+import { DashRail } from "@/components/rp/dash-rail";
 import { WalkBar, WalkNext } from "@/components/rp/walk";
 import { MySpendingSync } from "@/hooks/use-my-spending";
 import { SituationSync } from "@/hooks/use-situation";
@@ -35,6 +36,9 @@ export function Shell({ children }: ShellProps) {
       className={`min-h-[100dvh] flex flex-col bg-background ${isAdmin ? "rp-admin-shell" : "rp-public"}`}
     >
       <SiteHeader />
+      {/* 28 Nov 2026 (the owner): the four boards as four circles over each of them, outside the page's fade so only
+          the filled circle changes from board to board. */}
+      {!isAdmin && <DashRail />}
       <motion.main
         key={isAdmin ? "admin" : location}
         initial={isAdmin || reducedMotion ? false : { opacity: 0 }}
