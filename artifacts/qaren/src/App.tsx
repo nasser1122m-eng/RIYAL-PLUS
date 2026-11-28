@@ -477,6 +477,11 @@ function App() {
       signUpUrl={`${basePath}/sign-up`}
       localization={{
         ...arSA,
+        // The form's hints inside the fields came in English («email address», «a password»).
+        formFieldInputPlaceholder__emailAddress: "name@example.com",
+        formFieldInputPlaceholder__emailAddress_username: "name@example.com",
+        formFieldInputPlaceholder__password: "كلمة المرور",
+        formFieldInputPlaceholder__signUpPassword: "اختر كلمة مرور",
         signIn: {
           ...arSA.signIn,
           start: {
