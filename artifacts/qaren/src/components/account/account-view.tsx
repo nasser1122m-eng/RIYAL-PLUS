@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "wouter";
-import { Bell, BellRing, Check, ChevronLeft, Lock, LogOut, Mail, Phone, UserRound } from "lucide-react";
+import { Bell, BellRing, Check, ChevronLeft, Lock, LogOut, Mail, Phone, ShieldCheck, UserRound } from "lucide-react";
 
 import "./account-view.css";
 
@@ -83,8 +83,13 @@ export function AccountView(p: AccountViewProps) {
         <label className="acct-field">
           <span>رقم الجوال <em>اختياري</em></span>
           <span className={`acct-input${phoneBad ? " is-bad" : ""}`}><Phone aria-hidden /><input value={phone} onChange={(e) => { setPhone(e.target.value); setPhoneBad(false); }} inputMode="tel" dir="ltr" autoComplete="tel" placeholder="05XXXXXXXX" maxLength={20} aria-invalid={phoneBad} data-testid="input-account-phone" /></span>
-          {phoneBad ? <small className="acct-bad" role="alert">اكتب الرقم مثل 05XXXXXXXX، أو اتركه فاضي.</small> : <small>ما نرسل عليه شي الحين، ولا نعطيه أحد.</small>}
+          {phoneBad ? <small className="acct-bad" role="alert">اكتب الرقم مثل 05XXXXXXXX، أو اتركه فاضي.</small> : null}
         </label>
+        {/* 28 Nov 2026 (the owner): no line under the number; one plain promise for all his details instead. */}
+        <p className="acct-promise" data-testid="account-promise">
+          <ShieldCheck aria-hidden />
+          <span>بياناتك لن تتم مشاركتها: ما نبيعها ولا نرسلها لأي بنك أو شركة. <Link href="/privacy">سياسة الخصوصية</Link></span>
+        </p>
         <div className="acct-save">
           <button type="submit" className="acct-btn" disabled={!changed || p.saving} data-testid="button-account-save">{p.saving ? "نحفظ…" : "احفظ"}</button>
           {p.saved && !changed ? <span className="acct-ok" role="status"><Check aria-hidden /> انحفظ</span> : null}

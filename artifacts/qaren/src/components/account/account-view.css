@@ -50,3 +50,6 @@
 :root:not(#_):not(#_):not(#_) .acct-out svg { width: 20px; height: 20px; }
 @media (min-width: 768px) { :root:not(#_):not(#_):not(#_) .acct { padding-top: 32px; gap: 20px; } :root:not(#_):not(#_):not(#_) .acct-card { padding: 24px; } :root:not(#_):not(#_):not(#_) .acct-plate { padding: 28px; } :root:not(#_):not(#_):not(#_) .acct-name { font-size: 28px; } }
 @media (prefers-reduced-motion: reduce) { :root:not(#_):not(#_):not(#_) .acct-switch, :root:not(#_):not(#_):not(#_) .acct-switch i, :root:not(#_):not(#_):not(#_) .acct-input, :root:not(#_):not(#_):not(#_) .acct-btn { transition: none; } }
+:root:not(#_):not(#_):not(#_) .acct-promise { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--seal-note-2, #e3f0e8); color: var(--seal-ink, #0b3d2e); font-size: 15px; line-height: 1.6; font-weight: 600; }
+:root:not(#_):not(#_):not(#_) .acct-promise svg { width: 22px; height: 22px; color: var(--seal-money, #0a7a50); }
+:root:not(#_):not(#_):not(#_) .acct-promise a { color: var(--seal-money, #0a7a50); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
