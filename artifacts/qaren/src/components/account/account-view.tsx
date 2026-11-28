@@ -45,6 +45,10 @@ export interface AccountViewProps {
   onSave(name: string, phone: string): void;
   onNotify(on: boolean): void;
   onSignOut(): void;
+  deleting: boolean;
+  /** Why the last try to delete failed, in his words; null when it did not. */
+  deleteError: string | null;
+  onDelete(): void;
 }
 
 /** A Saudi mobile number, or any international one with its «+»; empty is fine, the number is optional. */
@@ -144,11 +148,54 @@ export function AccountView(p: AccountViewProps) {
       {p.steps.length > 0 ? <Progress steps={p.steps} /> : null}
 
       <button type="button" className="acct-out" onClick={p.onSignOut} data-testid="button-account-sign-out"><LogOut aria-hidden /> تسجيل الخروج</button>
+
+      <DeleteCard busy={p.deleting} error={p.deleteError} onDelete={p.onDelete} />
     </div>
   );
 }
 
 /** «اكتمال ملفك»: where he is on his path, and one button to the first step he has not done. */
+/**
+ * «احذف حسابي» (28 Nov 2026, the owner). Quiet, under the way out: one line that opens what will go, and the button
+ * works only after he types the word himself, so a slip of the thumb deletes nothing.
+ */
+const DELETE_WORD = "احذف";
+function DeleteCard({ busy, error, onDelete }: { busy: boolean; error: string | null; onDelete(): void }) {
+  const [open, setOpen] = useState(false);
+  const [word, setWord] = useState("");
+  if (!open)
+    return (
+      <button type="button" className="acct-del-open" onClick={() => setOpen(true)} data-testid="button-account-delete-open">
+        احذف حسابي وبياناتي
+      </button>
+    );
+  return (
+    <section className="acct-card acct-del" aria-labelledby="acct-del-t" data-testid="account-delete">
+      <h2 id="acct-del-t">حذف الحساب نهائياً</h2>
+      <p>ينحذف من عندنا، وما نقدر نرجّعه:</p>
+      <ul>
+        <li>بطاقاتك وأجوبة صرفك</li>
+        <li>التزاماتك ومواعيدها</li>
+        <li>ميزانيتك وعملياتك في «صرفي»</li>
+        <li>اسمك وبريدك وتنبيهاتك وتسجيل دخولك</li>
+      </ul>
+      <label className="acct-field">
+        <span>للتأكيد اكتب: {DELETE_WORD}</span>
+        <input className="acct-input" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" data-testid="input-account-delete-word" />
+      </label>
+      {error ? <p className="acct-bad" role="alert">{error}</p> : null}
+      <div className="acct-del-actions">
+        <button type="button" className="acct-del-go" disabled={busy || word.trim() !== DELETE_WORD} onClick={onDelete} data-testid="button-account-delete">
+          {busy ? "نحذف…" : "احذف حسابي نهائياً"}
+        </button>
+        <button type="button" className="acct-ghost" disabled={busy} onClick={() => (setOpen(false), setWord(""))} data-testid="button-account-delete-cancel">
+          تراجع
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function Progress({ steps }: { steps: AccountStep[] }) {
   const done = steps.filter((x) => x.done).length;
   const next = steps.find((x) => !x.done) ?? null;

@@ -1,3 +1,4 @@
+import { forgetBrowser } from "@/lib/guest";
 import { usePageMeta } from "@/lib/page-meta";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -61,6 +62,8 @@ export default function AccountOverview() {
     { key: "commit", label: "التزاماتي", line: commitments > 0 ? `مسجّل ${commitments} ${commitments === 1 ? "التزام" : "التزامات"}.` : "أضف اشتراكاتك وفواتيرك ونشوف وين أرخص.", done: commitments > 0, href: "/commitments" },
     { key: "daily", label: "صرفي", line: board ? "لوحتك شغّالة." : "حدّد ميزانيتك وتابع كم باقي لك.", done: board, href: "/daily" },
   ];
+  const [delBusy, setDelBusy] = useState(false);
+  const [delError, setDelError] = useState<string | null>(null);
   const password = async (current: string, next: string) => {
     if (!user) return;
     setPwBusy(true);
@@ -81,9 +84,30 @@ export default function AccountOverview() {
       setPwBusy(false);
     }
   };
+  const remove = async () => {
+    setDelBusy(true);
+    setDelError(null);
+    try {
+      const r = await fetch("/api/me", { method: "DELETE", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ confirm: true }) });
+      if (!r.ok) {
+        const said = (await r.json().catch(() => null)) as { error?: string; message?: string } | null;
+        setDelError(r.status === 403 || r.status === 502 ? (said?.error ?? said?.message ?? "ما قدرنا نحذف الحساب.") : "ما قدرنا نحذف الحساب الحين، جرّب مرة ثانية.");
+        return;
+      }
+      forgetBrowser();
+      await signOut({ redirectUrl: basePath || "/" }).catch(() => window.location.assign(basePath || "/"));
+    } catch {
+      setDelError("ما قدرنا نحذف الحساب الحين. تأكد من اتصالك وجرّب مرة ثانية.");
+    } finally {
+      setDelBusy(false);
+    }
+  };
   return (
     <AccountGuard>
       <AccountView
+        deleting={delBusy}
+        deleteError={delError}
+        onDelete={() => void remove()}
         name={user?.fullName ?? ""}
         email={user?.primaryEmailAddress?.emailAddress ?? ""}
         phone={phone}

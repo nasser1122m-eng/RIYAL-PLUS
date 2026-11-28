@@ -117,3 +117,19 @@ export function clearOnSignOut(): void {
 /** The pages that open with an account only. */
 const MEMBER_PAGES = ["/commitments", "/daily", "/deals"];
 export const isMemberPage = (path: string): boolean => MEMBER_PAGES.some((root) => path === root || path.startsWith(`${root}/`) || path.startsWith(`${root}?`));
+
+/**
+ * He deleted his account (28 Nov 2026): everything the site keeps in this browser goes, his wallet, his commitments,
+ * his board, the popups he closed and the memory that he was signed in, so the browser is a first-time visitor's.
+ */
+export function forgetBrowser(): void {
+  if (typeof window === "undefined") return;
+  for (const store of [window.localStorage, window.sessionStorage]) {
+    try {
+      const keys = Array.from({ length: store.length }, (_, i) => store.key(i)).filter((k): k is string => !!k && k.startsWith("rp-"));
+      for (const key of keys) store.removeItem(key);
+    } catch {
+      // Storage refused: nothing was kept anyway.
+    }
+  }
+}

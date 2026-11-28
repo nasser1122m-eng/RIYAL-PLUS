@@ -114,3 +114,15 @@
 :root:not(#_):not(#_):not(#_) .acct-alert-text > span { color: var(--seal-ink-2, #3a5a4c); font-size: 14px; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { :root:not(#_):not(#_):not(#_) .acct-loading i { animation: none; } }
 :root:not(#_):not(#_):not(#_) .acct-code { color: var(--seal-ink-2, #3a5a4c); font-size: 13px; }
+
+/* «احذف حسابي»: quiet until opened. */
+:root:not(#_):not(#_):not(#_) .acct-del-open { justify-self: start; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--seal-ink-2, #3a5a4c); font: inherit; font-size: 14.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .acct-del-open:hover { color: #B3261E; }
+:root:not(#_):not(#_):not(#_) .acct-del { border-color: #E9B8B4; }
+:root:not(#_):not(#_):not(#_) .acct-del h2 { margin: 0; color: #B3261E; font-size: 18px; line-height: 1.4; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .acct-del p { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: 15px; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .acct-del ul { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; color: var(--seal-ink-2, #3a5a4c); font-size: 15px; line-height: 1.7; list-style: disc; }
+:root:not(#_):not(#_):not(#_) .acct-del-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+:root:not(#_):not(#_):not(#_) .acct-del-go { min-height: 50px; padding: 0 22px; border: 0; border-radius: 999px; background: #B3261E; color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .acct-del-go:disabled { background: #E3C4C1; cursor: not-allowed; }
+:root:not(#_):not(#_):not(#_) .acct-del-go:focus-visible, :root:not(#_):not(#_):not(#_) .acct-del-open:focus-visible { outline: 3px solid #B3261E; outline-offset: 3px; }
