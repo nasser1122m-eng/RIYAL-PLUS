@@ -53,3 +53,6 @@
 :root:not(#_):not(#_):not(#_) button.cd-ask b { display: inline-flex; align-items: center; gap: 2px; font-size: 15px; font-weight: 700; white-space: nowrap; }
 :root:not(#_):not(#_):not(#_) button.cd-ask svg { width: 18px; height: 18px; }
 :root:not(#_):not(#_):not(#_) button.cd-ask:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+
+/* 28 Nov 2026: the count beside the list's title, now that the order's list sits on the left. */
+:root:not(#_):not(#_):not(#_) .cm2-count { margin-inline-start: 6px; padding: 1px 9px; border-radius: 8px; background: var(--seal-note-2, #e3f0e8); color: var(--seal-ink-2, #3a5a4c); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; vertical-align: middle; }

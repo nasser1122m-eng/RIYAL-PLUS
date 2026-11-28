@@ -57,6 +57,7 @@ import { BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, POWER, SERVICES, money } from 
 import { formatDate } from "@/lib/format";
 import "@/components/rp/daily.css";
 import "@/components/rp/commitments.css";
+import "@/components/rp/wallet-dash.css";
 
 /**
  * «التزاماتي» (26 Nov 2026, the owner's brief; lib/commitments.ts has its rules). It takes the place of «خفّض فواتيرك»
@@ -415,22 +416,24 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             <span className="dy-card-icon" aria-hidden>
               <ListChecks />
             </span>
-            <h2 id="cm-all-t">{pick ? KINDS[pick].label : "التزاماتك"}</h2>
-            <KLabel>{listed.length}</KLabel>
+            <h2 id="cm-all-t">
+              {pick ? KINDS[pick].label : "التزاماتك"} <small className="cm2-count">{listed.length}</small>
+            </h2>
+            {/* 28 Nov 2026 (the owner's pick): the order is one small list on the left, in place of three buttons. */}
+            {active.length > 2 ? (
+              <label className="wd-cat" data-testid="commit-sort">
+                <span className="sr-only">الترتيب</span>
+                <select value={sort} onChange={(e) => setSort(e.target.value as "save" | "cost" | "date")} data-testid="select-commit-sort">
+                  <option value="save">الأكثر توفير</option>
+                  <option value="cost">الأغلى</option>
+                  <option value="date">الأقرب موعد</option>
+                </select>
+                <ChevronDown aria-hidden />
+              </label>
+            ) : (
+              <span />
+            )}
           </div>
-          {active.length > 2 ? (
-            <div className="cm2-sort" role="radiogroup" aria-label="الترتيب" data-testid="commit-sort">
-              <KChip as="radio" chosen={sort === "save"} onClick={() => setSort("save")} testId="chip-sort-save">
-                الأكثر توفير
-              </KChip>
-              <KChip as="radio" chosen={sort === "cost"} onClick={() => setSort("cost")} testId="chip-sort-cost">
-                الأغلى
-              </KChip>
-              <KChip as="radio" chosen={sort === "date"} onClick={() => setSort("date")} testId="chip-sort-date">
-                الأقرب موعد
-              </KChip>
-            </div>
-          ) : null}
           {active.length === 0 ? (
             <p className="cm2-note">ما عندك التزام نشط.</p>
           ) : (
