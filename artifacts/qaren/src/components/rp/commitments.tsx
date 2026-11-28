@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarPlus, Check, ChevronLeft, CircleCheck, CirclePause, CircleX, ExternalLink, MoreVertical, Pencil, Plus, RotateCcw, TrendingDown } from "lucide-react";
-import { KButton, KChip, KPageHeader, KSearch, KSheet } from "@/components/kit";
+import { CalendarClock, CalendarPlus, Check, ChevronLeft, CircleCheck, CirclePause, CircleX, CreditCard, Droplets, Dumbbell, ExternalLink, Home, ListChecks, MessageSquareText, MoreVertical, Pencil, PiggyBank, Plus, RotateCcw, Smartphone, TrendingDown, Tv, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
+import { KButton, KChip, KLabel, KPageHeader, KSearch, KSheet } from "@/components/kit";
+import { SpendDonut, type DonutPart } from "@/components/rp/spend-donut";
+import { BrandLogo } from "@/components/rp/wallet-parts";
 import { GymCardOffers, PowerNext } from "@/components/rp/wallet-subs";
 import { trackEvent } from "@/lib/analytics";
 import { plainText } from "@/lib/bank-sms";
@@ -25,6 +27,7 @@ import {
   inactive,
   loadCommit,
   markPaid,
+  monthlyOf,
   payCardId,
   readOnOf,
   readyList,
@@ -54,8 +57,11 @@ import "@/components/rp/commitments.css";
  * on the same address and keeps what that page knew: the published plans are the ready list, the cheaper ones are
  * the hint under a row, and the ways to bring a home bill down open from the row's menu.
  *
- * Two tabs only. «قادم»: the next 14 days as a calendar, then what falls due in them. «الكل»: the month's and the
- * year's sums, every active commitment from the dearest a month, and the ones that are paused or cancelled.
+ * 28 Nov 2026 (the owner's three rounds of polish, with Rocket Money's recurring page as his example of how to show
+ * it): one page, no tabs. A dark plate: what it all comes to a month and a year, a ring by kind, what could be kept.
+ * Then the fourteen days and what falls due in them. Then the list: a sign, a name and an amount a row, and under it
+ * the one thing that would make it cost less (a cheaper published price, or a way to negotiate). The sheets (add,
+ * edit, alternatives, ways, how to cancel) are as they were.
  */
 
 const OLD_KEY = "rp-my-subs";
@@ -82,6 +88,35 @@ const brandOfCommit = (c: Commitment): { nameAr: string; source: string } | null
 
 const billOf = (c: Commitment) => (c.ref?.type === "bill" ? (BILL_TYPES.find((b) => b.id === (c.ref as { bill: string }).bill) ?? null) : null);
 
+/**
+ * What a commitment is, for the ring and for its sign (28 Nov 2026, the owner's polish: «أطلق شكل وأفضل
+ * فانكشناليتي»): the phone, a subscription, a home bill, a card's fee, or something he typed. The colours are the
+ * board's own («صرفي», components/rp/spend-donut.tsx), and the name is always beside the colour.
+ */
+type Kind = "mobile" | "subs" | "home" | "card" | "other";
+const KINDS: Record<Kind, { label: string; color: string; Icon: LucideIcon }> = {
+  home: { label: "فواتير البيت", color: "#e9a514", Icon: Home },
+  mobile: { label: "الجوال", color: "#2b7fd1", Icon: Smartphone },
+  subs: { label: "الاشتراكات", color: "#8a63d2", Icon: Tv },
+  card: { label: "رسوم البطاقات", color: "#0e8f62", Icon: CreditCard },
+  other: { label: "أخرى", color: "#19b5a5", Icon: Wallet },
+};
+const kindOf = (c: Pick<Commitment, "ref">): Kind => (c.ref?.type === "mobile" ? "mobile" : c.ref?.type === "service" ? "subs" : c.ref?.type === "bill" ? "home" : c.ref?.type === "card" ? "card" : "other");
+const BILL_SIGN: Record<string, LucideIcon> = { rent: Home, power: Zap, water: Droplets, gym: Dumbbell, help: Users };
+
+/** A commitment's sign: the company's own logo for a published plan, a drawing for a home bill, its first letter otherwise. */
+function CommitSign({ c, size = 44 }: { c: Pick<Commitment, "ref" | "name">; size?: number }) {
+  const ref = c.ref;
+  const brand = ref?.type === "mobile" ? MOBILE_BRANDS.find((b) => b.id === MOBILE_PLANS.find((p) => p.id === ref.plan)?.brand) : ref?.type === "service" ? SERVICES.find((x) => x.id === ref.service) : undefined;
+  if (brand?.logo) return <BrandLogo brand={brand} size={size} />;
+  const Icon = ref?.type === "bill" ? (BILL_SIGN[ref.bill] ?? Home) : ref?.type === "card" ? CreditCard : null;
+  return (
+    <span className="cm2-sign" style={{ ["--tone" as string]: KINDS[kindOf(c)].color, width: size, height: size }} aria-hidden>
+      {Icon ? <Icon /> : c.name.trim().slice(0, 1)}
+    </span>
+  );
+}
+
 function download(name: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: "text/calendar;charset=utf-8" }));
   const a = document.createElement("a");
@@ -98,8 +133,12 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   const [kept, setKept] = useState(true);
   // 26 Nov 2026 (the owner: «خلّ التجربة سهلة لعميل أول مرة»): the page opens on his list. The dates are a second
   // view he opens when he wants it, and he sets them from «صرفي».
-  const [tab, setTab] = useState<"next" | "all">("all");
+  // 28 Nov 2026 (the polish): one page. The two tabs are gone: what falls due sits over the list, where he sees it
+  // without asking for it. The list can be put in another order, and the ring picks one kind out of it.
+  const [sort, setSort] = useState<"save" | "cost" | "date">("save");
+  const [kindPick, setKindPick] = useState<Kind | null>(null);
   const [adding, setAdding] = useState(false);
+  const [addStart, setAddStart] = useState<{ mode: "list" | "manual"; group?: string }>({ mode: "list" });
   const [editing, setEditing] = useState<Commitment | null>(null);
   const [menu, setMenu] = useState<Commitment | null>(null);
   const [cancelling, setCancelling] = useState<Commitment | null>(null);
@@ -156,6 +195,30 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   const off = useMemo(() => inactive(state.items), [state.items]);
   const rows = useMemo(() => upcoming(state.items, today), [state.items, today]);
   const days = useMemo(() => calendar(state.items, today), [state.items, today]);
+  // The payments among them: the end of a trial or a contract is on the list too, and is not a payment.
+  const due = rows.filter((r) => r.kind !== "ends").length;
+  // The ring: the month's sum by kind, the largest first.
+  const parts: DonutPart[] = useMemo(() => {
+    const sum = new Map<Kind, number>();
+    for (const c of active) sum.set(kindOf(c), (sum.get(kindOf(c)) ?? 0) + monthlyOf(c));
+    return [...sum.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ key: k, label: KINDS[k].label, value: v, color: KINDS[k].color, Icon: KINDS[k].Icon }));
+  }, [active]);
+  const pick = kindPick && parts.some((x) => x.key === kindPick) ? kindPick : null;
+  const listed = useMemo(() => {
+    const rowsOf = pick ? cheaper.filter((r) => kindOf(r.c) === pick) : cheaper;
+    if (sort === "cost") return [...rowsOf].sort((a, b) => monthlyOf(b.c) - monthlyOf(a.c));
+    if (sort === "date") return [...rowsOf].sort((a, b) => (a.c.next ?? "9999").localeCompare(b.c.next ?? "9999"));
+    return rowsOf;
+  }, [cheaper, pick, sort]);
+  const openAdd = (start: { mode: "list" | "manual"; group?: string } = { mode: "list" }) => {
+    setAddStart(start);
+    setAdding(true);
+  };
+  const toList = () => {
+    setSort("save");
+    setKindPick(null);
+    document.getElementById("cm-list")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  };
 
   const paid = (c: Commitment, amount?: number) => {
     change(c.id, (x) => markPaid(x, today, amount));
@@ -170,33 +233,92 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   };
 
   return (
-    <div className="k k-page cm" dir="rtl" data-testid="commitments">
-      <KPageHeader title="التزاماتي" line="أضف اللي تدفعه بشكل متكرر، ونوريك وين تلقاه أرخص، ووين فيه مجال تفاوض على سعره." />
+    <div className="k k-page dy cm cm2" dir="rtl" data-testid="commitments">
+      <KPageHeader title="التزاماتي" line="كل اللي يتكرر عليك دفعه، ووين تلقاه أرخص." />
 
       {state.items.length === 0 ? (
-        <div className="cm-first" data-testid="commit-first">
-          <b>أضف اللي تدفعه، ونشوف لك وين أرخص</b>
-          <span>ابدأ بباقة جوالك واشتراكاتك وفواتيرك. لكل واحد ندوّر لك على سعر أقل منشور لنفس الخدمة، وإذا فيه مجال تفاوض نجهّز لك الرسالة.</span>
-        </div>
+        // The first visit: three ways in, each a picture, and the one button.
+        <section className="dy-plate cm2-plate cm2-plate--first" data-testid="commit-first">
+          <p className="cm2-first-title">أضف اللي تدفعه، ونشوف لك وين أرخص</p>
+          <ul className="cm2-starts">
+            {(
+              [
+                ["mobile", "باقة جوالك", Smartphone, { mode: "list", group: "mobile" }],
+                ["subs", "اشتراكاتك", Tv, { mode: "list", group: "video" }],
+                ["home", "فواتير البيت", Home, { mode: "manual" }],
+              ] as const
+            ).map(([key, label, Icon, start]) => (
+              <li key={key}>
+                <button type="button" onClick={() => openAdd(start)} data-testid={`button-commit-start-${key}`}>
+                  <span style={{ ["--tone" as string]: KINDS[key].color }} aria-hidden>
+                    <Icon />
+                  </span>
+                  {label}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="dy-add" onClick={() => openAdd()} data-testid="button-commit-add">
+            <Plus aria-hidden />
+            أضف التزام
+          </button>
+        </section>
       ) : (
-        <div className="k-chips k-chips--row" role="radiogroup" aria-label="العرض">
-          <KChip as="radio" chosen={tab === "all"} onClick={() => setTab("all")} testId="tab-commit-all">
-            قائمتي
-          </KChip>
-          <KChip as="radio" chosen={tab === "next"} onClick={() => setTab("next")} testId="tab-commit-next">
-            المواعيد الجاية
-          </KChip>
-        </div>
+        // 1. The answer: what it all comes to a month, by kind, and what could be kept.
+        <section className="dy-plate cm2-plate" aria-live="polite" data-testid="commit-plate">
+          <p className="dy-plate-label">تدفع بالشهر</p>
+          <p className="dy-plate-figure">
+            <span data-testid="sum-month">{money(Math.round(sums.month))}</span>
+            <small>ريال</small>
+          </p>
+          <p className="dy-plate-sub">
+            <span data-testid="sum-year">{money(Math.round(sums.year))}</span> ريال بالسنة
+          </p>
+          {parts.length > 1 ? (
+            <div className="dy-disc" data-testid="commit-ring">
+              <SpendDonut parts={parts} totalLabel="بالشهر" onPick={(key) => setKindPick(key as Kind | null)} />
+            </div>
+          ) : null}
+          {canSave > 0 ? (
+            <button type="button" className="cm2-can" onClick={toList} data-testid="commit-can-save">
+              <PiggyBank aria-hidden />
+              <span>
+                تقدر توفّر لغاية <b>{money(canSave)}</b> ريال بالسنة
+              </span>
+              <ChevronLeft aria-hidden />
+            </button>
+          ) : withTalk > 0 ? (
+            <button type="button" className="cm2-can is-talk" onClick={toList} data-testid="commit-can-save">
+              <MessageSquareText aria-hidden />
+              <span>{withTalk === 1 ? "التزام واحد فيه مجال تخفّضه" : withTalk === 2 ? "التزامين فيهم مجال تخفّضهم" : `${withTalk} التزامات فيها مجال تخفّضها`}</span>
+              <ChevronLeft aria-hidden />
+            </button>
+          ) : null}
+          {saved > 0 ? (
+            <p className="cm2-saved" data-testid="commit-saved">
+              <TrendingDown aria-hidden />
+              <span>
+                وفّرت مع ريال+ <b>{money(Math.round(saved))}</b> ريال بالسنة
+              </span>
+            </p>
+          ) : null}
+          <button type="button" className="dy-add" onClick={() => openAdd()} data-testid="button-commit-add">
+            <Plus aria-hidden />
+            أضف التزام
+          </button>
+        </section>
       )}
 
-      <KButton block onClick={() => setAdding(true)} testId="button-commit-add">
-        <Plus aria-hidden />
-        أضف التزام
-      </KButton>
-
-      {tab === "next" ? (
-        <section className="cm-sec" data-testid="commit-next">
-          <p className="cm-explain" data-testid="commit-next-explain">هذي الأربعة عشر يوم الجاية. اليوم اللي تحته نقطة فيه دفعة عليك، وتحتها تفاصيلها.</p>
+      {/* 2. What falls due: the fourteen days, and each payment in them. A late one asks whether he paid. */}
+      {active.some((c) => c.next || c.endsOn) ? (
+        <section className="dy-card cm2-box" aria-labelledby="cm-next-t" data-testid="commit-next">
+          <div className="dy-card-head">
+            <span className="dy-card-icon" aria-hidden>
+              <CalendarClock />
+            </span>
+            <h2 id="cm-next-t">الجاي في 14 يوم</h2>
+            {due > 0 ? <KLabel>{due === 1 ? "دفعة" : due === 2 ? "دفعتين" : `${due} دفعات`}</KLabel> : <span />}
+          </div>
           <ol className="cm-cal" aria-label="الأيام الأربعة عشر الجاية">
             {days.map((d, i) => (
               <li key={d.date} className={`${i === 0 ? "is-today " : ""}${d.count > 0 ? "has-pay" : ""}`} data-testid={`cal-${d.date}`} aria-label={`${d.weekday} ${dateAr(d.date)}${d.count > 0 ? `، ${d.count === 1 ? "دفعة" : `${d.count} دفعات`}` : ""}`}>
@@ -207,144 +329,146 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             ))}
           </ol>
           {rows.length === 0 ? (
-            <p className="k-text-2">{active.length === 0 ? "ما أضفت التزام. اضغط «أضف التزام» وابدأ باللي تدفعه كل شهر." : active.some((c) => c.next) ? "ما عليك دفعات في الـ14 يوم الجاية." : "حدّد موعد الدفع لالتزاماتك من تبويب «الكل» عشان تطلع هنا."}</p>
+            <p className="cm2-note">ما عليك دفعات في الـ14 يوم الجاية.</p>
           ) : (
-            <ul className="cm-list">
+            <ul className="cm2-list">
               {rows.map((r) => (
-                <li key={r.key} className={`cm-up${r.daysLeft < 0 ? " is-late" : ""}`} data-testid={`up-${r.key}`}>
-                  <p className="cm-up-row">
-                    <b>{r.kind === "ends" ? `نهاية التجربة أو العقد: ${r.item.name}` : r.item.name}</b>
-                    <span className="cm-amount">{money(amountOf(r.item))} ريال</span>
-                  </p>
-                  <p className="cm-up-when">
-                    {daysAr(r.daysLeft)}، {dateAr(r.date)}
+                <li key={r.key} className={`cm2-up${r.daysLeft < 0 ? " is-late" : ""}`} data-testid={`up-${r.key}`}>
+                  <CommitSign c={r.item} />
+                  <div className="cm2-main">
+                    <b>{r.item.name}</b>
+                    <span className="cm2-when">{r.kind === "ends" ? `نهاية التجربة أو العقد · ${daysAr(r.daysLeft)}` : `${daysAr(r.daysLeft)} · ${dateAr(r.date)}`}</span>
+                  </div>
+                  <p className="cm2-amt">
+                    <b>{money(amountOf(r.item))}</b>
+                    <small>ريال</small>
                   </p>
                   {r.kind === "ends" ? (
-                    <KButton variant="link" onClick={() => setCancelling(r.item)}>
-                      كيف ألغيه
-                    </KButton>
+                    <div className="cm2-act">
+                      <KButton size="row" variant="secondary" onClick={() => setCancelling(r.item)}>
+                        كيف ألغيه
+                      </KButton>
+                    </div>
                   ) : r.daysLeft < 0 ? (
-                    <p className="cm-ask">
+                    <div className="cm2-act">
                       <span>هل دفعته؟</span>
                       <KButton size="row" variant="secondary" onClick={() => askPaid(r.item)} testId={`button-paid-${r.item.id}`}>
                         <Check aria-hidden />
                         دفعته
                       </KButton>
-                    </p>
+                    </div>
                   ) : null}
                 </li>
               ))}
             </ul>
           )}
         </section>
-      ) : (
-        <section className="cm-sec" data-testid="commit-all">
-          {active.length > 0 ? (
-            <div className={`cm-save${canSave > 0 ? "" : " is-none"}`} data-testid="commit-can-save">
-              {canSave > 0 ? (
-                <>
-                  <span>تقدر توفّر لغاية</span>
-                  <b>
-                    {money(canSave)} <small>ريال بالسنة</small>
-                  </b>
-                  <span>
-                    {withAlt === 1 ? "التزام واحد له" : withAlt === 2 ? "التزامين لهم" : `${withAlt} التزامات لها`} سعر أقل منشور لنفس الخدمة
-                    {withTalk > 0 ? `، و${withTalk === 1 ? "واحد" : withTalk} فيه طرق تخفّضه` : ""}.
-                  </span>
-                </>
-              ) : (
-                <>
-                  <b className="cm-save-quiet">{withTalk > 0 ? "فيه طرق تخفّض بعض التزاماتك" : "ما لقينا سعر أقل منشور لالتزاماتك الحين"}</b>
-                  <span>{withTalk > 0 ? "افتح «شوف الطرق» تحت الالتزام." : "اختر التزامك من القائمة الجاهزة (جوال، اشتراك، فاتورة) عشان نقارن سعره بالمنشور."}</span>
-                </>
-              )}
+      ) : null}
+
+      {/* 3. The list: a sign, a name, an amount, and under it the one thing that would make it cost less. */}
+      {state.items.length > 0 ? (
+        <section className="dy-card cm2-box" id="cm-list" aria-labelledby="cm-all-t" data-testid="commit-all">
+          <div className="dy-card-head">
+            <span className="dy-card-icon" aria-hidden>
+              <ListChecks />
+            </span>
+            <h2 id="cm-all-t">{pick ? KINDS[pick].label : "التزاماتك"}</h2>
+            <KLabel>{listed.length}</KLabel>
+          </div>
+          {active.length > 2 ? (
+            <div className="cm2-sort" role="radiogroup" aria-label="الترتيب" data-testid="commit-sort">
+              <KChip as="radio" chosen={sort === "save"} onClick={() => setSort("save")} testId="chip-sort-save">
+                الأكثر توفير
+              </KChip>
+              <KChip as="radio" chosen={sort === "cost"} onClick={() => setSort("cost")} testId="chip-sort-cost">
+                الأغلى
+              </KChip>
+              <KChip as="radio" chosen={sort === "date"} onClick={() => setSort("date")} testId="chip-sort-date">
+                الأقرب موعد
+              </KChip>
             </div>
           ) : null}
-          <div className="cm-sums cm-sums--quiet">
-            <p>
-              <span>مجموع الشهر</span>
-              <b data-testid="sum-month">{money(sums.month)}</b>
-              <small>ريال</small>
-            </p>
-            <p>
-              <span>مجموع السنة</span>
-              <b data-testid="sum-year">{money(sums.year)}</b>
-              <small>ريال</small>
-            </p>
-          </div>
-          {saved > 0 ? (
-            <p className="cm-saved" data-testid="commit-saved">
-              <TrendingDown aria-hidden />
-              وفّرت مع ريال+: <b>{money(Math.round(saved))}</b> ريال بالسنة
-            </p>
-          ) : null}
           {active.length === 0 ? (
-            <p className="k-text-2">ما عندك التزام نشط. اضغط «أضف التزام».</p>
+            <p className="cm2-note">ما عندك التزام نشط.</p>
           ) : (
-            <ul className="cm-list">
-              {cheaper.map(({ c, best, ways, talk }) => {
+            <ul className="cm2-list">
+              {listed.map(({ c, best, ways, talk }) => {
                 const hint = hintOf(c, state.items, pay, today);
+                const left = c.next ? daysBetween(today, c.next) : null;
                 return (
-                  <li key={c.id} className="cm-row" data-testid={`row-${c.id}`}>
-                    <div className="cm-row-main">
+                  <li key={c.id} className="cm2-row" data-testid={`row-${c.id}`}>
+                    <CommitSign c={c} />
+                    <div className="cm2-main">
                       <b>{c.name}</b>
                       <span>
-                        {money(amountOf(c))} ريال، {everyLabel(c.every)}
-                        {c.variable ? "، متوسط آخر 3 أشهر" : ""}
+                        {everyLabel(c.every)}
+                        {c.next && left != null ? (
+                          <>
+                            {" · "}
+                            <span className={`cm2-when${left < 0 ? " is-late" : ""}`} title={dateAr(c.next)} data-testid={`next-${c.id}`}>
+                              {daysAr(left)}
+                            </span>
+                          </>
+                        ) : null}
                       </span>
-                      {c.next ? <span data-testid={`next-${c.id}`}>الدفعة الجاية {dateAr(c.next)}، {daysAr(daysBetween(today, c.next))}</span> : null}
+                      {c.variable ? <span>متوسط آخر 3 أشهر</span> : null}
                     </div>
+                    <p className="cm2-amt">
+                      <b>{money(amountOf(c))}</b>
+                      <small>ريال</small>
+                    </p>
                     <button type="button" className="cm-more" onClick={() => setMenu(c)} aria-label={`خيارات ${c.name}`} data-testid={`more-${c.id}`}>
                       <MoreVertical aria-hidden />
                     </button>
                     {best ? (
-                      <button type="button" className="cm-deal" onClick={() => setAlts(c)} data-testid={`hint-${c.id}`}>
-                        <span className="cm-deal-tag">أرخص</span>
-                        <span className="cm-deal-words">
-                          <b>{best.titleAr}</b>
-                          <span>وفّر {money(Math.round(best.yearly as number))} ريال بالسنة</span>
+                      <button type="button" className="cm2-hint" onClick={() => setAlts(c)} data-testid={`hint-${c.id}`}>
+                        <span className="cm2-tag">أرخص</span>
+                        <span className="cm2-hint-words">
+                          {best.titleAr}
+                          <b>وفّر {money(Math.round(best.yearly as number))} ريال بالسنة</b>
                         </span>
-                        <span className="cm-deal-go">
-                          شوف البدائل <ChevronLeft aria-hidden />
-                        </span>
+                        <ChevronLeft aria-hidden />
                       </button>
                     ) : ways > 0 ? (
-                      <button type="button" className="cm-deal cm-deal--talk" onClick={() => setWays(c)} data-testid={`ways-${c.id}`}>
-                        <span className="cm-deal-tag">{talk ? "فاوض" : "خفّضه"}</span>
-                        <span className="cm-deal-words">
-                          <b>{talk ? "فيه مجال تفاوض على سعره" : "فيه طرق تدفع أقل"}</b>
-                          <span>{talk ? "جهّزنا لك رسالة ترسلها أنت، ومعها المصدر الرسمي." : "من صفحة الجهة الرسمية نفسها."}</span>
-                        </span>
-                        <span className="cm-deal-go">
-                          شوف الطرق <ChevronLeft aria-hidden />
-                        </span>
+                      <button type="button" className="cm2-hint is-talk" onClick={() => setWays(c)} data-testid={`ways-${c.id}`}>
+                        <span className="cm2-tag">{talk ? "فاوض" : "خفّضه"}</span>
+                        <span className="cm2-hint-words">{talk ? "رسالة تفاوض جاهزة، ومعها المصدر الرسمي" : "طرق تدفع أقل، من الجهة الرسمية"}</span>
+                        <ChevronLeft aria-hidden />
                       </button>
                     ) : hint?.kind === "card" ? (
-                      <p className="cm-hint" data-testid={`hint-${c.id}`}>
-                        <span>{hint.textAr}</span>
+                      <p className="cm2-hint is-card" data-testid={`hint-${c.id}`}>
+                        <span className="cm2-tag">
+                          <CreditCard aria-hidden />
+                        </span>
+                        <span className="cm2-hint-words">{hint.textAr}</span>
                       </p>
-                    ) : (
-                      <p className="cm-none" data-testid={`none-${c.id}`}>
-                        {c.ref ? "سعرك هو الأقل المنشور لهالخدمة الحين." : "كتبته بيدك، فما نقدر نقارن سعره. اختره من القائمة الجاهزة لو موجود."}
+                    ) : c.ref && c.ref.type !== "card" && c.ref.type !== "bill" ? (
+                      <p className="cm2-best" data-testid={`none-${c.id}`}>
+                        <Check aria-hidden /> سعرك الأقل المنشور
                       </p>
-                    )}
+                    ) : null}
                   </li>
                 );
               })}
             </ul>
           )}
-          {off.length > 0 ? (
+          {off.length > 0 && !pick ? (
             <>
-              <h2 className="k-section-title">غير نشط</h2>
-              <ul className="cm-list" data-testid="commit-off">
+              <h3 className="cm2-off-title">غير نشط</h3>
+              <ul className="cm2-list" data-testid="commit-off">
                 {off.map((c) => (
-                  <li key={c.id} className="cm-row is-off" data-testid={`row-${c.id}`}>
-                    <div className="cm-row-main">
+                  <li key={c.id} className="cm2-row is-off" data-testid={`row-${c.id}`}>
+                    <CommitSign c={c} />
+                    <div className="cm2-main">
                       <b>{c.name}</b>
                       <span>
-                        {c.status === "paused" ? "موقوف مؤقتاً" : "ملغي"}، {money(amountOf(c))} ريال، {everyLabel(c.every)}
+                        {c.status === "paused" ? "موقوف مؤقتاً" : "ملغي"}، {everyLabel(c.every)}
                       </span>
                     </div>
+                    <p className="cm2-amt">
+                      <b>{money(amountOf(c))}</b>
+                      <small>ريال</small>
+                    </p>
                     <button type="button" className="cm-more" onClick={() => setMenu(c)} aria-label={`خيارات ${c.name}`} data-testid={`more-${c.id}`}>
                       <MoreVertical aria-hidden />
                     </button>
@@ -354,7 +478,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             </>
           ) : null}
         </section>
-      )}
+      ) : null}
 
       <p className="dy-device" data-testid="commit-device">
         {kept ? "التزاماتك محفوظة على جهازك هذا فقط، وما تنرسل لنا. لو مسحت بيانات المتصفح تروح." : "متصفحك ما سمح لنا نحفظ. التزاماتك بتروح لما تقفل الصفحة."}
@@ -363,6 +487,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
       <AddSheet
         open={adding}
         onOpenChange={setAdding}
+        start={addStart}
         cards={cards}
         have={state.items}
         onAdd={(list, source) => {
@@ -456,7 +581,7 @@ function MenuItem({ icon, label, onClick, testId }: { icon: React.ReactNode; lab
 
 // ------------------------------------------------------------------ adding
 
-function AddSheet({ open, onOpenChange, cards, have, onAdd }: { open: boolean; onOpenChange: (v: boolean) => void; cards: FeeCard[]; have: Commitment[]; onAdd: (list: Commitment[], source: "list" | "manual") => void }) {
+function AddSheet({ open, onOpenChange, start, cards, have, onAdd }: { open: boolean; onOpenChange: (v: boolean) => void; start: { mode: "list" | "manual"; group?: string }; cards: FeeCard[]; have: Commitment[]; onAdd: (list: Commitment[], source: "list" | "manual") => void }) {
   const [mode, setMode] = useState<"list" | "manual">("list");
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("mobile");
@@ -469,9 +594,9 @@ function AddSheet({ open, onOpenChange, cards, have, onAdd }: { open: boolean; o
 
   useEffect(() => {
     if (!open) return;
-    setMode("list");
+    setMode(start.mode);
     setQuery("");
-    setGroup("mobile");
+    setGroup(start.group ?? "mobile");
     setAdded([]);
     setDraft(blank({ name: "", amount: 0 }));
     setAmountText("");
@@ -542,6 +667,7 @@ function AddSheet({ open, onOpenChange, cards, have, onAdd }: { open: boolean; o
                     }}
                     data-testid={`ready-${r.key}`}
                   >
+                    <CommitSign c={{ ref: r.ref, name: r.brand }} size={36} />
                     <span className="cm-ready-name">{r.name}</span>
                     <span className="cm-amount">
                       {r.from ? "من " : ""}
