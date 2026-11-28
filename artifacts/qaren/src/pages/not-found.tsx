@@ -6,7 +6,7 @@ import { openLinks } from "@/lib/features";
 import { NAMES } from "@/lib/names";
 
 const categories = openLinks([
-  ["البطاقات", "/cards"], ["احسب حصادي", "/harvest"], ["العروض", "/offers"], ["الاستثمار", "/investments"],
+  ["البطاقات", "/cards"], ["محفظتي", "/my-wallet"], ["العروض", "/offers"], ["الاستثمار", "/investments"],
   ["السفر", "/travel"], ["الحاسبات", "/calculators"],
   [NAMES.learn, "/learn"], ["المقارنة", "/compare"], ["المفضلة", "/favorites"], ["البنوك", "/banks"],
 ] as const);
