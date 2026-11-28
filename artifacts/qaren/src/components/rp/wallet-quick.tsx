@@ -210,11 +210,14 @@ export function QuickEntry({
         onCommitments={(list) => void applyCommitments(list)}
       />
 
-      <div className="k-row">
-        <KButton variant="link" onClick={onDetailed} testId="button-wallet-quick-detailed">
-          أبي أكتب صرفي بالتفصيل
-        </KButton>
-      </div>
+      {/* 28 Nov 2026 (the owner): with the questions about his spending, not while he picks his cards. */}
+      {step >= 2 ? (
+        <div className="k-row">
+          <KButton variant="link" onClick={onDetailed} testId="button-wallet-quick-detailed">
+            أبي أكتب صرفي بالتفصيل
+          </KButton>
+        </div>
+      ) : null}
     </div>
   );
 }

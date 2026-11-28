@@ -33,3 +33,7 @@
   :root:not(#_):not(#_):not(#_) .dr-dot { transition: none; }
   :root:not(#_):not(#_):not(#_) .dr a:hover .dr-dot { transform: none; }
 }
+
+/* 28 Nov 2026 (the owner: «خلّه يظهر بعد ما يخلص الاختبار»): away while the wallet's questions are on screen (the
+ * page marks them with «rp-focus» on <html>), back with the result. */
+:root.rp-focus:not(#_):not(#_):not(#_) .dr { display: none; }
