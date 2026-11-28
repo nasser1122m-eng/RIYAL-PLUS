@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, CalendarPlus, Check, ChevronDown, ChevronLeft, CircleCheck, CirclePause, CircleX, CreditCard, Droplets, Dumbbell, ExternalLink, Home, ListChecks, MessageSquareText, MoreVertical, Pencil, Plus, RotateCcw, SlidersHorizontal, Smartphone, Tag, TrendingDown, Tv, Unlock, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
+import { CalendarClock, CalendarPlus, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CirclePause, CircleX, CreditCard, Droplets, Dumbbell, ExternalLink, Home, ListChecks, MessageSquareText, MoreVertical, Pencil, Plus, RotateCcw, SlidersHorizontal, Smartphone, Tag, TrendingDown, Tv, Unlock, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
 import { KButton, KChip, KLabel, KPageHeader, KSearch, KSheet } from "@/components/kit";
 import { SpendDonut, type DonutPart } from "@/components/rp/spend-donut";
 import { BrandLogo } from "@/components/rp/wallet-parts";
@@ -12,6 +12,7 @@ import {
   PAY_WAYS,
   QUICK_NAMES,
   activeFirst,
+  advance,
   alternativesOf,
   orderAlternatives,
   type AltWant,
@@ -72,6 +73,49 @@ import "@/components/rp/wallet-dash.css";
  */
 
 const OLD_KEY = "rp-my-subs";
+/**
+ * One month of the calendar: its weeks from Saturday, each day with what falls on it. A commitment's payments are laid
+ * out as they repeat from its next day, so a later month shows them too. Days of the months beside it are dimmed;
+ * days before today carry nothing (a payment whose day has passed sits on today).
+ */
+function monthView(items: Commitment[], today: string, at: number): { year: number; month: number; top: number; total: number; cells: { date: string; day: number; out: boolean; sum: number; count: number }[] } {
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const ty = Number(today.slice(0, 4));
+  const tm = Number(today.slice(5, 7)) - 1;
+  const td = Number(today.slice(8, 10));
+  const left = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate() - td;
+  const first = new Date(Date.UTC(ty, tm + (left >= 7 ? 0 : 1) + at, 1));
+  const year = first.getUTCFullYear();
+  const month = first.getUTCMonth();
+  const saturday = (ms: number) => ms - ((new Date(ms).getUTCDay() + 1) % 7) * 86_400_000;
+  // The month's first week; on the first page it starts no later than today's own week, so today is in sight.
+  let start = saturday(first.getTime());
+  const todayMs = Date.parse(`${today}T00:00:00Z`);
+  if (at === 0 && todayMs < start) start = saturday(todayMs);
+  const last = Date.UTC(year, month + 1, 0);
+  const end = saturday(last) + 6 * 86_400_000;
+  const sums: Record<string, { sum: number; count: number }> = {};
+  for (const c of items) {
+    if (c.status !== "active" || !c.next) continue;
+    let d = c.next < today ? today : c.next;
+    let from = c.next;
+    for (let i = 0; i < 500 && d <= iso(end); i += 1) {
+      if (d >= iso(start)) sums[d] = { sum: (sums[d]?.sum ?? 0) + amountOf(c), count: (sums[d]?.count ?? 0) + 1 };
+      from = advance(from, c.every);
+      d = from < today ? today : from;
+      if (from < today && i > 400) break;
+    }
+  }
+  const cells = [];
+  for (let ms = start; ms <= end; ms += 86_400_000) {
+    const date = iso(ms);
+    const out = new Date(ms).getUTCMonth() !== month;
+    cells.push({ date, day: new Date(ms).getUTCDate(), out, sum: sums[date]?.sum ?? 0, count: sums[date]?.count ?? 0 });
+  }
+  const inMonth = cells.filter((x) => !x.out);
+  return { year, month, cells, top: Math.max(0, ...cells.map((x) => x.sum)), total: inMonth.reduce((t, x) => t + x.sum, 0) };
+}
+
 /**
  * The mark beside «تقدر توفّر»: the riyal that comes back to him, a coin carrying the logo's own plus (28 Nov 2026, the
  * owner: «شيل الخنزير وحط شي له علاقة بثيم المنصة»).
@@ -223,18 +267,10 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   const undated = useMemo(() => active.filter((c) => !c.next), [active]);
   // 28 Nov 2026 (the owner: «خليه ينزل 30 يوم»): the lowered calendar and its list look thirty days ahead; the line on
   // the closed box still speaks of the fourteen.
-  const days = useMemo(() => calendar(state.items, today, 30), [state.items, today]);
   const monthRows = useMemo(() => upcoming(state.items, today, 30), [state.items, today]);
-  // What falls on each day, in riyals (payments only; the end of a trial is marked with no amount).
-  const dayTotals = useMemo(() => {
-    const out: Record<string, number> = {};
-    for (const r of monthRows) if (r.kind === "payment") out[r.markOn] = (out[r.markOn] ?? 0) + amountOf(r.item);
-    return out;
-  }, [monthRows]);
-  const topDay = Math.max(0, ...Object.values(dayTotals));
-  const monthTotal = Object.values(dayTotals).reduce((t, v) => t + v, 0);
-  // The week starts on Saturday: blanks before today put each day under its own letter.
-  const monthLead = (new Date(`${today}T00:00:00Z`).getUTCDay() + 1) % 7;
+  // The month on screen: this month while a week of it is left, the next one after that; the arrows move from there.
+  const [monthAt, setMonthAt] = useState(0);
+  const view = useMemo(() => monthView(state.items, today, monthAt), [state.items, today, monthAt]);
   // The payments among them: the end of a trial or a contract is on the list too, and is not a payment.
   const due = rows.filter((r) => r.kind !== "ends").length;
   // Closed until he opens it; a late payment opens it by itself.
@@ -390,32 +426,39 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             </button>
           ) : null}
           <div id="cm-next-body" hidden={!nextOpen} className="cm2-next-body">
-          {/* 28 Nov 2026 (the owner's pick, «شهر فاتح بالمبالغ»): a light month, the weekdays over it, each payment's
-              amount under its day, the biggest day filled dark, and the thirty days' total under it. */}
+          {/* 28 Nov 2026 (the owner's pick, «شهر فاتح بالمبالغ»): a light month under its own name, the weekdays over it,
+              each payment's amount under its day, the biggest day filled dark, and the month's total under it. The
+              arrows move a month at a time; a later month shows the payments as they will repeat. */}
           <div className="mc" data-testid="commit-month">
+            <div className="mc-head">
+              <b data-testid="commit-month-name">
+                {MONTH_SHORT[view.month]} {view.year}
+              </b>
+              <span>
+                <button type="button" onClick={() => setMonthAt((n) => Math.max(0, n - 1))} disabled={monthAt === 0} aria-label="الشهر اللي قبل" data-testid="button-month-prev">
+                  <ChevronRight aria-hidden />
+                </button>
+                <button type="button" onClick={() => setMonthAt((n) => Math.min(11, n + 1))} disabled={monthAt === 11} aria-label="الشهر اللي بعد" data-testid="button-month-next">
+                  <ChevronLeft aria-hidden />
+                </button>
+              </span>
+            </div>
             <ol className="mc-week" aria-hidden>
               {["س", "ح", "ن", "ث", "ر", "خ", "ج"].map((w) => (
                 <li key={w}>{w}</li>
               ))}
             </ol>
-            <ol className="mc-grid" aria-label="الثلاثين يوم الجاية">
-              {Array.from({ length: monthLead }, (_, k) => (
-                <li key={`lead-${k}`} className="is-blank" aria-hidden />
+            <ol className="mc-grid" aria-label={`أيام ${MONTH_SHORT[view.month]}`}>
+              {view.cells.map((d) => (
+                <li key={d.date} className={`${d.date === today ? "is-today " : ""}${d.sum > 0 || d.count > 0 ? "has-pay " : ""}${d.sum > 0 && d.sum === view.top ? "is-top " : ""}${d.out ? "is-out" : ""}`} data-testid={`cal-${d.date}`} aria-label={`${dateAr(d.date)}${d.count > 0 ? `، ${d.count === 1 ? "دفعة" : `${d.count} دفعات`}${d.sum > 0 ? `، ${money(d.sum)} ريال` : ""}` : ""}`}>
+                  <b aria-hidden>{d.day}</b>
+                  {d.sum > 0 ? <small aria-hidden>{money(Math.round(d.sum))}</small> : null}
+                </li>
               ))}
-              {days.map((d, i) => {
-                const sum = dayTotals[d.date] ?? 0;
-                return (
-                  <li key={d.date} className={`${i === 0 ? "is-today " : ""}${d.count > 0 ? "has-pay " : ""}${sum > 0 && sum === topDay ? "is-top" : ""}`} data-testid={`cal-${d.date}`} aria-label={`${d.weekday} ${dateAr(d.date)}${d.count > 0 ? `، ${d.count === 1 ? "دفعة" : `${d.count} دفعات`}${sum > 0 ? `، ${money(sum)} ريال` : ""}` : ""}`}>
-                    {d.day === 1 || i === 0 ? <em aria-hidden>{MONTH_SHORT[Number(d.date.slice(5, 7)) - 1]}</em> : null}
-                    <b aria-hidden>{d.day}</b>
-                    {sum > 0 ? <small aria-hidden>{money(Math.round(sum))}</small> : d.count > 0 ? <i aria-hidden /> : null}
-                  </li>
-                );
-              })}
             </ol>
             <p className="mc-total" data-testid="commit-month-total">
-              <span>مجموع الـ30 يوم</span>
-              <b>{money(Math.round(monthTotal))} ريال</b>
+              <span>مجموع {MONTH_SHORT[view.month]}</span>
+              <b>{money(Math.round(view.total))} ريال</b>
             </p>
           </div>
           {monthRows.length === 0 ? (

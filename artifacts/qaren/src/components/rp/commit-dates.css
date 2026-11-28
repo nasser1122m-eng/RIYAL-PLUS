@@ -103,3 +103,18 @@
 :root:not(#_):not(#_):not(#_) .mc-total { margin: 4px 0 0; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--seal-paper, #f2f7f4); color: var(--seal-ink-2, #3a5a4c); font-size: 14.5px; }
 :root:not(#_):not(#_):not(#_) .mc-total b { color: var(--seal-ink, #0b3d2e); font-size: 16.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (max-width: 420px) { :root:not(#_):not(#_):not(#_) .mc-grid li small { font-size: 10.5px; } }
+
+/* 28 Nov 2026: the month under its own name, with arrows; the days of the months beside it are dimmed. */
+:root:not(#_):not(#_):not(#_) .mc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+:root:not(#_):not(#_):not(#_) .mc-head b { color: var(--seal-ink, #0b3d2e); font-size: 17px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .mc-head span { display: inline-flex; gap: 4px; }
+:root:not(#_):not(#_):not(#_) .mc-head button { display: grid; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0; border: 1.5px solid var(--seal-line-2, #94b3a3); border-radius: 50%; background: #fff; color: var(--seal-ink, #0b3d2e); cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .mc-head button:disabled { opacity: .35; cursor: default; }
+:root:not(#_):not(#_):not(#_) .mc-head button:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .mc-head button svg { width: 20px; height: 20px; }
+:root:not(#_):not(#_):not(#_) .mc-grid li.is-out { background: none; }
+:root:not(#_):not(#_):not(#_) .mc-grid li.is-out b { color: #8FA69B; }
+:root:not(#_):not(#_):not(#_) .mc-grid li.is-out.has-pay { background: #F1F8F4; box-shadow: inset 0 0 0 1px #CFE7DA; }
+:root:not(#_):not(#_):not(#_) .mc-grid li.is-out.is-top { background: var(--seal-plate, #0b3d2e); }
+:root:not(#_):not(#_):not(#_) .mc-grid li.is-out.is-top b { color: var(--seal-cream, #f3fbf6); }
+:root:not(#_):not(#_):not(#_) .mc-grid li.is-today b { color: var(--seal-ink, #0b3d2e); }
