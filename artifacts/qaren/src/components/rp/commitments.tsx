@@ -72,6 +72,7 @@ import "@/components/rp/wallet-dash.css";
  */
 
 const OLD_KEY = "rp-my-subs";
+const MONTH_SHORT = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 const WEEK_LETTER: Record<string, string> = { الأحد: "ح", الاثنين: "ن", الثلاثاء: "ث", الأربعاء: "ر", الخميس: "خ", الجمعة: "ج", السبت: "س" };
 
 const toAmount = (text: string): number | null => {
@@ -206,7 +207,10 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   const rows = useMemo(() => upcoming(state.items, today), [state.items, today]);
   // 28 Nov 2026: the ones with no day, for «حدّد المواعيد».
   const undated = useMemo(() => active.filter((c) => !c.next), [active]);
-  const days = useMemo(() => calendar(state.items, today), [state.items, today]);
+  // 28 Nov 2026 (the owner: «خليه ينزل 30 يوم»): the lowered calendar and its list look thirty days ahead; the line on
+  // the closed box still speaks of the fourteen.
+  const days = useMemo(() => calendar(state.items, today, 30), [state.items, today]);
+  const monthRows = useMemo(() => upcoming(state.items, today, 30), [state.items, today]);
   // The payments among them: the end of a trial or a contract is on the list too, and is not a payment.
   const due = rows.filter((r) => r.kind !== "ends").length;
   // Closed until he opens it; a late payment opens it by itself.
@@ -362,20 +366,21 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             </button>
           ) : null}
           <div id="cm-next-body" hidden={!nextOpen} className="cm2-next-body">
-          <ol className="cm-cal" aria-label="الأيام الأربعة عشر الجاية">
+          <ol className="cm-cal cm-cal--month" aria-label="الثلاثين يوم الجاية">
             {days.map((d, i) => (
               <li key={d.date} className={`${i === 0 ? "is-today " : ""}${d.count > 0 ? "has-pay" : ""}`} data-testid={`cal-${d.date}`} aria-label={`${d.weekday} ${dateAr(d.date)}${d.count > 0 ? `، ${d.count === 1 ? "دفعة" : `${d.count} دفعات`}` : ""}`}>
                 <span aria-hidden>{WEEK_LETTER[d.weekday]}</span>
                 <b aria-hidden>{d.day}</b>
+                {d.day === 1 || i === 0 ? <em aria-hidden>{MONTH_SHORT[Number(d.date.slice(5, 7)) - 1]}</em> : null}
                 <i aria-hidden />
               </li>
             ))}
           </ol>
-          {rows.length === 0 ? (
-            <p className="cm2-note">ما عليك دفعات في الـ14 يوم الجاية.</p>
+          {monthRows.length === 0 ? (
+            <p className="cm2-note">ما عليك دفعات في الـ30 يوم الجاية.</p>
           ) : (
             <ul className="cm2-list">
-              {rows.map((r) => (
+              {monthRows.map((r) => (
                 <li key={r.key} className={`cm2-up${r.daysLeft < 0 ? " is-late" : ""}`} data-testid={`up-${r.key}`}>
                   <CommitSign c={r.item} />
                   <div className="cm2-main">
