@@ -1057,6 +1057,9 @@ export default function MyWalletPage() {
   const [asking, setAsking] = useState(() => !loadAsked());
   // 17 Nov 2026 (loop 1): a first visit answers the 30-second entry; «عدّل» opens the detailed questions.
   const [quick, setQuick] = useState(() => !loadAsked());
+  // 28 Nov 2026 (the owner: «يرفع كشف حساب»): from his wallet's page the short questions open again at their second
+  // step, where the statement is, with the cards he holds as they are.
+  const [quickAt, setQuickAt] = useState<1 | 2>(1);
   const [estimate, setEstimate] = useState(() => loadEstimate());
   // 17 Nov 2026 (design pass): focus mode while answering. Only the logo stays; the menus and the phone bar wait.
   useEffect(() => {
@@ -1156,9 +1159,12 @@ export default function MyWalletPage() {
   };
   const finishQuick = (q: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare"> & { exact?: boolean }) => {
     clearDraft();
-    const next: WalletChoice = { ...choice, ids: q.ids, total: q.total, amounts: q.amounts, pref: "best", compare: q.compare };
+    // A wallet answered before keeps what it asked for (the kind of reward, and Sharia-compliant cards only from when
+    // that was a question): the short questions ask about neither, so they change neither.
+    const next: WalletChoice = { ...choice, ids: q.ids, total: q.total, amounts: q.amounts, pref: loadAsked() ? choice.pref : "best", compare: choice.compare ?? q.compare };
     setChoice(next);
     saveAsked();
+    setQuickAt(1);
     // His own numbers for each kind are not an estimate.
     saveEstimate(!q.exact);
     setEstimate(!q.exact);
@@ -1243,6 +1249,12 @@ export default function MyWalletPage() {
     setAskFrom(estimate ? 0 : DONE_STEP);
     setAsking(true);
   };
+  const openStatement = () => {
+    setQuickAt(2);
+    setQuick(true);
+    setAsking(true);
+    window.scrollTo({ top: 0 });
+  };
 
   if (part === "subs") {
     return (
@@ -1263,8 +1275,8 @@ export default function MyWalletPage() {
     <>
       {asking && quick ? (
         <div className="k k-page" data-testid="wallet-ask">
-          <KPageHeader title={part === "cards" ? "خلنا نصمّم محفظتك" : "خلنا نحسب حصادك"} line="أربع خطوات، وبدون رقم بطاقة." />
-          <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} doneLabel={part === "cards" ? "صمّم محفظتي" : "احسب حصادي"} />
+          <KPageHeader title={part === "cards" ? "خلنا نصمّم محفظتك" : "خلنا نحسب حصادك"} line="ثلاث خطوات، وبدون رقم بطاقة." />
+          <QuickEntry key={quickAt} startAt={quickAt} cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} doneLabel={part === "cards" ? "صمّم محفظتي" : "احسب حصادي"} guest={isGuest(authLoaded, signedIn)} />
           <GuideBubble id="spend" when title="خلنا نبدأ بصرفك">
             <p>كم تدفع تقريباً في شهر عادي على المقاضي، البنزين، المطاعم وغيرها؟ تقديرك يكفي.</p>
             <p>البطاقة المناسبة لك تعتمد على وين تصرف ووش يهمك، وعشان كذا نستخدم إجاباتك عشان نقترح لك محفظة تناسبك.</p>
@@ -1316,6 +1328,7 @@ export default function MyWalletPage() {
           prefAr={choice.pref === "best" ? "" : `، وتبي ${KIND_AR[choice.pref]}`}
           estimate={estimate}
           onEdit={editNumbers}
+          onStatement={openStatement}
           view={view}
           kind={resultKind}
           kindWorthAr={resultKind ? worthAr(resultKind.sar, resultKind.sarHigh, resultKind.lowAr, resultKind.highAr) : undefined}

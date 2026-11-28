@@ -12,6 +12,11 @@ import { DAILY_CATS, categoryOf, merchantKey, type DailyCat, type KnownStore } f
  * It reads a table: a CSV file as banks export it (or as a spreadsheet saves it), or rows pasted from a statement.
  * No real statements were at hand when this was written, so it goes by what such tables share: a date, a description
  * and an amount in each row, with or without a header. Rows it cannot read are counted and left out, never guessed.
+ *
+ * 28 Nov 2026 (the owner: «يرفع كشف حساب لآخر شهر أو شهرين أو 3 شهور» on «محفظتي»): the same reading now takes a
+ * table from any file (lib/statement-grid.ts turns a PDF, an Excel sheet or a CSV into rows of cells), keeps only the
+ * months he asked for, and takes a second opinion on the names it does not know (lib/statement-ai.ts: the names of
+ * shops only, never an amount, a date or a balance). The sums stay here: nobody else adds them up.
  */
 export interface StatementTx {
   /** «2026-11-26». */
@@ -21,6 +26,10 @@ export interface StatementTx {
   amount: number;
   /** A transfer or a payment by SADAD: never spending, but a rent or an instalment is often one. */
   move?: boolean;
+  /** A transfer: its text may name a person, so it is never sent anywhere and never kept as a commitment's name. */
+  person?: boolean;
+  /** The row itself says it was bought on the internet: its kind when the shop's name does not tell. */
+  online?: boolean;
 }
 
 export interface StatementRead {
@@ -30,6 +39,9 @@ export interface StatementRead {
   /** Rows with no date or no amount we could read. */
   unread: number;
 }
+
+/** A statement as a table: each row its cells, as read from the file. */
+export type Grid = string[][];
 
 /** A line of a CSV file, with quoted cells. */
 function cells(line: string, sep: string): string[] {
@@ -58,6 +70,17 @@ const sepOf = (lines: string[]): string => {
   return tabs >= semis && tabs >= commas && tabs > 0 ? "\t" : semis > commas ? ";" : ",";
 };
 
+/** A CSV file's text, or rows pasted from a statement, as a table. */
+export function textGrid(raw: string): Grid {
+  const lines = plainText(raw)
+    .split(/\r?\n/)
+    .map((l) => l.trimEnd())
+    .filter((l) => l.trim().length > 0);
+  if (lines.length === 0) return [];
+  const sep = sepOf(lines);
+  return lines.map((l) => cells(l, sep));
+}
+
 const HEAD_DATE = /(تاريخ|date)/i;
 const HEAD_TEXT = /(وصف|تفاصيل|البيان|بيان|العملية|description|details|narrat|particular|merchant|transaction)/i;
 const HEAD_OUT = /(مدين|سحب|مسحوب|خصم|debit|withdraw|paid out|money out)/i;
@@ -69,95 +92,304 @@ const INCOME = /(راتب|رواتب|salary|payroll|إيداع|ايداع|deposi
 /** Money that only moves between his own things: never spending, never a commitment. */
 const OWN = /(سداد بطاقة|تسديد بطاقة|card payment|سحب نقدي|صراف|\batm\b|cash withdrawal)/i;
 const MOVE = /(حوالة|حواله|تحويل|transfer|سداد|sadad)/i;
+/** The statement's own lines inside its table: a balance carried over, a total. Never a payment. */
+const NOT_A_ROW = /(opening balance|closing balance|balance (?:brought|carried) forward|\bb\/f\b|\bc\/f\b|الرصيد الافتتاحي|رصيد افتتاحي|الرصيد السابق|رصيد سابق|رصيد مدور|الرصيد الختامي|رصيد ختامي|^\s*(?:sub\s?|grand\s)?totals?\b|^\s*(?:ال)?(?:[إا]جمالي|مجموع))/i;
+/** A line of a page that is the statement's own and no part of a payment: a balance carried over, a total, the page's number. */
+export const ownLine = (text: string): boolean => NOT_A_ROW.test(text) || /^\s*(?:page|صفحة)\s*\d|\bpage\s+\d+\s*(?:of|\/)\s*\d+/i.test(text);
+/** A column that only says which way each row went. */
+const WAY_OUT = /^(?:dr|debit|d|مدين|خصم|سحب)\.?$/i;
+const WAY_IN = /^(?:cr|credit|c|دائن|إيداع|ايداع)\.?$/i;
+/** A header for a column that describes the row and never names the shop: its kind, its channel, its state. */
+const HEAD_SIDE = /(type|نوع|channel|قناة|status|حالة|category|تصنيف|فئة|currency|العملة|branch|فرع|\bmode\b|method|طريقة)/i;
+/** A cell that is a reference, not words: one run of letters and digits. */
+const isCode = (c: string): boolean => /^[A-Za-z0-9\-_/.:#*]{6,}$/.test(c) && /\d/.test(c);
+/** Of two columns that both say «amount», the one in riyals is the payment; the one in the purchase's own currency is not. */
+export const amountRank = (c: string): number => (/(sar|ريال|local|billing|المحلي|محلي)/i.test(c) ? 0 : /(foreign|original|currency|\bfx\b|أجنبي|اجنبي|الأصلي|بالعملة)/i.test(c) ? 2 : 1);
+/** Of those, the ones between people: the row may carry a name. A bill paid through SADAD names a company. */
+const PERSON = /(حوالة|حواله|تحويل|transfer)/i;
+const ONLINE = /(\bonline\b|\becom(?:merce)?\b|e-commerce|\binternet\b|[اإ]نترنت|[اإ]لكتروني)/i;
+
+/**
+ * What a header's cell names, for a reader that has the cells' places on a page (lib/statement-grid.ts). The text is
+ * also tried with its spaces taken out: a PDF often hands over a word's letters one by one.
+ */
+export type HeadKind = "date" | "text" | "out" | "in" | "amount" | "balance";
+export function headKind(cell: string): HeadKind | null {
+  if (cell.length > 40) return null;
+  const is = (re: RegExp) => re.test(cell) || re.test(cell.replace(/\s+/g, ""));
+  if (is(HEAD_BALANCE)) return "balance";
+  if (is(HEAD_DATE)) return "date";
+  const out = is(HEAD_OUT);
+  const inn = is(HEAD_IN);
+  if (out && inn) return "amount";
+  if (out) return "out";
+  if (inn) return "in";
+  if (is(HEAD_AMOUNT)) return "amount";
+  return is(HEAD_TEXT) ? "text" : null;
+}
 
 /** «26/11/2026», «2026-11-26», «26-Nov-2026», «26 نوفمبر 2026»: the date as «2026-11-26», or null. */
 const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12, يناير: 1, فبراير: 2, مارس: 3, أبريل: 4, ابريل: 4, مايو: 5, يونيو: 6, يوليو: 7, أغسطس: 8, اغسطس: 8, سبتمبر: 9, أكتوبر: 10, اكتوبر: 10, نوفمبر: 11, ديسمبر: 12 };
 export function dateOf(raw: string): string | null {
   const t = raw.trim();
   const iso = (y: number, m: number, d: number) => (y >= 2000 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31 ? `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : null);
+  const month = (name: string): number | undefined => MONTHS[name.toLowerCase().slice(0, 3)] ?? MONTHS[name];
+  // «26/11/26»: a year of two digits is this century's, and never one still to come (a Hijri «17/06/48» is not 2048).
+  const short = (yy: number): number => (2000 + yy <= new Date().getUTCFullYear() + 1 ? 2000 + yy : 0);
   let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(t);
   if (m) return iso(+m[1], +m[2], +m[3]);
   m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/.exec(t);
   if (m) return iso(+m[3], +m[2], +m[1]);
-  m = /^(\d{1,2})[-/. ]\s*([A-Za-z؀-ۿ]{3,})[-/. ,]\s*(\d{4})/.exec(t);
+  m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2})(?!\d)/.exec(t);
+  if (m) return iso(short(+m[3]), +m[2], +m[1]);
+  m = /^(\d{1,2})[-/. ]\s*([A-Za-z؀-ۿ]{3,})[-/. ,]\s*(\d{4}|\d{2})(?!\d)/.exec(t);
   if (m) {
-    const mon = MONTHS[m[2].toLowerCase().slice(0, 3)] ?? MONTHS[m[2]];
-    return mon ? iso(+m[3], mon, +m[1]) : null;
+    const mon = month(m[2]);
+    return mon ? iso(m[3].length === 2 ? short(+m[3]) : +m[3], mon, +m[1]) : null;
+  }
+  m = /^([A-Za-z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4})/.exec(t);
+  if (m) {
+    const mon = month(m[1]);
+    return mon ? iso(+m[3], mon, +m[2]) : null;
   }
   return null;
 }
 
-/** «1,234.50», «(120.00)», «-45», «45.00 SAR»: the number, or null. A statement's own minus or brackets mean money out. */
-function amountOf(raw: string): { value: number; out: boolean } | null {
-  const t = raw.replace(/(SAR|SR|ر\.?\s?س\.?|ريال|﷼)/gi, "").trim();
+interface Amount {
+  value: number;
+  /** The statement's own minus, brackets or «DR»: money out, on most statements. */
+  out: boolean;
+  /** «CR» beside the number: money in. */
+  cr: boolean;
+  dr: boolean;
+}
+/** «1,234.50», «(120.00)», «-45», «45.00 SAR», «45.00 DR»: the number, or null. */
+export function amountOf(raw: string): Amount | null {
+  const dr = /\bDR\b/i.test(raw);
+  const cr = /\bCR\b/i.test(raw);
+  const t = raw.replace(/(SAR|SR|ر\.?\s?س\.?|ريال|﷼|\bDR\b|\bCR\b)/gi, "").trim();
   if (!t || !/\d/.test(t) || /[A-Za-z؀-ۿ]/.test(t)) return null;
-  const neg = /^\(.*\)$/.test(t) || /^-/.test(t) || /-$/.test(t) || /\bDR\b/i.test(raw);
+  const neg = /^\(.*\)$/.test(t) || /^-/.test(t) || /-$/.test(t);
   const n = Number(t.replace(/[(),\s+-]/g, ""));
-  return Number.isFinite(n) && n > 0 && n < 10_000_000 ? { value: Math.round(n * 100) / 100, out: neg } : null;
+  return Number.isFinite(n) && n > 0 && n < 10_000_000 ? { value: Math.round(n * 100) / 100, out: neg || dr, cr, dr } : null;
 }
 
-export function readStatement(raw: string): StatementRead {
-  const lines = plainText(raw)
-    .split(/\r?\n/)
-    .map((l) => l.trimEnd())
-    .filter((l) => l.trim().length > 0);
+/** A balance with its own sign, for telling money out from money in when the amounts carry no sign. */
+function balanceOf(raw: string): number | null {
+  const a = amountOf(raw);
+  if (a) return a.out && !a.dr ? -a.value : a.value;
+  return /^[\s(]*-?0+(?:[.,]0+)?[\s)]*(?:SAR|SR|ريال)?$/i.test(raw.trim()) ? 0 : null;
+}
+
+/**
+ * The shop in a statement's description: «POS PURCHASE PANDA 1123 RIYADH» → «PANDA RIYADH». The words every row
+ * carries (how it was paid), the terminal and reference numbers and the card's digits say nothing about where the
+ * money went, and they change from row to row, which would hide a payment that repeats.
+ */
+const WORDS_OUT = /\b(?:pos|purchase|mada|visa|master\s?card|apple\s?pay|ecom(?:merce)?|e-commerce|online|internet|card|ref(?:erence)?(?:\s?no)?|auth(?:orization)?|trx|txn|contactless|atheer|sadad|bill\s?payment|sar|usd|eur|gbp|aed|kwd|bhd|qar|omr|egp)\b\.?/gi;
+const WORDS_OUT_AR = /(?:عملية\s+)?(?:شراء|مشتريات)(?:\s+عبر)?(?:\s+نقاط\s+(?:ال)?بيع|\s+(?:ال)?[اإ]نترنت)?|نقاط\s+(?:ال)?بيع|عبر\s+(?:ال)?[اإ]نترنت|بطاقة\s+رقم|(?:سداد|دفع)\s+(?:ال)?(?:فاتورة|فواتير)(?:\s+سداد)?/g;
+/** A token of digits and marks only: a branch, a time, a reference. (Arabic letters are not «\w» to a pattern, so the marks are named.) */
+const MARKS_ONLY = /^[\d.,:;/\\|#*()[\]{}<>+=_~'"!?@%$^-]+$/;
+export function shopOf(text: string): string {
+  const plain = text.replace(/\s+/g, " ").trim();
+  const kept = plain
+    // «3 OF 4» on an instalment's row: which one it is, not who took it.
+    .replace(/\b\d+\s*(?:of|من)\s*\d+\b/gi, " ")
+    .replace(WORDS_OUT, " ")
+    .replace(WORDS_OUT_AR, " ")
+    .split(/\s+/)
+    // Out: numbers and marks, a card's masked digits («****4455»), a long reference inside a word, and «مدى».
+    .filter((w) => w.length > 0 && !MARKS_ONLY.test(w.replace(/[xX*]+(?=\d)/g, "")) && !/\d{5,}/.test(w) && w !== "مدى")
+    .join(" ")
+    .replace(/^[\s\-:/|.,]+|[\s\-:/|.,]+$/g, "")
+    .trim();
+  return (kept.length >= 3 ? kept : plain).slice(0, 60);
+}
+
+interface Row {
+  date: string;
+  /** The shop's cell. */
+  text: string;
+  /** Every word of the row, for what kind of row it is. */
+  words: string;
+  /** The row's own «DR» or «CR», from a column that says nothing else. */
+  way: "out" | "in" | null;
+  /** Two columns, money out and money in: the one that holds a number says which. */
+  out: number | null;
+  inn: number | null;
+  /** One amount column, or no header at all. */
+  amount: Amount | null;
+  balance: number | null;
+}
+
+/** The statement's rows, once the file is a table: a header when it has one, then a date, a description and an amount in each row. */
+export function readRows(grid: Grid): StatementRead {
   const out: StatementRead = { txs: [], ignored: 0, unread: 0 };
-  if (lines.length === 0) return out;
-  const sep = sepOf(lines);
-  const rows = lines.map((l) => cells(l, sep));
+  const rows = grid.map((r) => r.map((c) => plainText(String(c ?? "")).trim())).filter((r) => r.some((c) => c.length > 0));
+  if (rows.length === 0) return out;
 
-  // The header, when the table has one: the first of the early rows that names a date and an amount or a description.
-  const headAt = rows.slice(0, 15).findIndex((r) => r.some((c) => HEAD_DATE.test(c)) && r.some((c) => HEAD_AMOUNT.test(c) || HEAD_OUT.test(c) || HEAD_TEXT.test(c)));
+  // The header, when the table has one: among the early rows, the one that names a date and the most of the other
+  // columns. A header's cells are short; a line of the account's details above the table is not one.
+  const short = (r: string[]) => r.filter((c) => c.length <= 40 && !/\d/.test(c));
+  const heads = (r: string[]): number => {
+    const s = short(r);
+    if (!s.some((c) => HEAD_DATE.test(c))) return 0;
+    return [HEAD_TEXT, HEAD_OUT, HEAD_IN, HEAD_AMOUNT, HEAD_BALANCE].filter((re) => s.some((c) => re.test(c) && !(re === HEAD_TEXT && HEAD_DATE.test(c)))).length;
+  };
+  let headAt = -1;
+  let best = 0;
+  rows.slice(0, 40).forEach((r, i) => {
+    const n = heads(r);
+    if (n > best && r.some((c) => HEAD_AMOUNT.test(c) || HEAD_OUT.test(c) || HEAD_TEXT.test(c))) (best = n), (headAt = i);
+  });
   const head = headAt >= 0 ? rows[headAt] : null;
-  const col = (re: RegExp, not?: RegExp) => (head ? head.findIndex((c) => re.test(c) && !(not && not.test(c))) : -1);
+  const data = rows.slice(headAt + 1);
+  const dated = data.filter((r) => r.some((c) => dateOf(c) != null));
+  const width = Math.max(...rows.map((r) => r.length));
+  const columns = Array.from({ length: width }, (_, i) => i);
+  const filled = (i: number): string[] => dated.map((r) => r[i] ?? "").filter((c) => c.length > 0);
+  // A column that only says «DR» or «CR» (or «مدين», «دائن») on each row: the way the money went, beside its amount.
+  const cWay = columns.find((i) => filled(i).length >= Math.max(2, dated.length * 0.8) && filled(i).every((c) => WAY_OUT.test(c) || WAY_IN.test(c))) ?? -1;
+  const col = (re: RegExp, not?: RegExp) => (head ? head.findIndex((c, i) => i !== cWay && re.test(c) && !(not && not.test(c))) : -1);
   const cDate = col(HEAD_DATE);
-  const cText = col(HEAD_TEXT, HEAD_DATE);
-  const cOut = col(HEAD_OUT);
-  const cIn = col(HEAD_IN);
-  const cAmount = col(HEAD_AMOUNT, HEAD_BALANCE);
+  const cOutRaw = col(HEAD_OUT);
+  const cInRaw = col(HEAD_IN);
+  // «مدين/دائن» in one cell is one signed column, not two.
+  const twoColumns = cOutRaw >= 0 && cOutRaw !== cInRaw;
+  const cOut = twoColumns ? cOutRaw : -1;
+  const cIn = twoColumns ? cInRaw : -1;
+  const amounts = head ? columns.filter((i) => i !== cWay && HEAD_AMOUNT.test(head[i] ?? "") && !/(رصيد|balance|تاريخ|date)/i.test(head[i] ?? "")).sort((x, y) => amountRank(head[x]) - amountRank(head[y]) || x - y) : [];
+  const cAmount = twoColumns ? -1 : cOutRaw >= 0 ? cOutRaw : (amounts[0] ?? -1);
   const cBalance = col(HEAD_BALANCE);
+  // The description. A table may hold several columns of words (a kind of transaction, the shop, a channel): the
+  // shop is the one whose words change most from row to row, unless the header's own description does about as
+  // well. A column of references changes on every row and says nothing, so it is never the one.
+  const taken = new Set([cDate, cOut, cIn, cAmount, cBalance, cWay, ...amounts]);
+  const wordy = (i: number): boolean => {
+    const cells = filled(i);
+    return cells.length > 0 && cells.filter((c) => dateOf(c) == null && amountOf(c) == null).length >= cells.length * 0.5 && !(head && HEAD_DATE.test(head[i] ?? ""));
+  };
+  const textCols = head ? columns.filter((i) => !taken.has(i) && wordy(i)) : [];
+  const variety = (i: number): number => new Set(filled(i).filter((c) => !isCode(c))).size;
+  const codes = (i: number): boolean => filled(i).filter(isCode).length >= filled(i).length * 0.7;
+  const side = (i: number): boolean => head != null && HEAD_SIDE.test(head[i] ?? "");
+  const named = head ? head.findIndex((c, i) => i !== cWay && HEAD_TEXT.test(c) && !HEAD_DATE.test(c) && !side(i)) : -1;
+  const most = textCols.filter((i) => !codes(i) && !side(i)).sort((x, y) => variety(y) - variety(x) || x - y)[0] ?? -1;
+  const cText = named >= 0 && textCols.includes(named) && !codes(named) && variety(named) * 2 >= variety(most) ? named : most >= 0 ? most : named >= 0 ? named : col(HEAD_TEXT, HEAD_DATE);
 
-  for (const r of rows.slice(headAt + 1)) {
+  const read: Row[] = [];
+  for (const r of data) {
     const dateAt = cDate >= 0 && dateOf(r[cDate] ?? "") ? cDate : r.findIndex((c) => dateOf(c) != null);
     const date = dateAt >= 0 ? dateOf(r[dateAt]) : null;
     if (!date) {
       out.unread++;
       continue;
     }
-    // The description: its own column, or the longest cell that is neither a date nor a number.
-    const text = (cText >= 0 ? r[cText] : undefined) ?? [...r].filter((c, i) => i !== dateAt && !amountOf(c) && !dateOf(c)).sort((a, b) => b.length - a.length)[0] ?? "";
+    // The shop: its own column, or the longest cell that is neither a date nor a number. And every word of the row,
+    // for what kind of row it is (money in, a transfer, a purchase on the internet).
+    const loose = r.filter((c, i) => i !== dateAt && !amountOf(c) && !dateOf(c));
+    const text = (cText >= 0 ? r[cText] : undefined) || [...loose].sort((a, b) => b.length - a.length)[0] || "";
+    const words = (head ? textCols.map((i) => r[i] ?? "").filter((c) => c && !isCode(c)) : loose).join(" ");
+    const way = cWay >= 0 ? (WAY_OUT.test(r[cWay] ?? "") ? "out" : WAY_IN.test(r[cWay] ?? "") ? "in" : null) : null;
+    const row: Row = { date, text, words: words || text, way, out: null, inn: null, amount: null, balance: cBalance >= 0 ? balanceOf(r[cBalance] ?? "") : null };
+    if (cOut >= 0) {
+      row.out = amountOf(r[cOut] ?? "")?.value ?? null;
+      row.inn = cIn >= 0 ? (amountOf(r[cIn] ?? "")?.value ?? null) : null;
+    } else if (cAmount >= 0) {
+      row.amount = amountOf(r[cAmount] ?? "");
+    } else {
+      // No header: the first number in the row that is not the date; in a wider row the last one is the balance.
+      const nums = r.map((c, i) => ({ i, a: i === dateAt || i === cWay || dateOf(c) ? null : amountOf(c) })).filter((x): x is { i: number; a: Amount } => x.a != null);
+      row.amount = nums[0]?.a ?? null;
+      if (nums.length > 1) row.balance = balanceOf(r[nums[nums.length - 1].i]);
+    }
+    read.push(row);
+  }
+
+  // One amount column: which rows are money out? The statement's own marks say, when it has them; then the balance
+  // (it falls when money goes out); and with neither, every row is taken as money out but the ones named as income.
+  const single = read.filter((x) => x.amount != null);
+  const asc = read.length < 2 || read[0].date <= read[read.length - 1].date;
+  const byBalance = (i: number): "out" | "in" | null => {
+    const me = read[i];
+    const before = read[asc ? i - 1 : i + 1];
+    if (!me?.amount || me.balance == null || before?.balance == null) return null;
+    const moved = me.balance - before.balance;
+    return Math.abs(Math.abs(moved) - me.amount.value) > 0.011 ? null : moved < 0 ? "out" : "in";
+  };
+  const anyDrCr = single.some((x) => x.amount!.dr || x.amount!.cr);
+  const anyDr = single.some((x) => x.amount!.dr);
+  const signed = single.filter((x) => x.amount!.out).length;
+  // A minus is money out on an account's statement, and money back on a card's. The balance tells which when it is
+  // there; without it, the sign most rows carry is the purchases': people buy more often than they are paid.
+  let minusIsOut = signed * 2 >= single.length;
+  if (signed > 0 && !anyDrCr) {
+    let agree = 0;
+    let differ = 0;
+    read.forEach((x, i) => {
+      const way = x.amount ? byBalance(i) : null;
+      if (way) (way === "out") === x.amount!.out ? agree++ : differ++;
+    });
+    if (agree + differ >= 3) minusIsOut = agree >= differ;
+  }
+
+  read.forEach((x, i) => {
     let amount: number | null = null;
     if (cOut >= 0) {
-      amount = amountOf(r[cOut] ?? "")?.value ?? null;
-      if (amount == null && cIn >= 0 && amountOf(r[cIn] ?? "")) {
-        out.ignored++;
-        continue;
-      }
-    } else if (cAmount >= 0) {
-      const a = amountOf(r[cAmount] ?? "");
-      // One amount column: a statement that signs money out leaves money in unsigned.
-      if (a && !a.out && rows.slice(headAt + 1).some((x) => amountOf(x[cAmount] ?? "")?.out)) {
-        out.ignored++;
-        continue;
-      }
-      amount = a?.value ?? null;
-    } else {
-      // No header: the first number in the row that is not the date and not the last column of a wider row (a balance).
-      const nums = r.map((c, i) => ({ i, a: i === dateAt ? null : amountOf(c) })).filter((x): x is { i: number; a: { value: number; out: boolean } } => x.a != null && x.i !== cBalance);
-      amount = (nums.length > 1 ? nums[0] : nums[0])?.a.value ?? null;
+      if (x.out != null) amount = x.out;
+      else if (x.inn != null) return void out.ignored++;
+    } else if (x.amount) {
+      const a = x.amount;
+      const way: "out" | "in" = x.way ?? (anyDrCr ? (a.dr ? "out" : a.cr ? "in" : anyDr ? "in" : "out") : signed > 0 ? (a.out === minusIsOut ? "out" : "in") : (byBalance(i) ?? "out"));
+      if (way === "in") return void out.ignored++;
+      amount = a.value;
     }
-    if (amount == null) {
-      out.unread++;
-      continue;
-    }
-    if (INCOME.test(text) || OWN.test(text)) {
-      out.ignored++;
-      continue;
-    }
-    out.txs.push({ date, merchant: text.replace(/\s+/g, " ").trim().slice(0, 60), amount, ...(MOVE.test(text) ? { move: true } : {}) });
-  }
+    if (amount == null) return void out.unread++;
+    if (NOT_A_ROW.test(x.words)) return void out.unread++;
+    if (INCOME.test(x.words) || OWN.test(x.words)) return void out.ignored++;
+    out.txs.push({ date: x.date, merchant: shopOf(x.text), amount, ...(MOVE.test(x.words) ? { move: true } : {}), ...(PERSON.test(x.words) ? { person: true } : {}), ...(ONLINE.test(x.words) ? { online: true } : {}) });
+  });
   return out;
 }
+
+export const readStatement = (raw: string): StatementRead => readRows(textGrid(raw));
+
+// ------------------------------------------------------------------ the months he asked for
+
+const dayMs = 86_400_000;
+const utc = (iso: string): number => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+const isoOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+
+export interface StatementWindow {
+  txs: StatementTx[];
+  /** The first and the last day read, «2026-09-01». */
+  from: string;
+  to: string;
+  /** What the sums are divided by to give a month's: the days read as months, never under one and never over `n`. */
+  months: number;
+}
+
+/**
+ * The statement's last `n` months, counted back from its newest row (the owner, 28 Nov 2026: «لآخر شهر أو شهرين أو 3
+ * شهور، هو يختار»). A file that holds less than he asked for is read as far as it goes, and the month's average is
+ * taken over the days it really covers.
+ */
+export function lastMonths(txs: StatementTx[], n: number): StatementWindow {
+  if (txs.length === 0) return { txs: [], from: "", to: "", months: 1 };
+  const to = txs.reduce((m, t) => (t.date > m ? t.date : m), txs[0].date);
+  const end = new Date(utc(to));
+  // The same day `n` months earlier (the 31st of a month with 30 days is its 30th); rows after it are in.
+  const y = end.getUTCFullYear();
+  const m = end.getUTCMonth() - n;
+  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const cut = isoOf(Date.UTC(y, m, Math.min(end.getUTCDate(), lastDay)));
+  const kept = txs.filter((t) => t.date > cut);
+  const from = kept.reduce((a, t) => (t.date < a ? t.date : a), to);
+  const days = Math.round((utc(to) - utc(from)) / dayMs) + 1;
+  return { txs: kept, from, to, months: Math.min(n, Math.max(1, days / 30.44)) };
+}
+
+// ------------------------------------------------------------------ what it says
 
 export interface StatementSummary {
   /** The months the statement covers, «2026-11». */
@@ -174,6 +406,8 @@ export type RecurEvery = "month" | "quarter" | "half" | "year";
 export interface Recurring {
   key: string;
   name: string;
+  /** The company's name as people know it («Netflix»), when the second opinion gave one. */
+  label?: string;
   /** What it takes each time, the middle of the amounts seen. */
   amount: number;
   /** How many times it was seen. */
@@ -187,6 +421,22 @@ export interface Recurring {
    * false the row only looks like one (same amount, same day), and it is left unticked for him to judge.
    */
   sure: boolean;
+  /** A transfer: its text may name a person, so it is never sent anywhere and never kept as a commitment's name. */
+  person?: boolean;
+}
+
+/** A second opinion on a name we did not know (lib/statement-ai.ts), by the name's key. */
+export interface Verdict {
+  cat?: DailyCat;
+  kind?: RecurKind | "none";
+  label?: string;
+}
+export interface SummaryOptions {
+  /** Divide the sums by this many months (lastMonths), instead of the calendar months the rows fall in. */
+  months?: number;
+  verdicts?: Record<string, Verdict>;
+  /** Also show a subscription or a bill seen only once, unticked: a single month cannot show that it repeats. */
+  once?: boolean;
 }
 
 /**
@@ -197,6 +447,12 @@ const SUB_NAMES = /(netflix|نتفل[يى]كس|shahid|شاهد|osn|disney|youtub
 const BILL_NAMES = /(\bstc\b|mobily|موبايلي|zain|زين|virgin|salam|سلام|الكهرباء|كهرباء|electricity|\bsec\b|المياه|مياه|water|\bnwc\b|إنترنت|انترنت|internet|fiber|فايبر|تأمين|تامين|insurance|gym|fitness|نادي|لياقة|مفوتر)/i;
 const RENT_NAMES = /(إيجار|ايجار|أجار|اجار|ejar|\brent)/i;
 const LOAN_NAMES = /(قسط|أقساط|اقساط|تمويل|قرض|installment|instalment|financ|\bloan|murabaha|مرابحة|tamara|تمارا|tabby|تابي)/i;
+/** Seen once, a name is taken for a subscription only when it sells nothing else: a shop that also has a membership is a purchase until it repeats. */
+const ONLY_SUBS = /(netflix|نتفل[يى]كس|shahid|osn|disney|youtube|spotify|anghami|أنغامي|انغامي|apple\.com\/bill|itunes|icloud|google\s?(one|storage)|chatgpt|openai|adobe|canva|crunchyroll|\btod\b|jawwy|stc tv|اشتراك|subscription|membership|عضوية)/i;
+const ONLY_BILLS = /(\bstc\b|mobily|موبايلي|\bzain\b|virgin mobile|lebara|saudi electricity|السعودية للكهرباء|national water|المياه الوطنية|fitness\s?time|وقت اللياقة)/i;
+
+const ruleKind = (name: string): RecurKind | null => (RENT_NAMES.test(name) ? "rent" : LOAN_NAMES.test(name) ? "loan" : SUB_NAMES.test(name) ? "sub" : BILL_NAMES.test(name) ? "bill" : null);
+const isKind = (k: Verdict["kind"]): k is RecurKind => k === "sub" || k === "bill" || k === "rent" || k === "loan";
 
 /** The steps between the months it was seen in: 1 monthly, 3 quarterly, 6 half-yearly, 12 yearly; null when uneven. */
 function everyOf(months: string[]): RecurEvery | null {
@@ -213,6 +469,10 @@ const middle = (xs: number[]): number => [...xs].sort((a, b) => a - b)[Math.floo
 /** Everyday spending: a shop of these kinds visited every month is spending, never a commitment. */
 const EVERYDAY: DailyCat[] = ["groceries", "dining", "fuel", "shopping"];
 
+/** A purchase's kind: what we know of the shop, then the second opinion, then the row's own word that it was online. */
+const catOf = (t: StatementTx, answered: Record<string, DailyCat>, stores: KnownStore[], verdicts: Record<string, Verdict>): DailyCat | null =>
+  categoryOf(t.merchant, answered, stores) ?? verdicts[merchantKey(t.merchant)]?.cat ?? (t.online ? "online" : null);
+
 /**
  * What the statement says: what repeats, and a month's spending on each kind without it.
  *
@@ -222,9 +482,10 @@ const EVERYDAY: DailyCat[] = ["groceries", "dining", "fuel", "shopping"];
  * or instalment is asked about under that name; a restaurant or a shop is dropped; any other name is shown unticked,
  * for him to judge. What he may add is a commitment, so it is left out of the kinds' sums.
  */
-export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>, stores: KnownStore[]): StatementSummary {
+export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>, stores: KnownStore[], opts: SummaryOptions = {}): StatementSummary {
+  const verdicts = opts.verdicts ?? {};
   const months = [...new Set(txs.map((t) => t.date.slice(0, 7)))].sort();
-  const n = Math.max(1, months.length);
+  const n = opts.months ?? Math.max(1, months.length);
   const byName = new Map<string, StatementTx[]>();
   for (const t of txs) {
     const key = merchantKey(t.merchant);
@@ -233,20 +494,29 @@ export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>
   const recurring: Recurring[] = [];
   const repeats = new Set<string>();
   for (const [key, list] of byName) {
+    const name = list[0].merchant;
+    const said = verdicts[key];
+    const move = list[0].move === true;
+    const person = list[0].person === true;
+    if (list.length === 1) {
+      // Once only: shown, unticked, when the name sells nothing but a subscription or sends a bill.
+      const kind: RecurKind | null = !opts.once || person ? null : ONLY_SUBS.test(name) ? "sub" : ONLY_BILLS.test(name) ? "bill" : said?.kind === "sub" || said?.kind === "bill" ? said.kind : null;
+      if (kind) recurring.push({ key, name, ...(said?.label ? { label: said.label } : {}), amount: list[0].amount, times: 1, day: Number(list[0].date.slice(8, 10)), kind, every: "month", sure: false });
+      continue;
+    }
     const seen = list.map((t) => t.date.slice(0, 7));
-    if (list.length < 2 || new Set(seen).size !== list.length) continue;
+    if (new Set(seen).size !== list.length) continue;
     const every = everyOf(seen);
     if (!every) continue;
     const mid = middle(list.map((t) => t.amount));
     const days = list.map((t) => Number(t.date.slice(8, 10)));
     if (!list.every((t) => Math.abs(t.amount - mid) <= mid * 0.05) || Math.max(...days) - Math.min(...days) > 5) continue;
-    const name = list[0].merchant;
-    const kind: RecurKind | null = RENT_NAMES.test(name) ? "rent" : LOAN_NAMES.test(name) ? "loan" : SUB_NAMES.test(name) ? "sub" : BILL_NAMES.test(name) ? "bill" : null;
-    const cat = categoryOf(name, answered, stores);
+    const kind: RecurKind | null = ruleKind(name) ?? (isKind(said?.kind) ? said.kind : null);
+    const cat = catOf(list[0], answered, stores, verdicts);
     // A plain transfer with no word for what it is, and an everyday shop, are not commitments.
-    if (!kind && (list[0].move || (cat && EVERYDAY.includes(cat)))) continue;
+    if (!kind && (move || (cat && EVERYDAY.includes(cat)))) continue;
     const last = [...list].sort((a, b) => b.date.localeCompare(a.date))[0];
-    recurring.push({ key, name: last.merchant, amount: mid, times: list.length, day: Number(last.date.slice(8, 10)), kind: kind ?? "sub", every, sure: kind != null });
+    recurring.push({ key, name: last.merchant, ...(said?.label && !person ? { label: said.label } : {}), amount: mid, times: list.length, day: Number(last.date.slice(8, 10)), kind: kind ?? "sub", every, sure: kind != null, ...(person ? { person: true } : {}) });
     // Every row shown under «يتكرر» is out of the kinds' sums, ticked or not: the page says so over the sums.
     repeats.add(key);
   }
@@ -254,10 +524,34 @@ export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>
   let unknown = 0;
   for (const t of txs) {
     if (t.move || repeats.has(merchantKey(t.merchant))) continue;
-    const cat = categoryOf(t.merchant, answered, stores);
+    const cat = catOf(t, answered, stores, verdicts);
     if (!cat) unknown++;
     sums[cat ?? "other"] += t.amount;
   }
   const monthly = Object.fromEntries(DAILY_CATS.map(({ key }) => [key, Math.round(sums[key] / n / 10) * 10])) as Record<DailyCat, number>;
-  return { months, monthly, unknown, recurring: recurring.sort((a, b) => Number(b.sure) - Number(a.sure) || b.amount - a.amount).slice(0, 20) };
+  return { months, monthly, unknown, recurring: recurring.sort((a, b) => Number(b.sure) - Number(a.sure) || Number(b.times > 1) - Number(a.times > 1) || b.amount - a.amount).slice(0, 20) };
+}
+
+/**
+ * The names worth a second opinion: shops whose kind we could not tell, and names that came in more than one month or
+ * sell only a subscription or a bill (for the name people know them by). Never a transfer: its text may name a person.
+ * The largest spending first, so a cap leaves out the least of it.
+ */
+export function namesToAsk(txs: StatementTx[], answered: Record<string, DailyCat>, stores: KnownStore[], max = 150): { key: string; name: string }[] {
+  const by = new Map<string, { name: string; sum: number; months: Set<string>; unknown: boolean }>();
+  for (const t of txs) {
+    if (t.person) continue;
+    const key = merchantKey(t.merchant);
+    if (key.length < 3) continue;
+    // A bill paid through SADAD is never spending on a kind, so its kind is not asked; who sends it may be.
+    const row = by.get(key) ?? { name: t.merchant, sum: 0, months: new Set<string>(), unknown: !t.move && categoryOf(t.merchant, answered, stores) == null };
+    row.sum += t.amount;
+    row.months.add(t.date.slice(0, 7));
+    by.set(key, row);
+  }
+  return [...by.entries()]
+    .filter(([, r]) => r.unknown || r.months.size > 1 || ONLY_SUBS.test(r.name) || ONLY_BILLS.test(r.name))
+    .sort((a, b) => b[1].sum - a[1].sum)
+    .slice(0, max)
+    .map(([key, r]) => ({ key, name: r.name }));
 }

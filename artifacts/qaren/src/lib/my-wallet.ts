@@ -49,6 +49,9 @@ export interface WalletChoice {
    * 20 Nov 2026 (Nasser's builder prompt): his answer to «وش نقارن بطاقتك فيه؟», the first question. «islamic»: only
    * the cards the database lists as Sharia-compliant are ever suggested to him. Unset on a wallet saved before the
    * question existed, which means every card.
+   *
+   * 28 Nov 2026 (the owner): the question is no longer asked, so a new answer is always «all». A wallet that
+   * answered «islamic» while it was asked keeps that answer until its questions are answered again.
    */
   compare?: "all" | "islamic";
 }

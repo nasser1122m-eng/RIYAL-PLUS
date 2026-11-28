@@ -8,6 +8,7 @@ import { offerLetter } from "@/components/rp/offer-tile";
 import { PayHere } from "@/components/rp/pay-here";
 import { SpendDonut, type DonutPart } from "@/components/rp/spend-donut";
 import { CardArt, useCountUp } from "@/components/rp/wallet-phone";
+import { StatementAdded } from "@/components/rp/wallet-statement";
 import { ApplyAction, heldMoney, planMoney, yours, type ResultView } from "@/components/rp/wallet-result";
 import { trackEvent } from "@/lib/analytics";
 import { formatDate, formatPercent } from "@/lib/format";
@@ -137,6 +138,7 @@ export function WalletDash({
   prefAr,
   estimate,
   onEdit,
+  onStatement,
   view,
   kind,
   busy,
@@ -162,6 +164,8 @@ export function WalletDash({
   prefAr: string;
   estimate: boolean;
   onEdit: () => void;
+  /** «ارفع كشف حسابك»: his real spending instead of his estimate (components/rp/wallet-statement.tsx). */
+  onStatement?: () => void;
   view: ResultView | null;
   /** Miles or points asked for: what his wallet collects of them, said under the figure. */
   kind: KindTotal | null;
@@ -266,9 +270,20 @@ export function WalletDash({
             <button type="button" className="k k-link k-link--inline" onClick={onEdit} data-testid="button-wallet-estimate-edit">
               عدّل
             </button>
+            {onStatement ? (
+              <>
+                {" أو "}
+                <button type="button" className="k k-link k-link--inline" onClick={onStatement} data-testid="button-wallet-statement">
+                  ارفع كشف حسابك
+                </button>
+              </>
+            ) : null}
           </span>
         }
       />
+
+      {/* Once, after his statement was read in the questions: what went into «التزاماتي». */}
+      <StatementAdded />
 
       {/* 1. His cards: what they return a year, and the cards themselves. A card opens its own sheet. */}
       <section className="dy-plate wd-plate" aria-live="polite" aria-busy={busy} data-testid="wallet-plate">

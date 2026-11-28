@@ -5,6 +5,9 @@
  *            rejected (template used instead) if it mentions any number the engine did not give it;
  *   answer() answers a follow-up question using only the facts of the cards on screen, same number check.
  *
+ *   statement() gives a second opinion on shops' names from a bank statement: a kind of spending for each, and
+ *            whether the company sells a subscription or sends a bill. Names in, labels out; never a number.
+ *
  * Provider: ANTHROPIC_API_KEY (Claude) first, else OPENAI_API_KEY. With neither, every call returns null
  * and the page runs on buttons and the built-in number reader.
  */
@@ -13,6 +16,7 @@ import { z } from "zod";
 import { logger } from "../logger";
 import { extractNumbers, normalizeDigits } from "../../ai/llm";
 import { DEFAULT_MODEL } from "../../ai/registry";
+import { STATEMENT_SYSTEM, readVerdicts, statementPrompt, type StatementVerdict } from "./statement";
 
 const anthropicKey = process.env.ANTHROPIC_API_KEY?.trim() || null;
 const ANTHROPIC_MODEL = process.env.ADVISOR_ANTHROPIC_MODEL?.trim() || "claude-haiku-5-5";
@@ -256,4 +260,17 @@ export async function aiOpinion(opinionAr: string, keep: (text: string) => boole
     return null;
   }
   return clean;
+}
+
+// ------------------------------------------------------------------ statement
+
+/**
+ * A second opinion on the shops' names of a statement (./statement.ts has the rules and the instructions). Null when
+ * no model is connected or it did not answer: the website then keeps to its own rules.
+ */
+export async function aiStatement(names: string[]): Promise<StatementVerdict[] | null> {
+  const list = statementPrompt(names);
+  if (!list) return [];
+  const raw = await complete(STATEMENT_SYSTEM, list, 2200, true);
+  return raw ? readVerdicts(jsonFrom(raw), names.length) : null;
 }

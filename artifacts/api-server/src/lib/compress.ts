@@ -58,7 +58,8 @@ export const compressReplies: RequestHandler = (req: Request, res: Response, nex
   next();
 };
 
-const TYPES: Record<string, string> = { ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml" };
+// «.mjs»: the PDF reader's worker («ارفع كشف حسابك»), a megabyte of script a phone should not fetch uncompressed.
+const TYPES: Record<string, string> = { ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml" };
 
 export function compressedAssets(root: string): RequestHandler {
   const kept = new Map<string, Promise<Buffer | null>>();

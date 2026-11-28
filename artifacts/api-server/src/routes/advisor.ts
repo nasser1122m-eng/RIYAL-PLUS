@@ -12,6 +12,7 @@ import {
   aiOpinion,
   aiParse,
   aiPhrase,
+  aiStatement,
   allowedNumbers,
   isQuestion,
   readAmount,
@@ -22,6 +23,7 @@ import {
   type ParsedAnswer,
 } from "../lib/advisor/ai";
 import { ruleAnswer } from "../lib/advisor/answer";
+import { STATEMENT_MAX_NAMES, STATEMENT_NAME_MAX } from "../lib/advisor/statement";
 import { SUGGEST_MIN_GAIN, suggestWallet, valueHoldings, type Holdings } from "../lib/advisor/holdings";
 import { allChecked } from "../lib/card-checks";
 import { opinionKept, walletOpinion } from "../lib/advisor/holdings-opinion";
@@ -43,6 +45,8 @@ import { adviseWallet, walletSummary } from "../lib/advisor/wallet";
  *   POST /advisor/holdings/opinion  Rayyan's opinion on that wallet, in his own words
  *   POST /advisor/holdings/best     the wallet Rayyan would build from nothing for a spend
  *   POST /advisor/holdings/offers   the offers the banks publish for the held cards
+ *   POST /advisor/statement  a second opinion on the shops' names of a bank statement (names only; the file never
+ *                            comes here)
  * Salary is never asked or stored. Nothing the visitor types is saved.
  */
 const router: IRouter = Router();
@@ -139,6 +143,25 @@ async function knowReply(req: Request, question: string, r: KnowResult) {
 
 router.get("/advisor/status", (_req, res) => {
   res.json({ ai: advisorAiProvider != null });
+});
+
+// «ارفع كشف حسابك» on «محفظتي»: the names of the shops his statement holds, and nothing else (lib/advisor/
+// statement.ts). The file is read in his browser; no amount, date or balance is in this request, and the names are
+// neither kept nor logged. Without a model, or past the visitor's share of model calls, the answer is empty and the
+// website keeps to its own rules.
+const StatementBody = z.object({ names: z.array(z.string().max(STATEMENT_NAME_MAX * 2)).min(1).max(STATEMENT_MAX_NAMES) });
+router.post("/advisor/statement", async (req, res, next) => {
+  try {
+    const body = StatementBody.parse(req.body);
+    if (!advisorAiProvider || !aiAllowed(req)) {
+      res.json({ ai: false, items: [] });
+      return;
+    }
+    const items = await aiStatement(body.names);
+    res.json({ ai: items != null, items: items ?? [] });
+  } catch (err) {
+    next(err);
+  }
 });
 
 const ParseBody = z.object({
