@@ -598,6 +598,21 @@ export function WalletDash({
       ) : null}
 
       {/* What the sum rests on, and the engine's own disclaimer: once, at the foot. */}
+      {/* 28 Nov 2026 (the owner: «زيد نهاية الصفحة زر… ينتقل للالتزامات»): a member's next step on the path, at the
+          end of his wallet. A visitor without an account has the card above instead («التزاماتي» opens with one). */}
+      {!guest && ready ? (
+        <section className="wm-feature" aria-labelledby="wm-next-t" data-testid="wallet-next">
+          <p className="wm-feature-tag">
+            <Check size={16} aria-hidden /> رتّبنا بطاقاتك
+          </p>
+          <h2 id="wm-next-t">الحين دور التزاماتك</h2>
+          <p className="wm-feature-line">أضف اشتراكاتك وفواتيرك، ونساعدك تقلّلها مثل ما ساعدناك في بطاقاتك: وين تلقاها أرخص، ووش تقدر تفاوض على سعره.</p>
+          <Link href="/commitments" className="wm-feature-btn" onClick={() => trackEvent("wallet_next_commitments", {})} data-testid="link-wallet-next-commitments">
+            أضف التزاماتي <ChevronLeft size={20} aria-hidden />
+          </Link>
+        </section>
+      ) : null}
+
       {ready ? (
         <p className="wd-foot" data-testid="text-wallet-basis">
           {estimate ? "حسبناها على صرف تقديري، ولو تسدد المبلغ كامل كل شهر." : "حسبناها على صرفك اللي كتبته، ولو تسدد المبلغ كامل كل شهر."} {disclaimer ?? ""}
