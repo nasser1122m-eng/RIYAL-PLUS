@@ -556,7 +556,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
           {active.length === 0 ? (
             <p className="cm2-note">ما عندك التزام نشط.</p>
           ) : (
-            <ul className="cm2-list">
+            <ul className="cm2-list" data-testid="commit-rest">
               {rest.map(({ c }) => {
                 const left = c.next ? daysBetween(today, c.next) : null;
                 // 28 Nov 2026 (the owner: «اقتراح البطاقة خليه يظهر… أهم شي مرتب ومريح للعين»): the card to pay it with,
