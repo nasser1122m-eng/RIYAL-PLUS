@@ -47,6 +47,9 @@ import {
   type Ready,
 } from "@/lib/commitments";
 import { riyadhNow } from "@/lib/daily";
+import { StatementSheet } from "@/components/rp/statement-sheet";
+import { StatementTrial } from "@/components/rp/statement-trial";
+import { applyBudget, applyWallet, recurringToItems } from "@/lib/statement-apply";
 import { BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, POWER, SERVICES, money } from "@/lib/subs-catalog";
 import { formatDate } from "@/lib/format";
 import "@/components/rp/daily.css";
@@ -138,6 +141,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   const [sort, setSort] = useState<"save" | "cost" | "date">("save");
   const [kindPick, setKindPick] = useState<Kind | null>(null);
   const [adding, setAdding] = useState(false);
+  const [statement, setStatement] = useState(false);
   const [addStart, setAddStart] = useState<{ mode: "list" | "manual"; group?: string }>({ mode: "list" });
   const [editing, setEditing] = useState<Commitment | null>(null);
   const [menu, setMenu] = useState<Commitment | null>(null);
@@ -262,6 +266,8 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             <Plus aria-hidden />
             أضف التزام
           </button>
+          {/* 28 Nov 2026: the statement (a trial) finds his repeating payments for him, here as on «صرفي». */}
+          <StatementTrial line="نلقى اشتراكاتك وفواتيرك المتكررة منه ونضيفها عنك." onOpen={() => setStatement(true)} testId="button-commit-statement" />
         </section>
       ) : (
         // 1. The answer: what it all comes to a month, by kind, and what could be kept.
@@ -306,6 +312,8 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             <Plus aria-hidden />
             أضف التزام
           </button>
+          {/* 28 Nov 2026: the statement (a trial) finds his repeating payments for him, here as on «صرفي». */}
+          <StatementTrial line="نلقى اشتراكاتك وفواتيرك المتكررة منه ونضيفها عنك." onOpen={() => setStatement(true)} testId="button-commit-statement" />
         </section>
       )}
 
@@ -484,6 +492,15 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
         {kept ? "التزاماتك محفوظة على جهازك هذا فقط، وما تنرسل لنا. لو مسحت بيانات المتصفح تروح." : "متصفحك ما سمح لنا نحفظ. التزاماتك بتروح لما تقفل الصفحة."}
       </p>
 
+      <StatementSheet
+        open={statement}
+        onOpenChange={setStatement}
+        answered={{}}
+        stores={[]}
+        onCommitments={(list) => update({ ...state, items: [...state.items, ...recurringToItems(list, state.items, today)] })}
+        onBudget={applyBudget}
+        onWallet={applyWallet}
+      />
       <AddSheet
         open={adding}
         onOpenChange={setAdding}

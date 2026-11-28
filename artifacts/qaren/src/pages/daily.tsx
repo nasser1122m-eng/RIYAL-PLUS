@@ -35,6 +35,7 @@ import {
 } from "@/lib/daily";
 import { InvoiceSheet } from "@/components/rp/invoice-sheet";
 import { StatementSheet } from "@/components/rp/statement-sheet";
+import { applyWallet } from "@/lib/statement-apply";
 import { KIND_MAIN, SpendDonut, kindTone, type DonutPart } from "@/components/rp/spend-donut";
 import { nextDue } from "@/lib/subs-catalog";
 import { activeFirst, amountOf, commitIcs, dateAr, daysAr, daysBetween, everyLabel, blank, inactive, loadCommit, matchCommitment, paidByMessage, saveCommit, totals, type CommitState, type Commitment } from "@/lib/commitments";
@@ -696,6 +697,7 @@ export default function DailyPage() {
         answered={state.merchantCats}
         stores={stores}
         onBudget={(limits) => update({ ...state, set: true, limits })}
+        onWallet={applyWallet}
         onCommitments={(list) => {
           const have = new Set(commits.items.map((c) => c.name));
           const next = { ...commits, items: [...commits.items, ...list.filter((r) => !have.has(r.name)).map((r) => blank({ name: r.kind === "loan" ? `قسط: ${r.name}` : r.kind === "rent" ? `الإيجار: ${r.name}` : r.name, amount: r.amount, every: r.every, next: nextDue(Math.min(28, Math.max(1, r.day)), today), ...(r.kind === "rent" ? { ref: { type: "bill" as const, bill: "rent" } } : {}) }))] };

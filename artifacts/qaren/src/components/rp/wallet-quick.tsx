@@ -5,6 +5,10 @@ import { categoryIcon } from "@/components/rp/category-icon";
 import { KBar, KButton, KCardRow, KSteps, KTile } from "@/components/kit";
 import { Wallet } from "lucide-react";
 import "./wallet-split.css";
+import { StatementSheet } from "@/components/rp/statement-sheet";
+import { StatementTrial } from "@/components/rp/statement-trial";
+import type { DailyCat } from "@/lib/daily";
+import { applyBudget, applyCommitments, walletSpend } from "@/lib/statement-apply";
 import { trackEvent } from "@/lib/analytics";
 import { QUICK_TOTALS, WALLET_CATS, WALLET_MAX_CARDS, num, quickSplit, type CatKey, type WalletChoice } from "@/lib/my-wallet";
 
@@ -100,10 +104,12 @@ export function QuickEntry({
   onDone: (choice: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare"> & { exact?: boolean }) => void;
   onDetailed: () => void;
 }) {
-  // 20 Nov 2026 (Nasser's builder prompt): «وش نقارن بطاقتك فيه؟» comes first, before any card is shown, with the
-  // demo's two answers. Then the three steps as built. The counter reads «1 من 4».
-  const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
-  const [compare, setCompare] = useState<"all" | "islamic" | null>(null);
+  // 28 Nov 2026 (the owner: «نحذف سؤال إذا يبي البطاقات متوافقة مع الشريعة»): three steps, his cards, his month,
+  // and the kinds he spends on. The cards are compared with all the cards, as «كل البطاقات» did.
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  // The statement (a trial) can answer the last two steps for him: it opens the kinds already filled.
+  const [sheet, setSheet] = useState(false);
+  const [filled, setFilled] = useState<Record<DailyCat, number> | null>(null);
   const [ids, setIds] = useState<number[]>(initialIds);
   const [total, setTotal] = useState<number | null>(null);
   // A new question starts at the top of the page, and the screen reader starts at the question.
@@ -114,7 +120,7 @@ export function QuickEntry({
       return;
     }
     window.scrollTo({ top: 0 });
-    document.getElementById(["wq-compare", "wq-cards", "wq-total", "wq-kinds"][step])?.focus({ preventScroll: true });
+    document.getElementById(["", "wq-cards", "wq-total", "wq-kinds"][step])?.focus({ preventScroll: true });
   }, [step]);
 
   const toggle = (id: number) => setIds((now) => (now.includes(id) ? now.filter((x) => x !== id) : now.length >= WALLET_MAX_CARDS ? now : [...now, id]));
@@ -122,42 +128,14 @@ export function QuickEntry({
   // so «صرفي» opens on his own numbers. `exact` says he set them himself (or kept the split as his).
   const doneSplit = (spend: { total: number; amounts: WalletChoice["amounts"] }) => {
     trackEvent("wallet_quick_done", { cards: ids.length, total: spend.total, kinds: Object.keys(spend.amounts).length });
-    onDone({ ids, total: spend.total, amounts: spend.amounts, compare: compare ?? "all", exact: true });
+    onDone({ ids, total: spend.total, amounts: spend.amounts, compare: "all", exact: true });
   };
 
   return (
     <div className="k k-stack" data-testid="wallet-quick">
-      <KSteps step={step} of={4} onBack={step > 0 ? () => setStep((s) => (s - 1) as 0 | 1 | 2) : undefined} backTestId="button-wallet-quick-back" />
+      <KSteps step={step - 1} of={3} onBack={step > 1 ? () => setStep((s) => (s - 1) as 1 | 2) : undefined} backTestId="button-wallet-quick-back" />
 
-      {step === 0 ? (
-        <section className="k-stack" aria-labelledby="wq-compare">
-          <h2 id="wq-compare" className="k-question" tabIndex={-1}>
-            وش نقارن بطاقتك فيه؟
-          </h2>
-          <div className="k-stack" role="radiogroup" aria-labelledby="wq-compare">
-            {(
-              [
-                ["islamic", "المتوافقة مع الشريعة بس"],
-                ["all", "كل البطاقات"],
-              ] as const
-            ).map(([key, label]) => (
-              <KTile
-                key={key}
-                as="radio"
-                chosen={compare === key}
-                onClick={() => {
-                  setCompare(key);
-                  setStep(1);
-                }}
-                testId={`button-wallet-quick-compare-${key}`}
-              >
-                {label}
-              </KTile>
-            ))}
-          </div>
-          <p className="k-text">نسألك قبل ما نعرض أي بطاقة، ونلتزم باختيارك.</p>
-        </section>
-      ) : step === 1 ? (
+      {step === 1 ? (
         <section className="k-stack" aria-labelledby="wq-cards">
           <h2 id="wq-cards" className="k-question" tabIndex={-1}>
             وش البطاقات اللي معك؟
@@ -208,10 +186,29 @@ export function QuickEntry({
               );
             })}
           </div>
+          {/* A trial: his bank's statement says what he spends on each kind, in place of guessing it. */}
+          <p className="k-text-2 wsp-or">أو خلّنا نحسبها عنك من كشف حسابك</p>
+          <StatementTrial line="نحدد فئات صرفك منه ونختار لك البطاقات، ونلقى اشتراكاتك بعد." onOpen={() => setSheet(true)} testId="button-wallet-quick-statement" />
         </section>
       ) : (
-        <SpendSplit total={total ?? 8000} doneLabel={doneLabel} onDone={doneSplit} />
+        <SpendSplit key={filled ? "statement" : "guess"} total={total ?? 8000} initial={filled} doneLabel={doneLabel} onDone={doneSplit} />
       )}
+
+      <StatementSheet
+        open={sheet}
+        onOpenChange={setSheet}
+        answered={{}}
+        stores={[]}
+        onWallet={(monthly) => {
+          const spend = walletSpend(monthly);
+          setFilled(monthly);
+          setTotal(spend.total);
+          setSheet(false);
+          setStep(3);
+        }}
+        onBudget={applyBudget}
+        onCommitments={(list) => void applyCommitments(list)}
+      />
 
       <div className="k-row">
         <KButton variant="link" onClick={onDetailed} testId="button-wallet-quick-detailed">
@@ -236,8 +233,9 @@ const STEP = 50;
  * opens on the usual split of the total he tapped, so a visitor who changes nothing still gets an answer; what he
  * leaves here is what «محفظتي» works on and what «صرفي» follows as his budget.
  */
-function SpendSplit({ total, doneLabel, onDone }: { total: number; doneLabel: string; onDone: (spend: { total: number; amounts: WalletChoice["amounts"] }) => void }) {
+function SpendSplit({ total, initial, doneLabel, onDone }: { total: number; /** What his statement read, when he used it. */ initial?: Record<DailyCat, number> | null; doneLabel: string; onDone: (spend: { total: number; amounts: WalletChoice["amounts"] }) => void }) {
   const [amounts, setAmounts] = useState<Record<SplitKey, number>>(() => {
+    if (initial) return Object.fromEntries(SPLIT.map(({ key }) => [key, Math.max(0, Math.round(initial[key as DailyCat] ?? 0))])) as Record<SplitKey, number>;
     const guess = quickSplit(total, []).amounts;
     const named = Object.values(guess).reduce((t, v) => t + (v ?? 0), 0);
     return Object.fromEntries(SPLIT.map(({ key }) => [key, key === "other" ? Math.max(0, total - named) : (guess[key] ?? 0)])) as Record<SplitKey, number>;

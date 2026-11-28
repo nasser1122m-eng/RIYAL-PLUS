@@ -22,3 +22,6 @@
 :root:not(#_):not(#_):not(#_) .wsp-range:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; border-radius: 999px; }
 @media (min-width: 768px) { :root:not(#_):not(#_):not(#_) .wsp-rows { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { :root:not(#_):not(#_):not(#_) .wsp-bar i { transition: none; } }
+
+/* 28 Nov 2026: the statement, as another way to answer «كم تصرف». */
+:root:not(#_):not(#_):not(#_) .wsp-or { margin: 8px 0 0; text-align: center; }

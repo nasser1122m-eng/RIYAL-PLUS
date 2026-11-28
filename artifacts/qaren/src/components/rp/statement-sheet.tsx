@@ -34,6 +34,7 @@ export function StatementSheet({
   stores,
   onBudget,
   onCommitments,
+  onWallet,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -41,6 +42,8 @@ export function StatementSheet({
   stores: KnownStore[];
   onBudget: (limits: Record<DailyCat, number>) => void;
   onCommitments: (list: Recurring[]) => void;
+  /** His spending by kind, for the wallet's answers (28 Nov 2026: one statement fills the three services). */
+  onWallet?: (monthly: Record<DailyCat, number>) => void;
 }) {
   const [read, setRead] = useState<StatementRead | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +52,7 @@ export function StatementSheet({
   // What he changed on a row before adding it: what it is, and how often it comes.
   const [edits, setEdits] = useState<Record<string, { kind?: RecurKind; every?: RecurEvery }>>({});
   const rowOf = (r: Recurring): Recurring => ({ ...r, ...edits[r.key] });
-  const [done, setDone] = useState<{ budget: boolean; commits: number }>({ budget: false, commits: 0 });
+  const [done, setDone] = useState<{ budget: boolean; commits: number; wallet?: boolean }>({ budget: false, commits: 0 });
   const file = useRef<HTMLInputElement | null>(null);
   const sum = useMemo(() => (read && read.txs.length > 0 ? summarize(read.txs, answered, stores) : null), [read, answered, stores]);
 
@@ -136,8 +139,29 @@ export function StatementSheet({
                 })}
               </ul>
               {sum.unknown > 0 ? <p className="st-note">{sum.unknown} عملية ما عرفنا بندها، حسبناها تحت «أخرى».</p> : null}
+              {onWallet ? (
+                <KButton
+                  block
+                  disabled={!!done.wallet || budgetOf(sum.monthly) <= 0}
+                  onClick={() => {
+                    onWallet(sum.monthly);
+                    setDone((d) => ({ ...d, wallet: true }));
+                    trackEvent("statement_wallet", {});
+                  }}
+                  testId="button-statement-wallet"
+                >
+                  {done.wallet ? (
+                    <>
+                      <Check aria-hidden /> صارت فئات صرفك في محفظتي
+                    </>
+                  ) : (
+                    "استخدمها لاختيار بطاقاتي"
+                  )}
+                </KButton>
+              ) : null}
               <KButton
                 block
+                variant={onWallet ? "secondary" : "primary"}
                 disabled={done.budget || budgetOf(sum.monthly) <= 0}
                 onClick={() => {
                   onBudget(sum.monthly);

@@ -301,3 +301,8 @@
 :root:not(#_):not(#_):not(#_) .dy-plate .dy-statement b { font-size: 16.5px; font-weight: 700; color: var(--seal-cream, #f3fbf6); }
 :root:not(#_):not(#_):not(#_) .dy-plate .dy-statement small { color: var(--seal-cream-2, #c5ddd0); font-size: 13.5px; line-height: 1.5; }
 :root:not(#_):not(#_):not(#_) .dy-card-links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+
+/* 28 Nov 2026: the statement's way in, outside the board's plate (the wallet's questions): its two lines stack. */
+:root:not(#_):not(#_):not(#_) .dy-trial .dy-statement > span { display: grid; gap: 0; min-width: 0; text-align: start; }
+:root:not(#_):not(#_):not(#_) .dy-trial .dy-statement small { font-size: 13.5px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .dy-trial { width: 100%; }
