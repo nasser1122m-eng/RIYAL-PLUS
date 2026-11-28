@@ -459,3 +459,36 @@
 @media (min-width: 960px) {
   :root:not(#_):not(#_):not(#_) .rt h2 { font-size: 42px; }
 }
+
+/* The hero's moving ground (28 Nov 2026, the owner: «the hero is boring, can we add moving waves»): a banknote's
+   engraved lines over three slow waves, at the foot of the hero, behind its words. Only transforms move. */
+:root:not(#_):not(#_):not(#_) .rh-waves { position: absolute; inset: auto 0 0 0; height: clamp(190px, 46%, 340px); direction: ltr; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 34%); mask-image: linear-gradient(to bottom, transparent 0, #000 34%); }
+:root:not(#_):not(#_):not(#_) .rh-wave { position: absolute; inset: 0 auto 0 0; width: 200%; height: 100%; will-change: transform; }
+:root:not(#_):not(#_):not(#_) .rh-wave--a path { fill: rgb(124 240 184 / .07); }
+:root:not(#_):not(#_):not(#_) .rh-wave--b path { fill: rgb(124 240 184 / .09); }
+:root:not(#_):not(#_):not(#_) .rh-wave--c path { fill: rgb(6 34 25 / .55); stroke: rgb(242 216 142 / .38); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+:root:not(#_):not(#_):not(#_) .rh-wave--lines { width: 300%; }
+:root:not(#_):not(#_):not(#_) .rh-wave--lines path { fill: none; stroke: rgb(124 240 184 / .2); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+:root:not(#_):not(#_):not(#_) .rh-wave--lines path:nth-child(odd) { stroke: rgb(242 216 142 / .2); }
+@keyframes rh-wave-half { to { transform: translate3d(-50%, 0, 0); } }
+@keyframes rh-wave-third { to { transform: translate3d(-33.3333%, 0, 0); } }
+@keyframes rh-wave-bob { 50% { transform: translate3d(0, 7px, 0); } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(#_):not(#_):not(#_) .rh-wave--a { animation: rh-wave-half 34s linear infinite; }
+  :root:not(#_):not(#_):not(#_) .rh-wave--b { animation: rh-wave-half 24s linear infinite reverse; }
+  :root:not(#_):not(#_):not(#_) .rh-wave--c { animation: rh-wave-half 16s linear infinite; }
+  :root:not(#_):not(#_):not(#_) .rh-wave--lines { animation: rh-wave-third 30s linear infinite reverse; }
+  :root:not(#_):not(#_):not(#_) .rh-waves { animation: rh-wave-bob 9s ease-in-out infinite; }
+}
+/* On a phone the hero is taller than the screen, and its foot is out of sight: the waves cross the first screen
+   instead, behind the title and the buttons, and fade out at both edges. A wave is a screen and a half long there. */
+@media (max-width: 959px) {
+  :root:not(#_):not(#_):not(#_) .rh-waves { inset: 56px 0 auto 0; height: 600px; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 80%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 80%, transparent 100%); }
+  :root:not(#_):not(#_):not(#_) .rh-wave { width: 320%; }
+  :root:not(#_):not(#_):not(#_) .rh-wave--lines { width: 480%; }
+  :root:not(#_):not(#_):not(#_) .rh-wave--a path { fill: rgb(124 240 184 / .09); }
+  :root:not(#_):not(#_):not(#_) .rh-wave--b path { fill: rgb(124 240 184 / .11); }
+  :root:not(#_):not(#_):not(#_) .rh-wave--c path { fill: rgb(6 34 25 / .38); stroke: rgb(242 216 142 / .5); }
+  :root:not(#_):not(#_):not(#_) .rh-wave--lines path { stroke: rgb(124 240 184 / .26); }
+  :root:not(#_):not(#_):not(#_) .rh-wave--lines path:nth-child(odd) { stroke: rgb(242 216 142 / .24); }
+}

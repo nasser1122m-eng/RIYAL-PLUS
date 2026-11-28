@@ -311,6 +311,35 @@ function useCountTo(target: number, run: boolean, still: boolean): number {
   return shown;
 }
 
+/**
+ * The hero's moving ground (28 Nov 2026, the owner: «the hero is boring, can we add moving waves or something»).
+ * A banknote's engraved lines running over three slow waves, at the foot of the hero and behind its words. Each
+ * layer is drawn twice its width and slides by one period, so the loop has no seam; a visitor who asked for less
+ * motion sees them still (home-top.css).
+ */
+function HeroWaves() {
+  const wave = (y: number, c: number) => `M0,${y} Q300,${c} 600,${y} T1200,${y} T1800,${y} T2400,${y} V200 H0 Z`;
+  const line = (y: number) => `M0,${y} Q200,${y - 30} 400,${y} T800,${y} T1200,${y} T1600,${y} T2000,${y} T2400,${y}`;
+  return (
+    <div className="rh-waves" aria-hidden>
+      <svg className="rh-wave rh-wave--lines" viewBox="0 0 2400 200" preserveAspectRatio="none">
+        {[38, 52, 66, 80, 94].map((y) => (
+          <path key={y} d={line(y)} />
+        ))}
+      </svg>
+      <svg className="rh-wave rh-wave--a" viewBox="0 0 2400 200" preserveAspectRatio="none">
+        <path d={wave(96, 30)} />
+      </svg>
+      <svg className="rh-wave rh-wave--b" viewBox="0 0 2400 200" preserveAspectRatio="none">
+        <path d={wave(128, 190)} />
+      </svg>
+      <svg className="rh-wave rh-wave--c" viewBox="0 0 2400 200" preserveAspectRatio="none">
+        <path d={wave(160, 118)} />
+      </svg>
+    </div>
+  );
+}
+
 export function HomeHero({ example }: { example: ExampleWallet | null }) {
   const reduce = useReducedMotion();
   // The path plays by itself: each station lights in turn, its picture moves and its figure counts up. Under his
@@ -333,6 +362,7 @@ export function HomeHero({ example }: { example: ExampleWallet | null }) {
     <section className="rh-hero" aria-labelledby="rh-hero-title" data-testid="home-hero">
       <span className="rh-glow rh-glow--a" aria-hidden />
       <span className="rh-glow rh-glow--b" aria-hidden />
+      <HeroWaves />
       <div className="rh-hero-in">
         <div className="rh-copy">
           <h1 id="rh-hero-title">
