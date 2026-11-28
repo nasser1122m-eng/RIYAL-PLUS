@@ -169,12 +169,23 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
   // link (17 Nov 2026: PUBLIC_SITE_URL pointed at someone else's domain).
   const indexFile = path.join(webDistDir, "index.html");
   let shell: { at: number; html: string } | null = null;
+  // 28 Nov 2026 (the owner: «خلينا نفعّل Umami»): the visit counter's script goes into the page when its two
+  // settings are present (UMAMI_SRC, UMAMI_WEBSITE_ID). Read when the page is sent, so switching it on needs no new
+  // build. Only on our own domain: the hosting company's address and the friends' link are not counted. Umami keeps
+  // no cookie; the website's own events (lib/analytics.ts) reach it through window.umami.
+  const withStats = (html: string, origin: string): string => {
+    const src = process.env.UMAMI_SRC?.trim() ?? "";
+    const id = process.env.UMAMI_WEBSITE_ID?.trim() ?? "";
+    if (!/^https:\/\/[A-Za-z0-9.\-]+\/[A-Za-z0-9._\-/]+\.js$/.test(src) || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return html;
+    if (/\.(onrender\.com|trycloudflare\.com)(:\d+)?$/i.test(origin)) return html;
+    return html.replace("</head>", `<script defer src="${src}" data-website-id="${id}"></script></head>`);
+  };
   const pageShell = (origin: string): string => {
     const at = statSync(indexFile).mtimeMs;
     if (!shell || shell.at !== at) shell = { at, html: readFileSync(indexFile, "utf8") };
     // Only a plain address goes into the page (the host header comes from the request).
     if (!/^https?:\/\/[A-Za-z0-9.\-]+(:\d+)?$/.test(origin)) return shell.html;
-    return shell.html.replaceAll('content="/og.jpg"', `content="${origin}/og.jpg"`);
+    return withStats(shell.html.replaceAll('content="/og.jpg"', `content="${origin}/og.jpg"`), origin);
   };
   let cardSlugs: { at: number; slugs: Set<string> } | null = null;
   const knownCardSlug = async (slug: string): Promise<boolean> => {
