@@ -312,30 +312,42 @@ function useCountTo(target: number, run: boolean, still: boolean): number {
 }
 
 /**
- * The hero's moving ground (28 Nov 2026, the owner: «the hero is boring, can we add moving waves or something»).
- * A banknote's engraved lines running over three slow waves, at the foot of the hero and behind its words. Each
- * layer is drawn twice its width and slides by one period, so the loop has no seam; a visitor who asked for less
- * motion sees them still (home-top.css).
+ * The hero's moving ground (28 Nov 2026, the owner, twice the same day: «the hero is boring, can we add moving
+ * waves or something», then «can we change it that gold + pluses raising from the ground»). The waves are gone:
+ * the name's own gold «+» rises from the foot of the hero, in many sizes and at many paces, swaying a little and
+ * fading before the top. Each one is a column as tall as its climb that slides up by its own height, so only
+ * transforms and opacity move. A visitor who asked for less motion sees a few of them standing still.
+ *
+ * Each row: where across the hero (%), its size (px), a climb in seconds, where in the climb it starts (seconds,
+ * negative so the hero is never empty), how far up it stops (% from the top), and how bright it is at most.
  */
-function HeroWaves() {
-  const wave = (y: number, c: number) => `M0,${y} Q300,${c} 600,${y} T1200,${y} T1800,${y} T2400,${y} V200 H0 Z`;
-  const line = (y: number) => `M0,${y} Q200,${y - 30} 400,${y} T800,${y} T1200,${y} T1600,${y} T2000,${y} T2400,${y}`;
+const PLUSES: [number, number, number, number, number, number][] = [
+  [4, 30, 13, -2, 0, 0.75],
+  [9, 18, 17, -9, 22, 0.6],
+  [15, 46, 15, -5, 0, 0.55],
+  [22, 22, 19, -13, 36, 0.7],
+  [29, 36, 14, -7, 10, 0.5],
+  [36, 16, 16, -1, 44, 0.75],
+  [43, 54, 18, -11, 0, 0.42],
+  [50, 24, 13, -4, 26, 0.7],
+  [57, 38, 16, -14, 6, 0.55],
+  [64, 18, 20, -8, 40, 0.7],
+  [71, 48, 15, -3, 0, 0.45],
+  [78, 22, 17, -12, 30, 0.72],
+  [84, 32, 14, -6, 14, 0.6],
+  [90, 16, 18, -10, 48, 0.65],
+  [95, 40, 16, -15, 0, 0.5],
+  [98, 20, 12, -5, 20, 0.7],
+];
+
+function HeroPluses() {
   return (
-    <div className="rh-waves" aria-hidden>
-      <svg className="rh-wave rh-wave--lines" viewBox="0 0 2400 200" preserveAspectRatio="none">
-        {[38, 52, 66, 80, 94].map((y) => (
-          <path key={y} d={line(y)} />
-        ))}
-      </svg>
-      <svg className="rh-wave rh-wave--a" viewBox="0 0 2400 200" preserveAspectRatio="none">
-        <path d={wave(96, 30)} />
-      </svg>
-      <svg className="rh-wave rh-wave--b" viewBox="0 0 2400 200" preserveAspectRatio="none">
-        <path d={wave(128, 190)} />
-      </svg>
-      <svg className="rh-wave rh-wave--c" viewBox="0 0 2400 200" preserveAspectRatio="none">
-        <path d={wave(160, 118)} />
-      </svg>
+    <div className="rh-pluses" aria-hidden>
+      {PLUSES.map(([x, size, dur, delay, top, peak]) => (
+        <span key={x} className="rh-plus" style={{ ["--x" as string]: `${x}%`, ["--size" as string]: `${size}px`, ["--dur" as string]: `${dur}s`, ["--delay" as string]: `${delay}s`, ["--top" as string]: `${top}%`, ["--peak" as string]: peak }}>
+          <i>+</i>
+        </span>
+      ))}
     </div>
   );
 }
@@ -362,7 +374,7 @@ export function HomeHero({ example }: { example: ExampleWallet | null }) {
     <section className="rh-hero" aria-labelledby="rh-hero-title" data-testid="home-hero">
       <span className="rh-glow rh-glow--a" aria-hidden />
       <span className="rh-glow rh-glow--b" aria-hidden />
-      <HeroWaves />
+      <HeroPluses />
       <div className="rh-hero-in">
         <div className="rh-copy">
           <h1 id="rh-hero-title">
