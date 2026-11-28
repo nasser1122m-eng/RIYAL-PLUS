@@ -201,7 +201,6 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   // view he opens when he wants it, and he sets them from «صرفي».
   // 28 Nov 2026 (the polish): one page. The two tabs are gone: what falls due sits over the list, where he sees it
   // without asking for it. The list can be put in another order, and the ring picks one kind out of it.
-  const [sort, setSort] = useState<"save" | "cost" | "date">("save");
   const [kindPick, setKindPick] = useState<Kind | null>(null);
   const [adding, setAdding] = useState(false);
   const [statement, setStatement] = useState(false);
@@ -290,10 +289,9 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   const pick = kindPick && parts.some((x) => x.key === kindPick) ? kindPick : null;
   const listed = useMemo(() => {
     const rowsOf = pick ? cheaper.filter((r) => kindOf(r.c) === pick) : cheaper;
-    if (sort === "cost") return [...rowsOf].sort((a, b) => monthlyOf(b.c) - monthlyOf(a.c));
-    if (sort === "date") return [...rowsOf].sort((a, b) => (a.c.next ?? "9999").localeCompare(b.c.next ?? "9999"));
-    return rowsOf;
-  }, [cheaper, pick, sort]);
+    // The rest is listed dearest first; the order's own control left the page (28 Nov 2026, the owner).
+    return [...rowsOf].sort((a, b) => monthlyOf(b.c) - monthlyOf(a.c));
+  }, [cheaper, pick]);
   // 28 Nov 2026 (the owner's pick of the page's second look): the list in two. First the ones he can pay less for,
   // each a card with what he keeps and one button, the biggest saving first; then the rest as plain rows.
   const saveable = useMemo(() => (pick ? cheaper.filter((r) => kindOf(r.c) === pick) : cheaper).filter((r) => r.best || r.ways > 0), [cheaper, pick]);
@@ -303,7 +301,6 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
     setAdding(true);
   };
   const toList = () => {
-    setSort("save");
     setKindPick(null);
     document.getElementById("cm-list")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   };
@@ -553,18 +550,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             <h2 id="cm-all-t">
               {saveable.length > 0 ? "الباقي" : pick ? KINDS[pick].label : "التزاماتك"} <small className="cm2-count">{rest.length}</small>
             </h2>
-            {rest.length > 2 ? (
-              <label className="wd-cat" data-testid="commit-sort">
-                <span className="sr-only">الترتيب</span>
-                <select value={sort === "save" ? "cost" : sort} onChange={(e) => setSort(e.target.value as "cost" | "date")} data-testid="select-commit-sort">
-                  <option value="cost">الأغلى</option>
-                  <option value="date">الأقرب موعد</option>
-                </select>
-                <ChevronDown aria-hidden />
-              </label>
-            ) : (
-              <span />
-            )}
+            <span />
           </div>
           ) : null}
           {active.length === 0 ? (
@@ -573,6 +559,9 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             <ul className="cm2-list">
               {rest.map(({ c }) => {
                 const left = c.next ? daysBetween(today, c.next) : null;
+                // 28 Nov 2026 (the owner: «اقتراح البطاقة خليه يظهر… أهم شي مرتب ومريح للعين»): the card to pay it with,
+                // as one quiet line under the row, with no box around it.
+                const hint = hintOf(c, state.items, pay, today);
                 // «سعرك الأقل» for a plan we know and found nothing cheaper for; a small card hint is not shown here.
                 const lowest = !!c.ref && c.ref.type !== "card" && c.ref.type !== "bill";
                 return (
@@ -600,6 +589,12 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                         ) : null}
                       </span>
                       {c.variable ? <span>متوسط آخر 3 أشهر</span> : null}
+                      {hint?.kind === "card" ? (
+                        <span className="cm2-paywith" data-testid={`hint-${c.id}`}>
+                          <CreditCard aria-hidden />
+                          {hint.textAr}
+                        </span>
+                      ) : null}
                     </div>
                     <p className="cm2-amt">
                       <b>{money(amountOf(c))}</b>

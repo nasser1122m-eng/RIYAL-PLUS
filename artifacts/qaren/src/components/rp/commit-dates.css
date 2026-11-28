@@ -135,3 +135,7 @@
 :root:not(#_):not(#_):not(#_) .cm2-low { display: inline-flex; align-items: center; gap: 3px; color: var(--seal-money, #0a7a50); font-weight: 600; white-space: nowrap; }
 :root:not(#_):not(#_):not(#_) .cm2-low svg { width: 14px; height: 14px; }
 @media (min-width: 640px) { :root:not(#_):not(#_):not(#_) .cmsv { grid-template-columns: auto minmax(0, 1fr) auto auto; } :root:not(#_):not(#_):not(#_) .cmsv-go { grid-column: auto; order: 3; } :root:not(#_):not(#_):not(#_) .cmsv .cm-more { order: 4; } }
+
+/* 28 Nov 2026: the card to pay it with, one quiet line under the row. */
+:root:not(#_):not(#_):not(#_) .cm2-paywith { display: flex; align-items: flex-start; gap: 6px; margin-top: 2px; color: var(--seal-ink-2, #3a5a4c); font-size: 13px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .cm2-paywith svg { flex: none; width: 15px; height: 15px; margin-top: 3px; color: var(--seal-money, #0a7a50); }
