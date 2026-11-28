@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "wouter";
 import { ArrowLeft } from "lucide-react";
-import { GuideBubble } from "@/components/home/guide-bubble";
+import { Tour, TourButton, type TourStep } from "@/components/home/tour";
 import { DAILY } from "@/lib/site-tabs";
 import { useListCards } from "@workspace/api-client-react";
 import { Commitments } from "@/components/rp/commitments";
@@ -16,6 +16,15 @@ import { usePageMeta } from "@/lib/page-meta";
  * here. The page reads his wallet only to name his cards for «طريقة الدفع», to add a card's yearly fee, and to know
  * his best card for subscriptions (the engine's own guide); with no wallet it works the same, without those.
  */
+/** The walk through «التزاماتي» (components/home/tour.tsx). */
+const COMMIT_TOUR: TourStep[] = [
+  { target: '[data-testid="commit-plate"]', title: "كم تدفع كل شهر", text: "مجموع اشتراكاتك وفواتيرك بالشهر وبالسنة، وكم تقدر توفّر منها." },
+  { target: '[data-testid="commit-ring"]', title: "وين تروح", text: "كل لون التزام من التزاماتك. اضغط أي واحد وشوف كم ياخذ من المجموع." },
+  { target: '[data-testid="button-commit-add"]', title: "أضف التزام", text: "اشتراك، جوال، فاتورة، إيجار أو قسط. أضفه مرة وحدة ونتابعه معك." },
+  { target: '[data-testid="button-commit-statement"]', title: "ارفع كشف حسابك (تجريبي)", text: "بدل ما تضيفها وحدة وحدة: نلقى اشتراكاتك وفواتيرك المتكررة من الكشف ونضيفها عنك. يُقرأ على جهازك فقط." },
+  { target: '[data-testid="commit-all"]', title: "التزاماتك وحدة وحدة", text: "تحت كل التزام نوريك وين تلقاه أرخص، ووش تقدر تفاوض على سعره." },
+];
+
 export default function CommitmentsPage() {
   usePageMeta({
     title: "التزاماتي: كل اللي يتكرر عليك دفعه",
@@ -47,10 +56,8 @@ export default function CommitmentsPage() {
           <ArrowLeft aria-hidden />
         </Link>
       </div>
-      <GuideBubble id="subs" when title="خلنا نشوف اشتراكاتك بعد">
-        <p>الحين عرفت كيف توزّع مشترياتك على بطاقاتك.</p>
-        <p>أضف اللي تدفع عليه كل شهر: اشتراكاتك وجوالك وفواتيرك. لكل واحد نوريك وين تلقاه أرخص، ووش تقدر تفاوض على سعره.</p>
-      </GuideBubble>
+      <TourButton id="commit" />
+      <Tour id="commit" when steps={COMMIT_TOUR} />
     </>
   );
 }

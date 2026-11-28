@@ -6,6 +6,7 @@ import type { CreditCard } from "@workspace/api-client-react";
 
 import { CardArt, useHoldings } from "@/components/rp/wallet-phone";
 import { trackEvent } from "@/lib/analytics";
+import { guestStartsOver } from "@/lib/guest";
 import { NAMES } from "@/lib/names";
 import { num, type HeldLine } from "@/lib/my-wallet";
 import { MOBILE_BRANDS, MOBILE_PLANS, cheaperPlans, money } from "@/lib/subs-catalog";
@@ -385,7 +386,7 @@ export function HomeHero({ example }: { example: ExampleWallet | null }) {
             <button type="button" className="rh-btn rh-btn--ghost" onClick={() => toJourney()} data-testid="button-home-more">
               اعرف أكثر <ArrowDown size={18} aria-hidden />
             </button>
-            <Link href={WALLET} className="rh-btn rh-btn--gold" onClick={() => trackEvent("home_design_wallet", { from: "hero" })} data-testid="link-home-design-wallet">
+            <Link href={WALLET} className="rh-btn rh-btn--gold" onClick={() => (guestStartsOver(), trackEvent("home_design_wallet", { from: "hero" }))} data-testid="link-home-design-wallet">
               ابدأ إدارة بطاقاتي
             </Link>
           </div>
@@ -665,7 +666,7 @@ export function HomeFeatures({ example }: { example: ExampleWallet | null }) {
           })}
         </ul>
         <div className="rh-end">
-          <Link href={WALLET} className="rh-btn rh-btn--plate" onClick={() => trackEvent("home_design_wallet", { from: "features" })} data-testid="link-home-design-wallet-2">
+          <Link href={WALLET} className="rh-btn rh-btn--plate" onClick={() => (guestStartsOver(), trackEvent("home_design_wallet", { from: "features" }))} data-testid="link-home-design-wallet-2">
             ابدأ إدارة بطاقاتي <ArrowLeft size={18} aria-hidden />
           </Link>
         </div>

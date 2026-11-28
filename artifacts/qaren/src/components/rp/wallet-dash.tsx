@@ -1,6 +1,6 @@
 import { useState, type ReactNode, type RefObject } from "react";
 import { Link } from "wouter";
-import { Armchair, Check, ChevronLeft, CreditCard as CardIcon, Gauge, Gift, Globe, MapPin, Plus, Tag, Wallet, X } from "lucide-react";
+import { Armchair, Check, ChevronDown, ChevronLeft, CreditCard as CardIcon, Gauge, Gift, Globe, MapPin, Plus, Tag, Wallet, X } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
 import { KButton, KChip, KLabel, KMoney, KPageHeader, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
@@ -8,11 +8,10 @@ import { offerLetter } from "@/components/rp/offer-tile";
 import { PayHere } from "@/components/rp/pay-here";
 import { SpendDonut, type DonutPart } from "@/components/rp/spend-donut";
 import { CardArt, useCountUp } from "@/components/rp/wallet-phone";
-import { StatementAdded } from "@/components/rp/wallet-statement";
 import { ApplyAction, heldMoney, planMoney, yours, type ResultView } from "@/components/rp/wallet-result";
 import { trackEvent } from "@/lib/analytics";
 import { formatDate, formatPercent } from "@/lib/format";
-import { UPGRADE_MIN_GAIN, WALLET_MAX_CARDS, daysLeft, kindLineAr, loungeAr, num, offersAr, type HeldLine, type Holdings, type KindTotal, type SuggestedWallet, type WalletOffer } from "@/lib/my-wallet";
+import { OFFER_CATEGORY_AR, UPGRADE_MIN_GAIN, WALLET_MAX_CARDS, daysLeft, kindLineAr, loungeAr, num, offersAr, type HeldLine, type Holdings, type KindTotal, type SuggestedWallet, type WalletOffer , type OfferCategory } from "@/lib/my-wallet";
 import { bankNameAr, coveredCards, dayMonthAr, offerFigure, shortCardName } from "@/lib/offer-words";
 import { reachOf } from "@/lib/wallet-dash";
 import "./daily.css";
@@ -138,13 +137,13 @@ export function WalletDash({
   prefAr,
   estimate,
   onEdit,
-  onStatement,
   view,
   kind,
   busy,
   failed,
   onRetry,
   onAdd,
+  onTake,
   onRemove,
   addRef,
   onOwn,
@@ -164,8 +163,6 @@ export function WalletDash({
   prefAr: string;
   estimate: boolean;
   onEdit: () => void;
-  /** «ارفع كشف حسابك»: his real spending instead of his estimate (components/rp/wallet-statement.tsx). */
-  onStatement?: () => void;
   view: ResultView | null;
   /** Miles or points asked for: what his wallet collects of them, said under the figure. */
   kind: KindTotal | null;
@@ -174,6 +171,8 @@ export function WalletDash({
   failed: boolean;
   onRetry?: () => void;
   onAdd?: () => void;
+  /** Put a suggested card among his own, from where it is suggested (28 Nov 2026, the owner: «علامة زايد أقدر أضيف البطاقات اللي تم اقتراحها لي»). */
+  onTake?: (id: number) => void;
   /** He says he cancelled a card: it leaves his wallet here, and the page works the sum out again. */
   onRemove?: (cardId: number) => void;
   addRef?: RefObject<HTMLButtonElement | null>;
@@ -197,6 +196,7 @@ export function WalletDash({
   const [seen, setSeen] = useState<number | null>(null);
   const [offersShown, setOffersShown] = useState(4);
   const [offerCard, setOfferCard] = useState<number | null>(null);
+  const [offerCat, setOfferCat] = useState<OfferCategory | null>(null);
 
   const own = heldIds.length > 0;
   const waiting = !view || (busy && !view);
@@ -249,8 +249,20 @@ export function WalletDash({
   // ---- 4. The offers on the cards he holds, the soonest to end first. No other card's offer is shown.
   const allOffers = own ? [...offers].sort((x, y) => x.endsAt.localeCompare(y.endsAt)) : [];
   const offerCards = held.map((c) => ({ card: c.card, count: allOffers.filter((o) => o.cardIds.includes(c.card.id)).length })).filter((x) => x.count > 0);
-  const hisOffers = offerCard != null && offerCards.some((x) => x.card.id === offerCard) ? allOffers.filter((o) => o.cardIds.includes(offerCard)) : allOffers;
+  const cardOffers = offerCard != null && offerCards.some((x) => x.card.id === offerCard) ? allOffers.filter((o) => o.cardIds.includes(offerCard)) : allOffers;
+  // 28 Nov 2026 (the owner: «بدال عدد العروض، الفئات: يختار مطاعم ولا فنادق ولا غيره»): he picks the kind of offer,
+  // from the kinds his cards' offers have.
+  const offerCats = (Object.keys(OFFER_CATEGORY_AR) as OfferCategory[]).filter((c) => cardOffers.some((o) => o.category === c));
+  const cat = offerCat != null && offerCats.includes(offerCat) ? offerCat : null;
+  const hisOffers = cat ? cardOffers.filter((o) => o.category === cat) : cardOffers;
   const heldCards = held.map((c) => c.card);
+  // The suggested card goes among his own with one press, where it is suggested; not when his wallet is full.
+  const take = (card: CreditCard) =>
+    onTake && heldIds.length < WALLET_MAX_CARDS && !heldIds.includes(card.id) ? (
+      <KButton variant="primary" size="row" onClick={() => onTake(card.id)} testId={`button-wallet-take-${card.slug}`}>
+        <Plus aria-hidden /> أضفها لبطاقاتي
+      </KButton>
+    ) : null;
   const pickOfferCard = (id: number | null) => {
     setOfferCard(id);
     setOffersShown(4);
@@ -270,20 +282,9 @@ export function WalletDash({
             <button type="button" className="k k-link k-link--inline" onClick={onEdit} data-testid="button-wallet-estimate-edit">
               عدّل
             </button>
-            {onStatement ? (
-              <>
-                {" أو "}
-                <button type="button" className="k k-link k-link--inline" onClick={onStatement} data-testid="button-wallet-statement">
-                  ارفع كشف حسابك
-                </button>
-              </>
-            ) : null}
           </span>
         }
       />
-
-      {/* Once, after his statement was read in the questions: what went into «التزاماتي». */}
-      <StatementAdded />
 
       {/* 1. His cards: what they return a year, and the cards themselves. A card opens its own sheet. */}
       <section className="dy-plate wd-plate" aria-live="polite" aria-busy={busy} data-testid="wallet-plate">
@@ -415,6 +416,7 @@ export function WalletDash({
                         )
                       }
                     >
+                      {take(c.card)}
                       <ApplyAction card={c.card} first={i === 0} />
                     </StepTile>
                   );
@@ -455,6 +457,7 @@ export function WalletDash({
           <ul className="wd-steps" data-testid="wallet-plan">
             {plan.map((c, i) => (
               <StepTile key={c.card.id} kind="add" card={c.card} testId={`wallet-row-${c.card.slug}`} line={planMoney(c.r, inUnits)}>
+                {take(c.card)}
                 <ApplyAction card={c.card} first={i === 0} />
               </StepTile>
             ))}
@@ -519,7 +522,30 @@ export function WalletDash({
 
       {/* 4. The offers on the cards he holds, and only those. */}
       {ready && own ? (
-        <Box id="wd-offers" title="عروض بطاقاتك" icon={<Tag />} testId="wallet-fine-offers" end={allOffers.length > 0 ? <KLabel>{offersAr(allOffers.length)}</KLabel> : undefined}>
+        <Box id="wd-offers" title="عروض بطاقاتك" icon={<Tag />} testId="wallet-fine-offers" end={
+            offerCats.length > 1 ? (
+              <label className="wd-cat">
+                <span className="sr-only">فئة العرض</span>
+                <select
+                  value={cat ?? ""}
+                  onChange={(e) => {
+                    setOfferCat((e.target.value || null) as OfferCategory | null);
+                    setOffersShown(4);
+                  }}
+                  data-testid="select-wallet-offer-kind"
+                >
+                  <option value="">كل الفئات</option>
+                  {offerCats.map((c) => (
+                    <option key={c} value={c}>
+                      {OFFER_CATEGORY_AR[c]}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown aria-hidden />
+              </label>
+            ) : undefined
+          }
+        >
           {hisOffers.length > 0 ? (
             <>
               {offerCards.length > 1 ? (
@@ -572,6 +598,21 @@ export function WalletDash({
       ) : null}
 
       {/* What the sum rests on, and the engine's own disclaimer: once, at the foot. */}
+      {/* 28 Nov 2026 (the owner: «زيد نهاية الصفحة زر… ينتقل للالتزامات»): a member's next step on the path, at the
+          end of his wallet. A visitor without an account has the card above instead («التزاماتي» opens with one). */}
+      {!guest && ready ? (
+        <section className="wm-feature" aria-labelledby="wm-next-t" data-testid="wallet-next">
+          <p className="wm-feature-tag">
+            <Check size={16} aria-hidden /> رتّبنا بطاقاتك
+          </p>
+          <h2 id="wm-next-t">الحين دور التزاماتك</h2>
+          <p className="wm-feature-line">أضف اشتراكاتك وفواتيرك، ونساعدك تقلّلها مثل ما ساعدناك في بطاقاتك: وين تلقاها أرخص، ووش تقدر تفاوض على سعره.</p>
+          <Link href="/commitments" className="wm-feature-btn" onClick={() => trackEvent("wallet_next_commitments", {})} data-testid="link-wallet-next-commitments">
+            أضف التزاماتي <ChevronLeft size={20} aria-hidden />
+          </Link>
+        </section>
+      ) : null}
+
       {ready ? (
         <p className="wd-foot" data-testid="text-wallet-basis">
           {estimate ? "حسبناها على صرف تقديري، ولو تسدد المبلغ كامل كل شهر." : "حسبناها على صرفك اللي كتبته، ولو تسدد المبلغ كامل كل شهر."} {disclaimer ?? ""}

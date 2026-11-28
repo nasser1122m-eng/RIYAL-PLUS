@@ -437,6 +437,8 @@ export interface Alternative {
   /** Riyals a year he would keep; null when the company gives no price to work it out from. */
   yearly: number | null;
   source: string;
+  /** How it is paid, for «بدون التزام طويل»: a year at once is a long commitment; a month or a visit is not. */
+  term?: "short" | "long";
   /** What the commitment becomes when he says he moved to it; absent when it is advice with nothing to move to. */
   apply?: Partial<Pick<Commitment, "name" | "amount" | "every" | "ref">>;
 }
@@ -454,6 +456,7 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string):
           titleAr: `${brandName(p.brand)} ${p.name}`,
           lineAr: `${money(p.price)} ريال بالشهر بدل ${money(now.price)}. ${p.dataGb == null ? "إنترنت بلا حدود" : `${p.dataGb} جيجا`}، ${p.minutesAr}.`,
           yearly: (now.price - p.price) * 12,
+          term: "short",
           source: p.source ?? brand?.source ?? "",
           apply: { name: `${brandName(p.brand)} ${p.name}`, amount: p.price, every: "month", ref: { type: "mobile", plan: p.id } },
         });
@@ -474,6 +477,7 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string):
           titleAr: tip.titleAr,
           lineAr: tip.lineAr,
           yearly: tip.yearly,
+          term: yearlyPay ? "long" : "short",
           source: tip.source,
           ...(yearlyPay ? { apply: { amount: now.yearly as number, every: "year" as Every } } : to ? { apply: { name: `${s.nameAr} ${to.name}`, amount: to.price, ref: { type: "service" as const, service: s.id, plan: to.id } } } : {}),
         });
@@ -489,6 +493,7 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string):
           titleAr: `${r.alt.nameAr}: ${r.plan.nameAr}`,
           lineAr: `${r.plan.from ? "من " : ""}${money(r.price)} ريال ${perAr}${r.plan.per === "visit" ? "، محسوبة زيارتين بالأسبوع" : ""}${r.onOffer ? `. ${r.plan.offer?.ar ?? ""}` : ""}${r.plan.lineAr ? `. ${r.plan.lineAr}` : ""}`,
           yearly: r.saves,
+          term: r.plan.per === "year" ? "long" : "short",
           source: r.alt.source,
           apply: r.plan.per === "visit" ? { name: `${r.alt.nameAr}: ${r.plan.nameAr}`, amount: r.price * 2, every: "week" } : { name: `${r.alt.nameAr}: ${r.plan.nameAr}`, amount: r.price, every: r.plan.per === "year" ? "year" : "month" },
         });
@@ -563,3 +568,49 @@ export function matchCommitment(items: Commitment[], merchant: string, amount: n
     .filter((c) => Math.abs(amount - amountOf(c)) <= amountOf(c) * 0.1);
   return fits.sort((a, b) => Math.abs(amount - amountOf(a)) - Math.abs(amount - amountOf(b)))[0] ?? null;
 }
+
+/**
+ * What matters to him in an alternative (28 Nov 2026, the owner's pick: «وش يهمك؟» then the order). Two can be read
+ * from what the companies publish: the price, and how long he is tied. «قريب مني» and «نفس مستوى اشتراكي» need the
+ * branches' places and a grade for each plan, which we do not hold, so they are named and not offered yet.
+ */
+export type AltWant = "cheap" | "free";
+/** The alternatives in his order: the ones that match all he asked for first, the bigger saving first inside each. */
+export function orderAlternatives(list: Alternative[], wants: AltWant[]): { alt: Alternative; match: boolean }[] {
+  const fits = (a: Alternative) => !wants.includes("free") || a.term !== "long";
+  const saving = (a: Alternative) => a.yearly ?? -1;
+  return list
+    // «يطابق اختيارك» only when he asked for something that tells the alternatives apart; the price orders them all.
+    .map((alt) => ({ alt, match: wants.includes("free") && fits(alt) }))
+    .sort((x, y) => Number(fits(y.alt)) - Number(fits(x.alt)) || saving(y.alt) - saving(x.alt));
+}
+
+/**
+ * The next payment's day from what he remembers (28 Nov 2026, «حدّد المواعيد»): the day of the month it is taken, how
+ * often, and, for one that is not monthly, the month it was last taken. Without the month it is taken as due on that
+ * day's next coming. A day the month does not have falls on its last day.
+ */
+export function nextFromLast(day: number, lastMonth: string | null, every: Every, today: string): string {
+  const d = Math.min(31, Math.max(1, Math.round(day)));
+  const on = (y: number, m: number): string => isoOf(Date.UTC(y, m, Math.min(d, new Date(Date.UTC(y, m + 1, 0)).getUTCDate())));
+  const ty = Number(today.slice(0, 4));
+  const tm = Number(today.slice(5, 7)) - 1;
+  if (every === "week") return addDays(today, 7);
+  if (every === "month" || !lastMonth) {
+    const here = on(ty, tm);
+    return here >= today ? here : on(ty, tm + 1);
+  }
+  const step = everyOf(every).months;
+  let y = Number(lastMonth.slice(0, 4));
+  let m = Number(lastMonth.slice(5, 7)) - 1;
+  let next = on(y, m);
+  // From the last payment forward, a repeat at a time, to the first one that has not passed.
+  for (let i = 0; i < 60 && next < today; i += 1) {
+    m += step;
+    next = on(y, m);
+  }
+  return next;
+}
+
+/** The payment after `date` on the same day of the month (the month's last day when it has none). */
+export const paymentAfter = (date: string, every: Every): string => advance(date, every);

@@ -34,7 +34,11 @@ import {
   type UserProfile,
 } from "@workspace/api-zod";
 import { currentUser, isConfiguredOwner, requireAuth } from "../lib/auth";
-import { loadCatalog, offersForCard, type Catalog } from "../lib/catalog";
+import { isPersonalCreditCard, loadCatalog, offersForCard, type Catalog } from "../lib/catalog";
+import { getAccountWallet } from "../lib/account-wallet";
+import { offersForWallet } from "../lib/advisor/offers";
+import { offerAlerts } from "../lib/offer-alerts";
+import { recentFirstSeen } from "../lib/offer-first-seen";
 import { loadPlatformsByIds, loadProducts } from "../lib/investments";
 import { HttpError, notFound, paramInt, paramString } from "../lib/http";
 import { sortOffers } from "./offers";
@@ -386,6 +390,32 @@ router.get("/me/alerts", async (req, res): Promise<void> => {
         href: `/offers/${o.id}`,
         createdAt: o.createdAt,
       });
+    }
+  }
+
+  // 28 Nov 2026: the banks' own offers on the cards in his wallet (lib/offer-alerts.ts): new in the last five days,
+  // and ending within five. His cards are the wallet's («محفظتي») together with the old list's.
+  if (prefs.newOfferOnMyCards) {
+    try {
+      const wallet = await getAccountWallet(user.id);
+      // The cards he holds and the suggested ones he kept with «احفظها»: both are «بطاقاتي» on his wallet page.
+      const heldIds = [...new Set([...(wallet?.choice.ids ?? []), ...(wallet?.choice.plan ?? []), ...cards.map((c) => c.id)])];
+      const held = heldIds
+        .map((id) => catalog.cardById.get(id))
+        .filter((c): c is CreditCard => c != null)
+        .map((c) => {
+          const bank = (c as CreditCard & { bank?: { slug?: string; nameAr?: string } | null }).bank;
+          return { id: c.id, bankSlug: bank?.slug ?? "", bankNameAr: bank?.nameAr ?? "", network: c.network ?? null, credit: isPersonalCreditCard(c) };
+        });
+      if (held.length > 0) {
+        const at = new Date(now);
+        const mine = offersForWallet(held, at).offers;
+        for (const a of offerAlerts(mine, await recentFirstSeen(at), at)) {
+          alerts.push({ id: a.id, type: a.type, titleAr: a.titleAr, bodyAr: a.bodyAr, entityType: null, entityId: null, href: a.href, createdAt: a.createdAt });
+        }
+      }
+    } catch (err) {
+      req.log.warn({ err }, "Could not build the bank-offer alerts");
     }
   }
 

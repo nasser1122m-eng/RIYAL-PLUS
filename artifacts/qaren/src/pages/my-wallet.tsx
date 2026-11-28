@@ -5,6 +5,7 @@ import { partOf } from "@/components/rp/wallet-parts";
 import { Harvest } from "@/components/rp/harvest";
 import { HARVEST, SUBS } from "@/lib/site-tabs";
 import { GuideBubble, resetGuide } from "@/components/home/guide-bubble";
+import { Tour, TourButton, type TourStep } from "@/components/home/tour";
 import { BeforeAfter } from "@/components/rp/wallet-before-after";
 import { isGuest } from "@/lib/guest";
 import { PayHere } from "@/components/rp/pay-here";
@@ -1025,6 +1026,16 @@ function Offers({ reply, byId, own }: { reply: WalletOffersReply; byId: Map<numb
 
 // ------------------------------------------------------------------ the page
 
+/** The walk through the wallet's result: one stop for each part of it that is on the page. */
+const WALLET_TOUR: TourStep[] = [
+  { target: '[data-testid="wallet-plate"]', title: "بطاقاتك وكم ترجع لك", text: "هذي بطاقاتك، والرقم هو اللي ترجّعه لك بالسنة على صرفك. من «أضف أو شيل بطاقة» تعدّلها أي وقت." },
+  { target: '[data-testid="wallet-value"]', title: "قيمة بطاقاتك", text: "الشريط الأول: كم ترجّع لك بطاقاتك الحين بالسنة. الشريط الثاني: أعلى مبلغ توصله لو أخذت اقتراحنا. والدائرة تقول كم وصلت منه." },
+  { target: '[data-testid="wallet-steps"]', title: "وش نقترح عليك", text: "الخطوات اللي توصّلك لأقصى قيمة، وكل خطوة مكتوب كم تزيدك. إذا أخذت البطاقة، اضغط «أضفها لبطاقاتي» وتنضاف من هنا." },
+  { target: '[data-testid="wallet-pay"]', title: "كيف تصرف صح", text: "لكل بند من صرفك، أي بطاقة تدفع فيها. واكتب اسم المتجر فوق ونقول لك البطاقة المناسبة له." },
+  { target: '[data-testid="wallet-fine-offers"]', title: "عروض بطاقاتك", text: "عروض البنوك على بطاقاتك أنت. اختر الفئة من القائمة: مطاعم، سفر وفنادق، تسوّق، وغيرها." },
+  { target: '[data-testid="wallet-next"]', title: "الخطوة الجاية: التزاماتك", text: "خلّصنا بطاقاتك. من هنا تروح «التزاماتي» وتضيف اشتراكاتك وفواتيرك، ونساعدك تقلّلها." },
+];
+
 export default function MyWalletPage() {
   // 20 Nov 2026 (Nasser, 18:12): one wallet in three parts, each with its own address: his cards (/my-wallet), his
   // spending against them (/my-wallet/spending) and his subscriptions (/my-wallet/subscriptions).
@@ -1057,9 +1068,6 @@ export default function MyWalletPage() {
   const [asking, setAsking] = useState(() => !loadAsked());
   // 17 Nov 2026 (loop 1): a first visit answers the 30-second entry; «عدّل» opens the detailed questions.
   const [quick, setQuick] = useState(() => !loadAsked());
-  // 28 Nov 2026 (the owner: «يرفع كشف حساب»): from his wallet's page the short questions open again at their second
-  // step, where the statement is, with the cards he holds as they are.
-  const [quickAt, setQuickAt] = useState<1 | 2>(1);
   const [estimate, setEstimate] = useState(() => loadEstimate());
   // 17 Nov 2026 (design pass): focus mode while answering. Only the logo stays; the menus and the phone bar wait.
   useEffect(() => {
@@ -1159,12 +1167,9 @@ export default function MyWalletPage() {
   };
   const finishQuick = (q: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare"> & { exact?: boolean }) => {
     clearDraft();
-    // A wallet answered before keeps what it asked for (the kind of reward, and Sharia-compliant cards only from when
-    // that was a question): the short questions ask about neither, so they change neither.
-    const next: WalletChoice = { ...choice, ids: q.ids, total: q.total, amounts: q.amounts, pref: loadAsked() ? choice.pref : "best", compare: choice.compare ?? q.compare };
+    const next: WalletChoice = { ...choice, ids: q.ids, total: q.total, amounts: q.amounts, pref: "best", compare: q.compare };
     setChoice(next);
     saveAsked();
-    setQuickAt(1);
     // His own numbers for each kind are not an estimate.
     saveEstimate(!q.exact);
     setEstimate(!q.exact);
@@ -1249,12 +1254,6 @@ export default function MyWalletPage() {
     setAskFrom(estimate ? 0 : DONE_STEP);
     setAsking(true);
   };
-  const openStatement = () => {
-    setQuickAt(2);
-    setQuick(true);
-    setAsking(true);
-    window.scrollTo({ top: 0 });
-  };
 
   if (part === "subs") {
     return (
@@ -1276,7 +1275,7 @@ export default function MyWalletPage() {
       {asking && quick ? (
         <div className="k k-page" data-testid="wallet-ask">
           <KPageHeader title={part === "cards" ? "خلنا نصمّم محفظتك" : "خلنا نحسب حصادك"} line="ثلاث خطوات، وبدون رقم بطاقة." />
-          <QuickEntry key={quickAt} startAt={quickAt} cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} doneLabel={part === "cards" ? "صمّم محفظتي" : "احسب حصادي"} guest={isGuest(authLoaded, signedIn)} />
+          <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} doneLabel={part === "cards" ? "صمّم محفظتي" : "احسب حصادي"} />
           <GuideBubble id="spend" when title="خلنا نبدأ بصرفك">
             <p>كم تدفع تقريباً في شهر عادي على المقاضي، البنزين، المطاعم وغيرها؟ تقديرك يكفي.</p>
             <p>البطاقة المناسبة لك تعتمد على وين تصرف ووش يهمك، وعشان كذا نستخدم إجاباتك عشان نقترح لك محفظة تناسبك.</p>
@@ -1328,7 +1327,6 @@ export default function MyWalletPage() {
           prefAr={choice.pref === "best" ? "" : `، وتبي ${KIND_AR[choice.pref]}`}
           estimate={estimate}
           onEdit={editNumbers}
-          onStatement={openStatement}
           view={view}
           kind={resultKind}
           kindWorthAr={resultKind ? worthAr(resultKind.sar, resultKind.sarHigh, resultKind.lowAr, resultKind.highAr) : undefined}
@@ -1336,6 +1334,10 @@ export default function MyWalletPage() {
           failed={state === "error"}
           onRetry={retry}
           onAdd={heldIds.length > 0 ? () => setPicking(true) : undefined}
+          onTake={(id) => {
+            trackEvent("my_wallet_take_suggested", { card: id });
+            toggle(id);
+          }}
           onRemove={(id) => {
             trackEvent("my_wallet_drop", { card: id });
             remove(id);
@@ -1368,33 +1370,10 @@ export default function MyWalletPage() {
         />
       )}
 
-      {/* «اسأل ريال+ عن محفظتك» left the page's flow (Nasser's builder prompt, 20 Nov 2026): one floating button on
-          «حصادي» and «محفظتي» opens it. */}
-      {!asking && heldIds.length > 0 && opinion && h ? (
-        <>
-          {part === "cards" ? (
-            <button type="button" className="wm-ask" onClick={() => setAskOpen(true)} aria-label="اسأل ريال+" data-testid="button-wallet-ask-float">
-              <RayyanFace size={28} /> <span>اسأل ريال+</span>
-            </button>
-          ) : null}
-          <KSheet open={askOpen} onOpenChange={setAskOpen} title="اسأل ريال+ عن محفظتك">
-            <RayyanBox
-              opinion={opinion}
-              say={{
-                top,
-                idle: idle.map(({ card }) => card),
-                idleFees: h.idleFees,
-                idlePaid: idle.filter(({ r }) => r.fee > 0).length,
-              }}
-            />
-          </KSheet>
-        </>
-      ) : null}
-
-      <GuideBubble id="wallet" when={part === "cards" && !asking && view != null && rows.length > 0} title="هذي البطاقات اللي تناسب صرفك">
-        <p>الحين أوريك كيف تستخدمها في يومك: مثلاً أي بطاقة تدفع فيها للبنزين؟ وأي وحدة تخليها للمقاضي؟</p>
-        <p>رتّبنا لك توصية لكل فئة، ومعها العروض اللي تقدر تستفيد منها على هذي البطاقات. وبعدها تقدر تعرف كيف توفّر في اشتراكاتك.</p>
-      </GuideBubble>
+      {/* 28 Nov 2026 (the owner): the side button «اسأل ريال+» is on every service and opens the page's walk again;
+          the walk itself opens once, the first time the result is on screen (components/home/tour.tsx). */}
+      {part === "cards" && !asking && view != null && rows.length > 0 ? <TourButton id="wallet" /> : null}
+      <Tour id="wallet" when={part === "cards" && !asking && view != null && rows.length > 0} steps={WALLET_TOUR} />
 
       <CardPicker open={picking} onOpenChange={setPicking} openerRef={addRef} cards={cards} ids={choice.ids} onToggle={toggle} />
     </>

@@ -165,3 +165,13 @@
   :root:not(#_):not(#_):not(#_) .wd-wait span { animation: wd-shine 1.4s linear infinite; }
   :root:not(#_):not(#_):not(#_) .wd-hand button:hover .wd-hand-art, :root:not(#_):not(#_):not(#_) .wd-hand button:active .wd-hand-art { transform: translateY(-3px); }
 }
+
+/* 28 Nov 2026: the kind of offer, picked from a list, where the count of offers was. */
+:root:not(#_):not(#_):not(#_) .wd-cat { position: relative; display: inline-flex; align-items: center; }
+:root:not(#_):not(#_):not(#_) .wd-cat select { appearance: none; -webkit-appearance: none; min-height: 44px; max-width: 46vw; margin: 0; padding: 0 14px 0 36px; border: 1.5px solid var(--seal-line-2, #94b3a3); border-radius: 999px; background: #fff; color: var(--seal-ink, #0b3d2e); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; text-overflow: ellipsis; }
+:root:not(#_):not(#_):not(#_) .wd-cat select:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .wd-cat svg { position: absolute; inset-inline-end: 12px; width: 18px; height: 18px; color: var(--seal-ink-2, #3a5a4c); pointer-events: none; }
+
+/* 28 Nov 2026: «أضفها لبطاقاتي» beside the card's page, on a suggested card. */
+:root:not(#_):not(#_):not(#_) .wd-step-go { flex-wrap: wrap; gap: 8px; }
+:root:not(#_):not(#_):not(#_) .wd-step-go > .k-btn svg { width: 18px; height: 18px; }

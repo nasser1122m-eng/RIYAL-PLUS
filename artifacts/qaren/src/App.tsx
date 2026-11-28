@@ -137,7 +137,7 @@ import {
 import { usePrivatePathRobots } from "@/lib/page-meta";
 import { AuthFrame, AuthSoon, MembersOnly } from "@/components/home/auth-frame";
 import ServicesPage from "@/pages/services";
-import { isGuest, isMemberPage, markSignedIn, wasSignedIn } from "@/lib/guest";
+import { clearOnSignOut, isGuest, isMemberPage, markSignedIn, wasSignedIn } from "@/lib/guest";
 import { useAuth } from "@/lib/auth";
 import { PointsHost } from "@/components/rp/points";
 import { WalletSyncHost, useWalletVersion } from "@/components/rp/wallet-sync";
@@ -445,6 +445,8 @@ function GuestHost() {
   useEffect(() => {
     if (!isLoaded) return;
     if (before.current === false && isSignedIn) markArrival();
+    // He has just signed out, in this tab: the wallet's copy in this browser goes (lib/guest.ts).
+    if (before.current === true && !isSignedIn) clearOnSignOut();
     before.current = !!isSignedIn;
     markSignedIn(!!isSignedIn);
   }, [isLoaded, isSignedIn]);

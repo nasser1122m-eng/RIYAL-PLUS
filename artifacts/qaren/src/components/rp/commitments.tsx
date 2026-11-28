@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, CalendarPlus, Check, ChevronLeft, CircleCheck, CirclePause, CircleX, CreditCard, Droplets, Dumbbell, ExternalLink, Home, ListChecks, MessageSquareText, MoreVertical, Pencil, PiggyBank, Plus, RotateCcw, Smartphone, TrendingDown, Tv, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
+import { CalendarClock, CalendarPlus, Check, ChevronDown, ChevronLeft, CircleCheck, CirclePause, CircleX, CreditCard, Droplets, Dumbbell, ExternalLink, Home, ListChecks, MessageSquareText, MoreVertical, Pencil, PiggyBank, Plus, RotateCcw, SlidersHorizontal, Smartphone, Tag, TrendingDown, Tv, Unlock, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
 import { KButton, KChip, KLabel, KPageHeader, KSearch, KSheet } from "@/components/kit";
 import { SpendDonut, type DonutPart } from "@/components/rp/spend-donut";
 import { BrandLogo } from "@/components/rp/wallet-parts";
@@ -13,6 +13,8 @@ import {
   QUICK_NAMES,
   activeFirst,
   alternativesOf,
+  orderAlternatives,
+  type AltWant,
   amountOf,
   blank,
   calendar,
@@ -47,10 +49,15 @@ import {
   type Ready,
 } from "@/lib/commitments";
 import { riyadhNow } from "@/lib/daily";
+import { StatementSheet } from "@/components/rp/statement-sheet";
+import { CommitDatesSheet } from "@/components/rp/commit-dates";
+import { StatementTrial } from "@/components/rp/statement-trial";
+import { applyBudget, applyWallet, recurringToItems } from "@/lib/statement-apply";
 import { BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, POWER, SERVICES, money } from "@/lib/subs-catalog";
 import { formatDate } from "@/lib/format";
 import "@/components/rp/daily.css";
 import "@/components/rp/commitments.css";
+import "@/components/rp/wallet-dash.css";
 
 /**
  * «التزاماتي» (26 Nov 2026, the owner's brief; lib/commitments.ts has its rules). It takes the place of «خفّض فواتيرك»
@@ -138,6 +145,9 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   const [sort, setSort] = useState<"save" | "cost" | "date">("save");
   const [kindPick, setKindPick] = useState<Kind | null>(null);
   const [adding, setAdding] = useState(false);
+  const [statement, setStatement] = useState(false);
+  const [dating, setDating] = useState(false);
+  const [nextOpenBy, setNextOpen] = useState<boolean | null>(null);
   const [addStart, setAddStart] = useState<{ mode: "list" | "manual"; group?: string }>({ mode: "list" });
   const [editing, setEditing] = useState<Commitment | null>(null);
   const [menu, setMenu] = useState<Commitment | null>(null);
@@ -194,9 +204,19 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   const withTalk = cheaper.filter((r) => !r.best && r.ways > 0).length;
   const off = useMemo(() => inactive(state.items), [state.items]);
   const rows = useMemo(() => upcoming(state.items, today), [state.items, today]);
+  // 28 Nov 2026: the ones with no day, for «حدّد المواعيد».
+  const undated = useMemo(() => active.filter((c) => !c.next), [active]);
   const days = useMemo(() => calendar(state.items, today), [state.items, today]);
   // The payments among them: the end of a trial or a contract is on the list too, and is not a payment.
   const due = rows.filter((r) => r.kind !== "ends").length;
+  // Closed until he opens it; a late payment opens it by itself.
+  const late = rows.some((r) => r.daysLeft < 0);
+  const nextOpen = nextOpenBy ?? late;
+  const soonest = rows[0];
+  const nextLine =
+    rows.length === 0
+      ? "ما عليك دفعات في الـ14 يوم الجاية."
+      : `${due === 1 ? "دفعة وحدة" : due === 2 ? "دفعتين" : due > 2 ? `${due} دفعات` : "موعد واحد"} في 14 يوم. الأقرب: ${soonest!.item.name}، ${daysAr(soonest!.daysLeft)}.`;
   // The ring: the month's sum by kind, the largest first.
   const parts: DonutPart[] = useMemo(() => {
     const sum = new Map<Kind, number>();
@@ -262,6 +282,8 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             <Plus aria-hidden />
             أضف التزام
           </button>
+          {/* 28 Nov 2026: the statement (a trial) finds his repeating payments for him, here as on «صرفي». */}
+          <StatementTrial line="نلقى اشتراكاتك وفواتيرك المتكررة منه ونضيفها عنك." onOpen={() => setStatement(true)} testId="button-commit-statement" />
         </section>
       ) : (
         // 1. The answer: what it all comes to a month, by kind, and what could be kept.
@@ -306,19 +328,40 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             <Plus aria-hidden />
             أضف التزام
           </button>
+          {/* 28 Nov 2026: the statement (a trial) finds his repeating payments for him, here as on «صرفي». */}
+          <StatementTrial line="نلقى اشتراكاتك وفواتيرك المتكررة منه ونضيفها عنك." onOpen={() => setStatement(true)} testId="button-commit-statement" />
         </section>
       )}
 
       {/* 2. What falls due: the fourteen days, and each payment in them. A late one asks whether he paid. */}
-      {active.some((c) => c.next || c.endsOn) ? (
+      {active.some((c) => c.next || c.endsOn) || undated.length > 0 ? (
         <section className="dy-card cm2-box" aria-labelledby="cm-next-t" data-testid="commit-next">
+          {/* 28 Nov 2026 (the owner: «ما يكون مفتوح على الأيام على طول… إذا ضغطت عليه ينزل»): closed, the box is one
+              line that says what is coming; the arrow on the left lowers the days and the payments. A late payment
+              opens it by itself, since it asks him something. */}
           <div className="dy-card-head">
             <span className="dy-card-icon" aria-hidden>
               <CalendarClock />
             </span>
-            <h2 id="cm-next-t">الجاي في 14 يوم</h2>
-            {due > 0 ? <KLabel>{due === 1 ? "دفعة" : due === 2 ? "دفعتين" : `${due} دفعات`}</KLabel> : <span />}
+            <div>
+              <h2 id="cm-next-t">مواعيد دفعاتك</h2>
+              <p data-testid="commit-next-line">{nextLine}</p>
+            </div>
+            <button type="button" className={`dy-info${nextOpen ? " is-open" : ""}`} onClick={() => setNextOpen(!nextOpen)} aria-expanded={nextOpen} aria-controls="cm-next-body" aria-label={nextOpen ? "اطوِ المواعيد" : "شوف المواعيد"} data-testid="button-commit-next-toggle">
+              <ChevronDown aria-hidden />
+            </button>
           </div>
+          {undated.length > 0 ? (
+            <button type="button" className="cd-ask" onClick={() => setDating(true)} data-testid="button-commit-dates">
+              <span data-testid="commit-undated">
+                {undated.length === 1 ? "التزام واحد" : undated.length === 2 ? "التزامين" : `${undated.length} التزامات`} بدون موعد
+              </span>
+              <b>
+                حدّد المواعيد <ChevronLeft aria-hidden />
+              </b>
+            </button>
+          ) : null}
+          <div id="cm-next-body" hidden={!nextOpen} className="cm2-next-body">
           <ol className="cm-cal" aria-label="الأيام الأربعة عشر الجاية">
             {days.map((d, i) => (
               <li key={d.date} className={`${i === 0 ? "is-today " : ""}${d.count > 0 ? "has-pay" : ""}`} data-testid={`cal-${d.date}`} aria-label={`${d.weekday} ${dateAr(d.date)}${d.count > 0 ? `، ${d.count === 1 ? "دفعة" : `${d.count} دفعات`}` : ""}`}>
@@ -362,6 +405,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
               ))}
             </ul>
           )}
+          </div>
         </section>
       ) : null}
 
@@ -372,22 +416,24 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             <span className="dy-card-icon" aria-hidden>
               <ListChecks />
             </span>
-            <h2 id="cm-all-t">{pick ? KINDS[pick].label : "التزاماتك"}</h2>
-            <KLabel>{listed.length}</KLabel>
+            <h2 id="cm-all-t">
+              {pick ? KINDS[pick].label : "التزاماتك"} <small className="cm2-count">{listed.length}</small>
+            </h2>
+            {/* 28 Nov 2026 (the owner's pick): the order is one small list on the left, in place of three buttons. */}
+            {active.length > 2 ? (
+              <label className="wd-cat" data-testid="commit-sort">
+                <span className="sr-only">الترتيب</span>
+                <select value={sort} onChange={(e) => setSort(e.target.value as "save" | "cost" | "date")} data-testid="select-commit-sort">
+                  <option value="save">الأكثر توفير</option>
+                  <option value="cost">الأغلى</option>
+                  <option value="date">الأقرب موعد</option>
+                </select>
+                <ChevronDown aria-hidden />
+              </label>
+            ) : (
+              <span />
+            )}
           </div>
-          {active.length > 2 ? (
-            <div className="cm2-sort" role="radiogroup" aria-label="الترتيب" data-testid="commit-sort">
-              <KChip as="radio" chosen={sort === "save"} onClick={() => setSort("save")} testId="chip-sort-save">
-                الأكثر توفير
-              </KChip>
-              <KChip as="radio" chosen={sort === "cost"} onClick={() => setSort("cost")} testId="chip-sort-cost">
-                الأغلى
-              </KChip>
-              <KChip as="radio" chosen={sort === "date"} onClick={() => setSort("date")} testId="chip-sort-date">
-                الأقرب موعد
-              </KChip>
-            </div>
-          ) : null}
           {active.length === 0 ? (
             <p className="cm2-note">ما عندك التزام نشط.</p>
           ) : (
@@ -484,6 +530,16 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
         {kept ? "التزاماتك محفوظة على جهازك هذا فقط، وما تنرسل لنا. لو مسحت بيانات المتصفح تروح." : "متصفحك ما سمح لنا نحفظ. التزاماتك بتروح لما تقفل الصفحة."}
       </p>
 
+      <CommitDatesSheet open={dating} items={undated} today={today} onClose={() => setDating(false)} onSave={(id, patch) => update({ ...loadCommit(), items: loadCommit().items.map((c) => (c.id === id ? { ...c, ...patch } : c)) })} />
+      <StatementSheet
+        open={statement}
+        onOpenChange={setStatement}
+        answered={{}}
+        stores={[]}
+        onCommitments={(list) => update({ ...state, items: [...state.items, ...recurringToItems(list, state.items, today)] })}
+        onBudget={applyBudget}
+        onWallet={applyWallet}
+      />
       <AddSheet
         open={adding}
         onOpenChange={setAdding}
@@ -949,26 +1005,91 @@ function Source({ href, label }: { href: string; label: string }) {
 
 function AltSheet({ item, all, today, onClose, onMove }: { item: Commitment | null; all: Commitment[]; today: string; onClose: () => void; onMove: (c: Commitment, a: Alternative) => void }) {
   const list = useMemo(() => (item ? alternativesOf(item, all, today) : []), [item, all, today]);
+  // 28 Nov 2026 (the owner's pick): «وش يهمك؟» first, then the alternatives in his order, with the way back to the
+  // question on the left. Asked only when there is something to choose between: both kinds of term in the list.
+  const mixed = list.length > 1 && list.some((a) => a.term === "long") && list.some((a) => a.term !== "long");
+  const [wants, setWants] = useState<AltWant[]>(["cheap"]);
+  const [asking, setAsking] = useState(true);
+  useEffect(() => {
+    setWants(["cheap"]);
+    setAsking(true);
+  }, [item?.id]);
   if (!item) return null;
   const readOn = readOnOf(item);
+  const rows = orderAlternatives(list, mixed ? wants : []);
+  const toggle = (w: AltWant) => setWants((now) => (now.includes(w) ? now.filter((x) => x !== w) : [...now, w]));
+  const WANTS: { key: AltWant; title: string; line: string; Icon: typeof Tag }[] = [
+    { key: "cheap", title: "أقل سعر", line: "الأكثر توفير بالسنة أول", Icon: Tag },
+    { key: "free", title: "بدون التزام طويل", line: "دفع شهري، بدون عقد سنة", Icon: Unlock },
+  ];
   return (
     <KSheet open onOpenChange={(v) => !v && onClose()} title={`بدائل أرخص: ${item.name}`} line={`تدفع الحين ${money(Math.round(yearlyOf(item)))} ريال بالسنة.`}>
-      <ul className="cm-list" data-testid="alt-list">
-        {list.map((a) => (
-          <li key={a.key} className="cm-alt">
-            <b>{a.titleAr}</b>
-            <p>{a.lineAr}</p>
-            {a.yearly != null && a.yearly >= 1 ? <p className="cm-alt-save">وفّر {money(Math.round(a.yearly))} ريال بالسنة</p> : null}
-            <Source href={a.source} label="السعر من صفحة الشركة" />
-            {a.apply ? (
-              <KButton size="row" variant="secondary" onClick={() => (onMove(item, a), onClose())} testId={`button-move-${a.key}`}>
-                بدّلت لها
-              </KButton>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-      {readOn ? <p className="dy-form-lead">الأسعار مقروءة من صفحات الشركات يوم {formatDate(readOn)}، وتتغير. تأكد من السعر قبل تبدّل.</p> : null}
+      {mixed && asking ? (
+        <div className="aw" data-testid="alt-wants">
+          <p className="aw-lead">
+            <b>وش يهمك؟</b> اختر واحد أو أكثر، ونرتّب لك البدائل عليها.
+          </p>
+          {WANTS.map(({ key, title, line, Icon }) => (
+            <button key={key} type="button" role="checkbox" aria-checked={wants.includes(key)} className={`aw-opt${wants.includes(key) ? " is-on" : ""}`} onClick={() => toggle(key)} data-testid={`alt-want-${key}`}>
+              <span className="aw-tick" aria-hidden>
+                {wants.includes(key) ? <Check /> : null}
+              </span>
+              <span>
+                <b>{title}</b>
+                <small>{line}</small>
+              </span>
+              <Icon aria-hidden />
+            </button>
+          ))}
+          {/* Named, not offered: we do not hold the branches' places or a grade for each plan yet. */}
+          {[
+            ["قريب مني", "نحتاج مواقع الفروع أول"],
+            ["نفس مستوى اشتراكي", "نحتاج تصنيف كل باقة أول"],
+          ].map(([title, line]) => (
+            <button key={title} type="button" className="aw-opt" disabled>
+              <span className="aw-tick" aria-hidden />
+              <span>
+                <b>{title}</b>
+                <small>{line}</small>
+              </span>
+              <span className="aw-soon">قريباً</span>
+            </button>
+          ))}
+          <KButton block disabled={wants.length === 0} onClick={() => (setAsking(false), trackEvent("alt_wants", { wants: wants.join("+") }))} testId="button-alt-show">
+            ورّني البدائل
+          </KButton>
+        </div>
+      ) : (
+        <>
+          {mixed ? (
+            <div className="aw-bar">
+              <p>مرتّبة على: {WANTS.filter((w) => wants.includes(w.key)).map((w) => w.title).join("، ")}</p>
+              <button type="button" className="aw-change" onClick={() => setAsking(true)} data-testid="button-alt-filter">
+                <SlidersHorizontal aria-hidden /> غيّر
+              </button>
+            </div>
+          ) : null}
+          <ul className="cm-list" data-testid="alt-list">
+            {rows.map(({ alt: a, match }) => (
+              <li key={a.key} className={`cm-alt${mixed && match ? " is-match" : ""}`} data-testid={`alt-${a.key}`}>
+                <b>
+                  {a.titleAr}
+                  {mixed && match ? <span className="aw-badge">يطابق اختيارك</span> : null}
+                </b>
+                <p>{a.lineAr}</p>
+                {a.yearly != null && a.yearly >= 1 ? <p className="cm-alt-save">وفّر {money(Math.round(a.yearly))} ريال بالسنة</p> : null}
+                <Source href={a.source} label="السعر من صفحة الشركة" />
+                {a.apply ? (
+                  <KButton size="row" variant="secondary" onClick={() => (onMove(item, a), onClose())} testId={`button-move-${a.key}`}>
+                    بدّلت لها
+                  </KButton>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          {readOn ? <p className="dy-form-lead">الأسعار مقروءة من صفحات الشركات يوم {formatDate(readOn)}، وتتغير. تأكد من السعر قبل تبدّل.</p> : null}
+        </>
+      )}
     </KSheet>
   );
 }

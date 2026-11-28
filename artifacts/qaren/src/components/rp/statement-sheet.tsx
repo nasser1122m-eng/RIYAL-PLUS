@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Check, FileUp, ShieldCheck } from "lucide-react";
+import { CalendarClock, Check, CreditCard, FileUp, ReceiptText, ShieldCheck } from "lucide-react";
 
 import { KButton, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
@@ -34,6 +34,7 @@ export function StatementSheet({
   stores,
   onBudget,
   onCommitments,
+  onWallet,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -41,6 +42,8 @@ export function StatementSheet({
   stores: KnownStore[];
   onBudget: (limits: Record<DailyCat, number>) => void;
   onCommitments: (list: Recurring[]) => void;
+  /** His spending by kind, for the wallet's answers (28 Nov 2026: one statement fills the three services). */
+  onWallet?: (monthly: Record<DailyCat, number>) => void;
 }) {
   const [read, setRead] = useState<StatementRead | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +52,7 @@ export function StatementSheet({
   // What he changed on a row before adding it: what it is, and how often it comes.
   const [edits, setEdits] = useState<Record<string, { kind?: RecurKind; every?: RecurEvery }>>({});
   const rowOf = (r: Recurring): Recurring => ({ ...r, ...edits[r.key] });
-  const [done, setDone] = useState<{ budget: boolean; commits: number }>({ budget: false, commits: 0 });
+  const [done, setDone] = useState<{ budget: boolean; commits: number; wallet?: boolean }>({ budget: false, commits: 0 });
   const file = useRef<HTMLInputElement | null>(null);
   const sum = useMemo(() => (read && read.txs.length > 0 ? summarize(read.txs, answered, stores) : null), [read, answered, stores]);
 
@@ -86,7 +89,7 @@ export function StatementSheet({
   };
 
   return (
-    <KSheet open={open} onOpenChange={(v) => (onOpenChange(v), !v && reset())} title="ارفع كشف حسابك" line="تجريبي: نقرأ الكشف ونعبّي عنك بنود صرفك والتزاماتك المتكررة.">
+    <KSheet open={open} onOpenChange={(v) => (onOpenChange(v), !v && reset())} title="ارفع كشف حسابك" line="تجريبي: كشف واحد يعبّي عنك بطاقاتك والتزاماتك وصرفك.">
       <div className="st" data-testid="statement-sheet">
         <p className="st-private">
           <ShieldCheck aria-hidden />
@@ -95,6 +98,34 @@ export function StatementSheet({
 
         {!sum ? (
           <>
+            {/* 28 Nov 2026 (the owner: «خلي البوب اب يشرح له وش الفايدة منه»): what the statement does for him, before
+                he picks a file. */}
+            <section className="st-why" aria-labelledby="st-why-t" data-testid="statement-why">
+              <h3 id="st-why-t">وش الفايدة؟</h3>
+              <ul>
+                <li>
+                  <CreditCard aria-hidden />
+                  <span>
+                    <b>بطاقات تناسب صرفك الفعلي</b>
+                    <small>نحسب فئات صرفك من عملياتك، بدل ما تقدّرها أنت.</small>
+                  </span>
+                </li>
+                <li>
+                  <CalendarClock aria-hidden />
+                  <span>
+                    <b>اشتراكاتك تنضاف لحالها</b>
+                    <small>نلقى الدفعات المتكررة ونحطها في «التزاماتي»، ونشوف وين أرخص.</small>
+                  </span>
+                </li>
+                <li>
+                  <ReceiptText aria-hidden />
+                  <span>
+                    <b>ميزانية جاهزة في «صرفي»</b>
+                    <small>متوسط صرفك بالشهر على كل بند يصير حدودك، وتتابع كم باقي لك.</small>
+                  </span>
+                </li>
+              </ul>
+            </section>
             <input ref={file} type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" hidden onChange={(e) => (onFile(e.target.files?.[0]), (e.target.value = ""))} data-testid="input-statement-file" />
             <KButton block onClick={() => file.current?.click()} testId="button-statement-pick">
               <FileUp aria-hidden />
@@ -136,8 +167,29 @@ export function StatementSheet({
                 })}
               </ul>
               {sum.unknown > 0 ? <p className="st-note">{sum.unknown} عملية ما عرفنا بندها، حسبناها تحت «أخرى».</p> : null}
+              {onWallet ? (
+                <KButton
+                  block
+                  disabled={!!done.wallet || budgetOf(sum.monthly) <= 0}
+                  onClick={() => {
+                    onWallet(sum.monthly);
+                    setDone((d) => ({ ...d, wallet: true }));
+                    trackEvent("statement_wallet", {});
+                  }}
+                  testId="button-statement-wallet"
+                >
+                  {done.wallet ? (
+                    <>
+                      <Check aria-hidden /> صارت فئات صرفك في محفظتي
+                    </>
+                  ) : (
+                    "استخدمها لاختيار بطاقاتي"
+                  )}
+                </KButton>
+              ) : null}
               <KButton
                 block
+                variant={onWallet ? "secondary" : "primary"}
                 disabled={done.budget || budgetOf(sum.monthly) <= 0}
                 onClick={() => {
                   onBudget(sum.monthly);
