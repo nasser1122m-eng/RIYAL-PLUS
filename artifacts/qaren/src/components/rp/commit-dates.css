@@ -118,3 +118,20 @@
 :root:not(#_):not(#_):not(#_) .mc-grid li.is-out.is-top { background: var(--seal-plate, #0b3d2e); }
 :root:not(#_):not(#_):not(#_) .mc-grid li.is-out.is-top b { color: var(--seal-cream, #f3fbf6); }
 :root:not(#_):not(#_):not(#_) .mc-grid li.is-today b { color: var(--seal-ink, #0b3d2e); }
+
+/* 28 Nov 2026: «تقدر توفّر فيها», a card for each commitment he can pay less for; and «سعرك الأقل» beside «شهري». */
+:root:not(#_):not(#_):not(#_) .cmsv-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+:root:not(#_):not(#_):not(#_) .cmsv { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; padding: 12px; border-radius: 16px; background: #E9F6EF; border: 1px solid #BFE3CF; }
+:root:not(#_):not(#_):not(#_) .cmsv.is-talk { background: #FFF6E2; border-color: #ECD49A; }
+:root:not(#_):not(#_):not(#_) .cmsv-main { display: grid; gap: 1px; min-width: 0; }
+:root:not(#_):not(#_):not(#_) .cmsv-main b { color: var(--seal-ink, #0b3d2e); font-size: 16.5px; font-weight: 700; overflow-wrap: anywhere; }
+:root:not(#_):not(#_):not(#_) .cmsv-main span { color: var(--seal-ink-2, #3a5a4c); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .cmsv-main strong { color: var(--seal-money, #0a7a50); font-size: 15px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .cmsv.is-talk .cmsv-main strong { color: #8A5A00; }
+:root:not(#_):not(#_):not(#_) .cmsv-go { grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 46px; margin: 0; padding: 0 18px; border: 0; border-radius: 999px; background: var(--seal-plate, #0b3d2e); color: var(--seal-gold, #7cf0b8); font: inherit; font-size: 15.5px; font-weight: 700; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .cmsv-go:hover { background: var(--seal-plate-2, #115240); }
+:root:not(#_):not(#_):not(#_) .cmsv-go:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 3px; }
+:root:not(#_):not(#_):not(#_) .cmsv-go svg { width: 18px; height: 18px; }
+:root:not(#_):not(#_):not(#_) .cm2-low { display: inline-flex; align-items: center; gap: 3px; color: var(--seal-money, #0a7a50); font-weight: 600; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .cm2-low svg { width: 14px; height: 14px; }
+@media (min-width: 640px) { :root:not(#_):not(#_):not(#_) .cmsv { grid-template-columns: auto minmax(0, 1fr) auto auto; } :root:not(#_):not(#_):not(#_) .cmsv-go { grid-column: auto; order: 3; } :root:not(#_):not(#_):not(#_) .cmsv .cm-more { order: 4; } }

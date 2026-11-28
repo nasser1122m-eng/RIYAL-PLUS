@@ -294,6 +294,10 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
     if (sort === "date") return [...rowsOf].sort((a, b) => (a.c.next ?? "9999").localeCompare(b.c.next ?? "9999"));
     return rowsOf;
   }, [cheaper, pick, sort]);
+  // 28 Nov 2026 (the owner's pick of the page's second look): the list in two. First the ones he can pay less for,
+  // each a card with what he keeps and one button, the biggest saving first; then the rest as plain rows.
+  const saveable = useMemo(() => (pick ? cheaper.filter((r) => kindOf(r.c) === pick) : cheaper).filter((r) => r.best || r.ways > 0), [cheaper, pick]);
+  const rest = useMemo(() => listed.filter((r) => !r.best && !(r.ways > 0)), [listed]);
   const openAdd = (start: { mode: "list" | "manual"; group?: string } = { mode: "list" }) => {
     setAddStart(start);
     setAdding(true);
@@ -502,19 +506,57 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
       {/* 3. The list: a sign, a name, an amount, and under it the one thing that would make it cost less. */}
       {state.items.length > 0 ? (
         <section className="dy-card cm2-box" id="cm-list" aria-labelledby="cm-all-t" data-testid="commit-all">
+          {saveable.length > 0 ? (
+            <>
+              <div className="dy-card-head">
+                <span className="dy-card-icon" aria-hidden>
+                  <TrendingDown />
+                </span>
+                <h2 id="cm-save-t">
+                  تقدر توفّر فيها <small className="cm2-count">{saveable.length}</small>
+                </h2>
+                <span />
+              </div>
+              <ul className="cmsv-list" aria-labelledby="cm-save-t" data-testid="commit-saveable">
+                {saveable.map(({ c, best, talk }) => (
+                  <li key={c.id} className={`cmsv${best ? "" : " is-talk"}`} data-testid={`row-${c.id}`}>
+                    <CommitSign c={c} />
+                    <div className="cmsv-main">
+                      <b>{c.name}</b>
+                      <span>
+                        {money(amountOf(c))} ريال · {everyLabel(c.every)}
+                      </span>
+                      <strong>{best ? `وفّر ${money(Math.round(best.yearly as number))} ريال بالسنة` : talk ? "رسالة تفاوض جاهزة" : "طرق تدفع أقل"}</strong>
+                    </div>
+                    <button type="button" className="cm-more" onClick={() => setMenu(c)} aria-label={`خيارات ${c.name}`} data-testid={`more-${c.id}`}>
+                      <MoreVertical aria-hidden />
+                    </button>
+                    {best ? (
+                      <button type="button" className="cmsv-go" onClick={() => setAlts(c)} data-testid={`hint-${c.id}`}>
+                        شوف الأرخص <ChevronLeft aria-hidden />
+                      </button>
+                    ) : (
+                      <button type="button" className="cmsv-go" onClick={() => setWays(c)} data-testid={`ways-${c.id}`}>
+                        {talk ? "فاوض" : "خفّضه"} <ChevronLeft aria-hidden />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {rest.length > 0 || saveable.length === 0 ? (
           <div className="dy-card-head">
             <span className="dy-card-icon" aria-hidden>
               <ListChecks />
             </span>
             <h2 id="cm-all-t">
-              {pick ? KINDS[pick].label : "التزاماتك"} <small className="cm2-count">{listed.length}</small>
+              {saveable.length > 0 ? "الباقي" : pick ? KINDS[pick].label : "التزاماتك"} <small className="cm2-count">{rest.length}</small>
             </h2>
-            {/* 28 Nov 2026 (the owner's pick): the order is one small list on the left, in place of three buttons. */}
-            {active.length > 2 ? (
+            {rest.length > 2 ? (
               <label className="wd-cat" data-testid="commit-sort">
                 <span className="sr-only">الترتيب</span>
-                <select value={sort} onChange={(e) => setSort(e.target.value as "save" | "cost" | "date")} data-testid="select-commit-sort">
-                  <option value="save">الأكثر توفير</option>
+                <select value={sort === "save" ? "cost" : sort} onChange={(e) => setSort(e.target.value as "cost" | "date")} data-testid="select-commit-sort">
                   <option value="cost">الأغلى</option>
                   <option value="date">الأقرب موعد</option>
                 </select>
@@ -524,13 +566,15 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
               <span />
             )}
           </div>
+          ) : null}
           {active.length === 0 ? (
             <p className="cm2-note">ما عندك التزام نشط.</p>
           ) : (
             <ul className="cm2-list">
-              {listed.map(({ c, best, ways, talk }) => {
-                const hint = hintOf(c, state.items, pay, today);
+              {rest.map(({ c }) => {
                 const left = c.next ? daysBetween(today, c.next) : null;
+                // «سعرك الأقل» for a plan we know and found nothing cheaper for; a small card hint is not shown here.
+                const lowest = !!c.ref && c.ref.type !== "card" && c.ref.type !== "bill";
                 return (
                   <li key={c.id} className="cm2-row" data-testid={`row-${c.id}`}>
                     <CommitSign c={c} />
@@ -546,6 +590,14 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                             </span>
                           </>
                         ) : null}
+                        {lowest ? (
+                          <>
+                            {" · "}
+                            <span className="cm2-low" data-testid={`none-${c.id}`}>
+                              سعرك الأقل <Check aria-hidden />
+                            </span>
+                          </>
+                        ) : null}
                       </span>
                       {c.variable ? <span>متوسط آخر 3 أشهر</span> : null}
                     </div>
@@ -556,33 +608,6 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                     <button type="button" className="cm-more" onClick={() => setMenu(c)} aria-label={`خيارات ${c.name}`} data-testid={`more-${c.id}`}>
                       <MoreVertical aria-hidden />
                     </button>
-                    {best ? (
-                      <button type="button" className="cm2-hint" onClick={() => setAlts(c)} data-testid={`hint-${c.id}`}>
-                        <span className="cm2-tag">أرخص</span>
-                        <span className="cm2-hint-words">
-                          {best.titleAr}
-                          <b>وفّر {money(Math.round(best.yearly as number))} ريال بالسنة</b>
-                        </span>
-                        <ChevronLeft aria-hidden />
-                      </button>
-                    ) : ways > 0 ? (
-                      <button type="button" className="cm2-hint is-talk" onClick={() => setWays(c)} data-testid={`ways-${c.id}`}>
-                        <span className="cm2-tag">{talk ? "فاوض" : "خفّضه"}</span>
-                        <span className="cm2-hint-words">{talk ? "رسالة تفاوض جاهزة، ومعها المصدر الرسمي" : "طرق تدفع أقل، من الجهة الرسمية"}</span>
-                        <ChevronLeft aria-hidden />
-                      </button>
-                    ) : hint?.kind === "card" ? (
-                      <p className="cm2-hint is-card" data-testid={`hint-${c.id}`}>
-                        <span className="cm2-tag">
-                          <CreditCard aria-hidden />
-                        </span>
-                        <span className="cm2-hint-words">{hint.textAr}</span>
-                      </p>
-                    ) : c.ref && c.ref.type !== "card" && c.ref.type !== "bill" ? (
-                      <p className="cm2-best" data-testid={`none-${c.id}`}>
-                        <Check aria-hidden /> سعرك الأقل المنشور
-                      </p>
-                    ) : null}
                   </li>
                 );
               })}
