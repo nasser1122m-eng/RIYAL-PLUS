@@ -65,7 +65,7 @@ export function AlertsView(p: AlertsViewProps) {
             <Bell aria-hidden />
             <b>ما عندك تنبيهات الحين</b>
             <span>لما ينزل عرض على بطاقة من بطاقاتك، أو تتغير رسومها، تلقاه هنا.</span>
-            <Link href="/my-wallet" className="acct-ghost">افتح محفظتي</Link>
+            <Link href="/my-wallet" className="acct-ghost">افتح بطاقاتي</Link>
           </div>
         ) : (
           <ul className="acct-alerts">

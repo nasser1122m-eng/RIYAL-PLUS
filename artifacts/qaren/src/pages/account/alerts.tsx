@@ -5,6 +5,7 @@ import { AlertsView, type AlertItem } from "@/components/account/alerts-view";
 import { useWeeklyEmail } from "@/components/rp/weekly-email";
 import { formatDate } from "@/lib/format";
 import { ALERT_TYPE_LABELS } from "@/lib/labels";
+import { usePageMeta } from "@/lib/page-meta";
 import AccountGuard from "./account-gate";
 
 const KIND: Record<AlertType, AlertItem["kind"]> = {
@@ -17,6 +18,7 @@ const KIND: Record<AlertType, AlertItem["kind"]> = {
 
 /** «التنبيهات» (28 Nov 2026): his alerts and the weekly email, in the look of «حسابي» (components/account). */
 export default function AccountAlerts() {
+  usePageMeta({ title: "التنبيهات", noindex: true });
   const { isSignedIn } = useAuth();
   const list = useListMyAlerts({ query: { enabled: !!isSignedIn, queryKey: getListMyAlertsQueryKey() } });
   const { query: weekly, update } = useWeeklyEmail();

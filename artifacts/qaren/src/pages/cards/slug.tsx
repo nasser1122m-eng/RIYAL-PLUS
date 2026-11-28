@@ -608,7 +608,7 @@ function Tools({ card, compared, onCompare, owned, onAdd, pending }: { card: Cre
       </label>
       {!ACCOUNTS_OPEN ? (
         // No sign-in on this link: the card goes to «محفظتي», which lives in the browser and needs no account.
-        <Link href={`/my-wallet?add=${card.id}`} className="cp-tool" data-testid={`link-wallet-add-${card.id}`}>معك هذي البطاقة؟ أضفها لمحفظتي</Link>
+        <Link href={`/my-wallet?add=${card.id}`} className="cp-tool" data-testid={`link-wallet-add-${card.id}`}>معك هذي البطاقة؟ أضفها لبطاقاتي</Link>
       ) : owned ? (
         <Link href="/account/cards" className="cp-tool" data-testid={`link-owned-card-${card.id}`}>في بطاقاتي ✓</Link>
       ) : (

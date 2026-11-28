@@ -141,6 +141,8 @@ import { clearOnSignOut, isGuest, isMemberPage, markSignedIn, wasSignedIn } from
 import { useAuth } from "@/lib/auth";
 import { PointsHost } from "@/components/rp/points";
 import { WalletSyncHost, useWalletVersion } from "@/components/rp/wallet-sync";
+import { SavedSyncHost } from "@/components/rp/saved-sync";
+import { clearSavedOnSignOut } from "@/lib/saved-sync";
 import { ACCOUNTS_OPEN, BUSINESS_ENABLED, CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, POINTS_ENABLED, isClosed, isFriendsPreview, movedTo } from "@/lib/features";
 /** On the friends' link sign-in is not set up yet: account pages show the «قريباً» page instead of an empty screen. */
 const ACCOUNTS_SOON = isFriendsPreview();
@@ -446,7 +448,11 @@ function GuestHost() {
     if (!isLoaded) return;
     if (before.current === false && isSignedIn) markArrival();
     // He has just signed out, in this tab: the wallet's copy in this browser goes (lib/guest.ts).
-    if (before.current === true && !isSignedIn) clearOnSignOut();
+    if (before.current === true && !isSignedIn) {
+      clearOnSignOut();
+      // «التزاماتي» and «صرفي» are in his account now (lib/saved-sync.ts): their copy here goes with the wallet's.
+      clearSavedOnSignOut();
+    }
     before.current = !!isSignedIn;
     markSignedIn(!!isSignedIn);
   }, [isLoaded, isSignedIn]);
@@ -483,6 +489,7 @@ function App() {
             <PrivatePathRobots />
             <PointsHost />
             <WalletSyncHost />
+            <SavedSyncHost />
             <GuestHost />
           </WouterRouter>
         </CompareProvider>

@@ -134,7 +134,7 @@ export function WalletResult({
   return (
     <div className="k k-page k-page--result k-page--wide" data-testid="wallet-result" data-state={view ? `${view.state}${view.gapFirst ? "" : "-estimate"}` : "wait"}>
       <KPageHeader
-        crumbs={[{ label: "الرئيسية", href: "/" }, { label: "محفظتي" }]}
+        crumbs={[{ label: "الرئيسية", href: "/" }, { label: "بطاقاتي" }]}
         crumbsWide
         title={title}
         line={

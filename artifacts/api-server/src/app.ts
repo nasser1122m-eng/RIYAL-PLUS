@@ -163,6 +163,8 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
     ["/harvest", "/my-wallet"],
     ["/account/cards", "/my-wallet"],
     ["/account/settings", "/account"],
+    ["/favorites", "/my-wallet"],
+    ["/account/favorites", "/my-wallet"],
     ["/rayyan", "/my-wallet"],
     ["/v2", "/"],
   ];

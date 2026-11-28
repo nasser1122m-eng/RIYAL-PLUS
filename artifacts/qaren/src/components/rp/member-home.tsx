@@ -81,7 +81,7 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
           ) : null}
           <div className="k-row">
             <KButton variant="link" onPanel href="/my-wallet" testId="link-member-home-wallet">
-              افتح محفظتي
+              افتح بطاقاتي
             </KButton>
           </div>
         </KTotal>
@@ -94,7 +94,7 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
           </ul>
           <div className="k-row">
             <KButton variant="link" onPanel href="/my-wallet" testId="link-member-home-wallet">
-              افتح محفظتي
+              افتح بطاقاتي
             </KButton>
           </div>
         </KTotal>
@@ -102,7 +102,7 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
         <KCard>
           <p className="k-card-text">محفظتك المقترحة جاهزة.</p>
           <KButton href="/my-wallet" testId="link-member-home-wallet">
-            افتح محفظتي
+            افتح بطاقاتي
           </KButton>
         </KCard>
       )}

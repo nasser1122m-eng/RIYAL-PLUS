@@ -152,7 +152,7 @@ const DAILY_TOUR: TourStep[] = [
 ];
 
 export default function DailyPage() {
-  usePageMeta({ title: "صرفي اليومي", description: "كم باقي لك تصرف هذا الشهر، وهل دفعت بأفضل بطاقة عندك. بياناتك محفوظة على جهازك فقط." });
+  usePageMeta({ title: "صرفي اليومي", description: "كم باقي لك تصرف هذا الشهر، وهل دفعت بأفضل بطاقة عندك. بياناتك محفوظة في حسابك." });
   const [state, setState] = useState<DailyState>(loadDaily);
   const [kept, setKept] = useState(true);
   const [adding, setAdding] = useState(false);
@@ -793,7 +793,7 @@ function MonthSheet({ month, txs, ids, cardName, today, onClose, onOpen }: { mon
 function DeviceNote({ kept }: { kept: boolean }) {
   return (
     <p className="dy-device" data-testid="daily-device">
-      {kept ? "بياناتك محفوظة على جهازك هذا فقط. ما نحفظ رصيدك ولا نص رسائل البنك، ولو مسحت بيانات المتصفح تروح عملياتك." : "متصفحك ما سمح لنا نحفظ. عملياتك بتروح لما تقفل الصفحة."}
+      {kept ? "بياناتك محفوظة في حسابك: تلقاها لو غيّرت جهازك. ما نحفظ رصيدك ولا نص رسائل البنك، وما نشاركها مع أحد." : "متصفحك ما سمح لنا نحفظ. عملياتك بتروح لما تقفل الصفحة."}
     </p>
   );
 }
@@ -812,7 +812,7 @@ function BudgetForm({ limits, fromWallet, startDay, action, onSave }: { limits: 
       }}
       data-testid="daily-budget-form"
     >
-      {fromWallet ? <p className="dy-form-lead">هذي أرقامك في «محفظتي». نعتمدها ميزانيتك؟ عدّل أي رقم.</p> : <p className="dy-form-lead">كم تصرف بالشهر على كل فئة؟ اترك اللي ما يخصّك فاضي.</p>}
+      {fromWallet ? <p className="dy-form-lead">هذي أرقامك في «بطاقاتي». نعتمدها ميزانيتك؟ عدّل أي رقم.</p> : <p className="dy-form-lead">كم تصرف بالشهر على كل فئة؟ اترك اللي ما يخصّك فاضي.</p>}
       <div className="dy-limits">
         {DAILY_CATS.map(({ key, label }) => (
           <label key={key} className="dy-field dy-field--row">

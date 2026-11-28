@@ -211,7 +211,7 @@ export default function DecisionHome() {
     {/* ---------- HERO: on the cards website the hero is the wallet itself: what he spends, and the phone answers
         (owner, 14 Nov 2026: the hero box, Rayyan's answer and the wallet section said the same thing three times). ---------- */}
     {/* 15 Nov 2026, owner: «the old one, person with phone»: the photo hero is back, with the wording of 15 Nov
-        (the question, the line about what we save him, one button to «صمّم محفظتي», the offers link). */}
+        (the question, the line about what we save him, one button to «رتّب بطاقاتي», the offers link). */}
     {/* 19 Nov 2026, the redesign («النقش», Nasser's pick of three directions): the hero is the engraved plate. The
         approved words, both buttons and the offers box are unchanged; the phone picture gives its place to the seal,
         which shows the engine's own yearly figure for the monthly spend he slides to (components/seal/seal-hero.tsx). */}

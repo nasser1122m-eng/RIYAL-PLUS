@@ -1,3 +1,4 @@
+import { noteSaved } from "./saved-sync";
 import { WALLET_CATS, answersFrom, foldName, type CatKey, type WalletChoice } from "./my-wallet";
 import { placeCategory } from "./pay-here";
 
@@ -131,7 +132,11 @@ export function loadDaily(): DailyState {
 /** False when the browser would not keep it (private window, storage full or blocked): the page then says so. */
 export function saveDaily(state: DailyState): boolean {
   try {
-    window.localStorage.setItem(DAILY_KEY, JSON.stringify(cleanDaily(state)));
+    const text = JSON.stringify(cleanDaily(state));
+    // Only a real change counts as one (lib/saved-sync.ts).
+    const changed = window.localStorage.getItem(DAILY_KEY) !== text;
+    window.localStorage.setItem(DAILY_KEY, text);
+    if (changed) noteSaved("daily");
     return true;
   } catch {
     return false;

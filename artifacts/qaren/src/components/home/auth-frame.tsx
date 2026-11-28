@@ -5,6 +5,7 @@ import { ArrowRight, BadgePercent } from "lucide-react";
 import { StationArt } from "@/components/home/home-top";
 
 import { useAuth } from "@/lib/auth";
+import { usePageMeta } from "@/lib/page-meta";
 
 import "./auth-frame.css";
 
@@ -15,7 +16,7 @@ import "./auth-frame.css";
  */
 type TileKey = "card" | "bill" | "board" | "deals";
 const OPENS: { key: TileKey; title: string; words: string }[] = [
-  { key: "card", title: "محفظتي", words: "بطاقاتك محفوظة" },
+  { key: "card", title: "بطاقاتي", words: "بطاقاتك محفوظة" },
   { key: "bill", title: "التزاماتي", words: "نفس الخدمة بأقل" },
   { key: "board", title: "صرفي", words: "كم باقي لك" },
   { key: "deals", title: "عروضي", words: "عروض بطاقاتك" },
@@ -55,6 +56,7 @@ export function AuthBenefits({ title, line }: { title: string; line: string }) {
 export function AuthFrame({ mode, children, note }: { mode: "in" | "up"; children: ReactNode; note?: ReactNode }) {
   // The form is the sign-in service's. When it has not answered after a while (no connection, or sign-in is not
   // set up on this address), the visitor is told so instead of facing an empty page.
+  usePageMeta({ title: mode === "in" ? "تسجيل الدخول" : "أنشئ حسابك", description: "حساب ريال+ يحفظ بطاقاتك والتزاماتك وصرفك، وتلقاها على أي جهاز.", noindex: true });
   const { isLoaded } = useAuth();
   const [late, setLate] = useState(false);
   useEffect(() => {
@@ -76,7 +78,7 @@ export function AuthFrame({ mode, children, note }: { mode: "in" | "up"; childre
         {late && !isLoaded ? (
           <div className="af-late" role="status" data-testid="auth-late">
             <b>نموذج التسجيل ما حمّل</b>
-            <span>جرّب تحدّث الصفحة بعد شوي. وتقدر الحين تجرّب «محفظتي» بدون حساب.</span>
+            <span>جرّب تحدّث الصفحة بعد شوي. وتقدر الحين تجرّب «بطاقاتي» بدون حساب.</span>
             <Link href="/my-wallet" className="af-btn">
               جرّب بدون حساب
             </Link>

@@ -25,7 +25,7 @@
  * join the bar once he signs in (lib/guest.ts says where this applies).
  */
 export type SiteTab = "home" | "wallet" | "daily" | "commit" | "deals" | "signin" | "signup";
-export const TAB_LABEL: Record<SiteTab, string> = { home: "الرئيسية", wallet: "محفظتي", daily: "صرفي", commit: "التزاماتي", deals: "عروضي", signin: "تسجيل الدخول", signup: "أنشئ حساب" };
+export const TAB_LABEL: Record<SiteTab, string> = { home: "الرئيسية", wallet: "بطاقاتي", daily: "صرفي", commit: "التزاماتي", deals: "عروضي", signin: "تسجيل الدخول", signup: "أنشئ حساب" };
 export const DEALS = "/deals";
 export const DAILY = "/daily";
 export const CONTACT = "/contact";

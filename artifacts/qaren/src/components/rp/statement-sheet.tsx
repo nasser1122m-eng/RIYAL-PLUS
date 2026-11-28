@@ -5,6 +5,7 @@ import { KButton, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
 import { trackEvent } from "@/lib/analytics";
 import { DAILY_CATS, budgetOf, moneyAr, type DailyCat, type KnownStore } from "@/lib/daily";
+import { StatementFileError, statementTable } from "@/lib/statement-file";
 import { readStatement, summarize, type RecurEvery, type RecurKind, type Recurring, type StatementRead } from "@/lib/statement";
 
 const KINDS: { key: RecurKind; label: string }[] = [
@@ -25,7 +26,6 @@ const EVERY: { key: RecurEvery; label: string }[] = [
  * read (a month's spending on each kind, and what repeats), and accepts either or both. The reading is
  * lib/statement.ts, in his browser; nothing is sent or kept.
  */
-const MAX_BYTES = 3_000_000;
 
 export function StatementSheet({
   open,
@@ -53,6 +53,7 @@ export function StatementSheet({
   const [edits, setEdits] = useState<Record<string, { kind?: RecurKind; every?: RecurEvery }>>({});
   const rowOf = (r: Recurring): Recurring => ({ ...r, ...edits[r.key] });
   const [done, setDone] = useState<{ budget: boolean; commits: number; wallet?: boolean }>({ budget: false, commits: 0 });
+  const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement | null>(null);
   const sum = useMemo(() => (read && read.txs.length > 0 ? summarize(read.txs, answered, stores) : null), [read, answered, stores]);
 
@@ -61,7 +62,7 @@ export function StatementSheet({
     setDone({ budget: false, commits: 0 });
     if (result.txs.length === 0) {
       setRead(null);
-      setError("ما قدرنا نقرأ عمليات من هذا الملف. نقرأ الحين ملفات CSV (أو جدول تنسخه من الكشف): كل صف فيه تاريخ ووصف ومبلغ.");
+      setError("ما قدرنا نقرأ عمليات من هذا الملف. نقرأ كشوف PDF و Excel و CSV اللي فيها جدول عمليات: كل صف فيه تاريخ ووصف ومبلغ. إذا كشفك غير كذا، انسخ صفوفه والصقها تحت.");
       trackEvent("statement_read", { source, rows: 0 });
       return;
     }
@@ -75,11 +76,12 @@ export function StatementSheet({
   };
   const onFile = (f: File | undefined) => {
     if (!f) return;
-    if (f.size > MAX_BYTES) return setError("الملف كبير. نزّل كشف ثلاثة أشهر أو أقل.");
-    if (!/\.(csv|txt|tsv)$/i.test(f.name) && !/^text\//.test(f.type)) return setError("نقرأ الحين ملفات CSV فقط. من تطبيق بنكك اختر تنزيل الكشف بصيغة CSV، أو افتح ملف Excel واحفظه CSV.");
-    f.text()
+    setError(null);
+    setBusy(true);
+    statementTable(f)
       .then((raw) => take(raw, "file"))
-      .catch(() => setError("ما قدرنا نفتح الملف."));
+      .catch((err) => setError(err instanceof StatementFileError ? err.message : "ما قدرنا نفتح الملف."))
+      .finally(() => setBusy(false));
   };
   const reset = () => {
     setRead(null);
@@ -126,10 +128,10 @@ export function StatementSheet({
                 </li>
               </ul>
             </section>
-            <input ref={file} type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" hidden onChange={(e) => (onFile(e.target.files?.[0]), (e.target.value = ""))} data-testid="input-statement-file" />
-            <KButton block onClick={() => file.current?.click()} testId="button-statement-pick">
+            <input ref={file} type="file" accept=".pdf,.xlsx,.xls,.csv,.txt,.tsv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/plain" hidden onChange={(e) => (onFile(e.target.files?.[0]), (e.target.value = ""))} data-testid="input-statement-file" />
+            <KButton block disabled={busy} onClick={() => file.current?.click()} testId="button-statement-pick">
               <FileUp aria-hidden />
-              اختر ملف الكشف (CSV)
+              {busy ? "نقرأ الملف…" : "اختر ملف الكشف (PDF أو Excel أو CSV)"}
             </KButton>
             <p className="st-or">أو انسخ صفوف الكشف والصقها هنا</p>
             <textarea className="dy-paste" rows={5} dir="auto" value={text} onChange={(e) => setText(e.target.value)} placeholder="التاريخ، الوصف، المبلغ" data-testid="input-statement-paste" />
@@ -180,7 +182,7 @@ export function StatementSheet({
                 >
                   {done.wallet ? (
                     <>
-                      <Check aria-hidden /> صارت فئات صرفك في محفظتي
+                      <Check aria-hidden /> صارت فئات صرفك في بطاقاتي
                     </>
                   ) : (
                     "استخدمها لاختيار بطاقاتي"

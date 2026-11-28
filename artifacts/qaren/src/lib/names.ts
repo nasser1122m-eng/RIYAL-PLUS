@@ -6,9 +6,9 @@
 export const NAMES = {
   /** The core tool, and its button. */
   wallet: "صمّم محفظتك",
-  walletButton: "صمّم محفظتي",
+  walletButton: "رتّب بطاقاتي",
   /** The user's own page. */
-  myWallet: "محفظتي",
+  myWallet: "بطاقاتي",
   /** Cards the user holds. */
   held: "معك",
   /** The wallet we suggest, and its label. */

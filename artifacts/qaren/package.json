@@ -78,16 +78,18 @@
   "dependencies": {
     "@clerk/localizations": "^4.16.1",
     "@clerk/react": "^6.15.2",
-    "@clerk/themes": "^2.4.57"
+    "@clerk/themes": "^2.4.57",
+    "pdfjs-dist": "4.10.38",
+    "read-excel-file": "5.8.7"
   },
   "optionalDependencies": {
+    "@esbuild/darwin-arm64": "0.28.2",
+    "@esbuild/linux-x64": "0.28.2",
     "@rollup/rollup-darwin-arm64": "4.63.1",
     "@rollup/rollup-linux-x64-gnu": "4.63.1",
-    "lightningcss-darwin-arm64": "1.32.0",
-    "lightningcss-linux-x64-gnu": "1.32.0",
     "@tailwindcss/oxide-darwin-arm64": "4.3.3",
     "@tailwindcss/oxide-linux-x64-gnu": "4.3.3",
-    "@esbuild/darwin-arm64": "0.28.2",
-    "@esbuild/linux-x64": "0.28.2"
+    "lightningcss-darwin-arm64": "1.32.0",
+    "lightningcss-linux-x64-gnu": "1.32.0"
   }
 }

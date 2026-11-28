@@ -308,7 +308,7 @@ export const WALLET_KEYS = { choice: KEY, asked: ASKED, estimate: ESTIMATE, save
  * «محفظتي», the page with his cards, his points and the shops.
  */
 export function walletDoorAr(): string {
-  return loadAsked() || loadChoice().ids.length > 0 ? "محفظتي" : "صمّم محفظتي";
+  return loadAsked() || loadChoice().ids.length > 0 ? "بطاقاتي" : "رتّب بطاقاتي";
 }
 
 /** The monthly total the server will use: never less than the amounts typed per kind of spending. */
