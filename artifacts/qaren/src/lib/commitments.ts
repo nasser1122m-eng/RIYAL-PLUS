@@ -16,9 +16,12 @@ import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, SERVICES, altRows, cheap
  *    account as it is.
  */
 
-export type Every = "week" | "month" | "quarter" | "half" | "year";
+// 28 Nov 2026 (the owner: «stc يتجدد كل 28 يوم، مو يوم ثابت بالشهر»): «four», every four weeks, for prepaid lines and
+// the subscriptions that renew by days and not by the month.
+export type Every = "week" | "four" | "month" | "quarter" | "half" | "year";
 export const EVERY: { key: Every; label: string; perYear: number; months: number }[] = [
   { key: "week", label: "أسبوعي", perYear: 52, months: 0 },
+  { key: "four", label: "كل 28 يوم", perYear: 365 / 28, months: 0 },
   { key: "month", label: "شهري", perYear: 12, months: 1 },
   { key: "quarter", label: "كل 3 أشهر", perYear: 4, months: 3 },
   { key: "half", label: "كل 6 أشهر", perYear: 2, months: 6 },
@@ -213,7 +216,7 @@ export const daysBetween = (from: string, to: string): number => Math.round((utc
 /** The payment after a payment: a week on, or the same day so many months on (the month's last day when it has none). */
 export function advance(date: string, every: Every): string {
   const e = everyOf(every);
-  if (e.months === 0) return addDays(date, 7);
+  if (e.months === 0) return addDays(date, every === "four" ? 28 : 7);
   const y = Number(date.slice(0, 4));
   const m = Number(date.slice(5, 7)) - 1 + e.months;
   const d = Number(date.slice(8, 10));
@@ -234,7 +237,7 @@ export function markPaid(c: Commitment, today: string, paid?: number): Commitmen
  * the next day then sits more than half a repeat after the message, and marking again would skip a payment.
  */
 export function paidByMessage(c: Commitment, messageDay: string, paid?: number): Commitment {
-  const half: Record<Every, number> = { week: 3, month: 15, quarter: 45, half: 90, year: 180 };
+  const half: Record<Every, number> = { week: 3, four: 14, month: 15, quarter: 45, half: 90, year: 180 };
   if (c.next && daysBetween(messageDay, c.next) > half[c.every]) return c;
   return markPaid(c, messageDay, paid);
 }
@@ -259,8 +262,8 @@ export interface Upcoming {
  * «قادم»: payments that fall in the 14 days from today, by date; a payment whose day passed and was not marked paid
  * stays at the top; and the end of a trial or contract, shown from three days before it.
  */
-export function upcoming(items: Commitment[], today: string): Upcoming[] {
-  const end = addDays(today, UPCOMING_DAYS - 1);
+export function upcoming(items: Commitment[], today: string, days = UPCOMING_DAYS): Upcoming[] {
+  const end = addDays(today, days - 1);
   const rows: Upcoming[] = [];
   for (const item of items) {
     if (item.status !== "active") continue;
@@ -275,9 +278,9 @@ export function upcoming(items: Commitment[], today: string): Upcoming[] {
 
 const WEEKDAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 /** The 14 days from today, each with how many rows of «قادم» are marked on it. */
-export function calendar(items: Commitment[], today: string): { date: string; day: number; weekday: string; count: number }[] {
-  const rows = upcoming(items, today);
-  return Array.from({ length: UPCOMING_DAYS }, (_, i) => {
+export function calendar(items: Commitment[], today: string, days = UPCOMING_DAYS): { date: string; day: number; weekday: string; count: number }[] {
+  const rows = upcoming(items, today, days);
+  return Array.from({ length: days }, (_, i) => {
     const date = addDays(today, i);
     return { date, day: Number(date.slice(8, 10)), weekday: WEEKDAYS[new Date(utc(date)).getUTCDay()]!, count: rows.filter((r) => r.markOn === date).length };
   });
@@ -295,7 +298,7 @@ export const dateAr = (iso: string): string => `${Number(iso.slice(8, 10))}/${Nu
 
 // ------------------------------------------------------------------ the calendar file
 
-const RRULE: Record<Every, string> = { week: "FREQ=WEEKLY", month: "FREQ=MONTHLY", quarter: "FREQ=MONTHLY;INTERVAL=3", half: "FREQ=MONTHLY;INTERVAL=6", year: "FREQ=YEARLY" };
+const RRULE: Record<Every, string> = { week: "FREQ=WEEKLY", four: "FREQ=DAILY;INTERVAL=28", month: "FREQ=MONTHLY", quarter: "FREQ=MONTHLY;INTERVAL=3", half: "FREQ=MONTHLY;INTERVAL=6", year: "FREQ=YEARLY" };
 const icsText = (t: string): string => t.replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\r?\n/g, " ");
 
 /**
@@ -596,19 +599,27 @@ export function nextFromLast(day: number, lastMonth: string | null, every: Every
   const ty = Number(today.slice(0, 4));
   const tm = Number(today.slice(5, 7)) - 1;
   if (every === "week") return addDays(today, 7);
+  if (every === "four") return addDays(today, 28);
   if (every === "month" || !lastMonth) {
     const here = on(ty, tm);
     return here >= today ? here : on(ty, tm + 1);
   }
   const step = everyOf(every).months;
-  let y = Number(lastMonth.slice(0, 4));
+  const y = Number(lastMonth.slice(0, 4));
   let m = Number(lastMonth.slice(5, 7)) - 1;
   let next = on(y, m);
-  // From the last payment forward, a repeat at a time, to the first one that has not passed.
-  for (let i = 0; i < 60 && next < today; i += 1) {
+  // From the month it began (or was last taken) forward, a repeat at a time, to the first one that has not passed.
+  for (let i = 0; i < 240 && next < today; i += 1) {
     m += step;
     next = on(y, m);
   }
+  return next;
+}
+
+/** A payment that renews by days («كل 28 يوم», weekly): from the last day it was taken to the first one not passed. */
+export function nextFromDate(last: string, every: Every, today: string): string {
+  let next = last;
+  for (let i = 0; i < 400 && next < today; i += 1) next = advance(next, every);
   return next;
 }
 

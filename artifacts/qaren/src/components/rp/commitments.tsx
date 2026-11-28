@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, CalendarPlus, Check, ChevronDown, ChevronLeft, CircleCheck, CirclePause, CircleX, CreditCard, Droplets, Dumbbell, ExternalLink, Home, ListChecks, MessageSquareText, MoreVertical, Pencil, PiggyBank, Plus, RotateCcw, SlidersHorizontal, Smartphone, Tag, TrendingDown, Tv, Unlock, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
+import { CalendarClock, CalendarPlus, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CirclePause, CircleX, CreditCard, Droplets, Dumbbell, ExternalLink, Home, ListChecks, MessageSquareText, MoreVertical, Pencil, Plus, RotateCcw, SlidersHorizontal, Smartphone, Tag, TrendingDown, Tv, Unlock, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
 import { KButton, KChip, KLabel, KPageHeader, KSearch, KSheet } from "@/components/kit";
 import { SpendDonut, type DonutPart } from "@/components/rp/spend-donut";
 import { BrandLogo } from "@/components/rp/wallet-parts";
@@ -12,6 +12,7 @@ import {
   PAY_WAYS,
   QUICK_NAMES,
   activeFirst,
+  advance,
   alternativesOf,
   orderAlternatives,
   type AltWant,
@@ -72,6 +73,64 @@ import "@/components/rp/wallet-dash.css";
  */
 
 const OLD_KEY = "rp-my-subs";
+/**
+ * One month of the calendar: its weeks from Saturday, each day with what falls on it. A commitment's payments are laid
+ * out as they repeat from its next day, so a later month shows them too. Days of the months beside it are dimmed;
+ * days before today carry nothing (a payment whose day has passed sits on today).
+ */
+function monthView(items: Commitment[], today: string, at: number): { year: number; month: number; top: number; total: number; cells: { date: string; day: number; out: boolean; sum: number; count: number }[] } {
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const ty = Number(today.slice(0, 4));
+  const tm = Number(today.slice(5, 7)) - 1;
+  const td = Number(today.slice(8, 10));
+  const left = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate() - td;
+  const first = new Date(Date.UTC(ty, tm + (left >= 7 ? 0 : 1) + at, 1));
+  const year = first.getUTCFullYear();
+  const month = first.getUTCMonth();
+  const saturday = (ms: number) => ms - ((new Date(ms).getUTCDay() + 1) % 7) * 86_400_000;
+  // The month's first week; on the first page it starts no later than today's own week, so today is in sight.
+  let start = saturday(first.getTime());
+  const todayMs = Date.parse(`${today}T00:00:00Z`);
+  if (at === 0 && todayMs < start) start = saturday(todayMs);
+  const last = Date.UTC(year, month + 1, 0);
+  const end = saturday(last) + 6 * 86_400_000;
+  const sums: Record<string, { sum: number; count: number }> = {};
+  for (const c of items) {
+    if (c.status !== "active" || !c.next) continue;
+    let d = c.next < today ? today : c.next;
+    let from = c.next;
+    for (let i = 0; i < 500 && d <= iso(end); i += 1) {
+      if (d >= iso(start)) sums[d] = { sum: (sums[d]?.sum ?? 0) + amountOf(c), count: (sums[d]?.count ?? 0) + 1 };
+      from = advance(from, c.every);
+      d = from < today ? today : from;
+      if (from < today && i > 400) break;
+    }
+  }
+  const cells = [];
+  for (let ms = start; ms <= end; ms += 86_400_000) {
+    const date = iso(ms);
+    const out = new Date(ms).getUTCMonth() !== month;
+    cells.push({ date, day: new Date(ms).getUTCDate(), out, sum: sums[date]?.sum ?? 0, count: sums[date]?.count ?? 0 });
+  }
+  const inMonth = cells.filter((x) => !x.out);
+  return { year, month, cells, top: Math.max(0, ...cells.map((x) => x.sum)), total: inMonth.reduce((t, x) => t + x.sum, 0) };
+}
+
+/**
+ * The mark beside «تقدر توفّر»: the riyal that comes back to him, a coin carrying the logo's own plus (28 Nov 2026, the
+ * owner: «شيل الخنزير وحط شي له علاقة بثيم المنصة»).
+ */
+function BackCoin() {
+  return (
+    <svg className="cm2-coin" viewBox="0 0 28 28" aria-hidden>
+      <circle cx="14" cy="14" r="12.5" fill="currentColor" />
+      <circle cx="14" cy="14" r="9.4" fill="none" stroke="#0b3d2e" strokeOpacity=".28" strokeWidth="1" />
+      <path d="M14 8.6v10.8M8.6 14h10.8" fill="none" stroke="#0b3d2e" strokeWidth="2.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+const MONTH_SHORT = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 const WEEK_LETTER: Record<string, string> = { الأحد: "ح", الاثنين: "ن", الثلاثاء: "ث", الأربعاء: "ر", الخميس: "خ", الجمعة: "ج", السبت: "س" };
 
 const toAmount = (text: string): number | null => {
@@ -142,7 +201,6 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   // view he opens when he wants it, and he sets them from «صرفي».
   // 28 Nov 2026 (the polish): one page. The two tabs are gone: what falls due sits over the list, where he sees it
   // without asking for it. The list can be put in another order, and the ring picks one kind out of it.
-  const [sort, setSort] = useState<"save" | "cost" | "date">("save");
   const [kindPick, setKindPick] = useState<Kind | null>(null);
   const [adding, setAdding] = useState(false);
   const [statement, setStatement] = useState(false);
@@ -206,7 +264,12 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   const rows = useMemo(() => upcoming(state.items, today), [state.items, today]);
   // 28 Nov 2026: the ones with no day, for «حدّد المواعيد».
   const undated = useMemo(() => active.filter((c) => !c.next), [active]);
-  const days = useMemo(() => calendar(state.items, today), [state.items, today]);
+  // 28 Nov 2026 (the owner: «خليه ينزل 30 يوم»): the lowered calendar and its list look thirty days ahead; the line on
+  // the closed box still speaks of the fourteen.
+  const monthRows = useMemo(() => upcoming(state.items, today, 30), [state.items, today]);
+  // The month on screen: this month while a week of it is left, the next one after that; the arrows move from there.
+  const [monthAt, setMonthAt] = useState(0);
+  const view = useMemo(() => monthView(state.items, today, monthAt), [state.items, today, monthAt]);
   // The payments among them: the end of a trial or a contract is on the list too, and is not a payment.
   const due = rows.filter((r) => r.kind !== "ends").length;
   // Closed until he opens it; a late payment opens it by itself.
@@ -226,16 +289,18 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   const pick = kindPick && parts.some((x) => x.key === kindPick) ? kindPick : null;
   const listed = useMemo(() => {
     const rowsOf = pick ? cheaper.filter((r) => kindOf(r.c) === pick) : cheaper;
-    if (sort === "cost") return [...rowsOf].sort((a, b) => monthlyOf(b.c) - monthlyOf(a.c));
-    if (sort === "date") return [...rowsOf].sort((a, b) => (a.c.next ?? "9999").localeCompare(b.c.next ?? "9999"));
-    return rowsOf;
-  }, [cheaper, pick, sort]);
+    // The rest is listed dearest first; the order's own control left the page (28 Nov 2026, the owner).
+    return [...rowsOf].sort((a, b) => monthlyOf(b.c) - monthlyOf(a.c));
+  }, [cheaper, pick]);
+  // 28 Nov 2026 (the owner's pick of the page's second look): the list in two. First the ones he can pay less for,
+  // each a card with what he keeps and one button, the biggest saving first; then the rest as plain rows.
+  const saveable = useMemo(() => (pick ? cheaper.filter((r) => kindOf(r.c) === pick) : cheaper).filter((r) => r.best || r.ways > 0), [cheaper, pick]);
+  const rest = useMemo(() => listed.filter((r) => !r.best && !(r.ways > 0)), [listed]);
   const openAdd = (start: { mode: "list" | "manual"; group?: string } = { mode: "list" }) => {
     setAddStart(start);
     setAdding(true);
   };
   const toList = () => {
-    setSort("save");
     setKindPick(null);
     document.getElementById("cm-list")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   };
@@ -303,7 +368,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
           ) : null}
           {canSave > 0 ? (
             <button type="button" className="cm2-can" onClick={toList} data-testid="commit-can-save">
-              <PiggyBank aria-hidden />
+              <BackCoin />
               <span>
                 تقدر توفّر لغاية <b>{money(canSave)}</b> ريال بالسنة
               </span>
@@ -362,20 +427,46 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             </button>
           ) : null}
           <div id="cm-next-body" hidden={!nextOpen} className="cm2-next-body">
-          <ol className="cm-cal" aria-label="الأيام الأربعة عشر الجاية">
-            {days.map((d, i) => (
-              <li key={d.date} className={`${i === 0 ? "is-today " : ""}${d.count > 0 ? "has-pay" : ""}`} data-testid={`cal-${d.date}`} aria-label={`${d.weekday} ${dateAr(d.date)}${d.count > 0 ? `، ${d.count === 1 ? "دفعة" : `${d.count} دفعات`}` : ""}`}>
-                <span aria-hidden>{WEEK_LETTER[d.weekday]}</span>
-                <b aria-hidden>{d.day}</b>
-                <i aria-hidden />
-              </li>
-            ))}
-          </ol>
-          {rows.length === 0 ? (
-            <p className="cm2-note">ما عليك دفعات في الـ14 يوم الجاية.</p>
+          {/* 28 Nov 2026 (the owner's pick, «شهر فاتح بالمبالغ»): a light month under its own name, the weekdays over it,
+              each payment's amount under its day, the biggest day filled dark, and the month's total under it. The
+              arrows move a month at a time; a later month shows the payments as they will repeat. */}
+          <div className="mc" data-testid="commit-month">
+            <div className="mc-head">
+              <b data-testid="commit-month-name">
+                {MONTH_SHORT[view.month]} {view.year}
+              </b>
+              <span>
+                <button type="button" onClick={() => setMonthAt((n) => Math.max(0, n - 1))} disabled={monthAt === 0} aria-label="الشهر اللي قبل" data-testid="button-month-prev">
+                  <ChevronRight aria-hidden />
+                </button>
+                <button type="button" onClick={() => setMonthAt((n) => Math.min(11, n + 1))} disabled={monthAt === 11} aria-label="الشهر اللي بعد" data-testid="button-month-next">
+                  <ChevronLeft aria-hidden />
+                </button>
+              </span>
+            </div>
+            <ol className="mc-week" aria-hidden>
+              {["س", "ح", "ن", "ث", "ر", "خ", "ج"].map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ol>
+            <ol className="mc-grid" aria-label={`أيام ${MONTH_SHORT[view.month]}`}>
+              {view.cells.map((d) => (
+                <li key={d.date} className={`${d.date === today ? "is-today " : ""}${d.sum > 0 || d.count > 0 ? "has-pay " : ""}${d.sum > 0 && d.sum === view.top ? "is-top " : ""}${d.out ? "is-out" : ""}`} data-testid={`cal-${d.date}`} aria-label={`${dateAr(d.date)}${d.count > 0 ? `، ${d.count === 1 ? "دفعة" : `${d.count} دفعات`}${d.sum > 0 ? `، ${money(d.sum)} ريال` : ""}` : ""}`}>
+                  <b aria-hidden>{d.day}</b>
+                  {d.sum > 0 ? <small aria-hidden>{money(Math.round(d.sum))}</small> : null}
+                </li>
+              ))}
+            </ol>
+            <p className="mc-total" data-testid="commit-month-total">
+              <span>مجموع {MONTH_SHORT[view.month]}</span>
+              <b>{money(Math.round(view.total))} ريال</b>
+            </p>
+          </div>
+          {monthRows.length === 0 ? (
+            <p className="cm2-note">ما عليك دفعات في الـ30 يوم الجاية.</p>
           ) : (
             <ul className="cm2-list">
-              {rows.map((r) => (
+              {monthRows.map((r) => (
                 <li key={r.key} className={`cm2-up${r.daysLeft < 0 ? " is-late" : ""}`} data-testid={`up-${r.key}`}>
                   <CommitSign c={r.item} />
                   <div className="cm2-main">
@@ -412,35 +503,67 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
       {/* 3. The list: a sign, a name, an amount, and under it the one thing that would make it cost less. */}
       {state.items.length > 0 ? (
         <section className="dy-card cm2-box" id="cm-list" aria-labelledby="cm-all-t" data-testid="commit-all">
+          {saveable.length > 0 ? (
+            <>
+              <div className="dy-card-head">
+                <span className="dy-card-icon" aria-hidden>
+                  <TrendingDown />
+                </span>
+                <h2 id="cm-save-t">
+                  تقدر توفّر فيها <small className="cm2-count">{saveable.length}</small>
+                </h2>
+                <span />
+              </div>
+              <ul className="cmsv-list" aria-labelledby="cm-save-t" data-testid="commit-saveable">
+                {saveable.map(({ c, best, talk }) => (
+                  <li key={c.id} className={`cmsv${best ? "" : " is-talk"}`} data-testid={`row-${c.id}`}>
+                    <CommitSign c={c} />
+                    <div className="cmsv-main">
+                      <b>{c.name}</b>
+                      <span>
+                        {money(amountOf(c))} ريال · {everyLabel(c.every)}
+                      </span>
+                      <strong>{best ? `وفّر ${money(Math.round(best.yearly as number))} ريال بالسنة` : talk ? "رسالة تفاوض جاهزة" : "طرق تدفع أقل"}</strong>
+                    </div>
+                    <button type="button" className="cm-more" onClick={() => setMenu(c)} aria-label={`خيارات ${c.name}`} data-testid={`more-${c.id}`}>
+                      <MoreVertical aria-hidden />
+                    </button>
+                    {best ? (
+                      <button type="button" className="cmsv-go" onClick={() => setAlts(c)} data-testid={`hint-${c.id}`}>
+                        شوف الأرخص <ChevronLeft aria-hidden />
+                      </button>
+                    ) : (
+                      <button type="button" className="cmsv-go" onClick={() => setWays(c)} data-testid={`ways-${c.id}`}>
+                        {talk ? "فاوض" : "خفّضه"} <ChevronLeft aria-hidden />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {rest.length > 0 || saveable.length === 0 ? (
           <div className="dy-card-head">
             <span className="dy-card-icon" aria-hidden>
               <ListChecks />
             </span>
             <h2 id="cm-all-t">
-              {pick ? KINDS[pick].label : "التزاماتك"} <small className="cm2-count">{listed.length}</small>
+              {saveable.length > 0 ? "الباقي" : pick ? KINDS[pick].label : "التزاماتك"} <small className="cm2-count">{rest.length}</small>
             </h2>
-            {/* 28 Nov 2026 (the owner's pick): the order is one small list on the left, in place of three buttons. */}
-            {active.length > 2 ? (
-              <label className="wd-cat" data-testid="commit-sort">
-                <span className="sr-only">الترتيب</span>
-                <select value={sort} onChange={(e) => setSort(e.target.value as "save" | "cost" | "date")} data-testid="select-commit-sort">
-                  <option value="save">الأكثر توفير</option>
-                  <option value="cost">الأغلى</option>
-                  <option value="date">الأقرب موعد</option>
-                </select>
-                <ChevronDown aria-hidden />
-              </label>
-            ) : (
-              <span />
-            )}
+            <span />
           </div>
+          ) : null}
           {active.length === 0 ? (
             <p className="cm2-note">ما عندك التزام نشط.</p>
           ) : (
-            <ul className="cm2-list">
-              {listed.map(({ c, best, ways, talk }) => {
-                const hint = hintOf(c, state.items, pay, today);
+            <ul className="cm2-list" data-testid="commit-rest">
+              {rest.map(({ c }) => {
                 const left = c.next ? daysBetween(today, c.next) : null;
+                // 28 Nov 2026 (the owner: «اقتراح البطاقة خليه يظهر… أهم شي مرتب ومريح للعين»): the card to pay it with,
+                // as one quiet line under the row, with no box around it.
+                const hint = hintOf(c, state.items, pay, today);
+                // «سعرك الأقل» for a plan we know and found nothing cheaper for; a small card hint is not shown here.
+                const lowest = !!c.ref && c.ref.type !== "card" && c.ref.type !== "bill";
                 return (
                   <li key={c.id} className="cm2-row" data-testid={`row-${c.id}`}>
                     <CommitSign c={c} />
@@ -456,8 +579,22 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                             </span>
                           </>
                         ) : null}
+                        {lowest ? (
+                          <>
+                            {" · "}
+                            <span className="cm2-low" data-testid={`none-${c.id}`}>
+                              سعرك الأقل <Check aria-hidden />
+                            </span>
+                          </>
+                        ) : null}
                       </span>
                       {c.variable ? <span>متوسط آخر 3 أشهر</span> : null}
+                      {hint?.kind === "card" ? (
+                        <span className="cm2-paywith" data-testid={`hint-${c.id}`}>
+                          <CreditCard aria-hidden />
+                          {hint.textAr}
+                        </span>
+                      ) : null}
                     </div>
                     <p className="cm2-amt">
                       <b>{money(amountOf(c))}</b>
@@ -466,33 +603,6 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                     <button type="button" className="cm-more" onClick={() => setMenu(c)} aria-label={`خيارات ${c.name}`} data-testid={`more-${c.id}`}>
                       <MoreVertical aria-hidden />
                     </button>
-                    {best ? (
-                      <button type="button" className="cm2-hint" onClick={() => setAlts(c)} data-testid={`hint-${c.id}`}>
-                        <span className="cm2-tag">أرخص</span>
-                        <span className="cm2-hint-words">
-                          {best.titleAr}
-                          <b>وفّر {money(Math.round(best.yearly as number))} ريال بالسنة</b>
-                        </span>
-                        <ChevronLeft aria-hidden />
-                      </button>
-                    ) : ways > 0 ? (
-                      <button type="button" className="cm2-hint is-talk" onClick={() => setWays(c)} data-testid={`ways-${c.id}`}>
-                        <span className="cm2-tag">{talk ? "فاوض" : "خفّضه"}</span>
-                        <span className="cm2-hint-words">{talk ? "رسالة تفاوض جاهزة، ومعها المصدر الرسمي" : "طرق تدفع أقل، من الجهة الرسمية"}</span>
-                        <ChevronLeft aria-hidden />
-                      </button>
-                    ) : hint?.kind === "card" ? (
-                      <p className="cm2-hint is-card" data-testid={`hint-${c.id}`}>
-                        <span className="cm2-tag">
-                          <CreditCard aria-hidden />
-                        </span>
-                        <span className="cm2-hint-words">{hint.textAr}</span>
-                      </p>
-                    ) : c.ref && c.ref.type !== "card" && c.ref.type !== "bill" ? (
-                      <p className="cm2-best" data-testid={`none-${c.id}`}>
-                        <Check aria-hidden /> سعرك الأقل المنشور
-                      </p>
-                    ) : null}
                   </li>
                 );
               })}

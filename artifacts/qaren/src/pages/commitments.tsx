@@ -18,11 +18,12 @@ import { usePageMeta } from "@/lib/page-meta";
  */
 /** The walk through «التزاماتي» (components/home/tour.tsx). */
 const COMMIT_TOUR: TourStep[] = [
-  { target: '[data-testid="commit-plate"]', title: "كم تدفع كل شهر", text: "مجموع اشتراكاتك وفواتيرك بالشهر وبالسنة، وكم تقدر توفّر منها." },
-  { target: '[data-testid="commit-ring"]', title: "وين تروح", text: "كل لون التزام من التزاماتك. اضغط أي واحد وشوف كم ياخذ من المجموع." },
+  { target: '[data-testid="commit-plate"]', title: "كم تدفع كل شهر", text: "مجموع اشتراكاتك وفواتيرك بالشهر وبالسنة. وسطر «تقدر توفّر» يقول لك كم ممكن ترجّع منها." },
+  { target: '[data-testid="commit-ring"]', title: "وين تروح", text: "كل لون نوع من التزاماتك. اضغط اللون أو اسمه وشوف كم ياخذ من المجموع." },
   { target: '[data-testid="button-commit-add"]', title: "أضف التزام", text: "اشتراك، جوال، فاتورة، إيجار أو قسط. أضفه مرة وحدة ونتابعه معك." },
   { target: '[data-testid="button-commit-statement"]', title: "ارفع كشف حسابك (تجريبي)", text: "بدل ما تضيفها وحدة وحدة: نلقى اشتراكاتك وفواتيرك المتكررة من الكشف ونضيفها عنك. يُقرأ على جهازك فقط." },
-  { target: '[data-testid="commit-all"]', title: "التزاماتك وحدة وحدة", text: "تحت كل التزام نوريك وين تلقاه أرخص، ووش تقدر تفاوض على سعره." },
+  { target: '[data-testid="commit-next"]', title: "مواعيد دفعاتك", text: "السطر يقول لك أقرب دفعة. اضغط السهم وينزل تقويم الشهر بالمبالغ. و«حدّد المواعيد» تسألك عن اللي ما له موعد، ونذكّرك قبله." },
+  { target: '[data-testid="commit-saveable"]', title: "تقدر توفّر فيها", text: "هذي اللي لقينا لها أرخص أو طريقة تخفّضها، والأكثر توفير أول. اضغط الزر وشوف البدائل، أو خذ رسالة التفاوض جاهزة." },
 ];
 
 export default function CommitmentsPage() {
