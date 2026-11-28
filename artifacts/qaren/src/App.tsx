@@ -510,16 +510,16 @@ function App() {
           ...arSA.signIn,
           start: {
             ...arSA.signIn?.start,
-            title: "مرحباً بعودتك",
-            subtitle: "سجّل الدخول للوصول إلى بطاقاتك ومفضلتك",
+            title: "أهلاً برجعتك",
+            subtitle: "سجّل دخولك وكمّل من وين وقفت.",
           },
         },
         signUp: {
           ...arSA.signUp,
           start: {
             ...arSA.signUp?.start,
-            title: "أنشئ حسابك في ريال+",
-            subtitle: "احفظ بطاقاتك واحصل على عروض مخصصة لك",
+            title: "أنشئ حسابك",
+            subtitle: "مجاني، وياخذ دقيقة.",
           },
         },
       }}

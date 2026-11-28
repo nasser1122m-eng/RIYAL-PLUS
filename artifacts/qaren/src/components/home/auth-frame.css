@@ -48,3 +48,41 @@
 :root:not(#_):not(#_):not(#_) .af-side .af-tiles li small { font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { :root:not(#_):not(#_):not(#_) .af-side .af-tiles li { transition: none; } :root:not(#_):not(#_):not(#_) .af-side .af-tiles li.is-on { transform: none; } }
 :root:not(#_):not(#_):not(#_) .af-side .af-tiles li svg.af-pic-icon { width: 46px; height: 46px; }
+
+/* 28 Nov 2026 (the owner's pick, «الغامق»): the sign-in service's form in our own dress. A dark head with the name,
+ * the title and its line; white below with taller fields, a mint pill for the button, and the way to the other form
+ * in a quiet strip at the foot. On a phone the form takes the same side margins as the panel above it, and its words
+ * start at the same edge. The form's parts are the service's; only their look is set here, by their own names. */
+:root:not(#_):not(#_):not(#_) .af .rp-clerk-card { width: min(100%, 440px); border: 1px solid var(--seal-line, #cbddd2); border-radius: 24px; background: #fff; overflow: hidden; box-shadow: 0 24px 48px -28px rgb(11 61 46 / .45); }
+:root:not(#_):not(#_):not(#_) .af .cl-card { padding: 0; gap: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+:root:not(#_):not(#_):not(#_) .af .cl-header { display: grid; gap: 6px; justify-items: center; padding: 26px 26px 22px; background: linear-gradient(150deg, #11574A 0%, var(--seal-plate, #0b3d2e) 55%, #062219 100%); text-align: center; }
+:root:not(#_):not(#_):not(#_) .af .cl-header::before { content: "ريال+"; display: inline-block; font-family: var(--seal-logo, 'IBM Plex Sans Arabic', system-ui, sans-serif); font-size: 30px; line-height: 1.1; font-weight: 700; color: var(--seal-cream, #f3fbf6); }
+:root:not(#_):not(#_):not(#_) .af .cl-logoBox { display: none; }
+:root:not(#_):not(#_):not(#_) .af .cl-headerTitle { margin: 0; color: var(--seal-cream, #f3fbf6); font-size: 24px; line-height: 1.4; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .af .cl-headerSubtitle { margin: 0; color: var(--seal-cream-2, #c5ddd0); font-size: 15px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .af .cl-main { padding: 24px 26px 22px; gap: 16px; }
+:root:not(#_):not(#_):not(#_) .af .cl-formFieldLabel { color: var(--seal-ink, #0b3d2e); font-size: 15px; font-weight: 600; }
+:root:not(#_):not(#_):not(#_) .af .cl-formFieldInput { min-height: 54px; padding: 0 14px; border: 1.5px solid var(--seal-line-2, #94b3a3); border-radius: 14px; background: #fff; box-shadow: none; color: var(--seal-ink, #0b3d2e); font-size: 16.5px; }
+:root:not(#_):not(#_):not(#_) .af .cl-formFieldInput:focus { border-color: var(--seal-money, #0a7a50); box-shadow: 0 0 0 3px rgb(10 122 80 / .18); outline: 0; }
+:root:not(#_):not(#_):not(#_) .af .cl-formFieldInput::placeholder { color: #6B8478; }
+:root:not(#_):not(#_):not(#_) .af .cl-formButtonPrimary { min-height: 54px; border: 0; border-radius: 999px; background: var(--seal-gold, #7cf0b8); background-image: none; box-shadow: none; color: var(--seal-plate, #0b3d2e); font-size: 18px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .af .cl-formButtonPrimary::after { display: none; }
+:root:not(#_):not(#_):not(#_) .af .cl-formButtonPrimary:hover { background: var(--seal-gold-2, #a5f7cf); }
+:root:not(#_):not(#_):not(#_) .af .cl-formButtonPrimary:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 3px; }
+:root:not(#_):not(#_):not(#_) .af .cl-buttonArrowIcon { display: none; }
+:root:not(#_):not(#_):not(#_) .af[data-testid="auth-up"] .cl-main::after { content: "بدون رقم بطاقة وبدون ربط بنكي"; display: block; text-align: center; color: var(--seal-ink-2, #3a5a4c); font-size: 14px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .af .cl-footer { margin: 0; padding: 0; background: var(--seal-paper, #f2f7f4); border: 0; border-top: 1px solid var(--seal-line, #cbddd2); border-radius: 0; box-shadow: none; }
+:root:not(#_):not(#_):not(#_) .af .cl-footerAction { justify-content: center; margin: 0; padding: 16px; }
+:root:not(#_):not(#_):not(#_) .af .cl-footerActionText { color: var(--seal-ink-2, #3a5a4c); font-size: 15.5px; }
+:root:not(#_):not(#_):not(#_) .af .cl-footerActionLink { color: var(--seal-money, #0a7a50); font-size: 15.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 899px) {
+  :root:not(#_):not(#_):not(#_) .af-form { justify-items: stretch; padding-inline: 22px; }
+  :root:not(#_):not(#_):not(#_) .af .rp-clerk-card { width: 100%; }
+  :root:not(#_):not(#_):not(#_) .af .cl-header { justify-items: start; text-align: start; padding-inline: 20px; }
+  :root:not(#_):not(#_):not(#_) .af .cl-main { padding-inline: 20px; }
+  :root:not(#_):not(#_):not(#_) .af[data-testid="auth-up"] .cl-main::after { text-align: start; }
+  :root:not(#_):not(#_):not(#_) .af .cl-footerAction { justify-content: flex-start; padding-inline: 20px; }
+  :root:not(#_):not(#_):not(#_) .af-form [data-testid="text-auth-privacy"] { max-width: none; text-align: start; }
+  :root:not(#_):not(#_):not(#_) .af-switch { text-align: start; }
+}
+@media (min-width: 900px) { :root:not(#_):not(#_):not(#_) .af .af-form > .af-back { justify-self: center; width: min(100%, 440px); } }

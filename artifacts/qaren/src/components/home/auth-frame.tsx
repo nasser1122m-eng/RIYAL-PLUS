@@ -82,17 +82,20 @@ export function AuthFrame({ mode, children, note }: { mode: "in" | "up"; childre
             </Link>
           </div>
         ) : null}
-        <p className="af-switch">
-          {mode === "in" ? (
-            <>
-              ما عندك حساب؟ <Link href="/sign-up">أنشئ حسابك</Link>
-            </>
-          ) : (
-            <>
-              عندك حساب؟ <Link href="/sign-in">سجّل دخولك</Link>
-            </>
-          )}
-        </p>
+        {/* 28 Nov 2026: the form says this itself, in its foot; ours shows only while the form has not come. */}
+        {!isLoaded ? (
+          <p className="af-switch">
+            {mode === "in" ? (
+              <>
+                ما عندك حساب؟ <Link href="/sign-up">أنشئ حسابك</Link>
+              </>
+            ) : (
+              <>
+                عندك حساب؟ <Link href="/sign-in">سجّل دخولك</Link>
+              </>
+            )}
+          </p>
+        ) : null}
         {note}
       </div>
     </div>
