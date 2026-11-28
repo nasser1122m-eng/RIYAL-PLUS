@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowLeft, BadgePercent, CalendarCheck, CalendarClock, Check, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard as CardIcon, LayoutDashboard, Link2, Lock, MapPin, RotateCcw, Sparkles, Tags, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowLeft, BadgePercent, CalendarCheck, CalendarClock, Check, ChevronLeft, ChevronRight, CircleDollarSign, CreditCard as CardIcon, LayoutDashboard, Link2, Lock, MapPin, RotateCcw, Sparkles, Tags, UserCheck, type LucideIcon } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import type { CreditCard } from "@workspace/api-client-react";
 
 import { CardArt, useHoldings } from "@/components/rp/wallet-phone";
 import { trackEvent } from "@/lib/analytics";
-import { formatDate } from "@/lib/format";
 import { NAMES } from "@/lib/names";
 import { num, type HeldLine } from "@/lib/my-wallet";
 import { MOBILE_BRANDS, MOBILE_PLANS, cheaperPlans, money } from "@/lib/subs-catalog";
@@ -633,72 +632,93 @@ export function HomeFeatures({ example }: { example: ExampleWallet | null }) {
   );
 }
 
-// ------------------------------------------------------------------ ليش تثق بالرقم؟
+// ------------------------------------------------------------------ ليش تثق في ريال+؟
 
 /**
- * «ليش تثق بالرقم؟» (28 Nov 2026, the polish): the three reasons were three paragraphs; each is now a picture, its
- * title and one line. The first picture is a real figure with what stands beside every figure on the site: the
- * engine's own rate for the example's first card, and that card's last update. The commission line is unchanged.
+ * «ليش تثق في ريال+؟» (28 Nov 2026, the owner: «change it completely, we changed our business completely»). The
+ * section used to answer for a comparison site: where the figure comes from, what «الأفضل» means, who is ranked
+ * first. Riyal+ is now where a person runs his cards, his bills and his spending, so the reasons are about him:
+ * what we never ask him for (the privacy page's own promise), where every figure comes from, who takes the
+ * decision, and who pays us. The commission line is word for word what it was. A picture, a title, one line each.
  */
-export function HomeTrust({ example }: { example: ExampleWallet | null }) {
-  const spec = example?.lines.find((l) => l.ratePct != null) ?? null;
+const TRUST: { key: string; title: string; line: string }[] = [
+  { key: "private", title: "ما نطلب رقم بطاقتك", line: "ولا كلمة سر بنكك، وما نبيع بياناتك ولا نرسلها للبنوك." },
+  { key: "source", title: "كل رقم له مصدر", line: "من موقع البنك أو الشركة نفسها، ومعه تاريخ آخر تحديث." },
+  { key: "yours", title: "القرار قرارك", line: "نحسب ونقترح، وأنت اللي تقدّم أو تلغي عند البنك." },
+  { key: "free", title: "ما أحد يدفع عشان يطلع فوق", line: "إذا قدّمت من عندنا قد نأخذ عمولة من البنك، وما تغيّر الترتيب ولا الرقم." },
+];
+
+function TrustArt({ reason }: { reason: string }) {
+  if (reason === "private")
+    return (
+      <span className="rt-art rt-art--private" aria-hidden>
+        <span className="rt-card">
+          <i />
+          <em>•••• •••• ••••</em>
+        </span>
+        <span className="rt-badge">
+          <Lock />
+        </span>
+      </span>
+    );
+  if (reason === "source")
+    return (
+      <span className="rt-art rt-art--source" aria-hidden>
+        <span className="rt-sheet">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="rt-badge">
+          <Link2 />
+        </span>
+        <span className="rt-badge rt-badge--date">
+          <CalendarCheck />
+        </span>
+      </span>
+    );
+  if (reason === "yours")
+    return (
+      <span className="rt-art rt-art--yours" aria-hidden>
+        <span className="rt-say">
+          <Sparkles />
+        </span>
+        <ArrowLeft className="rt-then" />
+        <span className="rt-you">
+          <UserCheck />
+        </span>
+      </span>
+    );
+  return (
+    <span className="rt-art rt-art--free" aria-hidden>
+      <span className="rt-coin">
+        <CircleDollarSign />
+      </span>
+      <span className="rt-locked">
+        <em />
+        <em />
+        <em />
+        <Lock />
+      </span>
+    </span>
+  );
+}
+
+export function HomeTrust() {
   return (
     <section className="rt" aria-labelledby="rt-title" data-testid="home-trust">
       <div className="rh-wrap">
-        <h2 id="rt-title">ليش تثق بالرقم؟</h2>
+        <h2 id="rt-title">ليش تثق في ريال+؟</h2>
         <ul className="rt-list">
-          <li>
-            <span className="rt-art rt-art--source" aria-hidden>
-              {spec ? (
-                <span className="rt-spec">
-                  <em dir="ltr">{Number.isInteger(spec.ratePct!) ? spec.ratePct : spec.ratePct!.toFixed(1)}%</em>
-                  <span>
-                    {spec.categoryAr} · {shortCardName(spec.card.nameAr, spec.card.bank.slug)}
-                  </span>
-                </span>
-              ) : null}
-              <span className="rt-chips">
-                <i>
-                  <Link2 /> المصدر: موقع البنك
-                </i>
-                <i>
-                  <CalendarCheck /> {spec ? `آخر تحديث: ${formatDate(spec.card.updatedAt)}` : "تاريخ آخر تحديث"}
-                </i>
-              </span>
-            </span>
-            <b>لأنه من موقع البنك</b>
-            <p>كل رقم معه رابط المصدر وتاريخ آخر تحديث.</p>
-          </li>
-          <li>
-            <span className="rt-art rt-art--rank" aria-hidden>
-              <i className="rt-chip">بعد الرسوم</i>
-              <span className="rt-rows">
-                {[100, 72, 46].map((w, i) => (
-                  <span key={w}>
-                    <em>{i + 1}</em>
-                    <u style={{ inlineSize: `${w}%` }} />
-                  </span>
-                ))}
-              </span>
-            </span>
-            <b>لأن المعيار مكتوب</b>
-            <p>«الأفضل» عندنا يعني: كم ترجع لك بعد الرسوم.</p>
-          </li>
-          <li>
-            <span className="rt-art rt-art--free" aria-hidden>
-              <span className="rt-coin">
-                <CircleDollarSign />
-              </span>
-              <span className="rt-locked">
-                <em>1</em>
-                <em>2</em>
-                <em>3</em>
-                <Lock />
-              </span>
-            </span>
-            <b>لأن ما أحد يدفع يطلع فوق</b>
-            <p>إذا قدّمت من عندنا قد نأخذ عمولة من البنك، وما تغيّر الترتيب ولا الرقم.</p>
-          </li>
+          {TRUST.map((r) => (
+            <li key={r.key} data-testid={`home-trust-${r.key}`}>
+              <TrustArt reason={r.key} />
+              <div>
+                <b>{r.title}</b>
+                <p>{r.line}</p>
+              </div>
+            </li>
+          ))}
         </ul>
         <Link className="rt-link" href="/how-we-compare" data-testid="link-home-methodology">
           {NAMES.method} <ArrowLeft size={18} aria-hidden />

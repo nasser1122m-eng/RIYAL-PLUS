@@ -369,7 +369,7 @@ export default function DecisionHome() {
 
     {/* ---------- TRUST: photo + three reasons, then the banks ---------- */}
     {/* 28 Nov 2026, the polish: on the cards website each reason is a picture and one line (components/home/home-top.tsx). */}
-    {CARDS_ONLY ? <HomeTrust example={example} /> : <section className="dh-trust" aria-labelledby="dh-trust-title">
+    {CARDS_ONLY ? <HomeTrust /> : <section className="dh-trust" aria-labelledby="dh-trust-title">
       <img src={premium("finish-trust.jpg")} alt="" loading="lazy" />
       <div className="dh-trust-copy">
         <h2 id="dh-trust-title">ليش تثق بالرقم؟</h2>
