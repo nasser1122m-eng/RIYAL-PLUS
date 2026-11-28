@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "wouter";
-import { Bell, BellRing, Check, ChevronLeft, Lock, LogOut, Mail, Phone, ShieldCheck, UserRound } from "lucide-react";
+import { Bell, BellRing, Check, ChevronLeft, Eye, EyeOff, KeyRound, Lock, LogOut, Mail, Phone, ShieldCheck, UserRound } from "lucide-react";
 
 import "./account-view.css";
 
@@ -10,7 +10,26 @@ import "./account-view.css";
  *
  * This part only draws; pages/account/index.tsx brings the account and saves to it.
  */
+/** One step of his path, for «اكتمال ملفك». */
+export interface AccountStep {
+  key: string;
+  label: string;
+  /** What is there once it is done, or what it asks of him while it is not. */
+  line: string;
+  done: boolean;
+  href: string;
+}
+
 export interface AccountViewProps {
+  /** His path, in order; empty hides «اكتمال ملفك». */
+  steps: AccountStep[];
+  /** Whether the account has a password (one made through Google has none until he sets it). */
+  hasPassword: boolean;
+  passwordBusy: boolean;
+  passwordDone: boolean;
+  /** What went wrong with the last try, in his words; null when nothing did. */
+  passwordError: string | null;
+  onPassword(current: string, next: string): void;
   name: string;
   email: string;
   phone: string;
@@ -62,6 +81,8 @@ export function AccountView(p: AccountViewProps) {
           {p.since ? <small>عضو من {p.since}</small> : null}
         </div>
       </section>
+
+      {p.steps.length > 0 ? <Progress steps={p.steps} /> : null}
 
       <form className="acct-card" onSubmit={submit} noValidate data-testid="account-details">
         <header className="acct-card-head">
@@ -119,7 +140,118 @@ export function AccountView(p: AccountViewProps) {
         <Link href="/account/alerts" className="acct-link" data-testid="link-account-alerts">شوف تنبيهاتي <ChevronLeft aria-hidden /></Link>
       </section>
 
+      <PasswordCard has={p.hasPassword} busy={p.passwordBusy} done={p.passwordDone} error={p.passwordError} onSave={p.onPassword} />
+
       <button type="button" className="acct-out" onClick={p.onSignOut} data-testid="button-account-sign-out"><LogOut aria-hidden /> تسجيل الخروج</button>
     </div>
+  );
+}
+
+/** «اكتمال ملفك»: where he is on his path, and one button to the first step he has not done. */
+function Progress({ steps }: { steps: AccountStep[] }) {
+  const done = steps.filter((x) => x.done).length;
+  const next = steps.find((x) => !x.done) ?? null;
+  const share = Math.round((done / steps.length) * 100);
+  const R = 26;
+  const around = 2 * Math.PI * R;
+  return (
+    <section className="acct-card" data-testid="account-progress">
+      <header className="acct-progress-head">
+        <span className="acct-ring" role="img" aria-label={`اكتمل ${done} من ${steps.length}`}>
+          <svg viewBox="0 0 64 64" aria-hidden>
+            <circle cx="32" cy="32" r={R} className="acct-ring-track" />
+            <circle cx="32" cy="32" r={R} className="acct-ring-fill" strokeDasharray={`${((done / steps.length) * around).toFixed(1)} ${around.toFixed(1)}`} transform="rotate(-90 32 32)" />
+          </svg>
+          <b>{share}%</b>
+        </span>
+        <div>
+          <h2>اكتمال ملفك</h2>
+          <p>{next ? `كمّلت ${done} من ${steps.length}. باقي لك «${next.label}».` : "ملفك كامل. كل شي في مكانه."}</p>
+        </div>
+      </header>
+      <ol className="acct-steps">
+        {steps.map((x, i) => (
+          <li key={x.key} className={x.done ? "is-done" : x === next ? "is-next" : undefined}>
+            <span className="acct-step-mark" aria-hidden>{x.done ? <Check /> : i + 1}</span>
+            <span className="acct-step-text">
+              <b>{x.label}</b>
+              <small>{x.line}</small>
+            </span>
+            <Link href={x.href} className="acct-step-go" data-testid={`link-account-step-${x.key}`}>{x.done ? "افتح" : "كمّل"} <ChevronLeft aria-hidden /></Link>
+          </li>
+        ))}
+      </ol>
+      {next ? <Link href={next.href} className="acct-btn acct-btn-wide" data-testid="link-account-next">كمّل «{next.label}»</Link> : null}
+    </section>
+  );
+}
+
+/** «كلمة المرور»: closed until he asks; then the one he has, the new one twice, and what a good one needs. */
+function PasswordCard({ has, busy, done, error, onSave }: { has: boolean; busy: boolean; done: boolean; error: string | null; onSave(current: string, next: string): void }) {
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [again, setAgain] = useState("");
+  const [show, setShow] = useState(false);
+  const [tried, setTried] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    setOpen(false);
+    setCurrent("");
+    setNext("");
+    setAgain("");
+    setTried(false);
+  }, [done]);
+  const long = next.length >= 8;
+  const same = next !== "" && next === again;
+  const ok = long && same && (!has || current !== "");
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setTried(true);
+    if (ok) onSave(current, next);
+  };
+  const kind = show ? "text" : "password";
+  return (
+    <section className="acct-card" data-testid="account-password">
+      <header className="acct-card-head acct-card-head--action">
+        <span className="acct-card-icon" aria-hidden><KeyRound /></span>
+        <div>
+          <h2>كلمة المرور</h2>
+          <p>{has ? "غيّرها متى ما حبيت." : "حسابك بدون كلمة مرور. تقدر تضيف وحدة."}</p>
+        </div>
+        {!open ? <button type="button" className="acct-ghost" onClick={() => setOpen(true)} data-testid="button-account-password-open">{has ? "غيّرها" : "أضف"}</button> : null}
+      </header>
+      {done && !open ? <p className="acct-ok" role="status"><Check aria-hidden /> تغيّرت كلمة المرور</p> : null}
+      {open ? (
+        <form className="acct-pw" onSubmit={submit} noValidate>
+          {has ? (
+            <label className="acct-field">
+              <span>كلمة المرور الحالية</span>
+              <span className="acct-input"><Lock aria-hidden /><input type={kind} value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" dir="ltr" data-testid="input-account-password-current" /></span>
+            </label>
+          ) : null}
+          <label className="acct-field">
+            <span>كلمة المرور الجديدة</span>
+            <span className="acct-input"><KeyRound aria-hidden /><input type={kind} value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" dir="ltr" data-testid="input-account-password-new" />
+              <button type="button" className="acct-eye" onClick={() => setShow((v) => !v)} aria-label={show ? "أخفِ كلمة المرور" : "أظهر كلمة المرور"} aria-pressed={show}>{show ? <EyeOff aria-hidden /> : <Eye aria-hidden />}</button>
+            </span>
+          </label>
+          <label className="acct-field">
+            <span>اكتبها مرة ثانية</span>
+            <span className="acct-input"><KeyRound aria-hidden /><input type={kind} value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" dir="ltr" data-testid="input-account-password-again" /></span>
+          </label>
+          <ul className="acct-rules" aria-label="شروط كلمة المرور">
+            <li className={long ? "is-met" : undefined}><Check aria-hidden /> 8 خانات أو أكثر</li>
+            <li className={same ? "is-met" : undefined}><Check aria-hidden /> الكلمتين متطابقتين</li>
+          </ul>
+          {tried && !ok ? <p className="acct-bad" role="alert">{has && current === "" ? "اكتب كلمة المرور الحالية." : !long ? "كلمة المرور الجديدة أقصر من 8 خانات." : "الكلمتين مو متطابقتين."}</p> : null}
+          {error ? <p className="acct-bad" role="alert">{error}</p> : null}
+          <div className="acct-save">
+            <button type="submit" className="acct-btn" disabled={busy} data-testid="button-account-password-save">{busy ? "نحفظ…" : "احفظ كلمة المرور"}</button>
+            <button type="button" className="acct-ghost" onClick={() => setOpen(false)}>إلغاء</button>
+          </div>
+        </form>
+      ) : null}
+    </section>
   );
 }

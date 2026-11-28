@@ -53,3 +53,40 @@
 :root:not(#_):not(#_):not(#_) .acct-promise { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--seal-note-2, #e3f0e8); color: var(--seal-ink, #0b3d2e); font-size: 15px; line-height: 1.6; font-weight: 600; }
 :root:not(#_):not(#_):not(#_) .acct-promise svg { width: 22px; height: 22px; color: var(--seal-money, #0a7a50); }
 :root:not(#_):not(#_):not(#_) .acct-promise a { color: var(--seal-money, #0a7a50); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
+/* «اكتمال ملفك» and «كلمة المرور». */
+:root:not(#_):not(#_):not(#_) .acct-progress-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
+:root:not(#_):not(#_):not(#_) .acct-progress-head h2 { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: 18px; line-height: 1.4; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .acct-progress-head p { margin: 0; color: var(--seal-ink-2, #3a5a4c); font-size: 14.5px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .acct-ring { position: relative; display: grid; place-items: center; width: 64px; height: 64px; }
+:root:not(#_):not(#_):not(#_) .acct-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+:root:not(#_):not(#_):not(#_) .acct-ring-track { fill: none; stroke: var(--seal-note-2, #e3f0e8); stroke-width: 7; }
+:root:not(#_):not(#_):not(#_) .acct-ring-fill { fill: none; stroke: var(--seal-money, #0a7a50); stroke-width: 7; stroke-linecap: round; transition: stroke-dasharray .6s cubic-bezier(.2, .7, .2, 1); }
+:root:not(#_):not(#_):not(#_) .acct-ring b { position: relative; color: var(--seal-ink, #0b3d2e); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .acct-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+:root:not(#_):not(#_):not(#_) .acct-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: var(--seal-paper, #f2f7f4); border: 1.5px solid transparent; }
+:root:not(#_):not(#_):not(#_) .acct-steps li.is-next { background: #FFF9EC; border-color: #D9A441; }
+:root:not(#_):not(#_):not(#_) .acct-step-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1.5px solid var(--seal-line-2, #94b3a3); color: var(--seal-ink, #0b3d2e); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .acct-steps li.is-done .acct-step-mark { background: var(--seal-money, #0a7a50); border-color: var(--seal-money, #0a7a50); color: #fff; }
+:root:not(#_):not(#_):not(#_) .acct-steps li.is-next .acct-step-mark { background: var(--seal-plate, #0b3d2e); border-color: var(--seal-plate, #0b3d2e); color: var(--seal-gold, #7cf0b8); }
+:root:not(#_):not(#_):not(#_) .acct-step-mark svg { width: 18px; height: 18px; }
+:root:not(#_):not(#_):not(#_) .acct-step-text { display: grid; gap: 1px; min-width: 0; }
+:root:not(#_):not(#_):not(#_) .acct-step-text b { color: var(--seal-ink, #0b3d2e); font-size: 16px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .acct-step-text small { color: var(--seal-ink-2, #3a5a4c); font-size: 13.5px; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .acct-steps li.is-next .acct-step-text small { color: #6B4A0A; }
+:root:not(#_):not(#_):not(#_) .acct-step-go { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 6px; color: var(--seal-money, #0a7a50); font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .acct-step-go svg { width: 18px; height: 18px; }
+:root:not(#_):not(#_):not(#_) .acct-step-go:focus-visible, :root:not(#_):not(#_):not(#_) .acct-ghost:focus-visible, :root:not(#_):not(#_):not(#_) .acct-eye:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .acct-btn-wide { display: inline-flex; align-items: center; justify-content: center; width: 100%; text-decoration: none; }
+:root:not(#_):not(#_):not(#_) .acct-card-head--action { grid-template-columns: auto minmax(0, 1fr) auto; }
+:root:not(#_):not(#_):not(#_) .acct-ghost { min-height: 44px; padding: 0 18px; border: 1.5px solid var(--seal-plate, #0b3d2e); border-radius: 999px; background: #fff; color: var(--seal-plate, #0b3d2e); font: inherit; font-size: 15.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .acct-ghost:hover { background: var(--seal-note-2, #e3f0e8); }
+:root:not(#_):not(#_):not(#_) .acct-pw { display: grid; gap: 14px; }
+:root:not(#_):not(#_):not(#_) .acct-pw .acct-input input { letter-spacing: .02em; }
+:root:not(#_):not(#_):not(#_) .acct-eye { display: grid; place-items: center; width: 40px; height: 40px; margin-inline-end: -8px; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .acct-eye:hover { background: var(--seal-note-2, #e3f0e8); }
+:root:not(#_):not(#_):not(#_) .acct-rules { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 10px; }
+:root:not(#_):not(#_):not(#_) .acct-rules li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: var(--seal-paper, #f2f7f4); color: var(--seal-ink-2, #3a5a4c); font-size: 13.5px; font-weight: 600; }
+:root:not(#_):not(#_):not(#_) .acct-rules li svg { width: 15px; height: 15px; opacity: .35; }
+:root:not(#_):not(#_):not(#_) .acct-rules li.is-met { background: var(--seal-note-2, #e3f0e8); color: var(--seal-money, #0a7a50); }
+:root:not(#_):not(#_):not(#_) .acct-rules li.is-met svg { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { :root:not(#_):not(#_):not(#_) .acct-ring-fill { transition: none; } }

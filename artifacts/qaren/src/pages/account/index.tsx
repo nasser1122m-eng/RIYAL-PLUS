@@ -2,7 +2,10 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetMeQueryKey, useGetMe, useUpdateAlertPrefs } from "@workspace/api-client-react";
 
-import { AccountView } from "@/components/account/account-view";
+import { AccountView, type AccountStep } from "@/components/account/account-view";
+import { loadCommit } from "@/lib/commitments";
+import { loadDaily } from "@/lib/daily";
+import { loadAsked } from "@/lib/my-wallet";
 import { useAuth, useClerk, useUser } from "@/lib/auth";
 import AccountGuard from "./account-gate";
 
@@ -25,6 +28,9 @@ export default function AccountOverview() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [pwBusy, setPwBusy] = useState(false);
+  const [pwDone, setPwDone] = useState(false);
+  const [pwError, setPwError] = useState<string | null>(null);
   const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
   const phone = typeof user?.unsafeMetadata?.phone === "string" ? user.unsafeMetadata.phone : "";
@@ -44,6 +50,35 @@ export default function AccountOverview() {
       setSaving(false);
     }
   };
+  // His path, read from this device (the questions, his commitments, his board), in the order the bar has them.
+  const asked = loadAsked();
+  const commitments = loadCommit().items.length;
+  const board = loadDaily().set;
+  const steps: AccountStep[] = [
+    { key: "wallet", label: "محفظتي", line: asked ? "جاوبت الأسئلة، وبطاقاتك مرتبة." : "جاوب أسئلة صرفك ونرتب لك بطاقاتك.", done: asked, href: "/my-wallet" },
+    { key: "commit", label: "التزاماتي", line: commitments > 0 ? `مسجّل ${commitments} ${commitments === 1 ? "التزام" : "التزامات"}.` : "أضف اشتراكاتك وفواتيرك ونشوف وين أرخص.", done: commitments > 0, href: "/commitments" },
+    { key: "daily", label: "صرفي", line: board ? "لوحتك شغّالة." : "حدّد ميزانيتك وتابع كم باقي لك.", done: board, href: "/daily" },
+  ];
+  const password = async (current: string, next: string) => {
+    if (!user) return;
+    setPwBusy(true);
+    setPwDone(false);
+    setPwError(null);
+    try {
+      await user.updatePassword({ newPassword: next, ...(user.passwordEnabled ? { currentPassword: current } : {}), signOutOfOtherSessions: true });
+      setPwDone(true);
+    } catch (e) {
+      const code = (e as { errors?: { code?: string }[] })?.errors?.[0]?.code ?? "";
+      setPwError(
+        code === "form_password_incorrect" ? "كلمة المرور الحالية غلط."
+          : code === "form_password_pwned" ? "هذي الكلمة مكشوفة في تسريبات سابقة. اختر غيرها."
+          : code.startsWith("form_password") ? "كلمة المرور الجديدة ضعيفة. اختر أطول أو أصعب."
+          : "ما قدرنا نغيّرها الحين، جرّب مرة ثانية.",
+      );
+    } finally {
+      setPwBusy(false);
+    }
+  };
   return (
     <AccountGuard>
       <AccountView
@@ -57,6 +92,12 @@ export default function AccountOverview() {
         saving={saving}
         saved={saved}
         saveFailed={saveFailed}
+        steps={steps}
+        hasPassword={user?.passwordEnabled ?? true}
+        passwordBusy={pwBusy}
+        passwordDone={pwDone}
+        passwordError={pwError}
+        onPassword={password}
         onSave={save}
         onNotify={(on) => prefs.mutate({ data: { newOfferOnMyCards: on } })}
         onSignOut={() => void signOut({ redirectUrl: basePath || "/" })}
