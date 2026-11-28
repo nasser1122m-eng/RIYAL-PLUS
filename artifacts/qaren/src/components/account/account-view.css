@@ -113,3 +113,4 @@
 :root:not(#_):not(#_):not(#_) .acct-alert-text b { color: var(--seal-ink, #0b3d2e); font-size: 16px; font-weight: 700; line-height: 1.5; }
 :root:not(#_):not(#_):not(#_) .acct-alert-text > span { color: var(--seal-ink-2, #3a5a4c); font-size: 14px; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { :root:not(#_):not(#_):not(#_) .acct-loading i { animation: none; } }
+:root:not(#_):not(#_):not(#_) .acct-code { color: var(--seal-ink-2, #3a5a4c); font-size: 13px; }

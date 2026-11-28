@@ -28,6 +28,7 @@ export default function AccountAlerts() {
       <AlertsView
         alerts={alerts}
         failed={list.isError}
+        failCode={(list.error as { status?: number } | null)?.status ?? null}
         onRetry={() => void list.refetch()}
         weekly={weekly.data ? !!weekly.data.enabled : null}
         weeklyEmail={weekly.data?.email ?? ""}

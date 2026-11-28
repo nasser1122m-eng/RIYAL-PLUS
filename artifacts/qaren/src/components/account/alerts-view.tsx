@@ -26,6 +26,8 @@ export interface AlertsViewProps {
   /** null while they are being read. */
   alerts: AlertItem[] | null;
   failed: boolean;
+  /** The server's reply number for the failed read (401, 500…), shown small so the cause can be told; null when unknown. */
+  failCode: number | null;
   onRetry(): void;
   /** The weekly email: null while it is being read. */
   weekly: boolean | null;
@@ -53,6 +55,7 @@ export function AlertsView(p: AlertsViewProps) {
             <BellOff aria-hidden />
             <b>ما قدرنا نجيب تنبيهاتك</b>
             <span>جرّب مرة ثانية بعد شوي.</span>
+            {p.failCode ? <small className="acct-code" data-testid="alerts-fail-code">رمز الخطأ: <bdi dir="ltr">{p.failCode}</bdi></small> : null}
             <button type="button" className="acct-ghost" onClick={p.onRetry} data-testid="button-alerts-retry">جرّب مرة ثانية</button>
           </div>
         ) : p.alerts === null ? (

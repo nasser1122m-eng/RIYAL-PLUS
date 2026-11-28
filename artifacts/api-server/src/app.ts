@@ -93,7 +93,9 @@ function clerkKeyFor(host: string, configured: string | undefined): string {
 
 app.use(
   clerkMiddleware((req) => ({
-    publishableKey: clerkKeyFor(getClerkProxyHost(req) ?? "", process.env.CLERK_PUBLISHABLE_KEY),
+    // 28 Nov 2026: the website's own key (the one it was built with) stands in when the server's is missing or was
+    // saved under a mistyped name, so the two can never name different sign-in services.
+    publishableKey: clerkKeyFor(getClerkProxyHost(req) ?? "", process.env.CLERK_PUBLISHABLE_KEY?.trim() || process.env.VITE_CLERK_PUBLISHABLE_KEY?.trim()),
   })),
 );
 
