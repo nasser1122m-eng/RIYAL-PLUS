@@ -327,20 +327,24 @@ const MARK = /^(?:DR|CR)$/i;
 type Piece = "sum" | "date" | "currency" | "mark" | "digits" | "words";
 const pieceOf = (t: string): Piece => (MONEY.test(t) ? "sum" : WHOLE_DATE.test(t) ? "date" : CURRENCY.test(t) || FOREIGN.test(t) ? "currency" : MARK.test(t) ? "mark" : /\p{L}/u.test(t) ? "words" : "digits");
 function joins(cell: PdfItem[], it: PdfItem, next: PdfItem | undefined, near: (a: PdfItem, b: PdfItem) => boolean): boolean {
-  const before = pieceOf(cell[cell.length - 1].s);
+  const last = cell[cell.length - 1];
+  // Digits are part of the number beside them only when they stand against it, as letters of one word do. With a
+  // space between, they are another number: a reference at the end of a description, right before the amount.
+  const tight = it.x - (last.x + last.w) <= Math.max(0.4, 0.13 * Math.max(it.h, last.h));
+  const before = pieceOf(last.s);
   const earlier = cell.length >= 2 ? pieceOf(cell[cell.length - 2].s) : null;
   const me = pieceOf(it.s);
   const after = next && near(it, next) ? pieceOf(next.s) : null;
   const value = (k: Piece | null): boolean => k === "sum" || k === "date";
   if (value(me)) {
-    if (before === "digits") return true;
+    if (before === "digits") return tight;
     // Its currency or its mark stands before it, unless that word closes the words of another cell («… DR» | «22.48»).
     if (before === "currency") return true;
     if (before === "mark") return earlier !== "words";
     return false;
   }
   if (value(before)) {
-    if (me === "digits") return true;
+    if (me === "digits") return tight;
     if (me === "currency") return true;
     // «22.48» | «DR SULAIMAN»: the mark opens the words that follow it.
     if (me === "mark") return after !== "words";

@@ -46,6 +46,8 @@ const MONTHS: { n: 1 | 2 | 3; label: string }[] = [
   { n: 2, label: "شهرين" },
   { n: 3, label: "3 شهور" },
 ];
+/** A count with its noun as Arabic says it: «عملية واحدة», «عمليتين», «5 عمليات», «102 عملية». */
+const countAr = (n: number, one: string, two: string, few: string, many: string): string => (n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`);
 /** «2026-11-28» as «28/11». */
 const dayOf = (iso: string): string => `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}`;
 
@@ -158,6 +160,7 @@ export function StatementSheet({
   };
   const proof = read?.proof ?? null;
   const proven = proof != null && proof.ok === proof.checked;
+  // The reading and the statement's own balance disagree: the figures are shown, and nothing can be done with them.
   const doubtful = proof != null && proof.ok < proof.checked * 0.6;
   const monthsPick = (
     <div className="st-months" role="radiogroup" aria-label="كم شهر نحسب" data-testid="statement-months">
@@ -176,7 +179,7 @@ export function StatementSheet({
         <p className="st-private">
           <ShieldCheck aria-hidden />
           الملف يُقرأ على جهازك فقط: ما يُرفع لنا وما نحفظه، ورصيدك ما يطلع من جهازك.
-          {model ? " أسماء المتاجر اللي ما نعرفها فقط تروح لنموذج لغة يصنّفها، بدون مبالغ ولا تواريخ." : ""}
+          {model ? " أسماء المتاجر اللي ما نعرفها واللي تتكرر فقط تروح لنموذج لغة يصنّفها، بدون مبالغ ولا تواريخ." : ""}
         </p>
 
         {!sum ? (
@@ -240,19 +243,19 @@ export function StatementSheet({
           <>
             {monthsPick}
             <p className="st-found" data-testid="statement-found">
-              قرينا <b>{span!.txs.length}</b> عملية، من <b>{dayOf(span!.from)}</b> إلى <b>{dayOf(span!.to)}</b>
+              قرينا <b>{countAr(span!.txs.length, "عملية واحدة", "عمليتين", "عمليات", "عملية")}</b>، من <b>{dayOf(span!.from)}</b> إلى <b>{dayOf(span!.to)}</b>
               {read!.ignored > 0 ? `. تركنا ${read!.ignored} (إيداعات وتحويلات)` : ""}
-              {read!.unread > 0 ? `، و${read!.unread} صف ما انقرأ` : ""}.
+              {read!.unread > 0 ? `، و${countAr(read!.unread, "صف واحد", "صفين", "صفوف", "صف")} ما انقرأ` : ""}.
             </p>
             {/* The reading against the statement's own balance: a row is right when the balance moved by its amount. */}
             {proof ? (
               <p className={doubtful ? "st-proof is-doubt" : proven ? "st-proof is-ok" : "st-proof"} role={doubtful ? "alert" : undefined} data-testid="statement-proof">
                 {proven ? <Check aria-hidden /> : <TriangleAlert aria-hidden />}
                 {proven
-                  ? `طابقنا ${proof.checked} عملية مع رصيد الكشف نفسه: كلها مطابقة.`
+                  ? `طابقنا ${countAr(proof.checked, "عملية واحدة", "عمليتين", "عمليات", "عملية")} مع رصيد الكشف نفسه: كلها مطابقة.`
                   : doubtful
                     ? "قراءتنا ما تطابق رصيد هذا الكشف، فلا تعتمد هذه الأرقام. جرّب تنزيل الكشف من بنكك بصيغة Excel أو CSV."
-                    : `طابقنا ${proof.ok} من ${proof.checked} عملية مع رصيد الكشف. ${proof.off === 1 ? "واحدة" : proof.off} ما تطابقت: راجع الأرقام قبل ما تعتمدها.`}
+                    : `طابقنا ${proof.ok} من ${countAr(proof.checked, "عملية", "عمليتين", "عمليات", "عملية")} مع رصيد الكشف. ${proof.off === 1 ? "واحدة" : proof.off} ما تطابقت: راجع الأرقام قبل ما تعتمدها.`}
               </p>
             ) : null}
             {asking ? (
@@ -281,7 +284,7 @@ export function StatementSheet({
               {onWallet ? (
                 <KButton
                   block
-                  disabled={!!done.wallet || budgetOf(sum.monthly) <= 0}
+                  disabled={doubtful || !!done.wallet || budgetOf(sum.monthly) <= 0}
                   onClick={() => {
                     onWallet(sum.monthly);
                     setDone((d) => ({ ...d, wallet: true }));
@@ -301,7 +304,7 @@ export function StatementSheet({
               <KButton
                 block
                 variant={onWallet ? "secondary" : "primary"}
-                disabled={done.budget || budgetOf(sum.monthly) <= 0}
+                disabled={doubtful || done.budget || budgetOf(sum.monthly) <= 0}
                 onClick={() => {
                   onBudget(sum.monthly);
                   setDone((d) => ({ ...d, budget: true }));
@@ -378,7 +381,7 @@ export function StatementSheet({
                   <KButton
                     block
                     variant="secondary"
-                    disabled={done.commits > 0 || picked.length === 0}
+                    disabled={doubtful || done.commits > 0 || picked.length === 0}
                     onClick={() => {
                       const list = sum.recurring.filter((r) => picked.includes(r.key)).map(rowOf);
                       onCommitments(list);

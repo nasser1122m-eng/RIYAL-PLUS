@@ -568,6 +568,23 @@ test("with no header, a row with one number among rows of two holds the balance 
   assert.deepEqual(read.proof, { checked: 4, ok: 4, off: 0, fixed: 0 });
 });
 
+test("the account's details read as the table's first row are where the balance starts, and no payment", () => {
+  // «Statement Date 30/11/2026 · Opening 1,000.00 · Closing 650.00», its words lost to a broken font.
+  const rows = [["2026-11-02", "POS PANDA", "100.00", "900.00"], ["2026-11-03", "POS HERFY", "50.00", "850.00"], ["2026-11-04", "POS JARIR", "200.00", "650.00"], ["2026-11-05", "POS IKEA", "30.00", "620.00"]];
+  const oldest = readRows([["2026-11-30", "ا رصيد", "1,000.00", "620.00"], ...rows]);
+  assert.deepEqual(oldest.txs.map((t) => t.amount), [100, 50, 200, 30]);
+  assert.deepEqual(oldest.proof, { checked: 4, ok: 4, off: 0, fixed: 0 });
+  const newest = readRows([["2026-11-30", "ا رصيد", "1,000.00", "620.00"], ...[...rows].reverse()]);
+  assert.deepEqual(newest.txs.map((t) => t.amount), [30, 200, 50, 100]);
+  assert.deepEqual(newest.proof, { checked: 3, ok: 3, off: 0, fixed: 0 });
+});
+
+test("a row after which the balance did not move is no payment: the same row printed twice", () => {
+  const read = readStatement("Date,Description,Debit,Credit,Balance\n01/11/2026,Opening Balance,,,1000.00\n02/11/2026,POS PANDA,100.00,,900.00\n03/11/2026,POS HERFY,50.00,,850.00\n03/11/2026,POS HERFY,50.00,,850.00\n04/11/2026,POS JARIR,200.00,,650.00");
+  assert.deepEqual(read.txs.map((t) => t.amount), [100, 50, 200]);
+  assert.deepEqual(read.proof, { checked: 3, ok: 3, off: 0, fixed: 0 });
+});
+
 test("a date with its month's name, as a right-to-left page turns it round", () => {
   assert.equal(dateOf("Sep-2026-01"), "2026-09-01");
   assert.equal(dateOf("Nov-2026 19:29-25"), "2026-11-25");
@@ -603,6 +620,15 @@ test("«DR» is a word when it closes a name, an amount keeps its currency, and 
   const grid = pdfGrid([way]);
   assert.deepEqual(grid[0], ["Date", "Description", "Amount", "DR/CR"]);
   assert.deepEqual(sumOf(grid), [["2026-11-02", "PANDA", 120.5], ["2026-11-03", "HERFY", 45]]);
+});
+
+test("a reference at the end of a description is not part of the amount that follows it; a number's own loose digits are", () => {
+  const page = [
+    piece("Date", 20, 780), piece("Narration", 100, 780), piece("Paid Out", 300, 780, 40),
+    piece("05/11/2026", 20, 760, 50), piece("POS HERFY Ref", 200, 760, 70), piece("224160", 272, 760, 30), piece("110.33", 304, 760, 30),
+    piece("06/11/2026", 20, 740, 50), piece("POS PANDA", 100, 740, 50), piece("1,2", 304, 740, 14), piece("34.50", 318, 740, 22),
+  ];
+  assert.deepEqual(sumOf(pdfGrid([page])), [["2026-11-05", "HERFY", 110.33], ["2026-11-06", "PANDA", 1234.5]]);
 });
 
 test("the account's details over the header are not payments, though they carry a date and amounts", () => {
@@ -688,4 +714,9 @@ test("a bill whose amount changes from month to month still repeats; a shop whos
   const found = summarize([...bill, ...shop], {}, []).recurring;
   assert.equal(found.length, 1);
   assert.deepEqual([found[0].name, found[0].kind, found[0].amount, found[0].varies, found[0].sure], ["SAUDI ELECTRICITY", "bill", 332, true, true]);
+});
+
+test("a shop everybody knows that he visits every month is asked about by nobody", () => {
+  const txs = [...three("PANDA 1123 RIYADH", 300), ...three("NETFLIX.COM", 45), ...three("ALNAHDI PHARMACY 201", 60), tx("2026-11-11", "XQZ TRADING EST", 90), tx("2026-09-03", "JARIR BOOKSTORE", 120), tx("2026-10-09", "JARIR BOOKSTORE", 480)];
+  assert.deepEqual(namesToAsk(txs, {}, []).map((n) => n.name).sort(), ["ALNAHDI PHARMACY 201", "NETFLIX.COM", "XQZ TRADING EST"]);
 });
