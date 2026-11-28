@@ -303,3 +303,192 @@
   :root:not(#_):not(#_):not(#_) .rh-path li.is-on .rh-path-row { transform: none; }
   :root:not(#_):not(#_):not(#_) .rh-path li.is-on .rh-path-dot, :root:not(#_):not(#_):not(#_) .rh-path li.is-on:not(.is-end)::after, :root:not(#_):not(#_):not(#_) .rh-path li.is-on .rs-art *, :root:not(#_):not(#_):not(#_) .rh-path li.is-on .rs-art--back b { animation: none; }
 }
+
+/* 28 Nov 2026, the owner's three levels of polish on the home page: «تزيل الزوائد وتعبّي النواقص بصور ورسومات».
+   Level 1 took words out (the lines under two titles, the counter, a repeated promise); the rules below are level 2
+   (a picture on each feature's face, a picture a reason in «ليش تثق بالرقم؟») and level 3 (the page's rhythm). */
+:root:not(#_):not(#_):not(#_) .rh-path-note { font-size: 13.5px; color: var(--seal-cream, #f3fbf6); }
+:root:not(#_):not(#_):not(#_) .rh-kicker + h2 { margin-top: -6px; }
+
+/* The features: the face carries the section's picture. */
+:root:not(#_):not(#_):not(#_) .rf-front { align-content: center; gap: 8px; }
+:root:not(#_):not(#_):not(#_) .rf-front .rf-where { font-size: 13px; }
+:root:not(#_):not(#_):not(#_) .rf-art { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 116px; margin-bottom: 4px; }
+:root:not(#_):not(#_):not(#_) .rf-art--icon svg { width: 56px; height: 56px; color: var(--seal-money, #0a7a50); }
+:root:not(#_):not(#_):not(#_) .rf-art-face { display: block; width: 112px; aspect-ratio: 1.586; border-radius: 9px; overflow: hidden; box-shadow: 0 14px 22px -12px rgb(6 34 25 / .55); transform: rotate(-5deg); transition: transform .35s cubic-bezier(.2, .7, .2, 1); }
+:root:not(#_):not(#_):not(#_) .rf-art-face > *, :root:not(#_):not(#_):not(#_) .rf-art-face img, :root:not(#_):not(#_):not(#_) .rf-art-face .rp-card-art { display: block; width: 100%; height: 100%; object-fit: cover; }
+:root:not(#_):not(#_):not(#_) .rf-art--cards.is-two .rf-art-face { width: 100px; }
+:root:not(#_):not(#_):not(#_) .rf-art--cards.is-two .rf-art-face:first-child { transform: rotate(7deg) translate(-6px, 8px); z-index: 1; }
+:root:not(#_):not(#_):not(#_) .rf-art--cards.is-two .rf-art-face:last-child { margin-inline-start: -52px; transform: rotate(-9deg) translate(6px, -8px); }
+:root:not(#_):not(#_):not(#_) .rf-front:hover .rf-art--cards.is-two .rf-art-face:first-child { transform: rotate(10deg) translate(-12px, 8px); }
+:root:not(#_):not(#_):not(#_) .rf-front:hover .rf-art--cards.is-two .rf-art-face:last-child { transform: rotate(-12deg) translate(12px, -8px); }
+:root:not(#_):not(#_):not(#_) .rf-art--commit { align-items: flex-end; gap: 16px; font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .rf-bar { display: grid; grid-template-rows: auto 1fr; justify-items: center; align-items: end; gap: 4px; width: 62px; height: 100%; }
+:root:not(#_):not(#_):not(#_) .rf-bar i { display: block; width: 46px; height: 100%; border-radius: 10px 10px 4px 4px; background: var(--seal-line-2, #94b3a3); }
+:root:not(#_):not(#_):not(#_) .rf-bar.is-best i { height: var(--h, 50%); background: var(--seal-money, #0a7a50); }
+:root:not(#_):not(#_):not(#_) .rf-bar s { color: var(--seal-ink, #0b3d2e); font-size: 15px; text-decoration-thickness: 2px; }
+:root:not(#_):not(#_):not(#_) .rf-bar b { color: var(--seal-money, #0a7a50); font-size: 17px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .rf-art--board { gap: 16px; }
+:root:not(#_):not(#_):not(#_) .rf-ring { display: block; flex: none; width: 96px; height: 96px; border-radius: 50%; background: conic-gradient(#0e8f62 0 46%, #e9a514 46% 78%, #2b7fd1 78% 100%); -webkit-mask: radial-gradient(circle, transparent 29px, #000 30px); mask: radial-gradient(circle, transparent 29px, #000 30px); }
+:root:not(#_):not(#_):not(#_) .rf-legend { display: grid; gap: 9px; width: 52px; }
+:root:not(#_):not(#_):not(#_) .rf-legend i { display: block; height: 9px; border-radius: 999px; background: #0e8f62; }
+:root:not(#_):not(#_):not(#_) .rf-legend i:nth-child(2) { width: 72%; background: #e9a514; }
+:root:not(#_):not(#_):not(#_) .rf-legend i:nth-child(3) { width: 44%; background: #2b7fd1; }
+:root:not(#_):not(#_):not(#_) .rf-art--deals { width: min(100%, 170px); margin-inline: auto; border-radius: 16px; border: 1px solid var(--seal-line, #cbddd2); background: linear-gradient(115deg, transparent 46%, var(--seal-note, #fff) 46% 54%, transparent 54%), linear-gradient(20deg, transparent 58%, var(--seal-note, #fff) 58% 66%, transparent 66%), var(--seal-note-2, #e3f0e8); overflow: hidden; }
+:root:not(#_):not(#_):not(#_) .rf-pin { position: absolute; width: 30px; height: 30px; fill: var(--seal-money, #0a7a50); color: var(--seal-note, #fff); stroke-width: 1.6; filter: drop-shadow(0 4px 4px rgb(6 34 25 / .3)); }
+:root:not(#_):not(#_):not(#_) .rf-pin--a { inset-block-start: 18px; inset-inline-start: 26px; }
+:root:not(#_):not(#_):not(#_) .rf-pin--b { inset-block-end: 14px; inset-inline-end: 30px; width: 24px; height: 24px; fill: var(--seal-plate, #0b3d2e); }
+:root:not(#_):not(#_):not(#_) .rf-tag { position: absolute; inset-block-start: 12px; inset-inline-end: 14px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--seal-plate, #0b3d2e); color: var(--seal-gold, #7cf0b8); box-shadow: 0 8px 14px -6px rgb(6 34 25 / .5); }
+:root:not(#_):not(#_):not(#_) .rf-tag svg { width: 26px; height: 26px; }
+:root:not(#_):not(#_):not(#_) .rf-word { color: var(--seal-ink, #0b3d2e); }
+:root:not(#_):not(#_):not(#_) .rf-turn { min-height: 28px; padding: 0 12px; border-radius: 999px; background: var(--seal-note, #fff); border: 1px solid var(--seal-line, #cbddd2); color: var(--seal-ink, #0b3d2e); font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .rf .rh-end { margin-top: 26px; }
+
+/* «ليش تثق في ريال+؟» (28 Nov 2026, the owner: «change it completely»): four reasons about the person, a picture
+   beside each on a phone, over each on a wide screen. The band is the page's light green: the dark one was tried the
+   same day and the owner sent it back («the background color»). */
+:root:not(#_):not(#_):not(#_) .rt { background: var(--seal-note-2, #e3f0e8); color: var(--seal-ink, #0b3d2e); }
+:root:not(#_):not(#_):not(#_) .rt h2 { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: clamp(26px, 7vw, 34px); line-height: 1.3; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .rt-list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+:root:not(#_):not(#_):not(#_) .rt-list > li { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px; border-radius: 20px; background: var(--seal-note, #fff); border: 1px solid var(--seal-line, #cbddd2); color: var(--seal-ink, #0b3d2e); }
+:root:not(#_):not(#_):not(#_) .rt-list > li b { display: block; font-size: 17.5px; font-weight: 700; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .rt-list > li p { margin: 2px 0 0; color: var(--seal-ink, #0b3d2e); font-size: 15px; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .rt-art { position: relative; display: grid; place-items: center; width: 96px; height: 96px; border-radius: 14px; background: var(--seal-note-2, #e3f0e8); }
+:root:not(#_):not(#_):not(#_) .rt-badge { position: absolute; inset-block-end: 10px; inset-inline-end: 8px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--seal-money, #0a7a50); color: #fff; box-shadow: 0 0 0 3px var(--seal-note-2, #e3f0e8); }
+:root:not(#_):not(#_):not(#_) .rt-badge svg { width: 18px; height: 18px; }
+:root:not(#_):not(#_):not(#_) .rt-card { display: grid; align-content: space-between; width: 68px; height: 44px; padding: 7px 8px; border-radius: 7px; background: linear-gradient(135deg, var(--seal-plate-2, #115240), var(--seal-plate, #0b3d2e)); box-shadow: 0 8px 14px -8px rgb(6 34 25 / .6); transform: rotate(-6deg) translate(4px, -6px); }
+:root:not(#_):not(#_):not(#_) .rt-card i { display: block; width: 13px; height: 10px; border-radius: 3px; background: var(--seal-mint, #f2d88e); }
+:root:not(#_):not(#_):not(#_) .rt-card em { color: var(--seal-cream, #f3fbf6); font-style: normal; font-size: 13px; line-height: 1; letter-spacing: -.5px; white-space: nowrap; overflow: hidden; }
+:root:not(#_):not(#_):not(#_) .rt-sheet { display: grid; align-content: center; gap: 7px; width: 54px; height: 66px; padding: 0 9px; border-radius: 8px; background: var(--seal-note, #fff); border: 1px solid var(--seal-line, #cbddd2); box-shadow: 0 8px 14px -10px rgb(6 34 25 / .5); transform: translate(8px, -4px); }
+:root:not(#_):not(#_):not(#_) .rt-sheet i { display: block; height: 6px; border-radius: 999px; background: var(--seal-money, #0a7a50); }
+:root:not(#_):not(#_):not(#_) .rt-sheet i:nth-child(2) { width: 70%; background: var(--seal-line-2, #94b3a3); }
+:root:not(#_):not(#_):not(#_) .rt-sheet i:nth-child(3) { width: 46%; background: var(--seal-line-2, #94b3a3); }
+:root:not(#_):not(#_):not(#_) .rt-badge--date { inset-block-end: auto; inset-block-start: 10px; background: var(--seal-plate, #0b3d2e); color: var(--seal-gold, #7cf0b8); }
+:root:not(#_):not(#_):not(#_) .rt-art--yours { grid-auto-flow: column; place-content: center; gap: 4px; }
+:root:not(#_):not(#_):not(#_) .rt-say { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--seal-note, #fff); border: 1px solid var(--seal-line-2, #94b3a3); color: var(--seal-ink, #0b3d2e); }
+:root:not(#_):not(#_):not(#_) .rt-say svg { width: 16px; height: 16px; }
+:root:not(#_):not(#_):not(#_) .rt-then { width: 14px; height: 14px; color: var(--seal-ink, #0b3d2e); }
+:root:not(#_):not(#_):not(#_) .rt-you { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--seal-plate, #0b3d2e); color: var(--seal-gold, #7cf0b8); box-shadow: 0 8px 14px -8px rgb(6 34 25 / .6); }
+:root:not(#_):not(#_):not(#_) .rt-you svg { width: 24px; height: 24px; }
+:root:not(#_):not(#_):not(#_) .rt-art--free { grid-auto-flow: column; place-content: center; gap: 6px; }
+:root:not(#_):not(#_):not(#_) .rt-coin { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--seal-note, #fff); border: 1px solid var(--seal-line, #cbddd2); color: var(--seal-ink, #0b3d2e); }
+:root:not(#_):not(#_):not(#_) .rt-coin svg { width: 24px; height: 24px; }
+:root:not(#_):not(#_):not(#_) .rt-coin::after { content: ""; position: absolute; inset: 50% -3px auto; height: 3px; margin-top: -1.5px; border-radius: 3px; background: #B3261E; box-shadow: 0 0 0 2px var(--seal-note-2, #e3f0e8); transform: rotate(-45deg); }
+:root:not(#_):not(#_):not(#_) .rt-locked { display: grid; justify-items: center; gap: 3px; padding: 5px 6px; border-radius: 10px; background: var(--seal-plate, #0b3d2e); color: var(--seal-gold, #7cf0b8); }
+:root:not(#_):not(#_):not(#_) .rt-locked em { display: grid; place-items: center; width: 22px; height: 6px; border-radius: 999px; background: var(--seal-gold, #7cf0b8); font-size: 0; }
+:root:not(#_):not(#_):not(#_) .rt-locked em:nth-of-type(2) { width: 16px; opacity: .75; }
+:root:not(#_):not(#_):not(#_) .rt-locked em:nth-of-type(3) { width: 10px; opacity: .5; }
+:root:not(#_):not(#_):not(#_) .rt-locked svg { width: 14px; height: 14px; margin-top: 2px; }
+:root:not(#_):not(#_):not(#_) .rt-link { display: inline-flex; align-items: center; gap: 8px; justify-self: start; min-height: 46px; margin-top: 6px; padding: 0 20px; border-radius: 999px; border: 2px solid var(--seal-money, #0a7a50); color: var(--seal-money, #0a7a50); font-size: 16px; font-weight: 700; text-decoration: none; transition: background .2s, color .2s; }
+:root:not(#_):not(#_):not(#_) .rt-link:hover { background: var(--seal-money, #0a7a50); color: #fff; }
+:root:not(#_):not(#_):not(#_) .rt-link:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 3px; }
+@media (min-width: 640px) {
+  :root:not(#_):not(#_):not(#_) .rt-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+}
+@media (min-width: 960px) {
+  :root:not(#_):not(#_):not(#_) .rt-list { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 14px; }
+  :root:not(#_):not(#_):not(#_) .rt-list > li { grid-template-columns: minmax(0, 1fr); align-content: start; align-items: start; gap: 14px; padding: 18px; }
+  :root:not(#_):not(#_):not(#_) .rt-art { width: 100%; height: 132px; }
+  :root:not(#_):not(#_):not(#_) .rt-art > * { zoom: 1.35; }
+  :root:not(#_):not(#_):not(#_) .rt-art > .rt-badge { zoom: 1.15; inset-inline-end: 22%; inset-block-end: 14px; }
+  :root:not(#_):not(#_):not(#_) .rt-art > .rt-badge--date { inset-block-end: auto; inset-block-start: 14px; }
+}
+
+/* The questions and the contact box: one piece. */
+:root:not(#_):not(#_):not(#_) .rp-home.dh .rq { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 44px 48px; }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .rq .dh-faq h2 { margin: 0 0 12px; color: var(--seal-ink, #0b3d2e); font-size: clamp(26px, 7vw, 34px); line-height: 1.3; }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .rq .dh-faq summary { min-height: 52px; font-size: 16.5px; color: var(--seal-ink, #0b3d2e); }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .rq .dh-faq summary::after { color: var(--seal-money, #0a7a50); font-size: 24px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .rq .dh-faq p { margin: 0 0 16px; color: var(--seal-ink, #0b3d2e); font-size: 15.5px; line-height: 1.8; }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .rq .dh-contact { margin: 0; padding: 24px 20px; border-radius: 20px; background: var(--seal-note, #fff); border: 1px solid var(--seal-line, #cbddd2); flex-direction: column; align-items: flex-start; }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .rq .dh-contact h2 { color: var(--seal-ink, #0b3d2e); font-size: 22px; }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .rq .dh-contact-copy > p { color: var(--seal-ink, #0b3d2e); font-size: 15.5px; }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .rq .dh-contact .dh-pb-cta { align-self: flex-start; }
+
+@media (min-width: 768px) {
+  :root:not(#_):not(#_):not(#_) .rf-art { height: 128px; }
+}
+@media (min-width: 960px) {
+  :root:not(#_):not(#_):not(#_) .rp-home.dh .rq { grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); align-items: start; gap: 56px; padding-block: 72px 80px; }
+  :root:not(#_):not(#_):not(#_) .rp-home.dh .rq .dh-faq h2 { font-size: 42px; margin-bottom: 18px; }
+  :root:not(#_):not(#_):not(#_) .rp-home.dh .rq .dh-contact { padding: 32px 28px; margin-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not(#_):not(#_):not(#_) .rf-art-face { transition: none; }
+}
+
+/* Level 3. A card's two faces share one grid cell, so the card is as tall as its longer face: on a phone the four
+   lines behind «صرفي» ran out of the card and over the button under it. The way back is in the back's head, and the
+   way in is one full line. */
+:root:not(#_):not(#_):not(#_) .rf-inner { display: grid; }
+:root:not(#_):not(#_):not(#_) .rf-face { position: relative; inset: auto; grid-area: 1 / 1; min-width: 0; }
+:root:not(#_):not(#_):not(#_) .rf-back { align-content: start; gap: 12px; padding: 14px 14px 16px; }
+:root:not(#_):not(#_):not(#_) .rf-back-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+:root:not(#_):not(#_):not(#_) .rf-back button { flex: none; width: 44px; height: 44px; }
+:root:not(#_):not(#_):not(#_) .rf-back li i { font-size: 13px; }
+:root:not(#_):not(#_):not(#_) .rf-back a { align-self: end; justify-content: center; width: 100%; min-height: 46px; margin-top: auto; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .rf-back ul { align-content: start; }
+:root:not(#_):not(#_):not(#_) .rf-back { grid-template-rows: auto 1fr auto; }
+:root:not(#_):not(#_):not(#_) .rf-art--commit { display: grid; grid-template-columns: auto auto; grid-template-rows: auto 1fr; justify-content: center; align-items: end; gap: 4px 14px; }
+:root:not(#_):not(#_):not(#_) .rf-art--commit em { grid-column: 1 / -1; justify-self: center; padding: 0 10px; border-radius: 999px; background: var(--seal-note, #fff); border: 1px solid var(--seal-line, #cbddd2); color: var(--seal-ink, #0b3d2e); font-style: normal; font-size: 13px; font-weight: 700; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .rf-bar { width: 56px; min-height: 0; }
+:root:not(#_):not(#_):not(#_) .rf-bar i { width: 40px; min-height: 8px; }
+:root:not(#_):not(#_):not(#_) .rf-art--board { gap: 10px; }
+:root:not(#_):not(#_):not(#_) .rf-ring { width: 84px; height: 84px; -webkit-mask: radial-gradient(circle, transparent 25px, #000 26px); mask: radial-gradient(circle, transparent 25px, #000 26px); }
+:root:not(#_):not(#_):not(#_) .rf-legend { width: 40px; gap: 8px; }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-end .rh-path-dot { font-size: 13px; }
+:root:not(#_):not(#_):not(#_) .rp-shot-cat small { font-size: 13px; }
+@media (min-width: 768px) {
+  :root:not(#_):not(#_):not(#_) .rf-ring { width: 100px; height: 100px; -webkit-mask: radial-gradient(circle, transparent 30px, #000 31px); mask: radial-gradient(circle, transparent 30px, #000 31px); }
+  :root:not(#_):not(#_):not(#_) .rf-legend { width: 56px; gap: 10px; }
+  :root:not(#_):not(#_):not(#_) .rf-art--board { gap: 16px; }
+  :root:not(#_):not(#_):not(#_) .rf-back { padding: 20px; }
+  :root:not(#_):not(#_):not(#_) .rh-panel-words { justify-self: center; width: min(100%, 440px); gap: 12px; }
+}
+@media (min-width: 960px) {
+  :root:not(#_):not(#_):not(#_) .rh-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 32px 40px 18px; }
+  :root:not(#_):not(#_):not(#_) .rh-panel h3 { font-size: 34px; }
+  :root:not(#_):not(#_):not(#_) .rh-panel h3 svg { width: 34px; height: 34px; }
+  :root:not(#_):not(#_):not(#_) .rh-panel-words p { font-size: 20px; }
+  :root:not(#_):not(#_):not(#_) .rh-open { min-height: 52px; padding: 0 26px; font-size: 17px; }
+}
+:root:not(#_):not(#_):not(#_) .rp-shot-w b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-overflow: clip; }
+:root:not(#_):not(#_):not(#_) .rh-show small { color: var(--seal-ink, #0b3d2e); }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .rq .dh-contact-mail { margin-top: 2px; color: var(--seal-money, #0a7a50); }
+:root:not(#_):not(#_):not(#_) .rp-home.dh .rq .dh-contact-mail a { display: inline-flex; align-items: center; min-height: 44px; color: var(--seal-money, #0a7a50); }
+@media (min-width: 960px) {
+  :root:not(#_):not(#_):not(#_) .rt h2 { font-size: 42px; }
+}
+
+/* The hero's moving ground (28 Nov 2026, the owner: «the hero is boring, can we add moving waves»): a banknote's
+   engraved lines over three slow waves, at the foot of the hero, behind its words. Only transforms move. */
+:root:not(#_):not(#_):not(#_) .rh-waves { position: absolute; inset: auto 0 0 0; height: clamp(190px, 46%, 340px); direction: ltr; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 34%); mask-image: linear-gradient(to bottom, transparent 0, #000 34%); }
+:root:not(#_):not(#_):not(#_) .rh-wave { position: absolute; inset: 0 auto 0 0; width: 200%; height: 100%; will-change: transform; }
+:root:not(#_):not(#_):not(#_) .rh-wave--a path { fill: rgb(124 240 184 / .07); }
+:root:not(#_):not(#_):not(#_) .rh-wave--b path { fill: rgb(124 240 184 / .09); }
+:root:not(#_):not(#_):not(#_) .rh-wave--c path { fill: rgb(6 34 25 / .55); stroke: rgb(242 216 142 / .38); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+:root:not(#_):not(#_):not(#_) .rh-wave--lines { width: 300%; }
+:root:not(#_):not(#_):not(#_) .rh-wave--lines path { fill: none; stroke: rgb(124 240 184 / .2); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+:root:not(#_):not(#_):not(#_) .rh-wave--lines path:nth-child(odd) { stroke: rgb(242 216 142 / .2); }
+@keyframes rh-wave-half { to { transform: translate3d(-50%, 0, 0); } }
+@keyframes rh-wave-third { to { transform: translate3d(-33.3333%, 0, 0); } }
+@keyframes rh-wave-bob { 50% { transform: translate3d(0, 7px, 0); } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(#_):not(#_):not(#_) .rh-wave--a { animation: rh-wave-half 34s linear infinite; }
+  :root:not(#_):not(#_):not(#_) .rh-wave--b { animation: rh-wave-half 24s linear infinite reverse; }
+  :root:not(#_):not(#_):not(#_) .rh-wave--c { animation: rh-wave-half 16s linear infinite; }
+  :root:not(#_):not(#_):not(#_) .rh-wave--lines { animation: rh-wave-third 30s linear infinite reverse; }
+  :root:not(#_):not(#_):not(#_) .rh-waves { animation: rh-wave-bob 9s ease-in-out infinite; }
+}
+/* On a phone the hero is taller than the screen, and its foot is out of sight: the waves cross the first screen
+   instead, behind the title and the buttons, and fade out at both edges. A wave is a screen and a half long there. */
+@media (max-width: 959px) {
+  :root:not(#_):not(#_):not(#_) .rh-waves { inset: 56px 0 auto 0; height: 600px; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 80%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 80%, transparent 100%); }
+  :root:not(#_):not(#_):not(#_) .rh-wave { width: 320%; }
+  :root:not(#_):not(#_):not(#_) .rh-wave--lines { width: 480%; }
+  :root:not(#_):not(#_):not(#_) .rh-wave--a path { fill: rgb(124 240 184 / .09); }
+  :root:not(#_):not(#_):not(#_) .rh-wave--b path { fill: rgb(124 240 184 / .11); }
+  :root:not(#_):not(#_):not(#_) .rh-wave--c path { fill: rgb(6 34 25 / .38); stroke: rgb(242 216 142 / .5); }
+  :root:not(#_):not(#_):not(#_) .rh-wave--lines path { stroke: rgb(124 240 184 / .26); }
+  :root:not(#_):not(#_):not(#_) .rh-wave--lines path:nth-child(odd) { stroke: rgb(242 216 142 / .24); }
+}
