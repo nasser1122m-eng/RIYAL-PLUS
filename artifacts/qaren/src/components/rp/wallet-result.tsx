@@ -539,18 +539,19 @@ export function heldMoney(r: HeldResult | undefined, costs: number | null | unde
 }
 
 /** «قدّم الآن» on a suggested card (the bank's page), or its card page when we have no bank link. */
+/** 28 Nov 2026 (the owner: «خلها اطلبها من البنك»): the bank's own page for the card when we have its address; the card's page here when we do not. */
 export function ApplyAction({ card, first }: { card: CreditCard; first: boolean }) {
   const apply = cardApplyTarget(card);
   if (!apply) {
     return (
       <KButton variant="secondary" size="row" href={`/cards/${card.slug}`}>
-        صفحة البطاقة
+        تفاصيل البطاقة
       </KButton>
     );
   }
   return (
     <KButton size="row" variant={first ? "primary" : "secondary"} href={apply.href} external rel="noopener" onClick={() => trackCardApplyClick(card, "my_wallet", "apply", apply.destination)} testId={`link-wallet-apply-${card.slug}`} ariaLabel={`قدّم من موقع البنك على ${card.nameAr}`}>
-      قدّم من موقع البنك <ExternalLink aria-hidden />
+      اطلبها من البنك <ExternalLink aria-hidden />
     </KButton>
   );
 }
