@@ -451,7 +451,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                     <CommitSign c={c} />
                     <div className="cm2-main">
                       <b>{c.name}</b>
-                      <span>
+                      <span className="cm2-line">
                         {everyLabel(c.every)}
                         {c.next && left != null ? (
                           <>
@@ -460,6 +460,23 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                               {daysAr(left)}
                             </span>
                           </>
+                        ) : null}
+                        {/* 28 Nov 2026 (the owner: «بنفس السطر، مو تحت بعض»): the two quiet notes sit beside «شهري». A
+                            cheaper way or a way to bring it down keeps its own row under the commitment. */}
+                        {best || ways > 0 ? null : hint?.kind === "card" ? (
+                          <span className="cm2-note-in is-card" data-testid={`hint-${c.id}`}>
+                            <i aria-hidden>
+                              <CreditCard />
+                            </i>
+                            {hint.textAr}
+                          </span>
+                        ) : c.ref && c.ref.type !== "card" && c.ref.type !== "bill" ? (
+                          <span className="cm2-note-in" data-testid={`none-${c.id}`}>
+                            <i aria-hidden>
+                              <Check />
+                            </i>
+                            سعرك الأقل المنشور
+                          </span>
                         ) : null}
                       </span>
                       {c.variable ? <span>متوسط آخر 3 أشهر</span> : null}
@@ -486,17 +503,6 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                         <span className="cm2-hint-words">{talk ? "رسالة تفاوض جاهزة، ومعها المصدر الرسمي" : "طرق تدفع أقل، من الجهة الرسمية"}</span>
                         <ChevronLeft aria-hidden />
                       </button>
-                    ) : hint?.kind === "card" ? (
-                      <p className="cm2-hint is-card" data-testid={`hint-${c.id}`}>
-                        <span className="cm2-tag">
-                          <CreditCard aria-hidden />
-                        </span>
-                        <span className="cm2-hint-words">{hint.textAr}</span>
-                      </p>
-                    ) : c.ref && c.ref.type !== "card" && c.ref.type !== "bill" ? (
-                      <p className="cm2-best" data-testid={`none-${c.id}`}>
-                        <Check aria-hidden /> سعرك الأقل المنشور
-                      </p>
                     ) : null}
                   </li>
                 );
