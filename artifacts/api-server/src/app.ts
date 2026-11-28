@@ -93,7 +93,9 @@ function clerkKeyFor(host: string, configured: string | undefined): string {
 
 app.use(
   clerkMiddleware((req) => ({
-    publishableKey: clerkKeyFor(getClerkProxyHost(req) ?? "", process.env.CLERK_PUBLISHABLE_KEY),
+    // 28 Nov 2026: the website's own key (the one it was built with) stands in when the server's is missing or was
+    // saved under a mistyped name, so the two can never name different sign-in services.
+    publishableKey: clerkKeyFor(getClerkProxyHost(req) ?? "", process.env.CLERK_PUBLISHABLE_KEY?.trim() || process.env.VITE_CLERK_PUBLISHABLE_KEY?.trim()),
   })),
 );
 
@@ -155,10 +157,21 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
   // 20 Nov 2026 (Nasser's builder prompt, «Hide until real»): pages that read «قريباً» or «مقفل الحين» open the
   // library («تصفّح») instead, with the same temporary redirect. Keep in step with MOVED in qaren/src/lib/features.ts.
   const hidden = ["/points", "/rewards", "/insurance", "/business", "/companies", "/market-index"];
+  // 28 Nov 2026 (the owner: «حوّل روابطها، وإذا احتجنا نرجّع شي»): the pages the new path replaced, with a temporary
+  // redirect so any of them can come back. Keep in step with RETIRED in qaren/src/lib/features.ts.
+  const retired: [string, string][] = [
+    ["/harvest", "/my-wallet"],
+    ["/account/cards", "/my-wallet"],
+    ["/account/settings", "/account"],
+    ["/rayyan", "/my-wallet"],
+    ["/v2", "/"],
+  ];
   app.get(/^(?!\/api(\/|$)).*/, (req, res, next) => {
     const to = moved.find(([from]) => req.path === from || req.path.startsWith(`${from}/`))?.[1];
     if (to) return res.redirect(301, to);
     if (hidden.some((h) => req.path === h || req.path.startsWith(`${h}/`))) return res.redirect(302, "/browse");
+    const old = retired.find(([from]) => req.path === from || req.path.startsWith(`${from}/`))?.[1];
+    if (old) return res.redirect(302, old);
     next();
   });
   // An address that leads to no page answers 404 (the website still shows its own «الصفحة غير موجودة» page), so

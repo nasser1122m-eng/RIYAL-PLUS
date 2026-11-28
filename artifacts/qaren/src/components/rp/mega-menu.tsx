@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import * as Navigation from "@radix-ui/react-navigation-menu";
 import { useAuth, useClerk } from "@/lib/auth";
-import { ChevronDown, Heart, Menu, Search, User, X } from "lucide-react";
+import { ChevronDown, Menu, Search, User, X } from "lucide-react";
 import { AGENT_DOORS, agentDoor } from "@/lib/agent-doors";
 import { siteTabs, tabOf } from "@/lib/site-tabs";
 import { isBarGuest } from "@/lib/guest";
@@ -57,7 +57,10 @@ const allMenus: Menu[] = [
 export const publicMenus: Menu[] = allMenus
   .filter((menu) => !isClosed(menu.href))
   .map((menu) => ({ ...menu, links: openLinks(menu.links), tools: openLinks(menu.tools), guides: openLinks(menu.guides) }));
-const accountLinks: MenuLink[] = ([["حسابي", "/account"], ["نقاطي", "/account/points"], ["بطاقاتي", "/account/cards"], ["وين أدفع اليوم؟", "/where-to-pay"], ["عروض بطاقاتي", "/account/offers"], ["المفضلة", "/favorites"], ["التنبيهات", "/account/alerts"], ["الإعدادات", "/account/settings"]] as MenuLink[]).filter(([, href]) => !isClosed(href));
+// 28 Nov 2026 (the owner: «تظهر الخيارات القديمة، عدّلها»): the account menu is his account and his alerts, then the
+// way out. The old entries (cards, favourites, offers, settings…) left with the pages they led to: his cards are
+// «محفظتي», his offers «عروضي», and the settings are on «حسابي» itself.
+const accountLinks: MenuLink[] = ([["حسابي", "/account"], ["التنبيهات", "/account/alerts"]] as MenuLink[]).filter(([, href]) => !isClosed(href));
 
 function FeaturedPick({ id, close }: { id: string; close: () => void }) {
   if (id === "business") return null;
@@ -159,7 +162,6 @@ export function PublicHeader() {
       </Navigation.Root>
       <div className="rp-shell-actions">
         {!CARDS_ONLY && <button ref={searchButton} data-testid="button-search" className="rp-shell-icon" aria-label="بحث" aria-expanded={search} aria-controls="rp-shell-searchbar" onClick={() => window.matchMedia("(max-width: 767px)").matches ? setLoc("/search") : setSearch(!search)}><Search size={21} /></button>}
-        {ACCOUNTS_OPEN && <Link href="/favorites" className="rp-shell-favorites rp-shell-icon" data-testid="button-favorites" aria-label="المفضلة"><Heart size={20} /></Link>}
         {ACCOUNTS_OPEN && actions}
         {!CARDS_ONLY && <DropdownMenu dir="rtl"><DropdownMenuTrigger asChild><button className="rp-shell-more" data-testid="button-more-menu" aria-label="المزيد"><ChevronDown size={18} /></button></DropdownMenuTrigger><DropdownMenuContent className="rp-public-portal"><DropdownMenuItem asChild><Link href="/how-we-compare">{NAMES.method}</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/rayyan">صمّم محفظتك</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/compare">أداة المقارنة</Link></DropdownMenuItem>{POINTS_ENABLED && <><DropdownMenuItem asChild><Link href="/points">خزنة النقاط</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href="/points/market" data-testid="link-menu-points-market">سوق النقاط</Link></DropdownMenuItem></>}</DropdownMenuContent></DropdownMenu>}
         {!CARDS_ONLY && <button ref={opener} className="rp-shell-burger rp-shell-icon" data-testid="button-mobile-menu" aria-label="القائمة" onClick={() => setSheet(true)}><Menu size={22} /></button>}

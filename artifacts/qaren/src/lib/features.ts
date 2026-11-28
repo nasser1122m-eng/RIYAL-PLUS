@@ -108,12 +108,25 @@ const CLOSED_ROOTS: [boolean, string[]][] = [
  * page never shows «مقفل الحين»: the spending tools go to «محفظتي», loans and investments to the cards. The server
  * answers the same addresses with a 301 (api-server/src/app.ts).
  */
+/**
+ * 28 Nov 2026 (the owner: «حوّل روابطها، وإذا احتجنا نرجّع شي»): the pages the new path replaced. Their addresses lead
+ * to the page that does their job now; their code stays, so one line here brings a page back. «حصادي» and the old
+ * «بطاقاتي» became «محفظتي», the settings are on «حسابي», and «اسأل ريال+» and the old trial home are closed.
+ */
+const RETIRED: [string, string][] = [
+  ["/harvest", "/my-wallet"],
+  ["/account/cards", "/my-wallet"],
+  ["/account/settings", "/account"],
+  ["/rayyan", "/my-wallet"],
+  ["/v2", "/"],
+];
 const MOVED: [string, string][] = [
+  ...RETIRED,
   ...(TOOLS_ENABLED
     ? []
     : ([
-        ["/calculators", "/rayyan"],
-        ["/travel", `/rayyan?q=${encodeURIComponent("وش أفضل بطاقة للسفر؟")}`],
+        ["/calculators", "/my-wallet"],
+        ["/travel", "/my-wallet"],
         ["/compare", "/cards/compare"],
       ] as [string, string][])),
   ...(SALARY_QUESTIONS ? [] : ([["/best-card", "/my-wallet"], ["/wallet", "/my-wallet"], ["/current-card", "/my-wallet"]] as [string, string][])),

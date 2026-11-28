@@ -14,7 +14,7 @@ import BrowsePage from "@/pages/browse";
 import { beginVisit, endArrival, justArrived, markArrival, markTrustedLanding, trustedLanding, visitBegun } from "@/lib/landing";
 import { loadAsked } from "@/lib/my-wallet";
 import { loadCommit } from "@/lib/commitments";
-import { BROWSE, HARVEST } from "@/lib/site-tabs";
+import { BROWSE } from "@/lib/site-tabs";
 import { Link, Route, Switch, useLocation, Router as WouterRouter, Redirect } from "wouter";
 
 import { ClerkProvider, SignIn, SignUp } from "@clerk/react";
@@ -24,8 +24,6 @@ import { Shell } from "@/components/layout/shell";
 import { CompareProvider } from "@/hooks/use-compare";
 import { AdminRedirect } from "@/components/admin/shell";
 import LearnArticle from "@/pages/learn-article";
-import TwinHome from "@/pages/twin/home";
-import TwinCards from "@/pages/twin/cards";
 
 // Every successful mutation (favorites, my cards, admin CRUD, AI-queue reviews)
 // invalidates all cached queries so lists and detail views refresh immediately.
@@ -289,7 +287,7 @@ function Router() {
   }
   if (isMemberPage(here) && isGuest(authLoaded, isSignedIn)) return <RoutedErrorBoundary><Shell><MembersOnly path={here} /></Shell></RoutedErrorBoundary>;
   // «صرفي» became «حصادي»: its first address still opens it.
-  if (here === "/my-wallet/spending") return <Redirect to={HARVEST} replace />;
+  if (here === "/my-wallet/spending") return <Redirect to="/my-wallet" replace />;
   // «Hide until real» (Nasser's builder prompt, 20 Nov 2026): on the cards website a switched-off address opens the
   // library instead of a page that reads «مقفل الحين».
   if (isClosed(here)) return CARDS_ONLY ? <Redirect to={BROWSE} replace /> : <RoutedErrorBoundary><Shell><ComingSoon /></Shell></RoutedErrorBoundary>;
@@ -473,8 +471,9 @@ function App() {
         <CompareProvider>
           <WouterRouter base={basePath}>
             <Switch>
-              <Route path="/v2" component={TwinHome} />
-              <Route path="/v2/cards" component={TwinCards} />
+              {/* 28 Nov 2026: the old trial home is retired (lib/features.ts, RETIRED); its addresses open the home page. */}
+              <Route path="/v2"><Redirect to="/" replace /></Route>
+              <Route path="/v2/cards"><Redirect to="/" replace /></Route>
               <Route path="/sign-in/*?" component={ACCOUNTS_SOON ? AuthSoon : SignInPage} />
               <Route path="/sign-up/*?" component={ACCOUNTS_SOON ? AuthSoon : SignUpPage} />
               <Route path="*" component={Router} />
