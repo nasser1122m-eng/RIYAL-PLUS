@@ -1273,3 +1273,10 @@ html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band .btn-primary.mw-q-nex
 @media (max-width: 899px) {
   .rp-crumbs-wide { display: none; }
 }
+
+/* 28 Nov 2026: the sign-in form drew broken on the live site (its title squeezed beside its fields). The form's own
+ * parts are named «cl-card», «cl-main»… and so are the rows of our cards list (card-line.css), whose rules are
+ * unlayered and so beat the form's layered ones. Inside the form, those names go back to the form's own styles. */
+.rp-clerk-card :is(.cl-card, .cl-main, .cl-actions, .cl-table, .cl-section, .cl-sections, .cl-panel, .cl-label, .cl-item, .cl-cell, .cl-close, .cl-more, .cl-tools, .cl-toggle, .cl-id, .cl-art, .cl-cta, .cl-fee, .cl-best, .cl-offer, .cl-reward, .cl-lead, .cl-site, .cl-kind, .cl-sort, .cl-flag, .cl-chev, .cl-fav, .cl-apply, .cl-compare, .cl-facts, .cl-points, .cl-ribbon) {
+  all: revert-layer;
+}

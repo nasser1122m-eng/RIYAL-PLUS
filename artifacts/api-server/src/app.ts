@@ -78,12 +78,22 @@ app.use((req, res, next) =>
 
 // Resolve the publishable key from the incoming request host so the same
 // server can serve multiple Clerk custom domains.
+// 28 Nov 2026: on «www.riyalplus.org» that worked out «clerk.www.riyalplus.org», which does not exist. An address
+// that is the configured key's own domain, or under it, uses the configured key (the website does the same).
+function clerkKeyFor(host: string, configured: string | undefined): string {
+  const name = host.toLowerCase().replace(/:\d+$/, "");
+  const body = configured?.match(/^pk_live_(.+)$/)?.[1];
+  if (configured && body) {
+    const api = Buffer.from(body, "base64").toString("utf8").replace(/\$$/, "").toLowerCase();
+    const home = api.startsWith("clerk.") ? api.slice("clerk.".length) : "";
+    if (home && (name === home || name.endsWith(`.${home}`))) return configured;
+  }
+  return publishableKeyFromHost(host, configured);
+}
+
 app.use(
   clerkMiddleware((req) => ({
-    publishableKey: publishableKeyFromHost(
-      getClerkProxyHost(req) ?? "",
-      process.env.CLERK_PUBLISHABLE_KEY,
-    ),
+    publishableKey: clerkKeyFor(getClerkProxyHost(req) ?? "", process.env.CLERK_PUBLISHABLE_KEY),
   })),
 );
 
