@@ -26,10 +26,14 @@ import {
   publicRateLimit,
   securityHeaders,
 } from "./middlewares/publicSafety";
+import { clientAddress } from "./middlewares/clientAddress";
 
 const app: Express = express();
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
+// The limits are counted per visitor: his own address, not the proxy's his request came through
+// (middlewares/clientAddress.ts). Before everything that reads `req.ip`.
+app.use(clientAddress);
 // Text replies go out compressed when the browser accepts it (lib/compress.ts).
 app.use(compressReplies);
 
