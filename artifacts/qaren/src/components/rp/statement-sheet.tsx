@@ -275,7 +275,7 @@ export function StatementSheet({
               </p>
             ) : null}
             {/* What the same spending would have brought back, and the subscription beside it. Not for a reading the balance does not bear out. */}
-            {!doubtful ? <StatementPitch monthly={sum.monthly} recurring={sum.recurring} months={months} onCards={() => toCards(sum.monthly)} /> : null}
+            {!doubtful ? <StatementPitch monthly={sum.monthly} recurring={sum.recurring} onCards={toCards} /> : null}
 
             <section className="st-part" aria-labelledby="st-b">
               <h3 id="st-b">صرفك بالشهر على كل بند</h3>

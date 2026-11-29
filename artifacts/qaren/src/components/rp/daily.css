@@ -317,28 +317,34 @@
 :root:not(#_):not(#_):not(#_) .st-proof.is-ok { background: var(--seal-note-2, #e3f0e8); border-color: transparent; color: var(--seal-ink, #0b3d2e); font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .st-proof.is-ok svg { color: var(--seal-money, #0a7a50); }
 :root:not(#_):not(#_):not(#_) .st-proof.is-doubt { background: #FDECEA; border-color: #C0392B; color: #7A1D12; font-weight: 700; }
-/* 29 Nov 2026 (the owner): right after the reading, what the same spending would have brought back, and the
-   subscription beside it. The plate of «صرفي», so the two read as one hand. */
-:root:not(#_):not(#_):not(#_) .st-pitch { display: grid; justify-items: center; gap: 6px; padding: 22px 18px 18px; border-radius: 22px; background: linear-gradient(150deg, #11574A 0%, var(--seal-plate, #0b3d2e) 50%, #062219 100%); color: var(--seal-cream, #f3fbf6); text-align: center; }
-:root:not(#_):not(#_):not(#_) .st-pitch p { margin: 0; }
-:root:not(#_):not(#_):not(#_) .st-pitch-spent { color: var(--seal-cream-2, #c5ddd0); font-size: 15.5px; }
-:root:not(#_):not(#_):not(#_) .st-pitch-spent b { color: var(--seal-cream, #f3fbf6); font-variant-numeric: tabular-nums; }
-:root:not(#_):not(#_):not(#_) .st-pitch-lead { margin-top: 6px; color: var(--seal-cream, #f3fbf6); font-size: 17px; font-weight: 700; }
+/* 29 Nov 2026 (the owner): right after the reading, one figure a month, the same a year, one sentence, and the
+   subscription. The plate of «صرفي», so the two read as one hand. */
+:root:not(#_):not(#_):not(#_) .st-pitch { display: grid; justify-items: center; gap: 4px; padding: 24px 18px 18px; border-radius: 22px; background: linear-gradient(150deg, #11574A 0%, var(--seal-plate, #0b3d2e) 50%, #062219 100%); color: var(--seal-cream, #f3fbf6); text-align: center; }
+:root:not(#_):not(#_):not(#_) .st-pitch :where(p) { margin: 0; }
+:root:not(#_):not(#_):not(#_) .st-pitch-lead { color: var(--seal-cream, #f3fbf6); font-size: 16.5px; font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .st-pitch-figure { display: inline-flex; align-items: center; gap: 10px; color: var(--seal-mint, #f2d88e); line-height: 1.05; }
-:root:not(#_):not(#_):not(#_) .st-pitch-figure b { font-size: 54px; font-weight: 700; font-variant-numeric: tabular-nums; }
-:root:not(#_):not(#_):not(#_) .st-pitch-figure small { color: var(--seal-cream, #f3fbf6); font-size: 17px; font-weight: 400; }
-:root:not(#_):not(#_):not(#_) .st-pitch-coin { flex: none; width: 34px; height: 34px; color: var(--seal-mint, #f2d88e); }
-:root:not(#_):not(#_):not(#_) .st-pitch-year { max-width: 30ch; color: var(--seal-cream, #f3fbf6); font-size: 15.5px; line-height: 1.75; text-wrap: balance; }
-:root:not(#_):not(#_):not(#_) .st-pitch-year b, :root:not(#_):not(#_):not(#_) .st-pitch-more b { color: var(--seal-mint, #f2d88e); font-variant-numeric: tabular-nums; }
-:root:not(#_):not(#_):not(#_) .st-pitch-more { color: var(--seal-cream, #f3fbf6); font-size: 15.5px; line-height: 1.75; }
-:root:not(#_):not(#_):not(#_) .st-pitch-cta { margin-top: 12px; width: 100%; min-height: 54px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--seal-mint, #f2d88e); color: #0b3d2e; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .st-pitch-figure b { font-size: 64px; font-weight: 700; font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .st-pitch-figure small { color: var(--seal-cream, #f3fbf6); font-size: 18px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .st-pitch-coin { flex: none; width: 36px; height: 36px; color: var(--seal-mint, #f2d88e); }
+:root:not(#_):not(#_):not(#_) .st-pitch-year { color: var(--seal-cream, #f3fbf6); font-size: 20px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .st-pitch-year b { color: var(--seal-mint, #f2d88e); font-size: 26px; font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .st-pitch-how { margin-top: 6px; color: var(--seal-cream, #f3fbf6); font-size: 18px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .st-pitch-parts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+:root:not(#_):not(#_):not(#_) .st-pitch-parts li { padding: 6px 14px; border-radius: 999px; background: rgb(243 251 246 / .1); color: var(--seal-cream, #f3fbf6); font-size: 14.5px; }
+:root:not(#_):not(#_):not(#_) .st-pitch-parts b { color: var(--seal-mint, #f2d88e); font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .st-pitch-cta { margin-top: 14px; width: 100%; min-height: 54px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--seal-mint, #f2d88e); color: #0b3d2e; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
 :root:not(#_):not(#_):not(#_) .st-pitch-cta:hover { filter: brightness(1.06); }
 :root:not(#_):not(#_):not(#_) .st-pitch-cta:focus-visible { outline: 3px solid var(--seal-cream, #f3fbf6); outline-offset: 3px; }
-:root:not(#_):not(#_):not(#_) .st-pitch-deal { color: var(--seal-cream, #f3fbf6); font-size: 15px; font-weight: 700; }
-:root:not(#_):not(#_):not(#_) .st-pitch-soon { display: grid; gap: 4px; width: 100%; margin-top: 10px; }
-:root:not(#_):not(#_):not(#_) .st-pitch-soon p { color: var(--seal-cream, #f3fbf6); font-size: 15.5px; line-height: 1.7; }
-:root:not(#_):not(#_):not(#_) .st-pitch-soon .st-pitch-cta { margin-top: 6px; }
-:root:not(#_):not(#_):not(#_) .st-pitch-basis { margin-top: 8px; max-width: 46ch; color: var(--seal-cream-2, #c5ddd0); font-size: 13.5px; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .st-pitch-soon { margin-top: 14px; color: var(--seal-cream, #f3fbf6); font-size: 15.5px; font-weight: 700; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .st-pitch-soon + .st-pitch-cta { margin-top: 8px; }
+:root:not(#_):not(#_):not(#_) .st-pitch-ways { display: grid; gap: 8px; width: 100%; margin-top: 14px; text-align: start; }
+:root:not(#_):not(#_):not(#_) .st-pitch-ways > p { color: var(--seal-cream, #f3fbf6); font-size: 15.5px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .st-pitch-ways ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+:root:not(#_):not(#_):not(#_) .st-pitch-ways li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 14px; border-radius: 14px; background: rgb(243 251 246 / .1); color: var(--seal-cream, #f3fbf6); font-size: 15px; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .st-pitch-ways li span { min-width: 0; overflow-wrap: anywhere; }
+:root:not(#_):not(#_):not(#_) .st-pitch-ways li b { flex: none; color: var(--seal-mint, #f2d88e); font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .st-pitch-ways .st-pitch-cta { margin-top: 6px; }
+:root:not(#_):not(#_):not(#_) .st-pitch-basis { margin-top: 12px; color: var(--seal-cream, #f3fbf6); font-size: 13.5px; line-height: 1.7; }
 :root:not(#_):not(#_):not(#_) .st-why { display: grid; gap: 10px; }
 :root:not(#_):not(#_):not(#_) .st-why h3 { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: 17px; font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .st-why ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }

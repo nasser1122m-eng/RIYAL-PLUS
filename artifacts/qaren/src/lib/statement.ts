@@ -533,6 +533,8 @@ export interface Recurring {
   person?: boolean;
   /** A bill whose amount changes from month to month: `amount` is the average of what it came to. */
   varies?: boolean;
+  /** Paid by a transfer or through SADAD, not at a till or a site: no card returns anything on it. */
+  move?: boolean;
 }
 
 /** A second opinion on a name we did not know (lib/statement-ai.ts), by the name's key. */
@@ -615,7 +617,7 @@ export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>
     if (list.length === 1) {
       // Once only: shown, unticked, when the name sells nothing but a subscription or sends a bill.
       const kind: RecurKind | null = !opts.once || person ? null : ONLY_SUBS.test(name) ? "sub" : ONLY_BILLS.test(name) ? "bill" : said?.kind === "sub" || said?.kind === "bill" ? said.kind : null;
-      if (kind) recurring.push({ key, name, ...(said?.label ? { label: said.label } : {}), amount: list[0].amount, times: 1, day: Number(list[0].date.slice(8, 10)), kind, every: "month", sure: false });
+      if (kind) recurring.push({ key, name, ...(said?.label ? { label: said.label } : {}), amount: list[0].amount, times: 1, day: Number(list[0].date.slice(8, 10)), kind, every: "month", sure: false, ...(move ? { move: true } : {}) });
       continue;
     }
     const seen = list.map((t) => t.date.slice(0, 7));
@@ -636,7 +638,7 @@ export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>
     if (!kind && (move || (cat && EVERYDAY.includes(cat)))) continue;
     const last = [...list].sort((a, b) => b.date.localeCompare(a.date))[0];
     const amount = steady ? mid : Math.round(list.reduce((sum, t) => sum + t.amount, 0) / list.length);
-    recurring.push({ key, name: last.merchant, ...(said?.label && !person ? { label: said.label } : {}), amount, times: list.length, day: Number(last.date.slice(8, 10)), kind: kind ?? "sub", every, sure: kind != null, ...(person ? { person: true } : {}), ...(steady ? {} : { varies: true }) });
+    recurring.push({ key, name: last.merchant, ...(said?.label && !person ? { label: said.label } : {}), amount, times: list.length, day: Number(last.date.slice(8, 10)), kind: kind ?? "sub", every, sure: kind != null, ...(person ? { person: true } : {}), ...(steady ? {} : { varies: true }), ...(move ? { move: true } : {}) });
     // Every row shown under «يتكرر» is out of the kinds' sums, ticked or not: the page says so over the sums.
     repeats.add(key);
   }

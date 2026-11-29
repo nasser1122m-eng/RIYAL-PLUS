@@ -1,6 +1,6 @@
 import { loadCommit, saveCommit, type Commitment } from "@/lib/commitments";
 import { loadDaily, riyadhNow, saveDaily, type DailyCat } from "@/lib/daily";
-import { WALLET_CATS, loadChoice, saveChoice, type WalletChoice } from "@/lib/my-wallet";
+import { WALLET_CATS, WALLET_MIN_TOTAL, loadChoice, saveAsked, saveChoice, saveEstimate, type WalletChoice } from "@/lib/my-wallet";
 import type { Recurring } from "@/lib/statement";
 import { commitmentsFrom } from "@/lib/statement-commitments";
 
@@ -41,9 +41,17 @@ export function walletSpend(monthly: Record<DailyCat, number>): Pick<WalletChoic
   return { total: Math.round(total), amounts };
 }
 
-/** Into his wallet's answers on this device (his cards and the rest of his answers stay as they are). */
+/**
+ * Into his wallet's answers on this device (his cards and the rest of his answers stay as they are). His statement
+ * has then answered what «بطاقاتي» asks about his spending, and with his own numbers: the page opens on its result
+ * (29 Nov 2026, «ورّني كيف» after the offer), where «أضف بطاقاتي اللي معي» takes the cards he holds. A month under
+ * what the page works on leaves its questions as they were.
+ */
 export function applyWallet(monthly: Record<DailyCat, number>): void {
   const spend = walletSpend(monthly);
   if (spend.total <= 0) return;
   saveChoice({ ...loadChoice(), ...spend });
+  if (spend.total < WALLET_MIN_TOTAL) return;
+  saveAsked();
+  saveEstimate(false);
 }
