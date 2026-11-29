@@ -229,6 +229,15 @@
 :root:not(#_) .cmtk-chips { display: flex; flex-wrap: wrap; gap: var(--k-s2); }
 :root:not(#_) .cmtk-target { margin: 0; padding: var(--k-s3) var(--k-s4); border-radius: var(--k-r-tile); background: color-mix(in srgb, var(--k-money) 9%, var(--k-surface)); color: var(--k-ink); font-size: var(--k-fs-strong); line-height: var(--k-lh-text); }
 :root:not(#_) .cmtk-target b { color: var(--k-money); font-weight: var(--k-w-bold); font-variant-numeric: tabular-nums; }
+/* 29 Nov 2026: what is sure in a talk. Two ways it can end, side by side, and under them what either keeps him. */
+:root:not(#_) .cmtk-sure { display: flex; flex-direction: column; gap: var(--k-s2); }
+:root:not(#_) .cmtk-two { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; gap: var(--k-s2); }
+:root:not(#_) .cmtk-way { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: var(--k-s3) var(--k-s2); border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); color: var(--k-ink); text-align: center; font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+:root:not(#_) .cmtk-way svg { width: 22px; height: 22px; color: var(--k-action); }
+:root:not(#_) .cmtk-way b { font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
+:root:not(#_) .cmtk-or { align-self: center; color: var(--k-ink); font-size: var(--k-fs-body); font-weight: var(--k-w-bold); }
+/* Nothing to lean on: said plainly, in ink, with no colour of money on it. */
+:root:not(#_) .cmtk-none { margin: 0; padding: var(--k-s3) var(--k-s4); border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
 :root:not(#_) .cmtk-msgs { display: flex; flex-direction: column; gap: var(--k-s3); margin: 0; padding: 0; list-style: none; }
 :root:not(#_) .cmtk-msg { display: flex; flex-direction: column; align-items: flex-start; gap: var(--k-s2); }
 :root:not(#_) .cmtk-msg > b { font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }

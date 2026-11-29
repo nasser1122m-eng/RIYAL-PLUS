@@ -1,6 +1,6 @@
 import { noteSaved } from "./saved-sync";
 import { merchantKey } from "./daily";
-import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, READ_ON, READ_ON_3, SERVICES, altRows, cheaperPlans, money, nextDue, serviceTips, type AltBill } from "./subs-catalog";
+import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_SPEEDS, READ_ON, READ_ON_3, SERVICES, altRows, cheaperPlans, money, nextDue, serviceTips, type AltBill } from "./subs-catalog";
 
 /**
  * «التزاماتي» (26 Nov 2026, the owner's brief): everything he pays again and again (subscriptions, the phone, the
@@ -12,6 +12,8 @@ import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, READ_ON, READ_ON_3, SERV
  *  - no bank link, no card number, no password of any service;
  *  - never a salary; for domestic help the amount and the dates only, never a name or an ID;
  *  - insurance and instalments are followed (amount and date) and nothing is ever suggested for them;
+ *  - the same for electricity, water and the rent (the owner, 29 Nov 2026: they cannot be brought down, so the page
+ *    follows them and offers nothing for them; BILL_TYPES marks them `followOnly`);
  *  - we cancel nothing for him: the page shows the steps and asks whether he did;
  *  - until accounts open, all of it lives in this browser only (COMMIT_KEY), in one object that can move to an
  *    account as it is.
@@ -71,6 +73,8 @@ export interface Commitment {
   switched: number;
   /** The internet he needs a month, for a phone plan's cheaper alternatives; null: unlimited; absent: the plan's own. */
   needGb?: number | null;
+  /** The speed that is enough for him at home, megabits a second, for home internet's published prices; absent until he says. */
+  needMbps?: number;
 }
 
 export interface CommitState {
@@ -138,6 +142,7 @@ export function cleanCommit(raw: unknown): CommitState {
         status: x.status === "paused" || x.status === "cancelled" ? x.status : "active",
         switched: typeof x.switched === "number" && Number.isFinite(x.switched) && x.switched > 0 ? round2(x.switched) : 0,
         ...(x.needGb === null || (typeof x.needGb === "number" && x.needGb > 0) ? { needGb: x.needGb as number | null } : {}),
+        ...(typeof x.needMbps === "number" && NET_SPEEDS.includes(x.needMbps) ? { needMbps: x.needMbps } : {}),
       });
     }
   }

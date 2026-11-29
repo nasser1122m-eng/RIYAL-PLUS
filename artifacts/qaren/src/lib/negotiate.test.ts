@@ -1,8 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { blank, type Commitment } from "./commitments";
-import { ALTS, MOBILE_PLANS, money } from "./subs-catalog";
-import { agreed, cheapestElsewhere, operatorOf, talkKind, talkOf } from "./negotiate";
+import { ALTS, MOBILE_PLANS, NET_PLANS, money } from "./subs-catalog";
+import { agreed, backed, cheapestAtHis, cheapestElsewhere, moved, operatorOf, talkKind, talkOf } from "./negotiate";
 
 const TODAY = "2026-11-29";
 const plan = (id: string) => MOBILE_PLANS.find((p) => p.id === id)!;
@@ -10,18 +10,24 @@ const mobile = (id: string, amount = plan(id).price): Commitment => blank({ name
 const typed = (name: string, amount: number, over: Partial<Commitment> = {}): Commitment => ({ ...blank({ name, amount }), ...over });
 
 describe("where a talk is offered", () => {
-  it("a phone plan, a card's fee, the gym, the rent and home internet; nothing else", () => {
+  it("what can be brought down: a phone plan, home internet, the gym and a card's fee; nothing else", () => {
     assert.equal(talkKind(mobile("stc-3plus")), "mobile");
     assert.equal(talkKind(blank({ name: "رسوم بطاقة", amount: 400, every: "year", ref: { type: "card", cardId: 7 } })), "card");
     assert.equal(talkKind(blank({ name: "النادي", amount: 350, ref: { type: "bill", bill: "gym" } })), "gym");
-    assert.equal(talkKind(blank({ name: "الإيجار", amount: 20000, every: "half", ref: { type: "bill", bill: "rent" } })), "rent");
     assert.equal(talkKind(typed("إنترنت البيت", 290)), "internet");
     // One public price for everyone: nothing to negotiate.
     assert.equal(talkKind(blank({ name: "Netflix Premium", amount: 71, ref: { type: "service", service: "netflix", plan: "premium" } })), null);
-    // The tariff is the same for every home.
-    assert.equal(talkKind(blank({ name: "الكهرباء", amount: 400, ref: { type: "bill", bill: "power" } })), null);
-    assert.equal(talkKind(blank({ name: "الماء", amount: 90, ref: { type: "bill", bill: "water" } })), null);
     assert.equal(talkKind(typed("اشتراك النادي الأدبي", 50)), null);
+  });
+
+  it("what cannot be brought down is never offered a talk: electricity, water and the rent (the owner, 29 Nov 2026)", () => {
+    const rent = blank({ name: "الإيجار", amount: 20000, every: "half", ref: { type: "bill", bill: "rent" } });
+    const power = blank({ name: "الكهرباء", amount: 400, ref: { type: "bill", bill: "power" } });
+    const water = blank({ name: "الماء", amount: 90, ref: { type: "bill", bill: "water" } });
+    for (const c of [rent, power, water]) {
+      assert.equal(talkKind(c), null, c.name);
+      assert.equal(talkOf(c, [c], TODAY), null, c.name);
+    }
   });
 
   it("never for insurance or an instalment, whatever else its name holds", () => {
@@ -66,7 +72,8 @@ describe("what he leans on is a published price, or what he told us", () => {
     assert.ok(t.levers[0].source && /^https:\/\//.test(t.levers[0].source!), "the lever carries its page");
     assert.match(t.levers[0].readOn ?? "", /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(t.messages[0].textAr.includes(String(other.price)) || t.messages[0].textAr.includes(other.price.toLocaleString("en-US")));
-    assert.equal(t.askNeed, false);
+    assert.equal(t.ask, null);
+    assert.equal(t.waiting, false);
   });
 
   it("his own plan published for less than he pays comes first, and is the amount asked for", () => {
@@ -87,6 +94,8 @@ describe("what he leans on is a published price, or what he told us", () => {
     assert.equal(t.target, null);
     assert.equal(t.yearly, null);
     assert.deepEqual(t.levers, []);
+    assert.equal(t.sure, null);
+    assert.equal(backed(t), false, "nothing to lean on: his to open from the menu, not listed among what he can save on");
     // The only numbers in the message are his own: what he pays, and his plan's name.
     const bare = t.messages[0].textAr.replace(cheapest.price.toLocaleString("en-US", { minimumFractionDigits: 2 }), "").replace(String(cheapest.price), "").replace(cheapest.name, "");
     assert.doesNotMatch(bare, /\d/, bare);
@@ -96,11 +105,15 @@ describe("what he leans on is a published price, or what he told us", () => {
   it("a line his statement found, with no plan: the need is asked, and the lever comes once he says it", () => {
     const c = typed("STC", 230);
     const before = talkOf(c, [c], TODAY)!;
-    assert.equal(before.askNeed, true);
+    assert.equal(before.ask, "gb");
+    assert.equal(before.waiting, true);
     assert.equal(before.target, null);
     assert.deepEqual(before.levers, []);
+    assert.equal(backed(before), true, "a question still to answer keeps its place");
     const after = talkOf({ ...c, needGb: 30 }, [c], TODAY)!;
     const other = cheapestElsewhere(30, 230, "stc")!;
+    assert.equal(after.waiting, false);
+    assert.equal(after.ask, "gb", "the question stays, so he can change his answer");
     assert.equal(after.target, other.price);
     assert.ok(other.brand !== "stc");
     assert.equal(after.whoAr, "stc");
@@ -119,7 +132,7 @@ describe("what he leans on is a published price, or what he told us", () => {
     assert.doesNotMatch(talkOf(named, [named], TODAY)!.messages[0].textAr, /بطاقة بطاقة/);
   });
 
-  it("the gym: the cheapest published one under what he pays is the lever; the rent: the official pages are", () => {
+  it("the gym: the cheapest published one under what he pays is the lever, and what he can move to", () => {
     const gym = blank({ name: "النادي", amount: 600, ref: { type: "bill", bill: "gym" } });
     const g = talkOf(gym, [gym], TODAY)!;
     assert.equal(g.levers.length, 1);
@@ -129,17 +142,23 @@ describe("what he leans on is a published price, or what he told us", () => {
     const offers = ALTS.filter((a) => a.bill === "gym").flatMap((a) => a.plans.flatMap((p) => (p.offer ? [money(p.offer.price)] : [])));
     assert.ok(quoted.some((q) => g.levers[0].textAr.includes(q)), g.levers[0].textAr);
     assert.ok(!offers.some((q) => g.levers[0].textAr.includes(q) || g.messages[0].textAr.includes(q)), g.messages[0].textAr);
-    // A gym that already costs less than every published one gets no figure at all.
+    // Moving to it is what is sure: what he pays a year, less its regular price for a year.
+    const mv = g.levers[0].move!;
+    assert.ok(mv && mv.yearly > 0 && mv.amount > 0 && (mv.every === "month" || mv.every === "year"));
+    assert.equal(g.sure, mv.yearly);
+    assert.equal(mv.yearly, 600 * 12 - (mv.every === "month" ? mv.amount * 12 : mv.amount));
+    assert.match(g.moveNoteAr ?? "", /الرياض/);
+    // A gym that already costs less than every published one gets no figure at all, and is not listed.
     const cheap = blank({ name: "النادي", amount: 100, ref: { type: "bill", bill: "gym" } });
-    assert.deepEqual(talkOf(cheap, [cheap], TODAY)!.levers, []);
-    const rent = blank({ name: "الإيجار", amount: 20000, every: "half", ref: { type: "bill", bill: "rent" } });
-    const r = talkOf(rent, [rent], TODAY)!;
-    assert.ok(r.levers.length >= 2 && r.levers.every((l) => !!l.source));
-    assert.equal(r.messages.length, 3);
+    const none = talkOf(cheap, [cheap], TODAY)!;
+    assert.deepEqual(none.levers, []);
+    assert.equal(none.sure, null);
+    assert.equal(backed(none), false);
+    assert.equal(none.messages.length, 3, "the talk is still his to open");
   });
 
   it("every talk has three messages in order, each a full sentence he can send as it is", () => {
-    const all = [mobile("stc-3plus"), typed("STC", 230), typed("إنترنت البيت", 290), blank({ name: "رسوم بطاقة", amount: 400, every: "year", ref: { type: "card", cardId: 7 } }), blank({ name: "النادي", amount: 350, ref: { type: "bill", bill: "gym" } }), blank({ name: "الإيجار", amount: 20000, every: "half", ref: { type: "bill", bill: "rent" } })];
+    const all = [mobile("stc-3plus"), typed("STC", 230), typed("STC", 230, { needGb: 30 }), typed("إنترنت البيت", 290), typed("إنترنت البيت", 402.5, { needMbps: 300 }), typed("إنترنت stc", 402.5, { needMbps: 300 }), blank({ name: "رسوم بطاقة", amount: 400, every: "year", ref: { type: "card", cardId: 7 } }), blank({ name: "النادي", amount: 350, ref: { type: "bill", bill: "gym" } })];
     for (const c of all) {
       const t = talkOf(c, all, TODAY)!;
       assert.deepEqual(t.messages.map((m) => m.id), ["open", "push", "close"], c.name);
@@ -149,6 +168,157 @@ describe("what he leans on is a published price, or what he told us", () => {
         assert.doesNotMatch(m.textAr, /ريال\+/, "the message is his own: our name is not in it");
       }
       assert.ok(t.whereAr.length > 10 && t.whoAr.length > 1);
+    }
+  });
+});
+
+describe("what is sure: the published price he can move to when they refuse", () => {
+  it("another company's plan: the move is its plan, and what it keeps a year is the sure figure", () => {
+    const c = mobile("virgin-200"); // 230 a month, 90 GB
+    const t = talkOf(c, [c], TODAY)!;
+    const other = cheapestElsewhere(90, 230, "virgin")!;
+    const lever = t.levers.find((l) => l.move)!;
+    assert.deepEqual(lever.move!.ref, { type: "mobile", plan: other.id });
+    assert.equal(lever.move!.amount, other.price);
+    assert.equal(lever.move!.every, "month");
+    assert.equal(t.sure, (230 - other.price) * 12);
+    assert.equal(backed(t), true);
+    // The line about moving a number is CST's own rule, with its page and the day it was read.
+    assert.match(t.moveNoteAr ?? "", /رقمك يبقى معك/);
+    assert.match(t.moveSource?.url ?? "", /^https:\/\/www\.cst\.gov\.sa\//);
+    assert.match(t.moveSource?.readOn ?? "", /^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("his own plan published for less is a price to ask for, not one to move to", () => {
+    const zain = plan("zain-180");
+    const c = mobile("zain-180", zain.was);
+    const t = talkOf(c, [c], TODAY)!;
+    assert.equal(t.levers[0].move, undefined);
+    assert.equal(t.target, zain.price);
+  });
+
+  it("a cheaper plan of his own company that covers his need comes before another company's", () => {
+    const c = typed("STC", 230, { needGb: 30 });
+    const t = talkOf(c, [c], TODAY)!;
+    const same = cheapestAtHis("stc", 30, 230, null)!;
+    const other = cheapestElsewhere(30, 230, "stc")!;
+    assert.ok(same.brand === "stc" && same.price < 230 && (same.dataGb == null || same.dataGb >= 30));
+    assert.match(t.levers[0].textAr, /^عند stc نفسها/);
+    assert.deepEqual(t.levers[0].move!.ref, { type: "mobile", plan: same.id });
+    assert.deepEqual(t.levers[1].move!.ref, { type: "mobile", plan: other.id });
+    assert.equal(t.sure, Math.round(Math.max(230 - same.price, 230 - other.price) * 12 * 100) / 100);
+    assert.equal(t.target, Math.min(same.price, other.price));
+    assert.match(t.messages[0].textAr, new RegExp(`عندكم باقة ${same.name}`));
+    assert.match(t.messages[0].textAr, /أو تحولوني لباقة/);
+  });
+
+  it("moving turns the commitment into the published plan, and adds what it keeps to what he saved", () => {
+    const c = typed("STC", 230, { needGb: 30, switched: 50 });
+    const t = talkOf(c, [c], TODAY)!;
+    const mv = t.levers[1].move!;
+    const after = moved(c, mv);
+    assert.equal(after.amount, mv.amount);
+    assert.equal(after.every, "month");
+    assert.deepEqual(after.ref, mv.ref);
+    assert.equal(after.name, mv.name);
+    assert.equal(after.switched, Math.round((50 + mv.yearly) * 100) / 100);
+    assert.equal(after.id, c.id);
+    // Once he is on the published plan, it is no longer a line whose need we ask.
+    assert.equal(talkOf(after, [after], TODAY)!.ask, null);
+  });
+
+  it("a card's fee has no published price to move to: the talk keeps its place, with no sure figure", () => {
+    const c = blank({ name: "رسوم بطاقة", amount: 400, every: "year", ref: { type: "card", cardId: 7 } });
+    const t = talkOf(c, [c], TODAY)!;
+    assert.equal(t.sure, null);
+    assert.equal(backed(t), true);
+  });
+});
+
+describe("home internet: the speed that is enough for him, then the published prices", () => {
+  const net = (amount: number, over: Partial<Commitment> = {}, name = "إنترنت البيت") => typed(name, amount, over);
+
+  it("asks the speed first, and finds nothing until he says it", () => {
+    const c = net(402.5);
+    const t = talkOf(c, [c], TODAY)!;
+    assert.equal(t.kind, "internet");
+    assert.equal(t.ask, "mbps");
+    assert.equal(t.waiting, true);
+    assert.deepEqual(t.levers, []);
+    assert.equal(t.sure, null);
+    assert.equal(backed(t), true);
+  });
+
+  it("a lower speed that is enough: the published plans under what he pays, and what moving keeps him", () => {
+    const c = net(402.5, { needMbps: 300 });
+    const t = talkOf(c, [c], TODAY)!;
+    const movable = t.levers.filter((l) => l.move);
+    assert.equal(movable.length, 2, "one plan from each company");
+    for (const l of movable) {
+      assert.match(l.source ?? "", /^https:\/\/(www\.)?(stc|mobily)\.com\.sa\//);
+      assert.equal(l.move!.amount, 287.5);
+      assert.equal(l.move!.yearly, (402.5 - 287.5) * 12);
+      assert.equal(l.move!.ref, undefined);
+    }
+    assert.equal(t.target, 287.5);
+    assert.equal(t.sure, 1380);
+    assert.equal(t.waiting, false);
+    assert.match(t.moveNoteAr ?? "", /تغطية الألياف/);
+    assert.match(t.messages[0].textAr, /287\.50 ريال/);
+    // The price a new subscriber is given is a fact to quote, with the day its offer ends; it is not a move.
+    const intro = t.levers.find((l) => /المشترك الجديد/.test(l.textAr) && !l.move)!;
+    assert.ok(intro, "the new subscriber's price is among the levers");
+    assert.match(intro.textAr, /172\.50 ريال بالشهر أول 3 أشهر على 300 ميجا، بدل 287\.50/);
+    assert.match(intro.textAr, /11 ديسمبر 2026/);
+  });
+
+  it("at the speed he pays the regular price for, nothing published is cheaper: only the new subscriber's price is left to quote", () => {
+    const c = net(402.5, { needMbps: 500 });
+    const t = talkOf(c, [c], TODAY)!;
+    assert.equal(t.levers.filter((l) => l.move).length, 0);
+    assert.equal(t.target, null);
+    assert.equal(t.sure, null);
+    assert.equal(t.levers.length, 1);
+    assert.match(t.levers[0].textAr, /241\.50 ريال بالشهر أول 3 أشهر على 500 ميجا/);
+    assert.equal(backed(t), true);
+    assert.match(t.messages[0].textAr, /عرض مثله لعميل قديم/);
+    // Once the page's offer has ended it is no longer quoted, and the row has nothing to stand on.
+    const later = talkOf(c, [c], "2026-12-12")!;
+    assert.deepEqual(later.levers, []);
+    assert.equal(backed(later), false);
+    assert.doesNotMatch(later.messages[0].textAr.replace("402.50", ""), /\d/, "no figure of ours in the message");
+  });
+
+  it("with his own company named: its cheaper plan is one he asks to be moved to, and a plan for new customers only is not offered to him", () => {
+    const atStc = net(402.5, { needMbps: 300 }, "إنترنت stc");
+    const s = talkOf(atStc, [atStc], TODAY)!;
+    assert.equal(s.whoAr, "stc");
+    assert.match(s.messages[0].textAr, /عندكم باقة بيتي فايبر بيسك \(300 ميجا\) بـ287\.50 ريال بالشهر/);
+    assert.match(s.messages[0].textAr, /أو تحولوني لها/);
+    const atMobily = net(287.5, { needMbps: 200 }, "إنترنت موبايلي");
+    const m = talkOf(atMobily, [atMobily], TODAY)!;
+    assert.equal(m.levers.filter((l) => l.move).length, 0, "Mobily's 200 is for new customers only: its own customer cannot move to it");
+    const elsewhere = net(287.5, { needMbps: 200 });
+    const e = talkOf(elsewhere, [elsewhere], TODAY)!;
+    assert.equal(e.levers.filter((l) => l.move).length, 1);
+    assert.match(e.levers[0].textAr, /للمشترك الجديد/);
+    assert.equal(e.sure, (287.5 - 230) * 12);
+  });
+
+  it("moving keeps it a home internet line, by its name", () => {
+    const c = net(402.5, { needMbps: 300 });
+    for (const l of talkOf(c, [c], TODAY)!.levers.filter((x) => x.move)) {
+      const after = moved(c, l.move!);
+      assert.equal(talkKind(after), "internet", after.name);
+      assert.equal(after.amount, 287.5);
+    }
+  });
+
+  it("every fibre price is one a page was read for, and an introductory price is lower than the regular one", () => {
+    for (const p of NET_PLANS) {
+      assert.match(p.source, /^https:\/\//, p.id);
+      assert.ok(p.price > 0 && p.mbps > 0, p.id);
+      if (p.intro) assert.ok(p.intro.price < p.price && p.intro.months > 0 && /^\d{4}-\d{2}-\d{2}$/.test(p.intro.until), p.id);
     }
   });
 });

@@ -120,6 +120,64 @@ export function cheaperPlans(current: MobilePlan, needGb: number | null, limit =
     .slice(0, limit);
 }
 
+/**
+ * Home internet over fibre (29 Nov 2026, the owner: «الأشياء المهمة اللي تقدر تنقص أسعارها مثل النادي والإنترنت»).
+ *
+ * The postpaid plans on stc's and Mobily's own pages, read that day; riyals a month as each page shows them. Mobily
+ * states «All prices include 15% VAT»; stc's page shows the figure with no word on VAT, and its figures are Mobily's to
+ * the halala. What the reading found, and what the page builds on: the regular prices are the same from one company to
+ * the other (300 Mbps is 287.5 at both, 500 Mbps is 402.5 at both). So what brings this bill down is a lower speed, or
+ * the price a company gives a new subscriber for his first months; another company's regular price does not.
+ *
+ * `tie` is the months he is tied for, where the plan's page states them (Mobily: «12 billing cycles», and 97.75 riyals
+ * for each cycle left if he leaves early). `forNew` is the page's own condition («for new customers only», and an
+ * existing customer cannot move to it). `intro` is the price the page gives a new subscriber for his first months, and
+ * the day the page says the offer ends.
+ *
+ * Not here: Zain (its fibre pages show a price with no word on VAT, and a deposit that does not match the price), the
+ * prepaid plans (stc's twelve months come with two more free: a saving the page's sums cannot yet word), 1 Gbps (its
+ * regular price was not on a page read that day), and the 5G home plans.
+ */
+export interface NetPlan {
+  id: string;
+  brand: "stc" | "mobily";
+  name: string;
+  /** Download speed, megabits a second, «up to» as the company words it. */
+  mbps: number;
+  /** Riyals a month, the regular price. */
+  price: number;
+  tie?: number;
+  forNew?: boolean;
+  intro?: { price: number; months: number; until: string };
+  source: string;
+}
+const STC_FIBRE = "https://www.stc.com.sa/ar/personal/homepackages/baity-fiber-packages.html";
+const MOBILY_FIBRE = "https://mobily.com.sa/web/en/personal/home/fiber-postpaid";
+export const NET_READ_ON = "2026-11-29";
+export const NET_PLANS: NetPlan[] = [
+  { id: "stc-fibre-basic", brand: "stc", name: "بيتي فايبر بيسك", mbps: 300, price: 287.5, source: STC_FIBRE },
+  { id: "stc-fibre-stream", brand: "stc", name: "بيتي فايبر ستريم", mbps: 500, price: 402.5, source: STC_FIBRE },
+  { id: "mobily-fibre-200", brand: "mobily", name: "فايبر مفوتر 200", mbps: 200, price: 230, tie: 12, forNew: true, source: `${MOBILY_FIBRE}/fiber-postpaid-200` },
+  { id: "mobily-fibre-300", brand: "mobily", name: "فايبر مفوتر 300", mbps: 300, price: 287.5, tie: 12, intro: { price: 172.5, months: 3, until: "2026-12-11" }, source: "https://www.mobily.com.sa/web/en/personal/home/fiber-postpaid/fiber-postpaid-300" },
+  { id: "mobily-fibre-400", brand: "mobily", name: "فايبر مفوتر 400", mbps: 400, price: 345, tie: 12, intro: { price: 207, months: 3, until: "2026-12-11" }, source: `${MOBILY_FIBRE}/fiber-postpaid-400` },
+  { id: "mobily-fibre-500", brand: "mobily", name: "فايبر مفوتر 500", mbps: 500, price: 402.5, tie: 12, intro: { price: 241.5, months: 3, until: "2026-12-11" }, source: `${MOBILY_FIBRE}/fiber-postpaid-500` },
+];
+/** The speeds he may say are enough for him: the ones a price was read for. */
+export const NET_SPEEDS: number[] = [200, 300, 400, 500];
+
+/** Published fibre plans that give at least a speed for less than he pays a month, the cheapest first; one per company. */
+export function netPlansFor(needMbps: number, under: number, notNewAt: string | null = null, limit = 2): NetPlan[] {
+  const seen = new Set<string>();
+  return NET_PLANS.filter((p) => p.mbps >= needMbps && p.price < under - 0.5 && !(p.forNew && p.brand === notNewAt))
+    .sort((a, b) => a.price - b.price || b.mbps - a.mbps)
+    .filter((p) => (seen.has(p.brand) ? false : (seen.add(p.brand), true)))
+    .slice(0, limit);
+}
+/** The price a company gives a new subscriber for his first months at a speed, while its page's offer still runs. */
+export function netIntroFor(needMbps: number, today: string): NetPlan | null {
+  return NET_PLANS.filter((p) => p.intro && p.intro.until >= today && p.mbps >= needMbps).sort((a, b) => a.mbps - b.mbps)[0] ?? null;
+}
+
 /** The kinds of subscription people pay for, in the order the page shows them (after the phone line). */
 export type SubKind = "video" | "music" | "cloud" | "games" | "delivery" | "apps";
 export const SUB_KINDS: { id: SubKind; nameAr: string; titleAr: string }[] = [
@@ -529,6 +587,12 @@ export interface BillType {
   fixes: BillFix[];
   /** Other sellers with published prices: the bill opens on them (ALTS), and carries no ways of its own. */
   alts?: AltBill;
+  /**
+   * Followed, and nothing more (the owner, 29 Nov 2026: «شل الأشياء اللي ما تتنقص مثل فاتورة الكهرب والموية والإيجار»):
+   * «التزاماتي» keeps its amount and its date and offers nothing for it, the way it does for insurance and instalments.
+   * Its `fixes` stay as they were read from the official pages; that page no longer shows them.
+   */
+  followOnly?: boolean;
 }
 
 const SE = "https://www.se.com.sa/ar-SA/Ourservices/ColumnC/Bills-and-Consumption/ConsumptionTariffs";
@@ -543,6 +607,7 @@ export const BILL_TYPES: BillType[] = [
     id: "power",
     nameAr: "الكهرباء",
     per: "month",
+    followOnly: true,
     fixes: [
       {
         id: "ac",
@@ -568,6 +633,7 @@ export const BILL_TYPES: BillType[] = [
     id: "water",
     nameAr: "الماء",
     per: "month",
+    followOnly: true,
     fixes: [
       {
         id: "leak-test",
@@ -595,6 +661,7 @@ export const BILL_TYPES: BillType[] = [
     id: "rent",
     nameAr: "الإيجار",
     per: "year",
+    followOnly: true,
     fixes: [
       {
         id: "riyadh",
@@ -609,12 +676,12 @@ export const BILL_TYPES: BillType[] = [
         source: EJAR_RULES,
       },
       {
+        // 29 Nov 2026: it carried a message to negotiate the rent with. The owner: a rent is not negotiated; the message is gone.
         id: "index",
-        titleAr: "اعرف سعر مدينتك قبل ما تفاوض",
+        titleAr: "مؤشر الإيجار في مدينتك",
         lineAr: "منصة المؤشرات العقارية الرسمية تعرض مؤشرات أسعار الإيجار في مدينتك، من بيانات شبكة إيجار.",
         source: { nameAr: "الهيئة العامة للعقار: المؤشرات العقارية", url: "https://rei.rega.gov.sa/ar" },
         link: { labelAr: "منصة المؤشرات العقارية", url: "https://rei.rega.gov.sa/ar" },
-        copyAr: "السلام عليكم، عقد الإيجار قرّب ينتهي وأبغى أجدّد. حسب مؤشرات الإيجار المنشورة، أطلب تثبيت القيمة الحالية أو مراجعتها. وش رأيكم؟",
       },
     ],
   },
