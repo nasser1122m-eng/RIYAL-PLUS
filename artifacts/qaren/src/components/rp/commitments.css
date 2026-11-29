@@ -220,3 +220,21 @@
   :root:not(#_):not(#_):not(#_) .cm2 .sd-legend button { width: auto; }
   :root:not(#_):not(#_):not(#_) .cm2 .sd-legend button b { margin-inline-start: 0; }
 }
+
+/* «فاوض» (29 Nov 2026): the talk's sheet. The messages are his own words to send, so each sits in a quiet box he can
+   read in full; the amount to ask for is money he keeps, and takes the money colour. */
+:root:not(#_) .cmtk { display: flex; flex-direction: column; gap: var(--k-s3); margin-top: var(--k-s3); color: var(--k-ink); }
+:root:not(#_) .cmtk-h { margin: var(--k-s2) 0 0; color: var(--k-ink); font-family: var(--k-font); font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
+:root:not(#_) .cmtk-need { display: flex; flex-direction: column; gap: var(--k-s2); font-size: var(--k-fs-strong); }
+:root:not(#_) .cmtk-chips { display: flex; flex-wrap: wrap; gap: var(--k-s2); }
+:root:not(#_) .cmtk-target { margin: 0; padding: var(--k-s3) var(--k-s4); border-radius: var(--k-r-tile); background: color-mix(in srgb, var(--k-money) 9%, var(--k-surface)); color: var(--k-ink); font-size: var(--k-fs-strong); line-height: var(--k-lh-text); }
+:root:not(#_) .cmtk-target b { color: var(--k-money); font-weight: var(--k-w-bold); font-variant-numeric: tabular-nums; }
+:root:not(#_) .cmtk-msgs { display: flex; flex-direction: column; gap: var(--k-s3); margin: 0; padding: 0; list-style: none; }
+:root:not(#_) .cmtk-msg { display: flex; flex-direction: column; align-items: flex-start; gap: var(--k-s2); }
+:root:not(#_) .cmtk-msg > b { font-size: var(--k-fs-strong); font-weight: var(--k-w-bold); line-height: var(--k-lh-title); }
+:root:not(#_) .cmtk-text { align-self: stretch; margin: 0; padding: var(--k-s3) var(--k-s4); border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); color: var(--k-ink); font-size: var(--k-fs-body); line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+:root:not(#_) .cmtk-msg .k-btn svg { width: 18px; height: 18px; }
+:root:not(#_) .cmtk-stay { display: flex; align-items: center; justify-content: space-between; gap: var(--k-s3); flex-wrap: wrap; margin-top: var(--k-s3); padding: var(--k-s3) var(--k-s4); border-radius: var(--k-r-tile); background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); color: var(--k-ink); font-size: var(--k-fs-body); line-height: var(--k-lh-text); }
+:root:not(#_) .cmtk-stay p { flex: 1 1 200px; margin: 0; }
+:root:not(#_) .cm-did.cmtk-ask { display: grid; grid-template-columns: 1fr 1fr; gap: var(--k-s2); }
+:root:not(#_) .cm-did.cmtk-ask > b { grid-column: 1 / -1; }

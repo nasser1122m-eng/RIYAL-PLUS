@@ -32,7 +32,7 @@ import {
   markPaid,
   monthlyOf,
   payCardId,
-  readOnOf,
+  oldestRead,
   readyList,
   saveCommit,
   savedOf,
@@ -52,6 +52,8 @@ import {
 import { riyadhNow } from "@/lib/daily";
 import { StatementSheet } from "@/components/rp/statement-sheet";
 import { CommitDatesSheet } from "@/components/rp/commit-dates";
+import { TalkSheet } from "@/components/rp/commit-talk";
+import { talkKind } from "@/lib/negotiate";
 import { StatementTrial } from "@/components/rp/statement-trial";
 import { applyBudget, applyWallet, recurringToItems } from "@/lib/statement-apply";
 import { BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, POWER, SERVICES, money } from "@/lib/subs-catalog";
@@ -212,6 +214,8 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   const [cancelling, setCancelling] = useState<Commitment | null>(null);
   const [alts, setAlts] = useState<Commitment | null>(null);
   const [ways, setWays] = useState<Commitment | null>(null);
+  // 29 Nov 2026 («فاوض»): the commitment whose talk is open, by its id, so the sheet follows what he changes in it.
+  const [talkingId, setTalkingId] = useState<string | null>(null);
   const [paying, setPaying] = useState<Commitment | null>(null);
   const today = riyadhNow().slice(0, 10);
 
@@ -253,13 +257,15 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
     const rows = active.map((c) => {
       const best = alternativesOf(c, state.items, today).find((a) => a.yearly != null && a.yearly >= 1) ?? null;
       const fixes = billOf(c)?.fixes ?? [];
-      return { c, best, ways: fixes.length, talk: fixes.some((f) => f.copyAr) };
+      // 29 Nov 2026: «فاوض» wherever a price can be talked down (lib/negotiate.ts), not for the rent alone.
+      return { c, best, ways: fixes.length, talk: talkKind(c) != null };
     });
-    return rows.sort((a, b) => (b.best?.yearly ?? (b.ways ? 0.5 : 0)) - (a.best?.yearly ?? (a.ways ? 0.5 : 0)));
+    const weight = (r: (typeof rows)[number]) => r.best?.yearly ?? (r.ways || r.talk ? 0.5 : 0);
+    return rows.sort((a, b) => weight(b) - weight(a));
   }, [active, state.items, today]);
   const canSave = Math.round(cheaper.reduce((t, r) => t + (r.best?.yearly ?? 0), 0));
   const withAlt = cheaper.filter((r) => r.best).length;
-  const withTalk = cheaper.filter((r) => !r.best && r.ways > 0).length;
+  const withTalk = cheaper.filter((r) => !r.best && (r.ways > 0 || r.talk)).length;
   const off = useMemo(() => inactive(state.items), [state.items]);
   const rows = useMemo(() => upcoming(state.items, today), [state.items, today]);
   // 28 Nov 2026: the ones with no day, for «حدّد المواعيد».
@@ -294,8 +300,9 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   }, [cheaper, pick]);
   // 28 Nov 2026 (the owner's pick of the page's second look): the list in two. First the ones he can pay less for,
   // each a card with what he keeps and one button, the biggest saving first; then the rest as plain rows.
-  const saveable = useMemo(() => (pick ? cheaper.filter((r) => kindOf(r.c) === pick) : cheaper).filter((r) => r.best || r.ways > 0), [cheaper, pick]);
-  const rest = useMemo(() => listed.filter((r) => !r.best && !(r.ways > 0)), [listed]);
+  const saveable = useMemo(() => (pick ? cheaper.filter((r) => kindOf(r.c) === pick) : cheaper).filter((r) => r.best || r.ways > 0 || r.talk), [cheaper, pick]);
+  const rest = useMemo(() => listed.filter((r) => !r.best && !(r.ways > 0) && !r.talk), [listed]);
+  const talking = talkingId ? (state.items.find((c) => c.id === talkingId) ?? null) : null;
   const openAdd = (start: { mode: "list" | "manual"; group?: string } = { mode: "list" }) => {
     setAddStart(start);
     setAdding(true);
@@ -532,9 +539,13 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                       <button type="button" className="cmsv-go" onClick={() => setAlts(c)} data-testid={`hint-${c.id}`}>
                         شوف الأرخص <ChevronLeft aria-hidden />
                       </button>
+                    ) : talk ? (
+                      <button type="button" className="cmsv-go" onClick={() => (setTalkingId(c.id), trackEvent("talk_open", { kind: talkKind(c) ?? "", from: "row" }))} data-testid={`talk-${c.id}`}>
+                        فاوض <ChevronLeft aria-hidden />
+                      </button>
                     ) : (
                       <button type="button" className="cmsv-go" onClick={() => setWays(c)} data-testid={`ways-${c.id}`}>
-                        {talk ? "فاوض" : "خفّضه"} <ChevronLeft aria-hidden />
+                        خفّضه <ChevronLeft aria-hidden />
                       </button>
                     )}
                   </li>
@@ -682,6 +693,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                 <MenuItem icon={<CircleX aria-hidden />} label="كيف ألغيه" testId="menu-cancel" onClick={() => (setCancelling(menu), setMenu(null))} />
                 <MenuItem icon={<CalendarPlus aria-hidden />} label={menu.next ? "أضف للتقويم" : "أضف للتقويم (حدّد موعد الدفع أول)"} testId="menu-calendar" onClick={() => (toCalendar(menu), setMenu(null))} />
                 {billOf(menu) && (billOf(menu)!.fixes.length > 0 || billOf(menu)!.id === "gym") ? <MenuItem icon={<TrendingDown aria-hidden />} label="طرق تدفع أقل" testId="menu-ways" onClick={() => (setWays(menu), setMenu(null))} /> : null}
+                {talkKind(menu) ? <MenuItem icon={<MessageSquareText aria-hidden />} label="فاوض على السعر" testId="menu-talk" onClick={() => (setTalkingId(menu.id), trackEvent("talk_open", { kind: talkKind(menu) ?? "", from: "menu" }), setMenu(null))} /> : null}
               </>
             ) : (
               <MenuItem
@@ -720,6 +732,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
         all={state.items}
         today={today}
         onClose={() => setAlts(null)}
+        onTalk={(c) => (setAlts(null), setTalkingId(c.id), trackEvent("talk_open", { kind: talkKind(c) ?? "", from: "cheaper" }))}
         onMove={(c, a) => {
           if (!a.apply) return;
           change(c.id, (x) => ({ ...x, ...a.apply, switched: x.switched + Math.max(0, a.yearly ?? 0) }));
@@ -728,6 +741,18 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
       />
 
       <WaysSheet item={ways} today={today} onClose={() => setWays(null)} />
+
+      <TalkSheet
+        item={talking}
+        all={state.items}
+        today={today}
+        cheaper={talking ? cheaper.some((r) => r.c.id === talking.id && r.best != null) : false}
+        onClose={() => setTalkingId(null)}
+        onNeed={(c, needGb) => change(c.id, (x) => ({ ...x, needGb }))}
+        onChange={(c, next) => change(c.id, () => next)}
+        onWaived={(c) => change(c.id, (x) => ({ ...x, status: "cancelled" }))}
+        onCheaper={(c) => (setTalkingId(null), setAlts(c))}
+      />
 
       <PaidSheet item={paying} onClose={() => setPaying(null)} onPaid={(c, amount) => paid(c, amount)} />
     </div>
@@ -1113,7 +1138,7 @@ function Source({ href, label }: { href: string; label: string }) {
 
 // ------------------------------------------------------------------ cheaper alternatives, and the ways down
 
-function AltSheet({ item, all, today, onClose, onMove }: { item: Commitment | null; all: Commitment[]; today: string; onClose: () => void; onMove: (c: Commitment, a: Alternative) => void }) {
+function AltSheet({ item, all, today, onClose, onMove, onTalk }: { item: Commitment | null; all: Commitment[]; today: string; onClose: () => void; onMove: (c: Commitment, a: Alternative) => void; onTalk: (c: Commitment) => void }) {
   const list = useMemo(() => (item ? alternativesOf(item, all, today) : []), [item, all, today]);
   // 28 Nov 2026 (the owner's pick): «وش يهمك؟» first, then the alternatives in his order, with the way back to the
   // question on the left. Asked only when there is something to choose between: both kinds of term in the list.
@@ -1125,8 +1150,9 @@ function AltSheet({ item, all, today, onClose, onMove }: { item: Commitment | nu
     setAsking(true);
   }, [item?.id]);
   if (!item) return null;
-  const readOn = readOnOf(item);
   const rows = orderAlternatives(list, mixed ? wants : []);
+  // The oldest reading among the alternatives on the sheet: the line never claims a newer day than its oldest price.
+  const readOn = oldestRead(list);
   const toggle = (w: AltWant) => setWants((now) => (now.includes(w) ? now.filter((x) => x !== w) : [...now, w]));
   const WANTS: { key: AltWant; title: string; line: string; Icon: typeof Tag }[] = [
     { key: "cheap", title: "أقل سعر", line: "الأكثر توفير بالسنة أول", Icon: Tag },
@@ -1198,6 +1224,17 @@ function AltSheet({ item, all, today, onClose, onMove }: { item: Commitment | nu
             ))}
           </ul>
           {readOn ? <p className="dy-form-lead">الأسعار مقروءة من صفحات الشركات يوم {formatDate(readOn)}، وتتغير. تأكد من السعر قبل تبدّل.</p> : null}
+          {/* 29 Nov 2026: he may rather stay where he is and ask for the price he sees here. */}
+          {talkKind(item) ? (
+            <div className="cmtk-stay" data-testid="alt-talk">
+              <p>
+                <b>تبي تبقى مع شركتك؟</b> اطلب منهم السعر اللي تشوفه هنا.
+              </p>
+              <KButton size="row" variant="secondary" onClick={() => onTalk(item)} testId="button-alt-talk">
+                فاوضهم
+              </KButton>
+            </div>
+          ) : null}
         </>
       )}
     </KSheet>
