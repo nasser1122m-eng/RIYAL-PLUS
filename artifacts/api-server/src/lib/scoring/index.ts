@@ -57,6 +57,44 @@ export interface EarnRates {
   other: number;
 }
 
+/**
+ * One row of a bank's «spend tiers» (29 Nov 2026): cashback that depends on the month's whole spend on the card.
+ * Several banks here pay nothing on their best categories until the month's spend on the card reaches a floor,
+ * raise the rate as it grows, and cap each category on its own (SAB: nothing under 2,000 a month, then 3%, 5% from
+ * 10,000 and 10% from 15,000, with 200 riyals a month at most on dining and 100 on each of groceries and fuel).
+ * The database holds one rate a category, so until now the engine paid the first paying row's rate on every
+ * riyal: a card given 1,500 a month of groceries was counted as paying 3% on it, and the bank pays 0.
+ *
+ * `from` is the month's spend on the card at which the row starts; the row in force is the last one whose `from`
+ * the spend reaches. A category the row does not name keeps the card's own rate.
+ */
+export interface SpendTier {
+  from: number;
+  /** Cashback percent by category in this row. */
+  rates: Partial<Record<SpendCategory, number>>;
+  /** SAR a month at most on a category in this row. */
+  caps?: Partial<Record<SpendCategory, number>>;
+  /** SAR a month at most on the card's whole cashback in this row. */
+  totalCap?: number;
+}
+
+/** The row in force for a month's spend on the card; null when the card has no tiers. */
+export function spendTierFor(tiers: SpendTier[] | null | undefined, monthlyOnCard: number): SpendTier | null {
+  if (!tiers || tiers.length === 0) return null;
+  let row: SpendTier | null = null;
+  for (const t of tiers) if (monthlyOnCard >= t.from && (row == null || t.from >= row.from)) row = t;
+  return row;
+}
+
+/**
+ * The month's spend on the card from which its tiers start to pay anything, when the bank sets such a floor; null
+ * for a card with no tiers, or whose first row already pays. The page tells him of it beside the card.
+ */
+export function spendFloor(card: { spendTiers?: SpendTier[] | null }): number | null {
+  const paying = (card.spendTiers ?? []).filter((t) => Object.values(t.rates).some((v) => (v ?? 0) > 0)).sort((a, b) => a.from - b.from)[0];
+  return paying && paying.from > 0 ? paying.from : null;
+}
+
 /** The subset of card facts the engine needs. */
 export interface ScorableCard {
   id: number;
@@ -68,6 +106,11 @@ export interface ScorableCard {
   cashbackMaxMonthly: number | null;
   /** Cashback cap per spending category, SAR a month (e.g. Mazeed: 200 on each category). Optional. */
   categoryCapsMonthly?: Partial<Record<SpendCategory, number>> | null;
+  /**
+   * The bank's spend tiers, for a cashback card that has them. Only where a month's spend is known (a wallet, a
+   * profile): a single purchase is priced without them, at the card's own rate. Optional.
+   */
+  spendTiers?: SpendTier[] | null;
   pointsProgram: string | null;
   pointsPerRiyal: number | null;
   pointValueSar: number | null;
@@ -247,18 +290,22 @@ export function estimateCard(
   const breakdown: BreakdownItem[] = [];
   let monthlyRewards = 0;
   let rewardsComplete = hasMonetizableRewardModel(card);
+  // The bank's row for this month's spend on the card, when it pays by tiers (cashback cards only).
+  const tier = isCashbackCard(card) ? spendTierFor(card.spendTiers, profile.total) : null;
 
   for (const cat of CATEGORIES) {
     const spend = profile[cat];
     if (spend <= 0) continue;
-    const rate = categoryRatePercent(card, cat);
+    const own = categoryRatePercent(card, cat);
+    const tiered = tier?.rates[cat];
+    const rate = tiered != null && Number.isFinite(tiered) && tiered >= 0 ? tiered : own;
     if (rate == null) {
       rewardsComplete = false;
       continue;
     }
 
     const raw = (spend * rate) / 100;
-    const catCap = isCashbackCard(card) ? card.categoryCapsMonthly?.[cat] : undefined;
+    const catCap = isCashbackCard(card) ? (tier?.caps?.[cat] ?? card.categoryCapsMonthly?.[cat]) : undefined;
     const monthlyValue = catCap != null && Number.isFinite(catCap) && catCap >= 0 ? Math.min(raw, catCap) : raw;
     monthlyRewards += monthlyValue;
     breakdown.push({
@@ -274,9 +321,10 @@ export function estimateCard(
   // cashback; only the same reward-model classification used for earn rates
   // can activate the SAR-denominated cap.
   let capped = false;
+  const cardCap = tier?.totalCap ?? card.cashbackMaxMonthly;
   const monthlyCashbackCap =
-    card.cashbackMaxMonthly != null && Number.isFinite(card.cashbackMaxMonthly)
-      ? Math.max(0, card.cashbackMaxMonthly)
+    cardCap != null && Number.isFinite(cardCap)
+      ? Math.max(0, cardCap)
       : null;
   if (
     isCashbackCard(card) &&

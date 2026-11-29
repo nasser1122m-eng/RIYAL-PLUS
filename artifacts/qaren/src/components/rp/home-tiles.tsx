@@ -23,6 +23,7 @@ import {
 import { rewardHeadline } from "./product-row";
 import { offerKeyFacts, offerTitle, primaryBadge } from "./offer-row";
 import { platformFactsA } from "./platform-row";
+import { liveWelcome } from "@/lib/welcome-bonus";
 
 /**
  * Phone-only home tiles (< 768px). The home page renders these instead of the
@@ -136,9 +137,9 @@ export function PickTile({ card, reason }: { card: CreditCard; reason?: string }
           },
         ]}
       />
-      {card.welcomeBonusAr && (
+      {liveWelcome(card.welcomeBonusAr) && (
         <p className="mt-2 text-[13px] font-semibold leading-5 text-[var(--rp-green-700)]">
-          مكافأة ترحيبية: {card.welcomeBonusAr}
+          مكافأة ترحيبية: {liveWelcome(card.welcomeBonusAr)}
         </p>
       )}
       <div className="mt-auto flex items-center gap-2 pt-3">

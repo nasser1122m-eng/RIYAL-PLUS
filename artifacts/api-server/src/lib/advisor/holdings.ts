@@ -18,7 +18,7 @@
  * spend reaches its condition in time), said beside the yearly figures and never inside them, and it decides
  * between wallets that are sound in a normal year (see bestAdditions).
  */
-import type { ScorableCard, SpendCategory } from "../scoring";
+import { spendFloor, type ScorableCard, type SpendCategory } from "../scoring";
 import { MILE_VALUE_HIGH_SAR, pointsProgramFor, pointsValue } from "./programs";
 import { CATEGORY_AR, cardRewards, monthlyByCategory, type AdvisorSpend, type CardRewards, type RewardKind } from "./rewards";
 import { subSpend } from "./wallet";
@@ -68,6 +68,10 @@ export interface HeldResult {
   /** Only for a card he would newly apply for, when the spend this wallet puts on it reaches its welcome offer: what
    *  that offer brings once, in its first year. Null for a card he holds, and when nothing of the offer is reached. */
   welcome: HeldWelcome | null;
+  /** The month's spend on the card from which the bank's cashback tiers start to pay, when it sets such a floor
+   *  (SAB: 2,000; Riyad Bank: 2,500; SAIB: 3,000; SNB: 500); null otherwise. Under it the card returns nothing on
+   *  its tiered categories, so the page says so beside the card. */
+  floorSar: number | null;
 }
 
 export interface HeldWelcome {
@@ -288,6 +292,7 @@ export function valueHoldings(cards: ScorableCard[], spend: AdvisorSpend, fresh?
       priced: p.priced[m] === 1,
       canPrice: p.canPrice,
       welcome: p.welcome[m] > 0 && r && card.welcomeBonusAr ? { textAr: card.welcomeBonusAr.trim(), units: r.welcomeUnits, unitAr: r.welcomeUnits > 0 ? r.unitAr : null, cashSar: r.welcomeCashSar, sar: p.welcome[m] } : null,
+      floorSar: spendFloor(card),
     };
   });
 
@@ -535,6 +540,10 @@ function bestAdditions(keep: ScorableCard[], others: ScorableCard[], spend: Advi
   top(spend, ADD_TOP);
   for (const cat of cats) top(subSpend(spend, [cat]), ADD_TOP_PER_CATEGORY);
   top(spend, ADD_TOP_WITH_WELCOME, withWelcome);
+  // A card whose bank pays by spend tiers is always tried (29 Nov 2026). One kind of spending alone seldom reaches
+  // its floor, so «the strongest on each kind» never names it, though with several kinds together on it it can be
+  // the best card to add. There are a handful of them.
+  for (const c of others) if (c.spendTiers && c.spendTiers.length > 0) ids.add(c.id);
   const cand = others.filter((c) => ids.has(c.id));
   const priced = cand.map((c) => price(c, spend, cats, monthly, true));
   const usable: Parts[] = priced.map((p) => {

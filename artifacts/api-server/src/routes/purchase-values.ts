@@ -57,7 +57,8 @@ export interface PurchaseFace {
 
 /** One card on one purchase, or null when the calculator cannot read the card's rewards at all. */
 export function purchaseFace(card: CreditCard, category: Category, amount: number): PurchaseFace | null {
-  const r = cardRewards(toScorable(card), spendFor(category, amount));
+  // One purchase is not a month: it is priced at the card's own rate, without the bank's spend tiers.
+  const r = cardRewards({ ...toScorable(card), spendTiers: null }, spendFor(category, amount));
   if (!r) return null;
   const reward = r.yearlySar == null ? null : r.yearlySar / 12;
   const fx = category === "international" ? (r.fxCost == null ? null : r.fxCost / 12) : 0;

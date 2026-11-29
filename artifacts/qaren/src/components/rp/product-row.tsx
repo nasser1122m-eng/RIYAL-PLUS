@@ -28,6 +28,7 @@ import { CardRender, TrustLine } from "./primitives";
 import { perRiyalText, rewardSummary } from "@/lib/card-reward";
 import { loungeText } from "@/lib/card-lounge";
 import "./product-row.css";
+import { liveWelcome } from "@/lib/welcome-bonus";
 
 const NA = "غير معلن";
 
@@ -111,7 +112,7 @@ export function EarnDetails({ card }: { card: CreditCard }) {
       )}
       {card.cashbackMaxMonthly != null && <p>الحد الأقصى الشهري للكاش باك: <b>{formatSAR(card.cashbackMaxMonthly)}</b></p>}
       {card.pointValueSar != null && <p>قيمة النقطة التقريبية: <b>{formatSAR(card.pointValueSar)}</b></p>}
-      {card.welcomeBonusAr && <p>المكافأة الترحيبية: {card.welcomeBonusAr}</p>}
+      {liveWelcome(card.welcomeBonusAr) && <p>المكافأة الترحيبية: {liveWelcome(card.welcomeBonusAr)}</p>}
       {card.currentOfferAr && <p>العرض الحالي: {card.currentOfferAr}</p>}
     </>
   );
@@ -312,7 +313,7 @@ export function ProductRow({
           <div className="pr-facts-r1">
             <Fact label="الرسوم السنوية" value={fee.value} sub={fee.sub} />
             <Fact label="المكافآت" value={reward.value} sub={reward.sub} ltr={!/[\u0600-\u06FF]/.test(reward.value)} />
-            {full && <Fact label="المكافأة الترحيبية" value={card.welcomeBonusAr || NA} more />}
+            {full && <Fact label="المكافأة الترحيبية" value={liveWelcome(card.welcomeBonusAr) || NA} more />}
             <Fact label="الحد الأدنى للراتب" value={minSalary} more={full} />
             {!full && <Fact label="ترجع لك" value={value} />}
           </div>

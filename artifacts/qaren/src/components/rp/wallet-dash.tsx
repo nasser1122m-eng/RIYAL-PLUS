@@ -16,6 +16,7 @@ import { bankNameAr, coveredCards, dayMonthAr, offerFigure, shortCardName } from
 import { reachOf } from "@/lib/wallet-dash";
 import "./daily.css";
 import "./wallet-dash.css";
+import { liveWelcome } from "@/lib/welcome-bonus";
 
 /**
  * «محفظتي»: the cards page. The owner, 27 and 28 Nov 2026, over five passes: a dashboard, then «not Cards focused and
@@ -743,9 +744,15 @@ export function WalletDash({
               </p>
             ) : null}
             {seenCard.role && seenCard.costs == null ? <p className="wd-sheet-role">ادفع بها {seenCard.role.labelAr}</p> : null}
-            {seenIsPlan && seenCard.card.welcomeBonusAr ? (
+            {/* 29 Nov 2026: a bank that pays its cashback only from a month's spend on the card says so here. */}
+            {seenCard.r?.floorSar ? (
+              <p className="wd-sheet-role" data-testid="wallet-sheet-floor">
+                شرط البنك: صرفك عليها يوصل {num(seenCard.r.floorSar)} ريال بالشهر، وأقل منه ما ترجّع نسبتها.
+              </p>
+            ) : null}
+            {seenIsPlan && liveWelcome(seenCard.card.welcomeBonusAr) ? (
               <p className="wd-sheet-welcome" data-testid="wallet-sheet-welcome">
-                <b>العرض الترحيبي من البنك:</b> {seenCard.card.welcomeBonusAr}
+                <b>العرض الترحيبي من البنك:</b> {liveWelcome(seenCard.card.welcomeBonusAr)}
                 {seenCard.r?.welcome ? ` حسبنا منه ${num(seenCard.r.welcome.sar)} ريال أول سنة.` : " ما حسبناه: صرفك على البطاقة ما يوصّل شرطه، أو البنك ما حدّد رقمه."}
               </p>
             ) : null}

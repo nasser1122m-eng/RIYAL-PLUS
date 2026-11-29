@@ -13,6 +13,7 @@ import { CardValue } from "./value";
 import { EarnDetails, OpinionDetails, SpecDetails, annualFeeFact, fxFeeText, hasOpinion, loungeText } from "./product-row";
 import "./product-row.css";
 import "./card-line.css";
+import { liveWelcome } from "@/lib/welcome-bonus";
 
 const NA = "غير معلن";
 
@@ -233,7 +234,7 @@ export function CardLine({
 
           <div className="cl-cell cl-offer">
             <span className="cl-label">{COLS.offer}</span>
-            <p className={card.welcomeBonusAr ? "cl-offer-text" : "cl-offer-text is-na"}>{card.welcomeBonusAr || NA}</p>
+            <p className={liveWelcome(card.welcomeBonusAr) ? "cl-offer-text" : "cl-offer-text is-na"}>{liveWelcome(card.welcomeBonusAr) || NA}</p>
           </div>
 
           <div className="cl-cta">
@@ -286,7 +287,7 @@ export function CardLine({
 
         <div id={panelId} className="cl-panel" hidden={!open} data-testid={`panel-card-details-${card.id}`}>
           <dl className="cl-facts">
-            <div><dt>المكافأة الترحيبية</dt><dd className={card.welcomeBonusAr ? undefined : "is-na"}>{card.welcomeBonusAr || NA}</dd></div>
+            <div><dt>المكافأة الترحيبية</dt><dd className={liveWelcome(card.welcomeBonusAr) ? undefined : "is-na"}>{liveWelcome(card.welcomeBonusAr) || NA}</dd></div>
             <div><dt>الحد الأدنى للراتب</dt><dd className={card.minSalary == null ? "is-na" : undefined}><bdi>{card.minSalary == null ? NA : formatSAR(card.minSalary)}</bdi></dd></div>
             <div><dt>رسوم العملة برا</dt><dd><bdi>{fxFeeText(card)}</bdi></dd></div>
             <div><dt>صالات المطارات</dt><dd>{loungeText(card)}</dd></div>

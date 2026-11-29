@@ -354,6 +354,8 @@ export interface HeldResult {
   canPrice: boolean;
   /** A card he would newly apply for, when his spend on it reaches its welcome offer: what the offer brings once. */
   welcome?: HeldWelcome | null;
+  /** The month's spend on the card from which the bank's cashback starts, when the bank sets such a floor (29 Nov 2026). */
+  floorSar?: number | null;
 }
 
 /** A welcome offer as the engine counted it (artifacts/api-server/src/lib/advisor/holdings.ts). */

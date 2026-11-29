@@ -11,6 +11,7 @@ import { CardPointsChip } from "./points";
 import { CardValue } from "./value";
 import { EarnDetails, Fold, OpinionDetails, SpecDetails, annualFeeFact, fxFeeText, hasOpinion, loungeText, rewardHeadline } from "./product-row";
 import "./award-box.css";
+import { liveWelcome } from "@/lib/welcome-bonus";
 
 const NA = "غير معلن";
 
@@ -43,7 +44,7 @@ function awardFacts(card: CreditCard, award: CardAward): Fact[] {
   // The overall award's figure is the fixed-profile net value; the visitor's own value stays a separate fact.
   if ((dropped || award.key === "overall") && award.figure) facts.push(value);
   // Two rows like the reference box: four facts, then three. The welcome offer closes the first row.
-  facts.splice(3, 0, { label: "العرض الترحيبي", value: card.welcomeBonusAr || NA });
+  facts.splice(3, 0, { label: "العرض الترحيبي", value: liveWelcome(card.welcomeBonusAr) || NA });
   for (const extra of [{ label: "صالات المطارات", value: loungeText(card) }, value]) {
     if (facts.length < 7 && !facts.some((f) => f.label === extra.label)) facts.push(extra);
   }
