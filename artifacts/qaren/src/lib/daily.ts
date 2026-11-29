@@ -369,7 +369,8 @@ export function categoryOf(merchant: string, answered: Record<string, DailyCat>,
   };
   const store = stores.find((s) => named(s.nameAr) || named(s.nameEn) || named(s.slug));
   if (store && isCat(store.category)) return store.category;
-  return placeCategory(key);
+  // A store's whole name, never one he is still typing: whole words only.
+  return placeCategory(key, false);
 }
 
 export const newId = (): string => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;

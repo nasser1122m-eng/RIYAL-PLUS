@@ -9,10 +9,13 @@ import { nameCategory } from "./statement-names";
 import { decodeText, fileKind, htmlGrid, linesOf, pdfGrid, xlsxGrid, type PdfItem } from "./statement-grid";
 
 /**
- * «ارفع كشف حسابك» (lib/statement.ts and its neighbours). Every statement here is made up: no real statement was at
- * hand, so these hold the reader to the shapes statements are known to come in, and to the site's promises: money in
- * is never spending, a transfer's text is never sent anywhere or kept, and nothing but a shop's name goes to the
- * language model.
+ * «ارفع كشف حسابك» (lib/statement.ts and its neighbours). Every statement here is made up, so these hold the reader
+ * to the shapes statements are known to come in, and to the site's promises: money in is never spending, a
+ * transfer's text is never sent anywhere or kept, and nothing but a shop's name goes to the language model.
+ *
+ * 30 Nov 2026: the first two real statements were read (the owner's own: a current account's «Transactions History»
+ * and a credit card's statement), and neither came out right. Their layouts are rebuilt at the foot of this file to
+ * the point, with every shop, name and amount made up: no real row is kept here or anywhere in the code.
  */
 
 // ------------------------------------------------------------------ a table's rows
@@ -783,4 +786,230 @@ test("it then carries the catalogue's name and plan; one he added by hand is not
   assert.deepEqual(second.map((c) => [c.name, c.amount, c.ref ?? null]), [["STC", 90, null]]);
   // A transfer never takes a company's plan, whatever its amount.
   assert.deepEqual(commitmentsFrom([rec({ key: "t", name: "TRANSFER NETFLIX FRIEND", amount: 71, person: true })], [], "2026-11-28").map((c) => c.ref ?? null), [null]);
+});
+
+// ------------------------------------------------------------------ two real layouts, with made-up rows
+// 30 Nov 2026: the owner's own two statements did not read. Their layouts are rebuilt here to the point (every
+// place on the page is the real file's), with shops, names and amounts made up: no real row is in this file.
+
+/** A page laid out like a large bank's «Transactions History»: each column named in English at its left and in Arabic at its right, and rows of a height of their own with the date set in that height's middle. */
+function historyPage(rows: { date: string; lines: string[]; amount: number; extra?: [string, number][] }[], open = 5000): { page: PdfItem[]; balances: number[] } {
+  const at = (s: string, x: number, y: number, w: number): PdfItem => ({ s, x, y, w, h: 8 });
+  const fmt = (n: number): string => `${n < 0 ? "-" : ""}${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const page: PdfItem[] = [
+    at("Transactions History", 128, 784, 144),
+    at("Date", 25, 606, 19), at("التاريخ", 78, 606, 21), at("Description", 109, 606, 46), at("الوصف", 321, 606, 24), at("Amount", 355, 606, 31), at("المبلغ", 438, 606, 19), at("Balance", 467, 606, 32), at("الرصيد", 548, 606, 22),
+  ];
+  // Newest first, as the bank prints it: the balance beside a row is what stood after it.
+  const balances: number[] = [];
+  let bal = open;
+  for (const r of [...rows].reverse()) balances.unshift((bal = Math.round((bal + r.amount) * 100) / 100));
+  // Where a row's lines stand about its date, by how many it has, and how tall the row is (the real file's own
+  // figures): the date sits in the middle of a row three lines tall, and a fourth line only makes the row longer
+  // below. So two rows stand as tight as the lines of one, and nothing on the page parts them.
+  const offsets: Record<number, number[]> = { 1: [0], 2: [4.66, -4.66], 3: [8.81, -0.5, -9.81], 4: [8.47, -0.84, -10.16, -19.47] };
+  let top = 590;
+  rows.forEach((r, i) => {
+    const off = offsets[r.lines.length];
+    const y = top - 13.87;
+    page.push(at(r.date, 39, y, 46.1));
+    r.lines.forEach((text, k) => {
+      // «VAT CHRG: 0.00 Charges: 0.00» ends a purchase's last line: pieces of their own, the last a number by itself inside the description.
+      if (k === r.lines.length - 1 && r.extra) {
+        page.push(at(text, 109, y + off[k], text.length * 4.4));
+        for (const [piece, x] of r.extra) page.push(at(piece, x, y + off[k], piece.length * 4.4));
+      } else page.push(at(text, 109, y + off[k], Math.min(240, text.length * 4.2)));
+    });
+    const sum = fmt(r.amount);
+    page.push(at(sum, 422 - sum.length * 5.1, y, sum.length * 5.1));
+    const b = fmt(balances[i]);
+    page.push(at(b, 500 - b.length * 2.5, y, b.length * 5));
+    top -= r.lines.length === 4 ? 38 : 27.8;
+  });
+  return { page, balances };
+}
+
+test("a real layout: columns named in two languages, rows that grow downwards, numbers inside the description", () => {
+  // The pieces that follow a purchase's last words on their line: where the real file puts them.
+  const vat = (a: string, b: string, from = 166): [string, number][] => [[`${a} Charges:`, from], [b, from + 92]];
+  const rows = [
+    { date: "26/11/2026", lines: ["CITY:Digital Channel رسوم تحويل"], amount: -0.5 },
+    { date: "26/11/2026", lines: ["حوالة فورية محلية صادرة حسابي في بنك اخر تحويل لحسابي في بنك", "900001SABCDEF2B000011112222 Charges: آخر", "0.50 REMBK:FIRST MADE UP BANK BENBK:SECOND", "MADE UP BANK SAUDI ARABIA FULAN ALFULANI"], amount: -275 },
+    { date: "24/11/2026", lines: ["CITY:Digital Channel CITY:Digital Channel ضريبة القيمة المضافة"], amount: -0.15 },
+    { date: "24/11/2026", lines: ["حوالة فورية محلية صادرة حسابي في بنك اخر تحويل لحسابي في بنك", "900001SABCDEF2B000033334444 Charges: آخر", "1.00 REMBK:FIRST MADE UP BANK BENBK:SECOND", "MADE UP BANK SAUDI ARABIA FULAN ALFULANI"], amount: -6400 },
+    { date: "24/11/2026", lines: ["PA:Transfer to family and friends تحويل داخلي وارد", "12345600001111 DEP ID:5550001 CHNL:Made Up Payment", "Systems"], amount: 6230 },
+    { date: "24/11/2026", lines: ["شراء عبر نقاط بيع - Apple Pay ZAHRAT ALMADINA", "CITY:900123456SAM MCC-5812 RIYADH MC1234 ***1234", "VAT CHRG:"], amount: -40, extra: vat("0.00", "0.00") },
+    { date: "22/11/2026", lines: ["walletco CITY:900123457SAM MCC-6540 Riyadh شراء انترنت", "MC1234 ***1234 VAT CHRG:"], amount: -10, extra: vat("0.00", "0.00", 236) },
+    { date: "21/11/2026", lines: ["CITY:Digital Channel رسوم تحويل"], amount: -1 },
+    { date: "21/11/2026", lines: ["حوالة فورية محلية صادرة حسابي في بنك اخر تحويل لحسابي في بنك", "900001SABCDEF2B000055556666 Charges: آخر", "1.00 REMBK:FIRST MADE UP BANK BENBK:SECOND", "MADE UP BANK SAUDI ARABIA FULAN ALFULANI"], amount: -1850 },
+    { date: "20/11/2026", lines: ["CITY:Digital Channel رسوم تحويل"], amount: -1 },
+    { date: "19/11/2026", lines: ["SOFTCO INC شراء نقاط بيع دولي SAN MATEO", "CITY:900123458MCF ***1234 MCC-5734 USD: 30.00 USA", ":SOFTCO INC SAN MATEO 1.0000 MC1234 VAT CHRG:", "0.35 Charges:"], amount: -115.16, extra: [["2.31", 201]] },
+    { date: "18/11/2026", lines: ["شراء عبر نقاط بيع - Apple Pay MAGHSALAT ALNOOR", "CITY:900123459SAM MCC-7542 RIYADH MC1234 ***1234", "الي دولي صراف VAT CHRG:"], amount: -45, extra: vat("0.00", "0.00", 226) },
+    { date: "17/11/2026", lines: ["إيداع رواتب SA /PAYROLL/ ت MADEUPSARI شركة مثال", "EXTN000111222ABCD التجارية"], amount: 9000 },
+  ];
+  const { page, balances } = historyPage(rows);
+  const grid = pdfGrid([page]);
+  assert.deepEqual(grid[0], ["Date", "Description", "Amount", "Balance"], "each column once, however many times the header names it");
+  assert.equal(grid.length - 1, rows.length);
+  // Every amount under «Amount» and every balance under «Balance»: a number inside a description makes no column.
+  grid.slice(1).forEach((r, i) => {
+    assert.equal(amountOf(r[2])?.value, Math.abs(rows[i].amount), `row ${i} amount: ${r[2]}`);
+    assert.equal(Number(r[3].replace(/,/g, "")), balances[i], `row ${i} balance: ${r[3]}`);
+  });
+  // Each row keeps its own lines and nobody else's: a row of four lines owns the two under its date's line, though
+  // the next row's first line stands just as near.
+  rows.forEach((r, i) => {
+    const said = grid[i + 1][1];
+    for (const line of r.lines) for (const word of line.split(" ").filter((w) => /[A-Za-z؀-ۿ]{4,}/.test(w)).slice(0, 3)) assert.ok(said.includes(word), `row ${i} keeps «${word}»: ${said}`);
+    const next = rows[i + 1];
+    if (next && next.lines[0] !== r.lines[0]) assert.ok(!said.includes(next.lines[0].split(" ").slice(0, 3).join(" ")), `row ${i} holds none of the next row's first line: ${said}`);
+  });
+  assert.match(grid[2][1], /FULAN ALFULANI$/, "the name on a transfer stays on the transfer");
+  assert.doesNotMatch(grid[5][1], /FULAN/, "and is not the first word of the row after it");
+
+  const r = readRows(grid);
+  // The statement checks itself: every row moves the balance by exactly its amount.
+  assert.deepEqual(r.proof, { checked: rows.length - 1, ok: rows.length - 1, off: 0, fixed: 0 });
+  assert.equal(r.unread, 0);
+  const bought = r.txs.filter((t) => !t.move);
+  assert.deepEqual(bought.map((t) => [t.date, t.merchant, t.amount, t.mcc ?? null, t.abroad === true]), [
+    ["2026-11-24", "ZAHRAT ALMADINA", 40, "5812", false],
+    ["2026-11-19", "SOFTCO INC", 115.16, "5734", true],
+    ["2026-11-18", "MAGHSALAT ALNOOR", 45, "7542", false],
+  ]);
+  // His own money moved, the bank's charge for moving it, and money loaded on a wallet are no purchases.
+  assert.equal(r.txs.filter((t) => t.move).length, 3, "the three transfers out, as moves");
+  assert.ok(r.txs.filter((t) => t.move).every((t) => t.person), "a transfer's text may name a person");
+  assert.equal(r.ignored, rows.length - 6, "the fees and their tax, the wallet's load, and the money that came in");
+  // The kinds: the bank's own code where our names say nothing; a purchase abroad is «صرف برا السعودية» whatever it sold.
+  const s = summarize(r.txs, {}, [], { months: 1 });
+  assert.equal(s.monthly.dining, 40);
+  assert.equal(s.monthly.international, 120);
+  assert.equal(s.monthly.other, 50);
+  assert.equal(s.unknown, 0);
+  assert.deepEqual(namesToAsk(r.txs, {}, []), [], "no name needs a second opinion when the bank's code tells the kind");
+});
+
+/** Pages laid out like a card's statement printed over a form: fixed-width text, the columns' names in the picture behind (so none in the text), the card's own figures at the head and foot of every page. */
+function cardPages(rows: { post: string; made: string; name: string; cur?: string; orig: number; rate?: number; fee?: number; vat?: number; way?: "D" | "C"; kind?: string }[], perPage = 6): PdfItem[][] {
+  const at = (s: string, x: number, y: number): PdfItem => ({ s, x, y, w: s.length * 4.8, h: 8 });
+  const two = (n: number): string => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pages: PdfItem[][] = [];
+  for (let from = 0; from < rows.length; from += perPage) {
+    const page: PdfItem[] = [
+      at("FULAN ALFULANI", 317, 624), at("0", 317, 614), at("0", 317, 604), at("MADINAT MITHAL", 317, 595),
+      at("4000 12XX XXXX 9876", 43, 545), at("SA0000000000Q000000001", 245, 545),
+      at("20,000.00", 77, 515), at("31/10/26", 293, 515), at("25/11/26", 461, 515),
+      at("01/10/26", 34, 486), at("-", 82, 486), at("31/10/26", 96, 486), at("21,480.55", 288, 486), at("0.00", 480, 486),
+      at("Transaction Details of the Card 4000 XXXX XXXX 9876", 38, 416),
+    ];
+    rows.slice(from, from + perPage).forEach((r, i) => {
+      const y = 397 - i * 30;
+      const rate = r.rate ?? 1;
+      const total = Math.round((r.orig * rate + (r.fee ?? 0) + (r.vat ?? 0)) * 100) / 100;
+      const right = (s: string, edge: number): PdfItem => at(s, edge - s.length * 4.8, y);
+      page.push(at(r.post, 29, y), at(r.made, 82, y), at(r.name, 134, y), at(r.cur ?? "SAR", 283, y), right(two(r.orig), 341), at(rate.toFixed(5), 370, y), right(two(r.fee ?? 0), 461), right(two(r.vat ?? 0), 499), right(two(total), 542), at(r.way ?? "D", 557, y));
+      if (r.kind !== "") page.push(at(r.kind ?? "PURCHASE", 144, y - 10), ...(r.kind == null ? [at("+", 509, y - 10), at(String(Math.max(1, Math.round(total / 8))), 523, y - 10), at("Miles", 542, y - 10)] : []));
+    });
+    page.push(at("-2,150.40", 62, 189), at("6,210.35", 144, 189), at("5,480.10", 259, 189), at("18", 398, 189), at("250.00", 480, 189), at("41.25", 48, 159), at("0.00", 187, 159), at("-1,090.15", 274, 159));
+    pages.push(page);
+  }
+  return pages;
+}
+
+test("a real layout: a card's statement over a form, with no header in its text", () => {
+  const rows = [
+    { post: "04/10/26", made: "01/10/26", name: "QAHWAT ALSABAH", orig: 13 },
+    { post: "04/10/26", made: "01/10/26", name: "MAHATTAT WAQOOD 9001", orig: 30 },
+    { post: "05/10/26", made: "03/10/26", name: "STC", orig: 245.93 },
+    { post: "06/10/26", made: "04/10/26", name: "SOFTCO INC", cur: "USD", orig: 30, rate: 3.7518, fee: 3.1, vat: 0.47 },
+    { post: "07/10/26", made: "05/10/26", name: "QAHWAT ALSABAH", orig: 13 },
+    // The same coffee twice in a day, the second at the head of the next page: two purchases, not a row printed twice.
+    { post: "08/10/26", made: "06/10/26", name: "QAHWAT ALSABAH", orig: 13 },
+    { post: "08/10/26", made: "06/10/26", name: "QAHWAT ALSABAH", orig: 13 },
+    { post: "09/10/26", made: "07/10/26", name: "WALLET BANK", orig: 200, fee: 6, vat: 0.9, kind: "CASH" },
+    { post: "10/10/26", made: "10/10/26", name: "CREDIT CARD SETTLEME", orig: 4315, way: "C" as const, kind: "" },
+    { post: "11/10/26", made: "09/10/26", name: "SAYDALIYAT ALHAYAT", orig: 403 },
+    { post: "12/10/26", made: "12/10/26", name: "SAYDALIYAT ALHAYAT", orig: 403, way: "C" as const, kind: "TRANSACTION REVERSAL" },
+    { post: "13/10/26", made: "11/10/26", name: "MATAAM ALBUSTAN", orig: 89.5 },
+    { post: "14/10/26", made: "12/10/26", name: "EUROSHOP GMBH", cur: "EUR", orig: 10, rate: 4.4012, fee: 1.21, vat: 0.18 },
+    { post: "15/10/26", made: "13/10/26", name: "MAHATTAT WAQOOD 9011", orig: 50 },
+    { post: "16/10/26", made: "14/10/26", name: "QAHWAT ALSABAH", orig: 15 },
+    { post: "17/10/26", made: "15/10/26", name: "BAQALAT ALHAY", orig: 61.5 },
+    { post: "18/10/26", made: "16/10/26", name: "QAHWAT ALSABAH", orig: 13 },
+    { post: "19/10/26", made: "17/10/26", name: "MATAAM ALBUSTAN", orig: 120 },
+  ];
+  const pages = cardPages(rows);
+  assert.equal(pages.length, 3);
+  const grid = pdfGrid(pages);
+  assert.deepEqual(grid[0], ["Date", "Description", "Currency", "Amount", "DR/CR"], "the names its columns would have");
+  // One row for each row of the statement: the card's limit and the statement's period, at the head of every page,
+  // are no payments (read as rows they were two purchases of tens of thousands on every page).
+  assert.equal(grid.length - 1, rows.length);
+  assert.ok(!grid.some((r) => r.includes("20,000.00") || r.includes("21,480.55") || r.includes("6,210.35")));
+  // The payment is the amount in riyals, the row's last: the purchase's own amount times its rate, with the fee and the tax.
+  assert.deepEqual(grid[4], ["2026-10-06", "SOFTCO INC PURCHASE", "USD", "116.12", "DR"]);
+  assert.deepEqual(grid[1], ["2026-10-04", "QAHWAT ALSABAH PURCHASE", "SAR", "13.00", "DR"]);
+  assert.deepEqual(grid[3], ["2026-10-05", "STC PURCHASE", "SAR", "245.93", "DR"], "a shop of three letters is a shop, not a currency");
+  assert.deepEqual(grid[9], ["2026-10-10", "CREDIT CARD SETTLEME", "SAR", "4,315.00", "CR"]);
+
+  const r = readRows(grid);
+  assert.equal(r.unread, 0);
+  assert.equal(r.proof, undefined, "a card's statement keeps no balance to check against");
+  // Out: the settlement and the reversal (money in), and the cash taken on the card (his own money).
+  assert.equal(r.ignored, 3);
+  assert.equal(r.txs.length, rows.length - 3);
+  const total = (list: StatementTx[]): number => Math.round(list.reduce((t, x) => t + x.amount, 0) * 100) / 100;
+  assert.equal(total(r.txs), Math.round((13 * 5 + 15 + 30 + 245.93 + 116.12 + 403 + 89.5 + 45.4 + 50 + 61.5 + 120) * 100) / 100);
+  assert.equal(r.txs.filter((t) => t.merchant === "QAHWAT ALSABAH" && t.date === "2026-10-08").length, 2, "both of the same day's coffees");
+  assert.deepEqual(r.txs.filter((t) => t.abroad).map((t) => [t.merchant, t.amount]), [["SOFTCO INC", 116.12], ["EUROSHOP GMBH", 45.4]]);
+  assert.ok(r.txs.every((t) => !/PURCHASE|SAR|\d\.\d{5}/.test(t.merchant)), "a shop's name carries no word of the row's kind, its money or its rate");
+  assert.equal(summarize(r.txs, {}, [], { months: 1 }).monthly.international, 160);
+});
+
+test("the same card statement on one page: its head is still no payment", () => {
+  const rows = [
+    { post: "04/10/26", made: "01/10/26", name: "QAHWAT ALSABAH", orig: 13 },
+    { post: "04/10/26", made: "01/10/26", name: "MAHATTAT WAQOOD 9001", orig: 30 },
+    { post: "05/10/26", made: "03/10/26", name: "MATAAM ALBUSTAN", orig: 89.5 },
+    { post: "06/10/26", made: "04/10/26", name: "BAQALAT ALHAY", orig: 61.5 },
+    { post: "07/10/26", made: "05/10/26", name: "QAHWAT ALSABAH", orig: 15 },
+  ];
+  const grid = pdfGrid(cardPages(rows));
+  assert.equal(grid.length - 1, rows.length);
+  const r = readRows(grid);
+  assert.deepEqual([r.txs.length, r.unread, Math.round(r.txs.reduce((t, x) => t + x.amount, 0) * 100) / 100], [5, 0, 209]);
+});
+
+test("a shop's whole name is read by whole words: «AL» and «SA» make no petrol station", () => {
+  for (const name of ["MUASSASAT AL FULAN EST", "FULANCARD SA", "AL FULANI RESTAU", "FULAN BIN FULAN AL"]) {
+    const s = summarize([{ date: "2026-11-01", merchant: name, amount: 100 }], {}, [], { months: 1 });
+    assert.equal(s.monthly.fuel, 0, name);
+  }
+  assert.equal(summarize([{ date: "2026-11-01", merchant: "ALDREES 9001", amount: 100 }], {}, [], { months: 1 }).monthly.fuel, 100);
+});
+
+test("the bank's own words: a fee on a transfer, cash on a card, a wallet's load, and a purchase that names a terminal", () => {
+  const read = (text: string, amount = "-10.00") => readStatement(["Date,Description,Amount", `01/11/2026,${text},${amount}`, "02/11/2026,POS PURCHASE PANDA,-20.00"].join("\n"));
+  assert.equal(read("CITY:Digital Channel رسوم تحويل").txs.length, 1, "the fee on a transfer is no purchase");
+  assert.equal(read("ضريبة القيمة المضافة").txs.length, 1);
+  assert.equal(read("TRANSFER FEE").txs.length, 1);
+  assert.equal(read("WALLET BANK CASH").txs.length, 1, "cash taken on a card");
+  assert.equal(read("CASH AND CARRY MARKET").txs.length, 2, "a shop with «cash» in its name is a shop");
+  assert.equal(read("walletco MCC-6540 شراء انترنت").txs.length, 1, "money loaded on a wallet, by the bank's own code");
+  assert.equal(read("walletco CITY:900SAM MCC-6012 Riyadh شراء انترنت").txs.length, 1, "the same for the code a wallet shares with finance companies");
+  assert.equal(read("TAMARA CITY:900SAM MCC-6012 Riyadh شراء انترنت").txs.length, 2, "an instalment under that code is a payment of his, and stays");
+  // A purchase the bank tags with a terminal's kind is still a purchase, and one made at home.
+  const tagged = read("شراء عبر نقاط بيع - Apple Pay MAGHSALAT ALNOOR CITY:900SAM MCC-7542 RIYADH MC1234 ***1234 الي دولي صراف VAT CHRG: 0.00 Charges: 0.00");
+  assert.deepEqual(tagged.txs.map((t) => [t.merchant, t.abroad === true, t.mcc]), [["MAGHSALAT ALNOOR", false, "7542"], ["PANDA", false, undefined]]);
+  assert.equal(shopOf("SOFTCO INC شراء نقاط بيع دولي SAN MATEO CITY:900MCF ***1234 MCC-5734 USD: 30.00 USA :SOFTCO INC SAN MATEO 1.0000 MC1234 VAT CHRG: 0.35 Charges: 2.31"), "SOFTCO INC");
+  assert.equal(shopOf("walletco CITY:900SAM MCC-6012 Riyadh شراء انترنت MC1234 ***1234 VAT CHRG: 0.00 Charges: 0.00"), "walletco");
+});
+
+test("the bank's own code for a merchant: the kinds the site knows, «أخرى» for the rest, and money that only moved", async () => {
+  const { mccKind } = await import("./statement-mcc");
+  assert.deepEqual(["5411", "5812", "5814", "5541", "5816", "5651", "3015", "7011", "4722"].map(mccKind), ["groceries", "dining", "dining", "fuel", "online", "shopping", "travel", "travel", "travel"]);
+  assert.deepEqual(["5912", "8011", "7230", "7542", "0742", "9399"].map(mccKind), ["other", "other", "other", "other", "other", "other"]);
+  assert.deepEqual(["6540", "6012", "6011", "4829"].map(mccKind), ["own", "own", "own", "own"]);
+  assert.deepEqual([undefined, "", "12", "abcd", "54111"].map((c) => mccKind(c)), [null, null, null, null, null]);
 });

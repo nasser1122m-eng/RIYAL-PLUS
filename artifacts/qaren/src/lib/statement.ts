@@ -1,5 +1,6 @@
 import { plainText } from "./bank-sms";
 import { nameCategory } from "./statement-names";
+import { mccKind } from "./statement-mcc";
 import { DAILY_CATS, categoryOf, merchantKey, type DailyCat, type KnownStore } from "./daily";
 
 /**
@@ -13,6 +14,11 @@ import { DAILY_CATS, categoryOf, merchantKey, type DailyCat, type KnownStore } f
  * It reads a table: a CSV file as banks export it (or as a spreadsheet saves it), or rows pasted from a statement.
  * No real statements were at hand when this was written, so it goes by what such tables share: a date, a description
  * and an amount in each row, with or without a header. Rows it cannot read are counted and left out, never guessed.
+ *
+ * 30 Nov 2026: the first real statements (two of the owner's own) showed what the made-up ones had not. What a bank
+ * itself prints beside a purchase is now read: its code for the merchant's kind (lib/statement-mcc.ts), its word
+ * for a purchase made abroad, the money a card's purchase was made in. And what is nobody's purchase is left out: the
+ * bank's fee on a transfer and the tax on it, cash taken on a card, money loaded on a wallet.
  *
  * 28 Nov 2026 (the owner: «يرفع كشف حساب لآخر شهر أو شهرين أو 3 شهور» on «محفظتي»): the same reading now takes a
  * table from any file (lib/statement-grid.ts turns a PDF, an Excel sheet or a CSV into rows of cells), keeps only the
@@ -31,6 +37,10 @@ export interface StatementTx {
   person?: boolean;
   /** The row itself says it was bought on the internet: its kind when the shop's name does not tell. */
   online?: boolean;
+  /** The row itself says it was bought abroad: the bank's word for it («دولي»), or an amount in another country's money beside the riyals. */
+  abroad?: boolean;
+  /** The merchant's category code as the bank printed it beside the purchase («MCC-5411»): the bank's own word for the shop's kind. */
+  mcc?: string;
 }
 
 export interface StatementRead {
@@ -110,6 +120,25 @@ const INCOME = /(راتب|رواتب|salary|payroll|إيداع|ايداع|deposi
 /** Money that only moves between his own things: never spending, never a commitment. */
 const OWN = /(سداد بطاقة|تسديد بطاقة|card payment|سحب نقدي|صراف|\batm\b|cash withdrawal)/i;
 const MOVE = /(حوالة|حواله|تحويل|transfer|سداد|sadad)/i;
+/**
+ * The bank's own charge for moving money, and the tax on that charge: a few halalas beside each transfer, on a row
+ * of their own. No shop took them and no card returns on them, so they are no spending on a kind and no commitment.
+ * (A purchase's row may name a tax too, «VAT CHRG: 0.00»: a row that says it is a purchase is one.)
+ */
+const BANK_FEE = /(رسوم\s+(?:ال)?(?:تحويل|حوال[ةه])|ضريبة\s+القيمة\s+المضافة|transfer\s+(?:fee|charge)s?|vat\s+on\s+(?:fee|charge)s?)/i;
+/** A card statement's own word for cash taken on the card, as the row's kind («CASH», «CASH ADVANCE»): his own money, never a purchase. */
+const CASH_KIND = /\bcash(?:\s+(?:advance|withdrawal))?\s*$/i;
+/** The merchant's category code, as a statement prints it beside a purchase: «MCC-5411», «MCC: 5411». */
+const MCC = /\bMCC\s*[-:]?\s*(\d{4})\b/i;
+/**
+ * The bank's word for a purchase made abroad («شراء نقاط بيع دولي», «مشتريات دولية», «international purchase»), or
+ * the purchase's own money named beside its amount («USD: 25.00»). The word alone is not enough: a purchase at home
+ * may carry «صراف آلي دولي» for the kind of terminal it went through.
+ */
+const ABROAD = /((?:شراء|مشتريات)[^،,]{0,25}دولي|international\s+(?:purchase|pos|transaction)|\bintl\b|\b(?:USD|EUR|GBP|AED|KWD|BHD|QAR|OMR|EGP|JOD|TRY|INR|CHF|JPY|CNY|CAD|AUD)\s*:\s*\d)/i;
+/** A column that names the money each row was paid in. */
+const HEAD_CURRENCY = /^(?:currency|ccy|العملة|عملة)$/i;
+const RIYALS = /^(?:SAR|SR|ر\.?\s?س\.?|ريال|﷼)?$/i;
 /**
  * The statement's own lines inside its table: a balance carried over, a total. Never a payment. (The Arabic for an
  * opening, a closing and an earlier balance is also read with letters missing: a font whose table is broken drops
@@ -224,14 +253,33 @@ function balanceOf(raw: string): number | null {
  * money went, and they change from row to row, which would hide a payment that repeats.
  */
 const WORDS_OUT = /\b(?:pos|purchase|mada|visa|master\s?card|apple\s?pay|ecom(?:merce)?|e-commerce|online|internet|card|ref(?:erence)?(?:\s?no)?|auth(?:orization)?|trx|txn|contactless|atheer|sadad|bill\s?payment|sar|usd|eur|gbp|aed|kwd|bhd|qar|omr|egp)\b\.?/gi;
-const WORDS_OUT_AR = /(?:عملية\s+)?(?:شراء|مشتريات)(?:\s+عبر)?(?:\s+نقاط\s+(?:ال)?بيع|\s+(?:ال)?[اإ]نترنت)?|نقاط\s+(?:ال)?بيع|عبر\s+(?:ال)?[اإ]نترنت|بطاقة\s+رقم|(?:سداد|دفع)\s+(?:ال)?(?:فاتورة|فواتير)(?:\s+سداد)?/g;
+/** What a bank prints round a purchase besides the shop: its category code, the card's last digits after the network's letters, the tax and the charges. */
+const CODES_OUT = /\bMCC\s*[-:]?\s*\d{4}\b|\b(?:MC|VISA|MADA)\d{4}\b|\bVAT\s+CHRG\s*:?|\bCharges?\s*:/gi;
+const BOUGHT_AR = String.raw`(?:عملية\s+)?(?:شراء|مشتريات)(?:\s+عبر)?(?:\s+نقاط\s+(?:ال)?بيع(?:\s+دولي[ةه]?)?|\s+(?:ال)?[اإ]نترنت)?`;
+const WORDS_OUT_AR = new RegExp(String.raw`${BOUGHT_AR}|نقاط\s+(?:ال)?بيع|عبر\s+(?:ال)?[اإ]نترنت|بطاقة\s+رقم|(?:سداد|دفع)\s+(?:ال)?(?:فاتورة|فواتير)(?:\s+سداد)?`, "g");
+const BOUGHT_PHRASE = new RegExp(BOUGHT_AR);
 /** A token of digits and marks only: a branch, a time, a reference. (Arabic letters are not «\w» to a pattern, so the marks are named.) */
 const MARKS_ONLY = /^[\d.,:;/\\|#*()[\]{}<>+=_~'"!?@%$^-]+$/;
 export function shopOf(text: string): string {
   const plain = text.replace(/\s+/g, " ").trim();
-  const kept = plain
+  // A large bank here writes a purchase as the shop, then «CITY:» and what it knows of the purchase (the terminal,
+  // the category code, the card, the tax): «<shop> CITY:… شراء انترنت …», «شراء عبر نقاط بيع - Apple Pay <shop>
+  // CITY:…», and for one made abroad «<shop> شراء نقاط بيع دولي <town> CITY:…». The shop stands before «CITY:», on
+  // the one side of the bank's words for a purchase that holds a name.
+  const at = plain.search(/\bCITY\s*:/i);
+  let from = plain;
+  if (at > 2) {
+    from = plain.slice(0, at);
+    const said = BOUGHT_PHRASE.exec(from);
+    if (said) {
+      const before = from.slice(0, said.index).trim();
+      from = /[A-Za-z\u0600-\u06FF]{2,}/.test(before) ? before : from.slice(said.index + said[0].length);
+    }
+  }
+  const kept = from
     // «3 OF 4» on an instalment's row: which one it is, not who took it.
     .replace(/\b\d+\s*(?:of|من)\s*\d+\b/gi, " ")
+    .replace(CODES_OUT, " ")
     .replace(WORDS_OUT, " ")
     .replace(WORDS_OUT_AR, " ")
     .split(/\s+/)
@@ -240,7 +288,7 @@ export function shopOf(text: string): string {
     .join(" ")
     .replace(/^[\s\-:/|.,]+|[\s\-:/|.,]+$/g, "")
     .trim();
-  return (kept.length >= 3 ? kept : plain).slice(0, 60);
+  return (kept.length >= 3 ? kept : from.trim().length >= 3 ? from.trim() : plain).slice(0, 60);
 }
 
 interface Row {
@@ -257,6 +305,8 @@ interface Row {
   /** One amount column, or no header at all. */
   amount: Amount | null;
   balance: number | null;
+  /** The money the row was paid in, from a column that names it; empty when the statement has none. */
+  cur: string;
 }
 
 /** The statement's rows, once the file is a table: a header when it has one, then a date, a description and an amount in each row. */
@@ -320,10 +370,12 @@ export function readRows(grid: Grid): StatementRead {
   const amounts = head ? columns.filter((i) => i !== cWay && HEAD_AMOUNT.test(head[i] ?? "") && !/(رصيد|balance|تاريخ|date)/i.test(head[i] ?? "")).sort((x, y) => amountRank(head[x]) - amountRank(head[y]) || x - y) : [];
   const cAmount = twoColumns ? -1 : cOutRaw >= 0 ? cOutRaw : (amounts[0] ?? -1);
   const cBalance = col(HEAD_BALANCE);
+  // A column that names the money each row was paid in (a card's statement): a row not in riyals was bought abroad.
+  const cCur = head ? head.findIndex((c, i) => i !== cWay && HEAD_CURRENCY.test(c)) : -1;
   // The description. A table may hold several columns of words (a kind of transaction, the shop, a channel): the
   // shop is the one whose words change most from row to row, unless the header's own description does about as
   // well. A column of references changes on every row and says nothing, so it is never the one.
-  const taken = new Set([cDate, cOut, cIn, cAmount, cBalance, cWay, ...amounts]);
+  const taken = new Set([cDate, cOut, cIn, cAmount, cBalance, cWay, cCur, ...amounts]);
   const wordy = (i: number): boolean => {
     const cells = filled(i);
     return cells.length > 0 && cells.filter((c) => dateOf(c) == null && amountOf(c) == null).length >= cells.length * 0.5 && !(head && HEAD_DATE.test(head[i] ?? ""));
@@ -359,7 +411,7 @@ export function readRows(grid: Grid): StatementRead {
     const text = (cText >= 0 ? r[cText] : undefined) || [...loose].sort((a, b) => b.length - a.length)[0] || "";
     const words = (head ? textCols.map((i) => r[i] ?? "").filter((c) => c && !isCode(c)) : loose).join(" ");
     const way = cWay >= 0 ? (WAY_OUT.test(r[cWay] ?? "") ? "out" : WAY_IN.test(r[cWay] ?? "") ? "in" : null) : null;
-    const row: Row = { date, text, words: words || text, way, out: null, inn: null, amount: null, balance: cBalance >= 0 ? balanceOf(r[cBalance] ?? "") : null };
+    const row: Row = { date, text, words: words || text, way, out: null, inn: null, amount: null, balance: cBalance >= 0 ? balanceOf(r[cBalance] ?? "") : null, cur: cCur >= 0 ? (r[cCur] ?? "").trim() : "" };
     if (cOut >= 0) {
       row.out = amountOf(r[cOut] ?? "")?.value ?? null;
       row.inn = cIn >= 0 ? (amountOf(r[cIn] ?? "")?.value ?? null) : null;
@@ -486,8 +538,16 @@ export function readRows(grid: Grid): StatementRead {
     if (NOT_A_ROW.test(x.words) || still(i)) return void own++;
     if (amount == null) return void out.unread++;
     if (way === "in") return void out.ignored++;
-    if (INCOME.test(x.words) || OWN.test(x.words)) return void out.ignored++;
-    out.txs.push({ date: x.date, merchant: shopOf(x.text), amount, ...(MOVE.test(x.words) ? { move: true } : {}), ...(PERSON.test(x.words) ? { person: true } : {}), ...(ONLINE.test(x.words) ? { online: true } : {}) });
+    // Money in by its own name, and his own money moved (cash, a card's settlement). A row the bank itself calls a
+    // purchase is one, whatever else its text holds («صراف آلي دولي» beside a purchase names the terminal, not cash).
+    if (INCOME.test(x.words) || (OWN.test(x.words) && !BOUGHT.test(x.words))) return void out.ignored++;
+    const mcc = MCC.exec(x.words)?.[1];
+    // His own money, or the bank's charge for moving it: the fee on a transfer and its tax, cash taken on a card,
+    // money loaded on a wallet (by the bank's own code for the merchant). Never a purchase. The same code is also a
+    // finance company's, so a row that names an instalment stays: that is a payment of his, and one to follow.
+    if ((BANK_FEE.test(x.words) && !BOUGHT.test(x.words)) || CASH_KIND.test(x.words) || (mccKind(mcc) === "own" && !LOAN_NAMES.test(x.words))) return void out.ignored++;
+    const abroad = !RIYALS.test(x.cur) || ABROAD.test(x.words);
+    out.txs.push({ date: x.date, merchant: shopOf(x.text), amount, ...(MOVE.test(x.words) ? { move: true } : {}), ...(PERSON.test(x.words) ? { person: true } : {}), ...(ONLINE.test(x.words) ? { online: true } : {}), ...(abroad ? { abroad: true } : {}), ...(mcc ? { mcc } : {}) });
   });
   if (own > 0) out.own = own;
   return out;
@@ -619,8 +679,20 @@ const EVERYDAY: DailyCat[] = ["groceries", "dining", "fuel", "shopping"];
  * carries most (lib/statement-names.ts); then the second opinion; then the row's own word that it was online.
  */
 const ownKind = (merchant: string, answered: Record<string, DailyCat>, stores: KnownStore[]): DailyCat | null => categoryOf(merchant, answered, stores) ?? nameCategory(merchant);
+/**
+ * What the row and our own names tell, with nobody asked. In order: what he answered for this shop before; the row's
+ * own word that it was bought abroad (that is its kind, whatever the shop sells: «صرف برا السعودية»); the shops we
+ * know by name; then the bank's own code for the merchant, when the statement prints one.
+ */
+const knownKind = (t: StatementTx, answered: Record<string, DailyCat>, stores: KnownStore[]): DailyCat | null => {
+  const mine = answered[merchantKey(t.merchant)];
+  if (mine) return mine;
+  if (t.abroad) return "international";
+  const byCode = mccKind(t.mcc);
+  return ownKind(t.merchant, answered, stores) ?? (byCode && byCode !== "own" ? byCode : null);
+};
 const catOf = (t: StatementTx, answered: Record<string, DailyCat>, stores: KnownStore[], verdicts: Record<string, Verdict>): DailyCat | null =>
-  ownKind(t.merchant, answered, stores) ?? verdicts[merchantKey(t.merchant)]?.cat ?? (t.online ? "online" : null);
+  knownKind(t, answered, stores) ?? verdicts[merchantKey(t.merchant)]?.cat ?? (t.online ? "online" : null);
 
 /**
  * What the statement says: what repeats, and a month's spending on each kind without it.
@@ -700,7 +772,7 @@ export function namesToAsk(txs: StatementTx[], answered: Record<string, DailyCat
     if (t.person) continue;
     const key = merchantKey(t.merchant);
     if (key.length < 3) continue;
-    const row = by.get(key) ?? { name: t.merchant, sum: 0, list: [], kind: ownKind(t.merchant, answered, stores), move: t.move === true };
+    const row = by.get(key) ?? { name: t.merchant, sum: 0, list: [], kind: knownKind(t, answered, stores), move: t.move === true };
     row.sum += t.amount;
     row.list.push(t);
     by.set(key, row);

@@ -26,6 +26,16 @@ test("it reads while he is still typing, and only when one kind fits", () => {
   assert.equal(placeCategory("م"), null);
 });
 
+test("a name that is already whole is read by whole words: the start of a word is only for the box he is typing in", () => {
+  // «al» is how «aldrees» starts, and a word of half the shops in the country.
+  assert.equal(placeCategory("al"), "fuel");
+  assert.equal(placeCategory("al", false), null);
+  assert.equal(placeCategory("MUASSASAT AL FULAN EST", false), null);
+  assert.equal(placeCategory("FULANCARD SA", false), null);
+  assert.equal(placeCategory("ALDREES 9001", false), "fuel");
+  assert.equal(placeCategory("مطعم الزلال", false), "dining");
+});
+
 test("spending outside the kingdom is its own kind, and «برا» alone is not", () => {
   assert.equal(placeCategory("برا السعودية"), "international");
   assert.equal(placeCategory("خارج المملكة"), "international");

@@ -413,12 +413,37 @@ const validHead = (cols: HeadCol[]): boolean => {
 /** A header names its columns; a line of the account's details («Statement Date: 30/11/2026») carries values. */
 const kindOfHead = (text: string): HeadKind | null => (/\d/.test(text) ? null : headKind(text));
 
+/**
+ * A header that names every column twice, in English at one end of the column and in Arabic at the other («Date …
+ * التاريخ | Description … الوصف | Amount … المبلغ | Balance … الرصيد», a large bank's «Transactions History»): each pair
+ * is one column, as wide as both names. Left as two, the second «Balance» is taken for a column of its own, and every
+ * column of numbers is then read under the wrong name. Only where the header is written that way throughout (two
+ * pairs or more): one name in each language, of the same kind, side by side.
+ */
+function pairUp(cols: HeadCol[]): HeadCol[] {
+  const sorted = [...cols].sort((a, b) => a.x0 - b.x0);
+  const pairs: [number, number][] = [];
+  for (let i = 0; i + 1 < sorted.length; i++) {
+    const [a, b] = [sorted[i], sorted[i + 1]];
+    if (a.kind === b.kind && ARABIC.test(a.text) !== ARABIC.test(b.text) && !pairs.some(([, j]) => j === i)) pairs.push([i, i + 1]);
+  }
+  if (pairs.length < 2) return cols;
+  const second = new Set(pairs.map(([, j]) => j));
+  return sorted.flatMap((c, i) => {
+    if (second.has(i)) return [];
+    const pair = pairs.find(([a]) => a === i);
+    return pair ? [{ ...c, text: `${c.text} ${sorted[pair[1]].text}`, x1: Math.max(c.x1, sorted[pair[1]].x1) }] : [c];
+  });
+}
+
 /** One line that is a header by itself: the header again on a later page, or part-way down one. */
 function headingLine(line: Line): Heading | null {
-  const cols = line.cells.flatMap((c) => {
-    const kind = kindOfHead(c.text);
-    return kind ? [{ kind, text: c.text, x0: c.x0, x1: c.x1 }] : [];
-  });
+  const cols = pairUp(
+    line.cells.flatMap((c) => {
+      const kind = kindOfHead(c.text);
+      return kind ? [{ kind, text: c.text, x0: c.x0, x1: c.x1 }] : [];
+    }),
+  );
   return validHead(cols) ? { lines: [line], cols } : null;
 }
 
@@ -460,10 +485,12 @@ function headingAbove(lines: Line[], at: number): Heading | null {
           else merged.push({ ...c });
         }
       }
-      const cols = merged.flatMap((c) => {
-        const kind = kindOfHead(c.text);
-        return kind ? [{ kind, text: c.text, x0: c.x0, x1: c.x1 }] : [];
-      });
+      const cols = pairUp(
+        merged.flatMap((c) => {
+          const kind = kindOfHead(c.text);
+          return kind ? [{ kind, text: c.text, x0: c.x0, x1: c.x1 }] : [];
+        }),
+      );
       const count = new Set(cols.map((c) => c.kind)).size;
       if (validHead(cols) && (count > kinds || (count === kinds && block.length < size))) {
         kinds = count;
@@ -509,7 +536,16 @@ interface Payment {
   bare: string;
   /** The cells of its line that are words: where on the page this statement keeps its descriptions. */
   cells: Cell[];
+  /** The money the purchase was made in, when its line has a cell that says nothing else («SAR», «USD»). */
+  cur: string | null;
+  /** Its line carries a rate of exchange (a number of four decimals or more): a card's statement, which prints the purchase's own amount before the riyals. */
+  rate: boolean;
 }
+
+/** A rate of exchange as a card's statement prints it beside each purchase: «1.00000», «3.75180». Never an amount. */
+const RATE = /^\d{1,3}\.\d{4,6}$/;
+/** The statement's period, at the head of a page: «01/10/26 - 31/10/26», with its totals beside it. A line that opens so is no payment. */
+const PERIOD = new RegExp(`^${DATE_SHAPE}\\s*(?:-|–|—|to|[إا]لى|حتى)\\s*${DATE_SHAPE}`, "i");
 
 const NUMERIC: HeadKind[] = ["out", "in", "amount", "balance"];
 const NAME_OF: Record<string, string> = { out: "Debit", in: "Credit", amount: "Amount", balance: "Balance" };
@@ -565,16 +601,36 @@ export function pdfGrid(pages: PdfItem[][]): Grid {
   }
   const base = left > right ? "ltr" : "rtl";
   const all = pages.map((page) => linesOf(page, base));
+  // What every page carries in the same place and the same words is the page's own: the card's limit and the
+  // statement's dates at its head, its totals at its foot. A payment never stands so on most pages. (A real card
+  // statement printed over a form: its head, read as rows, was two payments of tens of thousands on every page.)
+  const furniture = new Set<Line>();
+  if (all.length >= 3) {
+    const seen = new Map<string, Line[]>();
+    all.forEach((lines) => {
+      const here = new Set<string>();
+      for (const l of lines) {
+        const key = `${Math.round(l.y)}|${l.cells.map((c) => c.text).join("|")}`;
+        if (here.has(key)) continue;
+        here.add(key);
+        seen.set(key, [...(seen.get(key) ?? []), l]);
+      }
+    });
+    const most = Math.max(3, Math.ceil(0.6 * all.filter((lines) => lines.length > 0).length));
+    for (const list of seen.values()) if (list.length >= most) for (const l of list) furniture.add(l);
+  }
+  // The statement's period at the head of a page («01/10/26 - 31/10/26», with its totals beside it) is no payment either.
+  const notRow = (l: Line): boolean => furniture.has(l) || PERIOD.test(l.cells.map((c) => c.text).join(" "));
   // A payment is a line that carries an amount, with a date on it or right beside it: a date over its time, or a
   // cell centred between two lines of another, puts the date a little above or below the amounts' line.
   const paired = all.map((lines) => {
-    const dates = lines.flatMap((l, i) => l.cells.filter((c) => dateFirst(c.text) != null).map((cell) => ({ i, cell })));
+    const dates = lines.flatMap((l, i) => (notRow(l) ? [] : l.cells.filter((c) => dateFirst(c.text) != null).map((cell) => ({ i, cell }))));
     const taken = new Set<Cell>();
     const pairs = new Map<Line, { line: Line; cell: Cell }>();
     // Dates on the amounts' own line first; then the nearest free date within a line and a half.
     for (const reach of [0, 1.7]) {
       lines.forEach((l) => {
-        if (pairs.has(l) || !l.cells.some(isMoney)) return;
+        if (pairs.has(l) || notRow(l) || !l.cells.some(isMoney)) return;
         const near = dates
           .filter((d) => !taken.has(d.cell) && Math.abs(lines[d.i].y - l.y) <= reach * l.h + 0.01 && (lines[d.i] === l || !lines[d.i].cells.some(isMoney)))
           .sort((a, b) => Math.abs(lines[a.i].y - l.y) - Math.abs(lines[b.i].y - l.y))[0];
@@ -583,6 +639,19 @@ export function pdfGrid(pages: PdfItem[][]): Grid {
     }
     return pairs;
   });
+  // The payments' dates stand in one column. A line whose date stands elsewhere on the page is the account's own
+  // (a card's limit beside its statement date and its due date), when nearly all the others agree on where dates go.
+  {
+    const cols: { x0: number; x1: number; n: number }[] = [];
+    const every = paired.flatMap((pairs) => [...pairs.values()].map((d) => d.cell));
+    for (const c of every) {
+      const col = cols.find((k) => overlap(k, c) > 0.5 * Math.min(k.x1 - k.x0, c.x1 - c.x0));
+      if (col) (col.x0 = Math.min(col.x0, c.x0)), (col.x1 = Math.max(col.x1, c.x1)), col.n++;
+      else cols.push({ x0: c.x0, x1: c.x1, n: 1 });
+    }
+    const main = cols.sort((a, b) => b.n - a.n)[0];
+    if (main && every.length >= 5 && main.n >= 0.7 * every.length) for (const pairs of paired) for (const [line, d] of [...pairs]) if (overlap(main, d.cell) <= 0) pairs.delete(line);
+  }
   const isPayment = (line: Line, pageNo: number): boolean => paired[pageNo].has(line);
 
   // The header: over the first payment of a page, or a line that is one by itself. Rows count from the document's
@@ -607,6 +676,59 @@ export function pdfGrid(pages: PdfItem[][]): Grid {
   let heading: Heading | null = heads.find((h) => h.over != null)?.over ?? null;
   if (!heading) for (const [i, lines] of all.entries()) for (const l of lines) if (!heading && heads[i].used.has(l)) heading = headingLine(l);
 
+  // Numbers that are words of a description: «VAT CHRG: 0.00 Charges: 2.50» inside a purchase's own text. Where the
+  // header names the description's column, a number that stands wholly inside that stretch, in a place where few
+  // payments carry one, is a word of it and never an amount. (Read as amounts, they made columns of their own, and
+  // the real amounts were then filed under the header's next name: a real statement's amounts came out as balances.)
+  const stretch = (() => {
+    const cols = heading?.cols ?? [];
+    const texts = cols.filter((c) => c.kind === "text");
+    if (texts.length === 0) return null;
+    const others = cols.filter((c) => c.kind !== "text");
+    return { x0: Math.max(-Infinity, ...others.filter((c) => c.x1 <= Math.min(...texts.map((t) => t.x0))).map((c) => c.x1)), x1: Math.min(Infinity, ...others.filter((c) => c.x0 >= Math.max(...texts.map((t) => t.x1))).map((c) => c.x0)) };
+  })();
+  const stray: { x0: number; x1: number }[] = [];
+  let sure = false;
+  if (stretch) {
+    const rows = all.flatMap((lines, pageNo) => lines.filter((l) => isPayment(l, pageNo)));
+    const cols: { x0: number; x1: number; n: number }[] = [];
+    for (const l of rows) {
+      const hit = new Set<object>();
+      for (const n of l.cells.filter(isMoney)) {
+        const col = cols.find((c) => overlap(c, n) > 0);
+        if (col) (col.x0 = Math.min(col.x0, n.x0)), (col.x1 = Math.max(col.x1, n.x1)), hit.has(col) || (col.n++, hit.add(col));
+        else {
+          const made = { x0: n.x0, x1: n.x1, n: 1 };
+          cols.push(made);
+          hit.add(made);
+        }
+      }
+    }
+    const inside = (c: { x0: number; x1: number }): boolean => c.x0 >= stretch.x0 - 0.5 && c.x1 <= stretch.x1 + 0.5;
+    // Only where the statement plainly keeps its amounts elsewhere: a column outside the stretch that nearly every
+    // payment fills. (A small statement whose amounts stand right against its words has no such column, and there
+    // a number beside the words is the amount.)
+    sure = rows.length >= 6 && cols.some((c) => !inside(c) && c.n >= 0.7 * rows.length);
+    if (sure) for (const c of cols) if (c.n < 0.3 * rows.length && inside(c)) stray.push(c);
+  }
+  /** A number that is a word of the description: inside its stretch, and in none of the columns the payments keep their amounts in. */
+  const inText = (c: Cell): boolean => sure && stretch != null && c.x0 >= stretch.x0 - 0.5 && c.x1 <= stretch.x1 + 0.5 && (stray.some((k) => overlap(k, c) > 0) || !columnsOfRows().some((k) => overlap(k, c) > 0));
+  // The columns the payments' own lines keep numbers in, outside the stray ones (worked out once, on first use).
+  let rowColumns: { x0: number; x1: number }[] | null = null;
+  const columnsOfRows = (): { x0: number; x1: number }[] => {
+    if (rowColumns) return rowColumns;
+    const cols: { x0: number; x1: number }[] = [];
+    for (const n of all.flatMap((lines, pageNo) => lines.filter((l) => isPayment(l, pageNo)).flatMap((l) => l.cells.filter(isMoney)))) {
+      if (stray.some((k) => overlap(k, n) > 0)) continue;
+      const col = cols.find((c) => overlap(c, n) > 0);
+      if (col) (col.x0 = Math.min(col.x0, n.x0)), (col.x1 = Math.max(col.x1, n.x1));
+      else cols.push({ x0: n.x0, x1: n.x1 });
+    }
+    return (rowColumns = cols);
+  };
+  const isSum = (c: Cell): boolean => isMoney(c) && !inText(c);
+  const isNought = (c: Cell): boolean => isZero(c) && !inText(c);
+
   const payments: Payment[] = [];
   // Where a row's description wraps: under its date's line (most reports), or around it (a cell centred up and down).
   let around = 0;
@@ -627,21 +749,29 @@ export function pdfGrid(pages: PdfItem[][]): Grid {
       }
       // Nothing over a page's header is a payment: the bank's name, the account's details, the page's title.
       if (Number.isFinite(headY) && line.y > headY) continue;
+      // The page's own lines end a description, and are never part of one.
+      if (notRow(line)) {
+        stops.push({ page: pageNo, y: line.y });
+        continue;
+      }
       const pair = paired[pageNo].get(line);
-      const nums = line.cells.filter(isMoney);
+      const nums = line.cells.filter(isSum);
       if (pair) {
         const { date, rest } = dateFirst(pair.cell.text)!;
         const wayCell = line.cells.find((c) => wayOf(c.text) != null) ?? null;
+        // The money a purchase was made in and its rate of exchange, each in a cell of its own: neither is a word of the shop's name.
+        const curCell = line.cells.find((c) => CURRENCY.test(c.text) || FOREIGN.test(c.text)) ?? null;
+        const rateCell = line.cells.find((c) => RATE.test(c.text)) ?? null;
         // What stands beside the date in its own cell (a date printed against its description), then the cells that are neither a date nor an amount.
-        const words = line.cells.filter((c) => c !== pair.cell && !isMoney(c) && !isZero(c) && !isDash(c) && !otherDate(c) && dateFirst(c.text) == null && !/^\d{1,2}:\d{2}(?::\d{2})?$/.test(c.text));
+        const words = line.cells.filter((c) => c !== pair.cell && c !== curCell && c !== rateCell && !isSum(c) && !isNought(c) && !isDash(c) && !otherDate(c) && dateFirst(c.text) == null && !/^\d{1,2}:\d{2}(?::\d{2})?$/.test(c.text));
         const rtl = nums.every((n) => n.x1 <= pair.cell.x0);
         const said = (skip: Cell | null): string => [...(rest && dateFirst(rest) == null && !/^[\d\s:.,/-]+$/.test(rest) ? [rest] : []), ...(rtl ? [...words].reverse() : words).filter((c) => c !== skip).map((c) => c.text)].join(" ");
         const text = said(null);
         // Words between the header and the first payment's line are that payment's: its cell is centred on its line.
         if (first && Number.isFinite(headY) && loose.some((l) => l.page === pageNo && l.y < headY && l.y > line.y && l.y - line.y <= 2.6 * line.h && l.cells.length > 0)) around++;
         first = false;
-        payments.push({ page: pageNo, y: line.y, h: line.h, dateX: pair.cell.x0, date, text: text ? [{ y: line.y, s: text }] : [], nums, way: wayCell ? wayOf(wayCell.text) : null, bare: wayCell ? said(wayCell) : text, cells: words.filter((c) => c !== wayCell) });
-      } else if (nums.length === 0 && !line.cells.some(isZero) && !ownLine(line.cells.map((c) => c.text).join(" "))) {
+        payments.push({ page: pageNo, y: line.y, h: line.h, dateX: pair.cell.x0, date, text: text ? [{ y: line.y, s: text }] : [], nums, way: wayCell ? wayOf(wayCell.text) : null, bare: wayCell ? said(wayCell) : text, cells: words.filter((c) => c !== wayCell), cur: curCell ? curCell.text.toUpperCase() : null, rate: rateCell != null });
+      } else if (nums.length === 0 && !line.cells.some(isNought) && !ownLine(line.cells.map((c) => c.text).join(" "))) {
         // Words: a description's other lines. A date that belongs to a payment's line is not one of them.
         // A line of digits alone (a branch's number, a reference) is still a line of its cell: where the lines stand tells whose they are.
         loose.push({ page: pageNo, y: line.y, cells: line.cells.filter((c) => !dateCells.has(c) && dateFirst(c.text) == null && !isDash(c) && !otherDate(c) && !/^\d{1,2}:\d{2}(?::\d{2})?$/.test(c.text)) });
@@ -657,7 +787,10 @@ export function pdfGrid(pages: PdfItem[][]): Grid {
     const [a, b] = [payments[i - 1], payments[i]];
     if (b.page !== a.page + 1 || payments.some((p) => (p.page === a.page && p.y < a.y) || (p.page === b.page && p.y > b.y))) continue;
     const same = a.date === b.date && a.bare === b.bare && a.nums.length === b.nums.length && a.nums.every((n, k) => n.text === b.nums[k].text);
-    if (same && (a.nums.length >= 2 || /\d{5,}/.test(a.bare))) payments.splice(i, 1);
+    // A card's statement (the purchase's own money, its rate, its amount in riyals) keeps no balance: two rows the
+    // same in every cell are two purchases there (the same coffee twice in a day), and both stay.
+    const billed = a.cur != null || a.rate;
+    if (same && !billed && (a.nums.length >= 2 || /\d{5,}/.test(a.bare))) payments.splice(i, 1);
   }
   // A cell that says only «DR» or «CR» on most rows is a column of its own: which way each row's money went. On a
   // row here and there it is a word of the description («DR SULAIMAN ALHABIB», broken after «DR»), and stays in it.
@@ -778,6 +911,57 @@ export function pdfGrid(pages: PdfItem[][]): Grid {
     const prev = payments.filter((p) => p.page === first.page - 1).sort((x, y) => x.y - y.y)[0];
     if (prev && !stops.some((x) => x.page === prev.page && x.y < prev.y)) give(prev, lines.map((l) => ({ ...l, page: first.page })));
   };
+  // A report whose rows have a height of their own (a few lines), with the date set in the middle of that height:
+  // a longer description makes the row grow downwards only. Its words then never start more than a line over the
+  // date, however many lines follow under it, and «as many above as below» is wrong for every long row: the last
+  // line of one row is handed to the next (a real statement: the name on a transfer became the first word of the
+  // purchase after it). The report shows it where the page itself parts the rows (a row of one line on each side):
+  // there a long row has clearly more under its date than over it. Then no payment is given words from further up
+  // than the furthest any of those rows has them.
+  type Shared = { up: Payment; down: Payment; lines: Words[] };
+  const runOver = new Map<Payment, { up: Payment | null; down: Payment | null; lines: Words[] }>();
+  const runUnder = new Map<Payment, { up: Payment | null; down: Payment | null; lines: Words[] }>();
+  for (const g of ordered) {
+    if (g.down) runOver.set(g.down, g);
+    if (g.up) runUnder.set(g.up, g);
+  }
+  const between = ordered.flatMap((g) => g.lines.slice(1).map((l, i) => g.lines[i].y - l.y)).sort((a, b) => a - b);
+  const pitch = between.length > 0 ? between[Math.floor(between.length / 2)] : 0;
+  let upBound = Infinity;
+  if (centred && pitch > 0) {
+    // For each payment the page parts cleanly on both sides: how far its words reach over its line, and under it.
+    const reaches: { up: number; down: number; lines: number }[] = [];
+    for (const p of payments) {
+      const over = runOver.get(p);
+      const below = runUnder.get(p);
+      let mineOver: Words[] | null = [];
+      if (over) {
+        // Lines over a page's first payment may be the end of a row the page before cut: they tell nothing here.
+        if (!over.up) continue;
+        const at = edge(over as Shared);
+        mineOver = at == null ? null : over.lines.slice(at);
+      }
+      let mineUnder: Words[] | null = [];
+      if (below) {
+        if (below.down) {
+          const at = edge(below as Shared);
+          mineUnder = at == null ? null : below.lines.slice(0, at);
+        } else mineUnder = chain(p, below.lines);
+      }
+      if (!mineOver || !mineUnder) continue;
+      reaches.push({ up: Math.max(0, ...mineOver.map((l) => l.y - p.y)), down: Math.max(0, ...mineUnder.map((l) => p.y - l.y)), lines: mineOver.length + mineUnder.length + (p.text.length > 0 ? 1 : 0) });
+    }
+    const tall = reaches.filter((r) => r.lines >= 4);
+    const skewed = tall.filter((r) => r.down - r.up >= 0.9 * pitch);
+    if (skewed.length >= 2 && skewed.length >= 0.7 * tall.length) upBound = Math.max(...reaches.map((r) => r.up)) + 0.25 * pitch;
+  }
+  const anchored = Number.isFinite(upBound);
+  /** Where a run of lines between two payments is cut: where the page parts it, or (in a report anchored so) under the last line too far up to be the lower payment's. */
+  const cutOf = (g: Shared): number | null => {
+    if (!anchored) return edge(g);
+    const at = g.lines.findIndex((l) => l.y - g.down.y <= upBound);
+    return at < 0 ? g.lines.length : at;
+  };
   if (!centred) {
     for (const g of ordered) {
       if (g.up && g.down) {
@@ -806,20 +990,23 @@ export function pdfGrid(pages: PdfItem[][]): Grid {
         else if (g.up) trail.set(g.up, chain(g.up, g.lines));
         else if (g.down) lead.set(g.down, chain(g.down, [...g.lines].reverse()));
       }
+      // In a report anchored so, the lines over a page's first payment are its own only as far up as the bound; what
+      // stands further up is the end of a row the page before cut (or the page's own words).
+      const ownOver = (pay: Payment, lines: Words[]): number => lines.filter((l) => l.y - pay.y <= upBound).length;
       type Way = { at: number | null; cost: number; cuts: (number | null)[]; own?: number };
       // Of the lines over the page's first payment, how many are its own (the nearest ones) and how many are the
       // end of a row cut by the page before: the count that leaves its words most evenly about its line.
       const top = pays[0] ? (lead.get(pays[0]) ?? []) : [];
       const cutRow = pays[0] != null && top.length > 0 && payments.some((p) => p.page === pageNo - 1);
-      let ways: Way[] = cutRow ? [...top.map((_, k) => top.length - k), 0].map((own) => ({ at: null, cost: 0, cuts: [], own })) : [{ at: null, cost: 0, cuts: [] }];
+      let ways: Way[] = anchored && pays[0] ? [{ at: null, cost: 0, cuts: [], own: ownOver(pays[0], top) }] : cutRow ? [...top.map((_, k) => top.length - k), 0].map((own) => ({ at: null, cost: 0, cuts: [], own })) : [{ at: null, cost: 0, cuts: [] }];
       pays.forEach((p, i) => {
         const over = i > 0 ? (shared.get(pays[i - 1]) ?? null) : null;
         const below = shared.get(p) ?? null;
-        const clear = below ? edge(below) : null;
+        const clear = below ? cutOf(below) : null;
         const choices: (number | null)[] = below ? (clear != null ? [clear] : below.lines.map((_, k) => below.lines.length - k).concat(0)) : [null];
         const next = new Map<number | null, Way>();
         for (const w of ways) {
-          const mine = i === 0 && cutRow ? top.slice(0, w.own ?? top.length) : (lead.get(p) ?? []);
+          const mine = i === 0 && (cutRow || anchored) ? top.slice(0, w.own ?? top.length) : (lead.get(p) ?? []);
           const reachUp = over ? (w.at! < over.lines.length ? over.lines[w.at!].y - p.y : 0) : Math.max(0, ...mine.map((l) => l.y - p.y));
           for (const c of choices) {
             const reachDown = below ? (c! > 0 ? p.y - below.lines[c! - 1].y : 0) : Math.max(0, ...(trail.get(p) ?? []).map((l) => p.y - l.y));
@@ -832,7 +1019,7 @@ export function pdfGrid(pages: PdfItem[][]): Grid {
       });
       const best = ways.sort((x, y) => x.cost - y.cost)[0];
       pays.forEach((p, i) => {
-        const own = i === 0 && cutRow ? (best?.own ?? top.length) : Infinity;
+        const own = i === 0 && (cutRow || anchored) ? (best?.own ?? top.length) : Infinity;
         give(p, (lead.get(p) ?? []).slice(0, own));
         if (i === 0 && cutRow && own < top.length) carried(p, top.slice(own).reverse());
         const g = shared.get(p);
@@ -853,6 +1040,19 @@ export function pdfGrid(pages: PdfItem[][]): Grid {
       .join(" ");
 
   if (!named.some((c) => c.kind === "out" || c.kind === "in" || c.kind === "amount")) {
+    // A card's statement printed over a form: the columns' names are part of the picture behind, and the text holds
+    // none. Its rows tell what they are all the same: each names the money the purchase was made in, or carries a
+    // rate of exchange, and then its numbers run the purchase's own amount, the fee, the tax and the amount in
+    // riyals. The last is the payment, and such a statement keeps no balance. The table is handed over with the
+    // names its columns would have, and the purchase's money beside it (a purchase not in riyals was made abroad).
+    const billed = payments.filter((p) => p.cur != null || p.rate).length;
+    if (payments.length >= 3 && billed >= 0.6 * payments.length) {
+      const rtl = payments.filter((p) => p.nums.every((n) => n.x1 <= p.dateX)).length * 2 > payments.length;
+      const last = (p: Payment): string => [...p.nums].sort((a, b) => (rtl ? a.x0 - b.x0 : b.x0 - a.x0))[0]?.text ?? "";
+      // A row with neither its money nor a rate is not built like the others: it is handed over with no amount, so
+      // the reader counts it among the rows it could not read and never takes a number of the page for a payment.
+      return [["Date", "Description", "Currency", "Amount", ...(ways ? ["DR/CR"] : [])], ...payments.map((p) => [p.date, textOf(p), p.cur ?? "", p.cur != null || p.rate ? last(p) : "", ...(ways ? [p.way === "out" ? "DR" : p.way === "in" ? "CR" : ""] : [])])];
+    }
     // No header, or one that names no column of payments (a header whose cells ran into each other): the amounts
     // as they read, from the date's side. Never a balance in a payment's place.
     return payments.map((p) => {
