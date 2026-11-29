@@ -117,6 +117,8 @@ const RETIRED: [string, string][] = [
   ["/harvest", "/my-wallet"],
   ["/account/cards", "/my-wallet"],
   ["/account/settings", "/account"],
+  ["/favorites", "/my-wallet"],
+  ["/account/favorites", "/my-wallet"],
   ["/rayyan", "/my-wallet"],
   ["/v2", "/"],
 ];

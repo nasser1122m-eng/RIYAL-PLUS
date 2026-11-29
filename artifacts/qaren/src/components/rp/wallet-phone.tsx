@@ -174,7 +174,7 @@ export function WalletPhone({
   state,
   reply,
   loadingCards = false,
-  titleAr = "محفظتي",
+  titleAr = "بطاقاتي",
   tagAr,
   pref = "best",
   tabs,
@@ -223,7 +223,7 @@ export function WalletPhone({
         {tabs ? (
           <div className="mw-tabs" role="group" aria-label="أي محفظة على الجوال">
             <button type="button" aria-pressed={!tabs.rayyan} onClick={tabs.onMine} data-testid="tab-wallet-mine">
-              محفظتي
+              بطاقاتي
             </button>
             <button type="button" aria-pressed={tabs.rayyan} onClick={tabs.onRayyan} data-testid="tab-wallet-rayyan">
               محفظة ريال+
@@ -317,7 +317,7 @@ export function WalletPhone({
                   )
                 ) : null}
                 {onRemove ? (
-                  <button type="button" className="mw-tile-x" onClick={() => onRemove(card.id)} aria-label={`شيل ${card.nameAr} من محفظتي`}>
+                  <button type="button" className="mw-tile-x" onClick={() => onRemove(card.id)} aria-label={`شيل ${card.nameAr} من بطاقاتي`}>
                     <X size={14} aria-hidden />
                   </button>
                 ) : null}

@@ -315,38 +315,36 @@ function useCountTo(target: number, run: boolean, still: boolean): number {
 /**
  * The hero's moving ground (28 Nov 2026, the owner, twice the same day: «the hero is boring, can we add moving
  * waves or something», then «can we change it that gold + pluses raising from the ground»). The waves are gone:
- * the name's own gold «+» rises from the foot of the hero, in many sizes and at many paces, swaying a little and
- * fading before the top. Each one is a column as tall as its climb that slides up by its own height, so only
+ * the name's own gold «+» rises from the foot of the hero, in many sizes and at many paces, and fades before the
+ * top. 28 Nov 2026, later (the owner: «أبي أحسّن شكلهم ويكون قريب من ثيم المنصة وهدفها»): each «+» is drawn, not
+ * typed, in the name's gold or the page's mint, fewer and smaller, and it no longer tilts; two of them are small
+ * amounts coming back («+25»), which is what the platform is for. They thin out over the words. Each one is a column as tall as its climb that slides up by its own height, so only
  * transforms and opacity move. A visitor who asked for less motion sees a few of them standing still.
  *
  * Each row: where across the hero (%), its size (px), a climb in seconds, where in the climb it starts (seconds,
  * negative so the hero is never empty), how far up it stops (% from the top), and how bright it is at most.
  */
-const PLUSES: [number, number, number, number, number, number][] = [
-  [4, 30, 13, -2, 0, 0.75],
-  [9, 18, 17, -9, 22, 0.6],
-  [15, 46, 15, -5, 0, 0.55],
-  [22, 22, 19, -13, 36, 0.7],
-  [29, 36, 14, -7, 10, 0.5],
-  [36, 16, 16, -1, 44, 0.75],
-  [43, 54, 18, -11, 0, 0.42],
-  [50, 24, 13, -4, 26, 0.7],
-  [57, 38, 16, -14, 6, 0.55],
-  [64, 18, 20, -8, 40, 0.7],
-  [71, 48, 15, -3, 0, 0.45],
-  [78, 22, 17, -12, 30, 0.72],
-  [84, 32, 14, -6, 14, 0.6],
-  [90, 16, 18, -10, 48, 0.65],
-  [95, 40, 16, -15, 0, 0.5],
-  [98, 20, 12, -5, 20, 0.7],
+const PLUSES: [number, number, number, number, number, number, "gold" | "mint" | string][] = [
+  [5, 16, 15, -2, 8, 0.6, "gold"],
+  [11, 0, 19, -9, 30, 0.55, "+25"],
+  [17, 26, 17, -5, 0, 0.42, "mint"],
+  [24, 12, 21, -13, 40, 0.6, "gold"],
+  [31, 0, 16, -7, 18, 0.5, "+113"],
+  [38, 20, 18, -1, 46, 0.5, "gold"],
+  [46, 14, 20, -11, 12, 0.45, "mint"],
+  [58, 18, 16, -4, 52, 0.4, "gold"],
+  [69, 12, 22, -14, 58, 0.4, "mint"],
+  [80, 22, 17, -8, 62, 0.36, "gold"],
+  [90, 14, 19, -3, 66, 0.4, "mint"],
+  [96, 18, 15, -12, 56, 0.4, "gold"],
 ];
 
 function HeroPluses() {
   return (
     <div className="rh-pluses" aria-hidden>
-      {PLUSES.map(([x, size, dur, delay, top, peak]) => (
+      {PLUSES.map(([x, size, dur, delay, top, peak, kind]) => (
         <span key={x} className="rh-plus" style={{ ["--x" as string]: `${x}%`, ["--size" as string]: `${size}px`, ["--dur" as string]: `${dur}s`, ["--delay" as string]: `${delay}s`, ["--top" as string]: `${top}%`, ["--peak" as string]: peak }}>
-          <i>+</i>
+          {kind === "gold" || kind === "mint" ? <i className={`rh-cross rh-cross--${kind}`} /> : <i className="rh-amt">{kind}</i>}
         </span>
       ))}
     </div>

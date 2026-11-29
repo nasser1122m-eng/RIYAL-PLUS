@@ -15,8 +15,11 @@ interface FavoriteButtonProps {
 }
 
 /** The heart needs an account. Where sign-in is not set up (the demo link) it is not drawn: it led to a closed page. */
+const FAVORITES_OPEN: boolean = false
+
 export function FavoriteButton(props: FavoriteButtonProps) {
-  return ACCOUNTS_OPEN ? <FavoriteHeart {...props} /> : null
+  // 28 Nov 2026 (the owner): the favourites page is retired with the old account pages, so the heart is not drawn.
+  return FAVORITES_OPEN && ACCOUNTS_OPEN ? <FavoriteHeart {...props} /> : null
 }
 
 function FavoriteHeart({ entityType, entityId, className }: FavoriteButtonProps) {

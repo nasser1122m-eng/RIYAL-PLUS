@@ -217,7 +217,7 @@ function CardPicker({
         </ul>
         <div className="mw-sheet-foot">
           <button type="button" className="btn-primary w-full" onClick={() => onOpenChange(false)} data-testid="button-wallet-picker-done">
-            {ids.length === 0 ? "إغلاق" : `تم، في محفظتي ${cardsAr(ids.length)}`}
+            {ids.length === 0 ? "إغلاق" : `تم، معي ${cardsAr(ids.length)}`}
           </button>
         </div>
       </SheetContent>
@@ -252,7 +252,7 @@ const PREF_LINE: Record<WalletPref, string> = {
 async function shareWallet(net: number): Promise<void> {
   {
     const url = `${window.location.origin}/my-wallet`;
-    const text = net > 0 ? `صمّمت محفظتي في ريال+: بطاقات ترجع لي ${sar(net)} بالسنة بعد الرسوم. جرّب حقك:` : "صمّمت محفظتي في ريال+. جرّب حقك:";
+    const text = net > 0 ? `رتّبت بطاقاتي في ريال+: بطاقات ترجع لي ${sar(net)} بالسنة بعد الرسوم. جرّب حقك:` : "رتّبت بطاقاتي في ريال+. جرّب حقك:";
     trackEvent("wallet_share", { net: net > 0 });
     try {
       if (navigator.share) {
@@ -649,7 +649,7 @@ function CardRow({ r, card, lines, alone, onRemove, role }: { r: HeldResult; car
             صفحة البطاقة <ArrowLeft size={14} aria-hidden />
           </Link>
           {onRemove ? (
-            <button type="button" onClick={() => onRemove(card.id)} aria-label={`شيل ${card.nameAr} من محفظتي`}>
+            <button type="button" onClick={() => onRemove(card.id)} aria-label={`شيل ${card.nameAr} من بطاقاتي`}>
               شيلها
             </button>
           ) : null}
@@ -1050,7 +1050,7 @@ export default function MyWalletPage() {
       : part === "subs"
         ? { title: "التزاماتي: كل اللي يتكرر عليك دفعه | ريال+", description: "اشتراكاتك وجوالك وفواتيرك والتزاماتك في مكان واحد: كم تطلع بالشهر والسنة، ووش الجاي في 14 يوم. بدون ربط بنكي." }
         : {
-            title: "محفظتي: كم ترجع لك بطاقاتك مع بعض؟",
+            title: "بطاقاتي: كم ترجع لك بطاقاتك مع بعض؟",
             description: "أضف البطاقات الائتمانية اللي معك وشوف كم ترجع لك مع بعض بالسنة بعد رسومها، وأي بطاقة تدفع فيها على كل نوع صرف، وعروض بطاقاتك.",
           },
   );
@@ -1275,7 +1275,7 @@ export default function MyWalletPage() {
       {asking && quick ? (
         <div className="k k-page" data-testid="wallet-ask">
           <KPageHeader title={part === "cards" ? "خلنا نصمّم محفظتك" : "خلنا نحسب حصادك"} line="ثلاث خطوات، وبدون رقم بطاقة." />
-          <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} doneLabel={part === "cards" ? "صمّم محفظتي" : "احسب حصادي"} />
+          <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} doneLabel={part === "cards" ? "رتّب بطاقاتي" : "احسب حصادي"} />
           <GuideBubble id="spend" when title="خلنا نبدأ بصرفك">
             <p>كم تدفع تقريباً في شهر عادي على المقاضي، البنزين، المطاعم وغيرها؟ تقديرك يكفي.</p>
             <p>البطاقة المناسبة لك تعتمد على وين تصرف ووش يهمك، وعشان كذا نستخدم إجاباتك عشان نقترح لك محفظة تناسبك.</p>
@@ -1284,7 +1284,7 @@ export default function MyWalletPage() {
       ) : asking ? (
         <section className="rp-shell-band mw-band mw-ask">
           <div className="rp-container mw-ask-inner">
-            <Breadcrumbs crumbs={[{ label: "محفظتي" }]} tone="onDark" />
+            <Breadcrumbs crumbs={[{ label: "بطاقاتي" }]} tone="onDark" />
             <h1>خلنا نحسب حصادك</h1>
             <Questions
               choice={choice}

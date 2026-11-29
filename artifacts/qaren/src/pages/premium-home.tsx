@@ -401,7 +401,7 @@ export default function PremiumHome() {
             <div className="hf-frame-form">
               <b>كم بطاقة تريد؟</b>
               <span>بطاقة واحدة</span><span className="on">بطاقتان</span><span>ثلاث بطاقات</span>
-              <em>رتّب محفظتي</em>
+              <em>رتّب بطاقاتي</em>
             </div>
             <div className="hf-frame-result">
               <b>{walletCards.length ? (ownedWithArt.length ? "بطاقاتك" : "بطاقات من الكتالوج") : "محفظتك تبدأ من صرفك"}</b>

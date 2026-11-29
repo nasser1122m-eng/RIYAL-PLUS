@@ -298,7 +298,7 @@ export function MobileBottomNav() {
   const items: readonly (readonly [string, string, typeof Wallet, SiteTab?])[] = CARDS_ONLY ? three : ([
     ["الرئيسية", "/", House],
     ["البطاقات", "/cards", CreditCard],
-    ["محفظتي", "/my-wallet", Wallet],
+    ["بطاقاتي", "/my-wallet", Wallet],
     ["ريال+", "/rayyan", MessageCircle],
     ["التمويل", "/loans", Landmark],
     ["العروض", "/offers", Tag],

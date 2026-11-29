@@ -34,12 +34,12 @@ const EVERY: { key: RecurEvery; label: string }[] = [
  * second opinion from the language model (names only: lib/statement-ai.ts).
  */
 const WHY: Record<FileProblem, string> = {
-  "too-large": "الملف كبير. نزّل كشف ثلاثة أشهر أو أقل.",
-  "old-excel": "هذا ملف Excel قديم (xls). افتحه واحفظه بصيغة xlsx أو CSV، أو نزّل الكشف PDF.",
-  locked: "هذا الملف عليه كلمة سر، وحنا ما نطلب كلمة سر أبداً. نزّل الكشف من تطبيق بنكك بدون قفل.",
-  "no-text": "هذا الملف صورة للكشف، ما فيه نص ينقرأ. نزّل الكشف نفسه من تطبيق بنكك: PDF أو Excel.",
+  "too-large": "الملف أكبر من 15 ميجا. نزّل كشف مدة أقصر (ثلاثة أشهر تكفي).",
+  "old-excel": "هذا ملف Excel بالصيغة القديمة (xls). افتحه واحفظه بصيغة xlsx أو CSV، ثم ارفعه.",
+  locked: "هذا الملف محمي بكلمة مرور. افتحه عندك، واحفظ نسخة منه بدون كلمة مرور (طباعة ← حفظ كـ PDF)، ثم ارفعها.",
+  "no-text": "هذا الملف صورة للكشف (مسح ضوئي)، وما فيه نص نقرأه. نزّل الكشف من تطبيق بنكك أو موقعه مباشرة، أو ارفعه بصيغة Excel.",
   "old-browser": "متصفحك ما يقدر يفتح هذا الملف. جرّب متصفحاً أحدث، أو نزّل الكشف بصيغة CSV.",
-  failed: "ما قدرنا نفتح الملف.",
+  failed: "ما قدرنا نفتح الملف. جرّب تنزّل الكشف من تطبيق بنكك مرة ثانية.",
 };
 const MONTHS: { n: 1 | 2 | 3; label: string }[] = [
   { n: 1, label: "شهر" },
@@ -77,10 +77,10 @@ export function StatementSheet({
   const [edits, setEdits] = useState<Record<string, { kind?: RecurKind; every?: RecurEvery }>>({});
   const rowOf = (r: Recurring): Recurring => ({ ...r, ...edits[r.key] });
   const [done, setDone] = useState<{ budget: boolean; commits: number; wallet?: boolean }>({ budget: false, commits: 0 });
+  const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement | null>(null);
   // How far back the statement counts: his choice, before the file and after it.
   const [months, setMonths] = useState<1 | 2 | 3>(3);
-  const [busy, setBusy] = useState(false);
   // The language model's second opinion on the names our rules do not know: off, asked for, or in.
   const [model, setModel] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -123,7 +123,7 @@ export function StatementSheet({
     trackEvent("statement_read", { source, kind, ok: result.txs.length > 0 });
     if (result.txs.length === 0) {
       setRead(null);
-      setError("ما لقينا عمليات في هذا الملف. نقرأ كشف الحساب بصيغة PDF أو Excel أو CSV: كل صف فيه تاريخ ووصف ومبلغ.");
+      setError("ما قدرنا نقرأ عمليات من هذا الملف. نقرأ كشوف PDF و Excel و CSV اللي فيها جدول عمليات: كل صف فيه تاريخ ووصف ومبلغ. إذا كشفك غير كذا، انسخ صفوفه والصقها تحت.");
       return;
     }
     setError(null);
@@ -223,11 +223,8 @@ export function StatementSheet({
             />
             <KButton block disabled={busy} onClick={() => file.current?.click()} testId="button-statement-pick">
               <FileUp aria-hidden />
-              {busy ? "نقرأ الكشف…" : "اختر ملف الكشف"}
+              {busy ? "نقرأ الملف…" : "اختر ملف الكشف (PDF أو Excel أو CSV)"}
             </KButton>
-            <p className="st-kinds" data-testid="statement-kinds">
-              كشف بنكك كما ينزل من التطبيق: PDF أو Excel أو CSV.
-            </p>
             <p className="st-or">أو انسخ صفوف الكشف والصقها هنا</p>
             <textarea className="dy-paste" rows={5} dir="auto" value={text} onChange={(e) => setText(e.target.value)} placeholder="التاريخ، الوصف، المبلغ" data-testid="input-statement-paste" />
             <KButton variant="secondary" block disabled={text.trim().length < 10} onClick={() => take(readStatement(text), "paste", "text")} testId="button-statement-read">
@@ -294,7 +291,7 @@ export function StatementSheet({
                 >
                   {done.wallet ? (
                     <>
-                      <Check aria-hidden /> صارت فئات صرفك في محفظتي
+                      <Check aria-hidden /> صارت فئات صرفك في بطاقاتي
                     </>
                   ) : (
                     "استخدمها لاختيار بطاقاتي"

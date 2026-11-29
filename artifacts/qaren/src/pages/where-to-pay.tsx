@@ -189,7 +189,7 @@ export default function WhereToPay() {
         {walletFailed && <p className="rp-pay-error">تعذر تحميل بطاقاتك المحفوظة؛ أضفها هنا يدوياً.</p>}
         {fromWallet && (
           <p className="rp-pay-hint" data-testid="text-pay-from-wallet">
-            من بطاقاتك المحفوظة. <Link href="/account/cards">عدّل محفظتي</Link>
+            من بطاقاتك المحفوظة. <Link href="/account/cards">عدّل بطاقاتي</Link>
           </p>
         )}
         {chosenCards.length > 0 ? (

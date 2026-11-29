@@ -37,7 +37,7 @@ export default function TermsPage() {
             <p>
               نجمع المعلومات المنشورة عن البطاقات الائتمانية والعروض ومنصات الاستثمار والتأمين والتمويل في السعودية، ونرتبها
               ونحسب تقديرات تساعدك على المقارنة. نشرح طريقة الحساب في{" "}
-              <InlineLink href="/how-we-compare">كيف نقارن؟</InlineLink>.
+              <InlineLink href="/how-we-compare">كيف نحسب؟</InlineLink>.
             </p>
           ),
         },

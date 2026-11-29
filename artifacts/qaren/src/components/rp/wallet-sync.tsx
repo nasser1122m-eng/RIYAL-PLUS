@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { ACCOUNTS_OPEN } from "@/lib/features";
 import { WALLET_SAVED_EVENT } from "@/lib/my-wallet";
+import { SAVED_PULLED_EVENT } from "@/lib/saved-sync";
 import { WALLET_PULLED_EVENT, accountWallet, readLocalWallet, sameWallet, syncDirection, writeLocalWallet, type WalletSnapshot } from "@/lib/wallet-sync";
 
 /**
@@ -99,7 +100,12 @@ export function useWalletVersion(): number {
   useEffect(() => {
     const bump = () => setVersion((v) => v + 1);
     window.addEventListener(WALLET_PULLED_EVENT, bump);
-    return () => window.removeEventListener(WALLET_PULLED_EVENT, bump);
+    // «التزاماتي» and «صرفي» taken from the account (saved-sync.tsx) re-open the page the same way.
+    window.addEventListener(SAVED_PULLED_EVENT, bump);
+    return () => {
+      window.removeEventListener(WALLET_PULLED_EVENT, bump);
+      window.removeEventListener(SAVED_PULLED_EVENT, bump);
+    };
   }, []);
   return version;
 }

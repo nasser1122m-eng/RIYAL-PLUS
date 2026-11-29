@@ -1,3 +1,4 @@
+import { noteSaved } from "./saved-sync";
 import { merchantKey } from "./daily";
 import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, SERVICES, altRows, cheaperPlans, money, nextDue, serviceTips, type AltBill } from "./subs-catalog";
 
@@ -154,7 +155,11 @@ export function loadCommit(): CommitState {
 
 export function saveCommit(state: CommitState): boolean {
   try {
-    window.localStorage.setItem(COMMIT_KEY, JSON.stringify(cleanCommit(state)));
+    const text = JSON.stringify(cleanCommit(state));
+    // Only a real change counts as one: the page saves again on opening, and that must not look newer than the account.
+    const changed = window.localStorage.getItem(COMMIT_KEY) !== text;
+    window.localStorage.setItem(COMMIT_KEY, text);
+    if (changed) noteSaved("commitments");
     return true;
   } catch {
     return false;

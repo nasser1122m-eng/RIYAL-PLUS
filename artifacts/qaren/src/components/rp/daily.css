@@ -312,7 +312,6 @@
    checked against the statement's own balance. */
 :root:not(#_):not(#_):not(#_) .st-months { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 :root:not(#_):not(#_):not(#_) .st-months > span { color: var(--seal-ink, #0b3d2e); font-size: 15.5px; font-weight: 700; margin-inline-end: 2px; }
-:root:not(#_):not(#_):not(#_) .st-kinds { margin: -6px 0 0; color: var(--seal-ink-2, #3a5a4c); font-size: 14px; line-height: 1.6; text-align: center; }
 :root:not(#_):not(#_):not(#_) .st-proof { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; padding: 12px 14px; border-radius: 12px; background: #FFF9EC; border: 1px solid #D9A441; color: #6B4A0A; font-size: 14.5px; line-height: 1.7; }
 :root:not(#_):not(#_):not(#_) .st-proof svg { width: 20px; height: 20px; margin-top: 3px; }
 :root:not(#_):not(#_):not(#_) .st-proof.is-ok { background: var(--seal-note-2, #e3f0e8); border-color: transparent; color: var(--seal-ink, #0b3d2e); font-weight: 700; }

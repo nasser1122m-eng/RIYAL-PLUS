@@ -275,7 +275,7 @@ export function WalletDash({
   return (
     <div className="k k-page dy wd" dir="rtl" data-testid="wallet-result" data-state={view ? `${view.state}${view.gapFirst ? "" : "-estimate"}` : "wait"}>
       <KPageHeader
-        title="محفظتي"
+        title="بطاقاتي"
         line={
           <span data-testid="wallet-answers">
             على صرف <KMoney sar={total} back={false} /> بالشهر{prefAr}.{" "}
@@ -435,7 +435,7 @@ export function WalletDash({
                   >
                     {onRemove ? (
                       <KButton variant="secondary" size="row" onClick={() => onRemove(c.card.id)} testId={`button-wallet-drop-${c.card.slug}`}>
-                        ألغيتها؟ شيلها من محفظتي
+                        ألغيتها؟ شيلها من بطاقاتي
                       </KButton>
                     ) : null}
                   </StepTile>
@@ -662,7 +662,7 @@ export function WalletDash({
                 }}
                 testId="button-wallet-sheet-remove"
               >
-                شيلها من محفظتي
+                شيلها من بطاقاتي
               </KButton>
             ) : null}
             <p className="wd-source">

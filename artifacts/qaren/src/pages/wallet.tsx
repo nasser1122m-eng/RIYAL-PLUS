@@ -182,11 +182,11 @@ export default function WalletPlanner() {
                   onChange={(e) => setIncludeOwned(e.currentTarget.checked)}
                   className="h-4 w-4 accent-[var(--rp-green-600)]"
                 />
-                قيّم محفظتي الحالية (بطاقاتي المحفوظة)
+                قيّم بطاقاتي الحالية
               </label>
             ) : (
               <p className="mt-4 text-[13px] leading-6 text-[var(--rp-ink-500)]">
-                سجّل الدخول وأضف بطاقاتك في «محفظتي» لنقيّم محفظتك الحالية ونقترح الإضافة الأنسب.
+                سجّل الدخول وأضف بطاقاتك في «بطاقاتي» لنقيّم محفظتك الحالية ونقترح الإضافة الأنسب.
               </p>
             )}
             <button
@@ -400,9 +400,9 @@ export default function WalletPlanner() {
 }
 
 const ADDED_COPY: Record<number, string> = {
-  1: "أُضيفت بطاقة واحدة إلى محفظتي",
-  2: "أُضيفت بطاقتان إلى محفظتي",
-  3: "أُضيفت ثلاث بطاقات إلى محفظتي",
+  1: "أُضيفت بطاقة واحدة إلى بطاقاتي",
+  2: "أُضيفت بطاقتان إلى بطاقاتي",
+  3: "أُضيفت ثلاث بطاقات إلى بطاقاتي",
 };
 
 /**
@@ -456,10 +456,10 @@ function KeepWallet({ cards, walletUrl, onBeforeCopy }: { cards: CreditCard[]; w
     if (failedName) {
       toast({
         variant: "destructive",
-        description: added > 0 ? `${ADDED_COPY[added]}، وتعذر إضافة ${failedName}؛ حاول مرة أخرى.` : `تعذر إضافة ${failedName} إلى محفظتي؛ حاول مرة أخرى.`,
+        description: added > 0 ? `${ADDED_COPY[added]}، وتعذر إضافة ${failedName}؛ حاول مرة أخرى.` : `تعذر إضافة ${failedName} إلى بطاقاتي؛ حاول مرة أخرى.`,
       });
     } else {
-      toast({ description: added > 0 ? ADDED_COPY[added] ?? `أُضيفت ${added} بطاقات إلى محفظتي` : "بطاقات هذه المحفظة في محفظتك بالفعل" });
+      toast({ description: added > 0 ? ADDED_COPY[added] ?? `أُضيفت ${added} بطاقات إلى بطاقاتي` : "بطاقات هذه المحفظة في محفظتك بالفعل" });
     }
   };
 
@@ -479,20 +479,20 @@ function KeepWallet({ cards, walletUrl, onBeforeCopy }: { cards: CreditCard[]; w
           missing.length > 0 ? (
             <button type="button" className="btn-primary btn-sm inline-flex items-center gap-2" onClick={addAll} disabled={adding} data-testid="button-wallet-add-cards">
               <Wallet className="h-4 w-4" aria-hidden />
-              {adding ? "جاري الإضافة…" : cards.length === 1 ? "أضف هذه البطاقة إلى محفظتي" : "أضف هذه البطاقات إلى محفظتي"}
+              {adding ? "جاري الإضافة…" : cards.length === 1 ? "أضف هذه البطاقة إلى بطاقاتي" : "أضف هذه البطاقات إلى بطاقاتي"}
             </button>
           ) : (
             <p className="text-[15px]" data-testid="wallet-cards-owned">
               بطاقات هذه المحفظة في محفظتك بالفعل.{" "}
               <Link href="/account/cards" className="font-semibold" data-testid="link-wallet-my-cards">
-                افتح محفظتي
+                افتح بطاقاتي
                 <ChevronLeft className="inline h-4 w-4" aria-hidden />
               </Link>
             </p>
           )
         ) : (
           <Link href={`/sign-in?redirect_url=${encodeURIComponent(walletUrl)}`} className="text-[15px] font-semibold" data-testid="link-wallet-sign-in">
-            سجّل الدخول لإضافة البطاقات إلى محفظتي
+            سجّل الدخول لإضافة البطاقات إلى بطاقاتي
             <ChevronLeft className="inline h-4 w-4" aria-hidden />
           </Link>
         )}
@@ -562,7 +562,7 @@ function CurrentWallet({ current }: { current: NonNullable<WalletPlanResponse["c
           )}
         </>
       ) : (
-        <p className="mt-2 text-[15px] leading-7 text-[var(--rp-ink-700)]">لم نجد بطاقات محفوظة يمكن تقييمها. أضف بطاقاتك من «محفظتي» أولاً.</p>
+        <p className="mt-2 text-[15px] leading-7 text-[var(--rp-ink-700)]">لم نجد بطاقات محفوظة يمكن تقييمها. أضف بطاقاتك من «بطاقاتي» أولاً.</p>
       )}
       {current.unvaluedCards.length > 0 && (
         <p className="mt-2 text-[13px] text-[var(--rp-ink-500)]">

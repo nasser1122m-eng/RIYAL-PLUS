@@ -637,7 +637,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
       ) : null}
 
       <p className="dy-device" data-testid="commit-device">
-        {kept ? "التزاماتك محفوظة على جهازك هذا فقط، وما تنرسل لنا. لو مسحت بيانات المتصفح تروح." : "متصفحك ما سمح لنا نحفظ. التزاماتك بتروح لما تقفل الصفحة."}
+        {kept ? "التزاماتك محفوظة في حسابك: تلقاها لو غيّرت جهازك. ما يشوفها غيرك، وما نشاركها مع أحد." : "متصفحك ما سمح لنا نحفظ. التزاماتك بتروح لما تقفل الصفحة."}
       </p>
 
       <CommitDatesSheet open={dating} items={undated} today={today} onClose={() => setDating(false)} onSave={(id, patch) => update({ ...loadCommit(), items: loadCommit().items.map((c) => (c.id === id ? { ...c, ...patch } : c)) })} />

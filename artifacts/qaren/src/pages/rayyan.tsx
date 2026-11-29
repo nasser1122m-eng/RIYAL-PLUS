@@ -483,7 +483,7 @@ export default function RayyanAdvisor() {
       setStep("known");
       void botSay(
         "هلا والله! أنا ريال+.",
-        `أعرف صرفك من «محفظتي»: ${sar(known.monthly)} بالشهر${known.held > 0 ? `، ومعك ${cardsAr(known.held)}` : ""}. وش تبي تعرف؟`,
+        `أعرف صرفك من «بطاقاتي»: ${sar(known.monthly)} بالشهر${known.held > 0 ? `، ومعك ${cardsAr(known.held)}` : ""}. وش تبي تعرف؟`,
       );
     } else {
       void botSay("هلا والله! أنا ريال+. أقول لك أي بطاقة ترجع لك أكثر بالريال، وأجاوبك عن أي بطاقة أو بنك.", "عشان أحسبها على صرفك، جاوب أسئلة «احسب حصادي»، أو اسألني اللي تبي.");
@@ -708,7 +708,7 @@ export default function RayyanAdvisor() {
       setPicked(Object.keys(known.amounts) as CatKey[]);
       setPref(known.pref);
       setStep("known");
-      await botSay(`يلا. صرفك من «محفظتي» ${sar(known.monthly)} بالشهر. وش تبي تعرف؟`);
+      await botSay(`يلا. صرفك من «بطاقاتي» ${sar(known.monthly)} بالشهر. وش تبي تعرف؟`);
     } else {
       setStep("total");
       await botSay("يلا نبدأ. جاوب أسئلة «احسب حصادي» وأحسبها لك على صرفك، أو اسألني اللي تبي.");

@@ -83,7 +83,7 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
         state={state}
         reply={reply}
         loadingCards={cards.length === 0 || (!own && built.length === 0)}
-        titleAr={own ? "محفظتي" : "محفظة ريال+"}
+        titleAr={own ? "بطاقاتي" : "محفظة ريال+"}
         tagAr={own ? undefined : hero ? `مثال: صرف ${num(spend)}` : "مثال"}
         pref={own ? choice.pref : "best"}
         linkTiles={false}
@@ -105,7 +105,7 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
               </h1>
               <p className="mw-hero-line">جاوب عن صرفك، ونقول لك كم نوفّر لك بالريال كل سنة.</p>
               <Link href="/my-wallet" className="mw-home-go" data-testid="link-home-my-wallet">
-                {own ? "افتح محفظتي" : "صمّم محفظتي"} <ArrowLeft size={18} aria-hidden />
+                {own ? "افتح بطاقاتي" : "رتّب بطاقاتي"} <ArrowLeft size={18} aria-hidden />
               </Link>
               {/* The second promise, back since «عروض البطاقات» exists (15 Nov 2026). */}
               <p className="mw-hero-links">
@@ -145,7 +145,7 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
             </li>
           </ul>
           <Link href="/my-wallet" className="mw-home-go" data-testid="link-home-my-wallet">
-            {own ? "افتح محفظتي" : "صمّم محفظتي"} <ArrowLeft size={18} aria-hidden />
+            {own ? "افتح بطاقاتي" : "رتّب بطاقاتي"} <ArrowLeft size={18} aria-hidden />
           </Link>
           {!own && showPhone && held.length > 0 ? <p className="mw-home-note">الجوال يعرض مثال على صرف {sar(WALLET_DEFAULT_TOTAL)} بالشهر. بدون تسجيل.</p> : null}
         </div>

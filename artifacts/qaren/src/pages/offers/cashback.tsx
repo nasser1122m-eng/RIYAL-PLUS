@@ -602,7 +602,7 @@ export default function CashbackPage() {
         {wallet && (wallet.totals.bills > 0 || wallet.shops.length > 0) && (
           <section className="cb-wallet" aria-labelledby="cb-wallet-h" data-testid="panel-cashback-wallet">
             <div className="cb-wallet-t">
-              <h2 id="cb-wallet-h"><WalletIcon size={22} aria-hidden />محفظتي{wallet.demo && <i>تجريبي</i>}</h2>
+              <h2 id="cb-wallet-h"><WalletIcon size={22} aria-hidden />بطاقاتي{wallet.demo && <i>تجريبي</i>}</h2>
               <b data-testid="text-cashback-earned">{formatSAR(earned)}</b>
               <p>
                 {billsWord(wallet.totals.bills)}. مؤكد {formatSAR(wallet.totals.confirmedSar)}، وينتظر التأكيد {formatSAR(wallet.totals.pendingSar)}.

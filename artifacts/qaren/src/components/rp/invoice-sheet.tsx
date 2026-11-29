@@ -35,7 +35,7 @@ const toRiyadh = (iso: string | null): string | null => {
 
 type Step = "read" | "confirm" | "card" | "done";
 
-export function InvoiceSheet({ open, onOpenChange, cards, hasWallet, startCode, onDone }: { open: boolean; onOpenChange: (v: boolean) => void; cards: SheetCard[]; /** He has cards in «محفظتي», even while their names are still loading. */ hasWallet: boolean; startCode?: string | null; onDone: () => void }) {
+export function InvoiceSheet({ open, onOpenChange, cards, hasWallet, startCode, onDone }: { open: boolean; onOpenChange: (v: boolean) => void; cards: SheetCard[]; /** He has cards in «بطاقاتي», even while their names are still loading. */ hasWallet: boolean; startCode?: string | null; onDone: () => void }) {
   const [step, setStep] = useState<Step>("read");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);

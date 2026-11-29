@@ -22,7 +22,7 @@ const PARTS: { part: WalletPart; label: string; Icon: typeof Wallet }[] = [
 
 export function WalletParts({ part }: { part: WalletPart }) {
   return (
-    <nav className="wp-tabs" aria-label="أقسام محفظتي" data-testid="wallet-parts">
+    <nav className="wp-tabs" aria-label="أقسام بطاقاتي" data-testid="wallet-parts">
       <div className="wp-tabs-in">
         {PARTS.map(({ part: p, label, Icon }) => (
           <Link key={p} href={PART_PATH[p]} className={`wp-tab${p === part ? " is-on" : ""}`} aria-current={p === part ? "page" : undefined} data-testid={`link-wallet-part-${p}`}>

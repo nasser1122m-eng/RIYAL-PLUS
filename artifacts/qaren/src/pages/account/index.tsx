@@ -1,3 +1,4 @@
+import { usePageMeta } from "@/lib/page-meta";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetMeQueryKey, useGetMe, useUpdateAlertPrefs } from "@workspace/api-client-react";
@@ -19,6 +20,7 @@ const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "ماي�
  * «عرض جديد على بطاقاتي» preference, the same one the settings page had.
  */
 export default function AccountOverview() {
+  usePageMeta({ title: "حسابي", noindex: true });
   const { isSignedIn } = useAuth();
   const { user } = useUser();
   const { signOut } = useClerk();
@@ -55,7 +57,7 @@ export default function AccountOverview() {
   const commitments = loadCommit().items.length;
   const board = loadDaily().set;
   const steps: AccountStep[] = [
-    { key: "wallet", label: "محفظتي", line: asked ? "جاوبت الأسئلة، وبطاقاتك مرتبة." : "جاوب أسئلة صرفك ونرتب لك بطاقاتك.", done: asked, href: "/my-wallet" },
+    { key: "wallet", label: "بطاقاتي", line: asked ? "جاوبت الأسئلة، وبطاقاتك مرتبة." : "جاوب أسئلة صرفك ونرتب لك بطاقاتك.", done: asked, href: "/my-wallet" },
     { key: "commit", label: "التزاماتي", line: commitments > 0 ? `مسجّل ${commitments} ${commitments === 1 ? "التزام" : "التزامات"}.` : "أضف اشتراكاتك وفواتيرك ونشوف وين أرخص.", done: commitments > 0, href: "/commitments" },
     { key: "daily", label: "صرفي", line: board ? "لوحتك شغّالة." : "حدّد ميزانيتك وتابع كم باقي لك.", done: board, href: "/daily" },
   ];

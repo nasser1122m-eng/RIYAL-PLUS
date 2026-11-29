@@ -8,7 +8,7 @@ import { decodeText, fileKind, htmlGrid, pdfGrid, xlsxGrid, type FileKind, type 
  * device: it is read here, turned into a table (lib/statement-grid.ts), and let go. The PDF reader (pdf.js, through
  * the pdf-parse package the server already uses) is only fetched when he picks a PDF.
  */
-export const FILE_MAX_BYTES = 12_000_000;
+export const FILE_MAX_BYTES = 15 * 1024 * 1024;
 const PDF_MAX_PAGES = 80;
 
 /** Why a file gave no table, for the page to say in his words. */
