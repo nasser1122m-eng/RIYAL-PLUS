@@ -352,6 +352,19 @@ export interface HeldResult {
   adds: number;
   priced: boolean;
   canPrice: boolean;
+  /** A card he would newly apply for, when his spend on it reaches its welcome offer: what the offer brings once. */
+  welcome?: HeldWelcome | null;
+}
+
+/** A welcome offer as the engine counted it (artifacts/api-server/src/lib/advisor/holdings.ts). */
+export interface HeldWelcome {
+  /** The bank's line, verbatim. */
+  textAr: string;
+  units: number;
+  unitAr: string | null;
+  cashSar: number;
+  /** All of it in riyals, miles and points at the low end of their value. */
+  sar: number;
 }
 
 export interface KindTotal {
@@ -376,6 +389,8 @@ export interface Holdings {
   /** What the wallet earns of each kind, and what each is worth in riyals. */
   byKind: KindTotal[];
   lowEstimate: boolean;
+  /** What the welcome offers of its new cards bring once, in riyals, on top of `net`; 0 for his own cards. */
+  welcomeSar?: number;
 }
 
 /**
@@ -506,6 +521,25 @@ export function rewardAr(r: HeldResult): string | null {
 /** «1,280 ريال (سياحي) و3,200 ريال (درجة أعمال)» when the unit has a range of value, «2,210 ريال» when it has one. */
 export function worthAr(low: number, high: number | null, lowAr: string | null, highAr: string | null): string {
   return high != null && high > low && lowAr && highAr ? `${sar(low)} (${lowAr}) و${sar(high)} (${highAr})` : sar(low);
+}
+
+/**
+ * 29 Nov 2026 (the owner: «the Cards engine is not calculating the welcoming points»). A welcome offer under this many
+ * riyals is not said on the page («500 نقطة = 5 ريال» is noise next to a card); the card's own sheet still has the
+ * bank's line.
+ */
+export const WELCOME_SHOWN_FROM = 50;
+
+/** The offer worth saying, or null. */
+export const welcomeOf = (r: Pick<HeldResult, "welcome"> | null | undefined): HeldWelcome | null => (r?.welcome && r.welcome.sar >= WELCOME_SHOWN_FROM ? r.welcome : null);
+
+/** What the offer gives, in its own unit: «45,000 ميل ترحيبي», «15,000 نقطة و150 ريال ترحيبية», «200 ريال ترحيبية». */
+export function welcomeGiftAr(w: HeldWelcome): string {
+  if (w.units > 0 && w.unitAr) {
+    if (w.cashSar > 0) return `${num(w.units)} ${w.unitAr} و${sar(w.cashSar)} ترحيبية`;
+    return `${num(w.units)} ${w.unitAr} ${w.unitAr === "ميل" ? "ترحيبي" : "ترحيبية"}`;
+  }
+  return `${sar(w.cashSar)} ترحيبية`;
 }
 
 /** What a wallet earns of one kind, in its own unit and in riyals: «32,000 ميل، تعادل 1,280 ريال (سياحي) و3,200 ريال (درجة أعمال)». */

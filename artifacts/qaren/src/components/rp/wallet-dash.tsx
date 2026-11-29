@@ -11,7 +11,7 @@ import { CardArt, useCountUp } from "@/components/rp/wallet-phone";
 import { ApplyAction, heldMoney, planMoney, yours, type ResultView } from "@/components/rp/wallet-result";
 import { trackEvent } from "@/lib/analytics";
 import { formatDate, formatPercent } from "@/lib/format";
-import { OFFER_CATEGORY_AR, UPGRADE_MIN_GAIN, WALLET_MAX_CARDS, daysLeft, kindLineAr, loungeAr, num, offersAr, type HeldLine, type Holdings, type KindTotal, type SuggestedWallet, type WalletOffer , type OfferCategory } from "@/lib/my-wallet";
+import { OFFER_CATEGORY_AR, UPGRADE_MIN_GAIN, WALLET_MAX_CARDS, daysLeft, kindLineAr, loungeAr, num, offersAr, welcomeGiftAr, welcomeOf, type HeldLine, type HeldResult, type Holdings, type KindTotal, type SuggestedWallet, type WalletOffer , type OfferCategory } from "@/lib/my-wallet";
 import { bankNameAr, coveredCards, dayMonthAr, offerFigure, shortCardName } from "@/lib/offer-words";
 import { reachOf } from "@/lib/wallet-dash";
 import "./daily.css";
@@ -59,17 +59,62 @@ function Box({ id, title, icon, end, testId, children }: { id: string; title: st
   );
 }
 
-/** A step to the most: a card with a badge (add or cancel), one line in riyals, one button. */
-function StepTile({ kind, card, line, testId, children }: { kind: "add" | "drop"; card: CreditCard; line: ReactNode; testId: string; children?: ReactNode }) {
+/**
+ * 29 Nov 2026 (the owner: «the Cards engine is not calculating the welcoming points»): a card we suggest is a card he
+ * would newly apply for, so its welcome offer is his. It is said under the card's yearly line, as its own line, when
+ * his spend on that card reaches the bank's condition: once, the first year, on top. The yearly figure stays a year's.
+ */
+function welcomeLine(r: HeldResult | undefined): ReactNode {
+  const w = welcomeOf(r);
+  if (!w) return null;
+  // Miles and points are valued, not paid: their riyals carry «≈». Riyals back are riyals.
+  return w.units > 0 ? (
+    <>
+      وأول سنة: {welcomeGiftAr(w)}{" "}
+      <span className="wd-nowrap">
+        ≈ <b>{num(w.sar)} ريال</b>
+      </span>
+    </>
+  ) : (
+    <>
+      وأول سنة:{" "}
+      <span className="wd-nowrap">
+        <b>{num(w.sar)} ريال</b> ترحيبية
+      </span>
+    </>
+  );
+}
+
+/**
+ * A step to the most: a card with a badge (add or cancel), one line in riyals, one button. `onOpen`: the card's
+ * picture opens its sheet, as his own cards do on the plate (a card we suggest keeps the bank's welcome line there).
+ */
+function StepTile({ kind, card, line, more, testId, onOpen, children }: { kind: "add" | "drop"; card: CreditCard; line: ReactNode; more?: ReactNode; testId: string; onOpen?: () => void; children?: ReactNode }) {
+  const art = (
+    <>
+      <CardArt card={card} />
+      <i>{kind === "add" ? <Plus /> : <X />}</i>
+    </>
+  );
   return (
     <li className={`wd-step is-${kind}`} data-testid={testId}>
-      <span className="wd-step-art" aria-hidden>
-        <CardArt card={card} />
-        <i>{kind === "add" ? <Plus /> : <X />}</i>
-      </span>
+      {onOpen ? (
+        <button type="button" className="wd-step-art" onClick={onOpen} aria-label={`تفاصيل ${cardName(card)}`} data-testid={`button-${testId}-open`}>
+          {art}
+        </button>
+      ) : (
+        <span className="wd-step-art" aria-hidden>
+          {art}
+        </span>
+      )}
       <div className="wd-step-words">
         <h3>{cardName(card)}</h3>
         <p>{line}</p>
+        {more ? (
+          <p className="wd-step-welcome" data-testid={`${testId}-welcome`}>
+            {more}
+          </p>
+        ) : null}
       </div>
       {children ? <div className="wd-step-go">{children}</div> : null}
     </li>
@@ -222,6 +267,8 @@ export function WalletDash({
           ? `${yours(held.length)} تكلّفك`
           : `${yours(held.length)} ترجع لك`;
   const sub = waiting || empty ? null : !own ? "بالبطاقات اللي نقترحها" : kind && kind.kind !== "cash" ? `تجمع لك بالسنة ${kindLineAr(kind)}` : null;
+  // What the welcome offers of the cards we suggest bring once (the ones worth saying), beside the year's figure.
+  const welcomeSar = waiting ? 0 : plan.reduce((t, c) => t + (welcomeOf(c.r)?.sar ?? 0), 0);
 
   // ---- 2. Their value against the most his spend can return: the wallet we suggest for the same spend, after fees.
   const heldNet = view?.heldNet ?? null;
@@ -294,6 +341,11 @@ export function WalletDash({
           <small>ريال بالسنة</small>
         </p>
         {sub ? <p className="dy-plate-sub">{sub}</p> : null}
+        {!own && welcomeSar > 0 ? (
+          <p className="wd-plate-welcome" data-testid="wallet-plate-welcome" data-value={welcomeSar}>
+            وأول سنة <b>{num(welcomeSar)} ريال</b> عروض ترحيبية فوقها
+          </p>
+        ) : null}
         {failed && onRetry ? (
           <KButton variant="link" onPanel onClick={onRetry} testId="button-wallet-retry">
             جرّب مرة ثانية
@@ -406,6 +458,8 @@ export function WalletDash({
                       kind="add"
                       card={c.card}
                       testId={`wallet-add-${c.card.slug}`}
+                      onOpen={() => setSeen(c.card.id)}
+                      more={welcomeLine(c.r)}
                       line={
                         gain != null && gain > 0 ? (
                           <>
@@ -456,7 +510,7 @@ export function WalletDash({
         <Box id="wd-plan" title={plan.length > 1 ? "البطاقات الصح" : "البطاقة الصح"} icon={<CardIcon />} end={<KLabel>نقترح</KLabel>}>
           <ul className="wd-steps" data-testid="wallet-plan">
             {plan.map((c, i) => (
-              <StepTile key={c.card.id} kind="add" card={c.card} testId={`wallet-row-${c.card.slug}`} line={planMoney(c.r, inUnits)}>
+              <StepTile key={c.card.id} kind="add" card={c.card} testId={`wallet-row-${c.card.slug}`} line={planMoney(c.r, inUnits)} more={welcomeLine(c.r)} onOpen={() => setSeen(c.card.id)}>
                 {take(c.card)}
                 <ApplyAction card={c.card} first={i === 0} />
               </StepTile>
@@ -615,7 +669,8 @@ export function WalletDash({
 
       {ready ? (
         <p className="wd-foot" data-testid="text-wallet-basis">
-          {estimate ? "حسبناها على صرف تقديري، ولو تسدد المبلغ كامل كل شهر." : "حسبناها على صرفك اللي كتبته، ولو تسدد المبلغ كامل كل شهر."} {disclaimer ?? ""}
+          {estimate ? "حسبناها على صرف تقديري، ولو تسدد المبلغ كامل كل شهر." : "حسبناها على صرفك اللي كتبته، ولو تسدد المبلغ كامل كل شهر."}
+          {welcomeSar > 0 ? " العرض الترحيبي مرة وحدة للبطاقة الجديدة، وحسبناه بس إذا صرفك عليها يوصّل شرط البنك." : ""} {disclaimer ?? ""}
         </p>
       ) : null}
 
@@ -633,6 +688,12 @@ export function WalletDash({
               </p>
             ) : null}
             {seenCard.role && seenCard.costs == null ? <p className="wd-sheet-role">ادفع بها {seenCard.role.labelAr}</p> : null}
+            {seenIsPlan && seenCard.card.welcomeBonusAr ? (
+              <p className="wd-sheet-welcome" data-testid="wallet-sheet-welcome">
+                <b>العرض الترحيبي من البنك:</b> {seenCard.card.welcomeBonusAr}
+                {seenCard.r?.welcome ? ` حسبنا منه ${num(seenCard.r.welcome.sar)} ريال أول سنة.` : " ما حسبناه: صرفك على البطاقة ما يوصّل شرطه، أو البنك ما حدّد رقمه."}
+              </p>
+            ) : null}
             <ul className="wd-facts">
               <li>
                 <Armchair aria-hidden /> {seenCard.card.loungeAccess ? `صالات: ${loungeAr(seenCard.card)}` : "بدون صالات"}

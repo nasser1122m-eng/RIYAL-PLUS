@@ -692,7 +692,8 @@ function builtBasis(pref: WalletPref, holds: boolean): string {
   const start = holds
     ? "نبدأ من بطاقاتك اللي ترجع لك أكثر من رسومها، ونضيف"
     : "نختار البطاقة اللي ترجع لك أكثر بعد رسومها، ونضيف";
-  return `${start} ${from} بطاقة بس إذا زادت المحفظة 200 ريال بالسنة أو أكثر بعد رسومها، لين 3 بطاقات. على سنة عادية، ومن غير العروض الترحيبية.${low} هذي اقتراح، والتقديم عند البنك.`;
+  // 29 Nov 2026: the welcome offer of a card he would newly apply for is counted once, beside the year (lib/advisor/holdings.ts).
+  return `${start} ${from} بطاقة بس إذا زادت المحفظة 200 ريال بالسنة أو أكثر بعد رسومها، لين 3 بطاقات. على سنة عادية، والعرض الترحيبي للبطاقة الجديدة ينحسب مرة وحدة فوقها.${low} هذي اقتراح، والتقديم عند البنك.`;
 }
 
 /** Rayyan's opinion: worked out by the engine, and reworded by the model when its wording passes the guard. */

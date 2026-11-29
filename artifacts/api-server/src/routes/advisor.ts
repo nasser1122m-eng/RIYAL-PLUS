@@ -626,7 +626,8 @@ export interface SuggestedReply {
 
 async function suggestedFor(held: CreditCard[], pool: ReturnType<typeof poolFor>, spend: AdvisorSpend, heldValue: Holdings | null): Promise<SuggestedReply | null> {
   const s = suggestWallet(held.map(toScorable), pool, spend);
-  const value = s.cards.length > 0 ? valueHoldings(s.cards, spend) : null;
+  // The cards it adds are cards he would newly apply for: their welcome offers are worked out beside the yearly figures.
+  const value = s.cards.length > 0 ? valueHoldings(s.cards, spend, new Set(s.added.map((a) => a.cardId))) : null;
   if (!value && held.length === 0) return null;
   const net = value?.net ?? 0;
   const heldNet = held.length > 0 ? (heldValue?.net ?? null) : null;

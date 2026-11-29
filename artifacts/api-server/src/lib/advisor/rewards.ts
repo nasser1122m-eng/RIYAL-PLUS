@@ -106,37 +106,27 @@ export function welcomeEndsAt(text: string): Date | null {
   return last;
 }
 
-/** Read a bank's welcome line into numbers. Nothing is guessed: a missing figure stays null. */
-export function parseWelcome(text: string | null | undefined, today: Date = new Date()): WelcomeBonus | null {
-  if (!text) return null;
-  const t = normalize(text).trim();
-  // An offer whose last date has passed is not counted.
-  const ends = welcomeEndsAt(t);
-  if (ends && ends < today) return null;
-  // Lines the bank itself leaves open («حسب الشريك», «مثل …», conflicting figures) are never counted.
-  if (/متعارض|حسب الشريك|\(مثل|مثل\s+\d/.test(t)) return null;
-  // «حتى 45,000 ميل: 15,000 عند إنفاق …» → count the first tier only, in the unit named before the colon.
-  let body = t;
-  let tierUnit: "miles" | "points" | null = null;
-  const tier = /^(?:حتى|تصل إلى|يصل إلى|ما يصل إلى)\s*\d+\s*(ميل|أميال|نقطة|نقاط)[^:]*:\s*(.+)$/.exec(t);
-  if (tier) {
-    tierUnit = /ميل|أميال/.test(tier[1]) ? "miles" : "points";
-    body = tier[2];
-  } else if (/^(?:حتى|تصل إلى|يصل إلى|ما يصل إلى)/.test(t)) {
-    return null; // an «up to» figure without tiers is a ceiling, not a bonus
-  }
-  // Only the first clause: later clauses are extra tiers with their own, usually larger, conditions.
-  const clause = body.split(/[،؛]/)[0];
-  // «حتى 100,000 نقطة … عند إنفاق حتى …» inside a clause is a ceiling too.
-  if (/حتى\s*\d/.test(clause)) return null;
-  let miles = /(\d+)\s*(?:ميل|أميال)/.exec(clause)?.[1] ?? null;
-  let points = /(\d+)\s*(?:نقطة|نقاط)/.exec(clause)?.[1] ?? null;
+/** «حتى 100,000 نقطة», «ما يصل إلى 90,000»: the most the offer can reach, not what he gets. («حتى 31 ديسمبر» is a date.) */
+const CEILING = /حتى\s*\d+\s*(?:ميل|أميال|نقطة|نقاط|ريال|ر\.?\s?س)|(?:ما\s*)?[يت]صل\s*إلى/;
+/** A bonus that comes back every year or every few months, or at renewal: not a welcome. */
+const RECURRING = /عند\s+التجديد|كل\s+(?:سنة|عام|شهر)|كل\s+\d+\s*(?:أشهر|شهور|شهر)/;
+const SPEND_WORD = /إنفاق|الإنفاق|انفاق|صرف\s/;
+
+/** One clause of a welcome line («25,000 ميل عند إنفاق 10,000 ريال خلال 90 يوماً») into numbers, or null when it is not a bonus the calculator can read. */
+function readTier(clause: string, tierUnit: "miles" | "points" | null): WelcomeBonus | null {
+  // «حتى 100,000 نقطة … عند إنفاق حتى …» is a ceiling, not a bonus; a yearly or renewal bonus is not a welcome.
+  if (CEILING.test(clause) || RECURRING.test(clause)) return null;
+  // What is given is written before its condition («… عند إنفاق», «… بعد أول عملية»); the condition's own figures are not the bonus.
+  const what = clause.split(/\s(?:عند|بعد|لدى)\s/)[0];
+  let miles = /(\d+)\s*(?:ميل|أميال)/.exec(what)?.[1] ?? null;
+  let points = /(\d+)\s*(?:نقطة|نقاط)/.exec(what)?.[1] ?? null;
+  // Riyals back, or riyals of the partner's own credit («250 ريال رصيد نون»), which spend like riyals in its shop.
   const cash =
-    /(\d+)\s*(?:ريال|ر\.?\s?س)\s*(?:كاش\s*باك|استرداد\s*نقدي)/.exec(clause)?.[1] ??
-    /(?:كاش\s*باك|استرداد\s*نقدي)\s*(?:بقيمة)?\s*(\d+)\s*(?:ريال|ر\.?\s?س)/.exec(clause)?.[1] ??
+    /(\d+)\s*(?:ريال|ر\.?\s?س)\s*(?:كاش\s*باك|استرداد\s*نقدي|رصيد)/.exec(what)?.[1] ??
+    /(?:كاش\s*باك|استرداد\s*نقدي)\s*(?:بقيمة)?\s*(\d+)\s*(?:ريال|ر\.?\s?س)/.exec(what)?.[1] ??
     null;
-  if (tierUnit && !miles && !points) {
-    const first = /(\d+)/.exec(clause)?.[1] ?? null;
+  if (tierUnit && !miles && !points && !cash) {
+    const first = /(\d+)/.exec(what)?.[1] ?? null;
     if (tierUnit === "miles") miles = first;
     else points = first;
   }
@@ -144,7 +134,7 @@ export function parseWelcome(text: string | null | undefined, today: Date = new 
   // The spend condition: «إنفاق 5,000 ريال», «صرف 10 آلاف», «الإنفاق بقيمة 10,000», «ما لا يقل عن SAR 10,000».
   const target = /(?:إنفاق|الإنفاق|انفاق|صرف)\s*(?:ما\s*لا\s*يقل\s*عن|بقيمة|مبلغ|بمبلغ)?\s*(?:SAR\s*)?(\d+(?:\.\d+)?)\s*(آلاف|ألف|الاف|الف)?\s*(?:ر\.?\s?س|ريال|SAR)?/i.exec(clause);
   // A spend condition Rayyan cannot read is never assumed met.
-  if (!target && /إنفاق|الإنفاق|انفاق|صرف\s/.test(clause)) return null;
+  if (!target && SPEND_WORD.test(clause)) return null;
   const days = /(?:أول|خلال)\s*(\d+)\s*(?:يوم|أيام)/.exec(clause);
   const months = /(?:أول|خلال)\s*(\d+)\s*(?:شهر|أشهر|شهور)/.exec(clause);
   const wordMonths = /(?:خلال|أول)?\s*(?:ال)?(شهرين|الشهرين|الشهر الأول|شهر واحد|ثلاثة أشهر|ثلاث أشهر|الثلاث أشهر)/.exec(clause);
@@ -158,6 +148,56 @@ export function parseWelcome(text: string | null | undefined, today: Date = new 
     spendTarget: targetSar,
     windowDays: days ? Number(days[1]) : months ? Number(months[1]) * 30 : wordMonthDays ?? (firstYear ? 365 : null),
   };
+}
+
+/**
+ * Read a bank's welcome line into numbers, tier by tier, in the order written. Nothing is guessed: a missing figure
+ * stays null, and a tier the calculator cannot read is left out (it is never counted).
+ *
+ * 29 Nov 2026 (the owner: «the Cards engine is not calculating the welcoming points… double check it»). Until then
+ * only the first clause was read. Three kinds of line came out wrong: «50 نقطة عند التفعيل و800 نقطة إضافية عند
+ * إنفاق 8,000 ريال» took the second part's condition for the first; «حتى 150,000 نقطة: 50,000 عند أول عملية، و50,000
+ * عند إنفاق 15,000 ريال خلال 90 يوماً، …» counted 50,000 whatever he spends; and a date in another sentence (a fee
+ * offer's) ended the welcome with it. Now every tier is read with its own condition, and each counts on its own.
+ */
+export function parseWelcomeTiers(text: string | null | undefined, today: Date = new Date()): WelcomeBonus[] {
+  if (!text) return [];
+  const t = normalize(text).trim();
+  // The welcome is the first sentence; a later one that opens another offer («عرض: إصدار مجاني … حتى 31 ديسمبر») has
+  // its own dates. An offer whose last date has passed is not counted.
+  const sentences = t.split(/\.\s+(?=\S)/);
+  const scope = sentences.filter((s, i) => i === 0 || !/^عرض[^:]{0,24}:/.test(s.trim())).join(". ");
+  const ends = welcomeEndsAt(scope);
+  if (ends && ends < today) return [];
+  const head = sentences[0];
+  // Lines the bank itself leaves open («حسب الشريك», «مثل …», conflicting figures) are never counted.
+  if (/متعارض|حسب الشريك|\(مثل|مثل\s+\d/.test(head)) return [];
+  // «حتى 45,000 ميل: 15,000 عند إنفاق …، و15,000 عند …» → the tiers after the colon, in the unit named before it.
+  let body = head;
+  let tierUnit: "miles" | "points" | null = null;
+  const tiered = /^(?:حتى|تصل إلى|يصل إلى|ما يصل إلى)\s*\d+\s*(ميل|أميال|نقطة|نقاط)[^:]*:\s*(.+)$/.exec(head);
+  if (tiered) {
+    tierUnit = /ميل|أميال/.test(tiered[1]) ? "miles" : "points";
+    body = tiered[2];
+  } else if (/^(?:حتى|تصل إلى|يصل إلى|ما يصل إلى)/.test(head)) {
+    return []; // an «up to» figure without tiers is a ceiling, not a bonus
+  }
+  // A tier ends at a comma, or at an «و» written onto the next tier's figure («… عند التفعيل و800 نقطة إضافية …»).
+  const clauses = body
+    .split(/[،؛]|\s+و(?=\d)/)
+    .map((c) => c.trim().replace(/^و\s*(?=\d)/, ""))
+    .filter((c) => c.length > 0);
+  const tiers: WelcomeBonus[] = [];
+  for (const clause of clauses) {
+    const tier = readTier(clause, tierUnit);
+    if (tier) tiers.push(tier);
+  }
+  return tiers;
+}
+
+/** The first tier of a bank's welcome line (the one a new cardholder meets first), or null. */
+export function parseWelcome(text: string | null | undefined, today: Date = new Date()): WelcomeBonus | null {
+  return parseWelcomeTiers(text, today)[0] ?? null;
 }
 
 export const CATEGORY_AR: Record<SpendCategory, string> = {
@@ -241,10 +281,13 @@ export function cardRewards(card: ScorableCard, spend: AdvisorSpend): CardReward
   const firstYearFee = annualFee == null ? null : card.firstYearFree ? 0 : annualFee;
   const fxCost = est.fxCost;
 
-  const welcome = parseWelcome(card.welcomeBonusAr);
-  const reached = welcome ? welcomeReach(welcome, spend.monthlyTotal) : null;
-  const counts = reached === true;
-  const welcomeCashSar = welcome && counts ? (welcome.cashSar ?? 0) : 0;
+  // Every tier of the welcome line counts on its own: when the spend put on this card reaches its condition in time.
+  const tiers = parseWelcomeTiers(card.welcomeBonusAr);
+  const reach = tiers.map((w) => welcomeReach(w, spend.monthlyTotal));
+  const got = tiers.filter((_, i) => reach[i] === true);
+  const reached: boolean | null = tiers.length === 0 ? null : got.length > 0 ? true : reach.includes(null) ? null : false;
+  const sumOf = (pick: (w: WelcomeBonus) => number | null) => got.reduce((t, w) => t + (pick(w) ?? 0), 0);
+  const welcomeCashSar = sumOf((w) => w.cashSar);
 
   let yearlyUnits = 0;
   let welcomeUnits = 0;
@@ -275,7 +318,7 @@ export function cardRewards(card: ScorableCard, spend: AdvisorSpend): CardReward
     yearlyUnits = r.total;
     topCategory = r.top;
     // Airline «points» (Avios) are the miles unit of that card.
-    welcomeUnits = welcome && counts ? (welcome.miles ?? welcome.points ?? 0) : 0;
+    welcomeUnits = sumOf((w) => w.miles ?? w.points);
     unitValueSar = MILE_VALUE_SAR;
     highValueSar = MILE_VALUE_HIGH_SAR;
     rangeLowAr = "سياحي";
@@ -290,7 +333,7 @@ export function cardRewards(card: ScorableCard, spend: AdvisorSpend): CardReward
     if (!r.known) return null;
     yearlyUnits = r.total;
     topCategory = r.top;
-    welcomeUnits = welcome && counts ? (welcome.points ?? 0) : 0;
+    welcomeUnits = sumOf((w) => w.points);
     const cardValue = finiteRate(card.pointValueSar);
     const value = pointsValue(facts);
     if (value) {
@@ -326,7 +369,7 @@ export function cardRewards(card: ScorableCard, spend: AdvisorSpend): CardReward
     welcomeUnits,
     welcomeCashSar,
     welcomeAr: card.welcomeBonusAr?.trim() || null,
-    welcomeReached: welcome ? reached : null,
+    welcomeReached: reached,
     firstYearUnits,
     unitValueSar,
     valueBasisAr,

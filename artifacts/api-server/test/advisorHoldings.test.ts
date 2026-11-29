@@ -3,9 +3,10 @@
  * Pure: no database, no model.
  *
  * What must hold: every riyal comes from `cardRewards`; each kind of spending is paid with exactly one card;
- * every held card costs its annual fee, used or not; welcome offers are never counted; a card that cannot
- * be priced adds no rewards and says so; spend abroad avoids a card whose foreign-currency fee is not
- * published; and the split found is the best one there is.
+ * every held card costs its annual fee, used or not; a held card's welcome offer is never counted; a card that
+ * cannot be priced adds no rewards and says so; spend abroad avoids a card whose foreign-currency fee is not
+ * published; and the split found is the best one there is. A card the suggested wallet adds is a card he would
+ * newly apply for: its welcome offer is worked out beside the yearly figures (29 Nov 2026), never inside them.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,9 +14,9 @@ import { resolve } from "node:path";
 import { describe, it } from "node:test";
 import type { CreditCard } from "@workspace/api-zod";
 import { extractNumbers } from "../src/ai/llm";
-import { SUGGEST_MAX_CARDS, SUGGEST_MIN_GAIN, bestAddition, bestWallet, suggestWallet, valueHoldings } from "../src/lib/advisor/holdings";
+import { SUGGEST_MAX_CARDS, SUGGEST_MIN_GAIN, WELCOME_YEARS, bestAddition, bestWallet, suggestWallet, valueHoldings } from "../src/lib/advisor/holdings";
 import { opinionKept, walletOpinion } from "../src/lib/advisor/holdings-opinion";
-import { cardRewards, monthlyByCategory, rewardKind, type AdvisorSpend } from "../src/lib/advisor/rewards";
+import { cardRewards, monthlyByCategory, parseWelcome, parseWelcomeTiers, rewardKind, type AdvisorSpend } from "../src/lib/advisor/rewards";
 import { subSpend } from "../src/lib/advisor/wallet";
 import type { ScorableCard, SpendCategory } from "../src/lib/scoring";
 
@@ -456,12 +457,17 @@ describe("المحفظة اللي نقترحها: built from the held cards (Arc
       spends.push({ monthlyTotal: total, dining: total * 0.15, groceries: total * 0.2, fuel: total * 0.1, online: total * 0.2, shopping: total * 0.1, travel: total * 0.1, international: total * 0.15 });
       spends.push({ monthlyTotal: total, dining: 0, groceries: total * 0.12, fuel: total * 0.22, online: 0, shopping: total * 0.22, travel: total * 0.12, international: total * 0.24 });
     }
+    // 29 Nov 2026: the wallets are compared with the welcome offers of their new cards counted once, over
+    // WELCOME_YEARS years. Where no welcome offer is reached, that is the normal year as it was.
+    const worth = (cs: ScorableCard[], spend: AdvisorSpend) => {
+      const h = cs.length > 0 ? valueHoldings(cs, spend, new Set(cs.map((c) => c.id))) : null;
+      return { net: h?.net ?? 0, welcome: h?.welcomeSar ?? 0 };
+    };
     for (const spend of spends) {
-      const now = suggestWallet([], pool, spend);
-      const before = oneAtATime(spend);
-      const netNow = valueHoldings(now.cards, spend)?.net ?? 0;
-      const netBefore = valueHoldings(before, spend)?.net ?? 0;
-      assert.ok(netNow >= netBefore, `${spend.monthlyTotal}: ${netNow} < ${netBefore}`);
+      const now = worth(suggestWallet([], pool, spend).cards, spend);
+      const before = worth(oneAtATime(spend), spend);
+      assert.ok(now.net + now.welcome / WELCOME_YEARS >= before.net + before.welcome / WELCOME_YEARS, `${spend.monthlyTotal}: ${JSON.stringify(now)} < ${JSON.stringify(before)}`);
+      if (now.welcome === 0) assert.ok(now.net >= before.net, `${spend.monthlyTotal}: ${now.net} < ${before.net} in a normal year, with no welcome offer to make up for it`);
     }
   });
 
@@ -489,5 +495,217 @@ describe("المحفظة اللي نقترحها: built from the held cards (Arc
     const kept = held.filter((c) => !s.costly.some((x) => x.cardId === c.id));
     if (kept.length >= SUGGEST_MAX_CARDS) assert.equal(s.added.length, 0);
     else assert.ok(s.cards.length <= SUGGEST_MAX_CARDS);
+  });
+});
+
+// 29 Nov 2026 (the owner: «the Cards engine is not accurate, it is not calculating the welcoming points… double check it»).
+describe("العروض الترحيبية: the bank's line, read tier by tier", () => {
+  const today = new Date("2026-11-29T12:00:00Z");
+  const tiers = (text: string, at = today) => parseWelcomeTiers(text, at);
+  const tier = (over: Partial<ReturnType<typeof tiers>[number]>) => ({ miles: null, points: null, cashSar: null, spendTarget: null, windowDays: null, ...over });
+
+  it("reads what is given and its condition, as the banks write them", () => {
+    assert.deepEqual(tiers("45,000 ميل عند تفعيل البطاقة الأساسية وإنفاق 1,000 ريال خلال 90 يوماً من الإصدار"), [tier({ miles: 45000, spendTarget: 1000, windowDays: 90 })]);
+    assert.deepEqual(tiers("15,000 نقطة + 150 ريال كاش باك عند إنفاق 4,000 ريال خلال 90 يوماً"), [tier({ points: 15000, cashSar: 150, spendTarget: 4000, windowDays: 90 })]);
+    assert.deepEqual(tiers("20,000 ميل مكافأة عند إنفاق 35,000 ريال خلال السنة الأولى من الإصدار (للعملاء الجدد فقط)"), [tier({ miles: 20000, spendTarget: 35000, windowDays: 365 })]);
+    assert.deepEqual(tiers("10,000 ميل الفرسان عند تفعيل البطاقة"), [tier({ miles: 10000 })]);
+    assert.deepEqual(tiers("200,000 نقطة ترحيبية من المطار عند إنفاق 1,000 ريال خلال أول 30 يوماً"), [tier({ points: 200000, spendTarget: 1000, windowDays: 30 })]);
+    assert.deepEqual(tiers("20,000 نقطة Membership Rewards عند إنفاق 12,000 ريال خلال أول 90 يوماً من إصدار البطاقة (للأعضاء الجدد، ولا يُحتسب شحن المحافظ الرقمية)"), [tier({ points: 20000, spendTarget: 12000, windowDays: 90 })]);
+    // The partner's own credit spends like riyals in its shop.
+    assert.deepEqual(tiers("250 ريال رصيد نون بعد أول عملية، وعضوية نون ون مجانية لمدة سنتين"), [tier({ cashSar: 250 })]);
+  });
+
+  it("reads every tier with its own condition: the figure of one is never tied to the condition of another", () => {
+    // Before: 50 points if he spends 8,000. The bank: 50 on activation, and 800 more for the spend.
+    assert.deepEqual(tiers("50 نقطة حصاد عند التفعيل و800 نقطة إضافية عند إنفاق 8,000 ريال خلال أول 3 أشهر"), [tier({ points: 50 }), tier({ points: 800, spendTarget: 8000, windowDays: 90 })]);
+    assert.deepEqual(tiers("حتى 150,000 نقطة: 50,000 عند أول عملية خلال 30 يوماً، و50,000 عند إنفاق 15,000 ريال خلال 90 يوماً، و25,000 عند إنفاق 30,000 ريال خلال 180 يوماً، و25,000 عند إنفاق 60,000 ريال خلال 270 يوماً (للبطاقات المصدرة حتى 31 ديسمبر 2026)"), [
+      tier({ points: 50000, windowDays: 30 }),
+      tier({ points: 50000, spendTarget: 15000, windowDays: 90 }),
+      tier({ points: 25000, spendTarget: 30000, windowDays: 180 }),
+      tier({ points: 25000, spendTarget: 60000, windowDays: 270 }),
+    ]);
+    // A tier whose window the bank does not give is read, and never counted (see the calculator below).
+    assert.deepEqual(tiers("25,000 ميل عند التفعيل، و15,000 ميل إضافي عند إنفاق 40,000 ريال"), [tier({ miles: 25000 }), tier({ miles: 15000, spendTarget: 40000 })]);
+    assert.deepEqual(parseWelcome("50 نقطة حصاد عند التفعيل و800 نقطة إضافية عند إنفاق 8,000 ريال خلال أول 3 أشهر", today), tier({ points: 50 }));
+  });
+
+  it("leaves out what is not a welcome: a ceiling, a yearly or renewal bonus, a line the bank leaves open", () => {
+    assert.deepEqual(tiers("حتى 45,000 ميل: 15,000 عند إنفاق 5,000 ريال خلال 90 يوماً، و15,000 عند إنفاق 50,000 ريال خلال 180 يوماً، و15,000 عند التجديد ودفع الرسوم السنوية"), [tier({ miles: 15000, spendTarget: 5000, windowDays: 90 }), tier({ miles: 15000, spendTarget: 50000, windowDays: 180 })]);
+    assert.deepEqual(tiers("45,000 ميل عند التفعيل، و20,000 ميل إضافي عند إنفاق 40,000 ريال كل 3 أشهر"), [tier({ miles: 45000 })]);
+    assert.deepEqual(tiers("10,000 ميل عند إنفاق 11,250 ريال خلال أول 90 يوماً من الإصدار، و15,000 ميل كل سنة عند إنفاق 187,500 ريال خلال 12 شهراً"), [tier({ miles: 10000, spendTarget: 11250, windowDays: 90 })]);
+    assert.deepEqual(tiers("10,000 نقطة أفيوس بعد أول عملية، وما يصل إلى 90,000 نقطة أفيوس إضافية خلال السنة الأولى حسب شروط الإنفاق"), [tier({ points: 10000 })]);
+    for (const open of [
+      "عرض لفترة محدودة: حتى 100,000 نقطة Marriott Bonvoy وليلة مجانية عند إنفاق حتى 33,750 ريال خلال أول 90 يوماً من إصدار البطاقة",
+      "أميال ترحيبية تصل إلى 200,000 ميل حسب الصفحة (أرقام متعارضة في الصفحة؛ منها 30,000 ميل إضافي عند إنفاق 30,000 ريال خلال 90 يوماً)",
+      "نقاط/أميال ترحيبية حسب الشريك (مثل 25,000 ميل طيران ناس أو 12,500 ميل الاتحاد) عند إنفاق 10,000 ريال خلال 60 يومًا من التفعيل",
+      "هدية ترحيبية (مرة واحدة سنويًا) تُسلَّم خلال 90 يوم عمل بعد استخدام البطاقة",
+      "عرض محدود: إصدار مجاني وبدون رسوم سنوية للبطاقة الأساسية وأول بطاقة إضافية (تواريخ العرض في الصفحة متعارضة: حتى 31 أكتوبر 2026 / 1-30 نوفمبر 2026)",
+    ])
+      assert.deepEqual(tiers(open), [], open);
+  });
+
+  it("ends with its own last date, and not with the date of another offer written after it", () => {
+    const dated = "300,000 نقطة ترحيبية عند أول عملية شراء، واسترداد الرسوم السنوية للسنة الأولى عند تحقيق شرط الإنفاق خلال 90 يوماً (للبطاقات المصدرة 17 سبتمبر – 30 نوفمبر 2026)";
+    assert.equal(tiers(dated).length, 1);
+    assert.deepEqual(tiers(dated, new Date("2026-12-01T12:00:00Z")), []);
+    // The welcome has no end; the fee offer in the next sentence has one.
+    const two = "75,000 نقطة مكافأة عند إنفاق 25,000 ريال خلال 90 يوماً من الإصدار. عرض: إصدار ورسوم سنوية مجانية للبطاقة الأساسية من 1 أكتوبر إلى 31 ديسمبر 2026";
+    assert.deepEqual(tiers(two, new Date("2027-02-01T12:00:00Z")), [tier({ points: 75000, spendTarget: 25000, windowDays: 90 })]);
+  });
+
+  it("every welcome line in the catalogue is either read into tiers that have a figure, or left out whole", () => {
+    let read = 0;
+    for (const c of cards.filter((x) => x.welcomeBonusAr)) {
+      const got = tiers(c.welcomeBonusAr!);
+      for (const w of got) assert.ok((w.miles ?? 0) + (w.points ?? 0) + (w.cashSar ?? 0) > 0, `${c.nameAr}: a tier with nothing in it`);
+      if (got.length > 0) read++;
+    }
+    assert.ok(read >= 25, `${read} lines read`);
+  });
+
+  it("a tier counts when the spend put on the card reaches its condition in time, each on its own", () => {
+    const marriott = scorable(cards.find((c) => /marriott/i.test(c.slug) && c.welcomeBonusAr)!);
+    const at = (monthlyTotal: number): AdvisorSpend => ({ monthlyTotal, dining: 0, groceries: 0, fuel: 0, online: 0, shopping: 0, travel: 0, international: 0 });
+    // 50,000 on the first purchase; 50,000 more at 15,000 in 90 days; 25,000 at 30,000 in 180; 25,000 at 60,000 in 270.
+    assert.equal(cardRewards(marriott, at(1000))!.welcomeUnits, 50000);
+    assert.equal(cardRewards(marriott, at(5000))!.welcomeUnits, 125000);
+    assert.equal(cardRewards(marriott, at(7000))!.welcomeUnits, 150000);
+    assert.equal(cardRewards(marriott, at(7000))!.welcomeReached, true);
+    const r = cardRewards(marriott, at(7000))!;
+    assert.equal(r.firstYearUnits, r.yearlyUnits + 150000);
+  });
+});
+
+describe("العروض الترحيبية في المحفظة اللي نقترحها (29 Nov 2026)", () => {
+  const usual = (total: number): AdvisorSpend => {
+    const mix: [keyof AdvisorSpend, number][] = [["dining", 0.15], ["groceries", 0.2], ["fuel", 0.08], ["online", 0.12], ["shopping", 0.12]];
+    const share = mix.reduce((t, [, s]) => t + s, 0);
+    const spend: AdvisorSpend = { monthlyTotal: total, dining: 0, groceries: 0, fuel: 0, online: 0, shopping: 0, travel: 0, international: 0 };
+    for (const [c, s] of mix) spend[c] = Math.round((total * s * 0.8) / share / 50) * 50;
+    return spend;
+  };
+  const milesPool = pool.filter((c) => rewardKind(c) === "miles");
+  const suggested = (from: ScorableCard[], spend: AdvisorSpend, held: ScorableCard[] = []) => {
+    const s = suggestWallet(held, from, spend);
+    return { s, h: s.cards.length > 0 ? valueHoldings(s.cards, spend, new Set(s.added.map((a) => a.cardId)))! : null };
+  };
+
+  it("a card he would newly apply for carries its welcome offer beside its yearly figures, and the yearly figures do not move", () => {
+    let checked = 0;
+    for (const c of cards.filter((x) => x.welcomeBonusAr).map(scorable)) {
+      const alone = cardRewards(c, AWAY);
+      if (alone?.yearlySar == null || alone.unitValueSar == null || alone.welcomeUnits + alone.welcomeCashSar <= 0) continue;
+      const held = valueHoldings([c], AWAY)!;
+      const fresh = valueHoldings([c], AWAY, new Set([c.id]))!;
+      assert.equal(held.welcomeSar, 0, `${c.nameAr}: a card in his pocket has no welcome offer left`);
+      assert.equal(held.cards[0].welcome, null);
+      const w = fresh.cards[0].welcome!;
+      assert.ok(w, `${c.nameAr}: the offer of a card he would apply for`);
+      assert.equal(w.sar, Math.round(alone.welcomeUnits * alone.unitValueSar) + alone.welcomeCashSar);
+      assert.equal(w.units, alone.welcomeUnits);
+      assert.equal(w.cashSar, alone.welcomeCashSar);
+      assert.equal(w.textAr, c.welcomeBonusAr!.trim());
+      assert.equal(fresh.welcomeSar, w.sar);
+      // Beside, never inside: the year is the same year.
+      assert.deepEqual({ ...fresh, welcomeSar: 0, cards: fresh.cards.map((x) => ({ ...x, welcome: null })) }, held);
+      checked++;
+    }
+    assert.ok(checked >= 8, `${checked} cards with a welcome offer reached`);
+  });
+
+  it("an offer counts on the share of the spending the wallet puts on that card, not on all he spends", () => {
+    // 15,000 in 90 days: reached with everything on the card, not with its share next to a stronger card.
+    const big = card("alrajhi-platinum-credit");
+    const whole = valueHoldings([big], AWAY, new Set([big.id]))!;
+    assert.ok(whole.cards[0].welcome, "the whole spend reaches 15,000 in 90 days");
+    const next = valueHoldings([big, card(FREE_CASHBACK), card("alrajhi-signature-cashback-plus")], AWAY, new Set([big.id]))!;
+    const mine = next.cards.find((c) => c.cardId === big.id)!;
+    assert.ok(mine.monthlySpend * 3 < 15000);
+    assert.equal(mine.welcome, null);
+  });
+
+  it("between two splits that return the same in a normal year, the one that reaches the new card's offer", () => {
+    // Two cards with the same rate everywhere: every split returns the same. The new one needs 1,000 riyals in 90 days.
+    const plain: ScorableCard = { ...card(FREE_CASHBACK), id: 9001, nameAr: "اختبار أ", cashbackRate: 1, cashbackMaxMonthly: null, categoryCapsMonthly: null, earnRates: null, annualFee: 0, welcomeBonusAr: null };
+    const fresh: ScorableCard = { ...plain, id: 9002, nameAr: "اختبار ب", welcomeBonusAr: "200 ريال كاش باك عند إنفاق 1,000 ريال خلال 90 يوماً" };
+    for (const order of [[plain, fresh], [fresh, plain]]) {
+      const h = valueHoldings(order, HOME, new Set([fresh.id]))!;
+      assert.equal(h.welcomeSar, 200);
+      assert.equal(h.net, valueHoldings(order, HOME)!.net);
+    }
+  });
+
+  it("decides between wallets that are sound in a normal year: the offer once, over WELCOME_YEARS years", () => {
+    const spend = usual(7000);
+    const { s, h } = suggested(milesPool, spend);
+    const normalBest = Math.max(...milesPool.filter((c) => c.annualFee != null).map((c) => valueHoldings([c], spend)?.net ?? -Infinity));
+    assert.ok(h);
+    assert.ok(h.welcomeSar > 0, "on the fixture, a miles card with a welcome offer wins at 7,000 a month");
+    assert.ok(h.net < normalBest, "it is not the card that returns most in a normal year");
+    assert.ok(h.net + h.welcomeSar / WELCOME_YEARS > normalBest, "it leaves more with its offer counted once");
+    assert.equal(s.added.reduce((t, a) => t + a.gain, 0), h.net, "the gains are still a normal year's, and add up to the wallet");
+    // No single card that returns something in a normal year leaves more.
+    for (const c of milesPool) {
+      if (c.annualFee == null) continue;
+      const one = valueHoldings([c], spend, new Set([c.id]));
+      if (!one || one.net <= 0 || !one.cards[0].priced || !one.cards[0].fxKnown) continue;
+      assert.ok(one.net + one.welcomeSar / WELCOME_YEARS <= h.net + h.welcomeSar / WELCOME_YEARS + 1e-6, `${c.nameAr}: ${one.net} + ${one.welcomeSar}`);
+    }
+  });
+
+  it("never suggests a card for its welcome offer alone: every wallet returns something in a normal year, and every card added earns its place in one", () => {
+    for (const from of [pool, milesPool, pool.filter((c) => rewardKind(c) === "points")]) {
+      for (const total of [1500, 3000, 4000, 5000, 6000, 8000, 10000, 15000, 25000]) {
+        const { s, h } = suggested(from, usual(total));
+        if (!h) continue;
+        assert.ok(h.net > 0, `${total}: a wallet that returns ${h.net} in a normal year`);
+        for (const a of s.added.slice(1)) assert.ok(a.gain >= SUGGEST_MIN_GAIN, `${total}: ${a.cardId} adds ${a.gain}`);
+        assert.equal(h.net, s.added.reduce((t, a) => t + a.gain, 0));
+      }
+    }
+    // With a card of his own: an addition still adds 200 riyals a year or more in a normal year, whatever its offer.
+    for (const spend of [HOME, AWAY, usual(7000)]) {
+      const held = [card(FREE_CASHBACK)];
+      const { s } = suggested(pool, spend, held);
+      for (const a of s.added) assert.ok(a.gain >= SUGGEST_MIN_GAIN, `added ${a.cardId} for ${a.gain}`);
+    }
+  });
+
+  it("where no card returns something in a normal year, the answer is as it was: the card that costs the least, whatever its offer", () => {
+    // A small spend on miles: every miles card carries a fee its rewards do not cover.
+    const withoutOffers = milesPool.map((c) => ({ ...c, welcomeBonusAr: null }));
+    for (const total of [500, 800, 1000]) {
+      const spend = usual(total);
+      const { s, h } = suggested(milesPool, spend);
+      assert.equal(s.cards.length, 1, `${total}: one card, as before`);
+      assert.ok(h && h.net <= 0, `${total}: ${h?.net}`);
+      assert.deepEqual(s.cards.map((c) => c.id), suggestWallet([], withoutOffers, spend).cards.map((c) => c.id), `${total}: chosen as if no card had an offer`);
+      for (const c of milesPool) {
+        if (c.annualFee == null) continue;
+        const one = valueHoldings([c], spend);
+        if (one && one.cards[0].priced && one.cards[0].fxKnown) assert.ok(one.net <= h!.net, `${total}: ${c.nameAr} costs less (${one.net})`);
+      }
+    }
+  });
+
+  it("changes nothing where no welcome offer is in reach: the usual spend, «اللي يرجع لي أكثر بالريال»", () => {
+    const withoutOffers = pool.map((c) => ({ ...c, welcomeBonusAr: null }));
+    for (const total of [3000, 5000, 7000, 10000, 15000]) {
+      const spend = usual(total);
+      const now = suggestWallet([], pool, spend).cards.map((c) => c.id);
+      const before = suggestWallet([], withoutOffers, spend).cards.map((c) => c.id);
+      assert.deepEqual(now, before, `${total}`);
+    }
+  });
+
+  it("a held card's offer is his already: it is never counted, and never tips the choice", () => {
+    const signature = milesPool.find((c) => /الإنماء الفرسان سيغنتشر/.test(c.nameAr))!;
+    assert.ok(signature);
+    const spend = usual(7000);
+    const { s, h } = suggested(milesPool, spend, [signature]);
+    assert.ok(s.cards.some((c) => c.id === signature.id) || s.costly.some((c) => c.cardId === signature.id));
+    const mine = h?.cards.find((c) => c.cardId === signature.id);
+    if (mine) assert.equal(mine.welcome, null);
+    assert.equal(valueHoldings([signature], spend)!.welcomeSar, 0);
   });
 });
