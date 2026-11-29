@@ -7,14 +7,14 @@ import { HARVEST, SUBS } from "@/lib/site-tabs";
 import { GuideBubble, resetGuide } from "@/components/home/guide-bubble";
 import { Tour, TourButton, type TourStep } from "@/components/home/tour";
 import { BeforeAfter } from "@/components/rp/wallet-before-after";
-import { isGuest } from "@/lib/guest";
+import { guestStatementKept, isGuest } from "@/lib/guest";
 import { PayHere } from "@/components/rp/pay-here";
 import { Commitments } from "@/components/rp/commitments";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Breadcrumbs } from "@/components/rp/shell";
 import { RayyanFace } from "@/components/rp/rayyan-face";
-import { CardArt, useHoldings, useCountUp } from "@/components/rp/wallet-phone";
+import { CardArt, useHoldings, useCountUp, worthAnotherTry } from "@/components/rp/wallet-phone";
 import { QuickEntry } from "@/components/rp/wallet-quick";
 import { type ResultView } from "@/components/rp/wallet-result";
 import { WalletDash } from "@/components/rp/wallet-dash";
@@ -900,23 +900,41 @@ function Explore({ tab, onPick, tiles }: { tab: ExploreTab; onPick: (t: ExploreT
   );
 }
 
-function useOffers(ids: number[]): WalletOffersReply | null {
+/**
+ * The offers on a set of cards. 29 Nov 2026 (the owner: «my cards page is not showing offers»): a reply that did not
+ * come is asked for twice more by itself (a busy moment, a dropped connection), and after that the page says so with
+ * a way to ask again, in place of showing nothing.
+ */
+function useOffers(ids: number[]): { reply: WalletOffersReply | null; failed: boolean; retry: () => void } {
   const [data, setData] = useState<{ key: string; reply: WalletOffersReply } | null>(null);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
   const key = [...ids].sort((a, b) => a - b).join(",");
   useEffect(() => {
     if (!key) return;
     let alive = true;
-    fetch("/api/advisor/holdings/offers", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cardIds: key.split(",").map(Number) }) })
-      .then((r) => (r.ok ? (r.json() as Promise<WalletOffersReply>) : Promise.reject(new Error(String(r.status)))))
-      .then((reply) => {
-        if (alive) setData({ key, reply });
-      })
-      .catch(() => {});
+    let timer: number | undefined;
+    setFailedKey(null);
+    const ask = (attempt: number) => {
+      fetch("/api/advisor/holdings/offers", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cardIds: key.split(",").map(Number) }) })
+        .then((r) => (r.ok ? (r.json() as Promise<WalletOffersReply>) : Promise.reject(new Error(String(r.status)))))
+        .then((reply) => {
+          if (alive) setData({ key, reply });
+        })
+        .catch((err: unknown) => {
+          if (!alive) return;
+          if (attempt < 2 && worthAnotherTry(err)) timer = window.setTimeout(() => ask(attempt + 1), attempt === 0 ? 1500 : 4000);
+          else setFailedKey(key);
+        });
+    };
+    ask(0);
     return () => {
       alive = false;
+      window.clearTimeout(timer);
     };
-  }, [key]);
-  return data?.key === key ? data.reply : null;
+  }, [key, again]);
+  const retry = useCallback(() => setAgain((n) => n + 1), []);
+  return { reply: data?.key === key ? data.reply : null, failed: failedKey === key, retry };
 }
 
 const OFFERS_FIRST = 8;
@@ -1069,6 +1087,8 @@ export default function MyWalletPage() {
   const [asking, setAsking] = useState(() => !loadAsked());
   // 17 Nov 2026 (loop 1): a first visit answers the 30-second entry; «عدّل» opens the detailed questions.
   const [quick, setQuick] = useState(() => !loadAsked());
+  // The step of the quick questions on screen: the page's own help shows with the question it is about.
+  const [quickStep, setQuickStep] = useState(0);
   const [estimate, setEstimate] = useState(() => loadEstimate());
   // 17 Nov 2026 (design pass): focus mode while answering. Only the logo stays; the menus and the phone bar wait.
   useEffect(() => {
@@ -1166,7 +1186,7 @@ export default function MyWalletPage() {
     resetGuide("wallet");
     window.scrollTo({ top: 0 });
   };
-  const finishQuick = (q: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare"> & { exact?: boolean }) => {
+  const finishQuick = (q: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare"> & { exact?: boolean; statement?: boolean }) => {
     clearDraft();
     const next: WalletChoice = { ...choice, ids: q.ids, total: q.total, amounts: q.amounts, pref: "best", compare: q.compare };
     setChoice(next);
@@ -1175,7 +1195,8 @@ export default function MyWalletPage() {
     saveEstimate(!q.exact);
     setEstimate(!q.exact);
     setAsking(false);
-    trackEvent("wallet_finish", { total: q.total, cards: q.ids.length, quick: true });
+    // His statement's sums are never counted: only that he finished by it (lib/statement.ts keeps the same rule).
+    trackEvent("wallet_finish", { ...(q.statement ? { statement: true } : { total: q.total }), cards: q.ids.length, quick: true });
     countHeldCards(q.ids);
     openHarvest(next);
   };
@@ -1199,7 +1220,8 @@ export default function MyWalletPage() {
   const used = rows.filter(({ r }) => r.monthlySpend > 0);
   const idle = rows.filter(({ r }) => r.monthlySpend === 0);
   const opinion = useOpinion(heldIds, total, choice.amounts, choice.pref, heldIds.length > 0 ? (reply?.opinionAr ?? null) : null);
-  const offers = useOffers(ids);
+  const offersGot = useOffers(ids);
+  const offers = offersGot.reply;
   const [tab, setTab] = useState<ExploreTab>("pay");
   const lounges = held.filter((c) => c.loungeAccess);
   const abroad = abroadFact(held);
@@ -1275,9 +1297,10 @@ export default function MyWalletPage() {
     <>
       {asking && quick ? (
         <div className="k k-page" data-testid="wallet-ask">
-          <KPageHeader title={part === "cards" ? "خلنا نصمّم محفظتك" : "خلنا نحسب حصادك"} line="ثلاث خطوات، وبدون رقم بطاقة." />
-          <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} doneLabel={part === "cards" ? "رتّب بطاقاتي" : "احسب حصادي"} />
-          <GuideBubble id="spend" when title="خلنا نبدأ بصرفك">
+          <KPageHeader title={part === "cards" ? "خلنا نصمّم محفظتك" : "خلنا نحسب حصادك"} line={quickStep === 0 ? undefined : "بدون رقم بطاقة."} />
+          <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} onStep={setQuickStep} doneLabel={part === "cards" ? "رتّب بطاقاتي" : "احسب حصادي"} />
+          {/* 29 Nov 2026: the start is his statement, so this help waits for the question it is about (his month). */}
+          <GuideBubble id="spend" when={quickStep === 2} title="خلنا نبدأ بصرفك">
             <p>كم تدفع تقريباً في شهر عادي على المقاضي، البنزين، المطاعم وغيرها؟ تقديرك يكفي.</p>
             <p>البطاقة المناسبة لك تعتمد على وين تصرف ووش يهمك، وعشان كذا نستخدم إجاباتك عشان نقترح لك محفظة تناسبك.</p>
           </GuideBubble>
@@ -1365,8 +1388,12 @@ export default function MyWalletPage() {
           byId={byId}
           sug={sug}
           offers={heldIds.length > 0 && offers ? offers.offers : []}
+          offersState={offers ? "done" : offersGot.failed ? "error" : "loading"}
+          onOffersRetry={offersGot.retry}
+          uncoveredAr={heldIds.length > 0 && offers ? offers.uncoveredBanksAr : []}
           today={today}
           guest={isGuest(authLoaded, signedIn)}
+          statementKept={guestStatementKept()}
           disclaimer={reply && rows.length > 0 ? reply.disclaimerAr : undefined}
         />
       )}

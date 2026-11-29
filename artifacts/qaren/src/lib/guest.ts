@@ -1,4 +1,4 @@
-import { ACCOUNTS_OPEN } from "@/lib/features";
+import { ACCOUNTS_OPEN } from "./features";
 
 /**
  * A visitor without an account (26 Nov 2026, the owner's word): he may try «محفظتي» as often as he likes, but
@@ -15,6 +15,16 @@ const SIGNED = "rp-signed";
 const WORKS = "rp-auth-ok";
 /** What a guest's try leaves in this browser: his wallet's answers and the bubbles he has closed. */
 const GUEST_KEYS = ["rp-my-wallet", "rp-my-wallet-asked", "rp-my-wallet-estimate", "rp-my-wallet-draft", "rp-my-wallet-saved-at", "rp-guide-spend", "rp-guide-wallet", "rp-tour-wallet"];
+/**
+ * 29 Nov 2026: a visitor's bank statement is the first step of «بطاقاتي», and it also fills «التزاماتي» and the
+ * budget of «صرفي» on this device, so they are in his account the moment he makes one. Until then they are part of
+ * his try: when the try goes (a new visit, or starting again from the home page) they go with it, so the next person
+ * on this browser, or the next account that signs in here, never meets them. The mark is set only when nothing was
+ * kept in either before his statement (lib/saved-sync.ts keeps a member's unsent work there, and that is never ours
+ * to clear), and it is dropped when he signs in: from then on they are his account's.
+ */
+const STATEMENT = "rp-guest-statement";
+const STATEMENT_KEYS = ["rp-commitments", "rp-commitments-at", "rp-commitments-unsent", "rp-daily", "rp-daily-at", "rp-daily-unsent"];
 
 /** Whether this browser was signed in the last time we knew: the answer before the sign-in service has loaded. */
 export function wasSignedIn(): boolean {
@@ -65,6 +75,8 @@ export function markSignedIn(on: boolean): void {
     window.localStorage.setItem(WORKS, "1");
     if (on) window.localStorage.setItem(SIGNED, "1");
     else window.localStorage.removeItem(SIGNED);
+    // What his statement filled as a visitor is his account's from here on (lib/saved-sync.ts copies it there).
+    if (on) window.localStorage.removeItem(STATEMENT);
   } catch {
     // No storage here: every visit is a guest's.
   }
@@ -80,18 +92,45 @@ export function startGuestVisit(): void {
     if (window.sessionStorage.getItem(VISIT) === "1") return;
     window.sessionStorage.setItem(VISIT, "1");
     if (wasSignedIn() || !authWorks()) return;
-    for (const key of GUEST_KEYS) window.localStorage.removeItem(key);
+    clearTry();
   } catch {
     // Storage refused: nothing was kept anyway.
   }
 }
 
-/** His try leaves this browser: the wallet's answers, and the popups he has closed (so they greet him again). */
+/**
+ * His try leaves this browser: the wallet's answers, the popups he has closed (so they greet him again), and what
+ * his statement filled in «التزاماتي» and «صرفي» while he had no account.
+ */
 function clearTry(): void {
   try {
     for (const key of GUEST_KEYS) window.localStorage.removeItem(key);
+    if (window.localStorage.getItem(STATEMENT) === "1") for (const key of [...STATEMENT_KEYS, STATEMENT]) window.localStorage.removeItem(key);
   } catch {
     // Storage refused: nothing was kept anyway.
+  }
+}
+
+/**
+ * A visitor without an account has just had his statement fill «التزاماتي» and «صرفي», where nothing was kept
+ * before (the caller checks that): they are marked as part of his try.
+ */
+export function noteGuestStatement(): void {
+  if (!GATED || typeof window === "undefined" || wasSignedIn()) return;
+  try {
+    window.localStorage.setItem(STATEMENT, "1");
+  } catch {
+    // Storage refused: nothing was kept anyway.
+  }
+}
+
+/** Whether what is in «التزاماتي» and «صرفي» here came from this visitor's statement, and waits for his account. */
+export function guestStatementKept(): boolean {
+  if (!GATED || typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(STATEMENT) === "1";
+  } catch {
+    return false;
   }
 }
 

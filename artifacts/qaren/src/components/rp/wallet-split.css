@@ -25,3 +25,31 @@
 
 /* 28 Nov 2026: the statement, as another way to answer «كم تصرف». */
 :root:not(#_):not(#_):not(#_) .wsp-or { margin: 8px 0 0; text-align: center; }
+
+/* The start of «بطاقاتي»: his bank statement first (29 Nov 2026, the owner). One big button, what the statement fills
+   as three signs, the promise about the file, and the way to the questions under it. */
+:root:not(#_):not(#_):not(#_) .wq-start { gap: 12px; }
+:root:not(#_):not(#_):not(#_) .wq-start-fills { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+:root:not(#_):not(#_):not(#_) .wq-start-fills li { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 14px; border-radius: 999px; background: rgb(243 251 246 / .1); border: 1px solid rgb(243 251 246 / .22); color: var(--seal-cream, #f3fbf6); font-size: 15px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .wq-start-fills svg { width: 20px; height: 20px; color: var(--seal-gold, #7cf0b8); }
+:root:not(#_):not(#_):not(#_) .wq-start-drop { position: relative; display: grid; justify-items: center; gap: 6px; width: 100%; margin-top: 6px; padding: 22px 18px 18px; border-radius: 22px; background: var(--seal-note, #fff); border: 2px dashed var(--seal-money, #0a7a50); color: var(--seal-ink, #0b3d2e); font: inherit; text-align: center; cursor: pointer; transition: transform .2s cubic-bezier(.2, .7, .2, 1), box-shadow .2s; box-shadow: 0 14px 34px rgb(3 26 18 / .28); }
+:root:not(#_):not(#_):not(#_) .wq-start-drop:hover { transform: translateY(-2px); box-shadow: 0 18px 40px rgb(3 26 18 / .34); }
+:root:not(#_):not(#_):not(#_) .wq-start-drop:focus-visible { outline: 3px solid var(--seal-gold, #7cf0b8); outline-offset: 3px; }
+:root:not(#_):not(#_):not(#_) .wq-start-art { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 2px; border-radius: 18px; background: var(--seal-plate, #0b3d2e); color: var(--seal-gold, #7cf0b8); }
+:root:not(#_):not(#_):not(#_) .wq-start-art svg { width: 30px; height: 30px; }
+:root:not(#_):not(#_):not(#_) .wq-start-drop b { font-size: 21px; font-weight: 700; line-height: 1.4; }
+:root:not(#_):not(#_):not(#_) .wq-start-drop small { font-size: 14.5px; line-height: 1.6; color: var(--seal-ink-2, #3a5a4c); }
+:root:not(#_):not(#_):not(#_) .wq-start-tag { position: absolute; inset-block-start: 12px; inset-inline-start: 14px; padding: 2px 12px; border-radius: 999px; background: #FFF2D6; color: #6B4A0A; font-size: 13px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .wq-start-private { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px; margin: 0; color: var(--seal-cream, #f3fbf6); font-size: 14.5px; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .wq-start-private svg { width: 22px; height: 22px; margin-top: 2px; color: var(--seal-gold, #7cf0b8); }
+@media (prefers-reduced-motion: reduce) { :root:not(#_):not(#_):not(#_) .wq-start-drop { transition: none; } :root:not(#_):not(#_):not(#_) .wq-start-drop:hover { transform: none; } }
+/* A short phone: the same start, a little tighter, so the promise about the file stays above the bar. */
+@media (max-height: 640px) {
+  :root:not(#_):not(#_):not(#_) .wq-start { gap: 10px; }
+  :root:not(#_):not(#_):not(#_) .wq-start-drop { padding: 16px 16px 14px; }
+  :root:not(#_):not(#_):not(#_) .wq-start-art { width: 52px; height: 52px; border-radius: 16px; }
+  :root:not(#_):not(#_):not(#_) .wq-start-art svg { width: 26px; height: 26px; }
+}
+/* A bank's sign that is drawn in white, for dark ground (Alinma's file), is shown in ink on the white tiles: the tile
+   read as blank (29 Nov 2026, found while checking the questions as a visitor). The sign itself is not redrawn. */
+:root:not(#_):not(#_):not(#_) .k-tile img[src$="/official/alinma.svg"] { filter: brightness(0); opacity: .85; }

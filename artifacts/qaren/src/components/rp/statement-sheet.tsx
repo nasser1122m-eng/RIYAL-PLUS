@@ -62,6 +62,7 @@ export function StatementSheet({
   onBudget,
   onCommitments,
   onWallet,
+  next,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -71,6 +72,17 @@ export function StatementSheet({
   onCommitments: (list: Recurring[]) => void;
   /** His spending by kind, for the wallet's answers (28 Nov 2026: one statement fills the three services). */
   onWallet?: (monthly: Record<DailyCat, number>) => void;
+  /**
+   * The statement as the first step of «بطاقاتي» (29 Nov 2026, the owner: «it's supposed to show them to upload kashf
+   * hisab and then start from there»): one button at the foot takes everything the statement read, at once: his
+   * spending by kind, and the repeating payments he left ticked. The three separate buttons are not drawn then.
+   */
+  next?: {
+    label: string;
+    onNext: (monthly: Record<DailyCat, number>, ticked: Recurring[]) => void;
+    /** A file we could not read must not be the end of the way: the questions, in place of the statement. */
+    onSkip?: () => void;
+  };
 }) {
   const [read, setRead] = useState<StatementRead | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -164,7 +176,17 @@ export function StatementSheet({
   const [, go] = useLocation();
   // From the offer to his cards: his spending by kind becomes the answers of «بطاقاتي» (the page's own way of
   // taking them when it has one), and «بطاقاتي» opens on them. On «بطاقاتي» itself that is the next step in place.
+  // As a step of «بطاقاتي»: everything the statement read goes on with him, and the sheet closes.
+  const goNext = (monthly: Record<DailyCat, number>) => {
+    if (!next || !sum) return;
+    trackEvent("statement_next", {});
+    const ticked = sum.recurring.filter((r) => picked.includes(r.key)).map(rowOf);
+    next.onNext(monthly, ticked);
+    onOpenChange(false);
+    reset();
+  };
   const toCards = (monthly: Record<DailyCat, number>) => {
+    if (next) return goNext(monthly);
     trackEvent("statement_wallet", {});
     if (onWallet) onWallet(monthly);
     else applyWallet(monthly);
@@ -188,7 +210,19 @@ export function StatementSheet({
   );
 
   return (
-    <KSheet open={open} onOpenChange={(v) => (onOpenChange(v), !v && reset())} title="ارفع كشف حسابك" line="تجريبي: كشف واحد يعبّي عنك بطاقاتك والتزاماتك وصرفك.">
+    <KSheet
+      open={open}
+      onOpenChange={(v) => (onOpenChange(v), !v && reset())}
+      title="ارفع كشف حسابك"
+      line="تجريبي: كشف واحد يعبّي عنك بطاقاتك والتزاماتك وصرفك."
+      foot={
+        next && sum ? (
+          <KButton block disabled={doubtful || budgetOf(sum.monthly) <= 0} onClick={() => goNext(sum.monthly)} testId="button-statement-next">
+            {next.label}
+          </KButton>
+        ) : undefined
+      }
+    >
       <div className="st" data-testid="statement-sheet">
         <p className="st-private">
           <ShieldCheck aria-hidden />
@@ -249,6 +283,21 @@ export function StatementSheet({
                 {error}
               </p>
             ) : null}
+            {error && next?.onSkip ? (
+              <KButton
+                variant="secondary"
+                block
+                onClick={() => {
+                  trackEvent("statement_skip", {});
+                  onOpenChange(false);
+                  reset();
+                  next.onSkip?.();
+                }}
+                testId="button-statement-skip"
+              >
+                أجاوب بنفسي بدل الكشف
+              </KButton>
+            ) : null}
           </>
         ) : (
           <>
@@ -294,7 +343,7 @@ export function StatementSheet({
                 })}
               </ul>
               {sum.unknown > 0 ? <p className="st-note">{sum.unknown} عملية ما عرفنا بندها، حسبناها تحت «أخرى».</p> : null}
-              {onWallet ? (
+              {onWallet && !next ? (
                 <KButton
                   block
                   disabled={doubtful || !!done.wallet || budgetOf(sum.monthly) <= 0}
@@ -314,6 +363,7 @@ export function StatementSheet({
                   )}
                 </KButton>
               ) : null}
+              {next ? null : (
               <KButton
                 block
                 variant={onWallet ? "secondary" : "primary"}
@@ -333,6 +383,7 @@ export function StatementSheet({
                   `اعتمدها ميزانيتي: ${moneyAr(budgetOf(sum.monthly))} ريال بالشهر`
                 )}
               </KButton>
+              )}
             </section>
 
             <section className="st-part" aria-labelledby="st-c">
@@ -391,6 +442,11 @@ export function StatementSheet({
                       );
                     })}
                   </ul>
+                  {next ? (
+                    <p className="st-note" data-testid="statement-next-note">
+                      {picked.length === 0 ? "ما علّمت شي، فما ينضاف شي لالتزاماتك." : `المعلَّم (${picked.length}) ينضاف لالتزاماتك لما تكمّل.`}
+                    </p>
+                  ) : (
                   <KButton
                     block
                     variant="secondary"
@@ -411,6 +467,7 @@ export function StatementSheet({
                       `أضف ${picked.length === 1 ? "واحد" : picked.length} لالتزاماتي`
                     )}
                   </KButton>
+                  )}
                 </>
               )}
             </section>
