@@ -82,7 +82,29 @@ test("no header: a date, a description and the first number of the row", () => {
 test("a row with no date, or no amount, is counted and never guessed", () => {
   const r = readStatement("Date,Description,Debit,Credit\nTotal,,500.00,\n01/11/2026,PANDA,,\n02/11/2026,HERFY,64.50,");
   assert.equal(r.txs.length, 1);
-  assert.equal(r.unread, 2);
+  // «PANDA» with a date and no amount looks like a payment and is told; the «Total» line is the statement's own.
+  assert.equal(r.unread, 1);
+  assert.equal(r.own, 1);
+});
+
+test("an amount with no date looks like a payment that was not read, and is told; a line of words alone is not", () => {
+  const r = readStatement("Date,Description,Debit,Credit\n01/11/2026,HERFY,64.50,\n,PANDA RIYADH,210.00,\nThank you for banking with us,,,\n02/11/2026,JARIR,99.00,");
+  assert.deepEqual(r.txs.map((t) => t.merchant), ["HERFY", "JARIR"]);
+  assert.equal(r.unread, 1);
+  assert.equal(r.own, 1);
+});
+
+test("dates written month first are read when the file itself proves it, and day first when it does not", () => {
+  const us = readStatement("Date,Description,Debit,Credit\n11/13/2026,STARBUCKS RIYADH,22.00,\n11/14/2026,CARREFOUR RIYADH,410.20,\n11/05/2026,HERFY,30.00,\n11/15/2026,REFUND AMAZON,,129.00");
+  assert.deepEqual(us.txs.map((t) => [t.date, t.amount]), [["2026-11-13", 22], ["2026-11-14", 410.2], ["2026-11-05", 30]]);
+  assert.equal(us.unread, 0);
+  // Every day 12 or under: nothing proves month first, so it is day first, as the banks here write.
+  const here = readStatement("Date,Description,Debit,Credit\n05/11/2026,HERFY,30.00,\n11/12/2026,PANDA,80.00,");
+  assert.deepEqual(here.txs.map((t) => t.date), ["2026-11-05", "2026-12-11"]);
+  // One row that can only be day first: the file is day first, and a row that fits neither is not guessed.
+  const mixed = readStatement("Date,Description,Debit,Credit\n25/11/2026,HERFY,30.00,\n11/13/2026,PANDA,80.00,");
+  assert.deepEqual(mixed.txs.map((t) => t.date), ["2026-11-25"]);
+  assert.equal(mixed.unread, 1);
 });
 
 test("a column that only says which way the money went, beside one amount column", () => {
@@ -122,7 +144,9 @@ test("an amount in the purchase's own currency beside the amount in riyals: the 
 test("the statement's own lines inside its table are not payments; a shop whose name holds «total» is", () => {
   const r = readStatement("01/11/2026\tOpening Balance\t8200.00\n02/11/2026\tالرصيد السابق\t8200.00\n03/11/2026\tPETROL TOTAL STATION\t80.00\n04/11/2026\tTotal\t80.00");
   assert.deepEqual(r.txs.map((t) => t.merchant), ["PETROL TOTAL STATION"]);
-  assert.equal(r.unread, 3);
+  // The statement's own lines were read for what they are: none of them is a row «not read».
+  assert.equal(r.unread, 0);
+  assert.equal(r.own, 3);
 });
 
 test("dates and amounts as statements print them", () => {
@@ -719,4 +743,44 @@ test("a bill whose amount changes from month to month still repeats; a shop whos
 test("a shop everybody knows that he visits every month is asked about by nobody", () => {
   const txs = [...three("PANDA 1123 RIYADH", 300), ...three("NETFLIX.COM", 45), ...three("ALNAHDI PHARMACY 201", 60), tx("2026-11-11", "XQZ TRADING EST", 90), tx("2026-09-03", "JARIR BOOKSTORE", 120), tx("2026-10-09", "JARIR BOOKSTORE", 480)];
   assert.deepEqual(namesToAsk(txs, {}, []).map((n) => n.name).sort(), ["ALNAHDI PHARMACY 201", "NETFLIX.COM", "XQZ TRADING EST"]);
+});
+
+// ------------------------------------------------------------------ a subscription found, as the catalogue's plan (29 Nov 2026)
+
+test("a subscription his statement found is tied to the catalogue's plan only when its name and its price say so to the halala", async () => {
+  const { serviceRefOf } = await import("./statement-commitments");
+  assert.deepEqual(serviceRefOf("NETFLIX.COM AMSTERDAM NL", 71, "month"), { type: "service", service: "netflix", plan: "premium" });
+  assert.deepEqual(serviceRefOf("نتفلكس", 49, "month"), { type: "service", service: "netflix", plan: "standard" });
+  assert.deepEqual(serviceRefOf("SPOTIFY P2F8A1", 23.99, "month"), { type: "service", service: "spotify", plan: "standard" });
+  assert.deepEqual(serviceRefOf("Spotify", 239, "year"), { type: "service", service: "spotify", plan: "standard" });
+  assert.deepEqual(serviceRefOf("MICROSOFT*XBOX GAME PASS", 60.99, "month"), { type: "service", service: "xbox", plan: "ultimate" });
+  assert.deepEqual(serviceRefOf("MICROSOFT 365 PERSONAL", 42.99, "month"), { type: "service", service: "microsoft-365", plan: "personal" });
+  // The price is not one the company publishes (an extra member, an older price): nothing is guessed.
+  assert.equal(serviceRefOf("NETFLIX.COM", 89, "month"), null);
+  assert.equal(serviceRefOf("NETFLIX.COM", 70.99, "month"), null);
+  // The right price under another company's name, or a name that only looks alike: nothing.
+  assert.equal(serviceRefOf("HERFY RIYADH", 49, "month"), null);
+  assert.equal(serviceRefOf("NETFLIXX", 49, "month"), null);
+  // Two plans of one company at one price (Adobe's Photography and Acrobat Pro): which one is not known.
+  assert.equal(serviceRefOf("ADOBE SYSTEMS", 86.17, "month"), null);
+  // A monthly price paid once a year, or the other way round, is not that plan.
+  assert.equal(serviceRefOf("Spotify", 239, "month"), null);
+  // «from 29»: where a price starts is not a plan's price.
+  assert.equal(serviceRefOf("NOON ONE", 29, "month"), null);
+});
+
+test("it then carries the catalogue's name and plan; one he added by hand is not added again under the statement's name", () => {
+  const out = commitmentsFrom([rec({ key: "n", name: "NETFLIX.COM AMSTERDAM NL", amount: 71 }), rec({ key: "x", name: "SOME GYM APP", amount: 71 })], [], "2026-11-28");
+  assert.deepEqual(out.map((c) => [c.name, c.ref ?? null]), [["Netflix Premium", { type: "service", service: "netflix", plan: "premium" }], ["SOME GYM APP", null]]);
+  // He follows «Netflix Premium» from the ready list: the statement's «NETFLIX.COM» is the same payment.
+  const byHand = { name: "Netflix Premium", amount: 71, ref: { type: "service", service: "netflix", plan: "premium" } } as Commitment;
+  assert.deepEqual(commitmentsFrom([rec({ key: "n", name: "NETFLIX.COM AMSTERDAM NL", amount: 71 })], [byHand], "2026-11-28"), []);
+  // His phone plan from the ready list, and the same company's bill on the statement for about the same amount.
+  const line = { name: "stc مفوتر 3+", amount: 225, ref: { type: "mobile", plan: "stc-3plus" } } as Commitment;
+  assert.deepEqual(commitmentsFrom([rec({ key: "s", name: "STC", kind: "bill", amount: 225 })], [line], "2026-11-28"), []);
+  // A second line of the same company for another amount is another commitment, and is tied to no plan.
+  const second = commitmentsFrom([rec({ key: "s", name: "STC", kind: "bill", amount: 90 })], [line], "2026-11-28");
+  assert.deepEqual(second.map((c) => [c.name, c.amount, c.ref ?? null]), [["STC", 90, null]]);
+  // A transfer never takes a company's plan, whatever its amount.
+  assert.deepEqual(commitmentsFrom([rec({ key: "t", name: "TRANSFER NETFLIX FRIEND", amount: 71, person: true })], [], "2026-11-28").map((c) => c.ref ?? null), [null]);
 });

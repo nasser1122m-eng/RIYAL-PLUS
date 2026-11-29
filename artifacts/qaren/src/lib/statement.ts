@@ -37,8 +37,15 @@ export interface StatementRead {
   txs: StatementTx[];
   /** Rows left out on purpose: money coming in, transfers, card payments. */
   ignored: number;
-  /** Rows with no date or no amount we could read. */
+  /** Rows that look like a payment and could not be read: a date with no amount, or an amount with no date. */
   unread: number;
+  /**
+   * The statement's own lines found among its rows: a balance carried over, a total, a line of words with no date
+   * and no amount, a row the file printed twice. They were read and are no payment, so they are no doubt about the
+   * reading and he is not told of them (29 Nov 2026: every statement has an opening balance, and «صف ما انقرأ» on a
+   * statement read in full was a doubt raised for nothing).
+   */
+  own?: number;
   /**
    * The reading checked against the statement itself, when it prints a balance after each row: a row is right when
    * the balance moved by exactly its amount. `checked` rows could be tested, `ok` of them fit, `off` did not (a row
@@ -257,6 +264,28 @@ export function readRows(grid: Grid): StatementRead {
   const out: StatementRead = { txs: [], ignored: 0, unread: 0 };
   const rows = grid.map((r) => r.map((c) => plainText(String(c ?? "")).trim())).filter((r) => r.some((c) => c.length > 0));
   if (rows.length === 0) return out;
+  let own = 0;
+
+  // A file whose dates are written month first («11/13/2026», as an export set to US English writes them) has no row
+  // that reads day first, since no month is 13. When the file itself proves it (a second part over 12 somewhere, and
+  // nowhere a first part over 12), each such date is turned to day first before anything else reads it. A file where
+  // every day is 12 or under proves nothing, and is read day first, as the banks here write.
+  const MONTH_DAY = /^(\d{1,2})([-/.])(\d{1,2})\2(\d{4}|\d{2})(?!\d)(.*)$/;
+  let dayFirst = 0;
+  let monthFirst = 0;
+  for (const r of rows)
+    for (const c of r) {
+      const m = MONTH_DAY.exec(c);
+      if (!m) continue;
+      if (+m[1] > 12 && +m[3] <= 12) dayFirst++;
+      else if (+m[3] > 12 && +m[3] <= 31 && +m[1] >= 1 && +m[1] <= 12) monthFirst++;
+    }
+  if (monthFirst > 0 && dayFirst === 0)
+    for (const r of rows)
+      r.forEach((c, i) => {
+        const m = MONTH_DAY.exec(c);
+        if (m && +m[1] >= 1 && +m[1] <= 12) r[i] = `${m[3]}${m[2]}${m[1]}${m[2]}${m[4]}${m[5]}`;
+      });
 
   // The header, when the table has one: among the early rows, the one that names a date and the most of the other
   // columns. A header's cells are short; a line of the account's details above the table is not one.
@@ -318,7 +347,10 @@ export function readRows(grid: Grid): StatementRead {
     const dateAt = dateIn(r);
     const date = dateAt >= 0 ? dateOf(r[dateAt]) : null;
     if (!date) {
-      out.unread++;
+      // No date: a row that still carries an amount looks like a payment we could not read, and is told. A line of
+      // words only, or the statement's own line (a total, a balance), is none.
+      if (!ownLine(r.join(" ")) && r.some((c) => amountOf(c) != null)) out.unread++;
+      else own++;
       continue;
     }
     // The shop: its own column, or the longest cell that is neither a date nor a number. And every word of the row,
@@ -439,8 +471,8 @@ export function readRows(grid: Grid): StatementRead {
   // Told whenever the statement prints a balance to check against, also when the reading does not fit it: that
   // is the reader's own doubt, and he is shown it.
   // A row after which the balance stands where it stood is no payment, whatever it says: a row the file printed
-  // twice (the foot of one page and the head of the next), a hold that was never taken. It is counted with the rows
-  // not read, and not against the proof.
+  // twice (the foot of one page and the head of the next), a hold that was never taken. It is counted with the
+  // statement's own lines, and not against the proof.
   const still = (i: number): boolean => sound && steps[i] != null && steps[i]!.sum == null && Math.abs(steps[i]!.moved) <= 0.005;
   const idle = read.filter((_, i) => still(i)).length;
   if (checked >= 3) out.proof = { checked: checked - idle, ok, off: checked - ok - idle, fixed: sound ? read.filter((_, i) => byProof[i] != null && asRead[i] != null && byProof[i] !== asRead[i]).length : 0 };
@@ -451,12 +483,13 @@ export function readRows(grid: Grid): StatementRead {
     const way: "out" | "in" = (sound ? (byProof[i] ?? asRead[i]) : (asRead[i] ?? byBalance(i))) ?? "out";
     const proven = sound ? steps[i]?.sum : null;
     const amount = proven ?? (cOut >= 0 ? (way === "out" ? (x.out ?? x.inn) : (x.inn ?? x.out)) : (x.amount?.value ?? null));
+    if (NOT_A_ROW.test(x.words) || still(i)) return void own++;
     if (amount == null) return void out.unread++;
-    if (NOT_A_ROW.test(x.words) || still(i)) return void out.unread++;
     if (way === "in") return void out.ignored++;
     if (INCOME.test(x.words) || OWN.test(x.words)) return void out.ignored++;
     out.txs.push({ date: x.date, merchant: shopOf(x.text), amount, ...(MOVE.test(x.words) ? { move: true } : {}), ...(PERSON.test(x.words) ? { person: true } : {}), ...(ONLINE.test(x.words) ? { online: true } : {}) });
   });
+  if (own > 0) out.own = own;
   return out;
 }
 
