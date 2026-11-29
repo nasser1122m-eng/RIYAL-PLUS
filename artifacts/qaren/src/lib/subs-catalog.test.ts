@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, OFFER_FRESH_DAYS, POWER, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, altRows, altsOf, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, isGymOffer, nextDue, offerFresh, offerLive, powerAfter, serviceTips, servicesOf } from "./subs-catalog";
+import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, OFFER_FRESH_DAYS, POWER, READ_ON, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, altRows, altsOf, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, isGymOffer, nextDue, offerFresh, offerLive, powerAfter, serviceTips, servicesOf } from "./subs-catalog";
 
 const tip = (picked: Record<string, string>, service: string) => serviceTips(picked).find((t) => t.service === service);
 const near = (a: number | null | undefined, b: number) => assert.ok(a != null && Math.abs(a - b) < 0.005, `${a} ≠ ${b}`);
@@ -42,7 +42,10 @@ describe("«خفّض فواتيرك»: the catalogue is sound", () => {
     const ps = SERVICES.find((s) => s.id === "ps-plus")!;
     assert.equal(offerLive(ps, "2026-11-30"), true);
     assert.equal(offerLive(ps, "2026-12-01"), false);
-    assert.equal(offerLive(SERVICES.find((s) => s.id === "osn")!, "2030-01-01"), true);
+    // An offer the company gives no last day for is shown while its reading is fresh, and not after.
+    const osn = SERVICES.find((s) => s.id === "osn")!;
+    assert.equal(offerLive(osn, osn.readOn ?? READ_ON), true);
+    assert.equal(offerLive(osn, "2030-01-01"), false);
     assert.equal(offerLive(SERVICES.find((s) => s.id === "netflix")!, "2026-11-21"), false);
   });
 

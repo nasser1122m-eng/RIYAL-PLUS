@@ -9,6 +9,11 @@
  * each operator states; a subscription's price is the figure its page shows, and the page says so. They change: the
  * page shows the read date and the link beside every suggestion.
  *
+ * 29 Nov 2026, before the test launch: every company below was opened again from Riyadh and its figures checked
+ * against its own page. A company that carries READ_ON_4 was read that day; one that does not could not be read
+ * that day (Mobily's site was under maintenance; Justlife's page did not open; Fitness Time and Body Masters show
+ * their prices inside a join flow) and keeps the day it was last read, which the page shows beside its prices.
+ *
  * To update: open each `source`, correct the figures, and move the read date. Do not add a plan whose price was not
  * read from the company's own page. A bill with no published alternative (electricity, water, rent…) has no company
  * here at all: he types its amount and it only joins his yearly total (BILL_TYPES).
@@ -20,6 +25,8 @@
 export const READ_ON = "2026-11-20";
 /** The second reading: the subscription types added on 21 Nov 2026. */
 export const READ_ON_2 = "2026-11-21";
+/** The reading before the test launch (29 Nov 2026): a company carries it when its page was read again that day. */
+export const READ_ON_4 = "2026-11-29";
 
 export interface Brand {
   id: string;
@@ -45,14 +52,16 @@ export interface MobilePlan {
   minutesAr: string;
   /** The plan's own page, when it has one. */
   source?: string;
+  /** The price the company's page strikes through beside this one: `price` is a discount it shows with no end date. */
+  was?: number;
 }
 
 export const MOBILE_BRANDS: Brand[] = [
-  { id: "stc", nameAr: "stc", logo: "/brands/stc.png", source: "https://www.stc.com.sa/en/personal/mobile/packages/postpaid.html" },
+  { id: "stc", nameAr: "stc", logo: "/brands/stc.png", source: "https://www.stc.com.sa/en/personal/mobile/packages/postpaid.html", readOn: READ_ON_4 },
   { id: "mobily", nameAr: "موبايلي", logo: null, source: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-150" },
-  { id: "zain", nameAr: "زين", logo: "/brands/zain.png", source: "https://shop.sa.zain.com/mobile-plans/voice/postpaid-voice-plans" },
-  { id: "virgin", nameAr: "فيرجن موبايل", logo: "/brands/virgin.png", source: "https://virginmobile.sa/en/switch-postpaid-plans/" },
-  { id: "salam", nameAr: "سلام", logo: "/brands/salam.png", source: "https://salam.sa/dxp/ar/consumer/mobile/postpaid" },
+  { id: "zain", nameAr: "زين", logo: "/brands/zain.png", source: "https://shop.sa.zain.com/mobile-plans/voice/postpaid-voice-plans", readOn: READ_ON_4 },
+  { id: "virgin", nameAr: "فيرجن موبايل", logo: "/brands/virgin.png", source: "https://virginmobile.sa/en/switch-postpaid-plans/", readOn: READ_ON_4 },
+  { id: "salam", nameAr: "سلام", logo: "/brands/salam.png", source: "https://salam.sa/dxp/ar/consumer/mobile/postpaid", readOn: READ_ON_4 },
 ];
 
 export const MOBILE_PLANS: MobilePlan[] = [
@@ -68,11 +77,12 @@ export const MOBILE_PLANS: MobilePlan[] = [
   { id: "mobily-100", brand: "mobily", name: "مفوتر 100", price: 115, dataGb: 30, minutesAr: "1,500 دقيقة", source: "https://mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-100" },
   { id: "mobily-150", brand: "mobily", name: "مفوتر 150", price: 172.5, dataGb: 56, minutesAr: "بلا حدود", source: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-150" },
   { id: "mobily-200", brand: "mobily", name: "مفوتر 200", price: 230, dataGb: 97, minutesAr: "بلا حدود", source: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-200" },
-  // Zain: the postpaid plans page (15% VAT included).
+  // Zain: the postpaid plans page (15% VAT included). On 29 Nov 2026 it shows «Postpaid 180» at 170 and «Postpaid 250»
+  // at 225, each with its old price struck through («Discounted Price»); it gives the discount no end date.
   { id: "zain-80", brand: "zain", name: "مفوتر 80", price: 80, dataGb: 10, minutesAr: "400 دقيقة" },
   { id: "zain-120", brand: "zain", name: "مفوتر 120", price: 120, dataGb: 30, minutesAr: "1,000 دقيقة" },
-  { id: "zain-180", brand: "zain", name: "مفوتر 180", price: 180, dataGb: 65, minutesAr: "1,300 دقيقة" },
-  { id: "zain-250", brand: "zain", name: "مفوتر 250", price: 250, dataGb: 95, minutesAr: "1,500 دقيقة" },
+  { id: "zain-180", brand: "zain", name: "مفوتر 180", price: 170, was: 180, dataGb: 65, minutesAr: "1,300 دقيقة" },
+  { id: "zain-250", brand: "zain", name: "مفوتر 250", price: 225, was: 250, dataGb: 95, minutesAr: "1,500 دقيقة" },
   { id: "zain-420", brand: "zain", name: "مفوتر 420", price: 420, dataGb: null, minutesAr: "بلا حدود" },
   // Virgin Mobile: the Switch plans page («Price (with VAT)»).
   { id: "virgin-120", brand: "virgin", name: "سويتش 120", price: 138, dataGb: 35, minutesAr: "بلا حدود" },
@@ -80,12 +90,14 @@ export const MOBILE_PLANS: MobilePlan[] = [
   { id: "virgin-180", brand: "virgin", name: "سويتش 180", price: 207, dataGb: 75, minutesAr: "بلا حدود" },
   { id: "virgin-200", brand: "virgin", name: "سويتش 200", price: 230, dataGb: 90, minutesAr: "بلا حدود" },
   { id: "virgin-250", brand: "virgin", name: "سويتش 250", price: 287.5, dataGb: 120, minutesAr: "بلا حدود" },
+  { id: "virgin-300", brand: "virgin", name: "سويتش 300", price: 345, dataGb: 150, minutesAr: "بلا حدود" },
   { id: "virgin-365", brand: "virgin", name: "سويتش 365", price: 419.75, dataGb: null, minutesAr: "بلا حدود" },
   // Salam: the postpaid plans page (VAT included; priced per 30 days).
   { id: "salam-74", brand: "salam", name: "سولو 74", price: 85.68, dataGb: 20, minutesAr: "450 دقيقة" },
   { id: "salam-99", brand: "salam", name: "سولو 99", price: 113.85, dataGb: 35, minutesAr: "1,000 دقيقة" },
   { id: "salam-149", brand: "salam", name: "سولو 149", price: 171.35, dataGb: 59, minutesAr: "بلا حدود" },
   { id: "salam-179", brand: "salam", name: "سولو 179", price: 206.43, dataGb: 79, minutesAr: "بلا حدود" },
+  { id: "salam-199", brand: "salam", name: "سولو 199", price: 228.85, dataGb: 80, minutesAr: "1,800 دقيقة" },
   { id: "salam-unl", brand: "salam", name: "سولو بلا حدود", price: 412.85, dataGb: null, minutesAr: "بلا حدود" },
 ];
 
@@ -150,6 +162,7 @@ export const SERVICES: Service[] = [
     nameAr: "Netflix",
     logo: "/brands/netflix.png",
     source: "https://help.netflix.com/en/node/24926/sa",
+    readOn: READ_ON_4,
     plans: [
       { id: "basic", name: "Basic", price: 35 },
       { id: "standard", name: "Standard", price: 49, down: { to: "basic", lossAr: "تنزل الجودة إلى HD، وشاشة وحدة بدل شاشتين" } },
@@ -162,6 +175,7 @@ export const SERVICES: Service[] = [
     nameAr: "شاهد",
     logo: "/brands/shahid.png",
     source: "https://shahid.mbc.net/ar/hub/promo",
+    readOn: READ_ON_4,
     plans: [
       { id: "vip", name: "VIP", price: 44.99 },
       { id: "bigtime", name: "VIP | BigTime", price: 54.99, down: { to: "vip", lossAr: "بدون مواسم الرياض وجدة" } },
@@ -175,6 +189,7 @@ export const SERVICES: Service[] = [
     nameAr: "OSN+‎",
     logo: "/brands/osn.png",
     source: "https://osnplus.com/en-sa/subscribe",
+    readOn: READ_ON_4,
     plans: [
       { id: "standard", name: "Standard", price: 48.99 },
       { id: "premium", name: "Premium", price: 69.99, down: { to: "standard", lossAr: "شاشتين بدل 4، وبدون 4K" } },
@@ -187,6 +202,7 @@ export const SERVICES: Service[] = [
     nameAr: "Disney+‎",
     logo: "/brands/disney.png",
     source: "https://www.disneyplus.com/en-sa",
+    readOn: READ_ON_4,
     plans: [{ id: "monthly", name: "شهري", price: 49.99, yearly: 449.9 }],
   },
   // YouTube's Saudi page: four plans. «Premium Lite» is ad-free on most videos, music and Shorts excepted.
@@ -197,7 +213,7 @@ export const SERVICES: Service[] = [
     tile: "يوتيوب",
     logo: null,
     source: "https://www.youtube.com/premium",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     start: "individual",
     plans: [
       { id: "lite", name: "Lite", price: 16.99 },
@@ -207,6 +223,8 @@ export const SERVICES: Service[] = [
     ],
   },
   // Thmanyah, the Saudi league's broadcaster: «وفّر شهرين» on the yearly price. A free tier with adverts exists.
+  // 29 Nov 2026: the monthly prices were read again and are the same; the yearly ones did not show on the page that
+  // day, so the company keeps the day they were read.
   {
     id: "thmanyah",
     kind: "video",
@@ -227,11 +245,12 @@ export const SERVICES: Service[] = [
     tile: "كرانشي رول",
     logo: null,
     source: "https://www.crunchyroll.com/ar/premium",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [
       { id: "fan", name: "Fan", price: 19.99, yearly: 178.99 },
       { id: "mega", name: "Mega Fan", price: 23.99, yearly: 209.99, down: { to: "fan", lossAr: "جهاز واحد بدل 4، وبدون مكتبة الألعاب" } },
     ],
+    offer: { ar: "Fan بـ9.99 ريال بالشهر لمدة 6 أشهر بدل 19.99، وMega Fan بـ11.99 بدل 23.99.", forNew: true },
   },
   // ---- الموسيقى ----
   // Spotify's Saudi page: the yearly price is one year paid ahead, with no automatic renewal.
@@ -241,13 +260,14 @@ export const SERVICES: Service[] = [
     nameAr: "Spotify",
     logo: null,
     source: "https://www.spotify.com/sa-ar/premium/",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     start: "standard",
     plans: [
       { id: "student", name: "طلاب", price: 12.99 },
       { id: "standard", name: "Standard", price: 23.99, yearly: 239 },
       { id: "platinum", name: "Platinum · 3 حسابات", price: 59.99 },
     ],
+    offer: { ar: "Standard بدون مقابل أول 3 شهور، وبعدها 23.99 ريال بالشهر، لمن ما جرّب Premium قبل.", forNew: true },
   },
   {
     id: "apple-music",
@@ -255,7 +275,7 @@ export const SERVICES: Service[] = [
     nameAr: "Apple Music",
     logo: null,
     source: "https://www.apple.com/sa/apple-music/",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     start: "individual",
     plans: [
       { id: "student", name: "طلاب", price: 12.99 },
@@ -263,7 +283,8 @@ export const SERVICES: Service[] = [
       { id: "family", name: "عائلي", price: 39.99 },
     ],
   },
-  // Anghami Plus: its yearly price (239.99) saves nothing on twelve months, so none is given here.
+  // Anghami Plus: its yearly price (239.99) saves nothing on twelve months, so none is given as the plan's own. On
+  // 29 Nov 2026 the page strikes it through for 199.99, with no end date: that is its offer, below.
   {
     id: "anghami",
     kind: "music",
@@ -271,11 +292,12 @@ export const SERVICES: Service[] = [
     tile: "أنغامي",
     logo: null,
     source: "https://www.anghami.com/plus",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [
       { id: "individual", name: "فردي", price: 19.99 },
       { id: "family", name: "عائلي · 6 حسابات", price: 29.99 },
     ],
+    offer: { ar: "الخطة السنوية للفردي بـ199.99 ريال بدل 239.99، و6 شهور بـ99.99 بدل 119.99." },
   },
   // ---- التخزين ----
   // Apple's Saudi price list («taxes included»).
@@ -286,7 +308,7 @@ export const SERVICES: Service[] = [
     tile: "iCloud",
     logo: null,
     source: "https://support.apple.com/en-sa/108047",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [
       { id: "50gb", name: "50 جيجا", price: 3.99 },
       { id: "200gb", name: "200 جيجا", price: 12.99 },
@@ -295,17 +317,18 @@ export const SERVICES: Service[] = [
       { id: "12tb", name: "12 تيرا", price: 269.99 },
     ],
   },
+  // 29 Nov 2026: the page lists three plans. «AI Plus · 400 جيجا» (18.99), read on 21 Nov, is no longer on it.
   {
     id: "google-one",
     kind: "cloud",
     nameAr: "Google One",
     logo: null,
     source: "https://one.google.com/about/plans",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [
       { id: "basic", name: "100 جيجا", price: 6.99, yearly: 69.99 },
-      { id: "ai400", name: "AI Plus · 400 جيجا", price: 18.99, yearly: 189.99 },
       { id: "ai2tb", name: "AI Plus · 2 تيرا", price: 34.99, yearly: 349.99 },
+      { id: "ai5tb", name: "AI Pro · 5 تيرا", price: 85.99, yearly: 859.99 },
     ],
   },
   // ---- الألعاب ----
@@ -317,7 +340,7 @@ export const SERVICES: Service[] = [
     tile: "PS Plus",
     logo: null,
     source: "https://www.playstation.com/ar-sa/ps-plus/",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [
       { id: "essential", name: "أساسي", price: 33.99, yearly: 243.99 },
       { id: "extra", name: "إضافي", price: 49.99, yearly: 399.99 },
@@ -333,7 +356,7 @@ export const SERVICES: Service[] = [
     tile: "Xbox",
     logo: null,
     source: "https://www.xbox.com/ar-SA/games/store/xbox-game-pass-ultimate/CFQ7TTC0KHS0",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [
       { id: "essential", name: "Essential", price: 29.99 },
       { id: "premium", name: "Premium", price: 39.99 },
@@ -349,7 +372,7 @@ export const SERVICES: Service[] = [
     tile: "Prime",
     logo: null,
     source: "https://www.amazon.sa/-/en/prime",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [{ id: "monthly", name: "شهري", price: 16, yearly: 140 }],
     offer: { ar: "أول 3 أشهر بـ8 ريال بالشهر، وبعدها 16.", forNew: true },
   },
@@ -360,7 +383,7 @@ export const SERVICES: Service[] = [
     nameAr: "noon One",
     logo: null,
     source: "https://help.noon.com/portal/en/kb/articles/how-much-does-noon-one-cost",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [{ id: "monthly", name: "شهري", price: 29, from: true }],
   },
   // ---- البرامج ----
@@ -371,7 +394,7 @@ export const SERVICES: Service[] = [
     tile: "MS 365",
     logo: null,
     source: "https://www.microsoft.com/en-sa/microsoft-365/buy/compare-all-microsoft-365-products",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [
       { id: "personal", name: "Personal", price: 42.99, yearly: 429.99 },
       { id: "family", name: "Family", price: 55.99, yearly: 559.99 },
@@ -386,7 +409,7 @@ export const SERVICES: Service[] = [
     nameAr: "Adobe",
     logo: null,
     source: "https://www.adobe.com/sa_ar/creativecloud/plans.html",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     start: "photoshop",
     plans: [
       { id: "express", name: "Express", price: 43.07 },
@@ -397,7 +420,7 @@ export const SERVICES: Service[] = [
       { id: "cc-standard", name: "كل التطبيقات · Standard", price: 228.85 },
       { id: "cc-pro", name: "كل التطبيقات · Pro", price: 293.25 },
     ],
-    offer: { ar: "«كل التطبيقات · Pro» بـ125.66 ريال بالشهر للسنة الأولى، بدل 293.25.", until: "2026-11-27" },
+    offer: { ar: "«كل التطبيقات · Pro» بـ125.66 ريال بالشهر للسنة الأولى، بدل 293.25.", until: "2026-12-06" },
   },
   {
     id: "canva",
@@ -405,7 +428,7 @@ export const SERVICES: Service[] = [
     nameAr: "Canva",
     logo: null,
     source: "https://www.canva.com/ar/pricing/?countryCode=sa",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [
       { id: "pro", name: "Pro", price: 50 },
       { id: "business", name: "الأعمال · للشخص", price: 70 },
@@ -416,8 +439,11 @@ export const SERVICES: Service[] = [
 
 export const servicesOf = (kind: SubKind): Service[] => SERVICES.filter((s) => s.kind === kind);
 
-/** An offer still worth showing: one with no end date, or whose last day has not passed. */
-export const offerLive = (s: Service, today: string): boolean => !!s.offer && (!s.offer.until || s.offer.until >= today);
+/**
+ * An offer still worth showing: one whose last day has not passed; one the company gives no last day for only while
+ * its reading is fresh (OFFER_FRESH_DAYS, as for the gyms' offers), so an offer nobody read again does not linger.
+ */
+export const offerLive = (s: Service, today: string): boolean => !!s.offer && (s.offer.until ? s.offer.until >= today : offerFresh(s.readOn ?? READ_ON, today));
 
 /** Shahid's own page offers the three together («3 اشتراكات بسعر 2»); it gives no riyal price there, so we give none. */
 export const BUNDLE = {
@@ -733,7 +759,7 @@ export const ALTS: Alt[] = [
     tile: "Gym Nation",
     logo: null,
     bill: "gym",
-    readOn: READ_ON_3,
+    readOn: READ_ON_4,
     source: "https://gymnation.com/en-sa/gymsnearme/qurtubah-mens/",
     whereAr: "فرع قرطبة، رجال وسيدات",
     plans: [
@@ -748,7 +774,7 @@ export const ALTS: Alt[] = [
     tile: "Pure Gym",
     logo: null,
     bill: "gym",
-    readOn: READ_ON_3,
+    readOn: READ_ON_4,
     source: "https://ksa.puregymarabia.com/en-gb/membership-options",
     plans: [
       { id: "pg-core", nameAr: "Core", lineAr: "بدون التزام، ومعه رسوم انضمام", price: 242, per: "month", from: true },
@@ -780,7 +806,7 @@ export const ALTS: Alt[] = [
     nameAr: "Yammak",
     logo: null,
     bill: "help",
-    readOn: READ_ON_3,
+    readOn: READ_ON_4,
     source: "https://www.yammak.com/riyadh-maid-service",
     plans: [
       { id: "ym-4h", nameAr: "تنظيف 4 ساعات", lineAr: "مع مواد التنظيف", price: 159, per: "visit" },
