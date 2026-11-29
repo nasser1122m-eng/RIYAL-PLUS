@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "wouter";
 import { CalendarClock, Check, CreditCard, FileUp, ReceiptText, ShieldCheck, TriangleAlert } from "lucide-react";
 
 import { KButton, KChip, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
+import { StatementPitch } from "@/components/rp/statement-pitch";
 import { trackEvent } from "@/lib/analytics";
 import { DAILY_CATS, budgetOf, moneyAr, type DailyCat, type KnownStore } from "@/lib/daily";
 import { lastMonths, namesToAsk, readRows, readStatement, summarize, type RecurEvery, type RecurKind, type Recurring, type StatementRead, type Verdict } from "@/lib/statement";
 import { aiOn, secondOpinion } from "@/lib/statement-ai";
+import { applyWallet } from "@/lib/statement-apply";
 import { FileError, fileGrid, type FileProblem } from "@/lib/statement-file";
 
 const KINDS: { key: RecurKind; label: string }[] = [
@@ -158,6 +161,17 @@ export function StatementSheet({
     setAsking(false);
     setDone({ budget: false, commits: 0 });
   };
+  const [, go] = useLocation();
+  // From the offer to his cards: his spending by kind becomes the answers of «بطاقاتي» (the page's own way of
+  // taking them when it has one), and «بطاقاتي» opens on them. On «بطاقاتي» itself that is the next step in place.
+  const toCards = (monthly: Record<DailyCat, number>) => {
+    trackEvent("statement_wallet", {});
+    if (onWallet) onWallet(monthly);
+    else applyWallet(monthly);
+    onOpenChange(false);
+    reset();
+    go("/my-wallet");
+  };
   const proof = read?.proof ?? null;
   const proven = proof != null && proof.ok === proof.checked;
   // The reading and the statement's own balance disagree: the figures are shown, and nothing can be done with them.
@@ -260,6 +274,8 @@ export function StatementSheet({
                 نصنّف أسماء المتاجر اللي ما عرفناها…
               </p>
             ) : null}
+            {/* What the same spending would have brought back, and the subscription beside it. Not for a reading the balance does not bear out. */}
+            {!doubtful ? <StatementPitch monthly={sum.monthly} recurring={sum.recurring} months={months} onCards={() => toCards(sum.monthly)} /> : null}
 
             <section className="st-part" aria-labelledby="st-b">
               <h3 id="st-b">صرفك بالشهر على كل بند</h3>
