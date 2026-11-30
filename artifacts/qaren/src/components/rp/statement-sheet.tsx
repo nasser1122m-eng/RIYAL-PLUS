@@ -477,7 +477,7 @@ export function StatementSheet({
                     </span>
                     <em>
                       {r.varies ? "حوالي " : ""}
-                      {moneyAr(r.amount)} ريال{r.usage ? " بالشهر" : ""}
+                      {moneyAr(r.amount)} ريال{r.usage ? <small> بالشهر</small> : null}
                     </em>
                   </button>
                   {ask ? <p className="st-ask">{ask}</p> : null}

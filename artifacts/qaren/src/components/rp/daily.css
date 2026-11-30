@@ -186,9 +186,12 @@
 :root:not(#_):not(#_):not(#_) .st-rec button.is-on .st-check { background: var(--seal-ink, #0b3d2e); }
 :root:not(#_):not(#_):not(#_) .st-check svg { width: 14px; height: 14px; }
 :root:not(#_):not(#_):not(#_) .st-rec-w { display: grid; gap: 0; min-width: 0; }
-:root:not(#_):not(#_):not(#_) .st-rec-w b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A long name goes on to a second line: cut short, a name in Latin letters lost its start, which is the company. */
+:root:not(#_):not(#_):not(#_) .st-rec-w b { font-size: 15px; overflow-wrap: break-word; line-height: 1.45; }
 :root:not(#_):not(#_):not(#_) .st-rec-w small { color: var(--seal-ink-2, #3a5a4c); font-size: 13px; }
-:root:not(#_):not(#_):not(#_) .st-rec em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .st-rec em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: end; }
+/* «بالشهر» under the figure of a service charged by use: the figure's column stays narrow, and the name keeps its room. */
+:root:not(#_):not(#_):not(#_) .st-rec em small { display: block; font-size: 13px; font-weight: 400; }
 
 /* 26 Nov 2026: a repeating payment's row: what it is and how often, his to change, and a question where we are not sure. */
 :root:not(#_):not(#_):not(#_) .st-rec li { display: grid; gap: 8px; padding: 8px; border: 1px solid var(--seal-line, #cbddd2); border-radius: 14px; background: #fff; }
