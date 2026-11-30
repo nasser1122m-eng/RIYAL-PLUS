@@ -27,6 +27,8 @@ export const READ_ON = "2026-11-20";
 export const READ_ON_2 = "2026-11-21";
 /** The reading before the test launch (29 Nov 2026): a company carries it when its page was read again that day. */
 export const READ_ON_4 = "2026-11-29";
+/** 30 Nov 2026: ChatGPT's plans, as Apple's own store for Saudi Arabia lists them. */
+export const READ_ON_5 = "2026-11-30";
 
 export interface Brand {
   id: string;
@@ -236,6 +238,11 @@ export interface Service extends Brand {
   start?: string;
   /** An offer the company publishes, in its own terms. `until` is its last day when the page gives one. */
   offer?: { ar: string; until?: string; forNew?: boolean };
+  /**
+   * Its prices are a store's own (the App Store's list for Saudi Arabia), and what the company itself asks on its
+   * own site was not read. So nothing is said of his price being the least: paid elsewhere it may cost another amount.
+   */
+  storePrice?: boolean;
 }
 
 export const SERVICES: Service[] = [
@@ -519,9 +526,31 @@ export const SERVICES: Service[] = [
     ],
     offer: { ar: "خصم 50% على أول 3 أشهر من Pro أو الأعمال عند الاشتراك الشهري.", until: "2026-12-04" },
   },
+  {
+    // 30 Nov 2026 (the owner: «ضيف اشتراك شات جي بي تي»). The prices are the App Store's own for Saudi Arabia: what
+    // each plan costs a month when it is paid through Apple, as its page lists them under «In-App Purchases»
+    // (Go 35.00, Plus 89.99). OpenAI's own page prices by the country it is opened from, and could not be read from
+    // here, so what the same plans cost on the web is not said. The page lists dearer plans too (Pro 100 at 429.99,
+    // Pro 200 at 899.99, Pro 500 at 2,149.99), and a second «ChatGPT Plus» at 899.99 that it does not explain: none
+    // of those is kept.
+    id: "chatgpt",
+    kind: "apps",
+    nameAr: "ChatGPT",
+    logo: null,
+    source: "https://apps.apple.com/sa/app/chatgpt/id6448311069",
+    readOn: READ_ON_5,
+    plans: [
+      { id: "go", name: "Go", price: 35 },
+      { id: "plus", name: "Plus", price: 89.99 },
+    ],
+    start: "plus",
+    storePrice: true,
+  },
 ];
 
 export const servicesOf = (kind: SubKind): Service[] => SERVICES.filter((s) => s.kind === kind);
+/** A company whose prices here are a store's own, not its own site's (Service.storePrice). */
+export const storePriced = (serviceId: string): boolean => SERVICES.some((s) => s.id === serviceId && s.storePrice === true);
 
 /**
  * An offer still worth showing: one whose last day has not passed; one the company gives no last day for only while

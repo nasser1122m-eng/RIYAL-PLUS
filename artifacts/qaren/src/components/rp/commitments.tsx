@@ -28,6 +28,10 @@ import {
   fromReady,
   hintOf,
   inactive,
+  isOver,
+  lastFrom,
+  leftAr,
+  LEFT_MAX,
   loadCommit,
   markPaid,
   monthlyOf,
@@ -56,7 +60,7 @@ import { TalkSheet } from "@/components/rp/commit-talk";
 import { PORTING, PORTING_NOTE_AR, backed, operatorOf, talkKind, talkOf } from "@/lib/negotiate";
 import { StatementTrial } from "@/components/rp/statement-trial";
 import { applyBudget, applyWallet, recurringToItems } from "@/lib/statement-apply";
-import { BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, SERVICES, money } from "@/lib/subs-catalog";
+import { BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, SERVICES, money, storePriced } from "@/lib/subs-catalog";
 import { formatDate } from "@/lib/format";
 import "@/components/rp/daily.css";
 import "@/components/rp/commitments.css";
@@ -98,10 +102,11 @@ function monthView(items: Commitment[], today: string, at: number): { year: numb
   const end = saturday(last) + 6 * 86_400_000;
   const sums: Record<string, { sum: number; count: number }> = {};
   for (const c of items) {
-    if (c.status !== "active" || !c.next) continue;
+    if (c.status !== "active" || !c.next || isOver(c)) continue;
     let d = c.next < today ? today : c.next;
     let from = c.next;
-    for (let i = 0; i < 500 && d <= iso(end); i += 1) {
+    // An instalment plan is laid out only as far as it has payments left.
+    for (let i = 0; i < 500 && d <= iso(end) && (c.left == null || i < c.left); i += 1) {
       if (d >= iso(start)) sums[d] = { sum: (sums[d]?.sum ?? 0) + amountOf(c), count: (sums[d]?.count ?? 0) + 1 };
       from = advance(from, c.every);
       d = from < today ? today : from;
@@ -537,6 +542,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                       <b>{c.name}</b>
                       <span>
                         {money(amountOf(c))} ريال · {everyLabel(c.every)}
+                        {c.left != null ? ` · ${leftAr(c.left)}` : ""}
                       </span>
                       <strong>{best ? `وفّر ${money(Math.round(best.yearly as number))} ريال بالسنة` : sure != null ? `وفّر لغاية ${money(Math.round(sure))} ريال بالسنة` : waiting ? "سؤال واحد ونشوف لك الأرخص" : talk ? "رسالة تفاوض جاهزة" : "طرق تدفع أقل"}</strong>
                     </div>
@@ -582,7 +588,8 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                 // as one quiet line under the row, with no box around it.
                 const hint = hintOf(c, state.items, pay, today);
                 // «سعرك الأقل» for a plan we know and found nothing cheaper for; a small card hint is not shown here.
-                const lowest = !!c.ref && c.ref.type !== "card" && c.ref.type !== "bill";
+                // Not for a company whose price here is a store's own: what its own site asks was not read.
+                const lowest = !!c.ref && c.ref.type !== "card" && c.ref.type !== "bill" && !(c.ref.type === "service" && storePriced(c.ref.service));
                 return (
                   <li key={c.id} className="cm2-row" data-testid={`row-${c.id}`}>
                     <CommitSign c={c} />
@@ -590,6 +597,12 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                       <b>{c.name}</b>
                       <span>
                         {everyLabel(c.every)}
+                        {c.left != null ? (
+                          <>
+                            {" · "}
+                            <span data-testid={`left-${c.id}`}>{leftAr(c.left)}</span>
+                          </>
+                        ) : null}
                         {c.next && left != null ? (
                           <>
                             {" · "}
@@ -637,7 +650,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                     <div className="cm2-main">
                       <b>{c.name}</b>
                       <span>
-                        {c.status === "paused" ? "موقوف مؤقتاً" : "ملغي"}، {everyLabel(c.every)}
+                        {isOver(c) && c.status === "active" ? "خلصت دفعاته" : c.status === "paused" ? "موقوف مؤقتاً" : "ملغي"}، {everyLabel(c.every)}
                       </span>
                     </div>
                     <p className="cm2-amt">
@@ -869,7 +882,11 @@ function AddSheet({ open, onOpenChange, start, cards, have, onAdd }: { open: boo
                     data-testid={`ready-${r.key}`}
                   >
                     <CommitSign c={{ ref: r.ref, name: r.brand }} size={36} />
-                    <span className="cm-ready-name">{r.name}</span>
+                    <span className="cm-ready-name">
+                      {r.name}
+                      {/* A price that is a store's own, not the company's own site's, says so. */}
+                      {r.ref.type === "service" && storePriced(r.ref.service) ? " · سعر متجر آبل" : ""}
+                    </span>
                     <span className="cm-amount">
                       {r.from ? "من " : ""}
                       {money(r.price)} ريال بالشهر
@@ -941,6 +958,29 @@ function CommitFields({ draft, amountText, onAmount, onChange, cards, missing, q
         <span>موعد الدفع الجاي (اختياري)</span>
         <span className="dy-input">
           <input type="date" value={draft.next ?? ""} onChange={(e) => onChange({ ...draft, next: /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) ? e.target.value : null })} data-testid="input-commit-next" />
+        </span>
+      </label>
+      {/* 30 Nov 2026 (the owner: «دفعات تابي وتمارا اللي تنتهي بعد كم شهر، وخلّه يحط كم باقي له دفعة»): an instalment
+          plan says how many payments it has left, and why it is asked. */}
+      <label className="dy-field">
+        <span>كم دفعة باقية؟ (للأقساط فقط، اختياري)</span>
+        <span className="dy-input">
+          <input
+            inputMode="numeric"
+            value={draft.left != null ? String(draft.left) : ""}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/[^0-9]/g, "");
+              onChange({ ...draft, left: digits === "" ? undefined : Math.min(LEFT_MAX, Number(digits)) });
+            }}
+            placeholder="مثلاً 3"
+            data-testid="input-commit-left"
+          />
+          <small>دفعة</small>
+        </span>
+        <span className="cm-note" data-testid="commit-left-note">
+          {draft.left != null && draft.left > 0 && draft.next
+            ? `آخر دفعة ${dateAr(lastFrom(draft.next, draft.every, draft.left))}/${lastFrom(draft.next, draft.every, draft.left).slice(0, 4)} وبعدها يطلع من التزاماتك لحاله.`
+            : "لأقساط تابي وتمارا والأجهزة: نعرف متى تخلص، وما نحسبها عليك بعد آخر دفعة."}
         </span>
       </label>
       <div className="dy-field" role="group" aria-label="طريقة الدفع">

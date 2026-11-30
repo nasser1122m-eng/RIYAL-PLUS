@@ -1,4 +1,4 @@
-import { blank, type Commitment, type Ref } from "./commitments";
+import { LEFT_MAX, blank, type Commitment, type Ref } from "./commitments";
 import { merchantKey } from "./daily";
 import { operatorOf } from "./negotiate";
 import type { RecurEvery, RecurKind, Recurring } from "./statement";
@@ -55,6 +55,7 @@ export const SERVICE_WORDS: Record<string, string[]> = {
   "microsoft-365": ["microsoft", "office"],
   adobe: ["adobe"],
   canva: ["canva"],
+  chatgpt: ["chatgpt", "openai"],
 };
 const cents = (n: number): number => Math.round(n * 100);
 
@@ -108,7 +109,9 @@ export function commitmentsFrom(rows: Recurring[], have: Commitment[], today: st
     // A phone company's bill keeps the internet his line needs, when the sheet set it (30 Nov 2026): «التزاماتي» then
     // shows for it the very saving the figure after his statement counted, with no question left to answer first.
     const line = company != null && !ref && (r.kind === "bill" || r.kind === "sub") && (r.needGb === null || (typeof r.needGb === "number" && r.needGb > 0));
-    out.push(blank({ name: name.slice(0, 60), amount: r.amount, every: r.every, next: nextDue(Math.min(28, Math.max(1, r.day)), today), ...(ref ? { ref } : {}), ...(line ? { needGb: r.needGb } : {}) }));
+    // An instalment plan keeps how many payments he said are left: «التزاماتي» counts them down and ends it.
+    const left = r.kind === "loan" && typeof r.left === "number" && r.left >= 1 ? Math.min(LEFT_MAX, Math.round(r.left)) : null;
+    out.push(blank({ name: name.slice(0, 60), amount: r.amount, every: r.every, next: nextDue(Math.min(28, Math.max(1, r.day)), today), ...(ref ? { ref } : {}), ...(line ? { needGb: r.needGb } : {}), ...(left != null ? { left } : {}) }));
   }
   return out;
 }

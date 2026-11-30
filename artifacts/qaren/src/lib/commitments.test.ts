@@ -14,6 +14,9 @@ import {
   fromOldPicks,
   hintOf,
   inactive,
+  isOver,
+  lastFrom,
+  leftAr,
   markPaid,
   matchCommitment,
   paidByMessage,
@@ -252,4 +255,47 @@ test("a bank message pays the payment that is due, and never skips one already m
   const marked = blank({ name: "x", amount: 45, next: "2026-12-24" });
   assert.equal(paidByMessage(marked, "2026-11-26"), marked);
   assert.equal(paidByMessage(blank({ name: "x", amount: 45 }), "2026-11-26").next, "2026-12-26");
+});
+
+// ------------------------------------------------------------------ an instalment plan: how many payments are left
+
+test("an instalment plan counts down with each payment, and is over after the last", () => {
+  // The owner, 30 Nov 2026: «دفعات تابي وتمارا اللي تنتهي بعد كم شهر، وخلّه يحط كم باقي له دفعة».
+  const tabby = blank({ id: "t", name: "قسط: تابي", amount: 250, next: "2026-12-10", left: 3 });
+  assert.equal(lastFrom("2026-12-10", "month", 3), "2027-02-10", "the third of three");
+  assert.equal(lastFrom("2026-12-10", "month", 1), "2026-12-10");
+  const one = markPaid(tabby, "2026-12-10");
+  assert.deepEqual([one.next, one.left], ["2027-01-10", 2]);
+  const done = markPaid(markPaid(one, "2027-01-10"), "2027-02-10");
+  assert.equal(done.left, 0);
+  assert.equal(isOver(done), true);
+  assert.equal(isOver(tabby), false);
+  assert.equal(isOver(blank({ name: "Netflix", amount: 49 })), false, "a commitment with no end is never over");
+  // A commitment that is no plan loses nothing when it is paid.
+  assert.equal(markPaid(blank({ name: "Netflix", amount: 49, next: "2026-12-01" }), "2026-12-01").left, undefined);
+  assert.deepEqual([leftAr(1), leftAr(2), leftAr(3), leftAr(11), leftAr(0)], ["باقي دفعة وحدة", "باقي دفعتين", "باقي 3 دفعات", "باقي 11 دفعة", "خلصت دفعاته"]);
+});
+
+test("the year holds an instalment plan's own payments and no more; a plan that is paid up counts for nothing", () => {
+  const net = blank({ id: "net", name: "إنترنت", amount: 300, next: "2026-12-01" });
+  const tabby = blank({ id: "t", name: "قسط: تابي", amount: 250, next: "2026-12-10", left: 3 });
+  assert.deepEqual(totals([net]), { month: 300, year: 3600 });
+  assert.deepEqual(totals([net, tabby]), { month: 550, year: 3600 + 750 }, "three payments of 250, not twelve");
+  assert.deepEqual(totals([net, { ...tabby, left: 30 }]), { month: 550, year: 3600 + 3000 }, "a long plan: a year of it");
+  const over = { ...tabby, left: 0 };
+  assert.deepEqual(totals([net, over]), { month: 300, year: 3600 });
+  assert.deepEqual(activeFirst([net, over]).map((c) => c.id), ["net"]);
+  assert.deepEqual(inactive([net, over]).map((c) => c.id), ["t"]);
+  assert.equal(upcoming([over], "2026-12-09").length, 0, "nothing falls due on a plan that is paid up");
+  assert.equal(savedOf([over]), 0, "paying a plan off is no saving");
+});
+
+test("how many are left is kept only when it is a whole number a plan could have", () => {
+  const kept = (left: unknown) => cleanCommit({ v: 1, items: [{ id: "a", name: "قسط", amount: 100, left }] }).items[0]!.left;
+  assert.equal(kept(3), 3);
+  assert.equal(kept(0), 0);
+  assert.equal(kept(2.5), undefined);
+  assert.equal(kept(-1), undefined);
+  assert.equal(kept(5000), undefined);
+  assert.equal(kept("3"), undefined);
 });
