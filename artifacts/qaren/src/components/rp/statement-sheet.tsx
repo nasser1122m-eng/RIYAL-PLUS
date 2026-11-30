@@ -10,11 +10,12 @@ import { trackEvent } from "@/lib/analytics";
 import { DAILY_CATS, budgetOf, loadDaily, moneyAr, riyadhNow, type DailyCat, type DailyTx, type KnownStore } from "@/lib/daily";
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
-import { lastMonths, namesToAsk, readRows, readStatement, summarize, type RecurEvery, type RecurKind, type Recurring, type StatementRead, type Verdict } from "@/lib/statement";
+import { lastMonths, namesToAsk, readRows, readStatement, summarize, type RecurEvery, type RecurKind, type Recurring, type StatementRead, type Verdict, type What } from "@/lib/statement";
 import { aiOn, secondOpinion } from "@/lib/statement-ai";
 import { applyOps, applyWallet } from "@/lib/statement-apply";
 import { opsFrom, type PaidWith } from "@/lib/statement-ops";
-import { linesBack, needAr, startNeed } from "@/lib/statement-pitch";
+import { lineBrand, linesBack, needAr, startNeed } from "@/lib/statement-pitch";
+import { BILLER_AR, COMMON_VIA, EXTRA_PICKS, billerOf, extraRows, extrasSum, guessesFor, knownVia, loadVia, newExtra, repick, saveVia, servicesVia, shown, splits, whatAr, whatOf, type Biller, type Extra } from "@/lib/statement-via";
 import { NEEDS, TYPICAL_NEED, TYPICAL_USE } from "@/lib/subs-catalog";
 import { DAILY } from "@/lib/site-tabs";
 import { FileError, fileGrid, type FileProblem } from "@/lib/statement-file";
@@ -55,6 +56,16 @@ const EVERY: { key: RecurEvery; label: string }[] = [
  * statement of one month shows its commitments too (a company that only sends bills or sells a subscription, seen
  * once; a service charged by use: lib/statement.ts), and the statement's purchases go into «صرفي» one by one
  * (lib/statement-ops.ts), where each is valued against his cards. He says once which card the statement is.
+ *
+ * 30 Nov 2026 (the other owner, of her own statement: four rows called «آبل», and «أنا مشتركة في ثلاث أشياء مختلفة
+ * بآبل… نعرف وش هي الالتزامات هذه»; and of a phone bill that carries OSN: «بيطلع إن القيمة كلها كأنها دفع قيمة نت»):
+ *  - a bank's fee on a purchase made abroad is no row of its own: it is shown under its payment's amount
+ *    (lib/statement.ts, foldFees);
+ *  - a payment through a store (Apple, Google Play) asks what it is for, with the plans of that very price offered
+ *    for one tap; his answer names the commitment, and is remembered for the next statement (lib/statement-via.ts);
+ *  - a phone company's bill can be told apart: what it carries besides the line (a subscription, a device's
+ *    instalment) becomes a commitment of its own, and the line's saving is worked out on the line alone.
+ * Each of the three shows on a ticked row only, and the last two are one line until he opens them.
  */
 const WHY: Record<FileProblem, string> = {
   "too-large": "الملف أكبر من 15 ميجا. نزّل كشف مدة أقصر (ثلاثة أشهر تكفي).",
@@ -122,8 +133,26 @@ export function StatementSheet({
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   // What he changed on a row before adding it: what it is, how often it comes, and (a phone line) the internet it needs.
-  const [edits, setEdits] = useState<Record<string, { kind?: RecurKind; every?: RecurEvery; needGb?: number | null }>>({});
-  const rowOf = (r: Recurring): Recurring => ({ ...r, ...edits[r.key] });
+  // And what he said of it: what a payment through a store is for (null: he took his answer back), and what a
+  // phone company's bill carries besides the line.
+  const [edits, setEdits] = useState<Record<string, { kind?: RecurKind; every?: RecurEvery; needGb?: number | null; what?: What | null; extras?: Extra[] }>>({});
+  const rowOf = (r: Recurring): Recurring => {
+    const { what, extras: _extras, ...rest } = edits[r.key] ?? {};
+    return { ...r, ...rest, ...(what ? { what } : {}) };
+  };
+  // The row as it goes on: a phone bill without what he said it carries besides the line.
+  const mainOf = (r: Recurring): Recurring => {
+    const row = rowOf(r);
+    const extras = edits[r.key]?.extras ?? [];
+    return splits(row, extras) ? { ...row, amount: Math.round((row.amount - extrasSum(extras)) * 100) / 100 } : row;
+  };
+  const partsOf = (r: Recurring): Recurring[] => {
+    const row = rowOf(r);
+    const extras = edits[r.key]?.extras ?? [];
+    return splits(row, extras) ? extraRows(row, extras) : [];
+  };
+  // Which rows have their list of names open (a payment through a store, «غيره»).
+  const [viaOpen, setViaOpen] = useState<Record<string, boolean>>({});
   const [done, setDone] = useState<{ budget: boolean; commits: number; wallet?: boolean; ops?: number }>({ budget: false, commits: 0 });
   const [busy, setBusy] = useState(false);
   // Pasting rows in place of a file: one tap away, so the sheet asks for one thing.
@@ -172,16 +201,47 @@ export function StatementSheet({
   // left ticked, each with the internet its saving is worked out on (lib/statement-pitch.ts). A row he unticks, or
   // says is an instalment, is no line of his and counts for nothing.
   const lines = useMemo(
-    () => (sum ? linesBack(sum.recurring.filter((r) => picked.includes(r.key)).map((r) => ({ ...r, ...edits[r.key] })), riyadhNow().slice(0, 10)) : []),
+    () => (sum ? linesBack(sum.recurring.filter((r) => picked.includes(r.key)).map(mainOf), riyadhNow().slice(0, 10)) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [sum, picked, edits],
   );
+  // What he answered before for a payment of the same amount through the same store, in this browser: the row opens
+  // with it, and he can still change it.
+  const via = useMemo(() => (open ? loadVia() : {}), [open]);
+  useEffect(() => {
+    if (!sum) return;
+    setEdits((now) => {
+      let next = now;
+      for (const r of sum.recurring) {
+        const biller = billerOf(r);
+        const known = biller && now[r.key]?.what === undefined ? knownVia(via, biller, r.amount) : undefined;
+        if (known) next = { ...next, [r.key]: { ...next[r.key], what: known } };
+      }
+      return next;
+    });
+  }, [sum, via]);
+  const sayWhat = (r: Recurring, biller: Biller, what: What | null, every?: RecurEvery) => {
+    setEdits((now) => ({ ...now, [r.key]: { ...now[r.key], what, ...(what && every ? { every } : {}) } }));
+    saveVia(biller, r.amount, what);
+    // The counter is told that a payment through a store was named and how: never the name, never the amount.
+    trackEvent("statement_via", { store: biller, how: !what ? "clear" : "name" in what ? "name" : every ? "guess" : "list" });
+  };
+  const setExtras = (key: string, fn: (list: Extra[]) => Extra[]) => setEdits((now) => ({ ...now, [key]: { ...now[key], extras: fn(now[key]?.extras ?? []) } }));
   // What goes on to «التزاماتي»: a line carries the internet its saving was worked out on, so the page shows the same
   // saving for it. A line with no saving at the internet it started from, and no word of his, carries none:
   // «التزاماتي» then still asks him («سؤال واحد ونشوف لك الأرخص»), as it does for any line it knows nothing of.
   const keptOf = (r: Recurring): Recurring => {
     const line = lines.find((l) => l.key === r.key);
-    return line && (line.his || line.to) ? { ...rowOf(r), needGb: line.needGb } : rowOf(r);
+    return line && (line.his || line.to) ? { ...mainOf(r), needGb: line.needGb } : mainOf(r);
   };
+  // The ticked rows as they go on to «التزاماتي»: each, and after it what he said its bill carries besides the line.
+  const tickedOf = (rows: Recurring[]): Recurring[] => rows.filter((r) => picked.includes(r.key)).flatMap((r) => [keptOf(r), ...partsOf(r)]);
+  // The rows the figure is worked out on: every one the reader found, with what he said of each.
+  const pitchRows = useMemo(
+    () => (sum ? sum.recurring.flatMap((r) => (picked.includes(r.key) ? [mainOf(r), ...partsOf(r)] : [r])) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sum, picked, edits],
+  );
 
   const take = (result: StatementRead, source: "file" | "paste", kind: string) => {
     const mine = ++turn.current;
@@ -199,6 +259,7 @@ export function StatementSheet({
     setError(null);
     setRead(result);
     setEdits({});
+    setViaOpen({});
     if (!model) return;
     // Names only, and only the ones our own rules could not place (lib/statement.ts chooses them).
     const names = namesToAsk(result.txs, answered, known);
@@ -241,7 +302,7 @@ export function StatementSheet({
   const goNext = (monthly: Record<DailyCat, number>) => {
     if (!next || !sum) return;
     trackEvent("statement_next", {});
-    const ticked = sum.recurring.filter((r) => picked.includes(r.key)).map(keptOf);
+    const ticked = tickedOf(sum.recurring);
     next.onNext(monthly, ticked, plan?.add ?? []);
     onOpenChange(false);
     reset();
@@ -307,6 +368,7 @@ export function StatementSheet({
         قرينا <b>{countAr(span.txs.length, "عملية واحدة", "عمليتين", "عمليات", "عملية")}</b>، من <b>{dayOf(span.from)}</b> إلى <b>{dayOf(span.to)}</b>
         {read.ignored > 0 ? `. تركنا ${read.ignored} (إيداعات وتحويلات)` : ""}
         {read.unread > 0 ? `، و${countAr(read.unread, "صف واحد", "صفين", "صفوف", "صف")} ما انقرأ` : ""}.
+        {(read.fees ?? 0) > 0 ? ` ${countAr(read.fees ?? 0, "رسم بنكي واحد انحسب مع عمليته", "رسمين بنكيين انحسبوا مع عملياتهم", "رسوم بنكية انحسبت مع عملياتها", "رسم بنكي انحسبت مع عملياتها")}.` : ""}
       </p>
     ) : null;
   const short = (read?.unread ?? 0) > 0;
@@ -471,6 +533,17 @@ export function StatementSheet({
               const on = picked.includes(r.key);
               const line = on ? lines.find((l) => l.key === r.key) : undefined;
               const slug = r.key.replace(/\s+/g, "-");
+              // A payment through a store: what it is for, as he said it, and the plans of that very price to offer.
+              const biller = on ? billerOf(raw) : null;
+              const said = whatAr(r.what);
+              const guesses = biller ? guessesFor(raw.amount, biller) : [];
+              const guessed = (g: { service: string; plan: string }) => !!r.what && "service" in r.what && r.what.service === g.service && r.what.plan === g.plan;
+              const otherOn = biller != null && (viaOpen[r.key] === true || (r.what != null && !guesses.some(guessed)));
+              const typed = r.what && "name" in r.what ? r.what.name : null;
+              // A phone company's bill: what it carries besides the line.
+              const phone = on && lineBrand(r) != null;
+              const extras = phone ? (edits[r.key]?.extras ?? []) : [];
+              const rest = Math.round((r.amount - extrasSum(extras)) * 100) / 100;
               // What one statement cannot show is asked for what it is: the same amount many times, or one payment.
               const ask = raw.usage
                 ? "نفس المبلغ انخصم أكثر من مرة. هل هي خدمة تدفعها كل شهر؟"
@@ -490,15 +563,77 @@ export function StatementSheet({
                       {on ? <Check /> : null}
                     </span>
                     <span className="st-rec-w">
-                      <b>{r.label ?? r.name}</b>
-                      <small>{r.usage ? `${countAr(r.times, "مرة", "مرتين", "مرات", "مرة")} في هالكشف` : r.times === 1 ? `مرة واحدة في هالكشف، يوم ${r.day}` : `شفناه ${r.times === 2 ? "مرتين" : `${r.times} مرات`}، يوم ${r.day}`}</small>
+                      <b>{said ? shown(said) : (r.label ?? r.name)}</b>
+                      <small>{said && biller ? `عبر ${BILLER_AR[biller]} · ` : ""}{r.usage ? `${countAr(r.times, "مرة", "مرتين", "مرات", "مرة")} في هالكشف` : r.times === 1 ? `مرة واحدة في هالكشف، يوم ${r.day}` : `شفناه ${r.times === 2 ? "مرتين" : `${r.times} مرات`}، يوم ${r.day}`}</small>
                     </span>
                     <em>
                       {r.varies ? "حوالي " : ""}
                       {moneyAr(r.amount)} ريال{r.usage ? <small> بالشهر</small> : null}
+                      {r.fee ? <small data-testid={`statement-fee-${slug}`}>+ {moneyAr(r.fee)} رسوم البنك</small> : null}
                     </em>
                   </button>
                   {ask ? <p className="st-ask">{ask}</p> : null}
+                  {biller ? (
+                    // The statement names the store, never the subscription: he says which, in one tap where a
+                    // plan of that very price is known. Asked on a ticked row only.
+                    <div className="st-via" data-testid={`statement-via-${slug}`} data-what={said ?? ""}>
+                      <span className="st-via-q" id={`st-via-${slug}`}>
+                        {said ? `الدفع عبر ${BILLER_AR[biller]}:` : `الدفع عبر ${BILLER_AR[biller]}. وش الاشتراك؟`}
+                      </span>
+                      <div className="st-via-chips" role="radiogroup" aria-labelledby={`st-via-${slug}`}>
+                        {guesses.map((g) => (
+                          <KChip key={`${g.service}-${g.plan}-${g.every}`} as="radio" chosen={guessed(g)} onClick={() => (sayWhat(raw, biller, guessed(g) ? null : { service: g.service, plan: g.plan }, g.every), setViaOpen((now) => ({ ...now, [r.key]: false })))} testId={`chip-statement-via-${slug}-${g.service}`}>
+                            {shown(g.titleAr)}
+                          </KChip>
+                        ))}
+                        <KChip as="radio" chosen={otherOn} onClick={() => setViaOpen((now) => ({ ...now, [r.key]: !otherOn }))} testId={`chip-statement-via-${slug}-other`}>
+                          {guesses.length > 0 ? "غيره" : "اختر الاشتراك"}
+                        </KChip>
+                      </div>
+                      {otherOn ? (
+                        <div className="st-via-other">
+                          <select
+                            aria-label="اختر الاشتراك"
+                            value={typed != null ? (COMMON_VIA.includes(typed) ? `name:${typed}` : "name:") : r.what && "service" in r.what ? r.what.service : ""}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              if (v === "") sayWhat(raw, biller, null);
+                              else if (v === "name:") setEdits((now) => ({ ...now, [r.key]: { ...now[r.key], what: { name: "" } } }));
+                              else if (v.startsWith("name:")) sayWhat(raw, biller, { name: v.slice(5) });
+                              else sayWhat(raw, biller, whatOf(v, raw.amount));
+                            }}
+                            data-testid={`select-statement-via-${slug}`}
+                          >
+                            <option value="">اختر من القائمة</option>
+                            {servicesVia(biller).map((x) => (
+                              <option key={x.id} value={x.id}>
+                                {shown(x.nameAr)}
+                              </option>
+                            ))}
+                            {COMMON_VIA.map((n) => (
+                              <option key={n} value={`name:${n}`}>
+                                {shown(n)}
+                              </option>
+                            ))}
+                            <option value="name:">اسم ثاني (اكتبه)</option>
+                          </select>
+                          {typed != null && !COMMON_VIA.includes(typed) ? (
+                            <input
+                              className="st-via-name"
+                              dir="auto"
+                              maxLength={40}
+                              value={typed}
+                              placeholder="اكتب اسم الاشتراك"
+                              aria-label="اسم الاشتراك"
+                              onChange={(e) => setEdits((now) => ({ ...now, [r.key]: { ...now[r.key], what: { name: e.target.value } } }))}
+                              onBlur={(e) => saveVia(biller, raw.amount, e.target.value.trim().length >= 2 ? { name: e.target.value } : null)}
+                              data-testid={`input-statement-via-${slug}`}
+                            />
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
                   <div className="st-rec-set">
                     <label>
                       <span>النوع</span>
@@ -551,13 +686,76 @@ export function StatementSheet({
                       )}
                     </div>
                   ) : null}
+                  {phone ? (
+                    // One bill may carry more than the line: a subscription paid through the company, a device's
+                    // instalment. Each he names is a commitment of its own, and the line's saving is on the line alone.
+                    <div className="st-extra" data-testid={`statement-extra-${slug}`}>
+                      {extras.map((x, i) => (
+                        <div key={x.id} className="st-extra-row">
+                          <select
+                            aria-label="وش هو"
+                            value={x.pick}
+                            onChange={(e) => setExtras(r.key, (list) => list.map((y) => (y.id === x.id ? repick(y, e.target.value) : y)))}
+                            data-testid={`select-statement-extra-${slug}-${i}`}
+                          >
+                            {EXTRA_PICKS.map((k) => (
+                              <option key={k.pick} value={k.pick}>
+                                {k.label}
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            inputMode="decimal"
+                            dir="ltr"
+                            aria-label="كم ريال بالشهر"
+                            placeholder="ريال"
+                            value={x.amount > 0 ? String(x.amount) : ""}
+                            onChange={(e) => {
+                              const n = Number(e.target.value.replace(/[^0-9.]/g, ""));
+                              setExtras(r.key, (list) => list.map((y) => (y.id === x.id ? { ...y, amount: Number.isFinite(n) && n > 0 ? Math.min(Math.round(n * 100) / 100, 99_999) : 0 } : y)));
+                            }}
+                            data-testid={`input-statement-extra-${slug}-${i}`}
+                          />
+                          <button type="button" className="st-extra-x" aria-label="شيله" onClick={() => setExtras(r.key, (list) => list.filter((y) => y.id !== x.id))} data-testid={`button-statement-extra-x-${slug}-${i}`}>
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                      {extras.length < 4 ? (
+                        <button type="button" className="k k-link st-extra-add" onClick={() => setExtras(r.key, (list) => [...list, newExtra(`x${Date.now().toString(36)}${list.length}`)])} data-testid={`button-statement-extra-${slug}`}>
+                          {extras.length === 0 ? "الفاتورة فيها شي غير الباقة؟ (اشتراك أو قسط جهاز)" : "+ أضف شي ثاني"}
+                        </button>
+                      ) : null}
+                      {extrasSum(extras) > 0 ? (
+                        rest > 0 ? (
+                          <p className="st-extra-rest" data-testid={`statement-extra-rest-${slug}`} data-value={rest}>
+                            الباقة لحالها: <b>{moneyAr(rest)}</b> ريال. والباقي ينضاف كالتزام لحاله.
+                          </p>
+                        ) : (
+                          <p className="st-extra-rest is-over" role="alert" data-testid={`statement-extra-over-${slug}`}>
+                            المجموع أكبر من الفاتورة نفسها ({moneyAr(r.amount)} ريال). راجع المبالغ.
+                          </p>
+                        )
+                      ) : null}
+                    </div>
+                  ) : null}
                 </li>
               );
             })}
           </ul>
+          {(() => {
+            // The bank's own fee on payments made abroad: said once, under the list, for the ticked ones.
+            const withFee = sum.recurring.filter((x) => picked.includes(x.key) && (x.fee ?? 0) > 0);
+            const total = withFee.reduce((t, x) => t + (x.fee ?? 0), 0);
+            return withFee.length > 0 ? (
+              <p className="st-note" data-testid="statement-fee-note" data-value={Math.round(total * 100) / 100}>
+                بنكك أخذ رسوم عملية دولية على {countAr(withFee.length, "دفعة وحدة", "دفعتين", "دفعات", "دفعة")} من هذي ({moneyAr(total)} ريال). الرسوم تختلف من بطاقة لبطاقة، و«بطاقاتي» تحسبها لك.
+              </p>
+            ) : null;
+          })()}
           {next ? (
             <p className="st-note" data-testid="statement-next-note">
-              {picked.length === 0 ? "ما علّمت شي، فما ينضاف شي لالتزاماتك." : `المعلَّم (${picked.length}) ينضاف لالتزاماتك لما تكمّل.`}
+              {picked.length === 0 ? "ما علّمت شي، فما ينضاف شي لالتزاماتك." : `المعلَّم (${tickedOf(sum.recurring).length}) ينضاف لالتزاماتك لما تكمّل.`}
             </p>
           ) : (
           <KButton
@@ -565,7 +763,8 @@ export function StatementSheet({
             variant={lead === "commitments" ? "primary" : "secondary"}
             disabled={doubtful || done.commits > 0 || picked.length === 0}
             onClick={() => {
-              const list = sum.recurring.filter((r) => picked.includes(r.key)).map(keptOf);
+              const list = tickedOf(sum.recurring);
+              if (sum.recurring.some((r) => picked.includes(r.key) && partsOf(r).length > 0)) trackEvent("statement_split", {});
               onCommitments(list);
               setDone((d) => ({ ...d, commits: list.length }));
               trackEvent("statement_commitments", {});
@@ -577,7 +776,8 @@ export function StatementSheet({
                 <Check aria-hidden /> انضافت لالتزاماتك
               </>
             ) : (
-              `أضف ${picked.length === 1 ? "واحد" : picked.length} لالتزاماتي`
+              // What a bill carries besides its line is a commitment of its own, and is counted.
+              `أضف ${tickedOf(sum.recurring).length === 1 ? "واحد" : tickedOf(sum.recurring).length} لالتزاماتي`
             )}
           </KButton>
           )}
@@ -708,7 +908,7 @@ export function StatementSheet({
               </p>
             ) : null}
             {/* What the same spending would have brought back, and the subscription beside it. Not for a reading the balance does not bear out. */}
-            {!doubtful ? <StatementPitch monthly={sum.monthly} recurring={sum.recurring} lines={lines} onCards={toCards} onAgain={reset} /> : null}
+            {!doubtful ? <StatementPitch monthly={sum.monthly} recurring={pitchRows} lines={lines} onCards={toCards} onAgain={reset} /> : null}
 
             {(lead === "commitments" || (next && !lead) ? ["rec", "ops", "kinds"] : lead === "ops" ? ["ops", "kinds", "rec"] : ["kinds", "ops", "rec"]).map((part) => (part === "kinds" ? kindsPart : part === "ops" ? opsPart : recPart))}
             <section className="st-part" aria-labelledby="st-r">

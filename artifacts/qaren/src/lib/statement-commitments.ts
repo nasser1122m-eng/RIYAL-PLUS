@@ -35,7 +35,7 @@ export function commitName(r: Recurring): string {
  * at once). A phone company's bill is never tied to a plan this way: the same company sells home internet and
  * devices for the same amounts, and the name on a statement does not say which.
  */
-const SERVICE_WORDS: Record<string, string[]> = {
+export const SERVICE_WORDS: Record<string, string[]> = {
   netflix: ["netflix", "نتفلكس", "نتفليكس"],
   shahid: ["shahid", "شاهد"],
   osn: ["osn", "osnplus"],
@@ -80,10 +80,16 @@ export function commitmentsFrom(rows: Recurring[], have: Commitment[], today: st
   const names = new Set(have.map((c) => c.name));
   const out: Commitment[] = [];
   for (const r of rows) {
-    const found = commitName(r);
+    // A payment through a store, which he named himself (lib/statement-via.ts): his word is the commitment's name,
+    // and the plan he confirmed is the plan. The statement's own name («APPLE.COM/BILL») says nothing of it.
+    const said = r.person || !r.what ? null : r.what;
+    const saidService = said && "service" in said ? SERVICES.find((s) => s.id === said.service) : undefined;
+    const saidPlan = said && "service" in said && said.plan ? saidService?.plans.find((p) => p.id === said.plan) : undefined;
+    const saidName = said && "name" in said ? said.name.replace(/\s+/g, " ").trim().slice(0, 40) : saidService && !saidPlan ? saidService.nameAr : "";
+    const found = saidName.length >= 2 ? saidName : commitName(r);
     // The plan it is in the catalogue, when its name and its amount say so with nothing guessed; then it carries the
     // catalogue's own name, as one added from the ready list does.
-    const service = r.kind === "sub" && !r.person ? serviceRefOf(found, r.amount, r.every) : null;
+    const service: Extract<Ref, { type: "service" }> | null = saidService && saidPlan ? { type: "service", service: saidService.id, plan: saidPlan.id } : r.kind === "sub" && !r.person && !said ? serviceRefOf(found, r.amount, r.every) : null;
     const plan = service ? SERVICES.find((s) => s.id === service.service)?.plans.find((p) => p.id === service.plan) : undefined;
     const base = service && plan ? `${SERVICES.find((s) => s.id === service.service)!.nameAr} ${plan.name}` : found;
     const about = (c: Commitment) => Math.abs(c.amount - r.amount) <= r.amount * 0.05;
