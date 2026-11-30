@@ -1,6 +1,6 @@
-import { alternativesOf, amountOf, monthlyOf, yearlyOf, type Commitment, type Every, type Ref } from "./commitments";
+import { activeFirst, alternativesOf, amountOf, monthlyOf, yearlyOf, type Commitment, type Every, type Ref } from "./commitments";
 import { formatDate } from "./format";
-import { MOBILE_BRANDS, MOBILE_PLANS, NET_READ_ON, READ_ON, READ_ON_3, altRows, money, monthOfPlan, netIntroFor, netPlansFor, type MobilePlan } from "./subs-catalog";
+import { MOBILE_BRANDS, MOBILE_PLANS, NET_READ_ON, READ_ON, READ_ON_3, altRows, money, monthOfPlan, netIntroFor, netPlansFor, wholeRiyals, type MobilePlan } from "./subs-catalog";
 
 /**
  * «فاوض» (29 Nov 2026, the owner: «develop a way to negotiate for the customer if negotiation is available»).
@@ -358,4 +358,17 @@ export function agreed(c: Commitment, newAmount: number): Commitment {
 /** What the commitment becomes when they refused and he moved to the published price: its name, its amount and its plan, and what that keeps a year added to what he saved here. */
 export function moved(c: Commitment, m: TalkMove): Commitment {
   return { ...c, name: m.name.slice(0, 60), amount: round2(m.amount), every: m.every, ...(m.ref ? { ref: m.ref } : {}), variable: false, history: [], switched: round2(c.switched + Math.max(0, m.yearly)) };
+}
+
+/**
+ * What the published prices would keep him a year across the commitments he still pays: for each, its cheaper
+ * alternative's saving, or, with none, the price a talk stands on (`sure`). One place for it: it is the figure
+ * «التزاماتي» opens on («تقدر توفّر لغاية»), and the commitments' part of the total «بطاقاتي» shows beside his cards'.
+ */
+export function canSaveOf(items: Commitment[], today: string): number {
+  return activeFirst(items).reduce((t, c) => {
+    const best = alternativesOf(c, items, today).find((a) => a.yearly != null && a.yearly >= 1);
+    // Each one in whole riyals, as its own row prints it: the figure on top is the sum of the rows under it.
+    return t + wholeRiyals(best?.yearly ?? talkOf(c, items, today)?.sure ?? 0);
+  }, 0);
 }

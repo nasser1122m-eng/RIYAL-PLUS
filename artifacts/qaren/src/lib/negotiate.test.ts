@@ -1,8 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { blank, type Commitment } from "./commitments";
-import { ALTS, MOBILE_PLANS, NET_PLANS, money, yearOfPlan } from "./subs-catalog";
-import { agreed, backed, cheapestAtHis, cheapestElsewhere, moved, operatorOf, talkKind, talkOf } from "./negotiate";
+import { alternativesOf, blank, type Commitment } from "./commitments";
+import { ALTS, MOBILE_PLANS, NET_PLANS, money, wholeRiyals, yearOfPlan } from "./subs-catalog";
+import { agreed, backed, canSaveOf, cheapestAtHis, cheapestElsewhere, moved, operatorOf, talkKind, talkOf } from "./negotiate";
 
 const TODAY = "2026-11-29";
 const plan = (id: string) => MOBILE_PLANS.find((p) => p.id === id)!;
@@ -364,3 +364,57 @@ describe("what came of it", () => {
     assert.equal(agreed(c, 150).switched, 250);
   });
 });
+
+
+describe("the saving across his commitments: the figure «التزاماتي» opens on, and «بطاقاتي» adds to his cards'", () => {
+  it("each commitment he still pays adds its cheaper alternative's saving, or the price a talk stands on", () => {
+    // A line whose need is known: the published plan that covers it (a talk's sure price).
+    const line = typed("STC", 262, { needGb: 55 });
+    const sure = talkOf(line, [line], TODAY)!.sure!;
+    assert.equal(sure, (262 - plan("stc-2extra").price) * 12);
+    // A known plan with cheaper published ones: the first alternative the page lists.
+    const known = mobile("stc-2lite");
+    const best = alternativesOf(known, [known], TODAY).find((a) => a.yearly != null && a.yearly >= 1)!;
+    assert.ok(best.yearly! >= 1);
+    assert.equal(canSaveOf([line], TODAY), wholeRiyals(sure));
+    assert.equal(canSaveOf([known], TODAY), wholeRiyals(best.yearly!));
+    // The figure on top is the sum of what each row prints.
+    assert.equal(canSaveOf([line, known], TODAY), wholeRiyals(sure) + wholeRiyals(best.yearly!));
+  });
+
+  it("whole riyals, and never rounded up: a bill with halalas in it", () => {
+    assert.equal(wholeRiyals(869.64), 869);
+    assert.equal(wholeRiyals(869), 869);
+    assert.equal(wholeRiyals(0.99), 0);
+    // A whole sum that a computer keeps a hair under itself does not lose a riyal.
+    assert.equal(4.35 * 100, 434.99999999999994);
+    assert.equal(wholeRiyals(4.35 * 100), 435);
+    assert.equal(wholeRiyals(359.99999999999994), 360);
+    // 187.47 a month is 2,249.64 a year: the saving ends in .64, and it is cut, not rounded.
+    const line = typed("STC", 187.47, { needGb: 55 });
+    const sure = talkOf(line, [line], TODAY)!.sure!;
+    assert.equal(Math.round((sure % 1) * 100), 64);
+    assert.equal(canSaveOf([line], TODAY), Math.floor(sure));
+    assert.equal(canSaveOf([line], TODAY), Math.round(sure) - 1);
+    // Two such lines: each is cut on its own, as its row prints it.
+    const other = typed("Zain", 301.47, { needGb: 10 });
+    const sure2 = talkOf(other, [other], TODAY)!.sure!;
+    assert.equal(canSaveOf([line, other], TODAY), Math.floor(sure) + Math.floor(sure2));
+  });
+
+  it("nothing is added for a line still to ask about, a commitment he stopped, or one nothing is offered for", () => {
+    const line = typed("STC", 262, { needGb: 55 });
+    const base = canSaveOf([line], TODAY);
+    const ask = typed("Mobily", 201.25); // its need is not known: the page asks, and counts nothing yet
+    assert.equal(talkOf(ask, [ask], TODAY)!.waiting, true);
+    const stopped: Commitment = { ...typed("Zain", 301, { needGb: 10 }), status: "cancelled" };
+    const paused: Commitment = { ...typed("Zain", 301, { needGb: 10 }), status: "paused" };
+    const rent = blank({ name: "الإيجار", amount: 20000, every: "half", ref: { type: "bill", bill: "rent" } });
+    const power = blank({ name: "الكهرباء", amount: 437, ref: { type: "bill", bill: "power" } });
+    assert.equal(canSaveOf([line, ask, stopped, paused, rent, power], TODAY), base);
+    assert.equal(canSaveOf([], TODAY), 0);
+    assert.equal(canSaveOf([rent, power], TODAY), 0);
+    assert.ok(Number.isInteger(canSaveOf([typed("STC", 145.33, { needGb: 35 })], TODAY)));
+  });
+});
+

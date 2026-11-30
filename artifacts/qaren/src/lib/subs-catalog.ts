@@ -989,4 +989,12 @@ export const isGymOffer = (o: { merchantAr: string; category: string }): boolean
 /** Riyals with halalas only when there are any: 115, 113.85. */
 export const money = (n: number): string => (Math.abs(n - Math.round(n)) < 0.005 ? Math.round(n).toLocaleString("en-US") : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
+/**
+ * A saving as the pages print it: whole riyals, and never rounded up (it is said as «لغاية»). One rule for the sheet of
+ * his statement, for «التزاماتي» and for the total on «بطاقاتي» (30 Nov 2026): a bill with halalas in it read a riyal
+ * apart between the sheet, which cut it, and «التزاماتي», which rounded it. To the halala first, so a sum that is a
+ * whole number does not lose a riyal to the way a computer keeps fractions.
+ */
+export const wholeRiyals = (n: number): number => Math.floor(Math.round(n * 100) / 100);
+
 export const brandOf = (id: string): Brand | undefined => MOBILE_BRANDS.find((b) => b.id === id) ?? SERVICES.find((s) => s.id === id) ?? ALTS.find((a) => a.id === id);
