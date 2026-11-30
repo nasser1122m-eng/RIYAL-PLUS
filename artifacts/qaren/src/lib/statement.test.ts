@@ -1186,3 +1186,28 @@ test("instalments through one company are told apart by their amount: each amoun
   // Three months of one plan, and a new one beside it.
   assert.deepEqual(rows(["05/09/2026,TABBY,250.00,", "05/10/2026,TABBY,250.00,", "05/11/2026,TABBY,250.00,", "12/11/2026,TABBY,90.00,"]).map((r) => [r[1], r[2]]), [[250, 3], [90, 1]]);
 });
+
+// ------------------------------------------------------------------ the next payment's day, from the last one
+
+test("a commitment from a statement is next due by how often it comes, counted from the day it was last taken", async () => {
+  // The owner, 30 Nov 2026: «هل التواريخ… تنضاف على طول في الكالندر اللي في الالتزامات؟». It did, as if every one
+  // came monthly: one paid once a year was put on next month.
+  const { nextAfterLast } = await import("./commitments");
+  const today = "2026-11-30";
+  assert.equal(nextAfterLast("2026-11-16", "month", today), "2026-12-16");
+  assert.equal(nextAfterLast("2026-03-05", "year", today), "2027-03-05", "a year after it, not next month");
+  assert.equal(nextAfterLast("2026-10-10", "quarter", today), "2027-01-10");
+  assert.equal(nextAfterLast("2026-06-20", "half", today), "2026-12-20");
+  assert.equal(nextAfterLast("2026-10-31", "month", today), "2026-11-30", "November has thirty days");
+  assert.equal(nextAfterLast("2026-10-31", "month", "2026-12-01"), "2026-12-31", "and the 31st comes back after it");
+  assert.equal(nextAfterLast("2026-11-30", "month", today), "2026-12-30", "one taken today is next due in a month");
+  // From the reader to «التزاماتي».
+  const r = readStatement(["Date,Description,Debit,Credit", "16/11/2026,NETFLIX.COM,49.00,", "31/10/2026,STC,350.00,"].join("\n"));
+  const rows = summarize(r.txs, {}, []).recurring;
+  assert.deepEqual(rows.map((x) => [x.name, x.last]), [["STC", "2026-10-31"], ["NETFLIX.COM", "2026-11-16"]]);
+  const kept = commitmentsFrom(rows, [], today);
+  assert.deepEqual(kept.map((c) => [c.name, c.next]), [["STC", "2026-11-30"], ["Netflix Standard", "2026-12-16"]]);
+  // He says it comes once a year: the day follows.
+  const yearly = commitmentsFrom([{ ...rows[1]!, every: "year" }], [], today);
+  assert.equal(yearly[0]!.next, "2027-11-16");
+});

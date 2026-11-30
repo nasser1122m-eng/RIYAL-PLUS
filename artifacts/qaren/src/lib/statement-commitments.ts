@@ -1,4 +1,4 @@
-import { LEFT_MAX, blank, type Commitment, type Ref } from "./commitments";
+import { LEFT_MAX, blank, nextAfterLast, type Commitment, type Ref } from "./commitments";
 import { merchantKey } from "./daily";
 import { operatorOf } from "./negotiate";
 import type { RecurEvery, RecurKind, Recurring } from "./statement";
@@ -74,6 +74,13 @@ export function serviceRefOf(name: string, amount: number, every: RecurEvery): E
 }
 
 /**
+ * The day a row's next payment falls on: counted from the day it was last taken, by how often it comes. A row that
+ * does not say when it was last taken (one made before the reader kept it) is taken for a monthly one on its day.
+ */
+export const nextOf = (r: Pick<Recurring, "day" | "every" | "last">, today: string): string =>
+  r.last && /^\d{4}-\d{2}-\d{2}$/.test(r.last) ? nextAfterLast(r.last, r.every, today) : nextDue(Math.min(28, Math.max(1, r.day)), today);
+
+/**
  * The ticked rows as commitments. One he already follows (the same name for about the same amount) is not added
  * again; two different ones that would carry one name are told apart by a number.
  */
@@ -111,7 +118,7 @@ export function commitmentsFrom(rows: Recurring[], have: Commitment[], today: st
     const line = company != null && !ref && (r.kind === "bill" || r.kind === "sub") && (r.needGb === null || (typeof r.needGb === "number" && r.needGb > 0));
     // An instalment plan keeps how many payments he said are left: «التزاماتي» counts them down and ends it.
     const left = r.kind === "loan" && typeof r.left === "number" && r.left >= 1 ? Math.min(LEFT_MAX, Math.round(r.left)) : null;
-    out.push(blank({ name: name.slice(0, 60), amount: r.amount, every: r.every, next: nextDue(Math.min(28, Math.max(1, r.day)), today), ...(ref ? { ref } : {}), ...(line ? { needGb: r.needGb } : {}), ...(left != null ? { left } : {}) }));
+    out.push(blank({ name: name.slice(0, 60), amount: r.amount, every: r.every, next: nextOf(r, today), ...(ref ? { ref } : {}), ...(line ? { needGb: r.needGb } : {}), ...(left != null ? { left } : {}) }));
   }
   return out;
 }
