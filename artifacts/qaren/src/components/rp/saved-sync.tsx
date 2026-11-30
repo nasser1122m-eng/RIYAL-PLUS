@@ -49,8 +49,9 @@ async function push(kind: SavedKind): Promise<void> {
 
 function SavedSync() {
   const { isLoaded, isSignedIn, userId } = useAuth();
-  // The account whose first sync has finished: saves are copied only after it (the sign-in sync decides first).
-  const synced = useRef<string | null>(null);
+  // The account, and the kinds whose first sync has finished: a kind's saves are copied only after it (the sign-in
+  // sync decides first). Each kind on its own: one that cannot be read does not hold the others back.
+  const synced = useRef<{ user: string; kinds: Set<SavedKind> } | null>(null);
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn || !userId) {
@@ -59,12 +60,15 @@ function SavedSync() {
     }
     let alive = true;
     claimBrowser(userId);
-    let first = true;
+    const opened = new Set<SavedKind>();
     const sync = async () => {
-      const opening = first;
       for (const kind of SAVED_KINDS) {
+        const opening = !opened.has(kind);
         const account = await readAccount(kind);
-        if (!alive || account === "failed") return;
+        if (!alive) return;
+        // No answer for this one (no network, or a server that does not know it yet): it waits for the next sync,
+        // and nothing of it is sent meanwhile.
+        if (account === "failed") continue;
         const local = readLocalSaved(kind);
         // The first sync after the page opened goes by how old the browser's copy was then (stampAtLoad).
         const way = savedDirection(kind, local && opening ? { ...local, savedAt: Math.min(local.savedAt, stampAtLoad(kind)) } : local, account);
@@ -72,9 +76,11 @@ function SavedSync() {
         // A real change made while the page was opening, on a copy that was already level with the account.
         else if (way === "none" && opening && local && account && local.savedAt > account.savedAt && local.savedAt > stampAtLoad(kind)) await push(kind);
         else if (way === "pull" && account) take(kind, account);
+        if (!alive) return;
+        opened.add(kind);
+        if (synced.current?.user !== userId) synced.current = { user: userId, kinds: new Set() };
+        synced.current.kinds.add(kind);
       }
-      first = false;
-      if (alive) synced.current = userId;
     };
     void sync();
     const onVisible = () => {
@@ -91,7 +97,7 @@ function SavedSync() {
     const timers: Partial<Record<SavedKind, number>> = {};
     const onChanged = (e: Event) => {
       const kind = (e as CustomEvent<SavedKind>).detail;
-      if (!synced.current || !SAVED_KINDS.includes(kind)) return;
+      if (!synced.current?.kinds.has(kind)) return;
       window.clearTimeout(timers[kind]);
       timers[kind] = window.setTimeout(() => void push(kind), 800);
     };

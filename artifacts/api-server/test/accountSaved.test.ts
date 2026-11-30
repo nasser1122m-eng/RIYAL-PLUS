@@ -6,6 +6,7 @@ describe("«التزاماتي» and «صرفي» in the account: the rules", ()
   it("only the two kinds are kept", () => {
     assert.equal(isSavedKind("commitments"), true);
     assert.equal(isSavedKind("daily"), true);
+    assert.equal(isSavedKind("via"), true);
     assert.equal(isSavedKind("wallet"), false);
     assert.equal(isSavedKind(undefined), false);
   });

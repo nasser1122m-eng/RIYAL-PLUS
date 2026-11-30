@@ -3,7 +3,7 @@ import test from "node:test";
 import type { Recurring } from "./statement";
 import { commitmentsFrom } from "./statement-commitments";
 import { subsBack } from "./statement-pitch";
-import { billerOf, cleanName, extraRows, extrasSum, guessesFor, newExtra, repick, shown, splits, whatAr, whatOf } from "./statement-via";
+import { billerOf, cleanName, cleanVia, extraRows, extrasSum, guessesFor, newExtra, repick, shown, splits, whatAr, whatOf } from "./statement-via";
 
 /**
  * A payment through a store (lib/statement-via.ts). The owner's own statement, 30 Nov 2026: two payments to Apple, 50
@@ -126,4 +126,12 @@ test("ChatGPT's plans are offered at the App Store's own prices for Saudi Arabia
   const [plus] = commitmentsFrom([row({ amount: 89.99, what: { service: "chatgpt", plan: "plus" } })], [], "2026-11-30");
   assert.equal(plus!.name, "ChatGPT Plus");
   assert.deepEqual(plus!.ref, { type: "service", service: "chatgpt", plan: "plus" });
+});
+
+test("what he answered is kept only as an answer: a store, an amount, and a subscription that still says something", () => {
+  const kept = cleanVia({ v: 1, items: { "apple|5000": { service: "canva", plan: "pro" }, "apple|8999": { name: "  ChatGPT  <b>" }, "google|399": { service: "nobody" }, "paypal|100": { name: "X" }, "apple|abc": { name: "Canva" }, "apple|1": { name: "a" } } });
+  assert.deepEqual(kept, { "apple|5000": { service: "canva", plan: "pro" }, "apple|8999": { name: "ChatGPT b" } });
+  assert.deepEqual(cleanVia(null), {});
+  assert.deepEqual(cleanVia({ "apple|5000": { name: "Canva" } }), {}, "a shape that is not ours holds nothing");
+  assert.deepEqual(cleanVia({ v: 1, items: { "apple|5000": { service: "canva", plan: "no-such-plan" } } }), {});
 });

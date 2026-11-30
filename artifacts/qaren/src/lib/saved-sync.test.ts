@@ -35,4 +35,13 @@ describe("«التزاماتي» and «صرفي» between the browser and the ac
     assert.equal(accountSaved({ saved: { data: [], savedAt: 1 } }), null);
     assert.deepEqual(accountSaved({ saved: { data: { v: 1 }, savedAt: 7 } }), { data: { v: 1 }, savedAt: 7 });
   });
+  it("what he said a payment through a store is for is kept like the rest: something said, and the newer wins", () => {
+    const said = (n: number) => ({ v: 1, items: Object.fromEntries(Array.from({ length: n }, (_, i) => [`apple|${5000 + i}`, { name: "ChatGPT" }])) });
+    assert.equal(hasContent("via", said(0)), false);
+    assert.equal(hasContent("via", said(1)), true);
+    assert.equal(hasContent("via", { v: 1, items: [] }), false);
+    assert.equal(savedDirection("via", { data: said(1), savedAt: 10 }, null), "push");
+    assert.equal(savedDirection("via", null, { data: said(2), savedAt: 50 }), "pull");
+    assert.equal(savedDirection("via", { data: said(1), savedAt: 10 }, { data: said(2), savedAt: 50 }), "pull");
+  });
 });
