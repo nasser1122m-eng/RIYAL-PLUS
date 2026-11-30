@@ -703,6 +703,11 @@ export interface Recurring {
   times: number;
   /** The day of the month it last fell on. */
   day: number;
+  /**
+   * The day it was last taken, «2026-11-16». The next payment is counted from it by how often it comes, so one paid
+   * every year is next due a year on, not next month (30 Nov 2026).
+   */
+  last?: string;
   kind: RecurKind;
   every: RecurEvery;
   /**
@@ -913,7 +918,7 @@ export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>
         // An instalment seen once is known for what it is, and still his to judge (how many are left, or none): it is
         // never ticked for him, so it stays among the kinds' sums as the purchase's payment it is.
         const stays = !sure || pure === "loan";
-        recurring.push({ key: rowKey, name, ...(said?.label ? { label: said.label } : {}), amount: list[0].amount, times: 1, day: Number(list[0].date.slice(8, 10)), kind, every: "month", sure, ...(move ? { move: true } : {}), ...(stays ? { counted: true } : {}), ...(list[0].fee ? { fee: list[0].fee } : {}) });
+        recurring.push({ key: rowKey, name, ...(said?.label ? { label: said.label } : {}), amount: list[0].amount, times: 1, day: Number(list[0].date.slice(8, 10)), last: list[0].date, kind, every: "month", sure, ...(move ? { move: true } : {}), ...(stays ? { counted: true } : {}), ...(list[0].fee ? { fee: list[0].fee } : {}) });
         // The one the name itself settles is a commitment like any that repeats: out of the kinds' sums. The ones
         // left for him to judge stay spending.
         if (!stays) repeats.add(list[0]);
@@ -926,7 +931,7 @@ export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>
         // More than once in a month: shopping at a place he likes, unless it is a service charged by use.
         if (opts.once !== false && said?.kind !== "none" && chargedByUse(list, cat)) {
           const total = list.reduce((sum, t) => sum + t.amount, 0);
-          recurring.push({ key: rowKey, name: last.merchant, ...(said?.label ? { label: said.label } : {}), amount: Math.round(total / new Set(seen).size), times: list.length, day: Number(last.date.slice(8, 10)), kind: isKind(said?.kind) ? said.kind : "sub", every: "month", sure: false, varies: true, usage: true, counted: true });
+          recurring.push({ key: rowKey, name: last.merchant, ...(said?.label ? { label: said.label } : {}), amount: Math.round(total / new Set(seen).size), times: list.length, day: Number(last.date.slice(8, 10)), last: last.date, kind: isKind(said?.kind) ? said.kind : "sub", every: "month", sure: false, varies: true, usage: true, counted: true });
         }
         return;
       }
@@ -944,7 +949,7 @@ export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>
       // A plain transfer with no word for what it is, and an everyday shop, are not commitments.
       if (!kind && (move || (cat && EVERYDAY.includes(cat)))) return;
       const amount = steady ? mid : Math.round(list.reduce((sum, t) => sum + t.amount, 0) / list.length);
-      recurring.push({ key: rowKey, name: last.merchant, ...(said?.label && !person ? { label: said.label } : {}), amount, times: list.length, day: Number(last.date.slice(8, 10)), kind: kind ?? "sub", every, sure: kind != null, ...(person ? { person: true } : {}), ...(steady ? {} : { varies: true }), ...(move ? { move: true } : {}), ...(last.fee ? { fee: last.fee } : {}) });
+      recurring.push({ key: rowKey, name: last.merchant, ...(said?.label && !person ? { label: said.label } : {}), amount, times: list.length, day: Number(last.date.slice(8, 10)), last: last.date, kind: kind ?? "sub", every, sure: kind != null, ...(person ? { person: true } : {}), ...(steady ? {} : { varies: true }), ...(move ? { move: true } : {}), ...(last.fee ? { fee: last.fee } : {}) });
       for (const t of list) repeats.add(t);
     });
   }

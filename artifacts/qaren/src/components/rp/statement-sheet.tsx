@@ -18,7 +18,8 @@ import { applyOps, applyWallet } from "@/lib/statement-apply";
 import { opsFrom, type PaidWith } from "@/lib/statement-ops";
 import { lineBrand, linesBack, needAr, startNeed } from "@/lib/statement-pitch";
 import { BILLER_AR, COMMON_VIA, EXTRA_PICKS, billerOf, extraRows, extrasSum, guessesFor, knownVia, loadVia, newExtra, repick, saveVia, servicesVia, shown, splits, whatAr, whatOf, type Biller, type Extra } from "@/lib/statement-via";
-import { NEEDS, TYPICAL_NEED, TYPICAL_USE, nextDue } from "@/lib/subs-catalog";
+import { nextOf } from "@/lib/statement-commitments";
+import { NEEDS, TYPICAL_NEED, TYPICAL_USE } from "@/lib/subs-catalog";
 import { DAILY } from "@/lib/site-tabs";
 import { FileError, fileGrid, type FileProblem } from "@/lib/statement-file";
 
@@ -575,7 +576,7 @@ export function StatementSheet({
               const rest = Math.round((r.amount - extrasSum(extras)) * 100) / 100;
               // An instalment: how many payments are left, and the day of the last of them.
               const loan = on && r.kind === "loan" && !r.person;
-              const lastDay = loan && r.left ? lastFrom(nextDue(Math.min(28, Math.max(1, r.day)), riyadhNow().slice(0, 10)), r.every, r.left) : null;
+              const lastDay = loan && r.left ? lastFrom(nextOf(r, riyadhNow().slice(0, 10)), r.every, r.left) : null;
               // What one statement cannot show is asked for what it is: the same amount many times, or one payment.
               const ask = raw.usage
                 ? "نفس المبلغ انخصم أكثر من مرة. هل هي خدمة تدفعها كل شهر؟"

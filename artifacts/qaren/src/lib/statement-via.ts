@@ -212,7 +212,7 @@ export function extraRows(row: Recurring, extras: Extra[]): Recurring[] {
   const whose = (row.label ?? row.name).trim().slice(0, 30);
   extras.forEach((x, i) => {
     if (x.pick === "" || !(x.amount > 0)) return;
-    const base = { key: `${row.key} +${i + 1}`, amount: x.amount, times: row.times, day: row.day, every: "month" as const, sure: true, ...(row.move ? { move: true } : {}) };
+    const base = { key: `${row.key} +${i + 1}`, amount: x.amount, times: row.times, day: row.day, ...(row.last ? { last: row.last } : {}), every: "month" as const, sure: true, ...(row.move ? { move: true } : {}) };
     if (x.pick.startsWith("s:")) {
       const s = SERVICES.find((y) => y.id === x.pick.slice(2));
       if (!s) return;

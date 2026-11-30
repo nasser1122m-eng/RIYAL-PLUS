@@ -680,6 +680,29 @@ export function nextFromLast(day: number, lastMonth: string | null, every: Every
   return next;
 }
 
+/**
+ * The next payment after the last one that was taken, by how often it comes: the first of them that has not passed.
+ * It keeps the last one's own day of the month (the month's last day when it has none), so a payment taken on the
+ * 31st falls on the 30th in a month of thirty days and on the 31st again after it.
+ */
+export function nextAfterLast(last: string, every: Every, today: string): string {
+  const e = everyOf(every);
+  if (e.months === 0) {
+    let next = advance(last, every);
+    for (let i = 0; i < 800 && next < today; i += 1) next = advance(next, every);
+    return next;
+  }
+  const y = Number(last.slice(0, 4));
+  const m = Number(last.slice(5, 7)) - 1;
+  const d = Number(last.slice(8, 10));
+  for (let k = 1; k < 600; k += 1) {
+    const month = m + k * e.months;
+    const date = isoOf(Date.UTC(y, month, Math.min(d, new Date(Date.UTC(y, month + 1, 0)).getUTCDate())));
+    if (date >= today) return date;
+  }
+  return today;
+}
+
 /** A payment that renews by days («كل 28 يوم», weekly): from the last day it was taken to the first one not passed. */
 export function nextFromDate(last: string, every: Every, today: string): string {
   let next = last;
