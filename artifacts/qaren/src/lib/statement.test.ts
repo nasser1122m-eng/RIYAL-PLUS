@@ -833,6 +833,29 @@ test("it then carries the catalogue's name and plan; one he added by hand is not
   assert.deepEqual(commitmentsFrom([rec({ key: "t", name: "TRANSFER NETFLIX FRIEND", amount: 71, person: true })], [], "2026-11-28").map((c) => c.ref ?? null), [null]);
 });
 
+test("a phone company's bill keeps the internet the sheet set for it, and no other row does", () => {
+  // 30 Nov 2026: the figure after his statement counts a line's saving, and «التزاماتي» is to show the same one.
+  const out = commitmentsFrom(
+    [
+      rec({ key: "s", name: "STC", kind: "bill", amount: 262, needGb: 55 }),
+      rec({ key: "m", name: "Mobily", kind: "bill", amount: 188.6, needGb: null }),
+      // The sheet set nothing (an older reading, or a row that is no line of his): the question stays for «التزاماتي».
+      rec({ key: "z", name: "Zain", kind: "bill", amount: 140 }),
+      // A need on a row that is no phone line is not kept: a subscription, a wallet of the company's name, an instalment.
+      rec({ key: "n", name: "NETFLIX.COM AMSTERDAM NL", amount: 71, needGb: 30 }),
+      rec({ key: "p", name: "STC PAY", kind: "bill", amount: 50, needGb: 30 }),
+      rec({ key: "l", name: "STC", kind: "loan", amount: 99, needGb: 30 }),
+      rec({ key: "t", name: "STC", kind: "bill", amount: 77, person: true, needGb: 30 }),
+    ],
+    [],
+    "2026-11-30",
+  );
+  assert.deepEqual(
+    out.map((c) => [c.name, "needGb" in c ? c.needGb : "none"]),
+    [["STC", 55], ["Mobily", null], ["Zain", "none"], ["Netflix Premium", "none"], ["STC PAY", "none"], ["قسط: STC", "none"], ["فاتورة", "none"]],
+  );
+});
+
 // ------------------------------------------------------------------ two real layouts, with made-up rows
 // 30 Nov 2026: the owner's own two statements did not read. Their layouts are rebuilt here to the point (every
 // place on the page is the real file's), with shops, names and amounts made up: no real row is in this file.

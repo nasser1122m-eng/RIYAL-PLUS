@@ -203,6 +203,14 @@
 :root:not(#_):not(#_):not(#_) .st-rec-set label { display: grid; gap: 2px; color: var(--seal-ink-2, #3a5a4c); font-size: 13px; }
 :root:not(#_):not(#_):not(#_) .st-rec-set select { min-height: 40px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--seal-line-2, #94b3a3); background: #fff; color: var(--seal-ink, #0b3d2e); font: inherit; font-size: 14.5px; }
 :root:not(#_):not(#_):not(#_) .st-rec-set select:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+/* 30 Nov 2026: a phone company's bill asks the internet his line needs, and says what a published plan would keep him. */
+:root:not(#_):not(#_):not(#_) .st-line { display: grid; gap: 6px; }
+:root:not(#_):not(#_):not(#_) .st-line label { display: grid; gap: 2px; color: var(--seal-ink-2, #3a5a4c); font-size: 13px; }
+:root:not(#_):not(#_):not(#_) .st-line select { min-height: 44px; width: 100%; padding: 0 8px; border-radius: 10px; border: 1px solid var(--seal-line-2, #94b3a3); background: #fff; color: var(--seal-ink, #0b3d2e); font: inherit; font-size: 14.5px; }
+:root:not(#_):not(#_):not(#_) .st-line select:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .st-line-back { margin: 0; padding: 8px 12px; border-radius: 10px; background: #fff; border: 1px solid var(--seal-money, #0a7a50); color: var(--seal-money, #0a7a50); font-size: 14.5px; font-weight: 700; line-height: 1.6; overflow-wrap: anywhere; }
+:root:not(#_):not(#_):not(#_) .st-line-back b { font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .st-line-flat { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: 14px; line-height: 1.6; }
 /* 30 Nov 2026: the statement's purchases into «صرفي». Which card paid is asked once, for the whole statement. */
 :root:not(#_):not(#_):not(#_) .st-paid { display: grid; gap: 4px; color: var(--seal-ink-2, #3a5a4c); font-size: 13.5px; }
 :root:not(#_):not(#_):not(#_) .st-paid select { min-height: 44px; width: 100%; padding: 0 10px; border-radius: 10px; border: 1px solid var(--seal-line-2, #94b3a3); background: #fff; color: var(--seal-ink, #0b3d2e); font: inherit; font-size: 15px; }
@@ -379,6 +387,10 @@
 :root:not(#_):not(#_):not(#_) .st-pitch-ways li b { flex: none; color: var(--seal-mint, #f2d88e); font-variant-numeric: tabular-nums; white-space: nowrap; }
 :root:not(#_):not(#_):not(#_) .st-pitch-ways .st-pitch-cta { margin-top: 6px; }
 :root:not(#_):not(#_):not(#_) .st-pitch-basis { margin-top: 12px; color: var(--seal-cream, #f3fbf6); font-size: 13.5px; line-height: 1.7; }
+/* 30 Nov 2026: where the typical use a phone line starts from is published, under the working. */
+:root:not(#_):not(#_):not(#_) .st-pitch-ways > p.st-pitch-src { color: var(--seal-cream, #f3fbf6); font-size: 13.5px; font-weight: 400; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .st-pitch-src a { color: var(--seal-mint, #f2d88e); text-decoration: underline; text-underline-offset: 3px; }
+:root:not(#_):not(#_):not(#_) .st-pitch-src a:focus-visible { outline: 3px solid var(--seal-cream, #f3fbf6); outline-offset: 2px; border-radius: 4px; }
 :root:not(#_):not(#_):not(#_) .st-why { display: grid; gap: 10px; }
 :root:not(#_):not(#_):not(#_) .st-why h3 { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: 17px; font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .st-why ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }

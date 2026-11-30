@@ -1,6 +1,6 @@
 import { alternativesOf, amountOf, monthlyOf, yearlyOf, type Commitment, type Every, type Ref } from "./commitments";
 import { formatDate } from "./format";
-import { MOBILE_BRANDS, MOBILE_PLANS, NET_READ_ON, READ_ON, READ_ON_3, altRows, money, netIntroFor, netPlansFor, type MobilePlan } from "./subs-catalog";
+import { MOBILE_BRANDS, MOBILE_PLANS, NET_READ_ON, READ_ON, READ_ON_3, altRows, money, monthOfPlan, netIntroFor, netPlansFor, type MobilePlan } from "./subs-catalog";
 
 /**
  * «فاوض» (29 Nov 2026, the owner: «develop a way to negotiate for the customer if negotiation is available»).
@@ -148,13 +148,17 @@ const brandRead = (id: string): string => MOBILE_BRANDS.find((b) => b.id === id)
 const planLine = (p: MobilePlan): string => `${p.dataGb == null ? "إنترنت بلا حدود" : `${p.dataGb} جيجا`}، ${p.minutesAr}`;
 const covers = (p: MobilePlan, needGb: number | null): boolean => (needGb == null ? p.dataGb == null : p.dataGb == null || p.dataGb >= needGb);
 
-/** The cheapest published plan of another company that covers a need for less than he pays a month; null when none does. */
+/**
+ * The cheapest published plan of another company that covers a need for less than he pays a month; null when none
+ * does. «Cheapest» and «less» are by the calendar month (monthOfPlan): a plan priced by thirty days is paid a little
+ * more than twelve times a year, and a riyal under his bill on its page may be no saving in a year.
+ */
 export function cheapestElsewhere(needGb: number | null, under: number, notBrand: string | null): MobilePlan | null {
-  return MOBILE_PLANS.filter((p) => p.brand !== notBrand && covers(p, needGb) && p.price < under - 0.5).sort((a, b) => a.price - b.price)[0] ?? null;
+  return MOBILE_PLANS.filter((p) => p.brand !== notBrand && covers(p, needGb) && monthOfPlan(p) < under - 0.5).sort((a, b) => monthOfPlan(a) - monthOfPlan(b))[0] ?? null;
 }
 /** The cheapest published plan of his own company that covers a need for less than he pays a month: a change of plan, with nobody to convince. */
 export function cheapestAtHis(brand: string, needGb: number | null, under: number, notPlan: string | null): MobilePlan | null {
-  return MOBILE_PLANS.filter((p) => p.brand === brand && p.id !== notPlan && covers(p, needGb) && p.price < under - 0.5).sort((a, b) => a.price - b.price)[0] ?? null;
+  return MOBILE_PLANS.filter((p) => p.brand === brand && p.id !== notPlan && covers(p, needGb) && monthOfPlan(p) < under - 0.5).sort((a, b) => monthOfPlan(a) - monthOfPlan(b))[0] ?? null;
 }
 
 const HELLO = "السلام عليكم،";
@@ -195,7 +199,8 @@ export function talkOf(c: Commitment, all: Commitment[], today: string): TalkPla
     const who = brandAr(brandId) ?? "شركة جوالك";
     const own = c.ref?.type === "mobile" ? (MOBILE_PLANS.find((p) => p.id === (c.ref as { plan: string }).plan) ?? null) : null;
     const monthly = monthlyOf(c);
-    const moveTo = (p: MobilePlan): TalkMove => ({ name: `${brandAr(p.brand) ?? p.brand} ${p.name}`, amount: p.price, every: "month", ref: { type: "mobile", plan: p.id }, yearly: yearlyAt(p.price) });
+    // What the move keeps him is by the year the plan truly costs (a plan priced by thirty days: 365 days of it).
+    const moveTo = (p: MobilePlan): TalkMove => ({ name: `${brandAr(p.brand) ?? p.brand} ${p.name}`, amount: p.price, every: "month", ref: { type: "mobile", plan: p.id }, yearly: yearlyAt(monthOfPlan(p)) });
     const pageOf = (p: MobilePlan) => ({ source: p.source ?? MOBILE_BRANDS.find((b) => b.id === p.brand)?.source, readOn: brandRead(p.brand) });
     // 1. His own plan, published for less than he pays.
     const sameForLess = !!own && c.every === "month" && pays > own.price + 0.5;

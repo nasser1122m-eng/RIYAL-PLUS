@@ -643,6 +643,12 @@ export interface Recurring {
    * it out (lib/statement-pitch.ts), or it would be counted twice.
    */
   counted?: boolean;
+  /**
+   * A phone company's bill: the internet his line needs a month (null: without limit). The reader never sets it: the
+   * sheet does, with what he picked or with what the saving started from (lib/statement-pitch.ts, `startNeed`), and
+   * «التزاماتي» keeps it with the commitment so it shows the same saving.
+   */
+  needGb?: number | null;
 }
 
 /** A second opinion on a name we did not know (lib/statement-ai.ts), by the name's key. */

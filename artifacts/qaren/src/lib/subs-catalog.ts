@@ -101,6 +101,13 @@ export const MOBILE_PLANS: MobilePlan[] = [
   { id: "salam-unl", brand: "salam", name: "سولو بلا حدود", price: 412.85, dataGb: null, minutesAr: "بلا حدود" },
 ];
 
+/** Companies whose page prices a plan by thirty days, not by the month (see their plans above): a year of it is 365 days of that. */
+const BY_THIRTY_DAYS = new Set(["salam"]);
+/** What a plan costs in a year. */
+export const yearOfPlan = (p: MobilePlan): number => p.price * (BY_THIRTY_DAYS.has(p.brand) ? 365 / 30 : 12);
+/** The same by the calendar month, so a plan priced by thirty days is set against one priced by the month on one footing. */
+export const monthOfPlan = (p: MobilePlan): number => yearOfPlan(p) / 12;
+
 /** How much internet he needs a month; null: unlimited. */
 export const NEEDS: { gb: number | null; label: string }[] = [
   { gb: 10, label: "10 جيجا" },
@@ -109,6 +116,25 @@ export const NEEDS: { gb: number | null; label: string }[] = [
   { gb: 95, label: "95 جيجا" },
   { gb: null, label: "بلا حدود" },
 ];
+
+/**
+ * What a person in the Kingdom uses of mobile internet a month, as the regulator publishes it: «the average mobile
+ * data consumption per person reached 53 GB per month» (CST's news of 19 Jul 2026 on its Saudi Internet Report 2025;
+ * the page read 30 Nov 2026). The report before it, for 2024, gave 48.
+ *
+ * It is what a phone line's saving is worked out on while he has not said what his own line needs (30 Nov 2026, the
+ * owner: the figure after his statement is to carry «القدرة على التوفير بالالتزامات»), the way a price comparison
+ * starts from a typical use when it does not know the customer's. It is never his own figure: the page says which
+ * internet the saving was worked out on, beside the saving, and one tap changes it.
+ */
+export const TYPICAL_USE = {
+  gb: 53,
+  labelAr: "هيئة الاتصالات والفضاء والتقنية: تقرير إنترنت السعودية 2025",
+  url: "https://www.cst.gov.sa/en/media-center/news/N2026071901",
+  readOn: "2026-11-30",
+};
+/** The need he can pick that covers it. */
+export const TYPICAL_NEED: number = NEEDS.find((n) => n.gb != null && n.gb >= TYPICAL_USE.gb)!.gb as number;
 
 /** Published plans that cover his need for less than he pays now, the cheapest first; one per company. */
 export function cheaperPlans(current: MobilePlan, needGb: number | null, limit = 3): MobilePlan[] {

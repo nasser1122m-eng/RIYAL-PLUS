@@ -1,8 +1,10 @@
 import { fromReady, matchCommitment, readyList } from "./commitments";
 import { merchantKey, type DailyCat } from "./daily";
 import { WALLET_CATS, type HoldingsReply, type WalletChoice } from "./my-wallet";
+import { operatorOf, talkOf } from "./negotiate";
 import type { Recurring } from "./statement";
-import { ALTS, MOBILE_BRANDS, MOBILE_PLANS, SERVICES, altRows, serviceTips, type MobilePlan } from "./subs-catalog";
+import { commitName, commitmentsFrom } from "./statement-commitments";
+import { ALTS, MOBILE_BRANDS, MOBILE_PLANS, NEEDS, SERVICES, TYPICAL_NEED, altRows, monthOfPlan, serviceTips } from "./subs-catalog";
 
 /**
  * After his statement is read: what he could keep each month and each year with his life as it is, and the
@@ -15,14 +17,19 @@ import { ALTS, MOBILE_BRANDS, MOBILE_PLANS, SERVICES, altRows, serviceTips, type
  *    after the cards' yearly fees), on his purchases and on the subscriptions a card pays for.
  *  - Subscriptions: the company's own yearly price for the plan he is on, or its cheaper plan that carries the
  *    same product, or a music app his YouTube Premium already includes.
- *  - The phone's line: another published plan with the same internet or more and no fewer minutes, for less.
+ *  - The phone's line: the published plan that covers the internet his line needs for the least (see `lineBack`).
  *  - The gym: the year's price of the very membership he pays by the month.
  *
  * What is left out is what would change his life: a plan under his own (lower quality, fewer screens), a line with
- * less internet or fewer minutes, another gym, fewer visits. A payment counts only when it carries the company's
- * name and is one of its published prices; anything looser would be a guess at what he subscribes to. Every part is
- * whole riyals, never rounded up, so the parts the page lists add up to the figure it shows. The total is a most,
- * and the page says «لغاية».
+ * less internet than he needs, another gym, fewer visits. A subscription or a gym counts only when it carries the
+ * company's name and is one of its published prices; anything looser would be a guess at what he subscribes to.
+ * Every part is whole riyals, never rounded up, so the parts the page lists add up to the figure it shows. The total
+ * is a most, and the page says «لغاية».
+ *
+ * 30 Nov 2026 (the owner, of the figure being «تقريباً على البطاقات بس»: «لازم يحط… القدرة على التوفير
+ * بالالتزامات»): a phone company's bill counts whatever its amount. A bill that is none of its company's published
+ * prices added nothing by the rule above, while «التزاماتي» has a saving to show for such a line as soon as it knows
+ * what the line needs. The figure now carries that same saving.
  */
 
 /** Riyals a month for the subscription: the owner's figure. One place, so a new price is one change. */
@@ -87,35 +94,99 @@ export interface SubsBack {
 }
 
 const tier = (planName: string): string => planName.split("·")[0].trim();
-const digits = (s: string): number => Number(s.replace(/[^\d]/g, ""));
 
 /**
- * Does the other plan give him every minute his own does? The companies word minutes in their own terms: «بلا حدود»
- * keeps anything; a plain count («1,000 دقيقة», to every network) keeps a count no bigger than it, whether his is
- * to every network or inside his company's only; minutes tied to the other company's network, or anything set
- * against a «بلا حدود» of his, are not taken as kept.
+ * A phone company's bill among his repeating payments, and what it could cost less.
+ *
+ * His statement names the company and the amount, and nothing of the plan. So the saving is the one «التزاماتي»
+ * gives such a line (lib/negotiate.ts, `sure`): the published plan that covers the internet his line needs for the
+ * least, at his own company or at another, set against what he pays. It is worked out on the very commitment the
+ * sheet will add, so the two pages show one figure.
+ *
+ * What his line needs is his to say: the sheet asks on the bill's own row, and one tap answers. Until he does, the
+ * figure starts from a typical use, the way a price comparison does when it does not know the customer's: what the
+ * regulator publishes as a person's use a month (TYPICAL_USE). One case starts lower: his bill is, to the riyal, one
+ * of his company's published plans, and that plan gives less than the typical use; he does not need more than he
+ * has. The row says which internet the saving was worked out on, and the figure's own line says it too.
+ *
+ * Minutes are not weighed: a statement says nothing of what he uses of them, and «التزاماتي» shows each plan's
+ * minutes before he moves to it.
  */
-export function minutesKept(mine: string, other: string): boolean {
-  const a = mine.trim();
-  const b = other.trim();
-  if (b === "بلا حدود") return true;
-  const all = /^([\d,]+) دقيقة$/.exec(b);
-  const his = /^([\d,]+) دقيقة(?: داخل الشبكة)?$/.exec(a);
-  return !!all && !!his && digits(all[1]) >= digits(his[1]);
+export interface LineBack {
+  /** The row's key. */
+  key: string;
+  /** The phone company the bill is paid to. */
+  brand: string;
+  /** The internet the saving is worked out on, a month; null: without limit. */
+  needGb: number | null;
+  /** He picked it himself; false: it is where the figure starts from. */
+  his: boolean;
+  /** The published plan that covers it for the least, and whole riyals a year it keeps him; null when none is under his bill. */
+  to: { name: string; yearly: number } | null;
 }
 
-/** Companies whose page prices a plan by thirty days, not by the month (lib/subs-catalog.ts, at their plans): a year of it is 365 days of that. */
-const BY_THIRTY_DAYS = new Set(["salam"]);
-const yearOfPlan = (p: MobilePlan): number => p.price * (BY_THIRTY_DAYS.has(p.brand) ? 365 / 30 : 12);
+/** The phone company a repeating row is a bill of, by the name «التزاماتي» will keep it under; null when it is none. */
+export const lineBrand = (r: Recurring): string | null => (r.person || (r.kind !== "bill" && r.kind !== "sub") ? null : operatorOf({ name: commitName(r) }));
 
-/** The cheapest published line that takes nothing from him: his internet or more, his minutes or more, and less in a year. */
-export function sameLineForLess(now: MobilePlan): { plan: MobilePlan; yearly: number } | null {
-  const covers = (p: MobilePlan) => (now.dataGb == null ? p.dataGb == null : p.dataGb == null || p.dataGb >= now.dataGb);
-  const plan = MOBILE_PLANS.filter((p) => p.id !== now.id && covers(p) && minutesKept(now.minutesAr, p.minutesAr) && now.price * 12 - yearOfPlan(p) >= 1).sort((x, y) => yearOfPlan(x) - yearOfPlan(y))[0];
-  return plan ? { plan, yearly: now.price * 12 - yearOfPlan(plan) } : null;
+/** The internet a line's saving starts from, while he has not said his own (see LineBack). */
+export function startNeed(r: Recurring): number {
+  const brand = lineBrand(r);
+  const own = brand && r.every === "month" && !r.varies ? MOBILE_PLANS.filter((p) => p.brand === brand && Math.abs(p.price - r.amount) <= 1) : [];
+  const gb = own.length === 1 ? own[0]!.dataGb : null;
+  const pick = gb == null ? null : (NEEDS.find((n) => n.gb != null && n.gb >= gb)?.gb ?? null);
+  return pick != null && pick < TYPICAL_NEED ? pick : TYPICAL_NEED;
 }
 
-/** What he would keep a year on the payments that repeat, with nothing taken from him (see the top of this file). */
+const backFor = (r: Recurring, needGb: number | null, today: string): LineBack["to"] => {
+  // The commitment as the sheet adds it: the same name, amount and need «التزاماتي» will work its own figure on.
+  const [c] = commitmentsFrom([{ ...r, needGb }], [], today);
+  const plan = c ? talkOf(c, [c], today) : null;
+  const best = plan?.kind === "mobile" ? plan.levers.flatMap((l) => (l.move ? [l.move] : [])).sort((a, b) => b.yearly - a.yearly)[0] : undefined;
+  const yearly = Math.floor(best?.yearly ?? 0);
+  return best && yearly >= 1 ? { name: best.name, yearly } : null;
+};
+
+/** The dearest published plan, by the month. */
+const DEAREST = Math.max(...MOBILE_PLANS.map(monthOfPlan));
+
+/**
+ * One row as a phone line: null when it is no phone company's bill, and null when nothing can be said of it:
+ *  - no published plan is under it even for the least internet he could pick (a top-up, a small bill);
+ *  - it is above every published plan: more than one line's plan is in it (a device, several lines, a home line), and
+ *    the saving on a line cannot be told from the rest. A phone bought from the company in a one-month statement would
+ *    otherwise read as a bill of thousands a month, and its «saving» as tens of thousands a year.
+ */
+export function lineBack(r: Recurring, today: string): LineBack | null {
+  const brand = lineBrand(r);
+  if (!brand) return null;
+  if (r.amount / MONTHS_OF[r.every] > DEAREST + 1) return null;
+  const least = Math.min(...NEEDS.flatMap((n) => (n.gb == null ? [] : [n.gb])));
+  if (!backFor(r, least, today)) return null;
+  const his = r.needGb === null || typeof r.needGb === "number";
+  const needGb = his ? (r.needGb as number | null) : startNeed(r);
+  return { key: r.key, brand, needGb, his, to: backFor(r, needGb, today) };
+}
+
+/** The phone lines among his repeating payments. */
+export const linesBack = (rows: Recurring[], today: string): LineBack[] => rows.flatMap((r) => lineBack(r, today) ?? []);
+
+/** A need as the page words it. */
+export const needAr = (gb: number | null): string => NEEDS.find((n) => n.gb === gb)?.label ?? `${gb} جيجا`;
+
+/**
+ * The commitments' part of the figure: the subscriptions' ways, and each line that has a published plan under it.
+ * A line's way names whose bill it is, the internet it was worked out on, and the plan: two lines may lead to one plan.
+ */
+export function commitsBack(subs: SubsBack, lines: LineBack[]): SubsBack {
+  const brandAr = (id: string): string => MOBILE_BRANDS.find((b) => b.id === id)?.nameAr ?? id;
+  const ways = [...subs.ways, ...lines.flatMap((l) => (l.to ? [{ key: `m:${l.key}`, titleAr: `خط ${brandAr(l.brand)} (${needAr(l.needGb)}): ${l.to.name}`, yearly: l.to.yearly }] : []))];
+  return { yearly: ways.reduce((t, w) => t + w.yearly, 0), count: ways.length, ways };
+}
+
+/**
+ * What he would keep a year on the subscriptions and the gym among the payments that repeat, with nothing taken
+ * from him (see the top of this file). A phone line is not here: `linesBack`.
+ */
 export function subsBack(recurring: Recurring[], today: string): SubsBack {
   const ready = readyList().filter((p) => !p.from);
   const monthlyOnes = recurring.filter((r) => !r.person && !r.varies && r.every === "month");
@@ -141,16 +212,6 @@ export function subsBack(recurring: Recurring[], today: string): SubsBack {
     // The plan under his own takes something from him (the company says what), so it is not counted here.
     if (!covered && !byYear && !(swap && swap.price < now.price)) continue;
     add(`s:${tip.service}`, tip.titleAr, tip.yearly);
-  }
-
-  // The phone's line: one of the company's plans to the riyal, and a published line that takes nothing from him.
-  for (const r of monthlyOnes) {
-    const plans = ready.filter((p) => p.ref.type === "mobile" && Math.abs(p.price - r.amount) <= 1).map(fromReady);
-    const hit = matchCommitment(plans, r.name, r.amount) ?? (r.label ? matchCommitment(plans, r.label, r.amount) : null);
-    const now = hit?.ref?.type === "mobile" ? MOBILE_PLANS.find((p) => p.id === (hit.ref as { plan: string }).plan) : undefined;
-    const less = now ? sameLineForLess(now) : null;
-    if (!less) continue;
-    add(`m:${r.key}`, `خط الجوال: ${MOBILE_BRANDS.find((b) => b.id === less.plan.brand)?.nameAr ?? less.plan.brand} ${less.plan.name}`, less.yearly);
   }
 
   // The gym: the membership he pays by the month, at its own year's price.

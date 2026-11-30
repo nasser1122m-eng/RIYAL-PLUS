@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { blank, type Commitment } from "./commitments";
-import { ALTS, MOBILE_PLANS, NET_PLANS, money } from "./subs-catalog";
+import { ALTS, MOBILE_PLANS, NET_PLANS, money, yearOfPlan } from "./subs-catalog";
 import { agreed, backed, cheapestAtHis, cheapestElsewhere, moved, operatorOf, talkKind, talkOf } from "./negotiate";
 
 const TODAY = "2026-11-29";
@@ -169,6 +169,28 @@ describe("what he leans on is a published price, or what he told us", () => {
       }
       assert.ok(t.whereAr.length > 10 && t.whoAr.length > 1);
     }
+  });
+});
+
+describe("a plan priced by thirty days is weighed by what a year of it costs", () => {
+  it("the cheapest for a need is by the year, not by the figure on the page", () => {
+    const salam = plan("salam-99");
+    const m100 = plan("mobily-100");
+    assert.ok(salam.price < m100.price, "Salam's page shows the lower figure");
+    assert.ok(yearOfPlan(salam) > yearOfPlan(m100), "and a year of it costs more: 365 days of a thirty-day price");
+    assert.equal(cheapestElsewhere(30, 262, "stc")!.id, "mobily-100");
+    // A riyal under his bill on its page is no saving in a year: it is not offered as one.
+    assert.equal(cheapestElsewhere(30, m100.price, "mobily"), null);
+    assert.equal(cheapestAtHis("salam", 30, salam.price + 1, null), null);
+  });
+
+  it("what a move to it keeps is his year less 365 days of it", () => {
+    const salam = plan("salam-99"); // 35 GB: the plan that covers 35 for the least
+    const c = typed("STC", 145, { needGb: 35 });
+    const t = talkOf(c, [c], TODAY)!;
+    const lever = t.levers.find((l) => l.move?.ref?.type === "mobile" && l.move.ref.plan === salam.id)!;
+    assert.ok(Math.abs(lever.move!.yearly - (145 * 12 - yearOfPlan(salam))) < 0.01, String(lever.move!.yearly));
+    assert.ok(t.sure != null && t.sure < (145 - salam.price) * 12, "never the page's figure times twelve");
   });
 });
 

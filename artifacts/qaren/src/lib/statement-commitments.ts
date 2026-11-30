@@ -99,7 +99,10 @@ export function commitmentsFrom(rows: Recurring[], have: Commitment[], today: st
     for (let n = 2; names.has(name) && n < 20; n++) name = `${base} ${n}`;
     names.add(name);
     const ref: Ref | undefined = r.kind === "rent" ? { type: "bill", bill: "rent" } : (service ?? undefined);
-    out.push(blank({ name: name.slice(0, 60), amount: r.amount, every: r.every, next: nextDue(Math.min(28, Math.max(1, r.day)), today), ...(ref ? { ref } : {}) }));
+    // A phone company's bill keeps the internet his line needs, when the sheet set it (30 Nov 2026): «التزاماتي» then
+    // shows for it the very saving the figure after his statement counted, with no question left to answer first.
+    const line = company != null && !ref && (r.kind === "bill" || r.kind === "sub") && (r.needGb === null || (typeof r.needGb === "number" && r.needGb > 0));
+    out.push(blank({ name: name.slice(0, 60), amount: r.amount, every: r.every, next: nextDue(Math.min(28, Math.max(1, r.day)), today), ...(ref ? { ref } : {}), ...(line ? { needGb: r.needGb } : {}) }));
   }
   return out;
 }

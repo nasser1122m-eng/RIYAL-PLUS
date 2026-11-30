@@ -7,13 +7,15 @@ import { KButton, KChip, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
 import { StatementPitch } from "@/components/rp/statement-pitch";
 import { trackEvent } from "@/lib/analytics";
-import { DAILY_CATS, budgetOf, loadDaily, moneyAr, type DailyCat, type DailyTx, type KnownStore } from "@/lib/daily";
+import { DAILY_CATS, budgetOf, loadDaily, moneyAr, riyadhNow, type DailyCat, type DailyTx, type KnownStore } from "@/lib/daily";
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { lastMonths, namesToAsk, readRows, readStatement, summarize, type RecurEvery, type RecurKind, type Recurring, type StatementRead, type Verdict } from "@/lib/statement";
 import { aiOn, secondOpinion } from "@/lib/statement-ai";
 import { applyOps, applyWallet } from "@/lib/statement-apply";
 import { opsFrom, type PaidWith } from "@/lib/statement-ops";
+import { linesBack, needAr, startNeed } from "@/lib/statement-pitch";
+import { NEEDS, TYPICAL_NEED, TYPICAL_USE } from "@/lib/subs-catalog";
 import { DAILY } from "@/lib/site-tabs";
 import { FileError, fileGrid, type FileProblem } from "@/lib/statement-file";
 
@@ -119,8 +121,8 @@ export function StatementSheet({
   const [error, setError] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
-  // What he changed on a row before adding it: what it is, and how often it comes.
-  const [edits, setEdits] = useState<Record<string, { kind?: RecurKind; every?: RecurEvery }>>({});
+  // What he changed on a row before adding it: what it is, how often it comes, and (a phone line) the internet it needs.
+  const [edits, setEdits] = useState<Record<string, { kind?: RecurKind; every?: RecurEvery; needGb?: number | null }>>({});
   const rowOf = (r: Recurring): Recurring => ({ ...r, ...edits[r.key] });
   const [done, setDone] = useState<{ budget: boolean; commits: number; wallet?: boolean; ops?: number }>({ budget: false, commits: 0 });
   const [busy, setBusy] = useState(false);
@@ -166,6 +168,20 @@ export function StatementSheet({
   useEffect(() => {
     if (sum && !touched.current) setPicked(sum.recurring.filter((r) => r.sure && (r.kind === "sub" || r.kind === "bill")).map((r) => r.key));
   }, [sum]);
+  // 30 Nov 2026 (the owner: the figure is to carry «القدرة على التوفير بالالتزامات»): the phone lines among the rows he
+  // left ticked, each with the internet its saving is worked out on (lib/statement-pitch.ts). A row he unticks, or
+  // says is an instalment, is no line of his and counts for nothing.
+  const lines = useMemo(
+    () => (sum ? linesBack(sum.recurring.filter((r) => picked.includes(r.key)).map((r) => ({ ...r, ...edits[r.key] })), riyadhNow().slice(0, 10)) : []),
+    [sum, picked, edits],
+  );
+  // What goes on to «التزاماتي»: a line carries the internet its saving was worked out on, so the page shows the same
+  // saving for it. A line with no saving at the internet it started from, and no word of his, carries none:
+  // «التزاماتي» then still asks him («سؤال واحد ونشوف لك الأرخص»), as it does for any line it knows nothing of.
+  const keptOf = (r: Recurring): Recurring => {
+    const line = lines.find((l) => l.key === r.key);
+    return line && (line.his || line.to) ? { ...rowOf(r), needGb: line.needGb } : rowOf(r);
+  };
 
   const take = (result: StatementRead, source: "file" | "paste", kind: string) => {
     const mine = ++turn.current;
@@ -225,7 +241,7 @@ export function StatementSheet({
   const goNext = (monthly: Record<DailyCat, number>) => {
     if (!next || !sum) return;
     trackEvent("statement_next", {});
-    const ticked = sum.recurring.filter((r) => picked.includes(r.key)).map(rowOf);
+    const ticked = sum.recurring.filter((r) => picked.includes(r.key)).map(keptOf);
     next.onNext(monthly, ticked, plan?.add ?? []);
     onOpenChange(false);
     reset();
@@ -453,6 +469,8 @@ export function StatementSheet({
             {sum.recurring.map((raw) => {
               const r = rowOf(raw);
               const on = picked.includes(r.key);
+              const line = on ? lines.find((l) => l.key === r.key) : undefined;
+              const slug = r.key.replace(/\s+/g, "-");
               // What one statement cannot show is asked for what it is: the same amount many times, or one payment.
               const ask = raw.usage
                 ? "نفس المبلغ انخصم أكثر من مرة. هل هي خدمة تدفعها كل شهر؟"
@@ -503,6 +521,36 @@ export function StatementSheet({
                       </select>
                     </label>
                   </div>
+                  {line ? (
+                    // A phone company's bill: the internet his line needs decides which published plan covers it for
+                    // less. It opens on a typical use (or his own plan's, when the bill is one), and he sets his own.
+                    <div className="st-line" data-testid={`statement-line-${slug}`} data-need={line.needGb ?? "all"} data-his={line.his ? "1" : "0"} data-value={line.to?.yearly ?? 0}>
+                      <label>
+                        <span>كم جيجا تحتاج بالشهر؟</span>
+                        <select
+                          value={String(line.needGb ?? "all")}
+                          onChange={(e) => setEdits((now) => ({ ...now, [r.key]: { ...now[r.key], needGb: e.target.value === "all" ? null : Number(e.target.value) } }))}
+                          data-testid={`select-statement-need-${slug}`}
+                        >
+                          {NEEDS.map((n) => (
+                            <option key={n.label} value={String(n.gb ?? "all")}>
+                              {n.label}
+                              {n.gb === TYPICAL_NEED && startNeed(r) === TYPICAL_NEED ? ` (متوسط المملكة ${TYPICAL_USE.gb})` : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {line.to ? (
+                        <p className="st-line-back" data-testid={`statement-line-back-${slug}`}>
+                          وفّر لغاية <b>{moneyAr(line.to.yearly)}</b> ريال بالسنة: {line.to.name}
+                        </p>
+                      ) : (
+                        <p className="st-line-flat" data-testid={`statement-line-flat-${slug}`}>
+                          ما لقينا باقة منشورة تغطي {needAr(line.needGb)} بأقل من فاتورتك.
+                        </p>
+                      )}
+                    </div>
+                  ) : null}
                 </li>
               );
             })}
@@ -517,7 +565,7 @@ export function StatementSheet({
             variant={lead === "commitments" ? "primary" : "secondary"}
             disabled={doubtful || done.commits > 0 || picked.length === 0}
             onClick={() => {
-              const list = sum.recurring.filter((r) => picked.includes(r.key)).map(rowOf);
+              const list = sum.recurring.filter((r) => picked.includes(r.key)).map(keptOf);
               onCommitments(list);
               setDone((d) => ({ ...d, commits: list.length }));
               trackEvent("statement_commitments", {});
@@ -660,7 +708,7 @@ export function StatementSheet({
               </p>
             ) : null}
             {/* What the same spending would have brought back, and the subscription beside it. Not for a reading the balance does not bear out. */}
-            {!doubtful ? <StatementPitch monthly={sum.monthly} recurring={sum.recurring} onCards={toCards} onAgain={reset} /> : null}
+            {!doubtful ? <StatementPitch monthly={sum.monthly} recurring={sum.recurring} lines={lines} onCards={toCards} onAgain={reset} /> : null}
 
             {(lead === "commitments" || (next && !lead) ? ["rec", "ops", "kinds"] : lead === "ops" ? ["ops", "kinds", "rec"] : ["kinds", "ops", "rec"]).map((part) => (part === "kinds" ? kindsPart : part === "ops" ? opsPart : recPart))}
             <section className="st-part" aria-labelledby="st-r">

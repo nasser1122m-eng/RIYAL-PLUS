@@ -5,8 +5,9 @@ import { useCountUp, useHoldings } from "@/components/rp/wallet-phone";
 import { trackEvent } from "@/lib/analytics";
 import { moneyAr, riyadhNow, type DailyCat } from "@/lib/daily";
 import { loadChoice } from "@/lib/my-wallet";
-import { PLUS_PRICE, cardsBack, cardsMonthly, noPitchWhy, pitchOf, spendForCards, subsBack, worthOffering } from "@/lib/statement-pitch";
+import { PLUS_PRICE, cardsBack, cardsMonthly, commitsBack, needAr, noPitchWhy, pitchOf, spendForCards, subsBack, worthOffering, type LineBack } from "@/lib/statement-pitch";
 import type { Recurring } from "@/lib/statement";
+import { TYPICAL_NEED, TYPICAL_USE } from "@/lib/subs-catalog";
 
 /** The riyal that comes back to him: the coin with the logo's own plus, as beside «تقدر توفّر» in «التزاماتي». */
 function BackCoin() {
@@ -39,15 +40,42 @@ function BackCoin() {
  * The subscription cannot be paid for yet: there is no payment provider behind the button. A tap says so in plain
  * words and promises no date, counts that someone wanted it (no name, no figure), and leaves him the way to see how.
  * The guarantee is the owner's promise for when it opens; its terms are his to set, with a professional.
+ *
+ * 30 Nov 2026 (the owner: the figure was «تقريباً على البطاقات بس… لازم يحط القدرة على التوفير بالالتزامات»): the
+ * commitments' part now carries his phone lines (`lines`, worked out by the sheet on
+ * the rows he left ticked: lib/statement-pitch.ts, `lineBack`). A line's saving stands on the internet it needs, and
+ * while he has not said his own that is a typical use, not his: so the figure's own line says which internet the
+ * lines were worked out on, and the working names where the typical use is published. Nothing leaves the device for
+ * it: the plans are the catalogue's own.
  */
-export function StatementPitch({ monthly, recurring, onCards, onAgain }: { monthly: Record<DailyCat, number>; recurring: Recurring[]; onCards: (monthly: Record<DailyCat, number>) => void; onAgain: () => void }) {
+export function StatementPitch({
+  monthly,
+  recurring,
+  lines = [],
+  onCards,
+  onAgain,
+}: {
+  monthly: Record<DailyCat, number>;
+  recurring: Recurring[];
+  /** His phone lines among the repeating payments, each with the internet its saving is worked out on. */
+  lines?: LineBack[];
+  onCards: (monthly: Record<DailyCat, number>) => void;
+  onAgain: () => void;
+}) {
   const held = useMemo(() => loadChoice().ids, []);
   const spend = useMemo(() => spendForCards(monthly, recurring), [monthly, recurring]);
   const enough = spend.total >= 500;
   // «اللي يرجع لي أكثر بالريال»: the engine's own most, and the figure «بطاقاتي» shows him when he goes on.
   const { state, reply } = useHoldings(enough ? held : [], enough ? spend.total : 0, spend.amounts, "best", false, enough);
   const settled = !enough || state === "done" || state === "error";
-  const subs = useMemo(() => subsBack(recurring, riyadhNow().slice(0, 10)), [recurring]);
+  // The commitments' part: the subscriptions and the gym, and each phone line that has a published plan under it.
+  const subs = useMemo(() => commitsBack(subsBack(recurring, riyadhNow().slice(0, 10)), lines), [recurring, lines]);
+  // The lines the figure counts, and the internet they were worked out on: said on the figure's own line.
+  const counted = lines.filter((l) => l.to);
+  const oneNeed = counted.length > 0 && counted.every((l) => l.needGb === counted[0]!.needGb);
+  const linesAr = counted.length === 0 ? "" : oneNeed ? `، و${counted.length === 1 ? "خط الجوال" : "خطوط الجوال"} على ${needAr(counted[0]!.needGb)} بالشهر` : "، وكل خط جوال على الإنترنت المكتوب عند فاتورته";
+  // A line still on the typical use: the working says whose figure that is.
+  const typical = counted.some((l) => !l.his && l.needGb === TYPICAL_NEED);
   const pitch = settled ? pitchOf(state === "done" ? cardsBack(reply, held.length) : null, subs) : null;
   const shown = useCountUp(pitch?.yearly ?? 0);
   const offer = pitch != null && worthOffering(pitch.monthly);
@@ -144,6 +172,15 @@ export function StatementPitch({ monthly, recurring, onCards, onAgain }: { month
               </li>
             ))}
           </ul>
+          {typical ? (
+            <p className="st-pitch-src" data-testid="statement-pitch-typical">
+              {needAr(TYPICAL_NEED)}: أقرب خيار لمتوسط استهلاك الفرد في المملكة، {TYPICAL_USE.gb} جيجا بالشهر (
+              <a href={TYPICAL_USE.url} target="_blank" rel="noreferrer">
+                هيئة الاتصالات
+              </a>
+              ). غيّرها من سطر الفاتورة.
+            </p>
+          ) : null}
           {pitch.cards > 0 ? (
             <button type="button" className="st-pitch-cta" onClick={toCards} data-testid="button-statement-pitch-cards">
               افتح بطاقاتي
@@ -157,7 +194,8 @@ export function StatementPitch({ monthly, recurring, onCards, onAgain }: { month
         </button>
       ) : null}
       <p className="st-pitch-basis" data-testid="statement-pitch-basis">
-        تقدير من كشفك{pitch.over ? "، فوق اللي ترجّعه بطاقاتك اليوم" : ""}، حسب شروط البنوك والشركات.
+        تقدير من كشفك{pitch.over ? "، فوق اللي ترجّعه بطاقاتك اليوم" : ""}
+        {linesAr}، حسب شروط البنوك والشركات.
       </p>
     </section>
   );
