@@ -38,7 +38,8 @@ const MONTHS_OF = { month: 1, quarter: 3, half: 6, year: 12 } as const;
 export function cardsMonthly(monthly: Record<DailyCat, number>, recurring: Recurring[]): Record<DailyCat, number> {
   const out = { ...monthly };
   for (const r of recurring) {
-    if (r.person || r.move || (r.kind !== "sub" && r.kind !== "bill")) continue;
+    // One still among the sums (a service charged by use, a payment seen once that is his to judge) is there already.
+    if (r.person || r.move || r.counted || (r.kind !== "sub" && r.kind !== "bill")) continue;
     // A subscription we know is bought on a site or in an app; any other repeating purchase is of no named kind.
     const kind: DailyCat = r.kind === "sub" && r.sure ? "online" : "other";
     out[kind] = (out[kind] ?? 0) + r.amount / MONTHS_OF[r.every];

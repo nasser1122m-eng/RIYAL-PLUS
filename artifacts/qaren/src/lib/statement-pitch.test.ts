@@ -36,6 +36,11 @@ test("the engine is asked about his purchases and the subscriptions a card pays 
   // Netflix and a year of iCloud by the month are bought online; the club we do not know is a purchase of no named kind.
   assert.deepEqual(spend, { total: 1800 + 49 + 10 + 200, amounts: { dining: 1000, online: 500 + 59 } });
   assert.equal(cardsMonthly({ ...none, other: 300 }, [rec("XQZ CLUB", 200, { sure: false })]).other, 500);
+  // A service charged by use, or a payment seen once that is his to judge, is among the kinds' sums already
+  // (lib/statement.ts marks it): it is not added to them a second time.
+  const counted = [rec("CLOUDCO INC", 390, { sure: false, usage: true, varies: true, counted: true }), rec("CLOUD THING", 20, { sure: false, counted: true })];
+  assert.deepEqual(cardsMonthly({ ...none, international: 390, online: 20 }, counted), { ...none, international: 390, online: 20 });
+  assert.equal(spendForCards({ ...none, international: 390, online: 20 }, counted).total, 410);
 });
 
 const nothing = { yearly: 0, count: 0, ways: [] };

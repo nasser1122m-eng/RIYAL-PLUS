@@ -10,7 +10,8 @@ import { placeCategory } from "./pay-here";
  *  - we ask for a monthly spending budget, never a salary;
  *  - no card number: at most the last four digits a bank's message shows, kept only to know which of his cards it is;
  *  - no bank link; no account balance and no message text are ever kept. A purchase is its amount, store, date, kind
- *    of spending and card, and nothing else;
+ *    of spending and card, and nothing else (the same for a purchase taken from his statement: never the row's text,
+ *    never a transfer, never a balance);
  *  - until accounts open, all of it lives in this browser only (KEY below), in one object that can be moved to an
  *    account as it is.
  *
@@ -36,8 +37,18 @@ export interface DailyTx {
   cat: DailyCat;
   /** One of his cards in «محفظتي», or null when he did not say. */
   cardId: number | null;
-  src: "paste" | "manual";
-  /** A pasted message's fingerprint (amount, store, card digits, time), so the same message twice is one purchase. */
+  /**
+   * Paid with a card that returns nothing: his account's own card (mada), as a statement of that account shows. He
+   * said so when he added the statement's purchases. Such a purchase has a «lost riyal» too: what the best of his
+   * cards would have returned on it. Never set beside a card of his.
+   */
+  debit?: boolean;
+  /** Where it came from: a bank's message he pasted, his own hand, or his statement's rows (lib/statement-ops.ts). */
+  src: "paste" | "manual" | "statement";
+  /**
+   * A pasted message's fingerprint (amount, store, card digits, time), so the same message twice is one purchase;
+   * for a statement's row, its day, amount, store and place among the rows that are the same («st|…»).
+   */
   key?: string;
 }
 
@@ -100,7 +111,8 @@ export function cleanDaily(raw: unknown): DailyState {
         at: x.at,
         cat: isCat(x.cat) ? x.cat : "other",
         cardId: typeof x.cardId === "number" && Number.isInteger(x.cardId) && x.cardId > 0 ? x.cardId : null,
-        src: x.src === "paste" ? "paste" : "manual",
+        ...(x.debit === true && !(typeof x.cardId === "number" && x.cardId > 0) ? { debit: true } : {}),
+        src: x.src === "paste" ? "paste" : x.src === "statement" ? "statement" : "manual",
         ...(typeof x.key === "string" ? { key: x.key.slice(0, 120) } : {}),
       });
     }

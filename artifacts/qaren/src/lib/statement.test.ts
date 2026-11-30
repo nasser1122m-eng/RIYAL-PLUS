@@ -275,11 +275,56 @@ test("a shop of everyday spending that happens to repeat is spending, not a comm
   assert.equal(s.monthly.groceries, 200);
 });
 
-test("seen once: shown, unticked, only for a name that sells nothing but a subscription or sends a bill, and only when asked", () => {
+test("seen once: a name that sells nothing but a subscription or only sends bills is shown, ticked when the payment is a recent one; left out when asked", () => {
   const txs = [tx("2026-11-02", "NETFLIX.COM", 45), tx("2026-11-03", "NOON.COM", 300), tx("2026-11-04", "STC", 230, { move: true }), tx("2026-11-05", "CLOUD THING", 20), tx("2026-11-06", "TRANSFER TO SOMEONE STC", 50, { move: true, person: true })];
-  assert.equal(summarize(txs, {}, []).recurring.length, 0);
-  const s = summarize(txs, {}, [], { once: true, verdicts: { "cloud thing": { cat: "online", kind: "sub", label: "كلاود" } } });
-  assert.deepEqual(s.recurring.map((r) => [r.name, r.kind, r.sure, r.times]), [["STC", "bill", false, 1], ["NETFLIX.COM", "sub", false, 1], ["CLOUD THING", "sub", false, 1]]);
+  assert.equal(summarize(txs, {}, [], { once: false }).recurring.length, 0);
+  // 30 Nov 2026: a statement of one month showed no commitment at all. The name itself says what these are.
+  const s = summarize(txs, {}, [], { verdicts: { "cloud thing": { cat: "online", kind: "sub", label: "كلاود" } } });
+  assert.deepEqual(s.recurring.map((r) => [r.name, r.kind, r.sure, r.times]), [["STC", "bill", true, 1], ["NETFLIX.COM", "sub", true, 1], ["CLOUD THING", "sub", false, 1]]);
+  // The ones the name itself settles are commitments, out of the kinds' sums like any that repeats. The one left for
+  // him to judge stays spending, and is marked so nobody adds it to those sums a second time.
+  assert.equal(s.monthly.online, 320, "the cloud thing (20) is still spending online beside the shop's 300; Netflix (45) is a commitment");
+  assert.deepEqual(s.recurring.map((r) => r.counted === true), [false, false, true]);
+  // Paid once, months before the statement's last day: he may have left it since. Shown, and left for him to tick.
+  const old = summarize([tx("2026-08-02", "NETFLIX.COM", 45), tx("2026-11-20", "بنده", 300)], {}, []);
+  assert.deepEqual(old.recurring.map((r) => [r.name, r.sure]), [["NETFLIX.COM", false]]);
+});
+
+test("two bills in a month from one company are two lines, each followed on its own", () => {
+  // One month of a card: a phone's line and the home's internet, both from the same company.
+  const one = summarize([tx("2026-10-15", "STC", 187.45), tx("2026-10-28", "STC", 96.3), tx("2026-10-20", "بنده", 300)], {}, []);
+  assert.deepEqual(one.recurring.map((r) => [r.name, r.amount, r.kind, r.sure, r.times]), [["STC", 187.45, "bill", true, 1], ["STC", 96.3, "bill", true, 1]]);
+  assert.equal(new Set(one.recurring.map((r) => r.key)).size, 2, "each row has its own key");
+  assert.deepEqual(commitmentsFrom(one.recurring, [], "2026-11-30").map((c) => [c.name, c.amount]), [["STC", 187.45], ["STC 2", 96.3]]);
+  // Three months of it: each line is found to repeat, by size, though each changes a little from month to month.
+  const txs = ["2026-09", "2026-10", "2026-11"].flatMap((m, i) => [tx(`${m}-15`, "STC", 184 + i * 3), tx(`${m}-27`, "STC", 93 + i * 2)]);
+  const both = summarize([...txs, tx("2026-11-20", "بنده", 300)], {}, [], { months: 3 });
+  assert.deepEqual(both.recurring.map((r) => [r.name, r.amount, r.times, r.every, r.sure, r.day]), [["STC", 187, 3, "month", true, 15], ["STC", 95, 3, "month", true, 27]]);
+  assert.equal(both.monthly.other + both.monthly.online + both.monthly.shopping, 0, "what repeats is out of the kinds' sums");
+  // A shop that is not such a company is never split so: twice a month there is shopping.
+  assert.equal(summarize([tx("2026-10-15", "XQZ TRADING EST", 187), tx("2026-10-28", "XQZ TRADING EST", 96)], {}, []).recurring.length, 0);
+});
+
+test("a service charged by use: the same amount many times, online or from abroad, shown with what it came to a month", () => {
+  const charges = [2, 2, 9, 14, 14, 21].map((d, i) => tx(`2026-10-${String(d).padStart(2, "0")}`, "CLOUDCO INC", i === 3 ? 66.2 : 64.8, { abroad: true }));
+  const s = summarize([...charges, tx("2026-10-20", "بنده", 300)], {}, [], { months: 1 });
+  assert.deepEqual(s.recurring.map((r) => [r.name, r.amount, r.times, r.usage, r.varies, r.sure, r.every]), [["CLOUDCO INC", 390, 6, true, true, false, "month"]]);
+  assert.equal(s.monthly.international, 390, "it stays in the kinds' sums until he follows it");
+  assert.equal(s.recurring[0]!.counted, true, "and is marked, so it is not added to them again");
+  // Over two months, what it came to in a month.
+  const two = summarize([...charges, ...charges.map((t) => ({ ...t, date: t.date.replace("-10-", "-11-") }))], {}, [], { months: 2 });
+  assert.deepEqual(two.recurring.map((r) => [r.amount, r.times]), [[390, 12]]);
+  // One charge in six printed as a purchase at home (the service took that one in riyals): still the same service.
+  assert.equal(summarize([...charges.slice(0, 5), { ...charges[5]!, abroad: false }], {}, [], { months: 1 }).recurring.length, 1);
+  assert.equal(summarize([...charges.slice(0, 3), ...charges.slice(3).map((t) => ({ ...t, abroad: false }))], {}, [], { months: 1 }).recurring.length, 0, "half of them at a till is a shop");
+  // The same coffee three times at one price is paid at a till: shopping at a place he likes.
+  assert.equal(summarize([1, 2, 3].map((d) => tx(`2026-10-0${d}`, "QAHWAT ALSABAH", 14)), {}, []).recurring.length, 0);
+  // Amounts that move are purchases, however often; so is a name the second opinion says is no commitment.
+  assert.equal(summarize([10, 55, 190, 12].map((a, i) => tx(`2026-10-0${i + 1}`, "GAMECO", a, { abroad: true })), {}, []).recurring.length, 0);
+  assert.equal(summarize(charges, {}, [], { verdicts: { "cloudco inc": { kind: "none" } } }).recurring.length, 0);
+  assert.equal(summarize(charges, {}, [], { once: false }).recurring.length, 0);
+  // Its name is one worth a second opinion, for the name people know it by.
+  assert.deepEqual(namesToAsk(charges, {}, []).map((n) => n.name), ["CLOUDCO INC"]);
 });
 
 test("a rent paid by transfer is found by its own word, marked as a person's, and takes no name from anyone", () => {
@@ -836,7 +881,7 @@ test("a real layout: columns named in two languages, rows that grow downwards, n
     { date: "26/11/2026", lines: ["CITY:Digital Channel رسوم تحويل"], amount: -0.5 },
     { date: "26/11/2026", lines: ["حوالة فورية محلية صادرة حسابي في بنك اخر تحويل لحسابي في بنك", "900001SABCDEF2B000011112222 Charges: آخر", "0.50 REMBK:FIRST MADE UP BANK BENBK:SECOND", "MADE UP BANK SAUDI ARABIA FULAN ALFULANI"], amount: -275 },
     { date: "24/11/2026", lines: ["CITY:Digital Channel CITY:Digital Channel ضريبة القيمة المضافة"], amount: -0.15 },
-    { date: "24/11/2026", lines: ["حوالة فورية محلية صادرة حسابي في بنك اخر تحويل لحسابي في بنك", "900001SABCDEF2B000033334444 Charges: آخر", "1.00 REMBK:FIRST MADE UP BANK BENBK:SECOND", "MADE UP BANK SAUDI ARABIA FULAN ALFULANI"], amount: -6400 },
+    { date: "24/11/2026", lines: ["حوالة فورية محلية صادرة تحويل الى الاهل والاصدقاء تحويل", "900001SABCDEF2B000033334444 Charges: عائلي", "1.00 REMBK:FIRST MADE UP BANK BENBK:SECOND", "MADE UP BANK SAUDI ARABIA FULAN ALFULANI"], amount: -6400 },
     { date: "24/11/2026", lines: ["PA:Transfer to family and friends تحويل داخلي وارد", "12345600001111 DEP ID:5550001 CHNL:Made Up Payment", "Systems"], amount: 6230 },
     { date: "24/11/2026", lines: ["شراء عبر نقاط بيع - Apple Pay ZAHRAT ALMADINA", "CITY:900123456SAM MCC-5812 RIYADH MC1234 ***1234", "VAT CHRG:"], amount: -40, extra: vat("0.00", "0.00") },
     { date: "22/11/2026", lines: ["walletco CITY:900123457SAM MCC-6540 Riyadh شراء انترنت", "MC1234 ***1234 VAT CHRG:"], amount: -10, extra: vat("0.00", "0.00", 236) },
@@ -877,10 +922,11 @@ test("a real layout: columns named in two languages, rows that grow downwards, n
     ["2026-11-19", "SOFTCO INC", 115.16, "5734", true],
     ["2026-11-18", "MAGHSALAT ALNOOR", 45, "7542", false],
   ]);
-  // His own money moved, the bank's charge for moving it, and money loaded on a wallet are no purchases.
-  assert.equal(r.txs.filter((t) => t.move).length, 3, "the three transfers out, as moves");
+  // A transfer to someone is a move, and its text may name a person. His own money moved to his own account at
+  // another bank, the bank's charge for moving it, and money loaded on a wallet are no payments at all.
+  assert.equal(r.txs.filter((t) => t.move).length, 1, "the one transfer to someone else, as a move");
   assert.ok(r.txs.filter((t) => t.move).every((t) => t.person), "a transfer's text may name a person");
-  assert.equal(r.ignored, rows.length - 6, "the fees and their tax, the wallet's load, and the money that came in");
+  assert.equal(r.ignored, rows.length - 4, "the two transfers to his own account, the fees and their tax, the wallet's load, and the money that came in");
   // The kinds: the bank's own code where our names say nothing; a purchase abroad is «صرف برا السعودية» whatever it sold.
   const s = summarize(r.txs, {}, [], { months: 1 });
   assert.equal(s.monthly.dining, 40);

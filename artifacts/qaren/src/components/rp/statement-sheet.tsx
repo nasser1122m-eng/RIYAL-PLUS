@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { CalendarClock, Check, CreditCard, FileUp, ReceiptText, ShieldCheck, TriangleAlert } from "lucide-react";
+import { getListCardsQueryKey, useListCards } from "@workspace/api-client-react";
 
 import { KButton, KChip, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
 import { StatementPitch } from "@/components/rp/statement-pitch";
 import { trackEvent } from "@/lib/analytics";
-import { DAILY_CATS, budgetOf, moneyAr, type DailyCat, type KnownStore } from "@/lib/daily";
+import { DAILY_CATS, budgetOf, loadDaily, moneyAr, type DailyCat, type DailyTx, type KnownStore } from "@/lib/daily";
+import { loadChoice } from "@/lib/my-wallet";
+import { shortCardName } from "@/lib/offer-words";
 import { lastMonths, namesToAsk, readRows, readStatement, summarize, type RecurEvery, type RecurKind, type Recurring, type StatementRead, type Verdict } from "@/lib/statement";
 import { aiOn, secondOpinion } from "@/lib/statement-ai";
-import { applyWallet } from "@/lib/statement-apply";
+import { applyOps, applyWallet } from "@/lib/statement-apply";
+import { opsFrom, type PaidWith } from "@/lib/statement-ops";
+import { DAILY } from "@/lib/site-tabs";
 import { FileError, fileGrid, type FileProblem } from "@/lib/statement-file";
 
 const KINDS: { key: RecurKind; label: string }[] = [
@@ -43,6 +48,11 @@ const EVERY: { key: RecurEvery; label: string }[] = [
  * (how many rows, the check against the balance, the promise about the file). A reading the balance does not bear
  * out is still said at the top. Before the file, the sheet asks for the file only: the months are chosen after the
  * reading, and pasting rows is one tap away.
+ *
+ * 30 Nov 2026 (the owner, the same day: «كشف الحساب… ما يطلع الالتزامات… ما يطلع العمليات والخسارة لكل عملية»): a
+ * statement of one month shows its commitments too (a company that only sends bills or sells a subscription, seen
+ * once; a service charged by use: lib/statement.ts), and the statement's purchases go into «صرفي» one by one
+ * (lib/statement-ops.ts), where each is valued against his cards. He says once which card the statement is.
  */
 const WHY: Record<FileProblem, string> = {
   "too-large": "الملف أكبر من 15 ميجا. نزّل كشف مدة أقصر (ثلاثة أشهر تكفي).",
@@ -70,6 +80,8 @@ export function StatementSheet({
   onBudget,
   onCommitments,
   onWallet,
+  onOps,
+  lead,
   next,
 }: {
   open: boolean;
@@ -81,13 +93,24 @@ export function StatementSheet({
   /** His spending by kind, for the wallet's answers (28 Nov 2026: one statement fills the three services). */
   onWallet?: (monthly: Record<DailyCat, number>) => void;
   /**
+   * The statement's purchases as operations of «صرفي» (30 Nov 2026). A page that keeps «صرفي» itself takes them here;
+   * on the others they are put where «صرفي» keeps its own (lib/statement-apply.ts).
+   */
+  onOps?: (ops: DailyTx[]) => void;
+  /**
+   * What the page that opened the sheet is for, shown first under the figure (30 Nov 2026, the owner: on «التزاماتي»
+   * the statement «ما يطلع الالتزامات (بس يستخدم للبطاقات)», on «صرفي» it «ما يطلع العمليات»): the repeating payments on
+   * «التزاماتي», the purchases on «صرفي». Nothing is left out either way: the rest follows.
+   */
+  lead?: "commitments" | "ops";
+  /**
    * The statement as the first step of «بطاقاتي» (29 Nov 2026, the owner: «it's supposed to show them to upload kashf
    * hisab and then start from there»): one button at the foot takes everything the statement read, at once: his
    * spending by kind, and the repeating payments he left ticked. The three separate buttons are not drawn then.
    */
   next?: {
     label: string;
-    onNext: (monthly: Record<DailyCat, number>, ticked: Recurring[]) => void;
+    onNext: (monthly: Record<DailyCat, number>, ticked: Recurring[], ops: DailyTx[]) => void;
     /** A file we could not read must not be the end of the way: the questions, in place of the statement. */
     onSkip?: () => void;
   };
@@ -99,7 +122,7 @@ export function StatementSheet({
   // What he changed on a row before adding it: what it is, and how often it comes.
   const [edits, setEdits] = useState<Record<string, { kind?: RecurKind; every?: RecurEvery }>>({});
   const rowOf = (r: Recurring): Recurring => ({ ...r, ...edits[r.key] });
-  const [done, setDone] = useState<{ budget: boolean; commits: number; wallet?: boolean }>({ budget: false, commits: 0 });
+  const [done, setDone] = useState<{ budget: boolean; commits: number; wallet?: boolean; ops?: number }>({ budget: false, commits: 0 });
   const [busy, setBusy] = useState(false);
   // Pasting rows in place of a file: one tap away, so the sheet asks for one thing.
   const [pasting, setPasting] = useState(false);
@@ -188,7 +211,13 @@ export function StatementSheet({
     setVerdicts({});
     setAsking(false);
     setDone({ budget: false, commits: 0 });
+    setPaidPick(null);
   };
+  // Closed by the page itself (its purchases were taken into «صرفي», say): the next opening starts from the file.
+  useEffect(() => {
+    if (!open) reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   const [, go] = useLocation();
   // From the offer to his cards: his spending by kind becomes the answers of «بطاقاتي» (the page's own way of
   // taking them when it has one), and «بطاقاتي» opens on them. On «بطاقاتي» itself that is the next step in place.
@@ -197,7 +226,7 @@ export function StatementSheet({
     if (!next || !sum) return;
     trackEvent("statement_next", {});
     const ticked = sum.recurring.filter((r) => picked.includes(r.key)).map(rowOf);
-    next.onNext(monthly, ticked);
+    next.onNext(monthly, ticked, plan?.add ?? []);
     onOpenChange(false);
     reset();
   };
@@ -214,6 +243,28 @@ export function StatementSheet({
   const proven = proof != null && proof.ok === proof.checked;
   // The reading and the statement's own balance disagree: the figures are shown, and nothing can be done with them.
   const doubtful = proof != null && proof.ok < proof.checked * 0.6;
+
+  // His statement's purchases as operations of «صرفي». A statement is one card's or one account's, and he says which
+  // once: one of the cards of «بطاقاتي», the account's own card (mada, which returns nothing), or a card that is not
+  // among his. A statement that prints a balance after each row is an account's; one card in his wallet is the likely
+  // one for a card's statement.
+  const heldIds = useMemo(() => (open ? loadChoice().ids : []), [open]);
+  const { data: catalog = [] } = useListCards({ limit: 250 }, { query: { enabled: open && heldIds.length > 0, queryKey: getListCardsQueryKey({ limit: 250 }) } });
+  const myCards = useMemo(() => heldIds.flatMap((id) => catalog.filter((c) => c.id === id).map((c) => ({ id, name: shortCardName(c.nameAr, c.bank?.slug) }))), [heldIds, catalog]);
+  const [paidPick, setPaidPick] = useState<string | null>(null);
+  // With several cards of his and no balance in the statement, it cannot be known: he is asked, once, before the
+  // purchases are added (a wrong card would make every lost riyal wrong, and no card would show none). As a step of
+  // «بطاقاتي» nothing waits on it: «صرفي» asks there, when his cards are known.
+  const paidGuess = proof ? "debit" : myCards.length === 1 ? String(myCards[0]!.id) : myCards.length === 0 || next ? "other" : "";
+  const paidKey = paidPick != null && (paidPick === "debit" || paidPick === "other" || myCards.some((c) => String(c.id) === paidPick)) ? paidPick : paidGuess;
+  const leave = useMemo(() => new Set((sum?.recurring ?? []).filter((r) => picked.includes(r.key)).map((r) => r.key.replace(/ #\d+$/, ""))), [sum, picked]);
+  const plan = useMemo(() => {
+    if (!span || !sum) return null;
+    const paid: PaidWith = paidKey === "debit" ? "debit" : paidKey === "other" || paidKey === "" ? null : { cardId: Number(paidKey) };
+    return opsFrom(span.txs, { answered, stores: known, verdicts, paid, leave, have: loadDaily().txs });
+    // `done.ops`: once they are added, «صرفي» holds them, and the count to add is read again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [span, sum, answered, known, verdicts, paidKey, leave, done.ops]);
   const privacy = (
     <p className="st-private">
       <ShieldCheck aria-hidden />
@@ -254,6 +305,239 @@ export function StatementSheet({
     </div>
   );
 
+  // The three parts under the figure. Each page shows first the one it is for (`lead`).
+  const kindsPart = !sum ? null : (
+    <section key="kinds" className="st-part" aria-labelledby="st-b" data-testid="statement-kinds">
+      <h3 id="st-b">صرفك بالشهر على كل بند</h3>
+      {monthsPick}
+      <p className="st-note">متوسط الشهر، بدون الدفعات المتكررة اللي تحت.</p>
+      <ul className="st-cats">
+        {DAILY_CATS.filter(({ key }) => sum.monthly[key] > 0).map(({ key, label }) => {
+          const Icon = categoryIcon(key);
+          return (
+            <li key={key}>
+              <span>
+                {Icon ? <Icon aria-hidden /> : null} {label}
+              </span>
+              <b>{moneyAr(sum.monthly[key])} ريال</b>
+            </li>
+          );
+        })}
+      </ul>
+      {sum.unknown > 0 ? <p className="st-note">{sum.unknown} عملية ما عرفنا بندها، حسبناها تحت «أخرى».</p> : null}
+      {onWallet && !next ? (
+        <KButton
+          block
+          variant={lead ? "secondary" : "primary"}
+          disabled={doubtful || !!done.wallet || budgetOf(sum.monthly) <= 0}
+          onClick={() => {
+            onWallet(sum.monthly);
+            setDone((d) => ({ ...d, wallet: true }));
+            trackEvent("statement_wallet", {});
+          }}
+          testId="button-statement-wallet"
+        >
+          {done.wallet ? (
+            <>
+              <Check aria-hidden /> صارت فئات صرفك في بطاقاتي
+            </>
+          ) : (
+            "استخدمها لاختيار بطاقاتي"
+          )}
+        </KButton>
+      ) : null}
+      {next ? null : (
+      <KButton
+        block
+        variant={onWallet ? "secondary" : "primary"}
+        disabled={doubtful || done.budget || budgetOf(sum.monthly) <= 0}
+        onClick={() => {
+          onBudget(sum.monthly);
+          setDone((d) => ({ ...d, budget: true }));
+          trackEvent("statement_budget", {});
+        }}
+        testId="button-statement-budget"
+      >
+        {done.budget ? (
+          <>
+            <Check aria-hidden /> صارت ميزانيتك
+          </>
+        ) : (
+          `اعتمدها ميزانيتي: ${moneyAr(budgetOf(sum.monthly))} ريال بالشهر`
+        )}
+      </KButton>
+      )}
+    </section>
+  );
+  const opsPart = !sum ? null : plan && plan.add.length + plan.held > 0 ? (
+    <section key="ops" className="st-part" aria-labelledby="st-o" data-testid="statement-ops">
+      <h3 id="st-o">عملياتك في «صرفي»</h3>
+      <p className="st-note">نضيف مشترياتك من الكشف لصرفي وحدة وحدة، ومع كل عملية كم ضاع عليك فيها.</p>
+      {plan.add.length > 0 || done.ops != null ? (
+        <label className="st-paid">
+          <span>دفعتها بـ</span>
+          <select value={paidKey} onChange={(e) => setPaidPick(e.target.value)} disabled={done.ops != null} data-testid="select-statement-paid">
+            {paidKey === "" ? (
+              <option value="" disabled>
+                اختر البطاقة
+              </option>
+            ) : null}
+            <option value="debit">مدى أو من الحساب</option>
+            {myCards.map((c) => (
+              <option key={c.id} value={String(c.id)}>
+                {c.name}
+              </option>
+            ))}
+            <option value="other">{myCards.length > 0 ? "بطاقة ثانية مو في محفظتي" : "بطاقة ائتمانية"}</option>
+          </select>
+        </label>
+      ) : null}
+      {done.ops != null ? (
+        <p className="st-done" role="status" data-testid="statement-ops-done">
+          <Check aria-hidden /> انضافت {countAr(done.ops, "عملية واحدة", "عمليتين", "عمليات", "عملية")} لصرفي.{" "}
+          <KButton variant="link" href={DAILY} testId="link-statement-daily">
+            افتح صرفي
+          </KButton>
+        </p>
+      ) : plan.add.length === 0 ? (
+        <p className="st-note" data-testid="statement-ops-held">
+          مشتريات هالكشف كلها عندك في صرفي من قبل.
+        </p>
+      ) : next ? (
+        <p className="st-note" data-testid="statement-ops-note">
+          {countAr(plan.add.length, "عملية واحدة", "عمليتين", "عمليات", "عملية")} تنضاف لصرفي لما تكمّل.
+        </p>
+      ) : (
+        <KButton
+          block
+          variant={lead === "ops" ? "primary" : "secondary"}
+          // While the names our rules do not know are being placed, a purchase's kind is not settled yet.
+          disabled={doubtful || paidKey === "" || asking}
+          onClick={() => {
+            const ops = plan.add;
+            if (onOps) onOps(ops);
+            else {
+              applyOps(ops);
+              // «صرفي» opens on a month's budget: with none set yet, this statement's own month is it (his to change there).
+              const first = !loadDaily().set && budgetOf(sum.monthly) > 0;
+              if (first) onBudget(sum.monthly);
+              setDone((d) => ({ ...d, budget: d.budget || first }));
+              trackEvent("statement_ops", {});
+            }
+            setDone((d) => ({ ...d, ops: ops.length }));
+          }}
+          testId="button-statement-ops"
+        >
+          {asking ? "نصنّف المتاجر…" : `أضف ${countAr(plan.add.length, "عملية واحدة", "عمليتين", "عمليات", "عملية")} لصرفي`}
+        </KButton>
+      )}
+      {plan.held > 0 && plan.add.length > 0 && done.ops == null ? (
+        <p className="st-note" data-testid="statement-ops-twice">
+          {countAr(plan.held, "عملية واحدة", "عمليتين", "عمليات", "عملية")} منها عندك في صرفي من قبل، وما تنضاف مرة ثانية.
+        </p>
+      ) : null}
+      <p className="st-note" data-testid="statement-ops-kept">
+        ينحفظ من كل عملية: المتجر والمبلغ واليوم والبند. الملف نفسه ما ينحفظ، ولا التحويلات.
+      </p>
+    </section>
+  ) : null;
+  const recPart = !sum ? null : (
+    <section key="rec" className="st-part" aria-labelledby="st-c" data-testid="statement-rec">
+      <h3 id="st-c">يتكرر عليك دفعه</h3>
+      <p className="st-note">التزامات لقيناها في كشفك. علّم على اللي عليك، وعدّل نوعه لو لزم.</p>
+      {sum.recurring.length === 0 ? (
+        <p className="st-note">ما لقينا دفعة تتكرر في هالكشف. كشف ثلاثة أشهر أو أكثر يبيّنها.</p>
+      ) : (
+        <>
+          <ul className="st-rec">
+            {sum.recurring.map((raw) => {
+              const r = rowOf(raw);
+              const on = picked.includes(r.key);
+              // What one statement cannot show is asked for what it is: the same amount many times, or one payment.
+              const ask = raw.usage
+                ? "نفس المبلغ انخصم أكثر من مرة. هل هي خدمة تدفعها كل شهر؟"
+                : !raw.sure && raw.times === 1
+                  ? "شفناه مرة وحدة. هل تدفعه كل شهر؟"
+                  : !raw.sure
+                    ? "ما نعرف هالاسم. هل هو اشتراك أو التزام عليك؟"
+                    : raw.kind === "rent"
+                      ? "يبدو إنه إيجار. نعتمده تحت «الإيجار»؟"
+                      : raw.kind === "loan"
+                        ? "يبدو إنه قسط. نعتمده تحت «قسط»؟"
+                        : null;
+              return (
+                <li key={r.key} className={on ? "is-on" : undefined} data-testid={`statement-rec-${r.key.replace(/\s+/g, "-")}`}>
+                  <button type="button" className="st-rec-main" aria-pressed={on} onClick={() => ((touched.current = true), setPicked((now) => (on ? now.filter((k) => k !== r.key) : [...now, r.key])))} data-testid={`button-statement-rec-${r.key.replace(/\s+/g, "-")}`}>
+                    <span className="st-check" aria-hidden>
+                      {on ? <Check /> : null}
+                    </span>
+                    <span className="st-rec-w">
+                      <b>{r.label ?? r.name}</b>
+                      <small>{r.usage ? `${countAr(r.times, "مرة", "مرتين", "مرات", "مرة")} في هالكشف` : r.times === 1 ? `مرة واحدة في هالكشف، يوم ${r.day}` : `شفناه ${r.times === 2 ? "مرتين" : `${r.times} مرات`}، يوم ${r.day}`}</small>
+                    </span>
+                    <em>
+                      {r.varies ? "حوالي " : ""}
+                      {moneyAr(r.amount)} ريال{r.usage ? " بالشهر" : ""}
+                    </em>
+                  </button>
+                  {ask ? <p className="st-ask">{ask}</p> : null}
+                  <div className="st-rec-set">
+                    <label>
+                      <span>النوع</span>
+                      <select value={r.kind} onChange={(e) => setEdits((now) => ({ ...now, [r.key]: { ...now[r.key], kind: e.target.value as RecurKind } }))} data-testid={`select-statement-kind-${r.key.replace(/\s+/g, "-")}`}>
+                        {KINDS.map((k) => (
+                          <option key={k.key} value={k.key}>
+                            {k.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      <span>يتكرر</span>
+                      <select value={r.every} onChange={(e) => setEdits((now) => ({ ...now, [r.key]: { ...now[r.key], every: e.target.value as RecurEvery } }))} data-testid={`select-statement-every-${r.key.replace(/\s+/g, "-")}`}>
+                        {EVERY.map((k) => (
+                          <option key={k.key} value={k.key}>
+                            {k.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {next ? (
+            <p className="st-note" data-testid="statement-next-note">
+              {picked.length === 0 ? "ما علّمت شي، فما ينضاف شي لالتزاماتك." : `المعلَّم (${picked.length}) ينضاف لالتزاماتك لما تكمّل.`}
+            </p>
+          ) : (
+          <KButton
+            block
+            variant={lead === "commitments" ? "primary" : "secondary"}
+            disabled={doubtful || done.commits > 0 || picked.length === 0}
+            onClick={() => {
+              const list = sum.recurring.filter((r) => picked.includes(r.key)).map(rowOf);
+              onCommitments(list);
+              setDone((d) => ({ ...d, commits: list.length }));
+              trackEvent("statement_commitments", {});
+            }}
+            testId="button-statement-commitments"
+          >
+            {done.commits > 0 ? (
+              <>
+                <Check aria-hidden /> انضافت لالتزاماتك
+              </>
+            ) : (
+              `أضف ${picked.length === 1 ? "واحد" : picked.length} لالتزاماتي`
+            )}
+          </KButton>
+          )}
+        </>
+      )}
+    </section>
+  );
+
   return (
     <KSheet
       open={open}
@@ -262,8 +546,8 @@ export function StatementSheet({
       line={sum ? undefined : "تجريبي: كشف واحد يعبّي عنك بطاقاتك والتزاماتك وصرفك."}
       foot={
         next && sum ? (
-          <KButton block disabled={doubtful || budgetOf(sum.monthly) <= 0} onClick={() => goNext(sum.monthly)} testId="button-statement-next">
-            {next.label}
+          <KButton block disabled={doubtful || asking || budgetOf(sum.monthly) <= 0} onClick={() => goNext(sum.monthly)} testId="button-statement-next">
+            {asking ? "نصنّف المتاجر…" : next.label}
           </KButton>
         ) : undefined
       }
@@ -378,152 +662,7 @@ export function StatementSheet({
             {/* What the same spending would have brought back, and the subscription beside it. Not for a reading the balance does not bear out. */}
             {!doubtful ? <StatementPitch monthly={sum.monthly} recurring={sum.recurring} onCards={toCards} onAgain={reset} /> : null}
 
-            <section className="st-part" aria-labelledby="st-b">
-              <h3 id="st-b">صرفك بالشهر على كل بند</h3>
-              {monthsPick}
-              <p className="st-note">متوسط الشهر، بدون الدفعات المتكررة اللي تحت.</p>
-              <ul className="st-cats">
-                {DAILY_CATS.filter(({ key }) => sum.monthly[key] > 0).map(({ key, label }) => {
-                  const Icon = categoryIcon(key);
-                  return (
-                    <li key={key}>
-                      <span>
-                        {Icon ? <Icon aria-hidden /> : null} {label}
-                      </span>
-                      <b>{moneyAr(sum.monthly[key])} ريال</b>
-                    </li>
-                  );
-                })}
-              </ul>
-              {sum.unknown > 0 ? <p className="st-note">{sum.unknown} عملية ما عرفنا بندها، حسبناها تحت «أخرى».</p> : null}
-              {onWallet && !next ? (
-                <KButton
-                  block
-                  disabled={doubtful || !!done.wallet || budgetOf(sum.monthly) <= 0}
-                  onClick={() => {
-                    onWallet(sum.monthly);
-                    setDone((d) => ({ ...d, wallet: true }));
-                    trackEvent("statement_wallet", {});
-                  }}
-                  testId="button-statement-wallet"
-                >
-                  {done.wallet ? (
-                    <>
-                      <Check aria-hidden /> صارت فئات صرفك في بطاقاتي
-                    </>
-                  ) : (
-                    "استخدمها لاختيار بطاقاتي"
-                  )}
-                </KButton>
-              ) : null}
-              {next ? null : (
-              <KButton
-                block
-                variant={onWallet ? "secondary" : "primary"}
-                disabled={doubtful || done.budget || budgetOf(sum.monthly) <= 0}
-                onClick={() => {
-                  onBudget(sum.monthly);
-                  setDone((d) => ({ ...d, budget: true }));
-                  trackEvent("statement_budget", {});
-                }}
-                testId="button-statement-budget"
-              >
-                {done.budget ? (
-                  <>
-                    <Check aria-hidden /> صارت ميزانيتك
-                  </>
-                ) : (
-                  `اعتمدها ميزانيتي: ${moneyAr(budgetOf(sum.monthly))} ريال بالشهر`
-                )}
-              </KButton>
-              )}
-            </section>
-
-            <section className="st-part" aria-labelledby="st-c">
-              <h3 id="st-c">يتكرر عليك دفعه</h3>
-              <p className="st-note">دفعات شفناها تتكرر بنفس المبلغ. علّم على اللي عليك، وعدّل نوعه لو لزم.</p>
-              {sum.recurring.length === 0 ? (
-                <p className="st-note">ما لقينا دفعة تتكرر في هالكشف. كشف ثلاثة أشهر أو أكثر يبيّنها.</p>
-              ) : (
-                <>
-                  <ul className="st-rec">
-                    {sum.recurring.map((raw) => {
-                      const r = rowOf(raw);
-                      const on = picked.includes(r.key);
-                      const ask = !raw.sure ? "ما نعرف هالاسم. هل هو اشتراك أو التزام عليك؟" : raw.kind === "rent" ? "يبدو إنه إيجار. نعتمده تحت «الإيجار»؟" : raw.kind === "loan" ? "يبدو إنه قسط. نعتمده تحت «قسط»؟" : null;
-                      return (
-                        <li key={r.key} className={on ? "is-on" : undefined} data-testid={`statement-rec-${r.key.replace(/\s+/g, "-")}`}>
-                          <button type="button" className="st-rec-main" aria-pressed={on} onClick={() => ((touched.current = true), setPicked((now) => (on ? now.filter((k) => k !== r.key) : [...now, r.key])))} data-testid={`button-statement-rec-${r.key.replace(/\s+/g, "-")}`}>
-                            <span className="st-check" aria-hidden>
-                              {on ? <Check /> : null}
-                            </span>
-                            <span className="st-rec-w">
-                              <b>{r.label ?? r.name}</b>
-                              <small>
-                                شفناه {r.times === 2 ? "مرتين" : `${r.times} مرات`}، يوم {r.day}
-                              </small>
-                            </span>
-                            <em>
-                              {r.varies ? "حوالي " : ""}
-                              {moneyAr(r.amount)} ريال
-                            </em>
-                          </button>
-                          {ask ? <p className="st-ask">{ask}</p> : null}
-                          <div className="st-rec-set">
-                            <label>
-                              <span>النوع</span>
-                              <select value={r.kind} onChange={(e) => setEdits((now) => ({ ...now, [r.key]: { ...now[r.key], kind: e.target.value as RecurKind } }))} data-testid={`select-statement-kind-${r.key.replace(/\s+/g, "-")}`}>
-                                {KINDS.map((k) => (
-                                  <option key={k.key} value={k.key}>
-                                    {k.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                            <label>
-                              <span>يتكرر</span>
-                              <select value={r.every} onChange={(e) => setEdits((now) => ({ ...now, [r.key]: { ...now[r.key], every: e.target.value as RecurEvery } }))} data-testid={`select-statement-every-${r.key.replace(/\s+/g, "-")}`}>
-                                {EVERY.map((k) => (
-                                  <option key={k.key} value={k.key}>
-                                    {k.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {next ? (
-                    <p className="st-note" data-testid="statement-next-note">
-                      {picked.length === 0 ? "ما علّمت شي، فما ينضاف شي لالتزاماتك." : `المعلَّم (${picked.length}) ينضاف لالتزاماتك لما تكمّل.`}
-                    </p>
-                  ) : (
-                  <KButton
-                    block
-                    variant="secondary"
-                    disabled={doubtful || done.commits > 0 || picked.length === 0}
-                    onClick={() => {
-                      const list = sum.recurring.filter((r) => picked.includes(r.key)).map(rowOf);
-                      onCommitments(list);
-                      setDone((d) => ({ ...d, commits: list.length }));
-                      trackEvent("statement_commitments", {});
-                    }}
-                    testId="button-statement-commitments"
-                  >
-                    {done.commits > 0 ? (
-                      <>
-                        <Check aria-hidden /> انضافت لالتزاماتك
-                      </>
-                    ) : (
-                      `أضف ${picked.length === 1 ? "واحد" : picked.length} لالتزاماتي`
-                    )}
-                  </KButton>
-                  )}
-                </>
-              )}
-            </section>
+            {(lead === "commitments" || (next && !lead) ? ["rec", "ops", "kinds"] : lead === "ops" ? ["ops", "kinds", "rec"] : ["kinds", "ops", "rec"]).map((part) => (part === "kinds" ? kindsPart : part === "ops" ? opsPart : recPart))}
             <section className="st-part" aria-labelledby="st-r">
               <h3 id="st-r">قراءة الكشف</h3>
               {short ? null : foundLine}

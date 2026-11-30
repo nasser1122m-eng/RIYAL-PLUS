@@ -7,8 +7,8 @@ import { CalendarClock, CreditCard as CardIcon, FileUp, ReceiptText, ShieldCheck
 import "./wallet-split.css";
 import { StatementSheet } from "@/components/rp/statement-sheet";
 import { StatementTrial } from "@/components/rp/statement-trial";
-import type { DailyCat } from "@/lib/daily";
-import { applyBudget, applyCommitments, walletSpend } from "@/lib/statement-apply";
+import type { DailyCat, DailyTx } from "@/lib/daily";
+import { applyBudget, applyCommitments, applyOps, walletSpend } from "@/lib/statement-apply";
 import { trackEvent } from "@/lib/analytics";
 import { QUICK_TOTALS, WALLET_CATS, WALLET_MAX_CARDS, WALLET_MIN_TOTAL, num, quickSplit, type CatKey, type WalletChoice } from "@/lib/my-wallet";
 import type { Recurring } from "@/lib/statement";
@@ -155,12 +155,15 @@ export function QuickEntry({
   };
   // «كمّل» in the statement's popup: one statement fills the three services (28 Nov 2026). His month by kind becomes
   // the budget of «صرفي», the repeating payments he left ticked go to «التزاماتي», and his spending answers «بطاقاتي».
-  const takeStatement = (monthly: Record<DailyCat, number>, ticked: Recurring[]) => {
+  // 30 Nov 2026 (the owner: «ما يطلع الالتزامات ويسجلها ولا يطلع العمليات في صرفي»): and the purchases themselves
+  // go among the operations of «صرفي», one by one.
+  const takeStatement = (monthly: Record<DailyCat, number>, ticked: Recurring[], ops: DailyTx[]) => {
     // For a visitor without an account they are part of his try, and go with it (lib/guest.ts): only when nothing
     // was kept in either before his statement.
     const nothingKept = !SAVED_KINDS.some((kind) => hasContent(kind, readLocalSaved(kind)?.data));
     applyBudget(monthly);
     if (ticked.length > 0) applyCommitments(ticked);
+    applyOps(ops);
     if (nothingKept || guestStatementKept()) noteGuestStatement();
     setFilled(monthly);
     setTotal(walletSpend(monthly).total);

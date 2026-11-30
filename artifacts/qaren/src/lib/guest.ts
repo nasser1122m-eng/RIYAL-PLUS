@@ -24,7 +24,7 @@ const GUEST_KEYS = ["rp-my-wallet", "rp-my-wallet-asked", "rp-my-wallet-estimate
  * to clear), and it is dropped when he signs in: from then on they are his account's.
  */
 const STATEMENT = "rp-guest-statement";
-const STATEMENT_KEYS = ["rp-commitments", "rp-commitments-at", "rp-commitments-unsent", "rp-daily", "rp-daily-at", "rp-daily-unsent"];
+const STATEMENT_KEYS = ["rp-commitments", "rp-commitments-at", "rp-commitments-unsent", "rp-daily", "rp-daily-at", "rp-daily-unsent", "rp-daily-added"];
 
 /** Whether this browser was signed in the last time we knew: the answer before the sign-in service has loaded. */
 export function wasSignedIn(): boolean {

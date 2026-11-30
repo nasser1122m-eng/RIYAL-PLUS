@@ -668,6 +668,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
         onCommitments={(list) => update({ ...state, items: [...state.items, ...recurringToItems(list, state.items, today)] })}
         onBudget={applyBudget}
         onWallet={applyWallet}
+        lead="commitments"
       />
       <AddSheet
         open={adding}

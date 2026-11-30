@@ -695,7 +695,7 @@ export function WalletDash({
           <h2 id="wm-save-t">احفظ بطاقاتك بحساب مجاني</h2>
           <p className="wm-feature-line" data-testid="wallet-save-line">
             {statementKept
-              ? "كشفك عبّى التزاماتك وميزانيتك بعد. بدون حساب تروح مع نهاية زيارتك؛ احفظها الحين وتلقاها في «التزاماتي» و«صرفي»."
+              ? "كشفك عبّى التزاماتك وميزانيتك وعملياتك بعد. بدون حساب تروح مع نهاية زيارتك؛ احفظها الحين وتلقاها في «التزاماتي» و«صرفي»."
               : "بدون حساب ما نحفظ أجوبتك، وتعيد الأسئلة كل مرة. احفظها الحين، وتنفتح لك «التزاماتي» و«صرفي» و«عروضي»."}
           </p>
           <Link href={`/sign-up?redirect_url=${encodeURIComponent("/my-wallet")}`} className="wm-feature-btn" onClick={() => trackEvent("wallet_save_cards", {})} data-testid="link-wallet-save-cards">

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { DailyTx } from "@/lib/daily";
+import { askFor } from "@/lib/purchase-ask";
 
 /** What the engine says of one purchase (api-server/src/routes/purchase-values.ts). */
 export interface PurchaseValue {
@@ -10,22 +11,30 @@ export interface PurchaseValue {
 }
 
 /**
- * «الريال الضائع» for a list of purchases: the engine values each on his own cards. Only amounts, kinds of spending and
- * card ids are sent; nothing is asked with fewer than two cards, where there is nothing to compare.
+ * «الريال الضائع» for a list of purchases: the engine values each on his own cards. Only amounts, kinds of spending,
+ * card ids and the number of each purchase's month are sent: no shop and no date.
  */
-export function useValues(txs: DailyTx[], ids: number[]): Record<string, PurchaseValue> {
+export function useValues(txs: DailyTx[], ids: number[], startDay: number): Record<string, PurchaseValue> {
   const [values, setValues] = useState<Record<string, PurchaseValue>>({});
-  const asked = useMemo(() => txs.filter((t) => t.amount > 0 && t.cardId != null && ids.includes(t.cardId)).map((t) => ({ id: t.id, amount: t.amount, category: t.cat, paid: t.cardId as number })), [txs, ids]);
-  const askedKey = JSON.stringify(asked);
+  const { parts, quiet } = useMemo(() => askFor(txs, ids, startDay), [txs, ids, startDay]);
+  const askedKey = JSON.stringify(parts);
   useEffect(() => {
-    if (asked.length === 0 || ids.length < 2) {
+    if (parts.length === 0) {
       setValues({});
       return;
     }
     let alive = true;
-    fetch("/api/purchase-values", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mine: ids.slice(0, 12), items: asked.slice(0, 300) }) })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((d: { results?: PurchaseValue[] }) => alive && setValues(Object.fromEntries((d.results ?? []).map((v) => [v.id, v]))))
+    (async () => {
+      const out: Record<string, PurchaseValue> = {};
+      for (const items of parts) {
+        const r = await fetch("/api/purchase-values", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mine: ids.slice(0, 12), items }) });
+        if (!r.ok) throw new Error(String(r.status));
+        const d = (await r.json()) as { results?: PurchaseValue[] };
+        for (const v of d.results ?? []) if (!quiet.has(v.id)) out[v.id] = v;
+      }
+      return out;
+    })()
+      .then((out) => alive && setValues(out))
       .catch(() => alive && setValues({}));
     return () => {
       alive = false;

@@ -1,6 +1,6 @@
 import { lostOf, useValues, type PurchaseValue } from "@/components/rp/purchase-values";
 import { useEffect, useMemo, useState } from "react";
-import { BellRing, FileUp, CalendarClock, Check, ChevronLeft, CirclePause, CirclePlay, Plus, Sparkles, Target, CalendarPlus, ChevronDown, Info, Lightbulb, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { BellRing, FileUp, CalendarClock, Check, ChevronLeft, ReceiptText, CirclePause, CirclePlay, Plus, Sparkles, Target, CalendarPlus, ChevronDown, Info, Lightbulb, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useListCards } from "@workspace/api-client-react";
 import { KButton, KChip, KPageHeader, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
@@ -35,7 +35,8 @@ import {
 } from "@/lib/daily";
 import { InvoiceSheet } from "@/components/rp/invoice-sheet";
 import { StatementSheet } from "@/components/rp/statement-sheet";
-import { applyWallet, recurringToItems } from "@/lib/statement-apply";
+import { applyWallet, clearAdded, loadAdded, recurringToItems } from "@/lib/statement-apply";
+import { opsByMonth } from "@/lib/statement-ops";
 import { KIND_MAIN, SpendDonut, kindTone, type DonutPart } from "@/components/rp/spend-donut";
 import { activeFirst, amountOf, commitIcs, dateAr, daysAr, daysBetween, everyLabel, inactive, loadCommit, matchCommitment, paidByMessage, saveCommit, totals, type CommitState, type Commitment } from "@/lib/commitments";
 import { proveBankMessage } from "@/lib/deals-flow";
@@ -69,8 +70,10 @@ interface Draft {
   /** One of his cards, 0 for «غيرها», null while he has not said. */
   cardId: number | null;
   at: string;
-  src: "paste" | "manual";
+  src: DailyTx["src"];
   key?: string;
+  /** Paid from his account (a statement's purchase): kept while no card of his is chosen for it. */
+  debit?: boolean;
   last4?: string | null;
   foreign?: SmsRead["foreign"];
   /**
@@ -97,6 +100,52 @@ const lastMonthsAr = (n: number): string => (n === 2 ? "شهرين" : `${n} شه
 
 const byLatest = (a: DailyTx, b: DailyTx): number => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0);
 
+/** A count of purchases as Arabic says it: «عملية واحدة», «عمليتين», «5 عمليات», «102 عملية». */
+const opsAr = (n: number): string => (n === 1 ? "عملية واحدة" : n === 2 ? "عمليتين" : n <= 10 ? `${n} عمليات` : `${n} عملية`);
+
+/**
+ * Paid from his account in another country's money: his bank takes a fee for it that is not in our data, so the
+ * engine gives no lost riyal for it (api-server/src/lib/purchase-value.ts), and the page says why in one line.
+ */
+const abroadByAccount = (t: DailyTx): boolean => t.debit === true && t.cat === "international" && t.amount > 0;
+const ABROAD_LINE = "اللي دفعته بمدى برا السعودية ما له رقم: رسوم بنكك على تحويل العملة ما نعرفها.";
+
+/** A statement's purchase whose card he has not said: nothing can be said of a lost riyal on it yet. */
+const unsaid = (t: DailyTx): boolean => t.src === "statement" && t.amount > 0 && t.cardId == null && !t.debit;
+
+/**
+ * Which card a statement's purchases were paid with, asked once for all of them (30 Nov 2026). A statement read as the
+ * first step of «بطاقاتي» comes before his cards are known, and one read with several cards in his wallet may have
+ * been left unsaid: without the card there is no lost riyal to show on any of them. His account's own card (mada)
+ * returns nothing, and is one of the answers.
+ */
+function UnsaidBar({ count, cards, onAssign, testId }: { count: number; cards: CardOption[]; onAssign: (pick: "debit" | number) => void; testId: string }) {
+  const [pick, setPick] = useState("");
+  if (count === 0 || cards.length === 0) return null;
+  return (
+    <div className="dy-unsaid" data-testid={testId}>
+      <p>{opsAr(count)} من كشفك ما نعرف بأي بطاقة دفعتها.</p>
+      <label>
+        <span>دفعتها بـ</span>
+        <select value={pick} onChange={(e) => setPick(e.target.value)} data-testid={`select-${testId}`}>
+          <option value="" disabled>
+            اختر البطاقة
+          </option>
+          <option value="debit">مدى أو من الحساب</option>
+          {cards.map((c) => (
+            <option key={c.id} value={String(c.id)}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <KButton block variant="secondary" disabled={pick === ""} onClick={() => onAssign(pick === "debit" ? "debit" : Number(pick))} testId={`button-${testId}`}>
+        احسب الضائع فيها
+      </KButton>
+    </div>
+  );
+}
+
 /** One purchase in a list: the store, its kind, card and day, the amount, and the lost riyal or the tick. */
 function TxRow({ t, v, cardName, today, onOpen }: { t: DailyTx; v: PurchaseValue | undefined; cardName: (id: number | null) => string | null; today: string; onOpen: (t: DailyTx) => void }) {
   const Icon = categoryIcon(t.cat);
@@ -107,7 +156,7 @@ function TxRow({ t, v, cardName, today, onOpen }: { t: DailyTx; v: PurchaseValue
         <span className="dy-tx-icon">{Icon ? <Icon aria-hidden /> : null}</span>
         <span className="dy-tx-words">
           <b>{t.merchant || catLabel(t.cat)}</b>
-          <span>{[catLabel(t.cat), cardName(t.cardId), dayAr(t.at, today)].filter(Boolean).join("، ")}</span>
+          <span>{[catLabel(t.cat), t.debit ? "مدى" : cardName(t.cardId), dayAr(t.at, today)].filter(Boolean).join("، ")}</span>
         </span>
         <span className="dy-tx-end">
           <b className={t.amount < 0 ? "is-back" : undefined}>
@@ -117,7 +166,7 @@ function TxRow({ t, v, cardName, today, onOpen }: { t: DailyTx; v: PurchaseValue
           {v && v.lostSar === 0 ? (
             <span className="dy-tick" data-testid="daily-tx-best">
               <Check aria-hidden />
-              <span className="sr-only">دفعت بأفضل بطاقة عندك</span>
+              <span className="sr-only">{t.debit ? "ولا بطاقة عندك كانت ترجّع عليها" : "دفعت بأفضل بطاقة عندك"}</span>
             </span>
           ) : null}
         </span>
@@ -162,6 +211,10 @@ export default function DailyPage() {
   const [reviewing, setReviewing] = useState<MonthSummary | null>(null);
   const [invoicing, setInvoicing] = useState(false);
   const [statement, setStatement] = useState(false);
+  // The purchases his statement just added: shown at once, each with its lost riyal, whatever months they fall in.
+  const [added, setAdded] = useState<DailyTx[] | null>(null);
+  // And the ones a statement added while he was on another page («بطاقاتي», «التزاماتي»): said once, at the top.
+  const [fresh, setFresh] = useState<string[]>(loadAdded);
   const [allMonths, setAllMonths] = useState(false);
   const wallet = useMemo(loadChoice, []);
   const { data: catalog = [] } = useListCards({ limit: 250 });
@@ -198,8 +251,15 @@ export default function DailyPage() {
   const plan = monthPlan(budget, spentIn(state.txs, cycle), cycle.days, cycle.dayNo);
   const byCat = spentByCat(state.txs, cycle);
 
-  const values = useValues(month, wallet.ids);
+  const values = useValues(month, wallet.ids, state.startDay);
   const { total: lostTotal, valued } = lostOf(month, values);
+  const freshOps = useMemo(() => (fresh.length === 0 ? [] : state.txs.filter((t) => fresh.includes(t.id))), [fresh, state.txs]);
+  const unsaidAll = useMemo(() => state.txs.filter(unsaid), [state.txs]);
+  // One answer for the purchases given: that card, or his account's own.
+  const assign = (ids: Set<string>, pick: "debit" | number) => {
+    update({ ...state, txs: state.txs.map((t) => (ids.has(t.id) && unsaid(t) ? (pick === "debit" ? { ...t, debit: true } : { ...t, cardId: pick }) : t)) });
+    trackEvent("statement_card", {});
+  };
 
   // A month he opens the page in has its budget noted, even when he saves nothing in it.
   useEffect(() => {
@@ -293,7 +353,7 @@ export default function DailyPage() {
     for (const d of drafts) {
       const amount = toAmount(d.amount);
       if (amount == null || d.cat == null) continue;
-      const tx: DailyTx = { id: d.id, amount: d.refund ? -amount : amount, merchant: d.merchant.trim().slice(0, 60), at: d.at, cat: d.cat, cardId: d.cardId ? d.cardId : null, src: d.src, ...(d.key ? { key: d.key } : {}) };
+      const tx: DailyTx = { id: d.id, amount: d.refund ? -amount : amount, merchant: d.merchant.trim().slice(0, 60), at: d.at, cat: d.cat, cardId: d.cardId ? d.cardId : null, ...(d.debit && !d.cardId ? { debit: true } : {}), src: d.src, ...(d.key ? { key: d.key } : {}) };
       const at = next.txs.findIndex((t) => t.id === tx.id);
       if (at >= 0) next.txs[at] = tx;
       else next.txs.push(tx);
@@ -335,6 +395,27 @@ export default function DailyPage() {
   return (
     <div className="k k-page dy" dir="rtl" data-testid="daily-page">
       <KPageHeader title="صرفي اليومي" />
+
+      {/* 30 Nov 2026: what his statement added from another page, said first: it is what he came to see. */}
+      {freshOps.length > 0 ? (
+        <button
+          type="button"
+          className="dy-fresh"
+          onClick={() => {
+            setAdded(freshOps);
+            setFresh([]);
+            clearAdded();
+          }}
+          data-testid="button-daily-fresh"
+        >
+          <ReceiptText aria-hidden />
+          <span>
+            <b>كشفك أضاف {opsAr(freshOps.length)}</b>
+            <small>شوف كل عملية، وكم ضاع عليك فيها.</small>
+          </span>
+          <ChevronLeft aria-hidden />
+        </button>
+      ) : null}
 
       {/* 27 Nov 2026 (the owner's pick of the boards): one dark plate holds the answer and the ring; then the statement
           under «أضف عملية», three small answers, one sentence of advice, and each kind against its limit. */}
@@ -565,7 +646,9 @@ export default function DailyPage() {
 
       <section className="dy-lost" data-testid="daily-lost">
         <h2 className="dy-lost-title">الريال الضائع هذا الشهر</h2>
-        {wallet.ids.length < 2 ? (
+        <UnsaidBar count={unsaidAll.length} cards={cards} onAssign={(pick) => assign(new Set(unsaidAll.map((t) => t.id)), pick)} testId="daily-unsaid" />
+        {/* With one card there is nothing to compare a card's purchase with; one paid from his account needs one card only. */}
+        {valued === 0 && (wallet.ids.length === 0 || (wallet.ids.length === 1 && !month.some((t) => t.debit))) ? (
           <p className="k-text-2">
             نحسبه لما يكون عندك بطاقتين أو أكثر في محفظتك.{" "}
             <KButton variant="link" href={WALLET}>
@@ -573,7 +656,10 @@ export default function DailyPage() {
             </KButton>
           </p>
         ) : valued === 0 ? (
-          <p className="k-text-2">سجّل عملية واختر البطاقة اللي دفعت فيها، ونقول لك لو فيه بطاقة عندك كانت ترجع أكثر.</p>
+          // The question above is what stands between him and the figure: nothing more is said under it.
+          unsaidAll.length > 0 && cards.length > 0 ? null : (
+            <p className="k-text-2">سجّل عملية واختر البطاقة اللي دفعت فيها، ونقول لك لو فيه بطاقة عندك كانت ترجع أكثر.</p>
+          )
         ) : (
           <>
             <p className="dy-lost-figure">
@@ -582,6 +668,11 @@ export default function DailyPage() {
             <p className="k-text-2">{lostTotal > 0 ? "الفرق بين اللي رجع لك واللي كان يرجع لو دفعت كل عملية بأفضل بطاقة عندك. بدون عروض البنوك." : "كل عملياتك دفعتها بأفضل بطاقة عندك."}</p>
           </>
         )}
+        {wallet.ids.length > 0 && month.some(abroadByAccount) ? (
+          <p className="k-text-2" data-testid="daily-lost-abroad">
+            {ABROAD_LINE}
+          </p>
+        ) : null}
       </section>
 
       <section className="dy-soon" aria-labelledby="dy-soon-t" data-testid="daily-soon">
@@ -680,11 +771,27 @@ export default function DailyPage() {
         month={reviewing}
         txs={state.txs}
         ids={wallet.ids}
+        startDay={state.startDay}
         cardName={cardName}
         today={today}
         onClose={() => setReviewing(null)}
         onOpen={(t) => {
           setReviewing(null);
+          setEditing(t);
+        }}
+      />
+      <AddedSheet
+        ops={added}
+        txs={state.txs}
+        ids={wallet.ids}
+        cards={cards}
+        onAssign={assign}
+        startDay={state.startDay}
+        cardName={cardName}
+        today={today}
+        onClose={() => setAdded(null)}
+        onOpen={(t) => {
+          setAdded(null);
           setEditing(t);
         }}
       />
@@ -697,6 +804,14 @@ export default function DailyPage() {
         stores={stores}
         onBudget={(limits) => update({ ...state, set: true, limits })}
         onWallet={applyWallet}
+        lead="ops"
+        onOps={(ops) => {
+          // Kept as any purchase of his is: amount, shop, day, kind and card (lib/statement-ops.ts). Then shown at once.
+          update({ ...loadDaily(), txs: [...loadDaily().txs, ...ops] });
+          setStatement(false);
+          setAdded(ops);
+          trackEvent("statement_ops", {});
+        }}
         onCommitments={(list) => {
           // The name kept is the company's as people know it; a transfer's own text is never kept (lib/statement-commitments.ts).
           const next = { ...commits, items: [...commits.items, ...recurringToItems(list, commits.items, today)] };
@@ -734,9 +849,9 @@ export default function DailyPage() {
 }
 
 /** One past month, reviewed: what it ended at, where the money went, its lost riyals, and its purchases. */
-function MonthSheet({ month, txs, ids, cardName, today, onClose, onOpen }: { month: MonthSummary | null; txs: DailyTx[]; ids: number[]; cardName: (id: number | null) => string | null; today: string; onClose: () => void; onOpen: (t: DailyTx) => void }) {
+function MonthSheet({ month, txs, ids, startDay, cardName, today, onClose, onOpen }: { month: MonthSummary | null; txs: DailyTx[]; ids: number[]; startDay: number; cardName: (id: number | null) => string | null; today: string; onClose: () => void; onOpen: (t: DailyTx) => void }) {
   const list = useMemo(() => (month ? txs.filter((t) => inCycle(t, month.cycle)).sort(byLatest) : []), [txs, month]);
-  const values = useValues(list, ids);
+  const values = useValues(list, ids, startDay);
   if (!month) return null;
   const byCat = spentByCat(txs, month.cycle);
   const top = Math.max(1, ...DAILY_CATS.map(({ key }) => byCat[key]));
@@ -780,6 +895,100 @@ function MonthSheet({ month, txs, ids, cardName, today, onClose, onOpen }: { mon
       </ul>
       <h3 className="dy-sub">عمليات الشهر ({list.length})</h3>
       <ul className="dy-list">
+        {list.map((t) => (
+          <TxRow key={t.id} t={t} v={values[t.id]} cardName={cardName} today={today} onOpen={onOpen} />
+        ))}
+      </ul>
+    </KSheet>
+  );
+}
+
+/**
+ * What his statement just added to «صرفي» (30 Nov 2026, the owner: «كشف الحساب في صرفي ما يطلع العمليات والخسارة
+ * لكل عملية»): every purchase, the latest first, each with its lost riyal, and what they come to. A statement
+ * runs over more than one of his months, and the board shows one: so they are shown here at once, and each stays in
+ * its own month under «شهورك».
+ */
+function AddedSheet({
+  ops,
+  txs,
+  ids,
+  cards,
+  onAssign,
+  startDay,
+  cardName,
+  today,
+  onClose,
+  onOpen,
+}: {
+  ops: DailyTx[] | null;
+  txs: DailyTx[];
+  ids: number[];
+  cards: CardOption[];
+  onAssign: (ids: Set<string>, pick: "debit" | number) => void;
+  startDay: number;
+  cardName: (id: number | null) => string | null;
+  today: string;
+  onClose: () => void;
+  onOpen: (t: DailyTx) => void;
+}) {
+  // As they are kept now: one he corrects or deletes from here is read again.
+  const list = useMemo(() => {
+    const mine = new Set((ops ?? []).map((t) => t.id));
+    return txs.filter((t) => mine.has(t.id)).sort(byLatest);
+  }, [ops, txs]);
+  // Valued among everything else of the same months: a card's monthly cap is counted once in a month, so a purchase
+  // has the same figure here as in its own month's list.
+  const scope = useMemo(() => {
+    const starts = new Set(list.map((t) => cycleOf(t.at.slice(0, 10), startDay).start));
+    return txs.filter((t) => starts.has(cycleOf(t.at.slice(0, 10), startDay).start));
+  }, [list, txs, startDay]);
+  const values = useValues(scope, ids, startDay);
+  if (!ops) return null;
+  const lost = lostOf(list, values);
+  const waiting = list.filter(unsaid);
+  const months = opsByMonth(list, (day) => cycleOf(day, startDay).start);
+  const now = cycleOf(today, startDay).start;
+  const here = months.find((m) => m.start === now)?.count ?? 0;
+  return (
+    <KSheet open onOpenChange={(v) => !v && onClose()} title="عمليات كشفك">
+      <div className="dy-review" data-testid="daily-added">
+        <p className="dy-review-verdict" data-testid="daily-added-count">
+          انضافت {opsAr(list.length)} لصرفي
+        </p>
+        {lost.valued > 0 ? (
+          <p className="dy-review-line" data-testid="daily-added-lost">
+            الريال الضائع فيها: <b>{moneyAr(lost.total)}</b> ريال، حسب بطاقاتك اليوم
+          </p>
+        ) : ids.length === 0 ? (
+          <p className="dy-review-line" data-testid="daily-added-nocards">
+            أضف بطاقاتك في «بطاقاتي»، ونقول لك كم ضاع عليك في كل عملية.{" "}
+            <KButton variant="link" href={WALLET}>
+              أضف بطاقاتك
+            </KButton>
+          </p>
+        ) : waiting.length === 0 && ids.length < 2 && list.some((t) => !t.debit && t.cardId != null) ? (
+          <p className="dy-review-line" data-testid="daily-added-onecard">
+            نحسب الضائع لما يكون عندك بطاقتين أو أكثر في محفظتك.{" "}
+            <KButton variant="link" href={WALLET}>
+              أضف بطاقاتك
+            </KButton>
+          </p>
+        ) : null}
+        {ids.length > 0 && list.some(abroadByAccount) ? (
+          <p className="dy-review-line" data-testid="daily-added-abroad">
+            {ABROAD_LINE}
+          </p>
+        ) : null}
+        <UnsaidBar count={waiting.length} cards={cards} onAssign={(pick) => onAssign(new Set(waiting.map((t) => t.id)), pick)} testId="daily-added-unsaid" />
+        {months.length > 1 || here < list.length ? (
+          <p className="dy-review-line" data-testid="daily-added-where">
+            {here > 0 ? `${here} منها في شهرك هذا، والباقي` : "كلها"} في شهورها تحت «شهورك».
+          </p>
+        ) : null}
+      </div>
+      <h3 className="dy-sub">العمليات ({list.length})</h3>
+      <ul className="dy-list" data-testid="daily-added-list">
         {list.map((t) => (
           <TxRow key={t.id} t={t} v={values[t.id]} cardName={cardName} today={today} onOpen={onOpen} />
         ))}
@@ -1107,7 +1316,7 @@ function EditSheet({ tx, onClose, stores, state, cards, onSave, onDelete }: { tx
   useEffect(() => {
     setSure(false);
     setMissing(false);
-    setDraft(tx ? { id: tx.id, amount: String(Math.abs(tx.amount)), refund: tx.amount < 0, merchant: tx.merchant, cat: tx.cat, catPicked: true, cardId: tx.cardId ?? 0, at: tx.at, src: tx.src, key: tx.key } : null);
+    setDraft(tx ? { id: tx.id, amount: String(Math.abs(tx.amount)), refund: tx.amount < 0, merchant: tx.merchant, cat: tx.cat, catPicked: true, cardId: tx.cardId ?? 0, at: tx.at, src: tx.src, key: tx.key, ...(tx.debit ? { debit: true } : {}) } : null);
   }, [tx]);
   if (!tx || !draft) return null;
   return (

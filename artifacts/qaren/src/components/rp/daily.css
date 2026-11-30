@@ -200,6 +200,13 @@
 :root:not(#_):not(#_):not(#_) .st-rec-set label { display: grid; gap: 2px; color: var(--seal-ink-2, #3a5a4c); font-size: 13px; }
 :root:not(#_):not(#_):not(#_) .st-rec-set select { min-height: 40px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--seal-line-2, #94b3a3); background: #fff; color: var(--seal-ink, #0b3d2e); font: inherit; font-size: 14.5px; }
 :root:not(#_):not(#_):not(#_) .st-rec-set select:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+/* 30 Nov 2026: the statement's purchases into «صرفي». Which card paid is asked once, for the whole statement. */
+:root:not(#_):not(#_):not(#_) .st-paid { display: grid; gap: 4px; color: var(--seal-ink-2, #3a5a4c); font-size: 13.5px; }
+:root:not(#_):not(#_):not(#_) .st-paid select { min-height: 44px; width: 100%; padding: 0 10px; border-radius: 10px; border: 1px solid var(--seal-line-2, #94b3a3); background: #fff; color: var(--seal-ink, #0b3d2e); font: inherit; font-size: 15px; }
+:root:not(#_):not(#_):not(#_) .st-paid select:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .st-paid select:disabled { background: var(--seal-paper, #f2f7f4); color: var(--seal-ink-2, #3a5a4c); }
+:root:not(#_):not(#_):not(#_) .st-done { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--seal-note-2, #e3f0e8); color: var(--seal-ink, #0b3d2e); font-size: 15px; font-weight: 700; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .st-done svg { width: 18px; height: 18px; flex: none; color: var(--seal-money, #0a7a50); }
 
 /* 27 Nov 2026: the board on «صرفي» (the owner's pick): the dark plate with the ring, the tiles, the meters, the dates. */
 :root:not(#_):not(#_):not(#_) .dy-plate { display: grid; justify-items: center; gap: 8px; padding: 22px 18px 20px; border-radius: 22px; background: linear-gradient(150deg, #11574A 0%, var(--seal-plate, #0b3d2e) 50%, #062219 100%); color: var(--seal-cream, #f3fbf6); text-align: center; }
@@ -377,3 +384,16 @@
 :root:not(#_):not(#_):not(#_) .st-why li span { display: grid; gap: 1px; min-width: 0; }
 :root:not(#_):not(#_):not(#_) .st-why li b { color: var(--seal-ink, #0b3d2e); font-size: 15.5px; font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .st-why li small { color: var(--seal-ink-2, #3a5a4c); font-size: 13.5px; line-height: 1.6; }
+/* 30 Nov 2026: what a statement added from another page, said once under the plate; and which card a statement's
+   purchases were paid with, asked once for all of them. */
+:root:not(#_):not(#_):not(#_) .dy-fresh { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 12px 16px; border-radius: 16px; background: var(--seal-note-2, #e3f0e8); border: 1.5px solid var(--seal-money, #0a7a50); color: var(--seal-ink, #0b3d2e); font: inherit; text-align: start; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .dy-fresh:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .dy-fresh > svg { width: 22px; height: 22px; flex: none; color: var(--seal-money, #0a7a50); }
+:root:not(#_):not(#_):not(#_) .dy-fresh span { display: grid; gap: 2px; }
+:root:not(#_):not(#_):not(#_) .dy-fresh b { font-size: 16px; font-weight: 800; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .dy-fresh small { color: var(--seal-ink, #0b3d2e); font-size: 14px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .dy-unsaid { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: #fff; border: 1px solid var(--seal-line-2, #94b3a3); }
+:root:not(#_):not(#_):not(#_) .dy-unsaid p { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: 15px; font-weight: 700; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .dy-unsaid label { display: grid; gap: 4px; color: var(--seal-ink-2, #3a5a4c); font-size: 13.5px; }
+:root:not(#_):not(#_):not(#_) .dy-unsaid select { min-height: 44px; width: 100%; padding: 0 10px; border-radius: 10px; border: 1px solid var(--seal-line-2, #94b3a3); background: #fff; color: var(--seal-ink, #0b3d2e); font: inherit; font-size: 15px; }
+:root:not(#_):not(#_):not(#_) .dy-unsaid select:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }

@@ -117,8 +117,12 @@ const HEAD_BALANCE = /(رصيد|balance)/i;
 /** Words that say a row is a purchase: with a balance beside it, they tell an account (it falls) from a card's debt (it rises). */
 const BOUGHT = /(\bpos\b|purchase|شراء|مشتريات|نقاط\s*(?:ال)?بيع)/i;
 const INCOME = /(راتب|رواتب|salary|payroll|إيداع|ايداع|deposit|refund|استرجاع|استرداد|reversal|cashback|كاش باك)/i;
-/** Money that only moves between his own things: never spending, never a commitment. */
-const OWN = /(سداد بطاقة|تسديد بطاقة|card payment|سحب نقدي|صراف|\batm\b|cash withdrawal)/i;
+/**
+ * Money that only moves between his own things: never spending, never a commitment. A transfer to his own account at
+ * another bank is one of them (30 Nov 2026): a bank's statement prints the purpose chosen for a transfer, and «حسابي
+ * في بنك آخر» is one of the purposes it offers. Such rows had been counted among his payments.
+ */
+const OWN = /(سداد بطاقة|تسديد بطاقة|card payment|سحب نقدي|صراف|\batm\b|cash withdrawal|حساب(?:ي|اتي)\s+في\s+(?:ال)?بنك|لحساب(?:ي|اتي)(?![\u0600-\u06FF])|بين\s+حساباتي|\bown\s+account|between\s+(?:my|own)\s+accounts)/i;
 const MOVE = /(حوالة|حواله|تحويل|transfer|سداد|sadad)/i;
 /**
  * The bank's own charge for moving money, and the tax on that charge: a few halalas beside each transfer, on a row
@@ -628,6 +632,17 @@ export interface Recurring {
   varies?: boolean;
   /** Paid by a transfer or through SADAD, not at a till or a site: no card returns anything on it. */
   move?: boolean;
+  /**
+   * A service charged by use: the same amount taken many times, online or from abroad. `amount` is what it came to
+   * in a month (so `varies` is set), and `times` how often it was charged. Never ticked for him: he says what it is.
+   */
+  usage?: boolean;
+  /**
+   * Its payments are still among the kinds' sums: one statement could not show that it is a commitment (a service
+   * charged by use, or a payment seen once that is his to judge). Whoever adds what repeats to those sums leaves
+   * it out (lib/statement-pitch.ts), or it would be counted twice.
+   */
+  counted?: boolean;
 }
 
 /** A second opinion on a name we did not know (lib/statement-ai.ts), by the name's key. */
@@ -640,7 +655,11 @@ export interface SummaryOptions {
   /** Divide the sums by this many months (lastMonths), instead of the calendar months the rows fall in. */
   months?: number;
   verdicts?: Record<string, Verdict>;
-  /** Also show a subscription or a bill seen only once, unticked: a single month cannot show that it repeats. */
+  /**
+   * Leave out what one statement cannot show to repeat: a subscription or a bill seen once, and a service charged
+   * by use. They are shown unless this is false (30 Nov 2026: a statement of one month, the commonest one, showed no
+   * commitment at all).
+   */
   once?: boolean;
 }
 
@@ -670,9 +689,36 @@ function everyOf(months: string[]): RecurEvery | null {
 }
 
 const middle = (xs: number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
-
 /** Everyday spending: a shop of these kinds visited every month is spending, never a commitment. */
 const EVERYDAY: DailyCat[] = ["groceries", "dining", "fuel", "shopping"];
+const dayCount = (date: string): number => Math.round(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))) / 86_400_000);
+
+/**
+ * The payments of one company as the lines he holds with it. A company that sends bills may take two a month from
+ * him (a phone's line and the home's internet): each month's payments are taken by size, the largest with the
+ * largest, so each line is followed on its own. One payment a month at most is one line.
+ */
+function lanesOf(list: StatementTx[]): StatementTx[][] {
+  const byMonth = new Map<string, StatementTx[]>();
+  for (const t of list) byMonth.set(t.date.slice(0, 7), [...(byMonth.get(t.date.slice(0, 7)) ?? []), t]);
+  const most = Math.max(...[...byMonth.values()].map((m) => m.length));
+  if (most <= 1) return [list];
+  const lanes: StatementTx[][] = Array.from({ length: most }, () => []);
+  for (const month of byMonth.values()) [...month].sort((a, b) => b.amount - a.amount).forEach((t, i) => lanes[i]!.push(t));
+  return lanes;
+}
+
+/**
+ * A service charged by use: the same name three times or more, each time for about the same amount (a twentieth
+ * either way), bought online or from abroad, and not from a shop of everyday spending. One coffee three times at one
+ * price is paid at a till, and is not this. Four charges in five must say online or abroad: such a service now and
+ * then takes one in riyals, and the statement then prints that one as a purchase at home.
+ */
+const chargedByUse = (list: StatementTx[], cat: DailyCat | null): boolean => {
+  if (list.length < 3 || list[0].move || list[0].person || (cat != null && EVERYDAY.includes(cat))) return false;
+  const mid = middle(list.map((t) => t.amount));
+  return list.every((t) => Math.abs(t.amount - mid) <= mid * 0.05) && list.filter((t) => t.abroad || t.online).length >= list.length * 0.8;
+};
 
 /**
  * A purchase's kind: what he answered and what the library knows of the shop; then the names a statement here
@@ -691,7 +737,7 @@ const knownKind = (t: StatementTx, answered: Record<string, DailyCat>, stores: K
   const byCode = mccKind(t.mcc);
   return ownKind(t.merchant, answered, stores) ?? (byCode && byCode !== "own" ? byCode : null);
 };
-const catOf = (t: StatementTx, answered: Record<string, DailyCat>, stores: KnownStore[], verdicts: Record<string, Verdict>): DailyCat | null =>
+export const catOf = (t: StatementTx, answered: Record<string, DailyCat>, stores: KnownStore[], verdicts: Record<string, Verdict>): DailyCat | null =>
   knownKind(t, answered, stores) ?? verdicts[merchantKey(t.merchant)]?.cat ?? (t.online ? "online" : null);
 
 /**
@@ -701,7 +747,16 @@ const catOf = (t: StatementTx, answered: Record<string, DailyCat>, stores: Known
  * twelve), once each time, on about the same day (five days either way) and for about the same amount (a twentieth
  * either way). Then its name decides: a company that sells a subscription or sends a bill is one; a row that says rent
  * or instalment is asked about under that name; a restaurant or a shop is dropped; any other name is shown unticked,
- * for him to judge. What he may add is a commitment, so it is left out of the kinds' sums.
+ * for him to judge. What repeats is a commitment, so it is left out of the kinds' sums.
+ *
+ * What one statement cannot show to repeat is shown too (30 Nov 2026: a statement of one month, the commonest one,
+ * had shown no commitment at all):
+ *  - a payment to a company that sells nothing but a subscription or only sends bills, seen once; two in a month to
+ *    such a company are two lines, each its own row. A recent one is ticked for him, and is out of the sums like
+ *    anything that repeats: the name itself settles what it is;
+ *  - a name the second opinion took for a subscription or a bill, seen once;
+ *  - a service charged by use: the same amount many times, online or from abroad, with what it came to in a month.
+ * The last two are his to judge: they stay in the sums as the spending they may be, and are marked `counted`.
  */
 export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>, stores: KnownStore[], opts: SummaryOptions = {}): StatementSummary {
   const verdicts = opts.verdicts ?? {};
@@ -713,44 +768,65 @@ export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>
     if (key.length >= 3) byName.set(key, [...(byName.get(key) ?? []), t]);
   }
   const recurring: Recurring[] = [];
-  const repeats = new Set<string>();
-  for (const [key, list] of byName) {
-    const name = list[0].merchant;
+  // The rows of what repeats: out of the kinds' sums, ticked or not (the page says so over the sums).
+  const repeats = new Set<StatementTx>();
+  const latest = txs.reduce((m, t) => (t.date > m ? t.date : m), "");
+  for (const [key, all] of byName) {
+    const name = all[0].merchant;
     const said = verdicts[key];
-    const move = list[0].move === true;
-    const person = list[0].person === true;
-    if (list.length === 1) {
-      // Once only: shown, unticked, when the name sells nothing but a subscription or sends a bill.
-      const kind: RecurKind | null = !opts.once || person ? null : ONLY_SUBS.test(name) ? "sub" : ONLY_BILLS.test(name) ? "bill" : said?.kind === "sub" || said?.kind === "bill" ? said.kind : null;
-      if (kind) recurring.push({ key, name, ...(said?.label ? { label: said.label } : {}), amount: list[0].amount, times: 1, day: Number(list[0].date.slice(8, 10)), kind, every: "month", sure: false, ...(move ? { move: true } : {}) });
-      continue;
-    }
-    const seen = list.map((t) => t.date.slice(0, 7));
-    if (new Set(seen).size !== list.length) continue;
-    const every = everyOf(seen);
-    if (!every) continue;
-    const mid = middle(list.map((t) => t.amount));
-    const days = list.map((t) => Number(t.date.slice(8, 10)));
-    const kind: RecurKind | null = ruleKind(name) ?? (isKind(said?.kind) ? said.kind : null);
-    // The same amount each time, on about the same day. A bill is the one that may change from month to month
-    // (electricity, water, a phone's line): it comes once a month from a company that sends bills, and what is
-    // kept for it is the average of what it came to.
-    const steady = list.every((t) => Math.abs(t.amount - mid) <= mid * 0.05);
-    const bill = kind === "bill" && !person && (ONLY_BILLS.test(name) || BILL_NAMES.test(name) || said?.kind === "bill");
-    if (steady ? Math.max(...days) - Math.min(...days) > 5 : !bill || Math.max(...days) - Math.min(...days) > 12) continue;
-    const cat = catOf(list[0], answered, stores, verdicts);
-    // A plain transfer with no word for what it is, and an everyday shop, are not commitments.
-    if (!kind && (move || (cat && EVERYDAY.includes(cat)))) continue;
-    const last = [...list].sort((a, b) => b.date.localeCompare(a.date))[0];
-    const amount = steady ? mid : Math.round(list.reduce((sum, t) => sum + t.amount, 0) / list.length);
-    recurring.push({ key, name: last.merchant, ...(said?.label && !person ? { label: said.label } : {}), amount, times: list.length, day: Number(last.date.slice(8, 10)), kind: kind ?? "sub", every, sure: kind != null, ...(person ? { person: true } : {}), ...(steady ? {} : { varies: true }), ...(move ? { move: true } : {}) });
-    // Every row shown under «يتكرر» is out of the kinds' sums, ticked or not: the page says so over the sums.
-    repeats.add(key);
+    const move = all[0].move === true;
+    const person = all[0].person === true;
+    // A name that sells nothing but a subscription, or only sends bills: one payment says what it is.
+    const pure: RecurKind | null = person ? null : ONLY_SUBS.test(name) ? "sub" : ONLY_BILLS.test(name) ? "bill" : null;
+    const lanes = pure ? lanesOf(all) : [all];
+    lanes.forEach((list, lane) => {
+      const rowKey = lane === 0 ? key : `${key} #${lane + 1}`;
+      if (list.length === 1) {
+        // Once only: one statement cannot show that it repeats. Shown when the name itself says what it is, and
+        // ticked for him when that payment is a recent one (within five weeks of the statement's last day); a name
+        // the second opinion took for a subscription or a bill is shown for him to judge.
+        const kind: RecurKind | null = opts.once === false || person ? null : (pure ?? (said?.kind === "sub" || said?.kind === "bill" ? said.kind : null));
+        if (!kind) return;
+        const sure = pure != null && dayCount(latest) - dayCount(list[0].date) <= 35;
+        recurring.push({ key: rowKey, name, ...(said?.label ? { label: said.label } : {}), amount: list[0].amount, times: 1, day: Number(list[0].date.slice(8, 10)), kind, every: "month", sure, ...(move ? { move: true } : {}), ...(sure ? {} : { counted: true }) });
+        // The one the name itself settles is a commitment like any that repeats: out of the kinds' sums. The ones
+        // left for him to judge stay spending.
+        if (sure) repeats.add(list[0]);
+        return;
+      }
+      const seen = list.map((t) => t.date.slice(0, 7));
+      const last = [...list].sort((a, b) => b.date.localeCompare(a.date))[0];
+      const cat = catOf(list[0], answered, stores, verdicts);
+      if (new Set(seen).size !== list.length) {
+        // More than once in a month: shopping at a place he likes, unless it is a service charged by use.
+        if (opts.once !== false && said?.kind !== "none" && chargedByUse(list, cat)) {
+          const total = list.reduce((sum, t) => sum + t.amount, 0);
+          recurring.push({ key: rowKey, name: last.merchant, ...(said?.label ? { label: said.label } : {}), amount: Math.round(total / new Set(seen).size), times: list.length, day: Number(last.date.slice(8, 10)), kind: isKind(said?.kind) ? said.kind : "sub", every: "month", sure: false, varies: true, usage: true, counted: true });
+        }
+        return;
+      }
+      const every = everyOf(seen);
+      if (!every) return;
+      const mid = middle(list.map((t) => t.amount));
+      const days = list.map((t) => Number(t.date.slice(8, 10)));
+      const kind: RecurKind | null = ruleKind(name) ?? (isKind(said?.kind) ? said.kind : null);
+      // The same amount each time, on about the same day. A bill is the one that may change from month to month
+      // (electricity, water, a phone's line): it comes once a month from a company that sends bills, and what is
+      // kept for it is the average of what it came to.
+      const steady = list.every((t) => Math.abs(t.amount - mid) <= mid * 0.05);
+      const bill = kind === "bill" && !person && (ONLY_BILLS.test(name) || BILL_NAMES.test(name) || said?.kind === "bill");
+      if (steady ? Math.max(...days) - Math.min(...days) > 5 : !bill || Math.max(...days) - Math.min(...days) > 12) return;
+      // A plain transfer with no word for what it is, and an everyday shop, are not commitments.
+      if (!kind && (move || (cat && EVERYDAY.includes(cat)))) return;
+      const amount = steady ? mid : Math.round(list.reduce((sum, t) => sum + t.amount, 0) / list.length);
+      recurring.push({ key: rowKey, name: last.merchant, ...(said?.label && !person ? { label: said.label } : {}), amount, times: list.length, day: Number(last.date.slice(8, 10)), kind: kind ?? "sub", every, sure: kind != null, ...(person ? { person: true } : {}), ...(steady ? {} : { varies: true }), ...(move ? { move: true } : {}) });
+      for (const t of list) repeats.add(t);
+    });
   }
   const sums = Object.fromEntries(DAILY_CATS.map(({ key }) => [key, 0])) as Record<DailyCat, number>;
   let unknown = 0;
   for (const t of txs) {
-    if (t.move || repeats.has(merchantKey(t.merchant))) continue;
+    if (t.move || repeats.has(t)) continue;
     const cat = catOf(t, answered, stores, verdicts);
     if (!cat) unknown++;
     sums[cat ?? "other"] += t.amount;
@@ -761,8 +837,8 @@ export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>
 
 /**
  * The names worth a second opinion, and no other name leaves the device: shops whose kind our own rules and names
- * could not tell, and names that look like a commitment (once a month, for about the same amount, or a company that
- * sends bills), for the name people know them by. A shop of everyday spending that he visits every month is asked
+ * could not tell, and names that look like a commitment (once a month, for about the same amount, a company that
+ * sends bills, or a service charged by use), for the name people know them by. A shop of everyday spending that he visits every month is asked
  * about by nobody. Never a transfer: its text may name a person. The largest spending first, so a cap leaves out the
  * least of it.
  */
@@ -786,7 +862,7 @@ export function namesToAsk(txs: StatementTx[], answered: Record<string, DailyCat
   };
   return [...by.entries()]
     // A bill paid through SADAD is never spending on a kind, so its kind is not asked; who sends it may be.
-    .filter(([, r]) => (!r.move && r.kind == null) || repeats(r) || ONLY_SUBS.test(r.name) || ONLY_BILLS.test(r.name))
+    .filter(([, r]) => (!r.move && r.kind == null) || repeats(r) || ONLY_SUBS.test(r.name) || ONLY_BILLS.test(r.name) || chargedByUse(r.list, r.kind))
     .sort((a, b) => b[1].sum - a[1].sum)
     .slice(0, max)
     .map(([key, r]) => ({ key, name: r.name }));
