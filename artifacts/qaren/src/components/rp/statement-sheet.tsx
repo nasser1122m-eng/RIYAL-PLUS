@@ -6,7 +6,7 @@ import { getListCardsQueryKey, useListCards } from "@workspace/api-client-react"
 import { KButton, KChip, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
 import { StatementPitch } from "@/components/rp/statement-pitch";
-import { trackEvent } from "@/lib/analytics";
+import { countViaName, trackEvent } from "@/lib/analytics";
 import { LEFT_MAX, dateAr, lastFrom } from "@/lib/commitments";
 import { DAILY_CATS, budgetOf, loadDaily, moneyAr, riyadhNow, type DailyCat, type DailyTx, type KnownStore } from "@/lib/daily";
 import { loadChoice } from "@/lib/my-wallet";
@@ -611,7 +611,7 @@ export function StatementSheet({
                               const v = e.target.value;
                               if (v === "") sayWhat(raw, biller, null);
                               else if (v === "name:") setEdits((now) => ({ ...now, [r.key]: { ...now[r.key], what: { name: "" } } }));
-                              else if (v.startsWith("name:")) sayWhat(raw, biller, { name: v.slice(5) });
+                              else if (v.startsWith("name:")) (sayWhat(raw, biller, { name: v.slice(5) }), countViaName(biller, v.slice(5)));
                               else sayWhat(raw, biller, whatOf(v, raw.amount));
                             }}
                             data-testid={`select-statement-via-${slug}`}
@@ -638,7 +638,12 @@ export function StatementSheet({
                               placeholder="اكتب اسم الاشتراك"
                               aria-label="اسم الاشتراك"
                               onChange={(e) => setEdits((now) => ({ ...now, [r.key]: { ...now[r.key], what: { name: e.target.value } } }))}
-                              onBlur={(e) => saveVia(biller, raw.amount, e.target.value.trim().length >= 2 ? { name: e.target.value } : null)}
+                              onBlur={(e) => {
+                                const name = e.target.value.trim();
+                                saveVia(biller, raw.amount, name.length >= 2 ? { name } : null);
+                                // The name alone is counted, so we learn which subscriptions to add a price for.
+                                if (name.length >= 2) countViaName(biller, name);
+                              }}
                               data-testid={`input-statement-via-${slug}`}
                             />
                           ) : null}
