@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { deflateRawSync } from "node:zlib";
 import type { Commitment } from "./commitments";
-import { amountOf, dateOf, headKind, lastMonths, namesToAsk, readRows, readStatement, shopOf, summarize, type Recurring, type StatementTx } from "./statement";
+import { amountOf, dateOf, foldFees, headKind, lastMonths, namesToAsk, readRows, readStatement, shopOf, summarize, type Recurring, type StatementTx } from "./statement";
 import { safeName, secondOpinion } from "./statement-ai";
 import { commitName, commitmentsFrom } from "./statement-commitments";
 import { nameCategory } from "./statement-names";
@@ -1081,4 +1081,75 @@ test("the bank's own code for a merchant: the kinds the site knows, «أخرى»
   assert.deepEqual(["5912", "8011", "7230", "7542", "0742", "9399"].map(mccKind), ["other", "other", "other", "other", "other", "other"]);
   assert.deepEqual(["6540", "6012", "6011", "4829"].map(mccKind), ["own", "own", "own", "own"]);
   assert.deepEqual([undefined, "", "12", "abcd", "54111"].map((c) => mccKind(c)), [null, null, null, null, null]);
+});
+
+// ------------------------------------------------------------------ the bank's fee on a purchase made abroad
+
+test("the bank's fee on a purchase made abroad, printed on a row of its own, goes with its purchase", () => {
+  // The owner's statement, 30 Nov 2026 (amounts as she read them out; the rows are made up): two payments to Apple,
+  // and under each the bank's 2% with its tax. The sheet had shown four subscriptions.
+  const r = readStatement(
+    ["Date,Description,Debit,Credit", "16/11/2026,APPLE.COM/BILL,50.00,", "16/11/2026,APPLE.COM/BILL,1.15,", "21/11/2026,APPLE.COM/BILL,3.99,", "21/11/2026,APPLE.COM/BILL,0.09,", "22/11/2026,POS PURCHASE PANDA 1123 RIYADH,120.50,"].join("\n"),
+  );
+  assert.deepEqual(
+    r.txs.map((t) => [t.merchant, t.amount, t.fee ?? 0, t.abroad === true]),
+    [["APPLE.COM/BILL", 50, 1.15, true], ["APPLE.COM/BILL", 3.99, 0.09, true], ["PANDA RIYADH", 120.5, 0, false]],
+  );
+  assert.equal(r.fees, 2);
+  const s = summarize(r.txs, {}, []);
+  assert.deepEqual(s.recurring.map((x) => [x.amount, x.fee, x.times]), [[50, 1.15, 1], [3.99, 0.09, 1]], "two subscriptions, each with the fee the bank took on it");
+});
+
+test("a fee the statement names is put on its purchase; its tax on a third row goes with it", () => {
+  const says = readStatement(["Date,Description,Debit,Credit", "05/11/2026,ONLINE PURCHASE SOFTCO INC,200.00,", "06/11/2026,INTERNATIONAL TRANSACTION FEE,5.50,", "06/11/2026,VAT ON FEE,0.83,"].join("\n"));
+  // 2.75% of 200 is 5.50; the tax row is the bank's own charge, which the reader has always left out.
+  assert.deepEqual(says.txs.map((t) => [t.merchant, t.amount, t.fee]), [["SOFTCO INC", 200, 5.5]]);
+  const named = foldFees(
+    [
+      { date: "2026-11-05", merchant: "SOFTCO INC", amount: 200 },
+      { date: "2026-11-05", merchant: "SOFTCO INC", amount: 4 },
+      { date: "2026-11-05", merchant: "SOFTCO INC", amount: 0.6 },
+    ],
+    [],
+  );
+  assert.deepEqual(named.txs, [{ date: "2026-11-05", merchant: "SOFTCO INC", amount: 200, abroad: true, fee: 4.6 }], "2% of it, and 15% of that");
+  assert.equal(named.folded, 2);
+});
+
+test("a small payment to the same company is no fee unless it is one of the banks' shares to the halala", () => {
+  // Two subscriptions bought through one store on one day: 3.99 is 3.99% of 99.99, and no bank's fee.
+  const two = foldFees([
+    { date: "2026-11-16", merchant: "APPLE.COM/BILL", amount: 99.99 },
+    { date: "2026-11-16", merchant: "APPLE.COM/BILL", amount: 3.99 },
+  ]);
+  assert.equal(two.folded, 0);
+  assert.equal(two.txs.length, 2);
+  // The same share at another shop, or a week later, is nobody's fee.
+  assert.equal(foldFees([{ date: "2026-11-16", merchant: "PANDA", amount: 50 }, { date: "2026-11-16", merchant: "HERFY", amount: 1.15 }]).folded, 0);
+  assert.equal(foldFees([{ date: "2026-11-16", merchant: "APPLE.COM/BILL", amount: 50 }, { date: "2026-11-23", merchant: "APPLE.COM/BILL", amount: 1.15 }]).folded, 0);
+  // A card's yearly fee is a payment of his own: it says «fee», and is no share of anything bought that day.
+  const yearly = readStatement(["Date,Description,Debit,Credit", "10/11/2026,POS PURCHASE JARIR,500.00,", "10/11/2026,ANNUAL CARD FEE,402.50,"].join("\n"));
+  assert.equal(yearly.txs.length, 2);
+  assert.equal(yearly.fees, undefined);
+  // Two purchases of one amount on one day, and one fee each.
+  const twice = foldFees([
+    { date: "2026-11-16", merchant: "SOFTCO", amount: 100 },
+    { date: "2026-11-16", merchant: "SOFTCO", amount: 2.3 },
+    { date: "2026-11-16", merchant: "SOFTCO", amount: 100 },
+    { date: "2026-11-16", merchant: "SOFTCO", amount: 2.3 },
+  ]);
+  assert.deepEqual(twice.txs.map((t) => [t.amount, t.fee]), [[100, 2.3], [100, 2.3]]);
+});
+
+test("the fee is money he paid: the kinds' sums and «صرفي» count it with its purchase", async () => {
+  const { opsFrom } = await import("./statement-ops");
+  const txs: StatementTx[] = foldFees([
+    { date: "2026-11-16", merchant: "SOFTCO INC", amount: 100, online: true },
+    { date: "2026-11-16", merchant: "SOFTCO INC", amount: 2.3 },
+  ]).txs;
+  const s = summarize(txs, {}, [], { months: 1 });
+  assert.equal(Object.values(s.monthly).reduce((a, b) => a + b, 0), 100, "102.30, to the ten");
+  assert.equal(s.monthly.international, 100, "the bank charged it as bought abroad");
+  const plan = opsFrom(txs, { answered: {}, stores: [], verdicts: {}, paid: null, leave: new Set(), have: [] });
+  assert.deepEqual(plan.add.map((t) => [t.merchant, t.amount]), [["SOFTCO INC", 102.3]]);
 });

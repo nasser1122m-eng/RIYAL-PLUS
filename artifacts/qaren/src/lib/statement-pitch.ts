@@ -197,7 +197,10 @@ export function subsBack(recurring: Recurring[], today: string): SubsBack {
 
   // Subscriptions: the plan he is on, by the company's name and its published price to the half riyal.
   const picked: Record<string, string> = {};
+  // A payment through a store, whose plan he confirmed himself (lib/statement-via.ts).
+  for (const r of monthlyOnes) if (r.what && "service" in r.what && r.what.plan && !picked[r.what.service]) picked[r.what.service] = r.what.plan;
   for (const r of monthlyOnes) {
+    if (r.what) continue;
     const plans = ready.filter((p) => p.ref.type === "service" && Math.abs(p.price - r.amount) <= 0.5).map(fromReady);
     const hit = matchCommitment(plans, r.name, r.amount) ?? (r.label ? matchCommitment(plans, r.label, r.amount) : null);
     if (hit?.ref?.type === "service" && !picked[hit.ref.service]) picked[hit.ref.service] = hit.ref.plan;

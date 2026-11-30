@@ -86,7 +86,8 @@ export function opsFrom(txs: StatementTx[], o: OpsOptions): OpsPlan {
     const cardId = o.paid && o.paid !== "debit" ? o.paid.cardId : null;
     plan.add.push({
       id: newId(),
-      amount: Math.round(t.amount * 100) / 100,
+      // With the bank's own fee on it, when the statement printed one: that is what the purchase cost him.
+      amount: Math.round((t.amount + (t.fee ?? 0)) * 100) / 100,
       merchant: t.merchant.trim().slice(0, 60),
       // A statement gives a day and no hour: noon, so the day is the same wherever it is read.
       at: `${t.date}T12:00`,

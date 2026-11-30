@@ -424,3 +424,22 @@
 :root:not(#_):not(#_):not(#_) .dy-shops small { color: var(--seal-ink-2, #3a5a4c); font-size: 13px; }
 :root:not(#_):not(#_):not(#_) .dy-shops em { font-style: normal; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 :root:not(#_):not(#_):not(#_) .dy-biggest { margin: 12px 0 0; color: var(--seal-ink, #0b3d2e); font-size: 15px; line-height: 1.7; font-variant-numeric: tabular-nums; }
+
+/* «كشف حسابك», a ticked row: what a payment through a store is for, and what a phone bill carries besides the line
+   (30 Nov 2026). Both are one quiet line until he answers. */
+:root:not(#_):not(#_):not(#_) .st-via, :root:not(#_):not(#_):not(#_) .st-extra { display: grid; gap: 6px; }
+:root:not(#_):not(#_):not(#_) .st-via-q { color: var(--seal-ink-2, #3a5a4c); font-size: 13.5px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .st-via-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Every button of the list is drawn as a row's own (`.st-rec button`), so these say all of their own look. */
+:root:not(#_):not(#_):not(#_) .st-rec .st-via-chips button { display: inline-flex; align-items: center; justify-content: center; width: auto; min-height: 40px; padding: 0 14px; border: 1.5px solid var(--seal-line-2, #94b3a3); border-radius: 999px; background: #fff; color: var(--seal-ink, #0b3d2e); font-size: 14.5px; font-weight: 600; box-shadow: none; }
+:root:not(#_):not(#_):not(#_) .st-rec .st-via-chips button[aria-checked="true"] { border-color: var(--seal-ink, #0b3d2e); background: var(--seal-ink, #0b3d2e); color: #fff; }
+:root:not(#_):not(#_):not(#_) .st-via-other { display: grid; gap: 6px; }
+:root:not(#_):not(#_):not(#_) .st-via-other select, :root:not(#_):not(#_):not(#_) .st-via-name, :root:not(#_):not(#_):not(#_) .st-extra-row select, :root:not(#_):not(#_):not(#_) .st-extra-row input { min-height: 44px; min-width: 0; width: 100%; padding: 0 10px; border-radius: 10px; border: 1px solid var(--seal-line-2, #94b3a3); background: #fff; color: var(--seal-ink, #0b3d2e); font: inherit; font-size: 14.5px; }
+:root:not(#_):not(#_):not(#_) .st-via-other select:focus-visible, :root:not(#_):not(#_):not(#_) .st-via-name:focus-visible, :root:not(#_):not(#_):not(#_) .st-extra-row select:focus-visible, :root:not(#_):not(#_):not(#_) .st-extra-row input:focus-visible, :root:not(#_):not(#_):not(#_) .st-extra-x:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .st-extra-row { display: grid; grid-template-columns: minmax(0, 1fr) 92px 44px; gap: 6px; align-items: center; }
+:root:not(#_):not(#_):not(#_) .st-extra-row input { text-align: center; font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .st-rec .st-extra-row .st-extra-x { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 1px solid var(--seal-line-2, #94b3a3); border-radius: 10px; background: #fff; color: var(--seal-ink, #0b3d2e); font: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .st-rec .st-extra .st-extra-add { display: inline-flex; justify-self: start; width: auto; min-height: 40px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--seal-money, #0a7a50); font-size: 14px; font-weight: 600; text-align: start; text-decoration: underline; text-underline-offset: 4px; }
+:root:not(#_):not(#_):not(#_) .st-extra-rest { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: 14px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .st-extra-rest b { font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .st-extra-rest.is-over { color: #B3261E; font-weight: 600; }

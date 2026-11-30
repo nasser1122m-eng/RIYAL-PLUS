@@ -41,6 +41,12 @@ export interface StatementTx {
   abroad?: boolean;
   /** The merchant's category code as the bank printed it beside the purchase («MCC-5411»): the bank's own word for the shop's kind. */
   mcc?: string;
+  /**
+   * The bank's own fee on this purchase (a purchase made abroad), when the statement prints it on a row of its own:
+   * riyals, with its tax. It is money he paid, so the sums count it with the purchase; it is no purchase of its own,
+   * and `amount` stays what the shop took (see foldFees).
+   */
+  fee?: number;
 }
 
 export interface StatementRead {
@@ -64,6 +70,8 @@ export interface StatementRead {
    * (`ok` well under `checked`), the reading and the statement disagree, and the figures are not to be relied on.
    */
   proof?: { checked: number; ok: number; off: number; fixed: number };
+  /** Rows that were the bank's fee on a purchase made abroad, and are counted with that purchase (StatementTx.fee). */
+  fees?: number;
 }
 
 /** A statement as a table: each row its cells, as read from the file. */
@@ -130,6 +138,69 @@ const MOVE = /(حوالة|حواله|تحويل|transfer|سداد|sadad)/i;
  * (A purchase's row may name a tax too, «VAT CHRG: 0.00»: a row that says it is a purchase is one.)
  */
 const BANK_FEE = /(رسوم\s+(?:ال)?(?:تحويل|حوال[ةه])|ضريبة\s+القيمة\s+المضافة|transfer\s+(?:fee|charge)s?|vat\s+on\s+(?:fee|charge)s?)/i;
+/**
+ * The bank's fee on a purchase made abroad, printed on a row of its own (30 Nov 2026, the owner's statement: four
+ * rows under «آبل», 50.00 and 1.15 on one day, 3.99 and 0.09 on another, and the sheet took all four for
+ * subscriptions). Such a row is a share of the purchase beside it: what the banks here publish for a purchase made
+ * abroad, alone or with the 15% tax on it. A statement may also print that tax on a third row.
+ *
+ * A row is taken for a purchase's fee only when nothing is guessed:
+ *  - it carries the purchase's own name, falls on its day or the day after, and is one of those shares of it to the
+ *    halala; or
+ *  - the row itself says it is a fee, and carries the purchase's name (then any small share, up to three days on); or
+ *  - the row itself says it is a fee, names no shop, and is one of those shares of a purchase of the same days.
+ * Anything else stays the row it was: a card's yearly fee is a payment of his own, and one to follow.
+ */
+const FEE_WORD = /(رسوم|عمول[ةه]|\bfees?\b|\bcharges?\b(?!\s*:)|commission|mark-?up)/i;
+const FEE_BASES = [1, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.5];
+const FEE_SHARES: number[] = [...FEE_BASES, ...FEE_BASES.map((b) => b * 1.15)].map((b) => b / 100);
+/** A bank rounds a fee to the halala, or cuts it there: a halala either way. */
+const feeFits = (fee: number, on: number): boolean => FEE_SHARES.some((share) => Math.abs(fee - on * share) <= 0.0101);
+const dayNo = (iso: string): number => Math.round(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / 86_400_000);
+
+/**
+ * The rows that are a purchase's fee, put on their purchase and taken out of the list. `says[i]`: row i's own words
+ * call it a fee. A purchase takes one fee (and that fee's tax); the nearest row wins when two could be its purchase.
+ */
+export function foldFees(txs: StatementTx[], says: boolean[] = []): { txs: StatementTx[]; folded: number } {
+  const keys = txs.map((t) => merchantKey(t.merchant));
+  const gone = new Set<number>();
+  const fees = new Map<number, number>();
+  txs.forEach((f, i) => {
+    if (f.move || f.person || !(f.amount > 0)) return;
+    let best = -1;
+    let bestScore = Infinity;
+    txs.forEach((p, j) => {
+      if (j === i || gone.has(j) || fees.has(j) || says[j] || p.move || p.person) return;
+      const share = f.amount / p.amount;
+      if (!(p.amount > f.amount) || share < 0.004 || share > 0.05) return;
+      const days = dayNo(f.date) - dayNo(p.date);
+      const named = keys[i].length >= 3 && keys[j].length >= 3 && (keys[i] === keys[j] || ` ${keys[i]} `.includes(` ${keys[j]} `));
+      if (!named && !says[i]) return;
+      if (days < 0 || days > (says[i] ? 3 : 1)) return;
+      if (!(named && says[i]) && !feeFits(f.amount, p.amount)) return;
+      const score = days * 1000 + Math.abs(i - j);
+      if (score < bestScore) {
+        best = j;
+        bestScore = score;
+      }
+    });
+    if (best < 0) return;
+    gone.add(i);
+    fees.set(best, f.amount);
+    // The tax on that fee, on a row of its own: 15% of it, the same day, under the same name or its own word.
+    const tax = txs.findIndex((v, k) => k !== i && k !== best && !gone.has(k) && !fees.has(k) && v.date === f.date && Math.abs(v.amount - f.amount * 0.15) <= 0.0101 && v.amount < f.amount && (says[k] || (keys[k].length >= 3 && keys[k] === keys[i])));
+    if (tax >= 0) {
+      gone.add(tax);
+      fees.set(best, f.amount + txs[tax]!.amount);
+    }
+  });
+  if (gone.size === 0) return { txs, folded: 0 };
+  // The bank charged it as a purchase made abroad, so it is one, whatever the row's own words said.
+  const out = txs.flatMap((t, i) => (gone.has(i) ? [] : [fees.has(i) ? { ...t, abroad: true, fee: Math.round(((t.fee ?? 0) + fees.get(i)!) * 100) / 100 } : t]));
+  return { txs: out, folded: gone.size };
+}
+
 /** A card statement's own word for cash taken on the card, as the row's kind («CASH», «CASH ADVANCE»): his own money, never a purchase. */
 const CASH_KIND = /\bcash(?:\s+(?:advance|withdrawal))?\s*$/i;
 /** The merchant's category code, as a statement prints it beside a purchase: «MCC-5411», «MCC: 5411». */
@@ -533,6 +604,7 @@ export function readRows(grid: Grid): StatementRead {
   const idle = read.filter((_, i) => still(i)).length;
   if (checked >= 3) out.proof = { checked: checked - idle, ok, off: checked - ok - idle, fixed: sound ? read.filter((_, i) => byProof[i] != null && asRead[i] != null && byProof[i] !== asRead[i]).length : 0 };
 
+  const feeSaid: boolean[] = [];
   read.forEach((x, i) => {
     // The balance, when it runs, is the last word on which way a row went; then the statement's marks; a row with
     // neither is taken as money out, unless its words name it as income.
@@ -551,9 +623,16 @@ export function readRows(grid: Grid): StatementRead {
     // finance company's, so a row that names an instalment stays: that is a payment of his, and one to follow.
     if ((BANK_FEE.test(x.words) && !BOUGHT.test(x.words)) || CASH_KIND.test(x.words) || (mccKind(mcc) === "own" && !LOAN_NAMES.test(x.words))) return void out.ignored++;
     const abroad = !RIYALS.test(x.cur) || ABROAD.test(x.words);
+    feeSaid.push(FEE_WORD.test(x.words) && !BOUGHT.test(x.words));
     out.txs.push({ date: x.date, merchant: shopOf(x.text), amount, ...(MOVE.test(x.words) ? { move: true } : {}), ...(PERSON.test(x.words) ? { person: true } : {}), ...(ONLINE.test(x.words) ? { online: true } : {}), ...(abroad ? { abroad: true } : {}), ...(mcc ? { mcc } : {}) });
   });
   if (own > 0) out.own = own;
+  // A purchase's fee printed on its own row goes with its purchase (foldFees).
+  const folded = foldFees(out.txs, feeSaid);
+  if (folded.folded > 0) {
+    out.txs = folded.txs;
+    out.fees = folded.folded;
+  }
   return out;
 }
 
@@ -605,6 +684,11 @@ export interface StatementSummary {
   unknown: number;
   recurring: Recurring[];
 }
+/**
+ * What he said a payment through a store is for (lib/statement-via.ts): one of the catalogue's companies, with its
+ * plan when the amount is one plan's price, or a name he typed.
+ */
+export type What = { service: string; plan?: string } | { name: string };
 /** What a repeating payment is: he confirms it, and may change it, before anything is added. */
 export type RecurKind = "sub" | "bill" | "rent" | "loan";
 export type RecurEvery = "month" | "quarter" | "half" | "year";
@@ -649,6 +733,13 @@ export interface Recurring {
    * «التزاماتي» keeps it with the commitment so it shows the same saving.
    */
   needGb?: number | null;
+  /**
+   * The bank's own fee on each payment (a purchase made abroad), when the statement prints it on a row of its own:
+   * riyals, with its tax. `amount` is what the company itself takes.
+   */
+  fee?: number;
+  /** A payment through a store (Apple, Google Play): what he said it is for. The reader never sets it: the sheet does. */
+  what?: What;
 }
 
 /** A second opinion on a name we did not know (lib/statement-ai.ts), by the name's key. */
@@ -794,7 +885,7 @@ export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>
         const kind: RecurKind | null = opts.once === false || person ? null : (pure ?? (said?.kind === "sub" || said?.kind === "bill" ? said.kind : null));
         if (!kind) return;
         const sure = pure != null && dayCount(latest) - dayCount(list[0].date) <= 35;
-        recurring.push({ key: rowKey, name, ...(said?.label ? { label: said.label } : {}), amount: list[0].amount, times: 1, day: Number(list[0].date.slice(8, 10)), kind, every: "month", sure, ...(move ? { move: true } : {}), ...(sure ? {} : { counted: true }) });
+        recurring.push({ key: rowKey, name, ...(said?.label ? { label: said.label } : {}), amount: list[0].amount, times: 1, day: Number(list[0].date.slice(8, 10)), kind, every: "month", sure, ...(move ? { move: true } : {}), ...(sure ? {} : { counted: true }), ...(list[0].fee ? { fee: list[0].fee } : {}) });
         // The one the name itself settles is a commitment like any that repeats: out of the kinds' sums. The ones
         // left for him to judge stay spending.
         if (sure) repeats.add(list[0]);
@@ -825,7 +916,7 @@ export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>
       // A plain transfer with no word for what it is, and an everyday shop, are not commitments.
       if (!kind && (move || (cat && EVERYDAY.includes(cat)))) return;
       const amount = steady ? mid : Math.round(list.reduce((sum, t) => sum + t.amount, 0) / list.length);
-      recurring.push({ key: rowKey, name: last.merchant, ...(said?.label && !person ? { label: said.label } : {}), amount, times: list.length, day: Number(last.date.slice(8, 10)), kind: kind ?? "sub", every, sure: kind != null, ...(person ? { person: true } : {}), ...(steady ? {} : { varies: true }), ...(move ? { move: true } : {}) });
+      recurring.push({ key: rowKey, name: last.merchant, ...(said?.label && !person ? { label: said.label } : {}), amount, times: list.length, day: Number(last.date.slice(8, 10)), kind: kind ?? "sub", every, sure: kind != null, ...(person ? { person: true } : {}), ...(steady ? {} : { varies: true }), ...(move ? { move: true } : {}), ...(last.fee ? { fee: last.fee } : {}) });
       for (const t of list) repeats.add(t);
     });
   }
@@ -835,7 +926,8 @@ export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>
     if (t.move || repeats.has(t)) continue;
     const cat = catOf(t, answered, stores, verdicts);
     if (!cat) unknown++;
-    sums[cat ?? "other"] += t.amount;
+    // The bank's fee on a purchase is money he paid for it.
+    sums[cat ?? "other"] += t.amount + (t.fee ?? 0);
   }
   const monthly = Object.fromEntries(DAILY_CATS.map(({ key }) => [key, Math.round(sums[key] / n / 10) * 10])) as Record<DailyCat, number>;
   return { months, monthly, unknown, recurring: recurring.sort((a, b) => Number(b.sure) - Number(a.sure) || Number(b.times > 1) - Number(a.times > 1) || b.amount - a.amount).slice(0, 20) };
