@@ -1,4 +1,5 @@
 import { merchantKey } from "./daily";
+import { noteSaved } from "./saved-sync";
 import type { RecurEvery, Recurring, What } from "./statement";
 import { SERVICE_WORDS } from "./statement-commitments";
 import { SERVICES } from "./subs-catalog";
@@ -11,8 +12,8 @@ import { SERVICES } from "./subs-catalog";
  *
  * He is asked what it is, and the asking is one tap where it can be: the catalogue's plans that cost exactly the
  * amount, to the halala, are offered first («يشبه Canva Pro»). They are offered, never taken: one price may be two
- * companies', and a store may charge its own price for a plan. What he answers is remembered in this browser, by
- * the store and the amount, so the next statement asks nothing for the same payment.
+ * companies', and a store may charge its own price for a plan. What he answers is remembered, by the store and the
+ * amount, in this browser and in his account, so the next statement asks nothing for the same payment.
  */
 export type Biller = "apple" | "google";
 export const BILLER_AR: Record<Biller, string> = { apple: "آبل", google: "قوقل بلاي" };
@@ -89,8 +90,13 @@ export function whatOf(service: string, amount: number): What {
   return fits.length === 1 ? { service, plan: fits[0]!.id } : { service };
 }
 
-// ------------------------------------------------------------------ what he answered before, in this browser
+// ------------------------------------------------------------------ what he answered before
 
+/**
+ * Kept in this browser, and copied into his account when he is signed in (lib/saved-sync.ts, the kind «via»), so
+ * another device of his asks nothing either: `{ v: 1, items: { "<store>|<halalas>": what } }`. The store, the amount
+ * and the subscription's name; nothing else of the row.
+ */
 const KEY = "rp-via-what";
 const viaKey = (biller: Biller, amount: number): string => `${biller}|${cents(amount)}`;
 const sound = (w: unknown): w is What => {
@@ -100,11 +106,22 @@ const sound = (w: unknown): w is What => {
   return typeof r.service === "string" && SERVICES.some((s) => s.id === r.service && (r.plan === undefined || s.plans.some((p) => p.id === r.plan)));
 };
 
+/** Whatever was kept (here, or as the account sent it back), made safe: only answers that still say something. */
+export function cleanVia(raw: unknown): Record<string, What> {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return {};
+  const items = (raw as { items?: unknown }).items;
+  if (typeof items !== "object" || items === null || Array.isArray(items)) return {};
+  return Object.fromEntries(
+    Object.entries(items as Record<string, unknown>)
+      .filter((e): e is [string, What] => /^(?:apple|google)\|\d{1,9}$/.test(e[0]) && sound(e[1]))
+      .map(([k, w]): [string, What] => [k, "name" in w ? { name: cleanName(w.name) } : w.plan ? { service: w.service, plan: w.plan } : { service: w.service }])
+      .slice(-60),
+  );
+}
+
 export function loadVia(): Record<string, What> {
   try {
-    const got: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "{}");
-    if (typeof got !== "object" || got === null || Array.isArray(got)) return {};
-    return Object.fromEntries(Object.entries(got as Record<string, unknown>).filter((e): e is [string, What] => sound(e[1])));
+    return cleanVia(JSON.parse(window.localStorage.getItem(KEY) ?? "{}"));
   } catch {
     return {};
   }
@@ -113,13 +130,16 @@ export function loadVia(): Record<string, What> {
 /** What he said before for a payment of this amount through this store. */
 export const knownVia = (all: Record<string, What>, biller: Biller, amount: number): What | undefined => all[viaKey(biller, amount)];
 
-/** Keeps his answer (or forgets it, with null): the store, the amount and the subscription's name; nothing else of the row. */
+/** Keeps his answer (or forgets it, with null). A real change is noted, so his account takes it too. */
 export function saveVia(biller: Biller, amount: number, what: What | null): void {
   try {
     const all = loadVia();
     if (what && sound(what)) all[viaKey(biller, amount)] = what;
     else delete all[viaKey(biller, amount)];
-    window.localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(Object.entries(all).slice(-60))));
+    const text = JSON.stringify({ v: 1, items: cleanVia({ items: all }) });
+    const changed = window.localStorage.getItem(KEY) !== text;
+    window.localStorage.setItem(KEY, text);
+    if (changed) noteSaved("via");
   } catch {
     // A browser that keeps nothing: he is asked again next time.
   }

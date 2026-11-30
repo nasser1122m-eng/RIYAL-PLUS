@@ -4,7 +4,8 @@ import { HttpError } from "../lib/http";
 import { getSaved, isSavedKind, putSaved } from "../lib/account-saved";
 
 /**
- * GET /api/me/saved/:kind, PUT /api/me/saved/:kind — «التزاماتي» (commitments) and «صرفي» (daily) in the signed-in
+ * GET /api/me/saved/:kind, PUT /api/me/saved/:kind — «التزاماتي» (commitments), «صرفي» (daily) and what he said a
+ * payment through a store is for (via) in the signed-in
  * account (lib/account-saved.ts). Only their owner reads or writes them; nothing here is ever cached.
  */
 const router: IRouter = Router();

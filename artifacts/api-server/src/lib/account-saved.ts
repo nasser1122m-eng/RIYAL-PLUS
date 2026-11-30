@@ -9,7 +9,8 @@ import { db } from "@workspace/db";
  *
  * The pure rules sit here with no database, so they can be tested alone; the two functions at the foot do the saving.
  */
-export const SAVED_KINDS = ["commitments", "daily"] as const;
+/** 30 Nov 2026: and «via», what he said a payment through a store (Apple, Google Play) is for. */
+export const SAVED_KINDS = ["commitments", "daily", "via"] as const;
 export type SavedKind = (typeof SAVED_KINDS)[number];
 export const isSavedKind = (v: unknown): v is SavedKind => typeof v === "string" && (SAVED_KINDS as readonly string[]).includes(v);
 

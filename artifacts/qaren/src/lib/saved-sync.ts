@@ -9,13 +9,17 @@
  *
  * This file has no page code in it: the rules, and the browser's side of the storage.
  */
-export const SAVED_KINDS = ["commitments", "daily"] as const;
+/**
+ * 30 Nov 2026: and «via», what he said a payment through a store is for (lib/statement-via.ts), so the next
+ * statement asks nothing on another device either.
+ */
+export const SAVED_KINDS = ["commitments", "daily", "via"] as const;
 export type SavedKind = (typeof SAVED_KINDS)[number];
 
 export const SAVED_CHANGED_EVENT = "rp-saved-changed";
 export const SAVED_PULLED_EVENT = "rp-saved-pulled";
 
-const DATA_KEY: Record<SavedKind, string> = { commitments: "rp-commitments", daily: "rp-daily" };
+const DATA_KEY: Record<SavedKind, string> = { commitments: "rp-commitments", daily: "rp-daily", via: "rp-via-what" };
 const atKey = (k: SavedKind) => `${DATA_KEY[k]}-at`;
 const unsentKey = (k: SavedKind) => `${DATA_KEY[k]}-unsent`;
 const OWNER_KEY = "rp-saved-owner";
@@ -30,6 +34,7 @@ export interface Saved {
 export function hasContent(kind: SavedKind, data: Record<string, unknown> | null | undefined): boolean {
   if (!data) return false;
   const len = (v: unknown) => (Array.isArray(v) ? v.length : 0);
+  if (kind === "via") return typeof data.items === "object" && data.items !== null && !Array.isArray(data.items) && Object.keys(data.items).length > 0;
   return kind === "commitments" ? len(data.items) > 0 : data.set === true || len(data.txs) > 0;
 }
 
@@ -89,7 +94,7 @@ const stampNow = (kind: SavedKind): number => {
  * How old this browser's copy was when the page opened. A page tidies and saves what it reads the moment it opens,
  * before the account has answered; the first sync goes by this, so a stale browser never passes for the newer one.
  */
-const AT_LOAD: Record<SavedKind, number> = typeof window === "undefined" ? { commitments: 0, daily: 0 } : { commitments: stampNow("commitments"), daily: stampNow("daily") };
+const AT_LOAD: Record<SavedKind, number> = typeof window === "undefined" ? { commitments: 0, daily: 0, via: 0 } : { commitments: stampNow("commitments"), daily: stampNow("daily"), via: stampNow("via") };
 export const stampAtLoad = (kind: SavedKind): number => AT_LOAD[kind];
 
 /** Writes the account's copy into this browser (no «changed» event: it came from the account). */
