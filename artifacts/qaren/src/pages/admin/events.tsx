@@ -59,6 +59,7 @@ interface EventsReply {
   team?: number;
   returning?: ReturnRow[];
   held?: { cardId: number; count: number }[];
+  viaNames?: { name: string; store: string; count: number }[];
 }
 
 const EVENTS: { name: string; label: string }[] = [
@@ -186,6 +187,12 @@ export default function AdminEvents() {
     { key: "count", header: "محافظ قالت إنها معها", align: "center", cell: (h) => formatNumber(h.count) },
   ];
 
+  const viaColumns: DataColumn<{ name: string; store: string; count: number }>[] = [
+    { key: "name", header: "الاشتراك كما كُتب", cell: (v) => <bdi>{v.name}</bdi> },
+    { key: "store", header: "المتجر", cell: (v) => (v.store === "apple" ? "آبل" : v.store === "google" ? "قوقل بلاي" : v.store) },
+    { key: "count", header: "كم مرة", align: "center", cell: (v) => formatNumber(v.count) },
+  ];
+
   const channelColumns: DataColumn<ChannelRow>[] = [
     { key: "src", header: "المصدر", cell: (c) => (c.src === "direct" ? "مباشر (بدون src)" : <bdi dir="ltr">src={c.src}</bdi>) },
     { key: "visits", header: "الزيارات", align: "center", cell: (c) => formatNumber(c.visits) },
@@ -239,6 +246,13 @@ export default function AdminEvents() {
             اللي يدقّقها محلل البيانات.
           </p>
           <DataTable columns={heldColumns} rows={q.data.held ?? []} rowKey={(h) => String(h.cardId)} empty="ما فيه محافظ قالت إن معها بطاقات للحين." />
+
+          <SectionTitle>اشتراكات كتبها العملاء بأنفسهم</SectionTitle>
+          <p className="mb-3 text-[15px] leading-7">
+            لما يطلع في الكشف دفعة عبر آبل أو قوقل بلاي ويكتب العميل اسم اشتراك مو في قائمتنا، ينحسب الاسم هنا. رقم مجمّع فقط: الاسم والمتجر والأسبوع، بدون
+            الزائر ولا حسابه ولا المبلغ. الأكثر تكراراً هو اللي نقرأ سعره ونضيفه للقائمة أول.
+          </p>
+          <DataTable columns={viaColumns} rows={q.data.viaNames ?? []} rowKey={(v) => `${v.store}|${v.name}`} empty="ما كتب أحد اسم اشتراك للحين." />
 
           <SectionTitle>من وين جوا الزوار؟</SectionTitle>
           <p className="mb-3 text-[15px] leading-7">كل زيارة تبدأ برابط فيه ?src= (مثل x أو tt أو wa) تنحسب لمصدرها، والزيارة بدون مصدر «مباشر». «حفظوا محفظة» يعني أكملوا «صمّم محفظتي». المحافظ اللي انحفظت قبل 19 نوفمبر ما فيها مصدر، فما تنحسب هنا.</p>

@@ -144,6 +144,39 @@ export function countHeldCards(cardIds: number[]): void {
   }
 }
 
+/**
+ * 30 Nov 2026 (the owner: «ضيف العداد»): a subscription he named by hand for a payment through a store adds one to
+ * that name's weekly count on our server, so we know which subscriptions to read a price for next. Only the store
+ * and the name go: no visitor id, no page, no amount. Each name once a page load; a team browser sends nothing.
+ */
+const viaSent = new Set<string>();
+export function countViaName(store: string, name: string): void {
+  // Made plain before it leaves: no run of digits (a phone, a card), no marks but the few a name uses. The server
+  // does the same again (lib/via-names.ts).
+  const plain = name
+    .replace(/\d{4,}/g, " ")
+    .replace(/[^\p{L}\p{N}\s.&'’+-]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 40)
+    .trim();
+  if (typeof window === "undefined" || plain.length < 2 || onDemo() || teamBrowser()) return;
+  const key = `${store}|${plain.toLowerCase()}`;
+  if (viaSent.has(key)) return;
+  viaSent.add(key);
+  const body = JSON.stringify({ store, name: plain });
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function" && navigator.sendBeacon("/api/via-names", body)) return;
+  } catch {
+    // fall through to fetch
+  }
+  try {
+    void fetch("/api/via-names", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
+  } catch {
+    // Never in the visitor's way.
+  }
+}
+
 export function trackEvent(name: string, data?: AnalyticsData): void {
   if (typeof window === "undefined") return;
   if (onDemo()) return;
