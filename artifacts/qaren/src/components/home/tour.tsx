@@ -13,6 +13,10 @@ import "./tour.css";
  *
  * It opens by itself once per browser, the first time the page's result is on screen; after that the side button
  * «اسأل ريال+» (TourButton) opens it again whenever he wants. A part that is not on the page is skipped.
+ *
+ * 30 Nov 2026 (the owner: «ما طلع البوب اب اللي يشرح بعد ما يتحلل الكشف»): the same walk inside a sheet. A sheet is
+ * a dialog of its own: it keeps the keyboard inside itself and scrolls its own body, so the walk is drawn inside
+ * the sheet (`within`), looks for its parts there, and brings each into view by scrolling the sheet, not the page.
  */
 export interface TourStep {
   /** A CSS selector for the part; the first match is the part. */
@@ -54,7 +58,7 @@ interface Box {
 const PAD = 8;
 const GAP = 14;
 
-export function Tour({ id, steps, when }: { id: string; steps: TourStep[]; when: boolean }) {
+export function Tour({ id, steps, when, within }: { id: string; steps: TourStep[]; when: boolean; within?: () => HTMLElement | null }) {
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(0);
   const [live, setLive] = useState<TourStep[]>([]);
@@ -63,15 +67,19 @@ export function Tour({ id, steps, when }: { id: string; steps: TourStep[]; when:
   const bubble = useRef<HTMLDivElement | null>(null);
   const next = useRef<HTMLButtonElement | null>(null);
 
+  // Where the parts are looked for and the walk is drawn: the page, or the sheet that holds it.
+  const rootOf = useCallback((): HTMLElement | null => (within ? within() : document.body), [within]);
   const begin = useCallback((): boolean => {
-    const there = steps.filter((s) => document.querySelector(s.target));
+    const root = rootOf();
+    if (!root) return false;
+    const there = steps.filter((s) => root.querySelector(s.target));
     if (there.length === 0) return false;
     setLive(there);
     setAt(0);
     setOpen(true);
     trackEvent("tour_open", { id });
     return true;
-  }, [id, steps]);
+  }, [id, steps, rootOf]);
 
   // Once per browser, a moment after the result is on screen (so its parts have their place).
   useEffect(() => {
@@ -110,18 +118,24 @@ export function Tour({ id, steps, when }: { id: string; steps: TourStep[]; when:
   // Bring the part into view, then measure it; measure again whenever the page moves or changes size.
   useLayoutEffect(() => {
     if (!step) return;
-    const el = document.querySelector<HTMLElement>(step.target);
+    const el = (rootOf() ?? document.body).querySelector<HTMLElement>(step.target);
     if (!el) return;
     const head = document.querySelector<HTMLElement>(".rp-shell-header")?.getBoundingClientRect().bottom ?? 0;
     const r0 = el.getBoundingClientRect();
     const quiet = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: Math.max(0, window.scrollY + r0.top - Math.max(head, 0) - 20), behavior: quiet ? "auto" : "smooth" });
+    // Inside a sheet the part is brought into view by the sheet's own body; on a page, by the page.
+    const scroller = within ? el.closest<HTMLElement>(".k-sheet-body") : null;
+    if (scroller) {
+      const s0 = scroller.getBoundingClientRect();
+      scroller.scrollTo({ top: Math.max(0, scroller.scrollTop + r0.top - s0.top - Math.max(24, (s0.height - r0.height) / 3)), behavior: quiet ? "auto" : "smooth" });
+    } else window.scrollTo({ top: Math.max(0, window.scrollY + r0.top - Math.max(head, 0) - 20), behavior: quiet ? "auto" : "smooth" });
     const measure = () => {
       const r = el.getBoundingClientRect();
       const vh = window.innerHeight;
       const vw = document.documentElement.clientWidth;
       const foot = document.querySelector<HTMLElement>(".rp-mobile-nav")?.getBoundingClientRect();
-      const floor = foot && foot.height > 0 && foot.top < vh ? foot.top : vh;
+      // A sheet lies over the page's bar, so inside one the screen's own foot is the floor.
+      const floor = !scroller && foot && foot.height > 0 && foot.top < vh ? foot.top : vh;
       const top = Math.max(r.top - PAD, 4);
       const bottom = Math.min(r.bottom + PAD, floor - 4);
       const left = Math.max(r.left - PAD, 4);
@@ -142,13 +156,15 @@ export function Tour({ id, steps, when }: { id: string; steps: TourStep[]; when:
     };
     measure();
     const timers = [120, 320, 620].map((ms) => window.setTimeout(measure, ms));
-    window.addEventListener("scroll", measure, { passive: true });
+    const moving: HTMLElement | Window = scroller ?? window;
+    moving.addEventListener("scroll", measure, { passive: true });
     window.addEventListener("resize", measure);
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
-      window.removeEventListener("scroll", measure);
+      moving.removeEventListener("scroll", measure);
       window.removeEventListener("resize", measure);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
   useEffect(() => {
@@ -196,7 +212,7 @@ export function Tour({ id, steps, when }: { id: string; steps: TourStep[]; when:
         </div>
       </div>
     </div>,
-    document.body,
+    rootOf() ?? document.body,
   );
 }
 

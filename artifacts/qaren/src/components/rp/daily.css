@@ -450,3 +450,6 @@
 :root:not(#_):not(#_):not(#_) .st-left label { display: grid; grid-template-columns: minmax(0, 1fr) 110px; align-items: center; gap: 8px; color: var(--seal-ink, #0b3d2e); font-size: 14.5px; font-weight: 600; }
 :root:not(#_):not(#_):not(#_) .st-left input { min-height: 44px; min-width: 0; width: 100%; padding: 0 10px; border-radius: 10px; border: 1px solid var(--seal-line-2, #94b3a3); background: #fff; color: var(--seal-ink, #0b3d2e); font: inherit; font-size: 15px; text-align: center; font-variant-numeric: tabular-nums; }
 :root:not(#_):not(#_):not(#_) .st-left input:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+
+/* «اشرح لي وش أعبّي وليش»: the way back to the walk through the reading. */
+:root:not(#_):not(#_):not(#_) .st-explain { justify-self: start; min-height: 40px; font-size: 14.5px; text-decoration: underline; text-underline-offset: 4px; }

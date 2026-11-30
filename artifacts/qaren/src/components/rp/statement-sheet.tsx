@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { CalendarClock, Check, CreditCard, FileUp, ReceiptText, ShieldCheck, TriangleAlert } from "lucide-react";
 import { getListCardsQueryKey, useListCards } from "@workspace/api-client-react";
 
+import { Tour, startTour, type TourStep } from "@/components/home/tour";
 import { KButton, KChip, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
 import { StatementPitch } from "@/components/rp/statement-pitch";
@@ -72,6 +73,22 @@ const EVERY: { key: RecurEvery; label: string }[] = [
  * الأشياء هذه للعميل عشان يعرف وش يعبي وليش»): an instalment's row asks how many payments are left, and says the day
  * of the last; and each of these questions carries one line under it that says why it is asked (`st-hint`).
  */
+/**
+ * The walk through a statement's reading (30 Nov 2026, the owner: «ما طلع البوب اب اللي يشرح بعد ما يتحلل الكشف»):
+ * once the statement is read, Ryal+ points at each thing he is asked to do and says why, as it does on the pages.
+ * A part this statement does not have is skipped, so a statement with no payment through a store hears nothing of
+ * one. It opens by itself the first time, and «اشرح لي وش أعبّي» opens it again.
+ */
+const STATEMENT_TOUR: TourStep[] = [
+  { target: '[data-testid="statement-pitch-yearly"]', title: "كم تقدر توفّر", text: "تقدير من كشفك: اللي يرجع لك من البطاقات، واللي ينقص من التزاماتك. يتحدّث كل ما جاوبت سؤال تحت." },
+  { target: '[data-testid="statement-rec"] ul.st-rec > li:first-child .st-rec-main', title: "علّم على التزاماتك", text: "هذي الدفعات اللي لقيناها تتكرر في كشفك. خلّ العلامة على اللي عليك، وشيلها عن اللي مو التزام." },
+  { target: '[data-testid^="statement-via-"]', title: "وش الاشتراك؟", text: "الكشف يكتب اسم المتجر بس (مثل آبل). اختر الاشتراك أو اكتب اسمه، عشان نتابعه باسمه ونشوف لك باقة أرخص." },
+  { target: '[data-testid^="statement-extra-"]', title: "فاتورة الجوال", text: "لو الفاتورة فيها اشتراك مثل OSN أو قسط جهاز، افصله من هنا. كذا نحسب توفير الباقة لحالها، وكل واحد ينضاف كالتزام باسمه." },
+  { target: '[data-testid="statement-rec"] li[data-kind="loan"] .st-rec-main', title: "الأقساط (تابي، تمارا)", text: "علّم على القسط واكتب كم دفعة باقية. نعرف متى يخلص، وما نحسبه عليك بعد آخر دفعة." },
+  { target: '[data-testid="statement-fee-note"]', title: "رسوم البنك", text: "بنكك أخذ رسوم على الدفعات الدولية. حسبناها مع الاشتراك نفسه، وما طلّعناها كالتزام لحالها." },
+  { target: '[data-testid="button-statement-commitments"], [data-testid="button-statement-next"]', title: "أضفها", text: "اللي علّمت عليه ينضاف لالتزاماتك بأسمائه ومواعيده، وتقدر تعدّل أي شي بعدين." },
+];
+
 const WHY: Record<FileProblem, string> = {
   "too-large": "الملف أكبر من 15 ميجا. نزّل كشف مدة أقصر (ثلاثة أشهر تكفي).",
   "old-excel": "هذا ملف Excel بالصيغة القديمة (xls). افتحه واحفظه بصيغة xlsx أو CSV، ثم ارفعه.",
@@ -192,6 +209,8 @@ export function StatementSheet({
   // A new reading opens at its head: the button he pressed may have been far down the sheet, and the sheet keeps its
   // place when its content changes.
   const body = useRef<HTMLDivElement | null>(null);
+  // The sheet itself, for the walk through the reading (components/home/tour.tsx, `within`).
+  const sheetEl = useCallback(() => body.current?.closest<HTMLElement>(".k-sheet") ?? null, []);
   useEffect(() => {
     if (read) body.current?.closest(".k-sheet-body")?.scrollTo({ top: 0 });
   }, [read]);
@@ -528,6 +547,11 @@ export function StatementSheet({
     <section key="rec" className="st-part" aria-labelledby="st-c" data-testid="statement-rec">
       <h3 id="st-c">يتكرر عليك دفعه</h3>
       <p className="st-note">التزامات لقيناها في كشفك. علّم على اللي عليك، وعدّل نوعه لو لزم.</p>
+      {sum.recurring.length > 0 ? (
+        <button type="button" className="k k-link st-explain" onClick={() => startTour("statement")} data-testid="button-statement-explain">
+          اشرح لي وش أعبّي وليش
+        </button>
+      ) : null}
       {sum.recurring.length === 0 ? (
         <p className="st-note">ما لقينا دفعة تتكرر في هالكشف. كشف ثلاثة أشهر أو أكثر يبيّنها.</p>
       ) : (
@@ -567,7 +591,7 @@ export function StatementSheet({
                           : "يبدو إنه قسط. نعتمده تحت «قسط»؟"
                         : null;
               return (
-                <li key={r.key} className={on ? "is-on" : undefined} data-testid={`statement-rec-${r.key.replace(/\s+/g, "-")}`}>
+                <li key={r.key} className={on ? "is-on" : undefined} data-kind={r.kind} data-testid={`statement-rec-${r.key.replace(/\s+/g, "-")}`}>
                   <button type="button" className="st-rec-main" aria-pressed={on} onClick={() => ((touched.current = true), setPicked((now) => (on ? now.filter((k) => k !== r.key) : [...now, r.key])))} data-testid={`button-statement-rec-${r.key.replace(/\s+/g, "-")}`}>
                     <span className="st-check" aria-hidden>
                       {on ? <Check /> : null}
@@ -845,6 +869,8 @@ export function StatementSheet({
       }
     >
       <div ref={body} className="st" data-testid="statement-sheet">
+        {/* The walk through the reading: drawn inside the sheet, once the reading (and the shops' second opinion) is in. */}
+        <Tour id="statement" steps={STATEMENT_TOUR} when={open && !!sum && !asking && !doubtful} within={sheetEl} />
         {!sum ? (
           <>
             {privacy}
