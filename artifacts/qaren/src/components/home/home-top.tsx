@@ -81,7 +81,7 @@ interface Station {
 }
 const STATIONS: Station[] = [
   { key: "card", node: "1", title: "بطاقاتي", short: "البطاقة الصح لكل فئة صرف", line: "جاوب كم تصرف على كل فئة، ونقول لك أي بطاقة ترجع لك أكثر.", href: WALLET, cta: "ابدأ من بطاقاتي", Icon: CardIcon },
-  { key: "bill", node: "2", title: "التزاماتي", short: "نفس الخدمة، بسعر أقل", line: "أضف اشتراكاتك وفواتيرك، ونوريك وين أرخص ووين تفاوض.", href: SUBS, cta: "افتح التزاماتي", Icon: Tags },
+  { key: "bill", node: "2", title: "التزاماتي", short: "نفس الخدمة، بسعر أقل", line: "أضف اشتراكاتك وفواتيرك: نتابعها معك، ونوريك وين أرخص ووين تفاوض.", href: SUBS, cta: "افتح التزاماتي", Icon: Tags },
   { key: "board", node: "3", title: "صرفي", short: "لوحة وحدة تتابع فيها كل شي", line: "لوحة تجمع أجوبتك: كم باقي لك، بنودك، ومواعيد التزاماتك.", href: DAILY, cta: "افتح صرفي", Icon: LayoutDashboard },
   { key: "back", node: "ريال+", title: "ويرجع لك ريال+", short: "وكل ريال يرجّع لك شي", line: "امشِ على الخطة، وكل ريال تصرفه يرجّع لك شي.", href: WALLET, cta: "ابدأ إدارة بطاقاتي", Icon: Sparkles },
 ];
@@ -541,7 +541,7 @@ interface Feature {
 /** The site's four sections, a card each (the owner, 26 Nov 2026: «بالكثير أربع بطاقات»). */
 const FEATURES: Feature[] = [
   { key: "cards", where: "بطاقاتي", word: "البطاقة الصح لصرفك", href: WALLET, Icon: CardIcon, points: [{ text: "بطاقات تناسب صرفك، بعد رسومها." }, { text: "أي بطاقة تدفع فيها لكل فئة." }, { text: "قبل وبعد: بطاقاتك الحين مقابل اقتراحنا." }] },
-  { key: "commit", where: "التزاماتي", word: "نفس الخدمة بأقل", href: SUBS, Icon: Tags, points: [{ text: "سعر أقل منشور لجوالك واشتراكاتك وفواتيرك." }, { text: "رسالة تفاوض جاهزة وين ما فيه مجال." }, { text: "بدون ما تلغي شي." }] },
+  { key: "commit", where: "التزاماتي", word: "نفس الخدمة بأقل", href: SUBS, Icon: Tags, points: [{ text: "كل اشتراكاتك وفواتيرك ومواعيدها في مكان واحد." }, { text: "سعر أقل منشور لجوالك وإنترنتك واشتراكاتك وناديك." }, { text: "رسالة تفاوض جاهزة وين ما فيه مجال." }] },
   { key: "board", where: "صرفي", word: "لوحة تتابع كل ريال", href: DAILY, Icon: LayoutDashboard, points: [{ text: "كم باقي لك هالشهر، وبنودك." }, { text: "مواعيد التزاماتك، وتذكير قبلها." }, { text: "ارفع كشف حسابك ونعبّي عنك.", trial: true }, { text: "مديرك المالي الذكي وهدفك.", soon: true }] },
   { key: "deals", where: "عروضي", word: "عروض على بطاقاتك", href: DEALS, Icon: BadgePercent, points: [{ text: "عروض بنكك على بطاقاتك أنت." }, { text: "في المتاجر والأونلاين." }, { text: "بدل ما تدوّر عليها." }] },
 ];

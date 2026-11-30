@@ -9,6 +9,11 @@
  * each operator states; a subscription's price is the figure its page shows, and the page says so. They change: the
  * page shows the read date and the link beside every suggestion.
  *
+ * 29 Nov 2026, before the test launch: every company below was opened again from Riyadh and its figures checked
+ * against its own page. A company that carries READ_ON_4 was read that day; one that does not could not be read
+ * that day (Mobily's site was under maintenance; Justlife's page did not open; Fitness Time and Body Masters show
+ * their prices inside a join flow) and keeps the day it was last read, which the page shows beside its prices.
+ *
  * To update: open each `source`, correct the figures, and move the read date. Do not add a plan whose price was not
  * read from the company's own page. A bill with no published alternative (electricity, water, rent…) has no company
  * here at all: he types its amount and it only joins his yearly total (BILL_TYPES).
@@ -20,6 +25,8 @@
 export const READ_ON = "2026-11-20";
 /** The second reading: the subscription types added on 21 Nov 2026. */
 export const READ_ON_2 = "2026-11-21";
+/** The reading before the test launch (29 Nov 2026): a company carries it when its page was read again that day. */
+export const READ_ON_4 = "2026-11-29";
 
 export interface Brand {
   id: string;
@@ -45,14 +52,16 @@ export interface MobilePlan {
   minutesAr: string;
   /** The plan's own page, when it has one. */
   source?: string;
+  /** The price the company's page strikes through beside this one: `price` is a discount it shows with no end date. */
+  was?: number;
 }
 
 export const MOBILE_BRANDS: Brand[] = [
-  { id: "stc", nameAr: "stc", logo: "/brands/stc.png", source: "https://www.stc.com.sa/en/personal/mobile/packages/postpaid.html" },
+  { id: "stc", nameAr: "stc", logo: "/brands/stc.png", source: "https://www.stc.com.sa/en/personal/mobile/packages/postpaid.html", readOn: READ_ON_4 },
   { id: "mobily", nameAr: "موبايلي", logo: null, source: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-150" },
-  { id: "zain", nameAr: "زين", logo: "/brands/zain.png", source: "https://shop.sa.zain.com/mobile-plans/voice/postpaid-voice-plans" },
-  { id: "virgin", nameAr: "فيرجن موبايل", logo: "/brands/virgin.png", source: "https://virginmobile.sa/en/switch-postpaid-plans/" },
-  { id: "salam", nameAr: "سلام", logo: "/brands/salam.png", source: "https://salam.sa/dxp/ar/consumer/mobile/postpaid" },
+  { id: "zain", nameAr: "زين", logo: "/brands/zain.png", source: "https://shop.sa.zain.com/mobile-plans/voice/postpaid-voice-plans", readOn: READ_ON_4 },
+  { id: "virgin", nameAr: "فيرجن موبايل", logo: "/brands/virgin.png", source: "https://virginmobile.sa/en/switch-postpaid-plans/", readOn: READ_ON_4 },
+  { id: "salam", nameAr: "سلام", logo: "/brands/salam.png", source: "https://salam.sa/dxp/ar/consumer/mobile/postpaid", readOn: READ_ON_4 },
 ];
 
 export const MOBILE_PLANS: MobilePlan[] = [
@@ -68,11 +77,12 @@ export const MOBILE_PLANS: MobilePlan[] = [
   { id: "mobily-100", brand: "mobily", name: "مفوتر 100", price: 115, dataGb: 30, minutesAr: "1,500 دقيقة", source: "https://mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-100" },
   { id: "mobily-150", brand: "mobily", name: "مفوتر 150", price: 172.5, dataGb: 56, minutesAr: "بلا حدود", source: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-150" },
   { id: "mobily-200", brand: "mobily", name: "مفوتر 200", price: 230, dataGb: 97, minutesAr: "بلا حدود", source: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-200" },
-  // Zain: the postpaid plans page (15% VAT included).
+  // Zain: the postpaid plans page (15% VAT included). On 29 Nov 2026 it shows «Postpaid 180» at 170 and «Postpaid 250»
+  // at 225, each with its old price struck through («Discounted Price»); it gives the discount no end date.
   { id: "zain-80", brand: "zain", name: "مفوتر 80", price: 80, dataGb: 10, minutesAr: "400 دقيقة" },
   { id: "zain-120", brand: "zain", name: "مفوتر 120", price: 120, dataGb: 30, minutesAr: "1,000 دقيقة" },
-  { id: "zain-180", brand: "zain", name: "مفوتر 180", price: 180, dataGb: 65, minutesAr: "1,300 دقيقة" },
-  { id: "zain-250", brand: "zain", name: "مفوتر 250", price: 250, dataGb: 95, minutesAr: "1,500 دقيقة" },
+  { id: "zain-180", brand: "zain", name: "مفوتر 180", price: 170, was: 180, dataGb: 65, minutesAr: "1,300 دقيقة" },
+  { id: "zain-250", brand: "zain", name: "مفوتر 250", price: 225, was: 250, dataGb: 95, minutesAr: "1,500 دقيقة" },
   { id: "zain-420", brand: "zain", name: "مفوتر 420", price: 420, dataGb: null, minutesAr: "بلا حدود" },
   // Virgin Mobile: the Switch plans page («Price (with VAT)»).
   { id: "virgin-120", brand: "virgin", name: "سويتش 120", price: 138, dataGb: 35, minutesAr: "بلا حدود" },
@@ -80,14 +90,23 @@ export const MOBILE_PLANS: MobilePlan[] = [
   { id: "virgin-180", brand: "virgin", name: "سويتش 180", price: 207, dataGb: 75, minutesAr: "بلا حدود" },
   { id: "virgin-200", brand: "virgin", name: "سويتش 200", price: 230, dataGb: 90, minutesAr: "بلا حدود" },
   { id: "virgin-250", brand: "virgin", name: "سويتش 250", price: 287.5, dataGb: 120, minutesAr: "بلا حدود" },
+  { id: "virgin-300", brand: "virgin", name: "سويتش 300", price: 345, dataGb: 150, minutesAr: "بلا حدود" },
   { id: "virgin-365", brand: "virgin", name: "سويتش 365", price: 419.75, dataGb: null, minutesAr: "بلا حدود" },
   // Salam: the postpaid plans page (VAT included; priced per 30 days).
   { id: "salam-74", brand: "salam", name: "سولو 74", price: 85.68, dataGb: 20, minutesAr: "450 دقيقة" },
   { id: "salam-99", brand: "salam", name: "سولو 99", price: 113.85, dataGb: 35, minutesAr: "1,000 دقيقة" },
   { id: "salam-149", brand: "salam", name: "سولو 149", price: 171.35, dataGb: 59, minutesAr: "بلا حدود" },
   { id: "salam-179", brand: "salam", name: "سولو 179", price: 206.43, dataGb: 79, minutesAr: "بلا حدود" },
+  { id: "salam-199", brand: "salam", name: "سولو 199", price: 228.85, dataGb: 80, minutesAr: "1,800 دقيقة" },
   { id: "salam-unl", brand: "salam", name: "سولو بلا حدود", price: 412.85, dataGb: null, minutesAr: "بلا حدود" },
 ];
+
+/** Companies whose page prices a plan by thirty days, not by the month (see their plans above): a year of it is 365 days of that. */
+const BY_THIRTY_DAYS = new Set(["salam"]);
+/** What a plan costs in a year. */
+export const yearOfPlan = (p: MobilePlan): number => p.price * (BY_THIRTY_DAYS.has(p.brand) ? 365 / 30 : 12);
+/** The same by the calendar month, so a plan priced by thirty days is set against one priced by the month on one footing. */
+export const monthOfPlan = (p: MobilePlan): number => yearOfPlan(p) / 12;
 
 /** How much internet he needs a month; null: unlimited. */
 export const NEEDS: { gb: number | null; label: string }[] = [
@@ -98,6 +117,25 @@ export const NEEDS: { gb: number | null; label: string }[] = [
   { gb: null, label: "بلا حدود" },
 ];
 
+/**
+ * What a person in the Kingdom uses of mobile internet a month, as the regulator publishes it: «the average mobile
+ * data consumption per person reached 53 GB per month» (CST's news of 19 Jul 2026 on its Saudi Internet Report 2025;
+ * the page read 30 Nov 2026). The report before it, for 2024, gave 48.
+ *
+ * It is what a phone line's saving is worked out on while he has not said what his own line needs (30 Nov 2026, the
+ * owner: the figure after his statement is to carry «القدرة على التوفير بالالتزامات»), the way a price comparison
+ * starts from a typical use when it does not know the customer's. It is never his own figure: the page says which
+ * internet the saving was worked out on, beside the saving, and one tap changes it.
+ */
+export const TYPICAL_USE = {
+  gb: 53,
+  labelAr: "هيئة الاتصالات والفضاء والتقنية: تقرير إنترنت السعودية 2025",
+  url: "https://www.cst.gov.sa/en/media-center/news/N2026071901",
+  readOn: "2026-11-30",
+};
+/** The need he can pick that covers it. */
+export const TYPICAL_NEED: number = NEEDS.find((n) => n.gb != null && n.gb >= TYPICAL_USE.gb)!.gb as number;
+
 /** Published plans that cover his need for less than he pays now, the cheapest first; one per company. */
 export function cheaperPlans(current: MobilePlan, needGb: number | null, limit = 3): MobilePlan[] {
   const covers = (p: MobilePlan) => (needGb == null ? p.dataGb == null : p.dataGb == null || p.dataGb >= needGb);
@@ -106,6 +144,64 @@ export function cheaperPlans(current: MobilePlan, needGb: number | null, limit =
     .sort((a, b) => a.price - b.price)
     .filter((p) => (seen.has(p.brand) ? false : (seen.add(p.brand), true)))
     .slice(0, limit);
+}
+
+/**
+ * Home internet over fibre (29 Nov 2026, the owner: «الأشياء المهمة اللي تقدر تنقص أسعارها مثل النادي والإنترنت»).
+ *
+ * The postpaid plans on stc's and Mobily's own pages, read that day; riyals a month as each page shows them. Mobily
+ * states «All prices include 15% VAT»; stc's page shows the figure with no word on VAT, and its figures are Mobily's to
+ * the halala. What the reading found, and what the page builds on: the regular prices are the same from one company to
+ * the other (300 Mbps is 287.5 at both, 500 Mbps is 402.5 at both). So what brings this bill down is a lower speed, or
+ * the price a company gives a new subscriber for his first months; another company's regular price does not.
+ *
+ * `tie` is the months he is tied for, where the plan's page states them (Mobily: «12 billing cycles», and 97.75 riyals
+ * for each cycle left if he leaves early). `forNew` is the page's own condition («for new customers only», and an
+ * existing customer cannot move to it). `intro` is the price the page gives a new subscriber for his first months, and
+ * the day the page says the offer ends.
+ *
+ * Not here: Zain (its fibre pages show a price with no word on VAT, and a deposit that does not match the price), the
+ * prepaid plans (stc's twelve months come with two more free: a saving the page's sums cannot yet word), 1 Gbps (its
+ * regular price was not on a page read that day), and the 5G home plans.
+ */
+export interface NetPlan {
+  id: string;
+  brand: "stc" | "mobily";
+  name: string;
+  /** Download speed, megabits a second, «up to» as the company words it. */
+  mbps: number;
+  /** Riyals a month, the regular price. */
+  price: number;
+  tie?: number;
+  forNew?: boolean;
+  intro?: { price: number; months: number; until: string };
+  source: string;
+}
+const STC_FIBRE = "https://www.stc.com.sa/ar/personal/homepackages/baity-fiber-packages.html";
+const MOBILY_FIBRE = "https://mobily.com.sa/web/en/personal/home/fiber-postpaid";
+export const NET_READ_ON = "2026-11-29";
+export const NET_PLANS: NetPlan[] = [
+  { id: "stc-fibre-basic", brand: "stc", name: "بيتي فايبر بيسك", mbps: 300, price: 287.5, source: STC_FIBRE },
+  { id: "stc-fibre-stream", brand: "stc", name: "بيتي فايبر ستريم", mbps: 500, price: 402.5, source: STC_FIBRE },
+  { id: "mobily-fibre-200", brand: "mobily", name: "فايبر مفوتر 200", mbps: 200, price: 230, tie: 12, forNew: true, source: `${MOBILY_FIBRE}/fiber-postpaid-200` },
+  { id: "mobily-fibre-300", brand: "mobily", name: "فايبر مفوتر 300", mbps: 300, price: 287.5, tie: 12, intro: { price: 172.5, months: 3, until: "2026-12-11" }, source: "https://www.mobily.com.sa/web/en/personal/home/fiber-postpaid/fiber-postpaid-300" },
+  { id: "mobily-fibre-400", brand: "mobily", name: "فايبر مفوتر 400", mbps: 400, price: 345, tie: 12, intro: { price: 207, months: 3, until: "2026-12-11" }, source: `${MOBILY_FIBRE}/fiber-postpaid-400` },
+  { id: "mobily-fibre-500", brand: "mobily", name: "فايبر مفوتر 500", mbps: 500, price: 402.5, tie: 12, intro: { price: 241.5, months: 3, until: "2026-12-11" }, source: `${MOBILY_FIBRE}/fiber-postpaid-500` },
+];
+/** The speeds he may say are enough for him: the ones a price was read for. */
+export const NET_SPEEDS: number[] = [200, 300, 400, 500];
+
+/** Published fibre plans that give at least a speed for less than he pays a month, the cheapest first; one per company. */
+export function netPlansFor(needMbps: number, under: number, notNewAt: string | null = null, limit = 2): NetPlan[] {
+  const seen = new Set<string>();
+  return NET_PLANS.filter((p) => p.mbps >= needMbps && p.price < under - 0.5 && !(p.forNew && p.brand === notNewAt))
+    .sort((a, b) => a.price - b.price || b.mbps - a.mbps)
+    .filter((p) => (seen.has(p.brand) ? false : (seen.add(p.brand), true)))
+    .slice(0, limit);
+}
+/** The price a company gives a new subscriber for his first months at a speed, while its page's offer still runs. */
+export function netIntroFor(needMbps: number, today: string): NetPlan | null {
+  return NET_PLANS.filter((p) => p.intro && p.intro.until >= today && p.mbps >= needMbps).sort((a, b) => a.mbps - b.mbps)[0] ?? null;
 }
 
 /** The kinds of subscription people pay for, in the order the page shows them (after the phone line). */
@@ -150,6 +246,7 @@ export const SERVICES: Service[] = [
     nameAr: "Netflix",
     logo: "/brands/netflix.png",
     source: "https://help.netflix.com/en/node/24926/sa",
+    readOn: READ_ON_4,
     plans: [
       { id: "basic", name: "Basic", price: 35 },
       { id: "standard", name: "Standard", price: 49, down: { to: "basic", lossAr: "تنزل الجودة إلى HD، وشاشة وحدة بدل شاشتين" } },
@@ -162,6 +259,7 @@ export const SERVICES: Service[] = [
     nameAr: "شاهد",
     logo: "/brands/shahid.png",
     source: "https://shahid.mbc.net/ar/hub/promo",
+    readOn: READ_ON_4,
     plans: [
       { id: "vip", name: "VIP", price: 44.99 },
       { id: "bigtime", name: "VIP | BigTime", price: 54.99, down: { to: "vip", lossAr: "بدون مواسم الرياض وجدة" } },
@@ -175,6 +273,7 @@ export const SERVICES: Service[] = [
     nameAr: "OSN+‎",
     logo: "/brands/osn.png",
     source: "https://osnplus.com/en-sa/subscribe",
+    readOn: READ_ON_4,
     plans: [
       { id: "standard", name: "Standard", price: 48.99 },
       { id: "premium", name: "Premium", price: 69.99, down: { to: "standard", lossAr: "شاشتين بدل 4، وبدون 4K" } },
@@ -187,6 +286,7 @@ export const SERVICES: Service[] = [
     nameAr: "Disney+‎",
     logo: "/brands/disney.png",
     source: "https://www.disneyplus.com/en-sa",
+    readOn: READ_ON_4,
     plans: [{ id: "monthly", name: "شهري", price: 49.99, yearly: 449.9 }],
   },
   // YouTube's Saudi page: four plans. «Premium Lite» is ad-free on most videos, music and Shorts excepted.
@@ -197,7 +297,7 @@ export const SERVICES: Service[] = [
     tile: "يوتيوب",
     logo: null,
     source: "https://www.youtube.com/premium",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     start: "individual",
     plans: [
       { id: "lite", name: "Lite", price: 16.99 },
@@ -207,6 +307,8 @@ export const SERVICES: Service[] = [
     ],
   },
   // Thmanyah, the Saudi league's broadcaster: «وفّر شهرين» on the yearly price. A free tier with adverts exists.
+  // 29 Nov 2026: the monthly prices were read again and are the same; the yearly ones did not show on the page that
+  // day, so the company keeps the day they were read.
   {
     id: "thmanyah",
     kind: "video",
@@ -227,11 +329,12 @@ export const SERVICES: Service[] = [
     tile: "كرانشي رول",
     logo: null,
     source: "https://www.crunchyroll.com/ar/premium",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [
       { id: "fan", name: "Fan", price: 19.99, yearly: 178.99 },
       { id: "mega", name: "Mega Fan", price: 23.99, yearly: 209.99, down: { to: "fan", lossAr: "جهاز واحد بدل 4، وبدون مكتبة الألعاب" } },
     ],
+    offer: { ar: "Fan بـ9.99 ريال بالشهر لمدة 6 أشهر بدل 19.99، وMega Fan بـ11.99 بدل 23.99.", forNew: true },
   },
   // ---- الموسيقى ----
   // Spotify's Saudi page: the yearly price is one year paid ahead, with no automatic renewal.
@@ -241,13 +344,14 @@ export const SERVICES: Service[] = [
     nameAr: "Spotify",
     logo: null,
     source: "https://www.spotify.com/sa-ar/premium/",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     start: "standard",
     plans: [
       { id: "student", name: "طلاب", price: 12.99 },
       { id: "standard", name: "Standard", price: 23.99, yearly: 239 },
       { id: "platinum", name: "Platinum · 3 حسابات", price: 59.99 },
     ],
+    offer: { ar: "Standard بدون مقابل أول 3 شهور، وبعدها 23.99 ريال بالشهر، لمن ما جرّب Premium قبل.", forNew: true },
   },
   {
     id: "apple-music",
@@ -255,7 +359,7 @@ export const SERVICES: Service[] = [
     nameAr: "Apple Music",
     logo: null,
     source: "https://www.apple.com/sa/apple-music/",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     start: "individual",
     plans: [
       { id: "student", name: "طلاب", price: 12.99 },
@@ -263,7 +367,8 @@ export const SERVICES: Service[] = [
       { id: "family", name: "عائلي", price: 39.99 },
     ],
   },
-  // Anghami Plus: its yearly price (239.99) saves nothing on twelve months, so none is given here.
+  // Anghami Plus: its yearly price (239.99) saves nothing on twelve months, so none is given as the plan's own. On
+  // 29 Nov 2026 the page strikes it through for 199.99, with no end date: that is its offer, below.
   {
     id: "anghami",
     kind: "music",
@@ -271,11 +376,12 @@ export const SERVICES: Service[] = [
     tile: "أنغامي",
     logo: null,
     source: "https://www.anghami.com/plus",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [
       { id: "individual", name: "فردي", price: 19.99 },
       { id: "family", name: "عائلي · 6 حسابات", price: 29.99 },
     ],
+    offer: { ar: "الخطة السنوية للفردي بـ199.99 ريال بدل 239.99، و6 شهور بـ99.99 بدل 119.99." },
   },
   // ---- التخزين ----
   // Apple's Saudi price list («taxes included»).
@@ -286,7 +392,7 @@ export const SERVICES: Service[] = [
     tile: "iCloud",
     logo: null,
     source: "https://support.apple.com/en-sa/108047",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [
       { id: "50gb", name: "50 جيجا", price: 3.99 },
       { id: "200gb", name: "200 جيجا", price: 12.99 },
@@ -295,17 +401,18 @@ export const SERVICES: Service[] = [
       { id: "12tb", name: "12 تيرا", price: 269.99 },
     ],
   },
+  // 29 Nov 2026: the page lists three plans. «AI Plus · 400 جيجا» (18.99), read on 21 Nov, is no longer on it.
   {
     id: "google-one",
     kind: "cloud",
     nameAr: "Google One",
     logo: null,
     source: "https://one.google.com/about/plans",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [
       { id: "basic", name: "100 جيجا", price: 6.99, yearly: 69.99 },
-      { id: "ai400", name: "AI Plus · 400 جيجا", price: 18.99, yearly: 189.99 },
       { id: "ai2tb", name: "AI Plus · 2 تيرا", price: 34.99, yearly: 349.99 },
+      { id: "ai5tb", name: "AI Pro · 5 تيرا", price: 85.99, yearly: 859.99 },
     ],
   },
   // ---- الألعاب ----
@@ -317,7 +424,7 @@ export const SERVICES: Service[] = [
     tile: "PS Plus",
     logo: null,
     source: "https://www.playstation.com/ar-sa/ps-plus/",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [
       { id: "essential", name: "أساسي", price: 33.99, yearly: 243.99 },
       { id: "extra", name: "إضافي", price: 49.99, yearly: 399.99 },
@@ -333,7 +440,7 @@ export const SERVICES: Service[] = [
     tile: "Xbox",
     logo: null,
     source: "https://www.xbox.com/ar-SA/games/store/xbox-game-pass-ultimate/CFQ7TTC0KHS0",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [
       { id: "essential", name: "Essential", price: 29.99 },
       { id: "premium", name: "Premium", price: 39.99 },
@@ -349,7 +456,7 @@ export const SERVICES: Service[] = [
     tile: "Prime",
     logo: null,
     source: "https://www.amazon.sa/-/en/prime",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [{ id: "monthly", name: "شهري", price: 16, yearly: 140 }],
     offer: { ar: "أول 3 أشهر بـ8 ريال بالشهر، وبعدها 16.", forNew: true },
   },
@@ -360,7 +467,7 @@ export const SERVICES: Service[] = [
     nameAr: "noon One",
     logo: null,
     source: "https://help.noon.com/portal/en/kb/articles/how-much-does-noon-one-cost",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [{ id: "monthly", name: "شهري", price: 29, from: true }],
   },
   // ---- البرامج ----
@@ -371,7 +478,7 @@ export const SERVICES: Service[] = [
     tile: "MS 365",
     logo: null,
     source: "https://www.microsoft.com/en-sa/microsoft-365/buy/compare-all-microsoft-365-products",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [
       { id: "personal", name: "Personal", price: 42.99, yearly: 429.99 },
       { id: "family", name: "Family", price: 55.99, yearly: 559.99 },
@@ -386,7 +493,7 @@ export const SERVICES: Service[] = [
     nameAr: "Adobe",
     logo: null,
     source: "https://www.adobe.com/sa_ar/creativecloud/plans.html",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     start: "photoshop",
     plans: [
       { id: "express", name: "Express", price: 43.07 },
@@ -397,7 +504,7 @@ export const SERVICES: Service[] = [
       { id: "cc-standard", name: "كل التطبيقات · Standard", price: 228.85 },
       { id: "cc-pro", name: "كل التطبيقات · Pro", price: 293.25 },
     ],
-    offer: { ar: "«كل التطبيقات · Pro» بـ125.66 ريال بالشهر للسنة الأولى، بدل 293.25.", until: "2026-11-27" },
+    offer: { ar: "«كل التطبيقات · Pro» بـ125.66 ريال بالشهر للسنة الأولى، بدل 293.25.", until: "2026-12-06" },
   },
   {
     id: "canva",
@@ -405,7 +512,7 @@ export const SERVICES: Service[] = [
     nameAr: "Canva",
     logo: null,
     source: "https://www.canva.com/ar/pricing/?countryCode=sa",
-    readOn: READ_ON_2,
+    readOn: READ_ON_4,
     plans: [
       { id: "pro", name: "Pro", price: 50 },
       { id: "business", name: "الأعمال · للشخص", price: 70 },
@@ -416,8 +523,11 @@ export const SERVICES: Service[] = [
 
 export const servicesOf = (kind: SubKind): Service[] => SERVICES.filter((s) => s.kind === kind);
 
-/** An offer still worth showing: one with no end date, or whose last day has not passed. */
-export const offerLive = (s: Service, today: string): boolean => !!s.offer && (!s.offer.until || s.offer.until >= today);
+/**
+ * An offer still worth showing: one whose last day has not passed; one the company gives no last day for only while
+ * its reading is fresh (OFFER_FRESH_DAYS, as for the gyms' offers), so an offer nobody read again does not linger.
+ */
+export const offerLive = (s: Service, today: string): boolean => !!s.offer && (s.offer.until ? s.offer.until >= today : offerFresh(s.readOn ?? READ_ON, today));
 
 /** Shahid's own page offers the three together («3 اشتراكات بسعر 2»); it gives no riyal price there, so we give none. */
 export const BUNDLE = {
@@ -503,6 +613,12 @@ export interface BillType {
   fixes: BillFix[];
   /** Other sellers with published prices: the bill opens on them (ALTS), and carries no ways of its own. */
   alts?: AltBill;
+  /**
+   * Followed, and nothing more (the owner, 29 Nov 2026: «شل الأشياء اللي ما تتنقص مثل فاتورة الكهرب والموية والإيجار»):
+   * «التزاماتي» keeps its amount and its date and offers nothing for it, the way it does for insurance and instalments.
+   * Its `fixes` stay as they were read from the official pages; that page no longer shows them.
+   */
+  followOnly?: boolean;
 }
 
 const SE = "https://www.se.com.sa/ar-SA/Ourservices/ColumnC/Bills-and-Consumption/ConsumptionTariffs";
@@ -517,6 +633,7 @@ export const BILL_TYPES: BillType[] = [
     id: "power",
     nameAr: "الكهرباء",
     per: "month",
+    followOnly: true,
     fixes: [
       {
         id: "ac",
@@ -542,6 +659,7 @@ export const BILL_TYPES: BillType[] = [
     id: "water",
     nameAr: "الماء",
     per: "month",
+    followOnly: true,
     fixes: [
       {
         id: "leak-test",
@@ -569,6 +687,7 @@ export const BILL_TYPES: BillType[] = [
     id: "rent",
     nameAr: "الإيجار",
     per: "year",
+    followOnly: true,
     fixes: [
       {
         id: "riyadh",
@@ -583,12 +702,12 @@ export const BILL_TYPES: BillType[] = [
         source: EJAR_RULES,
       },
       {
+        // 29 Nov 2026: it carried a message to negotiate the rent with. The owner: a rent is not negotiated; the message is gone.
         id: "index",
-        titleAr: "اعرف سعر مدينتك قبل ما تفاوض",
+        titleAr: "مؤشر الإيجار في مدينتك",
         lineAr: "منصة المؤشرات العقارية الرسمية تعرض مؤشرات أسعار الإيجار في مدينتك، من بيانات شبكة إيجار.",
         source: { nameAr: "الهيئة العامة للعقار: المؤشرات العقارية", url: "https://rei.rega.gov.sa/ar" },
         link: { labelAr: "منصة المؤشرات العقارية", url: "https://rei.rega.gov.sa/ar" },
-        copyAr: "السلام عليكم، عقد الإيجار قرّب ينتهي وأبغى أجدّد. حسب مؤشرات الإيجار المنشورة، أطلب تثبيت القيمة الحالية أو مراجعتها. وش رأيكم؟",
       },
     ],
   },
@@ -733,7 +852,7 @@ export const ALTS: Alt[] = [
     tile: "Gym Nation",
     logo: null,
     bill: "gym",
-    readOn: READ_ON_3,
+    readOn: READ_ON_4,
     source: "https://gymnation.com/en-sa/gymsnearme/qurtubah-mens/",
     whereAr: "فرع قرطبة، رجال وسيدات",
     plans: [
@@ -748,7 +867,7 @@ export const ALTS: Alt[] = [
     tile: "Pure Gym",
     logo: null,
     bill: "gym",
-    readOn: READ_ON_3,
+    readOn: READ_ON_4,
     source: "https://ksa.puregymarabia.com/en-gb/membership-options",
     plans: [
       { id: "pg-core", nameAr: "Core", lineAr: "بدون التزام، ومعه رسوم انضمام", price: 242, per: "month", from: true },
@@ -780,7 +899,7 @@ export const ALTS: Alt[] = [
     nameAr: "Yammak",
     logo: null,
     bill: "help",
-    readOn: READ_ON_3,
+    readOn: READ_ON_4,
     source: "https://www.yammak.com/riyadh-maid-service",
     plans: [
       { id: "ym-4h", nameAr: "تنظيف 4 ساعات", lineAr: "مع مواد التنظيف", price: 159, per: "visit" },

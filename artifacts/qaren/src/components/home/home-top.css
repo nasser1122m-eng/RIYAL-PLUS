@@ -491,5 +491,5 @@
 /* A phone's hero is narrow: eight of them, and the amounts a little smaller. */
 @media (max-width: 767px) {
   :root:not(#_):not(#_):not(#_) .rh-plus:nth-child(3n) { display: none; }
-  :root:not(#_):not(#_):not(#_) .rh-amt { font-size: 12.5px; padding: 2px 8px; }
+  :root:not(#_):not(#_):not(#_) .rh-amt { font-size: 13px; padding: 2px 7px; }
 }

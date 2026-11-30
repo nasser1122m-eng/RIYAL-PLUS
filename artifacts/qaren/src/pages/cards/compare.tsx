@@ -38,6 +38,7 @@ import { usePoints } from "@/hooks/use-points";
 import { OFFERS_ENABLED } from "@/lib/features";
 import { trackEvent } from "@/lib/analytics";
 import { COUNT, NAMES, countAr } from "@/lib/names";
+import { liveWelcome } from "@/lib/welcome-bonus";
 
 function uniqueWinner(
   cards: CreditCard[],
@@ -209,7 +210,7 @@ export default function CompareCardsPage() {
       },
       {
         label: "المكافأة الترحيبية",
-        values: cards.map((card) => card.welcomeBonusAr || "غير معلن"),
+        values: cards.map((card) => liveWelcome(card.welcomeBonusAr) || "غير معلن"),
       },
       {
         label: "الحد الأقصى الشهري للكاش باك",

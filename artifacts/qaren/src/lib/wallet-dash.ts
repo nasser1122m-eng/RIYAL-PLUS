@@ -1,5 +1,5 @@
 import { amountOf, daysAr, totals, upcoming, type CommitState, type Upcoming } from "./commitments";
-import { budgetOf, cycleOf, inCycle, monthPlan, spentIn, type DailyState, type Pace } from "./daily";
+import { budgetOf, cycleOf, inCycle, monthPlan, planTxs, spentIn, type DailyState, type Pace } from "./daily";
 import { balanceOf, type DealsState } from "./deals";
 import { UPGRADE_MIN_GAIN, daysLeft, num, type HeldLine, type HeldResult, type ResultState, type SuggestedWallet, type WalletOffer } from "./my-wallet";
 
@@ -109,7 +109,9 @@ export interface MonthView {
 export function monthOf(daily: DailyState, commit: CommitState, deals: DealsState, today: string): MonthView {
   const cycle = cycleOf(today, daily.startDay);
   const budget = budgetOf(daily.limits);
-  const spent = spentIn(daily.txs, cycle);
+  // The month's plan is what he recorded himself: a statement's purchases are filed under his months, apart from it.
+  const mine = planTxs(daily.txs);
+  const spent = spentIn(mine, cycle);
   const plan = monthPlan(budget, spent, cycle.days, cycle.dayNo);
   const active = commit.items.filter((c) => c.status === "active");
   return {
@@ -121,7 +123,7 @@ export function monthOf(daily: DailyState, commit: CommitState, deals: DealsStat
       pct: budget > 0 ? Math.max(0, Math.min(100, Math.round((spent / budget) * 100))) : 0,
       pace: plan.pace,
       daysLeft: plan.daysLeft,
-      count: daily.txs.filter((t) => inCycle(t, cycle)).length,
+      count: mine.filter((t) => inCycle(t, cycle)).length,
     },
     commit: { count: active.length, month: totals(commit.items).month, next: upcoming(commit.items, today)[0] ?? null },
     deals: balanceOf(deals),

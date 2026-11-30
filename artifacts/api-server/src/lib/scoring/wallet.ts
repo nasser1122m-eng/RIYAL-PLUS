@@ -140,7 +140,8 @@ function subProfile(salary: number, spend: Spend, categories: SpendCategory[]): 
 function probeRate(card: ScorableCard, salary: number, category: SpendCategory): number | null {
   const probe: Spend = { dining: 0, travel: 0, groceries: 0, fuel: 0, online: 0, shopping: 0, international: 0, other: 0 };
   probe[category] = 1000;
-  const est = estimateCard({ ...card, cashbackMaxMonthly: null }, subProfile(salary, probe, [category]));
+  // The card's own rate on the category: no monthly cap, and no spend tiers (a 1,000 riyal probe is not a month).
+  const est = estimateCard({ ...card, cashbackMaxMonthly: null, spendTiers: null }, subProfile(salary, probe, [category]));
   const item = est.breakdown.find((b) => b.category === category);
   return est.yearlyRewards == null || !item ? null : item.ratePercent;
 }

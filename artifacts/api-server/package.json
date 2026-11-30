@@ -30,7 +30,8 @@
     "test:seo": "node ../../scripts/run-seo-test.mjs",
     "test:advisor-knowledge": "node ../../scripts/run-advisor-knowledge-test.mjs",
     "test:advisor-holdings": "node ../../scripts/run-advisor-holdings-test.mjs",
-    "test:advisor-offers": "node ../../scripts/run-advisor-offers-test.mjs"
+    "test:advisor-offers": "node ../../scripts/run-advisor-offers-test.mjs",
+    "test:statement-names": "node ../../scripts/run-statement-names-test.mjs"
   },
   "dependencies": {
     "@clerk/express": "^2.1.67",

@@ -169,6 +169,9 @@
 :root:not(#_) .k-panel :is(.k-cardrow-name, .k-cardrow-role, .k-cardrow-bank) { color: var(--k-on-action); font-size: var(--k-fs-caption); }
 :root:not(#_) .k-panel .k-cardrow-role svg { color: var(--k-on-action); }
 /* The sheet's close button sits at the far side from the title (it is drawn at the right, where Arabic starts). */
+/* 29 Nov 2026: a long title («بدائل أرخص: فيرجن موبايل سويتش 200») ran under the close button on a phone. The title
+   keeps clear of it and wraps. */
+:root:not(#_) .k-sheet > .k-section-title { padding-inline-end: calc(var(--k-tap) + var(--k-s1)); overflow-wrap: anywhere; }
 :root:not(#_) .k-sheet > button.absolute { top: var(--k-s3); right: auto; left: var(--k-s3); display: grid; place-items: center; width: var(--k-tap); height: var(--k-tap); border-radius: var(--k-r-pill); color: var(--k-ink); opacity: 1; }
 
 /* 18 Nov 2026 (Design sign-off, fix 3): the store page's upgrade line, one row with «تقدير» and a chevron. */

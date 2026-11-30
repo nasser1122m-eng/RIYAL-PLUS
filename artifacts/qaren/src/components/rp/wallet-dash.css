@@ -66,6 +66,8 @@
 :root:not(#_):not(#_):not(#_) .wd-step:first-child { padding-top: 0; border-top: 0; }
 :root:not(#_):not(#_):not(#_) .wd-step:last-child { padding-bottom: 0; }
 :root:not(#_):not(#_):not(#_) .wd-step-art { position: relative; display: block; aspect-ratio: 1.586; }
+:root:not(#_):not(#_):not(#_) button.wd-step-art { width: 100%; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) button.wd-step-art:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 4px; border-radius: 10px; }
 :root:not(#_):not(#_):not(#_) .wd-step-art > :first-child { width: 100%; height: 100%; border-radius: 8px; overflow: hidden; box-shadow: 0 8px 16px -8px rgb(6 34 25 / 0.5); }
 :root:not(#_):not(#_):not(#_) .wd-step-art i { position: absolute; inset-block-start: -8px; inset-inline-start: -8px; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--seal-note, #fff); border-radius: 999px; background: var(--seal-money, #0a7a50); color: #fff; }
 :root:not(#_):not(#_):not(#_) .wd-step.is-drop .wd-step-art i { background: #8A5A00; }
@@ -79,6 +81,12 @@
 :root:not(#_):not(#_):not(#_) .wd-step-words p b { font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .wd :is(.wd-step-words, .wd-sheet-money) .k-moneyline-fee { color: inherit; font-size: 14px; font-weight: 400; }
 :root:not(#_):not(#_):not(#_) .wd-step.is-add .wd-step-words p b { color: var(--seal-money, #0a7a50); }
+/* The welcome offer of a card we suggest: its own line under the year's, the riyals in the green of money back. */
+:root:not(#_):not(#_):not(#_) .wd-step-words .wd-step-welcome { font-size: 14.5px; }
+:root:not(#_):not(#_):not(#_) .wd-nowrap { white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .wd-plate .wd-plate-welcome { margin: 2px 0 0; color: var(--seal-cream, #f3fbf6); font-size: 15.5px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .wd-plate .wd-plate-welcome b { color: var(--seal-mint, #f2d88e); font-weight: 700; font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .wd-sheet-welcome { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: 15px; line-height: 1.8; text-align: start; }
 :root:not(#_):not(#_):not(#_) .wd-step-go { grid-column: 1 / -1; display: flex; }
 :root:not(#_):not(#_):not(#_) .wd-step-go > .k-btn { flex: 1; }
 

@@ -237,6 +237,13 @@ test("what is kept is cleaned: only the fields of a commitment survive", () => {
   assert.deepEqual(cleanCommit("x"), emptyCommit());
 });
 
+test("the speed that is enough for him at home is kept only when it is one a price was read for", () => {
+  const s = cleanCommit({ items: [{ id: "n1", name: "إنترنت البيت", amount: 402.5, needMbps: 300 }, { id: "n2", name: "إنترنت البيت", amount: 402.5, needMbps: 123 }, { id: "n3", name: "إنترنت البيت", amount: 402.5, needMbps: "300" }] });
+  assert.equal(s.items[0]!.needMbps, 300);
+  assert.equal("needMbps" in s.items[1]!, false);
+  assert.equal("needMbps" in s.items[2]!, false);
+});
+
 test("a bank message pays the payment that is due, and never skips one already marked paid", () => {
   const due = blank({ name: "x", amount: 45, next: "2026-11-24" });
   assert.equal(paidByMessage(due, "2026-11-26").next, "2026-12-24");

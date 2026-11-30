@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, OFFER_FRESH_DAYS, POWER, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, altRows, altsOf, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, isGymOffer, nextDue, offerFresh, offerLive, powerAfter, serviceTips, servicesOf } from "./subs-catalog";
+import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_PLANS, NET_SPEEDS, OFFER_FRESH_DAYS, POWER, READ_ON, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, altRows, altsOf, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, isGymOffer, netIntroFor, netPlansFor, nextDue, offerFresh, offerLive, powerAfter, serviceTips, servicesOf } from "./subs-catalog";
 
 const tip = (picked: Record<string, string>, service: string) => serviceTips(picked).find((t) => t.service === service);
 const near = (a: number | null | undefined, b: number) => assert.ok(a != null && Math.abs(a - b) < 0.005, `${a} ≠ ${b}`);
@@ -42,7 +42,10 @@ describe("«خفّض فواتيرك»: the catalogue is sound", () => {
     const ps = SERVICES.find((s) => s.id === "ps-plus")!;
     assert.equal(offerLive(ps, "2026-11-30"), true);
     assert.equal(offerLive(ps, "2026-12-01"), false);
-    assert.equal(offerLive(SERVICES.find((s) => s.id === "osn")!, "2030-01-01"), true);
+    // An offer the company gives no last day for is shown while its reading is fresh, and not after.
+    const osn = SERVICES.find((s) => s.id === "osn")!;
+    assert.equal(offerLive(osn, osn.readOn ?? READ_ON), true);
+    assert.equal(offerLive(osn, "2030-01-01"), false);
     assert.equal(offerLive(SERVICES.find((s) => s.id === "netflix")!, "2026-11-21"), false);
   });
 
@@ -105,6 +108,22 @@ describe("«خفّض فواتيرك»: what a subscription could cost less", () 
   });
 });
 
+describe("home internet over fibre: the plans a page was read for", () => {
+  it("the cheapest published plan that gives a speed, one per company, and never his own company's plan for new customers", () => {
+    assert.deepEqual(netPlansFor(300, 402.5).map((p) => p.id), ["stc-fibre-basic", "mobily-fibre-300"]);
+    assert.deepEqual(netPlansFor(200, 287.5).map((p) => p.id), ["mobily-fibre-200"]);
+    assert.deepEqual(netPlansFor(200, 287.5, "mobily").map((p) => p.id), []);
+    assert.deepEqual(netPlansFor(500, 402.5), []);
+    assert.deepEqual(netPlansFor(500, 460).map((p) => p.price), [402.5, 402.5]);
+    for (const s of NET_SPEEDS) assert.ok(NET_PLANS.some((p) => p.mbps === s), `a price was read for ${s}`);
+  });
+  it("the new subscriber's price is quoted only while its page's offer runs", () => {
+    assert.equal(netIntroFor(300, "2026-11-29")?.id, "mobily-fibre-300");
+    assert.equal(netIntroFor(200, "2026-12-11")?.id, "mobily-fibre-300");
+    assert.equal(netIntroFor(300, "2026-12-12"), null);
+  });
+});
+
 describe("«فواتير البيت»: only bills with a way down, each way from an official page", () => {
   it("the five bills: the two with other sellers first, then the three with ways that carry a source", () => {
     assert.deepEqual(BILL_TYPES.map((b) => b.id), ["help", "gym", "power", "water", "rent"]);
@@ -124,6 +143,12 @@ describe("«فواتير البيت»: only bills with a way down, each way from
         if (f.copyAr !== undefined) assert.ok(f.copyAr.length > 30, `${b.id}/${f.id} message`);
       }
     }
+  });
+
+  it("what cannot be brought down is followed only: electricity, water and the rent; and no bill carries a message to negotiate with", () => {
+    assert.deepEqual(BILL_TYPES.filter((b) => b.followOnly).map((b) => b.id), ["power", "water", "rent"]);
+    for (const b of BILL_TYPES) for (const f of b.fixes) assert.equal(f.copyAr, undefined, `${b.id}/${f.id}`);
+    assert.doesNotMatch(JSON.stringify(BILL_TYPES.find((b) => b.id === "rent")), /تفاوض|فاوض/);
   });
 
   it("a monthly bill counts twelve times, a yearly one once; a bill that is no longer on the page counts nothing", () => {

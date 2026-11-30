@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { WALLET_CATS, WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, WALLET_GUESS, WALLET_QUESTIONS, abroadFact, answersFrom, spendFrom, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, kindLineAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, walletRoles, quickSplit, QUICK_TOTALS, QUICK_KINDS, walletUpgrade, resultState, sameIds, UPGRADE_MIN_GAIN, type SuggestedWallet, type HeldLine, type HeldResult, type PerkCard } from "./my-wallet";
+import { WALLET_CATS, WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, WALLET_GUESS, WALLET_QUESTIONS, abroadFact, answersFrom, spendFrom, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, kindLineAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, walletRoles, quickSplit, QUICK_TOTALS, QUICK_KINDS, walletUpgrade, resultState, sameIds, UPGRADE_MIN_GAIN, WELCOME_SHOWN_FROM, welcomeGiftAr, welcomeOf, type SuggestedWallet, type HeldLine, type HeldResult, type HeldWelcome, type PerkCard } from "./my-wallet";
 
 const result = (over: Partial<HeldResult>): HeldResult => ({
   cardId: 1,
@@ -299,5 +299,26 @@ describe("one suggested wallet: the 200-riyal rule and the three states (18 Nov 
   it("compares two lists of cards in any order", () => {
     assert.equal(sameIds([3, 1], [1, 3]), true);
     assert.equal(sameIds([3], [1, 3]), false);
+  });
+});
+
+// 29 Nov 2026 (the owner: «the Cards engine is not calculating the welcoming points»).
+describe("العرض الترحيبي: the words around the engine's figure", () => {
+  const offer = (over: Partial<HeldWelcome>): HeldWelcome => ({ textAr: "25,000 ميل عند إنفاق 1,000 ريال خلال 90 يوماً", units: 25000, unitAr: "ميل", cashSar: 0, sar: 1000, ...over });
+
+  it("says what is given in its own unit", () => {
+    assert.equal(welcomeGiftAr(offer({})), "25,000 ميل ترحيبي");
+    assert.equal(welcomeGiftAr(offer({ units: 15000, unitAr: "نقطة", sar: 189, cashSar: 150 })), "15,000 نقطة و150 ريال ترحيبية");
+    assert.equal(welcomeGiftAr(offer({ units: 75000, unitAr: "نقطة", sar: 150 })), "75,000 نقطة ترحيبية");
+    assert.equal(welcomeGiftAr(offer({ units: 0, unitAr: null, cashSar: 200, sar: 200 })), "200 ريال ترحيبية");
+  });
+
+  it("is said on the page only when it is worth saying, and never for a card without one", () => {
+    assert.equal(welcomeOf(result({})), null);
+    assert.equal(welcomeOf(result({ welcome: null })), null);
+    assert.equal(welcomeOf(undefined), null);
+    assert.equal(welcomeOf(result({ welcome: offer({ units: 500, unitAr: "نقطة", sar: 5 }) })), null, "«500 نقطة = 5 ريال» is noise next to a card");
+    assert.equal(welcomeOf(result({ welcome: offer({ sar: WELCOME_SHOWN_FROM }) }))?.sar, WELCOME_SHOWN_FROM);
+    assert.equal(welcomeOf(result({ welcome: offer({}) }))?.units, 25000);
   });
 });

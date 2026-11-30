@@ -11,11 +11,12 @@ import { CardArt, useCountUp } from "@/components/rp/wallet-phone";
 import { ApplyAction, heldMoney, planMoney, yours, type ResultView } from "@/components/rp/wallet-result";
 import { trackEvent } from "@/lib/analytics";
 import { formatDate, formatPercent } from "@/lib/format";
-import { OFFER_CATEGORY_AR, UPGRADE_MIN_GAIN, WALLET_MAX_CARDS, daysLeft, kindLineAr, loungeAr, num, offersAr, type HeldLine, type Holdings, type KindTotal, type SuggestedWallet, type WalletOffer , type OfferCategory } from "@/lib/my-wallet";
+import { OFFER_CATEGORY_AR, UPGRADE_MIN_GAIN, WALLET_MAX_CARDS, daysLeft, kindLineAr, listAr, loungeAr, num, offersAr, welcomeGiftAr, welcomeOf, type HeldLine, type HeldResult, type Holdings, type KindTotal, type SuggestedWallet, type WalletOffer , type OfferCategory } from "@/lib/my-wallet";
 import { bankNameAr, coveredCards, dayMonthAr, offerFigure, shortCardName } from "@/lib/offer-words";
 import { reachOf } from "@/lib/wallet-dash";
 import "./daily.css";
 import "./wallet-dash.css";
+import { liveWelcome } from "@/lib/welcome-bonus";
 
 /**
  * «محفظتي»: the cards page. The owner, 27 and 28 Nov 2026, over five passes: a dashboard, then «not Cards focused and
@@ -59,17 +60,62 @@ function Box({ id, title, icon, end, testId, children }: { id: string; title: st
   );
 }
 
-/** A step to the most: a card with a badge (add or cancel), one line in riyals, one button. */
-function StepTile({ kind, card, line, testId, children }: { kind: "add" | "drop"; card: CreditCard; line: ReactNode; testId: string; children?: ReactNode }) {
+/**
+ * 29 Nov 2026 (the owner: «the Cards engine is not calculating the welcoming points»): a card we suggest is a card he
+ * would newly apply for, so its welcome offer is his. It is said under the card's yearly line, as its own line, when
+ * his spend on that card reaches the bank's condition: once, the first year, on top. The yearly figure stays a year's.
+ */
+function welcomeLine(r: HeldResult | undefined): ReactNode {
+  const w = welcomeOf(r);
+  if (!w) return null;
+  // Miles and points are valued, not paid: their riyals carry «≈». Riyals back are riyals.
+  return w.units > 0 ? (
+    <>
+      وأول سنة: {welcomeGiftAr(w)}{" "}
+      <span className="wd-nowrap">
+        ≈ <b>{num(w.sar)} ريال</b>
+      </span>
+    </>
+  ) : (
+    <>
+      وأول سنة:{" "}
+      <span className="wd-nowrap">
+        <b>{num(w.sar)} ريال</b> ترحيبية
+      </span>
+    </>
+  );
+}
+
+/**
+ * A step to the most: a card with a badge (add or cancel), one line in riyals, one button. `onOpen`: the card's
+ * picture opens its sheet, as his own cards do on the plate (a card we suggest keeps the bank's welcome line there).
+ */
+function StepTile({ kind, card, line, more, testId, onOpen, children }: { kind: "add" | "drop"; card: CreditCard; line: ReactNode; more?: ReactNode; testId: string; onOpen?: () => void; children?: ReactNode }) {
+  const art = (
+    <>
+      <CardArt card={card} />
+      <i>{kind === "add" ? <Plus /> : <X />}</i>
+    </>
+  );
   return (
     <li className={`wd-step is-${kind}`} data-testid={testId}>
-      <span className="wd-step-art" aria-hidden>
-        <CardArt card={card} />
-        <i>{kind === "add" ? <Plus /> : <X />}</i>
-      </span>
+      {onOpen ? (
+        <button type="button" className="wd-step-art" onClick={onOpen} aria-label={`تفاصيل ${cardName(card)}`} data-testid={`button-${testId}-open`}>
+          {art}
+        </button>
+      ) : (
+        <span className="wd-step-art" aria-hidden>
+          {art}
+        </span>
+      )}
       <div className="wd-step-words">
         <h3>{cardName(card)}</h3>
         <p>{line}</p>
+        {more ? (
+          <p className="wd-step-welcome" data-testid={`${testId}-welcome`}>
+            {more}
+          </p>
+        ) : null}
       </div>
       {children ? <div className="wd-step-go">{children}</div> : null}
     </li>
@@ -154,8 +200,12 @@ export function WalletDash({
   byId,
   sug,
   offers,
+  offersState = "done",
+  onOffersRetry,
+  uncoveredAr = [],
   today,
   guest = false,
+  statementKept = false,
   disclaimer,
 }: {
   total: number;
@@ -188,9 +238,16 @@ export function WalletDash({
   sug: SuggestedWallet | null;
   /** The offers on his own cards. */
   offers: WalletOffer[];
+  /** Where the offers are: on their way, not reached, or here. The box never says «ما فيه عرض» before they are here. */
+  offersState?: "loading" | "error" | "done";
+  onOffersRetry?: () => void;
+  /** The banks of his cards whose offers we have not read yet. */
+  uncoveredAr?: string[];
   today: string;
   /** A visitor without an account (lib/guest.ts): nothing he answers is kept, and the other sections are closed to him. */
   guest?: boolean;
+  /** His statement also filled «التزاماتي» and «صرفي» while he has no account: they wait for it (lib/guest.ts). */
+  statementKept?: boolean;
   disclaimer?: string;
 }) {
   const [seen, setSeen] = useState<number | null>(null);
@@ -217,16 +274,23 @@ export function WalletDash({
     : empty
       ? "محفظتك فاضية"
       : !own
-        ? "صرفك يقدر يرجع لك"
+        ? // The wallet we suggest can cost more than it returns (miles asked for on a small month): said as a cost.
+          net != null && net < 0
+          ? `${plan.length > 1 ? "البطاقات اللي نقترحها" : "البطاقة اللي نقترحها"} تكلّفك`
+          : "صرفك يقدر يرجع لك"
         : net != null && net < 0
           ? `${yours(held.length)} تكلّفك`
           : `${yours(held.length)} ترجع لك`;
-  const sub = waiting || empty ? null : !own ? "بالبطاقات اللي نقترحها" : kind && kind.kind !== "cash" ? `تجمع لك بالسنة ${kindLineAr(kind)}` : null;
+  const sub = waiting || empty ? null : !own ? (net != null && net < 0 ? null : "بالبطاقات اللي نقترحها") : kind && kind.kind !== "cash" ? `تجمع لك بالسنة ${kindLineAr(kind)}` : null;
+  // What the welcome offers of the cards we suggest bring once (the ones worth saying), beside the year's figure.
+  const welcomeSar = waiting ? 0 : plan.reduce((t, c) => t + (welcomeOf(c.r)?.sar ?? 0), 0);
 
   // ---- 2. Their value against the most his spend can return: the wallet we suggest for the same spend, after fees.
-  const heldNet = view?.heldNet ?? null;
+  // 29 Nov 2026 (the owner: «the value of the cards we suggest compared to your cards is not showing»): with no card
+  // added the comparison is still there, 0 now against the most we suggest, so the box is on the page in every state.
+  const heldNet = own ? (view?.heldNet ?? null) : waiting ? null : 0;
   const maxNet = view?.sugNet ?? null;
-  const reach = own && !waiting ? reachOf(heldNet, maxNet) : null;
+  const reach = !waiting ? reachOf(heldNet, maxNet) : null;
   const scale = Math.max(1, maxNet ?? 0, heldNet ?? 0);
   const gap = heldNet != null && maxNet != null ? Math.max(0, maxNet - heldNet) : 0;
   // The steps: a card to add (the engine's gain for it), and a card the suggested wallet leaves out, whose fee is more
@@ -268,6 +332,22 @@ export function WalletDash({
     setOffersShown(4);
   };
 
+  // The comparison needs a most to measure against: a suggested wallet that returns something after its fees.
+  const showValue = !waiting && heldNet != null && maxNet != null && reach != null && (own || plan.length > 0);
+  // «احفظها»: with no card of his own a member can keep the suggested wallet as his plan.
+  const keepBuilt =
+    !own && save && !guest ? (
+      <KButton variant="secondary" block onClick={save.saved ? undefined : save.onSave} disabled={save.saved} testId="button-wallet-keep-built">
+        {save.saved ? (
+          <>
+            <Check aria-hidden /> {save.savedAr}
+          </>
+        ) : (
+          "احفظها"
+        )}
+      </KButton>
+    ) : null;
+
   const seenCard = seen == null ? null : ([...held, ...plan].find((c) => c.card.id === seen) ?? null);
   const seenIsPlan = seenCard != null && plan.some((c) => c.card.id === seenCard.card.id);
   const seenPerks = seenCard ? [...seenCard.card.travelBenefitsAr, ...seenCard.card.insuranceBenefitsAr, ...seenCard.card.benefitsAr] : [];
@@ -294,6 +374,11 @@ export function WalletDash({
           <small>ريال بالسنة</small>
         </p>
         {sub ? <p className="dy-plate-sub">{sub}</p> : null}
+        {!own && welcomeSar > 0 ? (
+          <p className="wd-plate-welcome" data-testid="wallet-plate-welcome" data-value={welcomeSar}>
+            وأول سنة <b>{num(welcomeSar)} ريال</b> عروض ترحيبية فوقها
+          </p>
+        ) : null}
         {failed && onRetry ? (
           <KButton variant="link" onPanel onClick={onRetry} testId="button-wallet-retry">
             جرّب مرة ثانية
@@ -345,9 +430,9 @@ export function WalletDash({
         </div>
       ) : null}
 
-      {/* 2. Their value against the most, and the steps to it. */}
-      {!waiting && own && heldNet != null && maxNet != null && reach != null ? (
-        <Box id="wd-value" title="قيمة بطاقاتك" icon={<Gauge />} testId="wallet-value" end={!sug?.checked ? <KLabel>تقدير</KLabel> : undefined}>
+      {/* 2. Their value against the most, and the steps to it. With no card added: 0 now, and the cards we suggest. */}
+      {showValue && heldNet != null && maxNet != null && reach != null ? (
+        <Box id={own ? "wd-value" : "wd-plan"} title="قيمة بطاقاتك" icon={<Gauge />} testId="wallet-value" end={!sug?.checked ? <KLabel>تقدير</KLabel> : undefined}>
           <div className="wd-value-top">
             <div className="wd-dial" data-testid="wallet-reach">
               <svg viewBox="0 0 120 120" aria-hidden>
@@ -361,16 +446,16 @@ export function WalletDash({
                 <small>من أقصى قيمة</small>
               </p>
             </div>
-            <div className="wd-bars" role="img" aria-label={`بطاقاتك الحين ${num(heldNet)} ريال بالسنة، وأقصى قيمة نقترحها ${num(maxNet)} ريال بالسنة`}>
+            <div className="wd-bars" role="img" aria-label={`${own ? "بطاقاتك الحين" : "الحين، بدون بطاقة"} ${num(heldNet)} ريال بالسنة، وأقصى قيمة نقترحها ${num(maxNet)} ريال بالسنة`}>
               <div className="wd-bar-row">
                 <p>
-                  <span>بطاقاتك الحين</span>
+                  <span data-testid="text-wallet-now-basis">{own ? "بطاقاتك الحين" : "الحين، بدون بطاقة"}</span>
                   <b data-testid="text-wallet-now">
                     {num(heldNet)} <small>ريال</small>
                   </b>
                 </p>
                 <div className="wd-bar" aria-hidden>
-                  <i className="is-now" style={{ inlineSize: `${Math.max(0, (heldNet / scale) * 100)}%` }} />
+                  {heldNet > 0 ? <i className="is-now" style={{ inlineSize: `${(heldNet / scale) * 100}%` }} /> : null}
                 </div>
               </div>
               <div className="wd-bar-row">
@@ -397,7 +482,7 @@ export function WalletDash({
               <p className="wd-verdict" data-testid="wallet-verdict">
                 ناقصك <b>{num(gap)} ريال</b> بالسنة. نقترح:
               </p>
-              <ul className="wd-steps" data-testid="wallet-steps">
+              <ul className="wd-steps" data-testid={own ? "wallet-steps" : "wallet-plan"}>
                 {plan.map((c, i) => {
                   const gain = gainOf(c.card.id);
                   return (
@@ -405,9 +490,13 @@ export function WalletDash({
                       key={c.card.id}
                       kind="add"
                       card={c.card}
-                      testId={`wallet-add-${c.card.slug}`}
+                      testId={own ? `wallet-add-${c.card.slug}` : `wallet-row-${c.card.slug}`}
+                      onOpen={() => setSeen(c.card.id)}
+                      more={welcomeLine(c.r)}
                       line={
-                        gain != null && gain > 0 ? (
+                        // Beside his own cards: what adding it brings. With no card added: what it returns in the
+                        // wallet we suggest (in miles or points when he asked for them), as this box always said.
+                        own && gain != null && gain > 0 ? (
                           <>
                             إضافتها تزيدك <b>{num(gain)} ريال</b> بالسنة
                           </>
@@ -446,33 +535,25 @@ export function WalletDash({
                   لو تحتاج مزاياها، مثل الصالات، خلّها. والإلغاء من البنك نفسه.
                 </p>
               ) : null}
+              {keepBuilt}
             </>
           )}
         </Box>
       ) : null}
 
-      {/* With no card of his own: the cards we suggest are the answer. */}
-      {!waiting && !own && plan.length > 0 ? (
+      {/* No card of his own, and nothing to measure against (the wallet we suggest returns nothing after its fees
+          on this spend): the cards we suggest are still the answer, as before. */}
+      {!waiting && !own && plan.length > 0 && !showValue ? (
         <Box id="wd-plan" title={plan.length > 1 ? "البطاقات الصح" : "البطاقة الصح"} icon={<CardIcon />} end={<KLabel>نقترح</KLabel>}>
           <ul className="wd-steps" data-testid="wallet-plan">
             {plan.map((c, i) => (
-              <StepTile key={c.card.id} kind="add" card={c.card} testId={`wallet-row-${c.card.slug}`} line={planMoney(c.r, inUnits)}>
+              <StepTile key={c.card.id} kind="add" card={c.card} testId={`wallet-row-${c.card.slug}`} line={planMoney(c.r, inUnits)} more={welcomeLine(c.r)} onOpen={() => setSeen(c.card.id)}>
                 {take(c.card)}
                 <ApplyAction card={c.card} first={i === 0} />
               </StepTile>
             ))}
           </ul>
-          {save && !guest ? (
-            <KButton variant="secondary" block onClick={save.saved ? undefined : save.onSave} disabled={save.saved} testId="button-wallet-keep-built">
-              {save.saved ? (
-                <>
-                  <Check aria-hidden /> {save.savedAr}
-                </>
-              ) : (
-                "احفظها"
-              )}
-            </KButton>
-          ) : null}
+          {keepBuilt}
         </Box>
       ) : null}
 
@@ -546,7 +627,22 @@ export function WalletDash({
             ) : undefined
           }
         >
-          {hisOffers.length > 0 ? (
+          {offersState === "loading" ? (
+            <p className="wd-note" role="status" data-testid="wallet-offers-wait">
+              نجيب عروض بطاقاتك…
+            </p>
+          ) : offersState === "error" ? (
+            <>
+              <p className="wd-note" role="alert" data-testid="wallet-offers-failed">
+                ما قدرنا نجيب العروض الحين.
+              </p>
+              {onOffersRetry ? (
+                <KButton variant="secondary" block onClick={onOffersRetry} testId="button-wallet-offers-retry">
+                  جرّب مرة ثانية
+                </KButton>
+              ) : null}
+            </>
+          ) : hisOffers.length > 0 ? (
             <>
               {offerCards.length > 1 ? (
                 <div className="wd-chips" role="radiogroup" aria-label="عروض أي بطاقة" data-testid="wallet-offer-cards">
@@ -574,9 +670,19 @@ export function WalletDash({
             </>
           ) : (
             <p className="wd-note" data-testid="wallet-offers-none">
-              ما فيه عرض ساري على بطاقاتك الحين.
+              {uncoveredAr.length > 0 ? `ما قرأنا عروض ${listAr(uncoveredAr)} بعد.` : "ما فيه عرض ساري على بطاقاتك الحين."}
             </p>
           )}
+        </Box>
+      ) : null}
+
+      {/* With no card added: the box is still here, and says what fills it (29 Nov 2026, the owner: «not showing offers»). */}
+      {ready && !own && onOwn ? (
+        <Box id="wd-offers" title="عروض بطاقاتك" icon={<Tag />} testId="wallet-offers-own">
+          <p className="wd-note">أضف بطاقاتك اللي معك، وتطلع هنا عروض البنوك عليها.</p>
+          <KButton variant="secondary" block onClick={onOwn} testId="button-wallet-offers-own">
+            <Plus aria-hidden /> أضف بطاقاتي اللي معي
+          </KButton>
         </Box>
       ) : null}
 
@@ -587,7 +693,11 @@ export function WalletDash({
             <Check size={16} aria-hidden /> لا تضيّع نتيجتك
           </p>
           <h2 id="wm-save-t">احفظ بطاقاتك بحساب مجاني</h2>
-          <p className="wm-feature-line">بدون حساب ما نحفظ أجوبتك، وتعيد الأسئلة كل مرة. احفظها الحين، وتنفتح لك «التزاماتي» و«صرفي» و«عروضي».</p>
+          <p className="wm-feature-line" data-testid="wallet-save-line">
+            {statementKept
+              ? "كشفك عبّى التزاماتك وميزانيتك وعملياتك بعد. بدون حساب تروح مع نهاية زيارتك؛ احفظها الحين وتلقاها في «التزاماتي» و«صرفي»."
+              : "بدون حساب ما نحفظ أجوبتك، وتعيد الأسئلة كل مرة. احفظها الحين، وتنفتح لك «التزاماتي» و«صرفي» و«عروضي»."}
+          </p>
           <Link href={`/sign-up?redirect_url=${encodeURIComponent("/my-wallet")}`} className="wm-feature-btn" onClick={() => trackEvent("wallet_save_cards", {})} data-testid="link-wallet-save-cards">
             احفظ بطاقاتي
           </Link>
@@ -615,7 +725,8 @@ export function WalletDash({
 
       {ready ? (
         <p className="wd-foot" data-testid="text-wallet-basis">
-          {estimate ? "حسبناها على صرف تقديري، ولو تسدد المبلغ كامل كل شهر." : "حسبناها على صرفك اللي كتبته، ولو تسدد المبلغ كامل كل شهر."} {disclaimer ?? ""}
+          {estimate ? "حسبناها على صرف تقديري، ولو تسدد المبلغ كامل كل شهر." : "حسبناها على صرفك اللي كتبته، ولو تسدد المبلغ كامل كل شهر."}
+          {welcomeSar > 0 ? " العرض الترحيبي مرة وحدة للبطاقة الجديدة، وحسبناه بس إذا صرفك عليها يوصّل شرط البنك." : ""} {disclaimer ?? ""}
         </p>
       ) : null}
 
@@ -633,6 +744,18 @@ export function WalletDash({
               </p>
             ) : null}
             {seenCard.role && seenCard.costs == null ? <p className="wd-sheet-role">ادفع بها {seenCard.role.labelAr}</p> : null}
+            {/* 29 Nov 2026: a bank that pays its cashback only from a month's spend on the card says so here. */}
+            {seenCard.r?.floorSar ? (
+              <p className="wd-sheet-role" data-testid="wallet-sheet-floor">
+                شرط البنك: صرفك عليها يوصل {num(seenCard.r.floorSar)} ريال بالشهر، وأقل منه ما ترجّع نسبتها.
+              </p>
+            ) : null}
+            {seenIsPlan && liveWelcome(seenCard.card.welcomeBonusAr) ? (
+              <p className="wd-sheet-welcome" data-testid="wallet-sheet-welcome">
+                <b>العرض الترحيبي من البنك:</b> {liveWelcome(seenCard.card.welcomeBonusAr)}
+                {seenCard.r?.welcome ? ` حسبنا منه ${num(seenCard.r.welcome.sar)} ريال أول سنة.` : " ما حسبناه: صرفك على البطاقة ما يوصّل شرطه، أو البنك ما حدّد رقمه."}
+              </p>
+            ) : null}
             <ul className="wd-facts">
               <li>
                 <Armchair aria-hidden /> {seenCard.card.loungeAccess ? `صالات: ${loungeAr(seenCard.card)}` : "بدون صالات"}

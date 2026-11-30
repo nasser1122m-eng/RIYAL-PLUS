@@ -32,13 +32,18 @@ const wordsOf = (raw: string): string[] => [...new Set(foldName(raw).split(/[\s�
 /**
  * The kind of spending a typed place belongs to, or null. A whole word wins over the start of one, so «بنده» is
  * read at once and «بند» while he is still typing. «برا السعودية» and «خارج السعودية» are spending abroad.
+ *
+ * `typing` is for the box he is still writing in. A name that is already whole (a shop on a bank's message or a
+ * statement) is read by whole words only: there «AL» is a word of half the shops in the country, and as the start
+ * of «aldrees» it made each of them a petrol station (30 Nov 2026, found on a real statement).
  */
-export function placeCategory(raw: string): CatKey | null {
+export function placeCategory(raw: string, typing = true): CatKey | null {
   const folded = foldName(raw);
   if (folded.replace(/\s+/g, "").length < PLACE_MIN) return null;
   if (/(برا|بره|خارج)\s*(السعوديه|المملكه|البلد)/.test(folded)) return "international";
   const typed = wordsOf(raw);
   for (const cat of ORDER) if (typed.some((t) => PLACE_WORDS[cat].includes(t))) return cat;
+  if (!typing) return null;
   // Still typing: the start of exactly one kind's name.
   const starts = ORDER.filter((cat) => typed.some((t) => t.length >= PLACE_MIN && PLACE_WORDS[cat].some((w) => w.startsWith(t))));
   return starts.length === 1 ? starts[0] : null;

@@ -26,3 +26,27 @@ test("the outlook says whether the profile's spend reaches the target inside the
   assert.equal(welcomeMilesOutlook({ milesProgram: null, welcomeBonusAr: "10,000 ميل ترحيبي" }, profile, 0), null, "not a miles card");
   assert.equal(welcomeMilesOutlook({ milesProgram: "الفرسان", welcomeBonusAr: null }, profile, 0), null);
 });
+
+// ------------------------------------------------------------------ a welcome line while it runs (29 Nov 2026)
+
+test("a welcome line is shown while it runs, and not after the last day it names", async () => {
+  const { liveWelcome, welcomeEndsOn } = await import("./welcome-bonus");
+  const albilad = "50 ريال كاش باك إضافي عند إنفاق 1,000 ريال خلال 90 يوماً + استرداد رسوم الإصدار (1 أغسطس – 30 نوفمبر 2026)";
+  assert.equal(welcomeEndsOn(albilad), "2026-11-30");
+  assert.equal(liveWelcome(albilad, "2026-11-29"), albilad);
+  assert.equal(liveWelcome(albilad, "2026-11-30"), albilad, "its last day is still its day");
+  assert.equal(liveWelcome(albilad, "2026-12-01"), null);
+  // Two days in one line (the bank's own page disagreed with itself): the later one is its last.
+  const alinma = "عرض محدود: إصدار مجاني وبدون رسوم سنوية (تواريخ العرض في الصفحة متعارضة: حتى 31 أكتوبر 2026 / 1-30 نوفمبر 2026)";
+  assert.equal(welcomeEndsOn(alinma), "2026-11-30");
+  assert.equal(liveWelcome(alinma, "2026-11-15"), alinma);
+  assert.equal(liveWelcome(alinma, "2026-12-05"), null);
+  // Arabic-Indic digits, and a line that names no day at all.
+  assert.equal(welcomeEndsOn("حتى ٣١ ديسمبر ٢٠٢٦"), "2026-12-31");
+  const open = "25,000 ميل ترحيبي عند إنفاق 10,000 ريال خلال 90 يوماً";
+  assert.equal(welcomeEndsOn(open), null);
+  assert.equal(liveWelcome(open, "2030-01-01"), open);
+  // Nothing to show.
+  assert.equal(liveWelcome(null), null);
+  assert.equal(liveWelcome("   "), null);
+});

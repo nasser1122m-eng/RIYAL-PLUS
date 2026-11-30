@@ -49,6 +49,9 @@ export interface WalletChoice {
    * 20 Nov 2026 (Nasser's builder prompt): his answer to «وش نقارن بطاقتك فيه؟», the first question. «islamic»: only
    * the cards the database lists as Sharia-compliant are ever suggested to him. Unset on a wallet saved before the
    * question existed, which means every card.
+   *
+   * 28 Nov 2026 (the owner): the question is no longer asked, so a new answer is always «all». A wallet that
+   * answered «islamic» while it was asked keeps that answer until its questions are answered again.
    */
   compare?: "all" | "islamic";
 }
@@ -349,6 +352,21 @@ export interface HeldResult {
   adds: number;
   priced: boolean;
   canPrice: boolean;
+  /** A card he would newly apply for, when his spend on it reaches its welcome offer: what the offer brings once. */
+  welcome?: HeldWelcome | null;
+  /** The month's spend on the card from which the bank's cashback starts, when the bank sets such a floor (29 Nov 2026). */
+  floorSar?: number | null;
+}
+
+/** A welcome offer as the engine counted it (artifacts/api-server/src/lib/advisor/holdings.ts). */
+export interface HeldWelcome {
+  /** The bank's line, verbatim. */
+  textAr: string;
+  units: number;
+  unitAr: string | null;
+  cashSar: number;
+  /** All of it in riyals, miles and points at the low end of their value. */
+  sar: number;
 }
 
 export interface KindTotal {
@@ -373,6 +391,8 @@ export interface Holdings {
   /** What the wallet earns of each kind, and what each is worth in riyals. */
   byKind: KindTotal[];
   lowEstimate: boolean;
+  /** What the welcome offers of its new cards bring once, in riyals, on top of `net`; 0 for his own cards. */
+  welcomeSar?: number;
 }
 
 /**
@@ -503,6 +523,25 @@ export function rewardAr(r: HeldResult): string | null {
 /** «1,280 ريال (سياحي) و3,200 ريال (درجة أعمال)» when the unit has a range of value, «2,210 ريال» when it has one. */
 export function worthAr(low: number, high: number | null, lowAr: string | null, highAr: string | null): string {
   return high != null && high > low && lowAr && highAr ? `${sar(low)} (${lowAr}) و${sar(high)} (${highAr})` : sar(low);
+}
+
+/**
+ * 29 Nov 2026 (the owner: «the Cards engine is not calculating the welcoming points»). A welcome offer under this many
+ * riyals is not said on the page («500 نقطة = 5 ريال» is noise next to a card); the card's own sheet still has the
+ * bank's line.
+ */
+export const WELCOME_SHOWN_FROM = 50;
+
+/** The offer worth saying, or null. */
+export const welcomeOf = (r: Pick<HeldResult, "welcome"> | null | undefined): HeldWelcome | null => (r?.welcome && r.welcome.sar >= WELCOME_SHOWN_FROM ? r.welcome : null);
+
+/** What the offer gives, in its own unit: «45,000 ميل ترحيبي», «15,000 نقطة و150 ريال ترحيبية», «200 ريال ترحيبية». */
+export function welcomeGiftAr(w: HeldWelcome): string {
+  if (w.units > 0 && w.unitAr) {
+    if (w.cashSar > 0) return `${num(w.units)} ${w.unitAr} و${sar(w.cashSar)} ترحيبية`;
+    return `${num(w.units)} ${w.unitAr} ${w.unitAr === "ميل" ? "ترحيبي" : "ترحيبية"}`;
+  }
+  return `${sar(w.cashSar)} ترحيبية`;
 }
 
 /** What a wallet earns of one kind, in its own unit and in riyals: «32,000 ميل، تعادل 1,280 ريال (سياحي) و3,200 ريال (درجة أعمال)». */

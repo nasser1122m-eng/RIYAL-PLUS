@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { budgetOf, categoryOf, cleanDaily, cycleBefore, cycleLabel, cycleOf, pastMonths, progressOf, spentUntil, emptyDaily, limitsFromWallet, merchantKey, monthPlan, paceAr, spentByCat, spentIn, type DailyTx } from "./daily";
+import { analyse, wholeParts, budgetOf, categoryOf, cleanDaily, cycleBefore, cycleLabel, cycleOf, filedMonths, fromStatement, pastMonths, planTxs, progressOf, spentUntil, emptyDaily, limitsFromWallet, merchantKey, monthPlan, paceAr, spentByCat, spentIn, type DailyTx } from "./daily";
 
 test("the brief's own example: 4,000 a month, 30 days, day 12, 1,900 spent", () => {
   const p = monthPlan(4000, 1900, 30, 12);
@@ -157,6 +157,78 @@ test("progress: this month against the last, up to the same day, and how many mo
   assert.equal(progressOf({ ...kept, txs: history.slice(4) }, "2026-11-12").sameDay, null);
   // He began recording late last month: there is nothing fair to compare the first days with.
   assert.equal(progressOf({ ...kept, txs: [history[3]!, history[4]!] }, "2026-11-12").sameDay, null);
+});
+
+// ---- the plan, and the months a statement added (30 Nov 2026). All rows are made up.
+
+const st = (over: Partial<DailyTx>): DailyTx => tx({ src: "statement", ...over });
+const mixed: DailyTx[] = [
+  // October, from a statement.
+  st({ id: "a", amount: 200, merchant: "PANDA RIYADH 12", cat: "groceries", at: "2026-10-03T12:00" }),
+  st({ id: "b", amount: 310.5, merchant: "PANDA RIYADH 7", cat: "groceries", at: "2026-10-19T12:00" }),
+  st({ id: "c", amount: 90, merchant: "KUDU", cat: "dining", at: "2026-10-20T12:00" }),
+  st({ id: "d", amount: -40, merchant: "KUDU", cat: "dining", at: "2026-10-21T12:00" }),
+  // November: one from the statement, one he recorded himself.
+  st({ id: "e", amount: 500, merchant: "NOON.COM", cat: "online", at: "2026-11-05T12:00" }),
+  tx({ id: "f", amount: 120, merchant: "قهوة الصباح", cat: "dining", at: "2026-11-06T09:10" }),
+];
+const both = { txs: mixed, startDay: 1, budgets: {}, limits: { ...emptyDaily().limits, other: 3000 } };
+
+test("a statement's purchases are no part of a month's plan: not what is left, not a month that ended, not the comparison", () => {
+  assert.deepEqual(planTxs(mixed).map((t) => t.id), ["f"]);
+  assert.equal(fromStatement(mixed[0]!), true);
+  const mine = { ...both, txs: planTxs(mixed) };
+  // November's plan counts what he recorded himself, and that only.
+  assert.equal(spentIn(mine.txs, cycleOf("2026-11-12", 1)), 120);
+  assert.equal(monthPlan(3000, spentIn(mine.txs, cycleOf("2026-11-12", 1)), 30, 12).left, 2880);
+  // October held nothing of his own: it is no month of the plan, and nothing is compared with it.
+  assert.deepEqual(pastMonths(mine, "2026-11-12"), []);
+  assert.deepEqual([progressOf(mine, "2026-11-12").sameDay, progressOf(mine, "2026-11-12").ended], [null, 0]);
+});
+
+test("the months a statement added are filed, the latest first, each with all its purchases; today's month among them", () => {
+  const filed = filedMonths(both, "2026-11-12");
+  assert.deepEqual(filed.map((m) => [m.label, m.current, m.total, m.count]), [
+    ["نوفمبر 2026", true, 620, 2],
+    ["أكتوبر 2026", false, 560.5, 4],
+  ]);
+  // A month with nothing from a statement is not one of them; and his own start day is what divides the months.
+  assert.deepEqual(filedMonths({ txs: planTxs(mixed), startDay: 1 }, "2026-11-12"), []);
+  assert.deepEqual(filedMonths({ txs: mixed, startDay: 20 }, "2026-11-12").map((m) => [m.label, m.count]), [["20 أكتوبر إلى 19 نوفمبر", 4], ["20 سبتمبر إلى 19 أكتوبر", 2]]);
+});
+
+test("a month read as a whole: its total, its kinds with their shares, its shops, and its largest purchase", () => {
+  const october = mixed.filter((t) => t.at.startsWith("2026-10"));
+  const a = analyse(october);
+  // What came back is taken off the total and is not a purchase.
+  assert.deepEqual([a.total, a.count, a.average], [560.5, 3, 200]);
+  assert.deepEqual(a.kinds, [
+    { key: "groceries", sum: 510.5, count: 2, share: 91, whole: 511 },
+    { key: "dining", sum: 50, count: 1, share: 9, whole: 50 },
+  ]);
+  assert.equal(a.kinds.reduce((s, k) => s + k.sum, 0), a.total, "the kinds add up to the total");
+  // As the page shows them, in whole riyals and whole per cent: they add up to the total as it is shown, and to 100.
+  assert.deepEqual([a.kinds.reduce((s, k) => s + k.whole, 0), a.kinds.reduce((s, k) => s + k.share, 0)], [Math.round(a.total), 100]);
+  // Three thirds: each rounds to 33 on its own; shown, they are 34, 33 and 33.
+  assert.deepEqual(wholeParts([33.34, 33.33, 33.33], 100), [34, 33, 33]);
+  assert.deepEqual(wholeParts([10.4, 10.4, 10.4]), [11, 10, 10]);
+  assert.deepEqual(wholeParts([]), []);
+  // Two branches of one shop are one shop, under the name its latest purchase wrote.
+  assert.deepEqual(a.shops, [
+    { name: "PANDA RIYADH 7", sum: 510.5, count: 2 },
+    { name: "KUDU", sum: 50, count: 1 },
+  ]);
+  assert.equal(a.biggest?.id, "b");
+  // Nothing there: nothing is made up.
+  assert.deepEqual(analyse([]), { total: 0, count: 0, average: 0, kinds: [], shops: [], biggest: null });
+  // Five shops at most, the ones he spent most at.
+  const many = Array.from({ length: 7 }, (_, i) => st({ id: `m${i}`, amount: 10 * (i + 1), merchant: `SHOP${String.fromCharCode(65 + i)}`, at: "2026-10-05T12:00" }));
+  assert.deepEqual(analyse(many).shops.map((x) => x.sum), [70, 60, 50, 40, 30]);
+  // Many kinds with halalas: what is listed still adds up to what is shown above it.
+  const spread = (["dining", "groceries", "fuel", "online", "shopping", "other"] as const).map((cat, i) => st({ id: `k${i}`, amount: 100.4 + i * 37.37, cat, at: "2026-10-05T12:00" }));
+  const b = analyse(spread);
+  assert.deepEqual([b.kinds.reduce((s, k) => s + k.whole, 0), b.kinds.reduce((s, k) => s + k.share, 0)], [Math.round(b.total), 100]);
+  assert.ok(b.kinds.every((k) => Math.abs(k.whole - k.sum) < 1));
 });
 
 test("the budgets of past months are kept clean", () => {

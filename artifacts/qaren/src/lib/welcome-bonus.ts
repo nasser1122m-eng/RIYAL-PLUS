@@ -58,3 +58,34 @@ export function welcomeMilesOutlook(card: Pick<CreditCard, "milesProgram" | "wel
   const windowSpend = Math.round((monthlyTotal(profile) * welcome.windowDays) / 30);
   return { welcome, firstYearMiles: yearlyMiles + welcome.miles, reached: windowSpend >= welcome.spendTarget, windowSpend };
 }
+
+// ------------------------------------------------------------------ a welcome line while it runs (29 Nov 2026)
+
+const AR_MONTHS: Record<string, number> = { يناير: 1, فبراير: 2, مارس: 3, أبريل: 4, ابريل: 4, مايو: 5, يونيو: 6, يوليو: 7, أغسطس: 8, اغسطس: 8, سبتمبر: 9, أكتوبر: 10, اكتوبر: 10, نوفمبر: 11, ديسمبر: 12 };
+
+/** The last day a bank's welcome line runs to («… – 30 نوفمبر 2026», «حتى 31 ديسمبر 2026»), as «2026-11-30»; null when it names none. */
+export function welcomeEndsOn(text: string): string | null {
+  const t = text.replace(/[٠-٩۰-۹]/g, (d) => DIGITS[d] ?? d);
+  let last: string | null = null;
+  for (const m of t.matchAll(/(\d{1,2})\s+(يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)\s+(\d{4})/g)) {
+    const iso = `${m[3]}-${String(AR_MONTHS[m[2]!]).padStart(2, "0")}-${String(Number(m[1])).padStart(2, "0")}`;
+    if (!last || iso > last) last = iso;
+  }
+  return last;
+}
+
+/** Today in Riyadh, «2026-11-29». */
+const riyadhToday = (): string => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+
+/**
+ * The bank's welcome line while it runs; null once the last day it names has passed. The engine stops counting a
+ * welcome offer the day after its last day (api-server lib/advisor/rewards.ts, welcomeEndsAt); the pages showed the
+ * line all the same, so an offer that ended on 30 November would still have read as the card's welcome offer in
+ * December. A line that names no day is shown as it is.
+ */
+export function liveWelcome(text: string | null | undefined, today: string = riyadhToday()): string | null {
+  const t = text?.trim();
+  if (!t) return null;
+  const ends = welcomeEndsOn(t);
+  return ends != null && ends < today ? null : t;
+}

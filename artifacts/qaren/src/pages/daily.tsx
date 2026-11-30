@@ -1,6 +1,6 @@
 import { lostOf, useValues, type PurchaseValue } from "@/components/rp/purchase-values";
 import { useEffect, useMemo, useState } from "react";
-import { BellRing, FileUp, CalendarClock, Check, ChevronLeft, CirclePause, CirclePlay, Plus, Sparkles, Target, CalendarPlus, ChevronDown, Info, Lightbulb, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { BellRing, FileUp, CalendarClock, Check, ChevronLeft, ReceiptText, CirclePause, CirclePlay, Plus, Sparkles, Target, CalendarPlus, ChevronDown, Info, Lightbulb, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useListCards } from "@workspace/api-client-react";
 import { KButton, KChip, KPageHeader, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
@@ -9,9 +9,12 @@ import { plainText, readBankSms, type SmsRead } from "@/lib/bank-sms";
 import {
   DAILY_CATS,
   DAILY_MAX_AMOUNT,
+  analyse,
   budgetOf,
   catLabel,
+  filedMonths,
   pastMonths,
+  planTxs,
   progressOf,
   categoryOf,
   cycleOf,
@@ -30,15 +33,16 @@ import {
   type DailyCat,
   type DailyState,
   type DailyTx,
+  type FiledMonth,
   type KnownStore,
+  type MonthAnalysis,
   type MonthSummary,
 } from "@/lib/daily";
 import { InvoiceSheet } from "@/components/rp/invoice-sheet";
 import { StatementSheet } from "@/components/rp/statement-sheet";
-import { applyWallet } from "@/lib/statement-apply";
+import { applyWallet, clearAdded, loadAdded, recurringToItems } from "@/lib/statement-apply";
 import { KIND_MAIN, SpendDonut, kindTone, type DonutPart } from "@/components/rp/spend-donut";
-import { nextDue } from "@/lib/subs-catalog";
-import { activeFirst, amountOf, commitIcs, dateAr, daysAr, daysBetween, everyLabel, blank, inactive, loadCommit, matchCommitment, paidByMessage, saveCommit, totals, type CommitState, type Commitment } from "@/lib/commitments";
+import { activeFirst, amountOf, commitIcs, dateAr, daysAr, daysBetween, everyLabel, inactive, loadCommit, matchCommitment, paidByMessage, saveCommit, totals, type CommitState, type Commitment } from "@/lib/commitments";
 import { proveBankMessage } from "@/lib/deals-flow";
 import { loadAsked, loadChoice } from "@/lib/my-wallet";
 import { Tour, TourButton, type TourStep } from "@/components/home/tour";
@@ -70,8 +74,10 @@ interface Draft {
   /** One of his cards, 0 for «غيرها», null while he has not said. */
   cardId: number | null;
   at: string;
-  src: "paste" | "manual";
+  src: DailyTx["src"];
   key?: string;
+  /** Paid from his account (a statement's purchase): kept while no card of his is chosen for it. */
+  debit?: boolean;
   last4?: string | null;
   foreign?: SmsRead["foreign"];
   /**
@@ -98,6 +104,52 @@ const lastMonthsAr = (n: number): string => (n === 2 ? "شهرين" : `${n} شه
 
 const byLatest = (a: DailyTx, b: DailyTx): number => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0);
 
+/** A count of purchases as Arabic says it: «عملية واحدة», «عمليتين», «5 عمليات», «102 عملية». */
+const opsAr = (n: number): string => (n === 1 ? "عملية واحدة" : n === 2 ? "عمليتين" : n <= 10 ? `${n} عمليات` : `${n} عملية`);
+
+/**
+ * Paid from his account in another country's money: his bank takes a fee for it that is not in our data, so the
+ * engine gives no lost riyal for it (api-server/src/lib/purchase-value.ts), and the page says why in one line.
+ */
+const abroadByAccount = (t: DailyTx): boolean => t.debit === true && t.cat === "international" && t.amount > 0;
+const ABROAD_LINE = "اللي دفعته بمدى برا السعودية ما له رقم: رسوم بنكك على تحويل العملة ما نعرفها.";
+
+/** A statement's purchase whose card he has not said: nothing can be said of a lost riyal on it yet. */
+const unsaid = (t: DailyTx): boolean => t.src === "statement" && t.amount > 0 && t.cardId == null && !t.debit;
+
+/**
+ * Which card a statement's purchases were paid with, asked once for all of them (30 Nov 2026). A statement read as the
+ * first step of «بطاقاتي» comes before his cards are known, and one read with several cards in his wallet may have
+ * been left unsaid: without the card there is no lost riyal to show on any of them. His account's own card (mada)
+ * returns nothing, and is one of the answers.
+ */
+function UnsaidBar({ count, cards, onAssign, testId }: { count: number; cards: CardOption[]; onAssign: (pick: "debit" | number) => void; testId: string }) {
+  const [pick, setPick] = useState("");
+  if (count === 0 || cards.length === 0) return null;
+  return (
+    <div className="dy-unsaid" data-testid={testId}>
+      <p>{opsAr(count)} من كشفك ما نعرف بأي بطاقة دفعتها.</p>
+      <label>
+        <span>دفعتها بـ</span>
+        <select value={pick} onChange={(e) => setPick(e.target.value)} data-testid={`select-${testId}`}>
+          <option value="" disabled>
+            اختر البطاقة
+          </option>
+          <option value="debit">مدى أو من الحساب</option>
+          {cards.map((c) => (
+            <option key={c.id} value={String(c.id)}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <KButton block variant="secondary" disabled={pick === ""} onClick={() => onAssign(pick === "debit" ? "debit" : Number(pick))} testId={`button-${testId}`}>
+        احسب الضائع فيها
+      </KButton>
+    </div>
+  );
+}
+
 /** One purchase in a list: the store, its kind, card and day, the amount, and the lost riyal or the tick. */
 function TxRow({ t, v, cardName, today, onOpen }: { t: DailyTx; v: PurchaseValue | undefined; cardName: (id: number | null) => string | null; today: string; onOpen: (t: DailyTx) => void }) {
   const Icon = categoryIcon(t.cat);
@@ -108,7 +160,7 @@ function TxRow({ t, v, cardName, today, onOpen }: { t: DailyTx; v: PurchaseValue
         <span className="dy-tx-icon">{Icon ? <Icon aria-hidden /> : null}</span>
         <span className="dy-tx-words">
           <b>{t.merchant || catLabel(t.cat)}</b>
-          <span>{[catLabel(t.cat), cardName(t.cardId), dayAr(t.at, today)].filter(Boolean).join("، ")}</span>
+          <span>{[catLabel(t.cat), t.debit ? "مدى" : cardName(t.cardId), dayAr(t.at, today)].filter(Boolean).join("، ")}</span>
         </span>
         <span className="dy-tx-end">
           <b className={t.amount < 0 ? "is-back" : undefined}>
@@ -118,7 +170,7 @@ function TxRow({ t, v, cardName, today, onOpen }: { t: DailyTx; v: PurchaseValue
           {v && v.lostSar === 0 ? (
             <span className="dy-tick" data-testid="daily-tx-best">
               <Check aria-hidden />
-              <span className="sr-only">دفعت بأفضل بطاقة عندك</span>
+              <span className="sr-only">{t.debit ? "ولا بطاقة عندك كانت ترجّع عليها" : "دفعت بأفضل بطاقة عندك"}</span>
             </span>
           ) : null}
         </span>
@@ -161,8 +213,13 @@ export default function DailyPage() {
   const [all, setAll] = useState(false);
   const [stores, setStores] = useState<KnownStore[]>([]);
   const [reviewing, setReviewing] = useState<MonthSummary | null>(null);
+  const [analysing, setAnalysing] = useState<FiledMonth | null>(null);
   const [invoicing, setInvoicing] = useState(false);
   const [statement, setStatement] = useState(false);
+  // The purchases his statement just added: shown at once, each with its lost riyal, whatever months they fall in.
+  const [added, setAdded] = useState<DailyTx[] | null>(null);
+  // And the ones a statement added while he was on another page («بطاقاتي», «التزاماتي»): said once, at the top.
+  const [fresh, setFresh] = useState<string[]>(loadAdded);
   const [allMonths, setAllMonths] = useState(false);
   const wallet = useMemo(loadChoice, []);
   const { data: catalog = [] } = useListCards({ limit: 250 });
@@ -194,13 +251,23 @@ export default function DailyPage() {
 
   const today = riyadhNow().slice(0, 10);
   const cycle = useMemo(() => cycleOf(today, state.startDay), [today, state.startDay]);
-  const month = useMemo(() => state.txs.filter((t) => inCycle(t, cycle)).sort(byLatest), [state.txs, cycle]);
+  // 30 Nov 2026 (the owner: the month a statement adds is filed under «شهورك» with its analysis, «مفصول عن الخطة حقت
+  // الشهر حقه»): the plan counts what he recorded himself, and that only (lib/daily.ts, planTxs).
+  const mine = useMemo(() => planTxs(state.txs), [state.txs]);
+  const month = useMemo(() => mine.filter((t) => inCycle(t, cycle)).sort(byLatest), [mine, cycle]);
   const budget = budgetOf(state.limits);
-  const plan = monthPlan(budget, spentIn(state.txs, cycle), cycle.days, cycle.dayNo);
-  const byCat = spentByCat(state.txs, cycle);
+  const plan = monthPlan(budget, spentIn(mine, cycle), cycle.days, cycle.dayNo);
+  const byCat = spentByCat(mine, cycle);
 
-  const values = useValues(month, wallet.ids);
+  const values = useValues(month, wallet.ids, state.startDay);
   const { total: lostTotal, valued } = lostOf(month, values);
+  const freshOps = useMemo(() => (fresh.length === 0 ? [] : state.txs.filter((t) => fresh.includes(t.id))), [fresh, state.txs]);
+  const unsaidAll = useMemo(() => state.txs.filter(unsaid), [state.txs]);
+  // One answer for the purchases given: that card, or his account's own.
+  const assign = (ids: Set<string>, pick: "debit" | number) => {
+    update({ ...state, txs: state.txs.map((t) => (ids.has(t.id) && unsaid(t) ? (pick === "debit" ? { ...t, debit: true } : { ...t, cardId: pick }) : t)) });
+    trackEvent("statement_card", {});
+  };
 
   // A month he opens the page in has its budget noted, even when he saves nothing in it.
   useEffect(() => {
@@ -286,15 +353,24 @@ export default function DailyPage() {
     trackEvent("commit_calendar", { from: "daily", all: events.length });
   };
 
-  const months = useMemo(() => pastMonths(state, today), [state, today]);
-  const progress = useMemo(() => progressOf(state, today), [state, today]);
+  const months = useMemo(() => pastMonths({ ...state, txs: mine }, today), [state, mine, today]);
+  const progress = useMemo(() => progressOf({ ...state, txs: mine }, today), [state, mine, today]);
+  // The months a statement filed (today's among them when it holds some), and with them the months of the plan that
+  // ended: one list, the latest first. A month a statement filed is shown as its analysis.
+  const filed = useMemo(() => filedMonths(state, today), [state, today]);
+  const monthRows = useMemo(() => {
+    const by = new Map<string, { start: string; plan?: MonthSummary; filed?: FiledMonth }>();
+    for (const m of months) by.set(m.cycle.start, { start: m.cycle.start, plan: m });
+    for (const f of filed) by.set(f.cycle.start, { ...(by.get(f.cycle.start) ?? { start: f.cycle.start }), filed: f });
+    return [...by.values()].sort((a, b) => (a.start < b.start ? 1 : -1));
+  }, [months, filed]);
 
   const saveDrafts = (drafts: Draft[]) => {
     const next: DailyState = { ...state, txs: [...state.txs], merchantCats: { ...state.merchantCats }, last4: { ...state.last4 } };
     for (const d of drafts) {
       const amount = toAmount(d.amount);
       if (amount == null || d.cat == null) continue;
-      const tx: DailyTx = { id: d.id, amount: d.refund ? -amount : amount, merchant: d.merchant.trim().slice(0, 60), at: d.at, cat: d.cat, cardId: d.cardId ? d.cardId : null, src: d.src, ...(d.key ? { key: d.key } : {}) };
+      const tx: DailyTx = { id: d.id, amount: d.refund ? -amount : amount, merchant: d.merchant.trim().slice(0, 60), at: d.at, cat: d.cat, cardId: d.cardId ? d.cardId : null, ...(d.debit && !d.cardId ? { debit: true } : {}), src: d.src, ...(d.key ? { key: d.key } : {}) };
       const at = next.txs.findIndex((t) => t.id === tx.id);
       if (at >= 0) next.txs[at] = tx;
       else next.txs.push(tx);
@@ -336,6 +412,27 @@ export default function DailyPage() {
   return (
     <div className="k k-page dy" dir="rtl" data-testid="daily-page">
       <KPageHeader title="صرفي اليومي" />
+
+      {/* 30 Nov 2026: what his statement added from another page, said first: it is what he came to see. */}
+      {freshOps.length > 0 ? (
+        <button
+          type="button"
+          className="dy-fresh"
+          onClick={() => {
+            setAdded(freshOps);
+            setFresh([]);
+            clearAdded();
+          }}
+          data-testid="button-daily-fresh"
+        >
+          <ReceiptText aria-hidden />
+          <span>
+            <b>كشفك أضاف {opsAr(freshOps.length)}</b>
+            <small>شوف كل عملية، وكم ضاع عليك فيها.</small>
+          </span>
+          <ChevronLeft aria-hidden />
+        </button>
+      ) : null}
 
       {/* 27 Nov 2026 (the owner's pick of the boards): one dark plate holds the answer and the ring; then the statement
           under «أضف عملية», three small answers, one sentence of advice, and each kind against its limit. */}
@@ -566,7 +663,7 @@ export default function DailyPage() {
 
       <section className="dy-lost" data-testid="daily-lost">
         <h2 className="dy-lost-title">الريال الضائع هذا الشهر</h2>
-        {wallet.ids.length < 2 ? (
+        {valued === 0 && wallet.ids.length < 2 ? (
           <p className="k-text-2">
             نحسبه لما يكون عندك بطاقتين أو أكثر في محفظتك.{" "}
             <KButton variant="link" href={WALLET}>
@@ -645,47 +742,100 @@ export default function DailyPage() {
             ) : null}
           </div>
         ) : null}
-        {months.length === 0 ? (
+        <UnsaidBar count={unsaidAll.length} cards={cards} onAssign={(pick) => assign(new Set(unsaidAll.map((t) => t.id)), pick)} testId="daily-unsaid" />
+        {monthRows.length === 0 ? (
           <p className="k-text-2">هذا أول شهر لك. لما يخلص تلقاه هنا، وتقارن شهورك ببعض.</p>
         ) : (
-          <ul className="dy-list">
-            {(allMonths ? months : months.slice(0, 6)).map((m) => (
-              <li key={m.cycle.start}>
-                <button type="button" className={`dy-month${m.left < 0 ? " is-over" : ""}`} onClick={() => setReviewing(m)} data-testid={`daily-month-${m.cycle.start}`}>
-                  <span className="dy-month-row">
-                    <b>{m.label}</b>
-                    <span className="dy-month-verdict">{m.left < 0 ? `تجاوزت بـ${moneyAr(-m.left)} ريال` : `باقي ${moneyAr(m.left)} ريال`}</span>
-                    <ChevronLeft aria-hidden />
-                  </span>
-                  <span className="dy-bar dy-bar--thin" aria-hidden>
-                    <span className="dy-bar-fill" style={{ width: `${m.budget > 0 ? Math.min(100, Math.max(0, (m.spent / m.budget) * 100)) : 100}%` }} />
-                  </span>
-                  <span className="dy-month-sub">
-                    صرفت {moneyAr(m.spent)} من {moneyAr(m.budget)} ريال
-                  </span>
-                </button>
-              </li>
-            ))}
+          <ul className="dy-list" data-testid="daily-month-list">
+            {(allMonths ? monthRows : monthRows.slice(0, 6)).map((row) =>
+              row.filed ? (
+                // A month his statement filed: what it came to and how many purchases. Its analysis is one tap away.
+                <li key={row.start}>
+                  <button type="button" className="dy-month is-filed" onClick={() => setAnalysing(row.filed!)} data-testid={`daily-filed-${row.start}`}>
+                    <span className="dy-month-row">
+                      <b>{row.filed.label}</b>
+                      <span className="dy-month-tag">من كشفك</span>
+                      <ChevronLeft aria-hidden />
+                    </span>
+                    <span className="dy-month-sub">
+                      إجمالي الإنفاق{" "}
+                      <b data-testid={`daily-filed-total-${row.start}`} data-value={row.filed.total}>
+                        {moneyAr(Math.round(row.filed.total))}
+                      </b>{" "}
+                      ريال · {opsAr(row.filed.count)}
+                    </span>
+                  </button>
+                </li>
+              ) : (
+                <li key={row.start}>
+                  <button type="button" className={`dy-month${row.plan!.left < 0 ? " is-over" : ""}`} onClick={() => setReviewing(row.plan!)} data-testid={`daily-month-${row.start}`}>
+                    <span className="dy-month-row">
+                      <b>{row.plan!.label}</b>
+                      <span className="dy-month-verdict">{row.plan!.left < 0 ? `تجاوزت بـ${moneyAr(-row.plan!.left)} ريال` : `باقي ${moneyAr(row.plan!.left)} ريال`}</span>
+                      <ChevronLeft aria-hidden />
+                    </span>
+                    <span className="dy-bar dy-bar--thin" aria-hidden>
+                      <span className="dy-bar-fill" style={{ width: `${row.plan!.budget > 0 ? Math.min(100, Math.max(0, (row.plan!.spent / row.plan!.budget) * 100)) : 100}%` }} />
+                    </span>
+                    <span className="dy-month-sub">
+                      صرفت {moneyAr(row.plan!.spent)} من {moneyAr(row.plan!.budget)} ريال
+                    </span>
+                  </button>
+                </li>
+              ),
+            )}
           </ul>
         )}
-        {months.length > 6 ? (
+        {monthRows.length > 6 ? (
           <KButton variant="link" onClick={() => setAllMonths((v) => !v)} testId="button-daily-months">
-            {allMonths ? "أقل" : `كل الشهور (${months.length})`}
+            {allMonths ? "أقل" : `كل الشهور (${monthRows.length})`}
           </KButton>
         ) : null}
       </section>
 
       <DeviceNote kept={kept} />
 
-      <MonthSheet
-        month={reviewing}
+      <FiledSheet
+        month={analysing}
         txs={state.txs}
         ids={wallet.ids}
+        cards={cards}
+        onAssign={assign}
+        startDay={state.startDay}
+        budget={analysing ? (state.budgets[analysing.cycle.start] ?? budget) : budget}
+        cardName={cardName}
+        today={today}
+        onClose={() => setAnalysing(null)}
+        onOpen={(t) => {
+          setAnalysing(null);
+          setEditing(t);
+        }}
+      />
+      <MonthSheet
+        month={reviewing}
+        txs={mine}
+        ids={wallet.ids}
+        startDay={state.startDay}
         cardName={cardName}
         today={today}
         onClose={() => setReviewing(null)}
         onOpen={(t) => {
           setReviewing(null);
+          setEditing(t);
+        }}
+      />
+      <AddedSheet
+        ops={added}
+        txs={state.txs}
+        ids={wallet.ids}
+        cards={cards}
+        onAssign={assign}
+        startDay={state.startDay}
+        cardName={cardName}
+        today={today}
+        onClose={() => setAdded(null)}
+        onOpen={(t) => {
+          setAdded(null);
           setEditing(t);
         }}
       />
@@ -698,9 +848,17 @@ export default function DailyPage() {
         stores={stores}
         onBudget={(limits) => update({ ...state, set: true, limits })}
         onWallet={applyWallet}
+        lead="ops"
+        onOps={(ops) => {
+          // Kept as any purchase of his is: amount, shop, day, kind and card (lib/statement-ops.ts). Then shown at once.
+          update({ ...loadDaily(), txs: [...loadDaily().txs, ...ops] });
+          setStatement(false);
+          setAdded(ops);
+          trackEvent("statement_ops", {});
+        }}
         onCommitments={(list) => {
-          const have = new Set(commits.items.map((c) => c.name));
-          const next = { ...commits, items: [...commits.items, ...list.filter((r) => !have.has(r.name)).map((r) => blank({ name: r.kind === "loan" ? `قسط: ${r.name}` : r.kind === "rent" ? `الإيجار: ${r.name}` : r.name, amount: r.amount, every: r.every, next: nextDue(Math.min(28, Math.max(1, r.day)), today), ...(r.kind === "rent" ? { ref: { type: "bill" as const, bill: "rent" } } : {}) }))] };
+          // The name kept is the company's as people know it; a transfer's own text is never kept (lib/statement-commitments.ts).
+          const next = { ...commits, items: [...commits.items, ...recurringToItems(list, commits.items, today)] };
           setCommits(next);
           saveCommit(next);
         }}
@@ -735,9 +893,9 @@ export default function DailyPage() {
 }
 
 /** One past month, reviewed: what it ended at, where the money went, its lost riyals, and its purchases. */
-function MonthSheet({ month, txs, ids, cardName, today, onClose, onOpen }: { month: MonthSummary | null; txs: DailyTx[]; ids: number[]; cardName: (id: number | null) => string | null; today: string; onClose: () => void; onOpen: (t: DailyTx) => void }) {
+function MonthSheet({ month, txs, ids, startDay, cardName, today, onClose, onOpen }: { month: MonthSummary | null; txs: DailyTx[]; ids: number[]; startDay: number; cardName: (id: number | null) => string | null; today: string; onClose: () => void; onOpen: (t: DailyTx) => void }) {
   const list = useMemo(() => (month ? txs.filter((t) => inCycle(t, month.cycle)).sort(byLatest) : []), [txs, month]);
-  const values = useValues(list, ids);
+  const values = useValues(list, ids, startDay);
   if (!month) return null;
   const byCat = spentByCat(txs, month.cycle);
   const top = Math.max(1, ...DAILY_CATS.map(({ key }) => byCat[key]));
@@ -781,6 +939,257 @@ function MonthSheet({ month, txs, ids, cardName, today, onClose, onOpen }: { mon
       </ul>
       <h3 className="dy-sub">عمليات الشهر ({list.length})</h3>
       <ul className="dy-list">
+        {list.map((t) => (
+          <TxRow key={t.id} t={t} v={values[t.id]} cardName={cardName} today={today} onOpen={onOpen} />
+        ))}
+      </ul>
+    </KSheet>
+  );
+}
+
+/**
+ * A list of purchases read as a whole (lib/daily.ts, analyse): where the money went, kind by kind with each kind's
+ * share; the shops he spent most at; and the largest purchase. What is listed adds up to the total shown above it.
+ */
+function Analysis({ a, today }: { a: MonthAnalysis; today: string }) {
+  const top = Math.max(1, ...a.kinds.map((k) => k.sum));
+  return (
+    <>
+      <h3 className="dy-sub">وين راح صرفك</h3>
+      <ul className="dy-cats" data-testid="daily-analysis-kinds">
+        {a.kinds.map(({ key, sum, share, whole }) => {
+          const Icon = categoryIcon(key);
+          return (
+            <li key={key} data-value={sum} data-whole={whole} data-share={share}>
+              <p className="dy-cat-row">
+                <span className="dy-cat-name">
+                  {Icon ? <Icon aria-hidden /> : null}
+                  {catLabel(key)}
+                </span>
+                <span>
+                  <b>{moneyAr(whole)}</b> ريال · <bdi>{share}%</bdi>
+                </span>
+              </p>
+              <div className="dy-bar dy-bar--thin" aria-hidden>
+                <span className="dy-bar-fill" style={{ width: `${Math.max(0, (sum / top) * 100)}%` }} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {a.shops.length > 0 ? (
+          <>
+          <h3 className="dy-sub">أكثر المتاجر</h3>
+          <ul className="dy-shops" data-testid="daily-analysis-shops">
+            {a.shops.map((shop) => (
+              <li key={shop.name}>
+                <span>
+                  <b>{shop.name}</b>
+                  <small>{timesAr(shop.count)}</small>
+                </span>
+                <em>{moneyAr(Math.round(shop.sum))} ريال</em>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {a.biggest ? (
+          <>
+          <h3 className="dy-sub">أكبر عملية</h3>
+          <ul className="dy-shops" data-testid="daily-analysis-biggest">
+            <li>
+              <span>
+                <b>{a.biggest.merchant || catLabel(a.biggest.cat)}</b>
+                <small>{dayAr(a.biggest.at, today)}</small>
+              </span>
+              <em>{moneyAr(a.biggest.amount)} ريال</em>
+            </li>
+          </ul>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** «مرة واحدة», «مرتين», «5 مرات», «12 مرة». */
+const timesAr = (n: number): string => (n === 1 ? "مرة واحدة" : n === 2 ? "مرتين" : n <= 10 ? `${n} مرات` : `${n} مرة`);
+
+/**
+ * A month his statement filed under «شهورك» (30 Nov 2026, the owner: «الشهر اللي يضيفه العميل يدخل في شهوري، مع تحليل
+ * لكل العمليات وكم إجمالي الإنفاق، ويكون مفصول عن الخطة حقت الشهر حقه»). From the top: what all its purchases came
+ * to; where the money went, kind by kind with each kind's share; the shops he spent most at; the largest purchase; the
+ * lost riyal; and every purchase. Every figure is a sum or a count of the purchases he holds (lib/daily.ts, analyse).
+ *
+ * The month's plan is another matter and is not mixed in. Where he also recorded purchases himself in that month (a
+ * month that has ended: today's is on the board), the plan is said in a block of its own, of those purchases only.
+ */
+function FiledSheet({
+  month,
+  txs,
+  ids,
+  cards,
+  onAssign,
+  startDay,
+  budget,
+  cardName,
+  today,
+  onClose,
+  onOpen,
+}: {
+  month: FiledMonth | null;
+  txs: DailyTx[];
+  ids: number[];
+  cards: CardOption[];
+  onAssign: (ids: Set<string>, pick: "debit" | number) => void;
+  startDay: number;
+  budget: number;
+  cardName: (id: number | null) => string | null;
+  today: string;
+  onClose: () => void;
+  onOpen: (t: DailyTx) => void;
+}) {
+  const list = useMemo(() => (month ? txs.filter((t) => inCycle(t, month.cycle)).sort(byLatest) : []), [txs, month]);
+  const values = useValues(list, ids, startDay);
+  if (!month) return null;
+  const a = analyse(list);
+  const lost = lostOf(list, values);
+  const waiting = list.filter(unsaid);
+  const own = planTxs(list);
+  const ownSpent = Math.round(own.reduce((sum, t) => sum + t.amount, 0) * 100) / 100;
+  return (
+    <KSheet open onOpenChange={(v) => !v && onClose()} title={month.label}>
+      <div className="dy-review" data-testid="daily-filed">
+        <p className="dy-review-line">إجمالي الإنفاق</p>
+        <p className="dy-filed-figure">
+          <b data-testid="daily-filed-total" data-value={a.total}>
+            {moneyAr(Math.round(a.total))}
+          </b>{" "}
+          ريال
+        </p>
+        <p className="dy-review-line" data-testid="daily-filed-count">
+          {opsAr(a.count)}، متوسط العملية {moneyAr(a.average)} ريال
+        </p>
+        {lost.valued > 0 ? (
+          <p className="dy-review-line" data-testid="daily-filed-lost">
+            الريال الضائع: <b>{moneyAr(lost.total)}</b> ريال، حسب بطاقاتك اليوم
+          </p>
+        ) : null}
+        <p className="dy-review-line" data-testid="daily-filed-scope">
+          مشترياتك فقط: بدون التحويلات والالتزامات.
+        </p>
+        {ids.length > 0 && list.some(abroadByAccount) ? (
+          <p className="dy-review-line" data-testid="daily-filed-abroad">
+            {ABROAD_LINE}
+          </p>
+        ) : null}
+        <UnsaidBar count={waiting.length} cards={cards} onAssign={(pick) => onAssign(new Set(waiting.map((t) => t.id)), pick)} testId="daily-filed-unsaid" />
+      </div>
+      <Analysis a={a} today={today} />
+      {own.length > 0 && !month.current ? (
+        <>
+          <h3 className="dy-sub">خطة الشهر</h3>
+          <p className="dy-biggest" data-testid="daily-filed-plan">
+            سجّلت بنفسك {moneyAr(ownSpent)} من {moneyAr(budget)} ريال: {budget - ownSpent < 0 ? `تجاوزت بـ${moneyAr(ownSpent - budget)} ريال` : `باقي ${moneyAr(budget - ownSpent)} ريال`}.
+          </p>
+        </>
+      ) : null}
+      <h3 className="dy-sub">كل العمليات ({list.length})</h3>
+      <ul className="dy-list" data-testid="daily-filed-list">
+        {list.map((t) => (
+          <TxRow key={t.id} t={t} v={values[t.id]} cardName={cardName} today={today} onOpen={onOpen} />
+        ))}
+      </ul>
+    </KSheet>
+  );
+}
+
+/**
+ * What his statement just added to «صرفي» (30 Nov 2026, the owner: «كشف الحساب في صرفي ما يطلع العمليات والخسارة
+ * لكل عملية»): every purchase, the latest first, each with its lost riyal, and what they come to. A statement
+ * runs over more than one of his months, and the board shows one: so they are shown here at once, and each stays in
+ * its own month under «شهورك».
+ */
+function AddedSheet({
+  ops,
+  txs,
+  ids,
+  cards,
+  onAssign,
+  startDay,
+  cardName,
+  today,
+  onClose,
+  onOpen,
+}: {
+  ops: DailyTx[] | null;
+  txs: DailyTx[];
+  ids: number[];
+  cards: CardOption[];
+  onAssign: (ids: Set<string>, pick: "debit" | number) => void;
+  startDay: number;
+  cardName: (id: number | null) => string | null;
+  today: string;
+  onClose: () => void;
+  onOpen: (t: DailyTx) => void;
+}) {
+  // As they are kept now: one he corrects or deletes from here is read again.
+  const list = useMemo(() => {
+    const mine = new Set((ops ?? []).map((t) => t.id));
+    return txs.filter((t) => mine.has(t.id)).sort(byLatest);
+  }, [ops, txs]);
+  // Valued among everything else of the same months: a card's monthly cap is counted once in a month, so a purchase
+  // has the same figure here as in its own month's list.
+  const scope = useMemo(() => {
+    const starts = new Set(list.map((t) => cycleOf(t.at.slice(0, 10), startDay).start));
+    return txs.filter((t) => starts.has(cycleOf(t.at.slice(0, 10), startDay).start));
+  }, [list, txs, startDay]);
+  const values = useValues(scope, ids, startDay);
+  if (!ops) return null;
+  const lost = lostOf(list, values);
+  const waiting = list.filter(unsaid);
+  const a = analyse(list);
+  return (
+    <KSheet open onOpenChange={(v) => !v && onClose()} title="عمليات كشفك">
+      <div className="dy-review" data-testid="daily-added">
+        <p className="dy-review-verdict" data-testid="daily-added-count">
+          انضافت {opsAr(list.length)} لصرفي
+        </p>
+        <p className="dy-review-line" data-testid="daily-added-total">
+          إجمالي الإنفاق:{" "}
+          <b data-value={a.total}>{moneyAr(Math.round(a.total))}</b> ريال
+        </p>
+        {lost.valued > 0 ? (
+          <p className="dy-review-line" data-testid="daily-added-lost">
+            الريال الضائع فيها: <b>{moneyAr(lost.total)}</b> ريال، حسب بطاقاتك اليوم
+          </p>
+        ) : ids.length === 0 ? (
+          <p className="dy-review-line" data-testid="daily-added-nocards">
+            أضف بطاقاتك في «بطاقاتي»، ونقول لك كم ضاع عليك في كل عملية.{" "}
+            <KButton variant="link" href={WALLET}>
+              أضف بطاقاتك
+            </KButton>
+          </p>
+        ) : waiting.length === 0 && ids.length < 2 && list.some((t) => !t.debit && t.cardId != null) ? (
+          <p className="dy-review-line" data-testid="daily-added-onecard">
+            نحسب الضائع لما يكون عندك بطاقتين أو أكثر في محفظتك.{" "}
+            <KButton variant="link" href={WALLET}>
+              أضف بطاقاتك
+            </KButton>
+          </p>
+        ) : null}
+        {ids.length > 0 && list.some(abroadByAccount) ? (
+          <p className="dy-review-line" data-testid="daily-added-abroad">
+            {ABROAD_LINE}
+          </p>
+        ) : null}
+        <UnsaidBar count={waiting.length} cards={cards} onAssign={(pick) => onAssign(new Set(waiting.map((t) => t.id)), pick)} testId="daily-added-unsaid" />
+        <p className="dy-review-line" data-testid="daily-added-where">
+          تلقاها تحت «شهورك»، كل شهر بتحليله. خطة شهرك ما تتأثر بها.
+        </p>
+      </div>
+      <Analysis a={a} today={today} />
+      <h3 className="dy-sub">كل العمليات ({list.length})</h3>
+      <ul className="dy-list" data-testid="daily-added-list">
         {list.map((t) => (
           <TxRow key={t.id} t={t} v={values[t.id]} cardName={cardName} today={today} onOpen={onOpen} />
         ))}
@@ -1108,7 +1517,7 @@ function EditSheet({ tx, onClose, stores, state, cards, onSave, onDelete }: { tx
   useEffect(() => {
     setSure(false);
     setMissing(false);
-    setDraft(tx ? { id: tx.id, amount: String(Math.abs(tx.amount)), refund: tx.amount < 0, merchant: tx.merchant, cat: tx.cat, catPicked: true, cardId: tx.cardId ?? 0, at: tx.at, src: tx.src, key: tx.key } : null);
+    setDraft(tx ? { id: tx.id, amount: String(Math.abs(tx.amount)), refund: tx.amount < 0, merchant: tx.merchant, cat: tx.cat, catPicked: true, cardId: tx.cardId ?? 0, at: tx.at, src: tx.src, key: tx.key, ...(tx.debit ? { debit: true } : {}) } : null);
   }, [tx]);
   if (!tx || !draft) return null;
   return (

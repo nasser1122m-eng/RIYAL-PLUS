@@ -2,8 +2,11 @@ import { Router, type IRouter } from "express";
 import { z } from "zod";
 import type { CreditCard } from "@workspace/api-zod";
 import { loadCatalog } from "../lib/catalog";
-import { cardRewards, type AdvisorSpend } from "../lib/advisor/rewards";
+import { monthCardOf, scorableFace } from "../lib/purchase-cards";
+import { valueByMonth, type MonthCard, type PurchaseFace, type PurchaseValue } from "../lib/purchase-value";
 import { toScorable } from "./cards";
+
+export type { PurchaseFace, PurchaseValue };
 
 /**
  * «صرفي اليومي», «الريال الضائع» (26 Nov 2026, the owner's brief): for each purchase he recorded, what the card he paid
@@ -16,7 +19,13 @@ import { toScorable } from "./cards";
  *    riyal» must be one the card's own rules would have paid;
  *  - abroad, the card's foreign fee comes off its reward, and a card whose fee the bank does not publish has no figure;
  *  - points with no published riyal value have no figure, and a purchase paid with such a card has no «lost» line;
- *  - each purchase is valued on its own: a monthly cap he had already filled that month is not seen here.
+ *  - a purchase paid from his account (mada, `paid: 0`) returned nothing, and its lost riyal is the whole of what the
+ *    best of his cards would have returned (30 Nov 2026: his statement's purchases, lib/purchase-value.ts). Abroad it
+ *    has no figure: his account's card takes a foreign fee too, and what his bank takes is not in our data;
+ *  - a card's monthly cap is counted once in a month (30 Nov 2026: a statement brings a whole month of purchases, and
+ *    their lost riyals are added up). The purchases come the oldest first, each with its month's number (`g`); a
+ *    purchase after the month's cap is filled is worth what is left under it, then nothing (lib/purchase-value.ts).
+ *    The bank's spend tiers stay out, as on the single purchase: each is priced at the card's own rate.
  *
  * Nothing sent here is kept or logged: amounts and kinds of spending come in, figures go out.
  */
@@ -33,57 +42,22 @@ const Body = z.object({
         id: z.string().min(1).max(40),
         amount: z.number().positive().max(1_000_000),
         category: z.enum(CATEGORIES),
-        paid: z.number().int().positive(),
+        // One of his cards, or 0 for his account's own card, which returns nothing.
+        paid: z.number().int().min(0),
+        // Which of his months the purchase is in (a number, not a date): a card's monthly cap is counted within it.
+        g: z.number().int().min(0).max(60).optional(),
       }),
     )
-    .max(300),
+    .max(400),
 });
-
-const round1 = (n: number): number => Math.round(n * 10) / 10;
-
-function spendFor(category: Category, amount: number): AdvisorSpend {
-  const spend: AdvisorSpend = { monthlyTotal: amount, dining: 0, groceries: 0, fuel: 0, online: 0, shopping: 0, travel: 0, international: 0 };
-  if (category !== "other") spend[category] = amount;
-  return spend;
-}
-
-export interface PurchaseFace {
-  cardId: number;
-  /** Riyals back on this purchase; null when the card's reward has no stated riyal value (or its foreign fee is unknown). */
-  sar: number | null;
-  /** The figure counts points or miles in riyals («≈»). */
-  approx: boolean;
-}
 
 /** One card on one purchase, or null when the calculator cannot read the card's rewards at all. */
 export function purchaseFace(card: CreditCard, category: Category, amount: number): PurchaseFace | null {
-  const r = cardRewards(toScorable(card), spendFor(category, amount));
-  if (!r) return null;
-  const reward = r.yearlySar == null ? null : r.yearlySar / 12;
-  const fx = category === "international" ? (r.fxCost == null ? null : r.fxCost / 12) : 0;
-  const sar = reward == null || fx == null ? null : round1(reward - fx);
-  return { cardId: card.id, sar, approx: r.kind !== "cash" && (reward ?? 0) > 0 };
+  return scorableFace(toScorable(card), category, amount);
 }
 
-export interface PurchaseValue {
-  id: string;
-  paid: PurchaseFace | null;
-  /** The best of his cards on this purchase. The card he paid with, when nothing beats it. */
-  best: PurchaseFace | null;
-  /** best − paid, never below zero; null when either has no figure. */
-  lostSar: number | null;
-}
-
-export function valuePurchase(cards: CreditCard[], item: { id: string; amount: number; category: Category; paid: number }): PurchaseValue {
-  const faces = cards.map((c) => purchaseFace(c, item.category, item.amount)).filter((f): f is PurchaseFace => f != null);
-  const paid = faces.find((f) => f.cardId === item.paid) ?? null;
-  const known = faces.filter((f) => f.sar != null).sort((a, b) => (b.sar ?? 0) - (a.sar ?? 0));
-  // A tie goes to the card he paid with: it was as good as any.
-  const top = known[0] ?? null;
-  const best = top && paid && paid.sar != null && paid.sar >= (top.sar ?? 0) ? paid : top;
-  const lostSar = paid?.sar != null && best?.sar != null ? Math.max(0, round1(best.sar - paid.sar)) : null;
-  return { id: item.id, paid, best, lostSar };
-}
+/** One of his cards for a month's valuing (lib/purchase-cards.ts). */
+export const monthCard = (card: CreditCard): MonthCard => monthCardOf(toScorable(card));
 
 router.post("/purchase-values", async (req, res, next) => {
   try {
@@ -96,7 +70,7 @@ router.post("/purchase-values", async (req, res, next) => {
     const catalog = await loadCatalog();
     const held = (catalog.cards as CreditCard[]).filter((c) => mine.includes(c.id));
     res.setHeader("Cache-Control", "no-store");
-    res.json({ results: items.map((item) => valuePurchase(held, item)) });
+    res.json({ results: valueByMonth(items, held.map(monthCard)) });
   } catch (err) {
     next(err);
   }

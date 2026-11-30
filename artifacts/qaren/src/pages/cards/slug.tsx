@@ -54,6 +54,7 @@ import { CardShopPointsBox } from "@/components/rp/card-shop-points";
 import { offersAr } from "@/lib/my-wallet";
 import { unstoredCapAr } from "@/lib/card-cap";
 import { COUNT, NAMES, countAr } from "@/lib/names";
+import { liveWelcome } from "@/lib/welcome-bonus";
 
 const NA = "غير معلن";
 /** The whole published catalogue in «الأفضل» order: the verdict rank and «بدائل أقرب» read it. */
@@ -684,7 +685,7 @@ function RewardRows({ card }: { card: CreditCard }) {
       )}
       <Row label={capLabel} value={card.cashbackMaxMonthly == null ? unstoredCapAr(card) : formatSAR(card.cashbackMaxMonthly)} />
       {card.pointValueSar != null && <Row label="قيمة النقطة" value={formatSAR(card.pointValueSar)} />}
-      {card.welcomeBonusAr && <Row label="المكافأة الترحيبية" value={card.welcomeBonusAr} ink />}
+      {liveWelcome(card.welcomeBonusAr) && <Row label="المكافأة الترحيبية" value={liveWelcome(card.welcomeBonusAr) as string} ink />}
     </dl>
   );
 }

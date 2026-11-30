@@ -22,6 +22,15 @@ export type WalletState = "idle" | "loading" | "done" | "error";
 
 /** One valuation at a time; a newer wallet replaces an older request still on its way. */
 /**
+ * Whether a call that failed may succeed if asked again: the network dropped, the server was busy (5xx), or it said
+ * «too many at once» (429). Anything else it refused (400, 404) would be refused again.
+ */
+export function worthAnotherTry(err: unknown): boolean {
+  const status = Number(err instanceof Error ? err.message : NaN);
+  return !Number.isFinite(status) || status === 429 || status >= 500;
+}
+
+/**
  * The server's figures for the held cards and the wallet it suggests from them. With `askEmpty` a visitor with no cards
  * is asked about too (18 Nov 2026): the reply then carries only the wallet suggested from nothing. `retry` asks again.
  */
@@ -39,8 +48,8 @@ export function useHoldings(ids: number[], total: number, amounts: WalletChoice[
       return;
     }
     setState("loading");
-    // A short wait so typing an amount does not send a request per digit.
-    const timer = window.setTimeout(() => {
+    let later: number | undefined;
+    const ask = (attempt: number) => {
       fetch("/api/advisor/holdings", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -51,14 +60,24 @@ export function useHoldings(ids: number[], total: number, amounts: WalletChoice[
           if (mine !== turn.current) return;
           setReply(data);
           setState("done");
-          if (track) trackEvent("my_wallet_valued", { cards: ids.length, total, pref, detailed: Object.keys(amounts).length > 0 });
+          // 29 Nov 2026: the month's total is no longer sent here. The sums may be his bank statement's, which
+          // are promised to go to our server for the sum only; «wallet_finish» still carries what he typed himself.
+          if (track) trackEvent("my_wallet_valued", { cards: ids.length, pref, detailed: Object.keys(amounts).length > 0 });
         })
-        .catch(() => {
+        .catch((err: unknown) => {
           if (mine !== turn.current) return;
-          setState("error");
+          // 29 Nov 2026: a busy moment or a dropped connection is asked again twice, quietly, before the page says
+          // «ما قدرنا نحسب الحين». A request the server refused as wrong is not asked again.
+          if (attempt < 2 && worthAnotherTry(err)) later = window.setTimeout(() => ask(attempt + 1), attempt === 0 ? 1200 : 3500);
+          else setState("error");
         });
-    }, 250);
-    return () => window.clearTimeout(timer);
+    };
+    // A short wait so typing an amount does not send a request per digit.
+    const timer = window.setTimeout(() => ask(0), 250);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(later);
+    };
     // `key` stands for ids, total, amounts, pref, askEmpty and the retries.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);

@@ -3,14 +3,17 @@ import type { CreditCard } from "@workspace/api-client-react";
 import { CardArt } from "@/components/rp/wallet-phone";
 import { categoryIcon } from "@/components/rp/category-icon";
 import { KBar, KButton, KCardRow, KSteps, KTile } from "@/components/kit";
-import { Wallet } from "lucide-react";
+import { CalendarClock, CreditCard as CardIcon, FileUp, ReceiptText, ShieldCheck, Wallet } from "lucide-react";
 import "./wallet-split.css";
 import { StatementSheet } from "@/components/rp/statement-sheet";
 import { StatementTrial } from "@/components/rp/statement-trial";
-import type { DailyCat } from "@/lib/daily";
-import { applyBudget, applyCommitments, walletSpend } from "@/lib/statement-apply";
+import type { DailyCat, DailyTx } from "@/lib/daily";
+import { applyBudget, applyCommitments, applyOps, walletSpend } from "@/lib/statement-apply";
 import { trackEvent } from "@/lib/analytics";
-import { QUICK_TOTALS, WALLET_CATS, WALLET_MAX_CARDS, num, quickSplit, type CatKey, type WalletChoice } from "@/lib/my-wallet";
+import { QUICK_TOTALS, WALLET_CATS, WALLET_MAX_CARDS, WALLET_MIN_TOTAL, num, quickSplit, type CatKey, type WalletChoice } from "@/lib/my-wallet";
+import type { Recurring } from "@/lib/statement";
+import { guestStatementKept, noteGuestStatement } from "@/lib/guest";
+import { SAVED_KINDS, hasContent, readLocalSaved } from "@/lib/saved-sync";
 
 /**
  * «صمّم محفظتي» in 30 seconds (17 Nov 2026, loop 1; the Architect's brief, the Head of Design's brief §1):
@@ -95,47 +98,142 @@ export function QuickEntry({
   initialIds,
   onDone,
   onDetailed,
+  onStep,
   doneLabel = "احسب حصادي",
 }: {
   /** The last button names the page it opens: «احسب حصادي» on «حصادي», «صمّم محفظتي» on «محفظتي». */
   doneLabel?: string;
   cards: CreditCard[];
   initialIds: number[];
-  onDone: (choice: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare"> & { exact?: boolean }) => void;
+  /** `statement`: his spending came from his bank statement, so its figures are never sent to the visit counter. */
+  onDone: (choice: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare"> & { exact?: boolean; statement?: boolean }) => void;
   onDetailed: () => void;
+  /** The step on screen (0 is the start), so the page shows its help with the question it belongs to. */
+  onStep?: (step: 0 | 1 | 2 | 3) => void;
 }) {
   // 28 Nov 2026 (the owner: «نحذف سؤال إذا يبي البطاقات متوافقة مع الشريعة»): three steps, his cards, his month,
   // and the kinds he spends on. The cards are compared with all the cards, as «كل البطاقات» did.
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  // The statement (a trial) can answer the last two steps for him: it opens the kinds already filled.
+  // 29 Nov 2026 (the owner: «when someone presses manage my cards it's supposed to show them to upload kashf hisab
+  // and then start from there»): the start is his bank statement. It answers his month and its kinds (and fills
+  // «التزاماتي» and «صرفي»), so only his cards are asked after it. «ما عندي كشف الحين» keeps the three questions.
+  const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
   const [sheet, setSheet] = useState(false);
   const [filled, setFilled] = useState<Record<DailyCat, number> | null>(null);
   const [ids, setIds] = useState<number[]>(initialIds);
   const [total, setTotal] = useState<number | null>(null);
+  // His statement has answered his spending: his cards are the last question.
+  const byStatement = filled != null;
   // A new question starts at the top of the page, and the screen reader starts at the question.
   const first = useRef(true);
   useEffect(() => {
+    onStep?.(step);
     if (first.current) {
       first.current = false;
       return;
     }
     window.scrollTo({ top: 0 });
-    document.getElementById(["", "wq-cards", "wq-total", "wq-kinds"][step])?.focus({ preventScroll: true });
+    document.getElementById(["wq-start", "wq-cards", "wq-total", "wq-kinds"][step])?.focus({ preventScroll: true });
+    // `onStep` is the page's own setter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
   const toggle = (id: number) => setIds((now) => (now.includes(id) ? now.filter((x) => x !== id) : now.length >= WALLET_MAX_CARDS ? now : [...now, id]));
   // 26 Nov 2026 (the owner: one path): the last step is what he spends on each kind, the same kinds «صرفي» follows,
   // so «صرفي» opens on his own numbers. `exact` says he set them himself (or kept the split as his).
-  const doneSplit = (spend: { total: number; amounts: WalletChoice["amounts"] }) => {
-    trackEvent("wallet_quick_done", { cards: ids.length, total: spend.total, kinds: Object.keys(spend.amounts).length });
-    onDone({ ids, total: spend.total, amounts: spend.amounts, compare: "all", exact: true });
+  const doneSplit = (spend: { total: number; amounts: WalletChoice["amounts"] }, held: number[] = ids, statement = byStatement) => {
+    // What his statement read stays out of the counter (the promise on the popup and in the privacy page): it is
+    // told that he finished and by which way, never the sums. What he typed himself is counted as before.
+    trackEvent("wallet_quick_done", { cards: held.length, ...(statement ? {} : { total: spend.total }), kinds: Object.keys(spend.amounts).length, statement });
+    onDone({ ids: held, total: spend.total, amounts: spend.amounts, compare: "all", exact: true, statement });
+  };
+  // After his statement: his own numbers are the answer, so the result opens. A month under what the page works
+  // on goes through the kinds first, where he can set it right.
+  const doneStatement = (monthly: Record<DailyCat, number>, held: number[]) => {
+    const spend = walletSpend(monthly);
+    if (spend.total >= WALLET_MIN_TOTAL) doneSplit(spend, held, true);
+    else setStep(3);
+  };
+  // «كمّل» in the statement's popup: one statement fills the three services (28 Nov 2026). His month by kind becomes
+  // the budget of «صرفي», the repeating payments he left ticked go to «التزاماتي», and his spending answers «بطاقاتي».
+  // 30 Nov 2026 (the owner: «ما يطلع الالتزامات ويسجلها ولا يطلع العمليات في صرفي»): and the purchases themselves
+  // go among the operations of «صرفي», one by one.
+  const takeStatement = (monthly: Record<DailyCat, number>, ticked: Recurring[], ops: DailyTx[]) => {
+    // For a visitor without an account they are part of his try, and go with it (lib/guest.ts): only when nothing
+    // was kept in either before his statement.
+    const nothingKept = !SAVED_KINDS.some((kind) => hasContent(kind, readLocalSaved(kind)?.data));
+    applyBudget(monthly);
+    if (ticked.length > 0) applyCommitments(ticked);
+    applyOps(ops);
+    if (nothingKept || guestStatementKept()) noteGuestStatement();
+    setFilled(monthly);
+    setTotal(walletSpend(monthly).total);
+    setSheet(false);
+    // From the start his cards are next; from the question about his month they are already answered.
+    if (step === 0) setStep(1);
+    else doneStatement(monthly, ids);
   };
 
   return (
-    <div className="k k-stack" data-testid="wallet-quick">
-      <KSteps step={step - 1} of={3} onBack={step > 1 ? () => setStep((s) => (s - 1) as 1 | 2) : undefined} backTestId="button-wallet-quick-back" />
+    <div className="k k-stack" data-testid="wallet-quick" data-step={step}>
+      {step === 0 ? null : byStatement && step === 1 ? (
+        <KSteps step={1} of={2} onBack={() => setStep(0)} backTestId="button-wallet-quick-back" />
+      ) : (
+        <KSteps step={step - 1} of={3} onBack={() => setStep((s) => (s - 1) as 0 | 1 | 2)} backTestId="button-wallet-quick-back" />
+      )}
 
-      {step === 1 ? (
+      {step === 0 ? (
+        <section className="k-stack wq-start" aria-labelledby="wq-start" data-testid="wallet-start">
+          <h2 id="wq-start" className="k-question" tabIndex={-1}>
+            ابدأ بكشف حسابك
+          </h2>
+          <p className="k-text-2">كشف واحد يعبّي عنك:</p>
+          <ul className="wq-start-fills">
+            <li>
+              <CardIcon aria-hidden /> بطاقاتي
+            </li>
+            <li>
+              <CalendarClock aria-hidden /> التزاماتي
+            </li>
+            <li>
+              <ReceiptText aria-hidden /> صرفي
+            </li>
+          </ul>
+          <button
+            type="button"
+            className="wq-start-drop"
+            onClick={() => {
+              trackEvent("wallet_start", { way: "statement" });
+              setSheet(true);
+            }}
+            data-testid="button-wallet-start-statement"
+          >
+            <span className="wq-start-tag">تجريبي</span>
+            <span className="wq-start-art" aria-hidden>
+              <FileUp />
+            </span>
+            <b>ارفع كشف حسابك</b>
+            <small>PDF أو Excel أو CSV من تطبيق بنكك</small>
+          </button>
+          <p className="wq-start-private">
+            <ShieldCheck aria-hidden />
+            <span>يُقرأ على جهازك فقط، وبدون كلمة سر البنك.</span>
+          </p>
+          {/* The other way sits in the bar at the bottom, on screen like every step's own action. */}
+          <KBar>
+            <KButton
+              variant="link"
+              onClick={() => {
+                trackEvent("wallet_start", { way: "questions" });
+                setFilled(null);
+                setStep(1);
+              }}
+              testId="button-wallet-start-manual"
+            >
+              ما عندي كشف الحين، أجاوب بنفسي
+            </KButton>
+          </KBar>
+        </section>
+      ) : step === 1 ? (
         <section className="k-stack" aria-labelledby="wq-cards">
           <h2 id="wq-cards" className="k-question" tabIndex={-1}>
             وش البطاقات اللي معك؟
@@ -144,15 +242,17 @@ export function QuickEntry({
           <CardsPicker cards={cards} ids={ids} onToggle={toggle} />
           <HeldLine cards={cards} ids={ids} />
           <KBar>
-            <KButton block onClick={() => setStep(2)} disabled={ids.length === 0} testId="button-wallet-quick-cards-next">
-              التالي
+            {/* After his statement his cards are the last question: the button opens the result. */}
+            <KButton block onClick={() => (filled ? doneStatement(filled, ids) : setStep(2))} disabled={ids.length === 0} testId="button-wallet-quick-cards-next">
+              {filled ? doneLabel : "التالي"}
             </KButton>
             {ids.length === 0 ? (
               <KButton
                 variant="link"
                 onClick={() => {
                   setIds([]);
-                  setStep(2);
+                  if (filled) doneStatement(filled, []);
+                  else setStep(2);
                 }}
                 testId="button-wallet-quick-none"
               >
@@ -199,15 +299,20 @@ export function QuickEntry({
         onOpenChange={setSheet}
         answered={{}}
         stores={[]}
-        onWallet={(monthly) => {
-          const spend = walletSpend(monthly);
-          setFilled(monthly);
-          setTotal(spend.total);
-          setSheet(false);
-          setStep(3);
-        }}
         onBudget={applyBudget}
         onCommitments={(list) => void applyCommitments(list)}
+        next={{
+          label: step === 0 ? "كمّل: بطاقاتك" : doneLabel,
+          onNext: takeStatement,
+          // From the start, a file we could not read leads to the questions; from the questions he is already there.
+          onSkip:
+            step === 0
+              ? () => {
+                  setFilled(null);
+                  setStep(1);
+                }
+              : undefined,
+        }}
       />
 
       {/* 28 Nov 2026 (the owner): with the questions about his spending, not while he picks his cards. */}

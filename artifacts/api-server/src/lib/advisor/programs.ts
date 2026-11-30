@@ -293,7 +293,100 @@ export const CARD_CATEGORY_CAPS: { match: RegExp; caps: Partial<Record<"dining" 
     caps: { dining: 200, groceries: 200, travel: 200 },
     sourceUrl: "https://yallacompare.com/ksa/ar/بطاقات-الائتمان/بنك-الإمارات-دبي-الوطني-بطاقة-مزيد-البلاتينية-الائتمانية/",
   },
+  // Al Rajhi Cashback Plus (the bank's own pages, read 29 Nov 2026): «Maximum Monthly Cashback» 200 a category
+  // (dining, supermarkets, food delivery, other local spend), 500 in all (the database's own cap). Signature: 10% on
+  // dining and 5% on supermarkets; Platinum: 5% on both, and its 2% abroad is capped at 200 too. The 200 on «other
+  // local spend» at 0.5% is one cap over several of our kinds, reached at 40,000 a month, and is not counted here.
+  {
+    match: /كاش باك بلس سي[جغ]ني?تشر/,
+    caps: { dining: 200, groceries: 200 },
+    sourceUrl: "https://alrajhibank.com.sa/en/Personal/Cards/Cashback-Cards/Signature-Cashback-Plus-Card",
+  },
+  {
+    match: /كاش باك بلس بلاتيني?وم/,
+    caps: { dining: 200, groceries: 200, international: 200 },
+    sourceUrl: "https://alrajhibank.com.sa/en/Personal/Cards/Cashback-Cards/Platinum-Cashback-Plus",
+  },
 ];
+
+/**
+ * Spend tiers the card database does not hold yet (29 Nov 2026), matched on the card's full name. Each is the table
+ * on the bank's own page, and the day it was read; lib/scoring/index.ts (SpendTier) says how a row is applied.
+ * The database's one rate a category stays what a single purchase is priced at.
+ *
+ * What our eight kinds of spending do not have (education, pharmacies, entertainment) is left out: nothing is
+ * counted for it, as before.
+ *
+ *  - SAB Cashback Visa: «Overall Spends» of the billing month. 0–1,999: nothing on dining, supermarkets and fuel
+ *    (1% on other domestic purchases and 2% abroad at every row); 2,000–9,999: 3%; 10,000–14,999: 5%; 15,000+: 10%.
+ *    Caps a month: dining 200, supermarkets 100, fuel 100; the rest uncapped.
+ *  - Riyad Bank Cashback Visa Signature: «Overall monthly spend». 2,500–7,499: 5% on the eligible categories, 100 a
+ *    category, 500 in all; 7,500–14,999: 7%, 150, 750; 15,000 and over: 10%, 200, 1,000. No row under 2,500.
+ *  - SAIB Platinum Cashback: «Total Monthly Spend». 0–2,999: nothing at home (1.5% in other countries, with no
+ *    minimum); 3,000–9,999: 3% on dining, fuel and groceries, 0.5% on the rest; 10,000–15,000: 5%; over 15,000: 10%.
+ *    Caps a month: dining 200, fuel 100, groceries 100; 1,000 in all. The page's own FAQ words the floor as «SAR
+ *    3,000 on the specified categories», against its table's «Total Monthly Spend»: the table is followed, and the
+ *    10% row starts above 15,000 (the page puts 15,000 in two rows).
+ *  - SNB Cashback and SNB UEFA Champions League: by «مجموع عمليات الشراء الشهرية». 0–499: nothing; 500–4,999: 0.5%;
+ *    5,000–9,999: 1%; 10,000 and over: 2%, on every purchase; 200 a month at most (the database's own cap; the
+ *    page: «الحد الأقصى 200 عند استخدام البطاقة بمبلغ 10,000 شهرياً», so 10,000 itself is in the 2% row).
+ */
+type TierCat = "dining" | "groceries" | "fuel" | "online" | "shopping" | "travel" | "international" | "other";
+type TierRow = { from: number; rates: Partial<Record<TierCat, number>>; caps?: Partial<Record<TierCat, number>>; totalCap?: number };
+const three = (v: number) => ({ dining: v, groceries: v, fuel: v });
+const every = (v: number) => ({ dining: v, groceries: v, fuel: v, online: v, shopping: v, travel: v, international: v, other: v });
+const SAB_CAPS = { dining: 200, groceries: 100, fuel: 100 };
+const SAIB_CAPS = { dining: 200, groceries: 100, fuel: 100 };
+const SNB_ROWS: TierRow[] = [
+  { from: 0, rates: every(0) },
+  { from: 500, rates: every(0.5) },
+  { from: 5000, rates: every(1) },
+  { from: 10000, rates: every(2) },
+];
+export const CARD_SPEND_TIERS: { name: string; tiers: TierRow[]; sourceUrl: string; readOn: string }[] = [
+  {
+    name: "بطاقة الأول الائتمانية للاسترداد النقدي",
+    sourceUrl: "https://www.sab.com/en/personal/compare-credit-cards/cashback-visa-credit-card",
+    readOn: "2026-11-29",
+    tiers: [
+      { from: 0, rates: three(0) },
+      { from: 2000, rates: three(3), caps: SAB_CAPS },
+      { from: 10000, rates: three(5), caps: SAB_CAPS },
+      { from: 15000, rates: three(10), caps: SAB_CAPS },
+    ],
+  },
+  {
+    name: "فيزا سيقنتشر كاش باك الإسلامية",
+    sourceUrl: "https://www.riyadbank.com/en/personal-banking/credit-cards/cashback-visa-signature",
+    readOn: "2026-11-29",
+    tiers: [
+      { from: 0, rates: three(0) },
+      { from: 2500, rates: three(5), caps: three(100), totalCap: 500 },
+      { from: 7500, rates: three(7), caps: three(150), totalCap: 750 },
+      { from: 15000, rates: three(10), caps: three(200), totalCap: 1000 },
+    ],
+  },
+  {
+    name: "بطاقة الاسترداد النقدي البلاتينية الائتمانية",
+    sourceUrl: "https://www.saib.com.sa/en/platinum-cashback-credit-card",
+    readOn: "2026-11-29",
+    tiers: [
+      { from: 0, rates: { dining: 0, groceries: 0, fuel: 0, online: 0, shopping: 0, travel: 0, other: 0 } },
+      { from: 3000, rates: three(3), caps: SAIB_CAPS, totalCap: 1000 },
+      { from: 10000, rates: three(5), caps: SAIB_CAPS, totalCap: 1000 },
+      { from: 15001, rates: three(10), caps: SAIB_CAPS, totalCap: 1000 },
+    ],
+  },
+  { name: "بطاقة الأهلي الائتمانية للاسترداد النقدي", sourceUrl: "https://www.alahli.com/ar/pages/personal-banking/credit-cards/alahli-cashback-credit-card", readOn: "2026-11-29", tiers: SNB_ROWS },
+  { name: "بطاقة UEFA Champions League الائتمانية", sourceUrl: "https://www.alahli.com/ar/pages/personal-banking/credit-cards/uefa-champions-league-cashback-cc", readOn: "2026-11-29", tiers: SNB_ROWS },
+];
+
+const plainName = (s: string): string => s.replace(/\s+/g, " ").trim();
+export function spendTiersFor(cardName: string | null | undefined) {
+  if (!cardName) return null;
+  const name = plainName(cardName);
+  return CARD_SPEND_TIERS.find((c) => c.name === name)?.tiers ?? null;
+}
 
 export function categoryCapsFor(cardName: string | null | undefined) {
   if (!cardName) return null;

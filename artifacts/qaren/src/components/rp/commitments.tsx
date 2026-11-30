@@ -3,7 +3,7 @@ import { CalendarClock, CalendarPlus, Check, ChevronDown, ChevronLeft, ChevronRi
 import { KButton, KChip, KLabel, KPageHeader, KSearch, KSheet } from "@/components/kit";
 import { SpendDonut, type DonutPart } from "@/components/rp/spend-donut";
 import { BrandLogo } from "@/components/rp/wallet-parts";
-import { GymCardOffers, PowerNext } from "@/components/rp/wallet-subs";
+import { GymCardOffers } from "@/components/rp/wallet-subs";
 import { trackEvent } from "@/lib/analytics";
 import { plainText } from "@/lib/bank-sms";
 import {
@@ -32,7 +32,7 @@ import {
   markPaid,
   monthlyOf,
   payCardId,
-  readOnOf,
+  oldestRead,
   readyList,
   saveCommit,
   savedOf,
@@ -52,9 +52,11 @@ import {
 import { riyadhNow } from "@/lib/daily";
 import { StatementSheet } from "@/components/rp/statement-sheet";
 import { CommitDatesSheet } from "@/components/rp/commit-dates";
+import { TalkSheet } from "@/components/rp/commit-talk";
+import { PORTING, PORTING_NOTE_AR, backed, operatorOf, talkKind, talkOf } from "@/lib/negotiate";
 import { StatementTrial } from "@/components/rp/statement-trial";
 import { applyBudget, applyWallet, recurringToItems } from "@/lib/statement-apply";
-import { BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, POWER, SERVICES, money } from "@/lib/subs-catalog";
+import { BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, SERVICES, money } from "@/lib/subs-catalog";
 import { formatDate } from "@/lib/format";
 import "@/components/rp/daily.css";
 import "@/components/rp/commitments.css";
@@ -212,6 +214,8 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   const [cancelling, setCancelling] = useState<Commitment | null>(null);
   const [alts, setAlts] = useState<Commitment | null>(null);
   const [ways, setWays] = useState<Commitment | null>(null);
+  // 29 Nov 2026 («فاوض»): the commitment whose talk is open, by its id, so the sheet follows what he changes in it.
+  const [talkingId, setTalkingId] = useState<string | null>(null);
   const [paying, setPaying] = useState<Commitment | null>(null);
   const today = riyadhNow().slice(0, 10);
 
@@ -252,14 +256,23 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   const cheaper = useMemo(() => {
     const rows = active.map((c) => {
       const best = alternativesOf(c, state.items, today).find((a) => a.yearly != null && a.yearly >= 1) ?? null;
-      const fixes = billOf(c)?.fixes ?? [];
-      return { c, best, ways: fixes.length, talk: fixes.some((f) => f.copyAr) };
+      // 29 Nov 2026 (the owner: «شل الأشياء اللي ما تتنقص مثل فاتورة الكهرب والموية والإيجار»): a bill that cannot be
+      // brought down is followed and nothing is offered for it, so it has no ways here.
+      const bill = billOf(c);
+      const ways = bill && !bill.followOnly ? bill.fixes.length : 0;
+      // «فاوض» where a price can come down (lib/negotiate.ts). A row is listed for it only when the talk has something
+      // to stand on; `sure` is what he keeps a year by moving to the published price if they refuse.
+      const plan = talkOf(c, state.items, today);
+      const talk = !!plan && backed(plan);
+      return { c, best, ways, talk, sure: best ? null : (plan?.sure ?? null), waiting: !best && !!plan?.waiting };
     });
-    return rows.sort((a, b) => (b.best?.yearly ?? (b.ways ? 0.5 : 0)) - (a.best?.yearly ?? (a.ways ? 0.5 : 0)));
+    const weight = (r: (typeof rows)[number]) => r.best?.yearly ?? r.sure ?? (r.ways || r.talk ? 0.5 : 0);
+    return rows.sort((a, b) => weight(b) - weight(a));
   }, [active, state.items, today]);
-  const canSave = Math.round(cheaper.reduce((t, r) => t + (r.best?.yearly ?? 0), 0));
+  // What a published price would keep him a year: the cheaper alternative's, or the one a talk stands on.
+  const canSave = Math.round(cheaper.reduce((t, r) => t + (r.best?.yearly ?? r.sure ?? 0), 0));
   const withAlt = cheaper.filter((r) => r.best).length;
-  const withTalk = cheaper.filter((r) => !r.best && r.ways > 0).length;
+  const withTalk = cheaper.filter((r) => !r.best && r.sure == null && (r.ways > 0 || r.talk)).length;
   const off = useMemo(() => inactive(state.items), [state.items]);
   const rows = useMemo(() => upcoming(state.items, today), [state.items, today]);
   // 28 Nov 2026: the ones with no day, for «حدّد المواعيد».
@@ -294,8 +307,9 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   }, [cheaper, pick]);
   // 28 Nov 2026 (the owner's pick of the page's second look): the list in two. First the ones he can pay less for,
   // each a card with what he keeps and one button, the biggest saving first; then the rest as plain rows.
-  const saveable = useMemo(() => (pick ? cheaper.filter((r) => kindOf(r.c) === pick) : cheaper).filter((r) => r.best || r.ways > 0), [cheaper, pick]);
-  const rest = useMemo(() => listed.filter((r) => !r.best && !(r.ways > 0)), [listed]);
+  const saveable = useMemo(() => (pick ? cheaper.filter((r) => kindOf(r.c) === pick) : cheaper).filter((r) => r.best || r.ways > 0 || r.talk), [cheaper, pick]);
+  const rest = useMemo(() => listed.filter((r) => !r.best && !(r.ways > 0) && !r.talk), [listed]);
+  const talking = talkingId ? (state.items.find((c) => c.id === talkingId) ?? null) : null;
   const openAdd = (start: { mode: "list" | "manual"; group?: string } = { mode: "list" }) => {
     setAddStart(start);
     setAdding(true);
@@ -319,7 +333,8 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
 
   return (
     <div className="k k-page dy cm cm2" dir="rtl" data-testid="commitments">
-      <KPageHeader title="التزاماتي" line="كل اللي يتكرر عليك دفعه، ووين تلقاه أرخص." />
+      {/* 29 Nov 2026 (the owner: «فوق ما إنها مفاوضة وبدائل أرخص تكون تتبع اشتراكات برضو»): the three things it does, in its own line. */}
+      <KPageHeader title="التزاماتي" line="نتابع اشتراكاتك وفواتيرك، ونوريك وين أرخص ووين تفاوض." />
 
       {state.items.length === 0 ? (
         // The first visit: three ways in, each a picture, and the one button.
@@ -515,15 +530,15 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                 <span />
               </div>
               <ul className="cmsv-list" aria-labelledby="cm-save-t" data-testid="commit-saveable">
-                {saveable.map(({ c, best, talk }) => (
-                  <li key={c.id} className={`cmsv${best ? "" : " is-talk"}`} data-testid={`row-${c.id}`}>
+                {saveable.map(({ c, best, talk, sure, waiting }) => (
+                  <li key={c.id} className={`cmsv${best || sure != null ? "" : " is-talk"}`} data-testid={`row-${c.id}`}>
                     <CommitSign c={c} />
                     <div className="cmsv-main">
                       <b>{c.name}</b>
                       <span>
                         {money(amountOf(c))} ريال · {everyLabel(c.every)}
                       </span>
-                      <strong>{best ? `وفّر ${money(Math.round(best.yearly as number))} ريال بالسنة` : talk ? "رسالة تفاوض جاهزة" : "طرق تدفع أقل"}</strong>
+                      <strong>{best ? `وفّر ${money(Math.round(best.yearly as number))} ريال بالسنة` : sure != null ? `وفّر لغاية ${money(Math.round(sure))} ريال بالسنة` : waiting ? "سؤال واحد ونشوف لك الأرخص" : talk ? "رسالة تفاوض جاهزة" : "طرق تدفع أقل"}</strong>
                     </div>
                     <button type="button" className="cm-more" onClick={() => setMenu(c)} aria-label={`خيارات ${c.name}`} data-testid={`more-${c.id}`}>
                       <MoreVertical aria-hidden />
@@ -532,9 +547,13 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                       <button type="button" className="cmsv-go" onClick={() => setAlts(c)} data-testid={`hint-${c.id}`}>
                         شوف الأرخص <ChevronLeft aria-hidden />
                       </button>
+                    ) : talk ? (
+                      <button type="button" className="cmsv-go" onClick={() => (setTalkingId(c.id), trackEvent("talk_open", { kind: talkKind(c) ?? "", from: "row" }))} data-testid={`talk-${c.id}`}>
+                        فاوض <ChevronLeft aria-hidden />
+                      </button>
                     ) : (
                       <button type="button" className="cmsv-go" onClick={() => setWays(c)} data-testid={`ways-${c.id}`}>
-                        {talk ? "فاوض" : "خفّضه"} <ChevronLeft aria-hidden />
+                        خفّضه <ChevronLeft aria-hidden />
                       </button>
                     )}
                   </li>
@@ -649,6 +668,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
         onCommitments={(list) => update({ ...state, items: [...state.items, ...recurringToItems(list, state.items, today)] })}
         onBudget={applyBudget}
         onWallet={applyWallet}
+        lead="commitments"
       />
       <AddSheet
         open={adding}
@@ -681,7 +701,8 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                 />
                 <MenuItem icon={<CircleX aria-hidden />} label="كيف ألغيه" testId="menu-cancel" onClick={() => (setCancelling(menu), setMenu(null))} />
                 <MenuItem icon={<CalendarPlus aria-hidden />} label={menu.next ? "أضف للتقويم" : "أضف للتقويم (حدّد موعد الدفع أول)"} testId="menu-calendar" onClick={() => (toCalendar(menu), setMenu(null))} />
-                {billOf(menu) && (billOf(menu)!.fixes.length > 0 || billOf(menu)!.id === "gym") ? <MenuItem icon={<TrendingDown aria-hidden />} label="طرق تدفع أقل" testId="menu-ways" onClick={() => (setWays(menu), setMenu(null))} /> : null}
+                {billOf(menu) && !billOf(menu)!.followOnly && (billOf(menu)!.fixes.length > 0 || billOf(menu)!.id === "gym") ? <MenuItem icon={<TrendingDown aria-hidden />} label="طرق تدفع أقل" testId="menu-ways" onClick={() => (setWays(menu), setMenu(null))} /> : null}
+                {talkKind(menu) ? <MenuItem icon={<MessageSquareText aria-hidden />} label="فاوض على السعر" testId="menu-talk" onClick={() => (setTalkingId(menu.id), trackEvent("talk_open", { kind: talkKind(menu) ?? "", from: "menu" }), setMenu(null))} /> : null}
               </>
             ) : (
               <MenuItem
@@ -720,6 +741,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
         all={state.items}
         today={today}
         onClose={() => setAlts(null)}
+        onTalk={(c) => (setAlts(null), setTalkingId(c.id), trackEvent("talk_open", { kind: talkKind(c) ?? "", from: "cheaper" }))}
         onMove={(c, a) => {
           if (!a.apply) return;
           change(c.id, (x) => ({ ...x, ...a.apply, switched: x.switched + Math.max(0, a.yearly ?? 0) }));
@@ -728,6 +750,19 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
       />
 
       <WaysSheet item={ways} today={today} onClose={() => setWays(null)} />
+
+      <TalkSheet
+        item={talking}
+        all={state.items}
+        today={today}
+        cheaper={talking ? cheaper.some((r) => r.c.id === talking.id && r.best != null) : false}
+        onClose={() => setTalkingId(null)}
+        onNeed={(c, needGb) => change(c.id, (x) => ({ ...x, needGb }))}
+        onSpeed={(c, needMbps) => change(c.id, (x) => ({ ...x, needMbps }))}
+        onChange={(c, next) => change(c.id, () => next)}
+        onWaived={(c) => change(c.id, (x) => ({ ...x, status: "cancelled" }))}
+        onCheaper={(c) => (setTalkingId(null), setAlts(c))}
+      />
 
       <PaidSheet item={paying} onClose={() => setPaying(null)} onPaid={(c, amount) => paid(c, amount)} />
     </div>
@@ -1113,7 +1148,7 @@ function Source({ href, label }: { href: string; label: string }) {
 
 // ------------------------------------------------------------------ cheaper alternatives, and the ways down
 
-function AltSheet({ item, all, today, onClose, onMove }: { item: Commitment | null; all: Commitment[]; today: string; onClose: () => void; onMove: (c: Commitment, a: Alternative) => void }) {
+function AltSheet({ item, all, today, onClose, onMove, onTalk }: { item: Commitment | null; all: Commitment[]; today: string; onClose: () => void; onMove: (c: Commitment, a: Alternative) => void; onTalk: (c: Commitment) => void }) {
   const list = useMemo(() => (item ? alternativesOf(item, all, today) : []), [item, all, today]);
   // 28 Nov 2026 (the owner's pick): «وش يهمك؟» first, then the alternatives in his order, with the way back to the
   // question on the left. Asked only when there is something to choose between: both kinds of term in the list.
@@ -1125,8 +1160,12 @@ function AltSheet({ item, all, today, onClose, onMove }: { item: Commitment | nu
     setAsking(true);
   }, [item?.id]);
   if (!item) return null;
-  const readOn = readOnOf(item);
   const rows = orderAlternatives(list, mixed ? wants : []);
+  // The oldest reading among the alternatives on the sheet: the line never claims a newer day than its oldest price.
+  const readOn = oldestRead(list);
+  // 29 Nov 2026: a phone plan at another company means moving his number; what CST's rules say of it is under the list.
+  const his = operatorOf(item);
+  const porting = item.ref?.type === "mobile" && list.some((a) => a.apply?.ref?.type === "mobile" && MOBILE_PLANS.find((p) => p.id === (a.apply?.ref as { plan: string }).plan)?.brand !== his);
   const toggle = (w: AltWant) => setWants((now) => (now.includes(w) ? now.filter((x) => x !== w) : [...now, w]));
   const WANTS: { key: AltWant; title: string; line: string; Icon: typeof Tag }[] = [
     { key: "cheap", title: "أقل سعر", line: "الأكثر توفير بالسنة أول", Icon: Tag },
@@ -1198,46 +1237,51 @@ function AltSheet({ item, all, today, onClose, onMove }: { item: Commitment | nu
             ))}
           </ul>
           {readOn ? <p className="dy-form-lead">الأسعار مقروءة من صفحات الشركات يوم {formatDate(readOn)}، وتتغير. تأكد من السعر قبل تبدّل.</p> : null}
+          {porting ? (
+            <p className="dy-form-lead" data-testid="alt-porting">
+              {PORTING_NOTE_AR} <Source href={PORTING.url} label={`${PORTING.labelAr}، قرأناها يوم ${formatDate(PORTING.readOn)}`} />
+            </p>
+          ) : null}
+          {/* 29 Nov 2026: he may rather stay where he is and ask for the price he sees here. */}
+          {talkKind(item) ? (
+            <div className="cmtk-stay" data-testid="alt-talk">
+              <p>
+                <b>تبي تبقى مع شركتك؟</b> اطلب منهم السعر اللي تشوفه هنا.
+              </p>
+              <KButton size="row" variant="secondary" onClick={() => onTalk(item)} testId="button-alt-talk">
+                فاوضهم
+              </KButton>
+            </div>
+          ) : null}
         </>
       )}
     </KSheet>
   );
 }
 
-/** What «خفّض فواتيرك» knew about bringing a home bill down, each way from the official body's own page. */
+/**
+ * The ways to pay less for a home bill that has some. 29 Nov 2026 (the owner): electricity, water and the rent cannot
+ * be brought down, so they are followed and have no sheet here (BILL_TYPES `followOnly`); what is left is the gym, whose
+ * way is the offers his own cards carry at gyms.
+ */
 function WaysSheet({ item, today, onClose }: { item: Commitment | null; today: string; onClose: () => void }) {
-  const [breaker, setBreaker] = useState<string>(POWER.breakers[0].id);
-  const [copied, setCopied] = useState<string | null>(null);
   if (!item) return null;
   const bill = billOf(item);
-  if (!bill) return null;
+  if (!bill || bill.followOnly) return null;
   return (
     <KSheet open onOpenChange={(v) => !v && onClose()} title={`طرق تدفع أقل: ${item.name}`}>
-      <ul className="cm-list" data-testid="ways-list">
-        {bill.fixes.map((f) => (
-          <li key={f.id} className="cm-alt">
-            <b>{f.titleAr}</b>
-            <p>{f.lineAr}</p>
-            {f.copyAr ? (
-              <KButton
-                size="row"
-                variant="secondary"
-                onClick={() => {
-                  navigator.clipboard?.writeText(f.copyAr as string).then(
-                    () => setCopied(f.id),
-                    () => setCopied(null),
-                  );
-                }}
-              >
-                {copied === f.id ? "انتسخت الرسالة" : "انسخ الرسالة الجاهزة"}
-              </KButton>
-            ) : null}
-            {f.link ? <Source href={f.link.url} label={f.link.labelAr} /> : null}
-            <Source href={f.source.url} label={f.source.nameAr} />
-          </li>
-        ))}
-      </ul>
-      {bill.id === "power" ? <PowerNext amount={amountOf(item)} breaker={breaker} onBreaker={setBreaker} /> : null}
+      {bill.fixes.length > 0 ? (
+        <ul className="cm-list" data-testid="ways-list">
+          {bill.fixes.map((f) => (
+            <li key={f.id} className="cm-alt">
+              <b>{f.titleAr}</b>
+              <p>{f.lineAr}</p>
+              {f.link ? <Source href={f.link.url} label={f.link.labelAr} /> : null}
+              <Source href={f.source.url} label={f.source.nameAr} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {bill.id === "gym" ? <GymCardOffers today={today} /> : null}
     </KSheet>
   );

@@ -1,6 +1,6 @@
 import { noteSaved } from "./saved-sync";
 import { merchantKey } from "./daily";
-import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, SERVICES, altRows, cheaperPlans, money, nextDue, serviceTips, type AltBill } from "./subs-catalog";
+import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_SPEEDS, READ_ON, READ_ON_3, SERVICES, altRows, cheaperPlans, money, nextDue, serviceTips, type AltBill } from "./subs-catalog";
 
 /**
  * «التزاماتي» (26 Nov 2026, the owner's brief): everything he pays again and again (subscriptions, the phone, the
@@ -12,6 +12,8 @@ import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, SERVICES, altRows, cheap
  *  - no bank link, no card number, no password of any service;
  *  - never a salary; for domestic help the amount and the dates only, never a name or an ID;
  *  - insurance and instalments are followed (amount and date) and nothing is ever suggested for them;
+ *  - the same for electricity, water and the rent (the owner, 29 Nov 2026: they cannot be brought down, so the page
+ *    follows them and offers nothing for them; BILL_TYPES marks them `followOnly`);
  *  - we cancel nothing for him: the page shows the steps and asks whether he did;
  *  - until accounts open, all of it lives in this browser only (COMMIT_KEY), in one object that can move to an
  *    account as it is.
@@ -71,6 +73,8 @@ export interface Commitment {
   switched: number;
   /** The internet he needs a month, for a phone plan's cheaper alternatives; null: unlimited; absent: the plan's own. */
   needGb?: number | null;
+  /** The speed that is enough for him at home, megabits a second, for home internet's published prices; absent until he says. */
+  needMbps?: number;
 }
 
 export interface CommitState {
@@ -138,6 +142,7 @@ export function cleanCommit(raw: unknown): CommitState {
         status: x.status === "paused" || x.status === "cancelled" ? x.status : "active",
         switched: typeof x.switched === "number" && Number.isFinite(x.switched) && x.switched > 0 ? round2(x.switched) : 0,
         ...(x.needGb === null || (typeof x.needGb === "number" && x.needGb > 0) ? { needGb: x.needGb as number | null } : {}),
+        ...(typeof x.needMbps === "number" && NET_SPEEDS.includes(x.needMbps) ? { needMbps: x.needMbps } : {}),
       });
     }
   }
@@ -449,6 +454,8 @@ export interface Alternative {
   term?: "short" | "long";
   /** What the commitment becomes when he says he moved to it; absent when it is advice with nothing to move to. */
   apply?: Partial<Pick<Commitment, "name" | "amount" | "every" | "ref">>;
+  /** The day this alternative's price was read from its company's page. */
+  readOn?: string;
 }
 
 /** The cheaper ways «خفّض فواتيرك» knows for a commitment, the biggest saving first. All prices are the companies' own. */
@@ -462,10 +469,11 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string):
         out.push({
           key: p.id,
           titleAr: `${brandName(p.brand)} ${p.name}`,
-          lineAr: `${money(p.price)} ريال بالشهر بدل ${money(now.price)}. ${p.dataGb == null ? "إنترنت بلا حدود" : `${p.dataGb} جيجا`}، ${p.minutesAr}.`,
+          lineAr: `${money(p.price)} ريال بالشهر بدل ${money(now.price)}. ${p.dataGb == null ? "إنترنت بلا حدود" : `${p.dataGb} جيجا`}، ${p.minutesAr}.${p.was ? ` سعر مخفّض من ${money(p.was)} حسب صفحة الشركة.` : ""}`,
           yearly: (now.price - p.price) * 12,
           term: "short",
           source: p.source ?? brand?.source ?? "",
+          readOn: brand?.readOn ?? READ_ON,
           apply: { name: `${brandName(p.brand)} ${p.name}`, amount: p.price, every: "month", ref: { type: "mobile", plan: p.id } },
         });
       }
@@ -487,6 +495,7 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string):
           yearly: tip.yearly,
           term: yearlyPay ? "long" : "short",
           source: tip.source,
+          readOn: s.readOn ?? READ_ON,
           ...(yearlyPay ? { apply: { amount: now.yearly as number, every: "year" as Every } } : to ? { apply: { name: `${s.nameAr} ${to.name}`, amount: to.price, ref: { type: "service" as const, service: s.id, plan: to.id } } } : {}),
         });
       }
@@ -503,6 +512,7 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string):
           yearly: r.saves,
           term: r.plan.per === "year" ? "long" : "short",
           source: r.alt.source,
+          readOn: r.alt.readOn ?? READ_ON_3,
           apply: r.plan.per === "visit" ? { name: `${r.alt.nameAr}: ${r.plan.nameAr}`, amount: r.price * 2, every: "week" } : { name: `${r.alt.nameAr}: ${r.plan.nameAr}`, amount: r.price, every: r.plan.per === "year" ? "year" : "month" },
         });
       }
@@ -511,12 +521,21 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string):
   return out.sort((a, b) => (b.yearly ?? -1) - (a.yearly ?? -1));
 }
 
-/** The day a commitment's prices were read, for the line beside its alternatives. */
+/** The day a commitment's own prices were read. */
 export function readOnOf(c: Commitment): string | null {
-  if (c.ref?.type === "mobile") return MOBILE_BRANDS.find((b) => b.id === MOBILE_PLANS.find((p) => p.id === (c.ref as { plan: string }).plan)?.brand)?.readOn ?? "2026-11-20";
-  if (c.ref?.type === "service") return SERVICES.find((s) => s.id === (c.ref as { service: string }).service)?.readOn ?? "2026-11-21";
-  if (c.ref?.type === "bill") return ALTS.find((a) => a.bill === BILL_TYPES.find((b) => b.id === (c.ref as { bill: string }).bill)?.alts)?.readOn ?? "2026-11-22";
+  if (c.ref?.type === "mobile") return MOBILE_BRANDS.find((b) => b.id === MOBILE_PLANS.find((p) => p.id === (c.ref as { plan: string }).plan)?.brand)?.readOn ?? READ_ON;
+  if (c.ref?.type === "service") return SERVICES.find((s) => s.id === (c.ref as { service: string }).service)?.readOn ?? READ_ON;
+  if (c.ref?.type === "bill") return ALTS.find((a) => a.bill === BILL_TYPES.find((b) => b.id === (c.ref as { bill: string }).bill)?.alts)?.readOn ?? READ_ON_3;
   return null;
+}
+
+/**
+ * The day to show beside a list of alternatives: the oldest reading among them, so the line never claims a day
+ * newer than the oldest price it stands beside (29 Nov 2026: the companies are no longer all read on one day).
+ */
+export function oldestRead(list: Pick<Alternative, "readOn">[]): string | null {
+  const days = list.map((a) => a.readOn).filter((d): d is string => !!d);
+  return days.length === 0 ? null : days.reduce((a, b) => (a < b ? a : b));
 }
 
 /** The best of his cards for subscriptions paid online, with the rate the wallet's engine gives it. */
