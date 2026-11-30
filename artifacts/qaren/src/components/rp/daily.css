@@ -165,7 +165,7 @@
 :root:not(#_):not(#_):not(#_) .dy-statement:hover { background: #EAF7F0; }
 :root:not(#_):not(#_):not(#_) .dy-statement:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
 :root:not(#_):not(#_):not(#_) .dy-statement b i, :root:not(#_):not(#_):not(#_) .rf-back li i.is-trial { font-style: normal; margin-inline-start: 6px; padding: 1px 9px; border-radius: 999px; background: #FFF2D6; color: #6B4A0A; font-size: 12.5px; font-weight: 700; vertical-align: middle; }
-:root:not(#_):not(#_):not(#_) .st { display: grid; gap: 14px; }
+:root:not(#_):not(#_):not(#_) .st { display: grid; gap: 14px; width: 100%; max-width: 560px; margin-inline: auto; }
 :root:not(#_):not(#_):not(#_) .st-private { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; padding: 12px 14px; border-radius: 12px; background: var(--seal-note-2, #e3f0e8); color: var(--seal-ink, #0b3d2e); font-size: 14.5px; line-height: 1.7; }
 :root:not(#_):not(#_):not(#_) .st-private svg { width: 20px; height: 20px; margin-top: 3px; color: var(--seal-money, #0a7a50); }
 :root:not(#_):not(#_):not(#_) .st-or { margin: 4px 0 -6px; color: var(--seal-ink-2, #3a5a4c); font-size: 14px; text-align: center; }
@@ -322,19 +322,43 @@
 :root:not(#_):not(#_):not(#_) .st-pitch { display: grid; justify-items: center; gap: 4px; padding: 24px 18px 18px; border-radius: 22px; background: linear-gradient(150deg, #11574A 0%, var(--seal-plate, #0b3d2e) 50%, #062219 100%); color: var(--seal-cream, #f3fbf6); text-align: center; }
 :root:not(#_):not(#_):not(#_) .st-pitch :where(p) { margin: 0; }
 :root:not(#_):not(#_):not(#_) .st-pitch-lead { color: var(--seal-cream, #f3fbf6); font-size: 16.5px; font-weight: 700; }
-:root:not(#_):not(#_):not(#_) .st-pitch-figure { display: inline-flex; align-items: center; gap: 10px; color: var(--seal-mint, #f2d88e); line-height: 1.05; }
-:root:not(#_):not(#_):not(#_) .st-pitch-figure b { font-size: 64px; font-weight: 700; font-variant-numeric: tabular-nums; }
-:root:not(#_):not(#_):not(#_) .st-pitch-figure small { color: var(--seal-cream, #f3fbf6); font-size: 18px; font-weight: 700; }
+/* 30 Nov 2026 (the owner: «تقدر توفّر كذا بالسنة، وتحتها كذا بالشهر، ثم بالكبير بدون ما تغيّر…»): the year is the
+   big figure with its unit under it, the month stands under that, and his sentence is large. */
+:root:not(#_):not(#_):not(#_) .st-pitch-figure { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 10px; row-gap: 2px; margin-top: 2px; color: var(--seal-mint, #f2d88e); line-height: 1.05; }
+:root:not(#_):not(#_):not(#_) .st-pitch-figure b { font-size: clamp(46px, 15vw, 64px); font-weight: 700; font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .st-pitch-figure small { flex-basis: 100%; color: var(--seal-cream, #f3fbf6); font-size: 18px; font-weight: 700; line-height: 1.5; }
 :root:not(#_):not(#_):not(#_) .st-pitch-coin { flex: none; width: 36px; height: 36px; color: var(--seal-mint, #f2d88e); }
-:root:not(#_):not(#_):not(#_) .st-pitch-year { color: var(--seal-cream, #f3fbf6); font-size: 20px; font-weight: 700; }
-:root:not(#_):not(#_):not(#_) .st-pitch-year b { color: var(--seal-mint, #f2d88e); font-size: 26px; font-variant-numeric: tabular-nums; }
-:root:not(#_):not(#_):not(#_) .st-pitch-how { margin-top: 6px; color: var(--seal-cream, #f3fbf6); font-size: 18px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .st-pitch-month { color: var(--seal-cream, #f3fbf6); font-size: 20px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .st-pitch-month b { color: var(--seal-mint, #f2d88e); font-size: 26px; font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .st-pitch-how { margin-top: 12px; padding-top: 12px; width: 100%; border-top: 1px solid rgb(243 251 246 / .18); color: var(--seal-cream, #f3fbf6); font-size: 23px; font-weight: 700; line-height: 1.45; text-wrap: balance; }
 :root:not(#_):not(#_):not(#_) .st-pitch-parts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
 :root:not(#_):not(#_):not(#_) .st-pitch-parts li { padding: 6px 14px; border-radius: 999px; background: rgb(243 251 246 / .1); color: var(--seal-cream, #f3fbf6); font-size: 14.5px; }
 :root:not(#_):not(#_):not(#_) .st-pitch-parts b { color: var(--seal-mint, #f2d88e); font-variant-numeric: tabular-nums; }
 :root:not(#_):not(#_):not(#_) .st-pitch-cta { margin-top: 14px; width: 100%; min-height: 54px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--seal-mint, #f2d88e); color: #0b3d2e; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
 :root:not(#_):not(#_):not(#_) .st-pitch-cta:hover { filter: brightness(1.06); }
 :root:not(#_):not(#_):not(#_) .st-pitch-cta:focus-visible { outline: 3px solid var(--seal-cream, #f3fbf6); outline-offset: 3px; }
+/* His guarantee, under the subscription's button: gold line, gold seal, and the promise in his own words. */
+:root:not(#_):not(#_):not(#_) .st-pitch-guard { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px; width: 100%; box-sizing: border-box; margin-top: 10px; padding: 10px 14px; border-radius: 14px; border: 1px solid rgb(242 216 142 / .6); color: var(--seal-cream, #f3fbf6); font-size: 15px; line-height: 1.65; text-align: start; }
+:root:not(#_):not(#_):not(#_) .st-pitch-guard svg { width: 24px; height: 24px; margin-top: 2px; color: var(--seal-mint, #f2d88e); }
+:root:not(#_):not(#_):not(#_) .st-pitch-guard b { display: block; color: var(--seal-mint, #f2d88e); font-size: 16px; font-weight: 700; }
+/* While the engine is asked: the plate, and what is being done. */
+:root:not(#_):not(#_):not(#_) .st-pitch.is-wait { padding: 26px 18px; }
+:root:not(#_):not(#_):not(#_) .st-pitch.is-wait p { color: var(--seal-cream, #f3fbf6); font-size: 17px; font-weight: 700; }
+/* No figure: said in plain words in the figure's place, on paper and not on the plate (the plate is for money back). */
+:root:not(#_):not(#_):not(#_) .st-none { display: grid; justify-items: center; gap: 4px; padding: 18px 16px 10px; border-radius: 18px; border: 1px solid var(--seal-line, #cbddd2); background: var(--seal-paper, #f2f7f4); text-align: center; }
+:root:not(#_):not(#_):not(#_) .st-none p { margin: 0; }
+:root:not(#_):not(#_):not(#_) .st-none-t { color: var(--seal-ink, #0b3d2e); font-size: 17px; font-weight: 700; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .st-none-l { color: var(--seal-ink-2, #3a5a4c); font-size: 14.5px; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .st-none[data-why="error"] { padding-bottom: 18px; }
+/* The head of the reading: what he spends a month, and that it was checked against the statement's own balance. */
+:root:not(#_):not(#_):not(#_) .st-head { display: grid; justify-items: center; gap: 0; text-align: center; }
+:root:not(#_):not(#_):not(#_) .st-head p { margin: 0; }
+:root:not(#_):not(#_):not(#_) .st-head-l { color: var(--seal-ink-2, #3a5a4c); font-size: 15.5px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .st-head-n { color: var(--seal-ink, #0b3d2e); font-size: 18px; font-weight: 700; line-height: 1.25; }
+:root:not(#_):not(#_):not(#_) .st-head-n b { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .st-head-ok { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 3px 12px; border-radius: 999px; background: var(--seal-note-2, #e3f0e8); color: var(--seal-ink, #0b3d2e); font-size: 13.5px; font-weight: 700; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .st-head-ok svg { width: 16px; height: 16px; color: var(--seal-money, #0a7a50); }
+:root:not(#_):not(#_):not(#_) .st-paste-open { justify-self: center; }
 :root:not(#_):not(#_):not(#_) .st-pitch-soon { margin-top: 14px; color: var(--seal-cream, #f3fbf6); font-size: 15.5px; font-weight: 700; line-height: 1.7; }
 :root:not(#_):not(#_):not(#_) .st-pitch-soon + .st-pitch-cta { margin-top: 8px; }
 :root:not(#_):not(#_):not(#_) .st-pitch-ways { display: grid; gap: 8px; width: 100%; margin-top: 14px; text-align: start; }

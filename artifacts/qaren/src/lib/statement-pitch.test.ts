@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { DailyCat } from "./daily";
 import type { Recurring } from "./statement";
-import { CARDS_WAY_AR, PLUS_PRICE, cardsBack, cardsMonthly, minutesKept, pitchOf, sameLineForLess, spendForCards, subsBack, worthOffering } from "./statement-pitch";
+import { CARDS_WAY_AR, PLUS_PRICE, cardsBack, cardsMonthly, minutesKept, noPitchWhy, pitchOf, sameLineForLess, spendForCards, subsBack, worthOffering } from "./statement-pitch";
 import { ALTS, MOBILE_PLANS, SERVICES } from "./subs-catalog";
 
 const suggested = (net: number, gap: number | null) => ({ suggested: { cardIds: [1, 2], added: [], costly: [], holdings: null, net, heldNet: gap == null ? null : net - gap, gap, checked: true } });
@@ -138,3 +138,15 @@ test("the whole: the two parts added, the month never rounded up, and the offer 
   assert.equal(worthOffering(29), false);
   assert.equal(worthOffering(30), true);
 });
+
+test("no figure: the page says which it is, and never fills the place with a number", () => {
+  // What the owner met on 30 Nov 2026: the engine answered, and its answer came to under a riyal a month.
+  assert.equal(pitchOf(cardsBack(suggested(11, null), 0), { yearly: 0, ways: [] }), null);
+  assert.equal(noPitchWhy(true, "done"), "none");
+  // A month too small to ask the engine about: nothing was asked, so nothing failed.
+  assert.equal(noPitchWhy(false, "idle"), "none");
+  assert.equal(noPitchWhy(false, "error"), "none");
+  // The engine was asked and did not answer: that is not «nothing to keep».
+  assert.equal(noPitchWhy(true, "error"), "error");
+});
+

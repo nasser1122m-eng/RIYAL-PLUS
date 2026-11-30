@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ShieldCheck } from "lucide-react";
 
 import { useCountUp, useHoldings } from "@/components/rp/wallet-phone";
 import { trackEvent } from "@/lib/analytics";
 import { moneyAr, riyadhNow, type DailyCat } from "@/lib/daily";
 import { loadChoice } from "@/lib/my-wallet";
-import { PLUS_PRICE, cardsBack, cardsMonthly, pitchOf, spendForCards, subsBack, worthOffering } from "@/lib/statement-pitch";
+import { PLUS_PRICE, cardsBack, cardsMonthly, noPitchWhy, pitchOf, spendForCards, subsBack, worthOffering } from "@/lib/statement-pitch";
 import type { Recurring } from "@/lib/statement";
 
 /** The riyal that comes back to him: the coin with the logo's own plus, as beside «تقدر توفّر» in «التزاماتي». */
@@ -20,18 +21,26 @@ function BackCoin() {
 
 /**
  * Right after his statement is read (the owner, 29 Nov 2026: «very clear, with not much talking: 300 a month, 3600 a
- * year, with no change in your life style»): one figure a month, the same a year, that one sentence, and the
- * subscription. The working is one tap away, under «ورّني كيف»: each way with its riyals a year, adding up to the
- * figure. Every figure is the site's own (lib/statement-pitch.ts); where there is none, nothing is shown, and where
- * what he could keep would not cover the subscription twice over, nothing is offered.
+ * year, with no change in your life style»): the figure, that one sentence, and the subscription. The working is one
+ * tap away, under «ورّني كيف»: each way with its riyals a year, adding up to the figure. Every figure is the site's
+ * own (lib/statement-pitch.ts), and where what he could keep would not cover the subscription twice over, nothing is
+ * offered.
+ *
+ * 30 Nov 2026 (the owner, after his own statement: «تقدر توفّر كذا بالسنة، وتحتها كذا بالشهر، ثم بالكبير بدون ما
+ * تغيّر نمط حياتك… وان الاشتراك 15 ريال بس، ثم تكتب ضمان ذهبي تحتها: اذا ما وفرنا عليك ترجع لك فلوسك»): the year
+ * is the big figure and the month stands under it, his sentence is large, and the subscription carries his
+ * guarantee under its button. And the block no longer goes missing: while the engine is asked it says so, and when
+ * there is no figure it says that in plain words (his own account statement came to under a riyal a month, and to
+ * him the sentence had simply not come out). No figure is made up to fill the place.
  *
  * What leaves the device for it is what «بطاقاتي» already sends when he answers its questions: what he spends a
  * month on each kind (seven figures) and the cards he said he holds. No shop's name, no row, no balance.
  *
  * The subscription cannot be paid for yet: there is no payment provider behind the button. A tap says so in plain
  * words and promises no date, counts that someone wanted it (no name, no figure), and leaves him the way to see how.
+ * The guarantee is the owner's promise for when it opens; its terms are his to set, with a professional.
  */
-export function StatementPitch({ monthly, recurring, onCards }: { monthly: Record<DailyCat, number>; recurring: Recurring[]; onCards: (monthly: Record<DailyCat, number>) => void }) {
+export function StatementPitch({ monthly, recurring, onCards, onAgain }: { monthly: Record<DailyCat, number>; recurring: Recurring[]; onCards: (monthly: Record<DailyCat, number>) => void; onAgain: () => void }) {
   const held = useMemo(() => loadChoice().ids, []);
   const spend = useMemo(() => spendForCards(monthly, recurring), [monthly, recurring]);
   const enough = spend.total >= 500;
@@ -40,7 +49,7 @@ export function StatementPitch({ monthly, recurring, onCards }: { monthly: Recor
   const settled = !enough || state === "done" || state === "error";
   const subs = useMemo(() => subsBack(recurring, riyadhNow().slice(0, 10)), [recurring]);
   const pitch = settled ? pitchOf(state === "done" ? cardsBack(reply, held.length) : null, subs) : null;
-  const shown = useCountUp(pitch?.monthly ?? 0);
+  const shown = useCountUp(pitch?.yearly ?? 0);
   const offer = pitch != null && worthOffering(pitch.monthly);
   const [asked, setAsked] = useState(false);
   const [how, setHow] = useState(false);
@@ -51,20 +60,40 @@ export function StatementPitch({ monthly, recurring, onCards }: { monthly: Recor
     // That the offer was seen, and nothing of what it said.
     trackEvent("plus_offer_seen", {});
   }, [offer]);
-  if (!pitch) return null;
+
+  if (!settled)
+    return (
+      <section className="st-pitch is-wait" role="status" data-testid="statement-pitch-wait">
+        <p>نحسب كم تقدر توفّر…</p>
+      </section>
+    );
+  if (!pitch) {
+    const why = noPitchWhy(enough, state);
+    return (
+      <section className="st-none" data-testid="statement-pitch-none" data-why={why}>
+        <p className="st-none-t">{why === "error" ? "ما قدرنا نحسب توفيرك الحين" : "ما لقينا لك توفير في هالكشف"}</p>
+        <p className="st-none-l">{why === "error" ? "جرّب بعد شوي." : "جرّب كشف البطاقة أو الحساب اللي تدفع منه مشترياتك."}</p>
+        {why === "none" ? (
+          <button type="button" className="k k-link" onClick={onAgain} data-testid="button-statement-pitch-again">
+            اقرأ كشف ثاني
+          </button>
+        ) : null}
+      </section>
+    );
+  }
   // «بطاقاتي» opens on the very sums the figure was worked out on, so it shows him the same figure.
   const toCards = () => onCards(cardsMonthly(monthly, recurring));
 
   return (
     <section className="st-pitch" aria-label="كم تقدر توفّر" data-testid="statement-pitch">
       <p className="st-pitch-lead">تقدر توفّر لغاية</p>
-      <p className="st-pitch-figure" data-testid="statement-pitch-monthly" data-value={pitch.monthly}>
+      <p className="st-pitch-figure" data-testid="statement-pitch-yearly" data-value={pitch.yearly}>
         <BackCoin />
         <b>{moneyAr(shown)}</b>
-        <small>ريال بالشهر</small>
+        <small>ريال بالسنة</small>
       </p>
-      <p className="st-pitch-year" data-testid="statement-pitch-yearly" data-value={pitch.yearly}>
-        <b>{moneyAr(pitch.yearly)}</b> ريال بالسنة
+      <p className="st-pitch-month" data-testid="statement-pitch-monthly" data-value={pitch.monthly}>
+        <b>{moneyAr(pitch.monthly)}</b> ريال بالشهر
       </p>
       <p className="st-pitch-how">بدون ما تغيّر أسلوب حياتك</p>
       {!how && pitch.cards > 0 && pitch.subs > 0 ? (
@@ -73,22 +102,31 @@ export function StatementPitch({ monthly, recurring, onCards }: { monthly: Recor
             من البطاقات <b>{moneyAr(pitch.cards)}</b>
           </li>
           <li data-value={pitch.subs}>
-            من الاشتراكات <b>{moneyAr(pitch.subs)}</b>
+            من الالتزامات <b>{moneyAr(pitch.subs)}</b>
           </li>
         </ul>
       ) : null}
       {offer && !asked ? (
-        <button
-          type="button"
-          className="st-pitch-cta"
-          onClick={() => {
-            setAsked(true);
-            trackEvent("plus_offer_tap", {});
-          }}
-          data-testid="button-statement-pitch"
-        >
-          اشترك بـ {PLUS_PRICE} ريال بالشهر
-        </button>
+        <>
+          <button
+            type="button"
+            className="st-pitch-cta"
+            onClick={() => {
+              setAsked(true);
+              trackEvent("plus_offer_tap", {});
+            }}
+            data-testid="button-statement-pitch"
+          >
+            اشترك بـ {PLUS_PRICE} ريال بالشهر بس
+          </button>
+          <p className="st-pitch-guard" data-testid="statement-pitch-guarantee">
+            <ShieldCheck aria-hidden />
+            <span>
+              <b>ضمان ذهبي</b>
+              إذا ما وفّرنا عليك، ترجع لك فلوسك.
+            </span>
+          </p>
+        </>
       ) : null}
       {asked ? (
         <p className="st-pitch-soon" role="status" data-testid="statement-pitch-soon">

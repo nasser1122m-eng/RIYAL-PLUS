@@ -198,3 +198,14 @@ export function pitchOf(cards: CardsBack | null, subs: Pick<SubsBack, "yearly" |
  * costs. Under that, he is shown the figure and asked for nothing.
  */
 export const worthOffering = (monthlyBack: number): boolean => monthlyBack >= PLUS_PRICE * 2;
+
+/**
+ * Why there is no figure after a reading (30 Nov 2026: the owner's own account statement came to under a riyal a
+ * month, the figure was left out as it always was, and to him the sentence had simply «not come out»). The page
+ * now says which it is, in the figure's place:
+ *  - "error": the engine was asked and did not answer, and the repeating payments alone give no figure;
+ *  - "none": everything answered, and what could be kept comes to under a riyal a month.
+ * No figure is ever made up to fill the place.
+ */
+export type NoPitch = "error" | "none";
+export const noPitchWhy = (asked: boolean, engine: "idle" | "loading" | "done" | "error"): NoPitch => (asked && engine === "error" ? "error" : "none");

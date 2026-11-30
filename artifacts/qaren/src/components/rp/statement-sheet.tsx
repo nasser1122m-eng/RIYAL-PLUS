@@ -35,6 +35,14 @@ const EVERY: { key: RecurEvery; label: string }[] = [
  * (lib/statement-file.ts), he chooses how many months back count, the reading is checked against the statement's
  * own running balance and the result of that check is shown, and the names of shops our rules do not know get a
  * second opinion from the language model (names only: lib/statement-ai.ts).
+ *
+ * 30 Nov 2026 (the owner, after reading his own statement: «خله أبسط… عقب ما يرفع كشف الحساب خلاص، بس طلع له كم
+ * صرف، وتحت طبعا. بس اللي يظهر بالشاشة: تقدر توفّر كذا بالسنة، وتحتها كذا بالشهر…»): after the reading the sheet
+ * opens on two things only, what he spends a month and what he could keep (components/rp/statement-pitch.tsx). All
+ * the rest is under them, as it was: his spending by kind, what repeats, and at the foot the reading's own lines
+ * (how many rows, the check against the balance, the promise about the file). A reading the balance does not bear
+ * out is still said at the top. Before the file, the sheet asks for the file only: the months are chosen after the
+ * reading, and pasting rows is one tap away.
  */
 const WHY: Record<FileProblem, string> = {
   "too-large": "الملف أكبر من 15 ميجا. نزّل كشف مدة أقصر (ثلاثة أشهر تكفي).",
@@ -93,6 +101,8 @@ export function StatementSheet({
   const rowOf = (r: Recurring): Recurring => ({ ...r, ...edits[r.key] });
   const [done, setDone] = useState<{ budget: boolean; commits: number; wallet?: boolean }>({ budget: false, commits: 0 });
   const [busy, setBusy] = useState(false);
+  // Pasting rows in place of a file: one tap away, so the sheet asks for one thing.
+  const [pasting, setPasting] = useState(false);
   const file = useRef<HTMLInputElement | null>(null);
   // How far back the statement counts: his choice, before the file and after it.
   const [months, setMonths] = useState<1 | 2 | 3>(3);
@@ -120,6 +130,12 @@ export function StatementSheet({
   }, [open, stores.length]);
 
   const span = useMemo(() => (read && read.txs.length > 0 ? lastMonths(read.txs, months) : null), [read, months]);
+  // A new reading opens at its head: the button he pressed may have been far down the sheet, and the sheet keeps its
+  // place when its content changes.
+  const body = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (read) body.current?.closest(".k-sheet-body")?.scrollTo({ top: 0 });
+  }, [read]);
   const sum = useMemo(() => (span && span.txs.length > 0 ? summarize(span.txs, answered, known, { months: span.months, verdicts }) : null), [span, answered, known, verdicts]);
   // Ticked from the start: the names known to sell a subscription or send a bill. Rent, instalments and the names
   // we do not know wait for his word. Once he ticks or unticks one himself, the list is his.
@@ -198,6 +214,35 @@ export function StatementSheet({
   const proven = proof != null && proof.ok === proof.checked;
   // The reading and the statement's own balance disagree: the figures are shown, and nothing can be done with them.
   const doubtful = proof != null && proof.ok < proof.checked * 0.6;
+  const privacy = (
+    <p className="st-private">
+      <ShieldCheck aria-hidden />
+      الملف يُقرأ على جهازك فقط: ما يُرفع لنا وما نحفظه، ورصيدك ما يطلع من جهازك.
+      {model ? " أسماء المتاجر اللي ما نعرفها واللي تتكرر فقط تروح لنموذج لغة يصنّفها، بدون مبالغ ولا تواريخ." : ""}
+    </p>
+  );
+  // The reading against the statement's own balance: a row is right when the balance moved by its amount.
+  const proofLine = proof ? (
+    <p className={doubtful ? "st-proof is-doubt" : proven ? "st-proof is-ok" : "st-proof"} role={doubtful ? "alert" : undefined} data-testid="statement-proof">
+      {proven ? <Check aria-hidden /> : <TriangleAlert aria-hidden />}
+      {proven
+        ? `طابقنا ${countAr(proof.checked, "عملية واحدة", "عمليتين", "عمليات", "عملية")} مع رصيد الكشف نفسه: كلها مطابقة.`
+        : doubtful
+          ? "قراءتنا ما تطابق رصيد هذا الكشف، فلا تعتمد هذه الأرقام. جرّب تنزيل الكشف من بنكك بصيغة Excel أو CSV."
+          : `طابقنا ${proof.ok} من ${countAr(proof.checked, "عملية", "عمليتين", "عمليات", "عملية")} مع رصيد الكشف. ${proof.off === 1 ? "واحدة" : proof.off} ما تطابقت: راجع الأرقام قبل ما تعتمدها.`}
+    </p>
+  ) : null;
+  // How much was read. With every row read it is one of the reading's own lines, at the foot; with rows left unread
+  // the figures above may be short, and it is said at the head.
+  const foundLine =
+    read && span ? (
+      <p className="st-found" data-testid="statement-found">
+        قرينا <b>{countAr(span.txs.length, "عملية واحدة", "عمليتين", "عمليات", "عملية")}</b>، من <b>{dayOf(span.from)}</b> إلى <b>{dayOf(span.to)}</b>
+        {read.ignored > 0 ? `. تركنا ${read.ignored} (إيداعات وتحويلات)` : ""}
+        {read.unread > 0 ? `، و${countAr(read.unread, "صف واحد", "صفين", "صفوف", "صف")} ما انقرأ` : ""}.
+      </p>
+    ) : null;
+  const short = (read?.unread ?? 0) > 0;
   const monthsPick = (
     <div className="st-months" role="radiogroup" aria-label="كم شهر نحسب" data-testid="statement-months">
       <span>نحسب آخر</span>
@@ -213,8 +258,8 @@ export function StatementSheet({
     <KSheet
       open={open}
       onOpenChange={(v) => (onOpenChange(v), !v && reset())}
-      title="ارفع كشف حسابك"
-      line="تجريبي: كشف واحد يعبّي عنك بطاقاتك والتزاماتك وصرفك."
+      title={sum ? "كشف حسابك" : "ارفع كشف حسابك"}
+      line={sum ? undefined : "تجريبي: كشف واحد يعبّي عنك بطاقاتك والتزاماتك وصرفك."}
       foot={
         next && sum ? (
           <KButton block disabled={doubtful || budgetOf(sum.monthly) <= 0} onClick={() => goNext(sum.monthly)} testId="button-statement-next">
@@ -223,15 +268,10 @@ export function StatementSheet({
         ) : undefined
       }
     >
-      <div className="st" data-testid="statement-sheet">
-        <p className="st-private">
-          <ShieldCheck aria-hidden />
-          الملف يُقرأ على جهازك فقط: ما يُرفع لنا وما نحفظه، ورصيدك ما يطلع من جهازك.
-          {model ? " أسماء المتاجر اللي ما نعرفها واللي تتكرر فقط تروح لنموذج لغة يصنّفها، بدون مبالغ ولا تواريخ." : ""}
-        </p>
-
+      <div ref={body} className="st" data-testid="statement-sheet">
         {!sum ? (
           <>
+            {privacy}
             {/* 28 Nov 2026 (the owner: «خلي البوب اب يشرح له وش الفايدة منه»): what the statement does for him, before
                 he picks a file. */}
             <section className="st-why" aria-labelledby="st-why-t" data-testid="statement-why">
@@ -260,7 +300,6 @@ export function StatementSheet({
                 </li>
               </ul>
             </section>
-            {monthsPick}
             <input
               ref={file}
               type="file"
@@ -273,11 +312,19 @@ export function StatementSheet({
               <FileUp aria-hidden />
               {busy ? "نقرأ الملف…" : "اختر ملف الكشف (PDF أو Excel أو CSV)"}
             </KButton>
-            <p className="st-or">أو انسخ صفوف الكشف والصقها هنا</p>
-            <textarea className="dy-paste" rows={5} dir="auto" value={text} onChange={(e) => setText(e.target.value)} placeholder="التاريخ، الوصف، المبلغ" data-testid="input-statement-paste" />
-            <KButton variant="secondary" block disabled={text.trim().length < 10} onClick={() => take(readStatement(text), "paste", "text")} testId="button-statement-read">
-              اقرأ اللي لصقته
-            </KButton>
+            {pasting ? (
+              <>
+                <p className="st-or">انسخ صفوف الكشف والصقها هنا</p>
+                <textarea className="dy-paste" rows={5} dir="auto" value={text} onChange={(e) => setText(e.target.value)} placeholder="التاريخ، الوصف، المبلغ" data-testid="input-statement-paste" />
+                <KButton variant="secondary" block disabled={text.trim().length < 10} onClick={() => take(readStatement(text), "paste", "text")} testId="button-statement-read">
+                  اقرأ اللي لصقته
+                </KButton>
+              </>
+            ) : (
+              <button type="button" className="k k-link st-paste-open" onClick={() => setPasting(true)} data-testid="button-statement-paste-open">
+                ما عندك ملف؟ الصق صفوف الكشف
+              </button>
+            )}
             {error ? (
               <p className="st-error" role="alert" data-testid="statement-error">
                 {error}
@@ -301,33 +348,39 @@ export function StatementSheet({
           </>
         ) : (
           <>
-            {monthsPick}
-            <p className="st-found" data-testid="statement-found">
-              قرينا <b>{countAr(span!.txs.length, "عملية واحدة", "عمليتين", "عمليات", "عملية")}</b>، من <b>{dayOf(span!.from)}</b> إلى <b>{dayOf(span!.to)}</b>
-              {read!.ignored > 0 ? `. تركنا ${read!.ignored} (إيداعات وتحويلات)` : ""}
-              {read!.unread > 0 ? `، و${countAr(read!.unread, "صف واحد", "صفين", "صفوف", "صف")} ما انقرأ` : ""}.
-            </p>
-            {/* The reading against the statement's own balance: a row is right when the balance moved by its amount. */}
-            {proof ? (
-              <p className={doubtful ? "st-proof is-doubt" : proven ? "st-proof is-ok" : "st-proof"} role={doubtful ? "alert" : undefined} data-testid="statement-proof">
-                {proven ? <Check aria-hidden /> : <TriangleAlert aria-hidden />}
-                {proven
-                  ? `طابقنا ${countAr(proof.checked, "عملية واحدة", "عمليتين", "عمليات", "عملية")} مع رصيد الكشف نفسه: كلها مطابقة.`
-                  : doubtful
-                    ? "قراءتنا ما تطابق رصيد هذا الكشف، فلا تعتمد هذه الأرقام. جرّب تنزيل الكشف من بنكك بصيغة Excel أو CSV."
-                    : `طابقنا ${proof.ok} من ${countAr(proof.checked, "عملية", "عمليتين", "عمليات", "عملية")} مع رصيد الكشف. ${proof.off === 1 ? "واحدة" : proof.off} ما تطابقت: راجع الأرقام قبل ما تعتمدها.`}
-              </p>
+            {/* What he spends a month: the sum of the kinds listed under, to the riyal. A statement of payments that
+                repeat and nothing else has no such sum, and then only the check is said. */}
+            {budgetOf(sum.monthly) > 0 || proven ? (
+            <section className="st-head" aria-label="صرفك بالشهر" data-testid="statement-head">
+              {budgetOf(sum.monthly) > 0 ? (
+                <>
+                  <p className="st-head-l">صرفك بالشهر</p>
+                  <p className="st-head-n" data-testid="statement-spend" data-value={budgetOf(sum.monthly)}>
+                    <b>{moneyAr(budgetOf(sum.monthly))}</b> ريال
+                  </p>
+                </>
+              ) : null}
+              {proven ? (
+                <p className="st-head-ok" data-testid="statement-proof-ok">
+                  <Check aria-hidden /> مطابق لرصيد الكشف
+                </p>
+              ) : null}
+            </section>
             ) : null}
+            {/* A reading the balance does not bear out, in whole or in part, is said here; one it does, at the foot. */}
+            {proven ? null : proofLine}
+            {short ? foundLine : null}
             {asking ? (
               <p className="st-note" role="status" data-testid="statement-ai">
                 نصنّف أسماء المتاجر اللي ما عرفناها…
               </p>
             ) : null}
             {/* What the same spending would have brought back, and the subscription beside it. Not for a reading the balance does not bear out. */}
-            {!doubtful ? <StatementPitch monthly={sum.monthly} recurring={sum.recurring} onCards={toCards} /> : null}
+            {!doubtful ? <StatementPitch monthly={sum.monthly} recurring={sum.recurring} onCards={toCards} onAgain={reset} /> : null}
 
             <section className="st-part" aria-labelledby="st-b">
               <h3 id="st-b">صرفك بالشهر على كل بند</h3>
+              {monthsPick}
               <p className="st-note">متوسط الشهر، بدون الدفعات المتكررة اللي تحت.</p>
               <ul className="st-cats">
                 {DAILY_CATS.filter(({ key }) => sum.monthly[key] > 0).map(({ key, label }) => {
@@ -388,7 +441,7 @@ export function StatementSheet({
 
             <section className="st-part" aria-labelledby="st-c">
               <h3 id="st-c">يتكرر عليك دفعه</h3>
-              <p className="st-note">نفس الاسم بنفس المبلغ والموعد تقريباً. علّمنا على الشركات اللي نعرف إن لها اشتراك أو فاتورة، والباقي نسألك عنه. عدّل النوع والتكرار قبل الإضافة.</p>
+              <p className="st-note">دفعات شفناها تتكرر بنفس المبلغ. علّم على اللي عليك، وعدّل نوعه لو لزم.</p>
               {sum.recurring.length === 0 ? (
                 <p className="st-note">ما لقينا دفعة تتكرر في هالكشف. كشف ثلاثة أشهر أو أكثر يبيّنها.</p>
               ) : (
@@ -470,6 +523,12 @@ export function StatementSheet({
                   )}
                 </>
               )}
+            </section>
+            <section className="st-part" aria-labelledby="st-r">
+              <h3 id="st-r">قراءة الكشف</h3>
+              {short ? null : foundLine}
+              {proven ? proofLine : null}
+              {privacy}
             </section>
             <button type="button" className="k k-link" onClick={reset} data-testid="button-statement-again">
               اقرأ كشف ثاني
