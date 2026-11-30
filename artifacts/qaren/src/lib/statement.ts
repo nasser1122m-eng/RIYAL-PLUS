@@ -819,6 +819,17 @@ function lanesOf(list: StatementTx[]): StatementTx[][] {
 }
 
 /**
+ * The payments to a company that splits purchases (تابي، تمارا), as the plans he is paying: one plan is one amount,
+ * paid a few times. Told apart by size from month to month (lanesOf), two purchases of different months were read as
+ * one line whose amount changes, which no instalment does, and neither was shown (30 Nov 2026).
+ */
+function plansOf(list: StatementTx[]): StatementTx[][] {
+  const by = new Map<number, StatementTx[]>();
+  for (const t of list) by.set(Math.round(t.amount * 100), [...(by.get(Math.round(t.amount * 100)) ?? []), t]);
+  return [...by.values()];
+}
+
+/**
  * A service charged by use: the same name three times or more, each time for about the same amount (a twentieth
  * either way), bought online or from abroad, and not from a shop of everyday spending. One coffee three times at one
  * price is paid at a till, and is not this. Four charges in five must say online or abroad: such a service now and
@@ -889,7 +900,7 @@ export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>
     // A name that sells nothing but a subscription, or only sends bills: one payment says what it is.
     // (30 Nov 2026) And one that only takes a purchase's instalments: each payment of a month is a plan of its own.
     const pure: RecurKind | null = person ? null : ONLY_SUBS.test(name) ? "sub" : ONLY_BILLS.test(name) ? "bill" : ONLY_LOANS.test(name) ? "loan" : null;
-    const lanes = pure ? lanesOf(all) : [all];
+    const lanes = pure === "loan" ? plansOf(all) : pure ? lanesOf(all) : [all];
     lanes.forEach((list, lane) => {
       const rowKey = lane === 0 ? key : `${key} #${lane + 1}`;
       if (list.length === 1) {

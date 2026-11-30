@@ -1176,3 +1176,13 @@ test("how many payments he said are left goes on with an instalment, and with no
   assert.equal(commitmentsFrom([row({ left: 0 })], [], today)[0]!.left, undefined);
   assert.equal(commitmentsFrom([row({ kind: "sub", name: "NETFLIX.COM", amount: 49, left: 3 })], [], today)[0]!.left, undefined, "a subscription has no last payment");
 });
+
+test("instalments through one company are told apart by their amount: each amount is a plan of its own", () => {
+  const rows = (lines: string[]) => summarize(readStatement(["Date,Description,Debit,Credit", ...lines].join("\n")).txs, {}, []).recurring.map((x) => [x.name, x.amount, x.times, x.kind]);
+  // As banks write the name: with the company's legal form, with the shop after it, in Arabic.
+  assert.deepEqual(rows(["05/11/2026,POS PURCHASE TABBY FZ LLC RIYADH,250.00,", "18/11/2026,ONLINE PURCHASE TAMARA*NOON,133.34,", "20/11/2026,مشتريات انترنت تابي,75.00,"]).map((r) => [r[1], r[3]]), [[250, "loan"], [133.34, "loan"], [75, "loan"]]);
+  // Two months, two purchases: one plan's last payment and another's first. Both are shown; before, neither was.
+  assert.deepEqual(rows(["05/10/2026,TABBY,250.00,", "05/11/2026,TABBY,90.00,", "20/11/2026,POS PURCHASE PANDA,100.00,"]).map((r) => [r[1], r[2]]).sort(), [[250, 1], [90, 1]].sort());
+  // Three months of one plan, and a new one beside it.
+  assert.deepEqual(rows(["05/09/2026,TABBY,250.00,", "05/10/2026,TABBY,250.00,", "05/11/2026,TABBY,250.00,", "12/11/2026,TABBY,90.00,"]).map((r) => [r[1], r[2]]), [[250, 3], [90, 1]]);
+});
