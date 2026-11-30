@@ -75,6 +75,13 @@ export interface Commitment {
   needGb?: number | null;
   /** The speed that is enough for him at home, megabits a second, for home internet's published prices; absent until he says. */
   needMbps?: number;
+  /**
+   * An instalment plan (تابي، تمارا، قسط جهاز): how many payments are left, the next one counted. Absent: it has no
+   * end. Each payment marked paid takes one off; at 0 the plan is paid up, and the commitment is over: it counts for
+   * nothing and is listed with the ones that are not active (30 Nov 2026, the owner: «دفعات تابي وتمارا اللي تنتهي
+   * بعد كم شهر، وخلّه يحط كم باقي له دفعة»).
+   */
+  left?: number;
 }
 
 export interface CommitState {
@@ -90,6 +97,8 @@ export interface CommitState {
 
 export const COMMIT_KEY = "rp-commitments";
 export const COMMIT_MAX = 200;
+/** The most payments an instalment plan may have left: ten years of months. */
+export const LEFT_MAX = 120;
 export const AMOUNT_MAX = 999_999;
 export const emptyCommit = (): CommitState => ({ v: 1, items: [], migrated: false, noFee: [], paidKeys: [] });
 
@@ -143,6 +152,7 @@ export function cleanCommit(raw: unknown): CommitState {
         switched: typeof x.switched === "number" && Number.isFinite(x.switched) && x.switched > 0 ? round2(x.switched) : 0,
         ...(x.needGb === null || (typeof x.needGb === "number" && x.needGb > 0) ? { needGb: x.needGb as number | null } : {}),
         ...(typeof x.needMbps === "number" && NET_SPEEDS.includes(x.needMbps) ? { needMbps: x.needMbps } : {}),
+        ...(typeof x.left === "number" && Number.isInteger(x.left) && x.left >= 0 && x.left <= LEFT_MAX ? { left: x.left } : {}),
       });
     }
   }
@@ -199,15 +209,43 @@ export function amountOf(c: Pick<Commitment, "amount" | "variable" | "history">)
 export const monthlyOf = (c: Pick<Commitment, "amount" | "variable" | "history" | "every">): number => (amountOf(c) * everyOf(c.every).perYear) / 12;
 export const yearlyOf = (c: Pick<Commitment, "amount" | "variable" | "history" | "every">): number => amountOf(c) * everyOf(c.every).perYear;
 
-/** The month's and the year's sums: active commitments only. The year is the month × 12. */
+/** An instalment plan whose last payment is paid: over, though nobody cancelled it. */
+export const isOver = (c: Pick<Commitment, "left">): boolean => c.left === 0;
+/** Still counted: active, and not a plan that is paid up. */
+const live = (c: Commitment): boolean => c.status === "active" && !isOver(c);
+
+/**
+ * The month's and the year's sums: commitments still counted only. The year is the month × 12; an instalment plan
+ * adds to the year only the payments it has left, so three payments of a purchase do not read as twelve.
+ */
 export function totals(items: Commitment[]): { month: number; year: number } {
-  const month = round2(items.filter((c) => c.status === "active").reduce((s, c) => s + monthlyOf(c), 0));
-  return { month, year: round2(month * 12) };
+  const counted = items.filter(live);
+  const month = round2(counted.reduce((s, c) => s + monthlyOf(c), 0));
+  const ending = counted.filter((c) => c.left != null);
+  if (ending.length === 0) return { month, year: round2(month * 12) };
+  const lasting = round2(counted.filter((c) => c.left == null).reduce((s, c) => s + monthlyOf(c), 0));
+  const rest = ending.reduce((s, c) => s + amountOf(c) * Math.min(c.left ?? 0, everyOf(c.every).perYear), 0);
+  return { month, year: round2(lasting * 12 + rest) };
 }
 
-/** Active ones, the dearest a month first; then the paused and the cancelled. */
-export const activeFirst = (items: Commitment[]): Commitment[] => items.filter((c) => c.status === "active").sort((a, b) => monthlyOf(b) - monthlyOf(a));
-export const inactive = (items: Commitment[]): Commitment[] => items.filter((c) => c.status !== "active");
+/** The ones still counted, the dearest a month first; then the paused, the cancelled, and the plans that are paid up. */
+export const activeFirst = (items: Commitment[]): Commitment[] => items.filter(live).sort((a, b) => monthlyOf(b) - monthlyOf(a));
+export const inactive = (items: Commitment[]): Commitment[] => items.filter((c) => !live(c));
+
+/** The day of the last of `left` payments, the first of them on `next`. */
+export function lastFrom(next: string, every: Every, left: number): string {
+  let day = next;
+  for (let i = 1; i < Math.min(Math.max(1, Math.round(left)), LEFT_MAX); i++) day = advance(day, every);
+  return day;
+}
+
+/** «باقي دفعة وحدة», «باقي دفعتين», «باقي 3 دفعات», «باقي 11 دفعة». */
+export function leftAr(n: number): string {
+  if (n <= 0) return "خلصت دفعاته";
+  if (n === 1) return "باقي دفعة وحدة";
+  if (n === 2) return "باقي دفعتين";
+  return n <= 10 ? `باقي ${n} دفعات` : `باقي ${n} دفعة`;
+}
 
 /**
  * «وفّرت مع ريال+», riyals a year: a cancelled commitment's yearly amount, and what a move to a cheaper alternative
@@ -237,9 +275,11 @@ export function advance(date: string, every: Every): string {
 /** «علّمه مدفوع»: the next payment moves on by its repeat (from today when it had no day). A changing amount is noted. */
 export function markPaid(c: Commitment, today: string, paid?: number): Commitment {
   const next = advance(c.next ?? today, c.every);
-  if (!c.variable || paid == null || !(paid > 0)) return { ...c, next };
+  // An instalment plan has one payment fewer left; the last one paid ends it (isOver).
+  const left = c.left != null ? { left: Math.max(0, c.left - 1) } : {};
+  if (!c.variable || paid == null || !(paid > 0)) return { ...c, next, ...left };
   const month = (c.next ?? today).slice(0, 7);
-  return { ...c, next, history: [...c.history.filter((h) => h.month !== month), { month, amount: round2(paid) }] };
+  return { ...c, next, ...left, history: [...c.history.filter((h) => h.month !== month), { month, amount: round2(paid) }] };
 }
 
 /**
@@ -276,7 +316,7 @@ export function upcoming(items: Commitment[], today: string, days = UPCOMING_DAY
   const end = addDays(today, days - 1);
   const rows: Upcoming[] = [];
   for (const item of items) {
-    if (item.status !== "active") continue;
+    if (item.status !== "active" || isOver(item)) continue;
     if (item.next && item.next <= end) rows.push({ key: `${item.id}:p`, item, kind: "payment", date: item.next, daysLeft: daysBetween(today, item.next), markOn: item.next < today ? today : item.next });
     if (item.endsOn && item.endsOn >= today) {
       const from = addDays(item.endsOn, -TRIAL_NOTICE_DAYS);

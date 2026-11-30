@@ -7,16 +7,17 @@ import { KButton, KChip, KSheet } from "@/components/kit";
 import { categoryIcon } from "@/components/rp/category-icon";
 import { StatementPitch } from "@/components/rp/statement-pitch";
 import { trackEvent } from "@/lib/analytics";
+import { LEFT_MAX, dateAr, lastFrom } from "@/lib/commitments";
 import { DAILY_CATS, budgetOf, loadDaily, moneyAr, riyadhNow, type DailyCat, type DailyTx, type KnownStore } from "@/lib/daily";
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
-import { lastMonths, namesToAsk, readRows, readStatement, summarize, type RecurEvery, type RecurKind, type Recurring, type StatementRead, type Verdict, type What } from "@/lib/statement";
+import { lastMonths, namesToAsk, readRows, readStatement, splitPayOf, summarize, type RecurEvery, type RecurKind, type Recurring, type StatementRead, type Verdict, type What } from "@/lib/statement";
 import { aiOn, secondOpinion } from "@/lib/statement-ai";
 import { applyOps, applyWallet } from "@/lib/statement-apply";
 import { opsFrom, type PaidWith } from "@/lib/statement-ops";
 import { lineBrand, linesBack, needAr, startNeed } from "@/lib/statement-pitch";
 import { BILLER_AR, COMMON_VIA, EXTRA_PICKS, billerOf, extraRows, extrasSum, guessesFor, knownVia, loadVia, newExtra, repick, saveVia, servicesVia, shown, splits, whatAr, whatOf, type Biller, type Extra } from "@/lib/statement-via";
-import { NEEDS, TYPICAL_NEED, TYPICAL_USE } from "@/lib/subs-catalog";
+import { NEEDS, TYPICAL_NEED, TYPICAL_USE, nextDue } from "@/lib/subs-catalog";
 import { DAILY } from "@/lib/site-tabs";
 import { FileError, fileGrid, type FileProblem } from "@/lib/statement-file";
 
@@ -66,6 +67,10 @@ const EVERY: { key: RecurEvery; label: string }[] = [
  *  - a phone company's bill can be told apart: what it carries besides the line (a subscription, a device's
  *    instalment) becomes a commitment of its own, and the line's saving is worked out on the line alone.
  * Each of the three shows on a ticked row only, and the last two are one line until he opens them.
+ *
+ * The same day (the owner: «دفعات تابي وتمارا اللي تنتهي بعد كم شهر، وخلّه يحط كم باقي له دفعة، وخلّ البوب اب يشرح
+ * الأشياء هذه للعميل عشان يعرف وش يعبي وليش»): an instalment's row asks how many payments are left, and says the day
+ * of the last; and each of these questions carries one line under it that says why it is asked (`st-hint`).
  */
 const WHY: Record<FileProblem, string> = {
   "too-large": "الملف أكبر من 15 ميجا. نزّل كشف مدة أقصر (ثلاثة أشهر تكفي).",
@@ -135,7 +140,7 @@ export function StatementSheet({
   // What he changed on a row before adding it: what it is, how often it comes, and (a phone line) the internet it needs.
   // And what he said of it: what a payment through a store is for (null: he took his answer back), and what a
   // phone company's bill carries besides the line.
-  const [edits, setEdits] = useState<Record<string, { kind?: RecurKind; every?: RecurEvery; needGb?: number | null; what?: What | null; extras?: Extra[] }>>({});
+  const [edits, setEdits] = useState<Record<string, { kind?: RecurKind; every?: RecurEvery; needGb?: number | null; what?: What | null; extras?: Extra[]; left?: number }>>({});
   const rowOf = (r: Recurring): Recurring => {
     const { what, extras: _extras, ...rest } = edits[r.key] ?? {};
     return { ...r, ...rest, ...(what ? { what } : {}) };
@@ -544,6 +549,9 @@ export function StatementSheet({
               const phone = on && lineBrand(r) != null;
               const extras = phone ? (edits[r.key]?.extras ?? []) : [];
               const rest = Math.round((r.amount - extrasSum(extras)) * 100) / 100;
+              // An instalment: how many payments are left, and the day of the last of them.
+              const loan = on && r.kind === "loan" && !r.person;
+              const lastDay = loan && r.left ? lastFrom(nextDue(Math.min(28, Math.max(1, r.day)), riyadhNow().slice(0, 10)), r.every, r.left) : null;
               // What one statement cannot show is asked for what it is: the same amount many times, or one payment.
               const ask = raw.usage
                 ? "نفس المبلغ انخصم أكثر من مرة. هل هي خدمة تدفعها كل شهر؟"
@@ -554,7 +562,9 @@ export function StatementSheet({
                     : raw.kind === "rent"
                       ? "يبدو إنه إيجار. نعتمده تحت «الإيجار»؟"
                       : raw.kind === "loan"
-                        ? "يبدو إنه قسط. نعتمده تحت «قسط»؟"
+                        ? splitPayOf(raw.name)
+                          ? `دفعة تقسيط عبر ${splitPayOf(raw.name)}. لو باقي عليك منها دفعات، علّم عليها واكتب كم باقي.`
+                          : "يبدو إنه قسط. نعتمده تحت «قسط»؟"
                         : null;
               return (
                 <li key={r.key} className={on ? "is-on" : undefined} data-testid={`statement-rec-${r.key.replace(/\s+/g, "-")}`}>
@@ -572,7 +582,8 @@ export function StatementSheet({
                       {r.fee ? <small data-testid={`statement-fee-${slug}`}>+ {moneyAr(r.fee)} رسوم البنك</small> : null}
                     </em>
                   </button>
-                  {ask ? <p className="st-ask">{ask}</p> : null}
+                  {/* The invitation to tick an instalment is for a row not yet ticked; ticked, its own question follows. */}
+                  {ask && !(on && raw.kind === "loan" && splitPayOf(raw.name)) ? <p className="st-ask">{ask}</p> : null}
                   {biller ? (
                     // The statement names the store, never the subscription: he says which, in one tap where a
                     // plan of that very price is known. Asked on a ticked row only.
@@ -590,6 +601,7 @@ export function StatementSheet({
                           {guesses.length > 0 ? "غيره" : "اختر الاشتراك"}
                         </KChip>
                       </div>
+                      {said ? null : <p className="st-hint">الكشف يكتب اسم المتجر فقط. إذا عرفنا الاشتراك نتابعه باسمه ونشوف لك باقة أرخص منه.</p>}
                       {otherOn ? (
                         <div className="st-via-other">
                           <select
@@ -656,6 +668,32 @@ export function StatementSheet({
                       </select>
                     </label>
                   </div>
+                  {loan ? (
+                    // An instalment ends: he says how many payments are left, and «التزاماتي» counts them down and
+                    // takes the plan out after the last. Left empty, it is followed like any other payment.
+                    <div className="st-left" data-testid={`statement-left-${slug}`} data-left={r.left ?? ""}>
+                      <label>
+                        <span>كم دفعة باقية عليك؟</span>
+                        <input
+                          inputMode="numeric"
+                          dir="ltr"
+                          placeholder="مثلاً 3"
+                          value={r.left != null ? String(r.left) : ""}
+                          onChange={(e) => {
+                            const digits = e.target.value.replace(/[^0-9]/g, "");
+                            const n = digits === "" ? 0 : Math.min(LEFT_MAX, Number(digits));
+                            setEdits((now) => ({ ...now, [r.key]: { ...now[r.key], left: n >= 1 ? n : undefined } }));
+                          }}
+                          data-testid={`input-statement-left-${slug}`}
+                        />
+                      </label>
+                      <p className="st-hint" data-testid={`statement-left-note-${slug}`}>
+                        {lastDay
+                          ? `آخر دفعة ${dateAr(lastDay)}/${lastDay.slice(0, 4)} وبعدها يطلع القسط من التزاماتك لحاله.`
+                          : "نعرف منها متى يخلص القسط، وما نحسبه عليك بعد آخر دفعة. ما تدري؟ اتركه فاضي."}
+                      </p>
+                    </div>
+                  ) : null}
                   {line ? (
                     // A phone company's bill: the internet his line needs decides which published plan covers it for
                     // less. It opens on a typical use (or his own plan's, when the bill is one), and he sets his own.
@@ -726,6 +764,7 @@ export function StatementSheet({
                           {extras.length === 0 ? "الفاتورة فيها شي غير الباقة؟ (اشتراك أو قسط جهاز)" : "+ أضف شي ثاني"}
                         </button>
                       ) : null}
+                      {extrasSum(extras) > 0 ? null : <p className="st-hint">لو الفاتورة فيها اشتراك (مثل OSN) أو قسط جهاز، افصله: نحسب توفير الباقة لحالها، وكل واحد ينضاف كالتزام باسمه.</p>}
                       {extrasSum(extras) > 0 ? (
                         rest > 0 ? (
                           <p className="st-extra-rest" data-testid={`statement-extra-rest-${slug}`} data-value={rest}>

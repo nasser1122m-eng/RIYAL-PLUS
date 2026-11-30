@@ -117,3 +117,13 @@ test("a name that ends in a plus keeps it in its place in a right-to-left line",
   assert.equal(shown("Snapchat+"), "Snapchat+\u200e");
   assert.equal(shown("Canva Pro"), "Canva Pro");
 });
+
+test("ChatGPT's plans are offered at the App Store's own prices for Saudi Arabia", () => {
+  // 89.99 is also what شاهد asks for its fullest plan: both are offered, and he says which.
+  assert.deepEqual(guessesFor(89.99, "apple").map((g) => `${g.service}/${g.plan}`).sort(), ["chatgpt/plus", "shahid/all"]);
+  assert.ok(guessesFor(35, "apple").some((g) => g.service === "chatgpt" && g.plan === "go"));
+  assert.equal(billerOf(row({ name: "OPENAI *CHATGPT SUBSCR" })), null, "the row names it: nothing to ask");
+  const [plus] = commitmentsFrom([row({ amount: 89.99, what: { service: "chatgpt", plan: "plus" } })], [], "2026-11-30");
+  assert.equal(plus!.name, "ChatGPT Plus");
+  assert.deepEqual(plus!.ref, { type: "service", service: "chatgpt", plan: "plus" });
+});

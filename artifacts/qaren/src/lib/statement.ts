@@ -740,6 +740,11 @@ export interface Recurring {
   fee?: number;
   /** A payment through a store (Apple, Google Play): what he said it is for. The reader never sets it: the sheet does. */
   what?: What;
+  /**
+   * An instalment plan: how many payments are left, the next one counted, as he said it on the row (the sheet sets
+   * it). «التزاماتي» keeps it with the commitment, counts one off with each payment, and ends it after the last.
+   */
+  left?: number;
 }
 
 /** A second opinion on a name we did not know (lib/statement-ai.ts), by the name's key. */
@@ -771,6 +776,14 @@ const LOAN_NAMES = /(قسط|أقساط|اقساط|تمويل|قرض|installment|
 /** Seen once, a name is taken for a subscription only when it sells nothing else: a shop that also has a membership is a purchase until it repeats. */
 const ONLY_SUBS = /(netflix|نتفل[يى]كس|shahid|osn|disney|youtube|spotify|anghami|أنغامي|انغامي|apple\.com\/bill|itunes|icloud|google\s?(one|storage)|chatgpt|openai|adobe|canva|crunchyroll|\btod\b|jawwy|stc tv|اشتراك|subscription|membership|عضوية)/i;
 const ONLY_BILLS = /(\bstc\b|mobily|موبايلي|\bzain\b|virgin mobile|lebara|saudi electricity|السعودية للكهرباء|national water|المياه الوطنية|fitness\s?time|وقت اللياقة)/i;
+
+/**
+ * Companies that take nothing but the instalments of a purchase split into a few payments («اشتر الآن وادفع
+ * لاحقاً»): one payment says what it is, as one to a company that only sends bills does.
+ */
+const ONLY_LOANS = /(\btabby\b|تابي|\btamara\b|تمارا)/i;
+/** The company a row's instalments are paid through, as people call it; null when it is none of these. */
+export const splitPayOf = (name: string): string | null => (/(\btabby\b|تابي)/i.test(name) ? "تابي" : /(\btamara\b|تمارا)/i.test(name) ? "تمارا" : null);
 
 const ruleKind = (name: string): RecurKind | null => (RENT_NAMES.test(name) ? "rent" : LOAN_NAMES.test(name) ? "loan" : SUB_NAMES.test(name) ? "sub" : BILL_NAMES.test(name) ? "bill" : null);
 const isKind = (k: Verdict["kind"]): k is RecurKind => k === "sub" || k === "bill" || k === "rent" || k === "loan";
@@ -874,7 +887,8 @@ export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>
     const move = all[0].move === true;
     const person = all[0].person === true;
     // A name that sells nothing but a subscription, or only sends bills: one payment says what it is.
-    const pure: RecurKind | null = person ? null : ONLY_SUBS.test(name) ? "sub" : ONLY_BILLS.test(name) ? "bill" : null;
+    // (30 Nov 2026) And one that only takes a purchase's instalments: each payment of a month is a plan of its own.
+    const pure: RecurKind | null = person ? null : ONLY_SUBS.test(name) ? "sub" : ONLY_BILLS.test(name) ? "bill" : ONLY_LOANS.test(name) ? "loan" : null;
     const lanes = pure ? lanesOf(all) : [all];
     lanes.forEach((list, lane) => {
       const rowKey = lane === 0 ? key : `${key} #${lane + 1}`;
@@ -885,10 +899,13 @@ export function summarize(txs: StatementTx[], answered: Record<string, DailyCat>
         const kind: RecurKind | null = opts.once === false || person ? null : (pure ?? (said?.kind === "sub" || said?.kind === "bill" ? said.kind : null));
         if (!kind) return;
         const sure = pure != null && dayCount(latest) - dayCount(list[0].date) <= 35;
-        recurring.push({ key: rowKey, name, ...(said?.label ? { label: said.label } : {}), amount: list[0].amount, times: 1, day: Number(list[0].date.slice(8, 10)), kind, every: "month", sure, ...(move ? { move: true } : {}), ...(sure ? {} : { counted: true }), ...(list[0].fee ? { fee: list[0].fee } : {}) });
+        // An instalment seen once is known for what it is, and still his to judge (how many are left, or none): it is
+        // never ticked for him, so it stays among the kinds' sums as the purchase's payment it is.
+        const stays = !sure || pure === "loan";
+        recurring.push({ key: rowKey, name, ...(said?.label ? { label: said.label } : {}), amount: list[0].amount, times: 1, day: Number(list[0].date.slice(8, 10)), kind, every: "month", sure, ...(move ? { move: true } : {}), ...(stays ? { counted: true } : {}), ...(list[0].fee ? { fee: list[0].fee } : {}) });
         // The one the name itself settles is a commitment like any that repeats: out of the kinds' sums. The ones
         // left for him to judge stay spending.
-        if (sure) repeats.add(list[0]);
+        if (!stays) repeats.add(list[0]);
         return;
       }
       const seen = list.map((t) => t.date.slice(0, 7));

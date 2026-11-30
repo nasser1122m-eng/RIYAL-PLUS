@@ -1153,3 +1153,26 @@ test("the fee is money he paid: the kinds' sums and «صرفي» count it with i
   const plan = opsFrom(txs, { answered: {}, stores: [], verdicts: {}, paid: null, leave: new Set(), have: [] });
   assert.deepEqual(plan.add.map((t) => [t.merchant, t.amount]), [["SOFTCO INC", 102.3]]);
 });
+
+// ------------------------------------------------------------------ a purchase split into a few payments
+
+test("a payment to a company that splits purchases is shown as an instalment from one statement, and never ticked for him", () => {
+  // The owner, 30 Nov 2026: «دفعات تابي وتمارا اللي تنتهي بعد كم شهر». A statement of one month: two purchases
+  // being paid through one such company, a third through another, and a shop beside them.
+  const r = readStatement(["Date,Description,Debit,Credit", "05/11/2026,TABBY,250.00,", "12/11/2026,TABBY,90.00,", "18/11/2026,TAMARA,133.34,", "20/11/2026,POS PURCHASE PANDA 1123 RIYADH,120.50,"].join("\n"));
+  const s = summarize(r.txs, {}, [], { months: 1 });
+  assert.deepEqual(s.recurring.map((x) => [x.name, x.amount, x.kind, x.sure, x.counted === true, x.times]), [["TABBY", 250, "loan", true, true, 1], ["TAMARA", 133.34, "loan", true, true, 1], ["TABBY", 90, "loan", true, true, 1]]);
+  assert.equal(new Set(s.recurring.map((x) => x.key)).size, 3, "each payment of a month is a plan of its own");
+  // They stay among the kinds' sums, as the purchases' payments they are, whether he follows them or not.
+  assert.equal(Object.values(s.monthly).reduce((a, b) => a + b, 0), 590, "250 + 90 + 133.34 + 120.50, to the tens");
+});
+
+test("how many payments he said are left goes on with an instalment, and with nothing else", () => {
+  const today = "2026-11-30";
+  const row = (over: Partial<Recurring>): Recurring => ({ key: "tabby", name: "TABBY", amount: 250, times: 1, day: 5, kind: "loan", every: "month", sure: true, ...over });
+  const [plan] = commitmentsFrom([row({ left: 3 })], [], today);
+  assert.deepEqual([plan!.name, plan!.amount, plan!.next, plan!.left], ["قسط: TABBY", 250, "2026-12-05", 3]);
+  assert.equal(commitmentsFrom([row({})], [], today)[0]!.left, undefined, "he did not say: it is followed like any payment");
+  assert.equal(commitmentsFrom([row({ left: 0 })], [], today)[0]!.left, undefined);
+  assert.equal(commitmentsFrom([row({ kind: "sub", name: "NETFLIX.COM", amount: 49, left: 3 })], [], today)[0]!.left, undefined, "a subscription has no last payment");
+});

@@ -132,7 +132,7 @@ export const servicesVia = (biller: Biller): { id: string; nameAr: string }[] =>
  * Subscriptions people here pay through a store that the catalogue holds no price for: offered by name only, so
  * nothing is said of what they cost or of a cheaper plan.
  */
-export const COMMON_VIA: string[] = ["ChatGPT", "Snapchat+", "X Premium", "Telegram Premium", "Duolingo", "LinkedIn Premium"];
+export const COMMON_VIA: string[] = ["Snapchat+", "X Premium", "Telegram Premium", "Duolingo", "LinkedIn Premium"];
 
 // ------------------------------------------------------------------ a phone company's bill that carries more than the line
 
