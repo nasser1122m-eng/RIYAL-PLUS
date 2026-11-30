@@ -400,3 +400,15 @@
 :root:not(#_):not(#_):not(#_) .dy-unsaid label { display: grid; gap: 4px; color: var(--seal-ink-2, #3a5a4c); font-size: 13.5px; }
 :root:not(#_):not(#_):not(#_) .dy-unsaid select { min-height: 44px; width: 100%; padding: 0 10px; border-radius: 10px; border: 1px solid var(--seal-line-2, #94b3a3); background: #fff; color: var(--seal-ink, #0b3d2e); font: inherit; font-size: 15px; }
 :root:not(#_):not(#_):not(#_) .dy-unsaid select:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+/* 30 Nov 2026: a month a statement filed under «شهورك» is shown as its analysis, apart from the month's plan. */
+:root:not(#_):not(#_):not(#_) .dy-month-tag { margin-inline-start: auto; padding: 1px 10px; border-radius: 999px; background: var(--seal-note-2, #e3f0e8); color: var(--seal-ink, #0b3d2e); font-size: 13px; font-weight: 700; line-height: 1.7; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .dy-month.is-filed .dy-month-sub { color: var(--seal-ink, #0b3d2e); font-size: 15px; font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .dy-filed-figure { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: 17px; line-height: 1.3; }
+:root:not(#_):not(#_):not(#_) .dy-filed-figure b { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .dy-shops { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+:root:not(#_):not(#_):not(#_) .dy-shops li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--seal-paper, #f2f7f4); color: var(--seal-ink, #0b3d2e); }
+:root:not(#_):not(#_):not(#_) .dy-shops span { display: grid; gap: 2px; min-width: 0; }
+:root:not(#_):not(#_):not(#_) .dy-shops b { font-size: 15px; overflow-wrap: break-word; }
+:root:not(#_):not(#_):not(#_) .dy-shops small { color: var(--seal-ink-2, #3a5a4c); font-size: 13px; }
+:root:not(#_):not(#_):not(#_) .dy-shops em { font-style: normal; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .dy-biggest { margin: 12px 0 0; color: var(--seal-ink, #0b3d2e); font-size: 15px; line-height: 1.7; font-variant-numeric: tabular-nums; }

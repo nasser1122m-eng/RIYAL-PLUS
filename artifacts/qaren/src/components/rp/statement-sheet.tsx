@@ -372,7 +372,7 @@ export function StatementSheet({
   const opsPart = !sum ? null : plan && plan.add.length + plan.held > 0 ? (
     <section key="ops" className="st-part" aria-labelledby="st-o" data-testid="statement-ops">
       <h3 id="st-o">عملياتك في «صرفي»</h3>
-      <p className="st-note">نضيف مشترياتك من الكشف لصرفي وحدة وحدة، ومع كل عملية كم ضاع عليك فيها.</p>
+      <p className="st-note">نضيف مشترياتك لشهورك في «صرفي»: كل شهر بتحليله، وكل عملية ومعها كم ضاع عليك فيها.</p>
       {plan.add.length > 0 || done.ops != null ? (
         <label className="st-paid">
           <span>دفعتها بـ</span>

@@ -335,6 +335,108 @@ export function progressOf(state: Pick<DailyState, "txs" | "startDay" | "budgets
   };
 }
 
+// ------------------------------------------------------------------ the plan, and the months his statements added
+
+/**
+ * 30 Nov 2026 (the owner: «الشهر اللي يضيفه العميل يدخل في شهوري، مع تحليل لكل العمليات وكم إجمالي الإنفاق، ويكون
+ * مفصول عن الخطة حقت الشهر حقه»). A month's plan is his budget and what he records himself as the month goes: his
+ * own hand, a bank's message, an invoice. A statement is a look back. Its purchases are filed under his months,
+ * each month with its analysis, and are no part of any month's plan: not what is left to spend, not the pace, not
+ * a month ended «within budget», not one month set against another.
+ */
+export const fromStatement = (t: Pick<DailyTx, "src">): boolean => t.src === "statement";
+/** What the plan counts: everything he recorded himself. */
+export const planTxs = (txs: DailyTx[]): DailyTx[] => txs.filter((t) => !fromStatement(t));
+
+export interface FiledMonth {
+  cycle: Cycle;
+  label: string;
+  /** His month of today: it is still running, and the statement may hold more of it later. */
+  current: boolean;
+  /** What all the month's purchases came to, whoever recorded them: what its analysis is of. */
+  total: number;
+  count: number;
+}
+
+/** His months that hold purchases from a statement, the latest first; today's month among them when it holds some. */
+export function filedMonths(state: Pick<DailyState, "txs" | "startDay">, today: string): FiledMonth[] {
+  const now = cycleOf(today, state.startDay).start;
+  const starts = new Map<string, Cycle>();
+  for (const t of state.txs) {
+    if (!fromStatement(t)) continue;
+    const c = cycleOf(t.at.slice(0, 10), state.startDay);
+    if (!starts.has(c.start)) starts.set(c.start, { ...c, dayNo: c.days });
+  }
+  return [...starts.values()]
+    .sort((a, b) => (a.start < b.start ? 1 : -1))
+    .map((cycle) => ({ cycle, label: cycleLabel(cycle), current: cycle.start === now, total: spentIn(state.txs, cycle), count: state.txs.filter((t) => inCycle(t, cycle)).length }));
+}
+
+export interface MonthAnalysis {
+  /** What the purchases came to, with what came back taken off. */
+  total: number;
+  /** How many purchases; money that came back is not one. */
+  count: number;
+  /** A purchase's average, to the riyal. */
+  average: number;
+  /**
+   * Each kind he spent on, the largest first: its sum, its purchases, its share in whole per cent, and its sum in whole
+   * riyals. The shares add up to 100 and the whole riyals to the whole of the kinds' sum (wholeParts), so what the
+   * page lists adds up to what it shows above the list.
+   */
+  kinds: { key: DailyCat; sum: number; count: number; share: number; whole: number }[];
+  /** The shops he spent most at, five at most: what each came to, and how many times. */
+  shops: { name: string; sum: number; count: number }[];
+  /** The largest single purchase. */
+  biggest: DailyTx | null;
+}
+
+/** Whole numbers that add up to `whole` (largest remainder), in place of parts that each round on their own and may end a riyal off. */
+export function wholeParts(values: number[], whole: number = Math.round(values.reduce((t, v) => t + v, 0))): number[] {
+  const floors = values.map((v) => Math.floor(v));
+  let rest = whole - floors.reduce((t, v) => t + v, 0);
+  const order = values.map((v, i) => ({ i, frac: v - Math.floor(v) })).sort((a, b) => b.frac - a.frac || a.i - b.i);
+  for (const { i } of order) {
+    if (rest <= 0) break;
+    floors[i] = (floors[i] ?? 0) + 1;
+    rest -= 1;
+  }
+  return floors;
+}
+
+/** A list of purchases read as a whole: every figure is a sum or a count of what he holds, and nothing is estimated. */
+export function analyse(txs: DailyTx[]): MonthAnalysis {
+  const cents = (n: number): number => Math.round(n * 100) / 100;
+  const bought = txs.filter((t) => t.amount > 0);
+  const total = cents(txs.reduce((s, t) => s + t.amount, 0));
+  const byKind = new Map<DailyCat, { sum: number; count: number }>();
+  const byShop = new Map<string, { name: string; sum: number; count: number; at: string }>();
+  for (const t of txs) {
+    const k = byKind.get(t.cat) ?? { sum: 0, count: 0 };
+    byKind.set(t.cat, { sum: k.sum + t.amount, count: k.count + (t.amount > 0 ? 1 : 0) });
+    const key = merchantKey(t.merchant);
+    if (!key) continue;
+    const shop = byShop.get(key) ?? { name: t.merchant.trim(), sum: 0, count: 0, at: "" };
+    // The name as the latest purchase there wrote it.
+    byShop.set(key, { name: t.at >= shop.at ? t.merchant.trim() : shop.name, sum: shop.sum + t.amount, count: shop.count + (t.amount > 0 ? 1 : 0), at: t.at >= shop.at ? t.at : shop.at });
+  }
+  const spent = [...byKind.entries()]
+    .map(([key, v]) => ({ key, sum: cents(v.sum), count: v.count }))
+    .filter((k) => k.sum > 0)
+    .sort((a, b) => b.sum - a.sum);
+  const kindsSum = spent.reduce((t, k) => t + k.sum, 0);
+  const shares = wholeParts(spent.map((k) => (k.sum / kindsSum) * 100), spent.length > 0 ? 100 : 0);
+  const wholes = wholeParts(spent.map((k) => k.sum));
+  const kinds = spent.map((k, i) => ({ ...k, share: shares[i] ?? 0, whole: wholes[i] ?? 0 }));
+  const shops = [...byShop.values()]
+    .map((v) => ({ name: v.name, sum: cents(v.sum), count: v.count }))
+    .filter((v) => v.sum > 0 && v.count > 0)
+    .sort((a, b) => b.sum - a.sum || b.count - a.count)
+    .slice(0, 5);
+  const biggest = bought.reduce<DailyTx | null>((top, t) => (top == null || t.amount > top.amount ? t : top), null);
+  return { total, count: bought.length, average: bought.length > 0 ? Math.round(bought.reduce((s, t) => s + t.amount, 0) / bought.length) : 0, kinds, shops, biggest };
+}
+
 // ------------------------------------------------------------------ words and small tools
 
 /** Riyals with at most two decimals, and only when there are some: «85.5», «1,900». */
