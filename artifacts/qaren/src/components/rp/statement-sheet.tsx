@@ -14,7 +14,7 @@ import { lastMonths, namesToAsk, readRows, readStatement, summarize, type RecurE
 import { aiOn, secondOpinion } from "@/lib/statement-ai";
 import { applyOps, applyWallet } from "@/lib/statement-apply";
 import { opsFrom, type PaidWith } from "@/lib/statement-ops";
-import { linesBack, needAr, startNeed } from "@/lib/statement-pitch";
+import { cardsMonthly, linesBack, needAr, startNeed } from "@/lib/statement-pitch";
 import { NEEDS, TYPICAL_NEED, TYPICAL_USE } from "@/lib/subs-catalog";
 import { DAILY } from "@/lib/site-tabs";
 import { FileError, fileGrid, type FileProblem } from "@/lib/statement-file";
@@ -112,7 +112,11 @@ export function StatementSheet({
    */
   next?: {
     label: string;
-    onNext: (monthly: Record<DailyCat, number>, ticked: Recurring[], ops: DailyTx[]) => void;
+    /**
+     * `monthly` is his month of purchases (the budget of «صرفي»). `forCards` is what his cards are worked out on: the
+     * same with the repeating payments a card pays for, the spending the figure on the sheet counted.
+     */
+    onNext: (monthly: Record<DailyCat, number>, ticked: Recurring[], ops: DailyTx[], forCards: Record<DailyCat, number>) => void;
     /** A file we could not read must not be the end of the way: the questions, in place of the statement. */
     onSkip?: () => void;
   };
@@ -238,16 +242,21 @@ export function StatementSheet({
   // From the offer to his cards: his spending by kind becomes the answers of «بطاقاتي» (the page's own way of
   // taking them when it has one), and «بطاقاتي» opens on them. On «بطاقاتي» itself that is the next step in place.
   // As a step of «بطاقاتي»: everything the statement read goes on with him, and the sheet closes.
-  const goNext = (monthly: Record<DailyCat, number>) => {
+  // The way goes on with two things, and they are not the same. His month of purchases is the budget of «صرفي». What
+  // his cards are worked out on is his purchases and the repeating payments a card pays for: the spending the figure
+  // above counted (lib/statement-pitch.ts, `cardsMonthly`). 30 Nov 2026: both ways out of the sheet hand on both, so
+  // «بطاقاتي» opens on the figure's own cards part whichever button he pressed. Until then «كمّل» handed on the
+  // purchases alone, and the page after the sheet showed a smaller figure for the cards than the total had counted.
+  const goNext = () => {
     if (!next || !sum) return;
     trackEvent("statement_next", {});
     const ticked = sum.recurring.filter((r) => picked.includes(r.key)).map(keptOf);
-    next.onNext(monthly, ticked, plan?.add ?? []);
+    next.onNext(sum.monthly, ticked, plan?.add ?? [], cardsMonthly(sum.monthly, sum.recurring));
     onOpenChange(false);
     reset();
   };
   const toCards = (monthly: Record<DailyCat, number>) => {
-    if (next) return goNext(monthly);
+    if (next) return goNext();
     trackEvent("statement_wallet", {});
     if (onWallet) onWallet(monthly);
     else applyWallet(monthly);
@@ -347,7 +356,9 @@ export function StatementSheet({
           variant={lead ? "secondary" : "primary"}
           disabled={doubtful || !!done.wallet || budgetOf(sum.monthly) <= 0}
           onClick={() => {
-            onWallet(sum.monthly);
+            // The same spending the figure above counted for his cards (see goNext): whichever way he takes to
+            // «بطاقاتي», it opens on the figure's own cards part.
+            onWallet(cardsMonthly(sum.monthly, sum.recurring));
             setDone((d) => ({ ...d, wallet: true }));
             trackEvent("statement_wallet", {});
           }}
@@ -594,7 +605,7 @@ export function StatementSheet({
       line={sum ? undefined : "تجريبي: كشف واحد يعبّي عنك بطاقاتك والتزاماتك وصرفك."}
       foot={
         next && sum ? (
-          <KButton block disabled={doubtful || asking || budgetOf(sum.monthly) <= 0} onClick={() => goNext(sum.monthly)} testId="button-statement-next">
+          <KButton block disabled={doubtful || asking || budgetOf(sum.monthly) <= 0} onClick={goNext} testId="button-statement-next">
             {asking ? "نصنّف المتاجر…" : next.label}
           </KButton>
         ) : undefined

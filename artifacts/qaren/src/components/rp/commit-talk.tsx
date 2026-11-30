@@ -6,7 +6,7 @@ import { plainText } from "@/lib/bank-sms";
 import { copyText } from "@/lib/clipboard";
 import { AMOUNT_MAX, amountOf, everyLabel, type Commitment } from "@/lib/commitments";
 import { agreed, moved, talkOf, type TalkLever, type TalkPlan } from "@/lib/negotiate";
-import { NEEDS, NET_SPEEDS, money } from "@/lib/subs-catalog";
+import { NEEDS, NET_SPEEDS, money, wholeRiyals } from "@/lib/subs-catalog";
 import { formatDate } from "@/lib/format";
 
 /**
@@ -240,12 +240,12 @@ export function TalkSheet({
                     </span>
                   </div>
                   <p className="cmtk-target">
-                    في الحالتين توفّر لغاية <b>{money(Math.round(plan.sure))}</b> ريال بالسنة.
+                    في الحالتين توفّر لغاية <b>{money(wholeRiyals(plan.sure))}</b> ريال بالسنة.
                   </p>
                 </div>
               ) : plan.target != null && plan.yearly != null && plan.yearly >= 1 ? (
                 <p className="cmtk-target" data-testid="talk-target">
-                  اطلب <b>{money(plan.target)}</b> ريال بالشهر: توفّر <b>{money(Math.round(plan.yearly))}</b> ريال بالسنة.
+                  اطلب <b>{money(plan.target)}</b> ريال بالشهر: توفّر <b>{money(wholeRiyals(plan.yearly))}</b> ريال بالسنة.
                 </p>
               ) : plan.levers.length === 0 ? (
                 <p className="cmtk-none" data-testid="talk-none">
@@ -322,7 +322,7 @@ export function TalkSheet({
             <ul className="cm-list" data-testid="talk-moves">
               {movable.map((l, i) => (
                 <LeverLine key={l.textAr} lever={l}>
-                  <p className="cm-alt-save">وفّر {money(Math.round(l.move?.yearly ?? 0))} ريال بالسنة</p>
+                  <p className="cm-alt-save">وفّر {money(wholeRiyals(l.move?.yearly ?? 0))} ريال بالسنة</p>
                   <KButton size="row" variant="secondary" onClick={() => move(l)} testId={`button-talk-move-${i}`}>
                     بدّلت لها
                   </KButton>

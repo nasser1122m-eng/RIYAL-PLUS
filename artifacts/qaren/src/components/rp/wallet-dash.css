@@ -86,6 +86,16 @@
 :root:not(#_):not(#_):not(#_) .wd-nowrap { white-space: nowrap; }
 :root:not(#_):not(#_):not(#_) .wd-plate .wd-plate-welcome { margin: 2px 0 0; color: var(--seal-cream, #f3fbf6); font-size: 15.5px; line-height: 1.6; }
 :root:not(#_):not(#_):not(#_) .wd-plate .wd-plate-welcome b { color: var(--seal-mint, #f2d88e); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* 30 Nov 2026: the total, his cards and his commitments together, above the plate: the figure his statement's sheet
+   showed, said again where he lands after it. Green: it is money back. The whole line opens «التزاماتي». */
+:root:not(#_):not(#_):not(#_) .wd-total { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; min-height: 64px; padding: 14px 16px; border-radius: 18px; background: #EAF7F0; border: 1.5px solid var(--seal-money, #0a7a50); color: var(--seal-ink, #0b3d2e); text-decoration: none; }
+:root:not(#_):not(#_):not(#_) a.wd-total:hover { background: #DFF2E8; }
+:root:not(#_):not(#_):not(#_) a.wd-total:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_) .wd-total-line { grid-column: 1; margin: 0; color: var(--seal-ink, #0b3d2e); font-size: 16px; line-height: 1.5; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .wd-total-line b { color: var(--seal-money, #0a7a50); font-size: 24px; font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .wd-total-parts { grid-column: 1; margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--seal-ink, #0b3d2e); font-size: 14.5px; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .wd-total-parts b { font-variant-numeric: tabular-nums; }
+:root:not(#_):not(#_):not(#_) .wd-total > svg { grid-column: 2; grid-row: 1 / span 2; color: var(--seal-money, #0a7a50); }
 :root:not(#_):not(#_):not(#_) .wd-sheet-welcome { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: 15px; line-height: 1.8; text-align: start; }
 :root:not(#_):not(#_):not(#_) .wd-step-go { grid-column: 1 / -1; display: flex; }
 :root:not(#_):not(#_):not(#_) .wd-step-go > .k-btn { flex: 1; }

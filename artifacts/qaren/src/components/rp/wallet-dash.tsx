@@ -206,6 +206,7 @@ export function WalletDash({
   today,
   guest = false,
   statementKept = false,
+  commitSave = 0,
   disclaimer,
 }: {
   total: number;
@@ -248,6 +249,8 @@ export function WalletDash({
   guest?: boolean;
   /** His statement also filled «التزاماتي» and «صرفي» while he has no account: they wait for it (lib/guest.ts). */
   statementKept?: boolean;
+  /** Riyals a year the published prices would keep him on his commitments: the figure «التزاماتي» opens on (lib/negotiate.ts, canSaveOf). */
+  commitSave?: number;
   disclaimer?: string;
 }) {
   const [seen, setSeen] = useState<number | null>(null);
@@ -298,6 +301,16 @@ export function WalletDash({
   const gainOf = (id: number): number | null => sug?.added.find((a) => a.cardId === id)?.gain ?? null;
   const drops = held.filter((c) => c.costs != null && c.costs > 0);
   const atTop = reach != null && (reach >= 100 || (plan.length === 0 && drops.length === 0));
+
+  // ---- The total, cards and commitments together (30 Nov 2026, the owner: «make sure its showing how much tottal they
+  // save after uploading the kashf 7sab»). The sheet of his statement shows one figure for both; the page he lands on
+  // after it showed his cards alone, and the total was gone. It is said here again, in the sheet's own words, from what
+  // the two pages hold now: for his cards, what the wallet we suggest returns over his own (all of it when he holds
+  // none), the figures already on this page; for his commitments, the figure «التزاماتي» opens on. Nothing is worked
+  // out anew, and the line is here only when his commitments have a saving: without one, the page's figure is the total.
+  const cardsSave = waiting ? null : own ? Math.round(gap) : Math.max(0, Math.round(maxNet ?? 0));
+  const commitPart = Math.max(0, Math.round(commitSave));
+  const totalSave = cardsSave != null && commitPart >= 1 && !inUnits ? cardsSave + commitPart : null;
 
   // ---- 3. How to spend: each card with the kinds of spending it is the one for.
   const lines = (h?.guide ?? []).filter((g) => byId.has(g.cardId));
@@ -365,6 +378,45 @@ export function WalletDash({
           </span>
         }
       />
+
+      {/* The total first: it is what his statement's sheet showed him, and the first thing he looks for after it. With
+          cards of his own the plate below is tall, and a line under it would open below the fold. */}
+      {totalSave != null && cardsSave != null ? (
+        (() => {
+          const inner = (
+            <>
+              <p className="wd-total-line">
+                تقدر توفّر لغاية{" "}
+                <b data-testid="text-wallet-total" data-value={totalSave}>
+                  {num(totalSave)}
+                </b>{" "}
+                ريال بالسنة
+              </p>
+              <ul className="wd-total-parts" data-testid="wallet-total-parts">
+                {cardsSave >= 1 ? (
+                  <li data-value={cardsSave}>
+                    من البطاقات <b>{num(cardsSave)}</b>
+                  </li>
+                ) : null}
+                <li data-value={commitPart}>
+                  من الالتزامات <b>{num(commitPart)}</b>
+                </li>
+              </ul>
+              {guest ? null : <ChevronLeft size={22} aria-hidden />}
+            </>
+          );
+          // The commitments' part opens on «التزاماتي», where each one says its own. Closed to a visitor without an account.
+          return guest ? (
+            <div className="wd-total" data-testid="wallet-total">
+              {inner}
+            </div>
+          ) : (
+            <Link href="/commitments" className="wd-total" onClick={() => trackEvent("wallet_total_commitments", {})} data-testid="wallet-total">
+              {inner}
+            </Link>
+          );
+        })()
+      ) : null}
 
       {/* 1. His cards: what they return a year, and the cards themselves. A card opens its own sheet. */}
       <section className="dy-plate wd-plate" aria-live="polite" aria-busy={busy} data-testid="wallet-plate">

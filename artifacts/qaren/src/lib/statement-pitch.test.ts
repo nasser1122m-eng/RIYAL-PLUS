@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { DailyCat } from "./daily";
-import { talkOf } from "./negotiate";
+import { canSaveOf, talkOf } from "./negotiate";
 import type { Recurring } from "./statement";
 import { commitmentsFrom } from "./statement-commitments";
 import { CARDS_WAY_AR, PLUS_PRICE, cardsBack, cardsMonthly, commitsBack, lineBack, lineBrand, linesBack, needAr, noPitchWhy, pitchOf, spendForCards, startNeed, subsBack, worthOffering } from "./statement-pitch";
@@ -263,3 +263,17 @@ test("no figure: the page says which it is, and never fills the place with a num
   assert.equal(noPitchWhy(true, "error"), "error");
 });
 
+test("a bill with halalas: the sheet's figure for the line is the one «التزاماتي» opens on, to the riyal", () => {
+  // 187.47 a month is 2,249.64 a year: the saving ends in .64. The sheet cut it and «التزاماتي» rounded it, a riyal apart.
+  const r = rec("STC", 187.47, { kind: "bill", needGb: 55 });
+  const line = lineBack(r, today)!;
+  const [c] = commitmentsFrom([r], [], today);
+  const sure = talkOf(c!, [c!], today)!.sure!;
+  assert.equal(Math.round((sure % 1) * 100), 64);
+  assert.equal(line.to!.yearly, Math.floor(sure));
+  assert.equal(canSaveOf([c!], today), line.to!.yearly);
+  // And as a part of the figure: what the sheet adds for his commitments is what «التزاماتي» will open on.
+  const two = [r, rec("MOBILY", 201.31, { kind: "bill", needGb: 55 })];
+  const part = commitsBack(subsBack(two, today), linesBack(two, today)).yearly;
+  assert.equal(part, canSaveOf(commitmentsFrom(two, [], today), today));
+});

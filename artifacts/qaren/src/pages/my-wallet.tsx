@@ -8,6 +8,9 @@ import { GuideBubble, resetGuide } from "@/components/home/guide-bubble";
 import { Tour, TourButton, type TourStep } from "@/components/home/tour";
 import { BeforeAfter } from "@/components/rp/wallet-before-after";
 import { guestStatementKept, isGuest } from "@/lib/guest";
+import { loadCommit } from "@/lib/commitments";
+import { canSaveOf } from "@/lib/negotiate";
+import { SAVED_CHANGED_EVENT, SAVED_PULLED_EVENT } from "@/lib/saved-sync";
 import { PayHere } from "@/components/rp/pay-here";
 import { Commitments } from "@/components/rp/commitments";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
@@ -1267,6 +1270,20 @@ export default function MyWalletPage() {
   }, [reply, heldIds.join(","), byId, heldH, sug, sugH]);
   const planCount = view?.plan.length ?? 0;
   const today = riyadhToday();
+  // What his commitments could cost less a year, the figure «التزاماتي» opens on: «بطاقاتي» adds it to his cards' for
+  // the total (30 Nov 2026). Read again whenever they change: his statement adds them while this page is open, and
+  // an account brings its own after the page has opened.
+  const [commitSave, setCommitSave] = useState(() => canSaveOf(loadCommit().items, today));
+  useEffect(() => {
+    const again = () => setCommitSave(canSaveOf(loadCommit().items, today));
+    again();
+    window.addEventListener(SAVED_CHANGED_EVENT, again);
+    window.addEventListener(SAVED_PULLED_EVENT, again);
+    return () => {
+      window.removeEventListener(SAVED_CHANGED_EVENT, again);
+      window.removeEventListener(SAVED_PULLED_EVENT, again);
+    };
+  }, [today]);
   const fineOffers = offers && heldIds.length > 0 && offers.offers.length > 0 ? { list: [...offers.offers].sort((a, b) => a.endsAt.localeCompare(b.endsAt)).slice(0, 4), today, heldOf: (o: WalletOffer) => o.cardIds.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null) } : null;
 
   // The card that carries his online payments, for «ادفعها من محفظتك» on «اشتراكاتي».
@@ -1394,6 +1411,7 @@ export default function MyWalletPage() {
           today={today}
           guest={isGuest(authLoaded, signedIn)}
           statementKept={guestStatementKept()}
+          commitSave={commitSave}
           disclaimer={reply && rows.length > 0 ? reply.disclaimerAr : undefined}
         />
       )}
