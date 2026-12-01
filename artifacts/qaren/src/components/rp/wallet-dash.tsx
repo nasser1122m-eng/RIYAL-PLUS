@@ -436,7 +436,7 @@ export function WalletDash({
       ) : null}
 
       {/* 1. His cards: what they return a year, and the cards themselves. A card opens its own sheet. */}
-      <section className="dy-plate wd-plate" aria-live="polite" aria-busy={busy} data-testid="wallet-plate">
+      <section className="dy-plate wd-plate" aria-live="polite" aria-busy={busy} data-testid="wallet-plate" data-own={own ? "1" : "0"}>
         <p className="dy-plate-label">{label}</p>
         {noFit ? (
           // Nothing to count: no figure is drawn, and the way on is the choice right under the plate.

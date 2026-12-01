@@ -1048,9 +1048,15 @@ function Offers({ reply, byId, own }: { reply: WalletOffersReply; byId: Map<numb
 
 // ------------------------------------------------------------------ the page
 
-/** The walk through the wallet's result: one stop for each part of it that is on the page. */
+/**
+ * The walk through the wallet's result: one stop for each part of it that is on the page. The first stop has two
+ * wordings (2 Dec 2026): a visitor with no card was told «هذي بطاقاتك» over a figure that is the cards we suggest.
+ * And the choice under the figure has a stop of its own.
+ */
 const WALLET_TOUR: TourStep[] = [
-  { target: '[data-testid="wallet-plate"]', title: "بطاقاتك وكم ترجع لك", text: "هذي بطاقاتك، والرقم هو اللي ترجّعه لك بالسنة على صرفك. من «أضف أو شيل بطاقة» تعدّلها أي وقت." },
+  { target: '[data-testid="wallet-plate"][data-own="1"]', title: "بطاقاتك وكم ترجع لك", text: "هذي بطاقاتك، والرقم هو اللي ترجّعه لك بالسنة على صرفك. من «أضف أو شيل بطاقة» تعدّلها أي وقت." },
+  { target: '[data-testid="wallet-plate"][data-own="0"]', title: "كم يقدر يرجع لك صرفك", text: "الرقم هو اللي يرجع لك بالسنة بالبطاقات اللي نقترحها. عندك بطاقات؟ أضفها من «أضف بطاقاتي اللي معي» ونحسب عليها." },
+  { target: '[data-testid="wallet-want"]', title: "وش تبي من بطاقاتك؟", text: "اختر كاش باك أو أميال أو نقاط، وأي نوع بطاقات. الرقم والاقتراح يتغيّرون على اختيارك." },
   { target: '[data-testid="wallet-value"]', title: "قيمة بطاقاتك", text: "الشريط الأول: كم ترجّع لك بطاقاتك الحين بالسنة. الشريط الثاني: أعلى مبلغ توصله لو أخذت اقتراحنا. والدائرة تقول كم وصلت منه." },
   { target: '[data-testid="wallet-steps"]', title: "وش نقترح عليك", text: "الخطوات اللي توصّلك لأقصى قيمة، وكل خطوة مكتوب كم تزيدك. إذا أخذت البطاقة، اضغط «أضفها لبطاقاتي» وتنضاف من هنا." },
   { target: '[data-testid="wallet-pay"]', title: "كيف تصرف صح", text: "لكل بند من صرفك، أي بطاقة تدفع فيها. واكتب اسم المتجر فوق ونقول لك البطاقة المناسبة له." },
