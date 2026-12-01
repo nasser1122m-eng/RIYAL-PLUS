@@ -109,6 +109,8 @@ const BY_THIRTY_DAYS = new Set(["salam"]);
 export const yearOfPlan = (p: MobilePlan): number => p.price * (BY_THIRTY_DAYS.has(p.brand) ? 365 / 30 : 12);
 /** The same by the calendar month, so a plan priced by thirty days is set against one priced by the month on one footing. */
 export const monthOfPlan = (p: MobilePlan): number => yearOfPlan(p) / 12;
+/** How a plan's printed price is said beside another's: by the month, or by thirty days where the company sells it so. */
+export const perOfPlan = (p: MobilePlan): string => (BY_THIRTY_DAYS.has(p.brand) ? "كل 30 يوم" : "بالشهر");
 
 /** How much internet he needs a month; null: unlimited. */
 export const NEEDS: { gb: number | null; label: string }[] = [
@@ -138,12 +140,19 @@ export const TYPICAL_USE = {
 /** The need he can pick that covers it. */
 export const TYPICAL_NEED: number = NEEDS.find((n) => n.gb != null && n.gb >= TYPICAL_USE.gb)!.gb as number;
 
-/** Published plans that cover his need for less than he pays now, the cheapest first; one per company. */
+/**
+ * Published plans that cover his need for less than he pays now, the cheapest first; one per company.
+ *
+ * 1 Dec 2026: «less» and «cheapest» are by what a plan costs over a year (`monthOfPlan`), as «التزاماتي» already
+ * weighs a line it works out (lib/negotiate.ts, 30 Nov). By the printed price a plan sold by thirty days stood above a
+ * plan sold by the month that costs less over the year: the home page's example named one company and «التزاماتي»
+ * another, for the same bill.
+ */
 export function cheaperPlans(current: MobilePlan, needGb: number | null, limit = 3): MobilePlan[] {
   const covers = (p: MobilePlan) => (needGb == null ? p.dataGb == null : p.dataGb == null || p.dataGb >= needGb);
   const seen = new Set<string>();
-  return MOBILE_PLANS.filter((p) => p.id !== current.id && p.price < current.price && covers(p))
-    .sort((a, b) => a.price - b.price)
+  return MOBILE_PLANS.filter((p) => p.id !== current.id && monthOfPlan(p) < monthOfPlan(current) && covers(p))
+    .sort((a, b) => monthOfPlan(a) - monthOfPlan(b))
     .filter((p) => (seen.has(p.brand) ? false : (seen.add(p.brand), true)))
     .slice(0, limit);
 }

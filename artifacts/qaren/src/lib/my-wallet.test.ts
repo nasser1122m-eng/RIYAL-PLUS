@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { WALLET_CATS, WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, WALLET_GUESS, WALLET_QUESTIONS, abroadFact, answersFrom, spendFrom, basisAr, cardsAr, cleanChoice, effectiveTotal, feeAr, kindLineAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, walletRoles, quickSplit, QUICK_TOTALS, QUICK_KINDS, walletUpgrade, resultState, sameIds, UPGRADE_MIN_GAIN, WELCOME_SHOWN_FROM, welcomeGiftAr, welcomeOf, type SuggestedWallet, type HeldLine, type HeldResult, type HeldWelcome, type PerkCard } from "./my-wallet";
+import { WALLET_CARD_KINDS, WALLET_CATS, WALLET_DEFAULT_TOTAL, WALLET_MAX_CARDS, WALLET_GUESS, WALLET_QUESTIONS, abroadFact, answersFrom, spendFrom, basisAr, cardsAr, cleanChoice, sameChoice, effectiveTotal, feeAr, kindLineAr, loungeAr, nameWithBank, rewardAr, tileAr, verdictAr, walletRoles, quickSplit, QUICK_TOTALS, QUICK_KINDS, walletUpgrade, resultState, sameIds, UPGRADE_MIN_GAIN, WELCOME_SHOWN_FROM, welcomeGiftAr, welcomeOf, type SuggestedWallet, type HeldLine, type HeldResult, type HeldWelcome, type PerkCard } from "./my-wallet";
 
 const result = (over: Partial<HeldResult>): HeldResult => ({
   cardId: 1,
@@ -45,6 +45,22 @@ describe("محفظتي: what is kept in the browser", () => {
     assert.equal(c.total, WALLET_DEFAULT_TOTAL);
     assert.deepEqual(c.amounts, { dining: 800 });
     assert.equal(cleanChoice({ ids: Array.from({ length: 40 }, (_, i) => i + 1) }).ids.length, WALLET_MAX_CARDS);
+  });
+
+  it("«debit and prepaid cards only» is kept when he asked for it, and a wallet saved before the question means every card", () => {
+    // 1 Dec 2026 (the owner: «let them be able to choose only mada cards or it doesnt matter»).
+    assert.equal(cleanChoice({ ids: [4], cards: "own" }).cards, "own");
+    assert.equal("cards" in cleanChoice({ ids: [4] }), false);
+    assert.equal("cards" in cleanChoice({ ids: [4], cards: "all" }), false, "every card is the wallet as it always was");
+    assert.equal("cards" in cleanChoice({ ids: [4], cards: "mada" }), false, "an answer we do not know is no answer");
+    // It makes a different wallet: the page asks the engine again, and the account keeps the newer one.
+    const base = cleanChoice({ ids: [4], total: 6000 });
+    assert.equal(sameChoice(base, { ...base, cards: "own" }), false);
+    assert.equal(sameChoice(base, { ...base, cards: "all" }), true);
+    assert.equal(sameChoice({ ...base, cards: "own" }, { ...base, cards: "own" }), true);
+    // The two answers he can give are the two the page draws, in the order it draws them.
+    assert.deepEqual(WALLET_CARD_KINDS.map((k) => k.key), ["all", "own"]);
+    for (const k of WALLET_CARD_KINDS) assert.ok(k.label.length > 0);
   });
 
   it("the total is never less than the amounts typed per kind of spending", () => {

@@ -29,6 +29,15 @@ describe("«محفظتي» in the account (loop 1, step 6)", () => {
     assert.equal(w.savedAt, now, "a time in the future is cut to now");
     assert.equal(cleanAccountWallet(null), null);
     assert.equal(cleanAccountWallet({ asked: true }), null, "no choice, no wallet");
+    // 1 Dec 2026: «debit and prepaid cards only» is kept when he asked for it, and only then.
+    assert.equal(cleanAccountWallet({ choice: { ids: [3], cards: "own" } }, now)!.choice.cards, "own");
+    assert.equal("cards" in cleanAccountWallet({ choice: { ids: [3], cards: "all" } }, now)!.choice, false, "every card is the wallet as it always was");
+    assert.equal("cards" in cleanAccountWallet({ choice: { ids: [3], cards: "gold" } }, now)!.choice, false);
+    // 2 Dec 2026: «Sharia-compliant cards only» is kept when he chose it, and only then. Dropped, the account's copy
+    // differed from the browser's and replaced it on his next visit.
+    assert.equal(cleanAccountWallet({ choice: { ids: [3], compare: "islamic" } }, now)!.choice.compare, "islamic");
+    assert.equal("compare" in cleanAccountWallet({ choice: { ids: [3], compare: "all" } }, now)!.choice, false, "every card is the wallet as it always was");
+    assert.equal("compare" in cleanAccountWallet({ choice: { ids: [3], compare: "gold" } }, now)!.choice, false);
   });
 
   it("has no wallet before the first sign-in copy", async () => {

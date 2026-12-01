@@ -1124,7 +1124,7 @@ export default function MyWalletPage() {
   const heldIds = choice.ids;
   // 18 Nov 2026 (Architect's update): one request gives his own wallet and the one we suggest from it; with no cards
   // held, the wallet suggested from nothing. Asked once the questions are answered.
-  const { state, reply, retry } = useHoldings(heldIds, total, choice.amounts, choice.pref, true, !asking, choice.compare === "islamic");
+  const { state, reply, retry } = useHoldings(heldIds, total, choice.amounts, choice.pref, true, !asking, choice.compare === "islamic", choice.cards === "own");
   // The server did not find a stored card: it leaves the wallet here too.
   const missing = reply?.missingIds.join(",") ?? "";
   useEffect(() => {
@@ -1238,7 +1238,9 @@ export default function MyWalletPage() {
 
   // 18 Nov 2026: the result's three states, his cards («معك») and the cards we suggest («نقترح»), from one reply.
   const view = useMemo<ResultView | null>(() => {
-    if (!reply || (heldIds.length > 0 ? !heldH : !sug)) return null;
+    // 1 Dec 2026: a reply that suggests nothing to a visitor with no card is a result too (miles asked for from debit
+    // and prepaid cards: none gives them). It was read as «still on its way», and the page waited for ever.
+    if (!reply || (heldIds.length > 0 && !heldH)) return null;
     const { state: at, gapFirst } = resultState(sug, heldIds.length);
     const heldById = new Map((heldH?.cards ?? []).map((r) => [r.cardId, r]));
     const sugById = new Map((sugH?.cards ?? []).map((r) => [r.cardId, r]));
@@ -1314,7 +1316,7 @@ export default function MyWalletPage() {
     <>
       {asking && quick ? (
         <div className="k k-page" data-testid="wallet-ask">
-          <KPageHeader title={part === "cards" ? "خلنا نصمّم محفظتك" : "خلنا نحسب حصادك"} line={quickStep === 0 ? undefined : "بدون رقم بطاقة."} />
+          <KPageHeader title={part === "cards" ? "خلنا نرتّب مصاريفك" : "خلنا نحسب حصادك"} line={quickStep === 0 ? undefined : "بدون رقم بطاقة."} />
           <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} onStep={setQuickStep} doneLabel={part === "cards" ? "رتّب بطاقاتي" : "احسب حصادي"} />
           {/* 29 Nov 2026: the start is his statement, so this help waits for the question it is about (his month). */}
           <GuideBubble id="spend" when={quickStep === 2} title="خلنا نبدأ بصرفك">
@@ -1366,6 +1368,16 @@ export default function MyWalletPage() {
         <WalletDash
           total={total}
           prefAr={choice.pref === "best" ? "" : `، وتبي ${KIND_AR[choice.pref]}`}
+          pref={choice.pref}
+          onPref={(pref) => {
+            trackEvent("my_wallet_want", { pref });
+            change({ pref });
+          }}
+          cardsKind={choice.cards ?? "all"}
+          onCardsKind={(cards) => {
+            trackEvent("my_wallet_want", { cards });
+            change({ cards });
+          }}
           estimate={estimate}
           onEdit={editNumbers}
           view={view}

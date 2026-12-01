@@ -33,7 +33,7 @@ export default function CommitmentsPage() {
   });
   const wallet = useMemo(loadChoice, []);
   const { data: catalog = [] } = useListCards({ limit: 250 });
-  const { reply } = useHoldings(wallet.ids, effectiveTotal(wallet), wallet.amounts, wallet.pref, false, false, wallet.compare === "islamic");
+  const { reply } = useHoldings(wallet.ids, effectiveTotal(wallet), wallet.amounts, wallet.pref, false, false, wallet.compare === "islamic", wallet.cards === "own");
   const cards = useMemo(
     () => wallet.ids.flatMap((id) => {
       const c = catalog.find((x) => x.id === id);

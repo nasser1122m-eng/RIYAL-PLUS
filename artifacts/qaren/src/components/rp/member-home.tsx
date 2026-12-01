@@ -26,7 +26,7 @@ export function MemberHome({ choice }: { choice: WalletChoice }) {
   const ids = choice.ids;
   const [answered] = useState(() => loadAsked());
   // 18 Nov 2026: the same reply as the result: his wallet and the one we suggest from it (with no cards, from nothing).
-  const { reply } = useHoldings(ids, effectiveTotal(choice), choice.amounts, choice.pref, false, answered, choice.compare === "islamic");
+  const { reply } = useHoldings(ids, effectiveTotal(choice), choice.amounts, choice.pref, false, answered, choice.compare === "islamic", choice.cards === "own");
   const h = ids.length > 0 ? (reply?.holdings ?? null) : null;
   const sug = reply?.suggested ?? null;
   const roles = useMemo(() => walletRoles(h?.guide ?? []), [h]);

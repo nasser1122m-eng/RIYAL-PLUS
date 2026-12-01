@@ -43,6 +43,7 @@ import {
   type MobilePlan,
   type Service,
   type SubKind,
+  yearOfPlan,
 } from "@/lib/subs-catalog";
 import { OfferTile, riyadhToday, useHeldCards, usePublicOffers } from "@/components/rp/offer-tile";
 
@@ -130,7 +131,7 @@ export function WalletSubs({ pay }: { pay: { card: CreditCard; ratePct: number |
   const servicesMonthly = mine.reduce((t, s) => t + (s.plans.find((p) => p.id === picks.streams[s.id])?.price ?? 0), 0);
   const typed = billsYearly(picks.bills);
   const yearly = (plan.price + servicesMonthly) * 12 + typed;
-  const saveMobile = cheaper[0] ? (plan.price - cheaper[0].price) * 12 : 0;
+  const saveMobile = cheaper[0] ? yearOfPlan(plan) - yearOfPlan(cheaper[0]) : 0;
   const saveServices = tips.reduce((t, x) => t + (x.yearly ?? 0), 0);
   const save = saveMobile + saveServices;
   const counted = BILL_TYPES.filter((b) => picks.bills[b.id] > 0);

@@ -1,6 +1,6 @@
 import { noteSaved } from "./saved-sync";
 import { merchantKey } from "./daily";
-import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_SPEEDS, READ_ON, READ_ON_3, SERVICES, altRows, cheaperPlans, money, nextDue, serviceTips, wholeRiyals, type AltBill } from "./subs-catalog";
+import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_SPEEDS, READ_ON, READ_ON_3, SERVICES, altRows, cheaperPlans, money, nextDue, perOfPlan, serviceTips, wholeRiyals, yearOfPlan, type AltBill } from "./subs-catalog";
 
 /**
  * «التزاماتي» (26 Nov 2026, the owner's brief): everything he pays again and again (subscriptions, the phone, the
@@ -509,8 +509,9 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string):
         out.push({
           key: p.id,
           titleAr: `${brandName(p.brand)} ${p.name}`,
-          lineAr: `${money(p.price)} ريال بالشهر بدل ${money(now.price)}. ${p.dataGb == null ? "إنترنت بلا حدود" : `${p.dataGb} جيجا`}، ${p.minutesAr}.${p.was ? ` سعر مخفّض من ${money(p.was)} حسب صفحة الشركة.` : ""}`,
-          yearly: (now.price - p.price) * 12,
+          lineAr: `${money(p.price)} ريال ${perOfPlan(p)} بدل ${money(now.price)}. ${p.dataGb == null ? "إنترنت بلا حدود" : `${p.dataGb} جيجا`}، ${p.minutesAr}.${p.was ? ` سعر مخفّض من ${money(p.was)} حسب صفحة الشركة.` : ""}`,
+          // Over a year as each is sold: a plan by thirty days is paid 365/30 times, not twelve (lib/subs-catalog.ts).
+          yearly: Math.round((yearOfPlan(now) - yearOfPlan(p)) * 100) / 100,
           term: "short",
           source: p.source ?? brand?.source ?? "",
           readOn: brand?.readOn ?? READ_ON,

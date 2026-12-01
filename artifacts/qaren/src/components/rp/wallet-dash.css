@@ -193,3 +193,20 @@
 /* 28 Nov 2026: «أضفها لبطاقاتي» beside the card's page, on a suggested card. */
 :root:not(#_):not(#_):not(#_) .wd-step-go { flex-wrap: wrap; gap: 8px; }
 :root:not(#_):not(#_):not(#_) .wd-step-go > .k-btn svg { width: 18px; height: 18px; }
+
+/* 1 Dec 2026: what he wants back, and which cards, chosen on the page itself, right under the figure. Two short
+   questions, each with its answers as chips (44 px, the kit's). The plate above is the dark one; this is plain.
+   The four answers of the first question share one row down to the smallest phone: each takes its words' width and
+   the row's spare room is shared out, so the two answers of the second question fill their row the same way. */
+:root:not(#_):not(#_):not(#_) .wd-want { display: grid; gap: 14px; margin-block: 14px 4px; padding: 14px 16px; border-radius: 18px; background: #fff; border: 1.5px solid var(--k-control, #a9c2b6); }
+:root:not(#_):not(#_):not(#_) .wd-want-row { display: grid; gap: 8px; min-width: 0; }
+:root:not(#_):not(#_):not(#_) .wd-want h2 { margin: 0; color: var(--k-ink, #0b3d2e); font-size: 15.5px; font-weight: 700; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .wd-want .k-chips { gap: 8px; }
+:root:not(#_):not(#_):not(#_) .wd-want .k-chip { flex: 1 1 auto; padding: 0 10px; font-size: 15px; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .wd-want-note { margin: 0; color: var(--k-ink, #0b3d2e); font-size: 14.5px; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .wd-plate-nofit { font-size: 16px; line-height: 1.8; }
+@media (max-width: 359px) {
+  :root:not(#_):not(#_):not(#_) .wd-want { padding-inline: 12px; }
+  :root:not(#_):not(#_):not(#_) .wd-want .k-chips { gap: 6px; }
+  :root:not(#_):not(#_):not(#_) .wd-want .k-chip { padding: 0 8px; font-size: 14.5px; }
+}

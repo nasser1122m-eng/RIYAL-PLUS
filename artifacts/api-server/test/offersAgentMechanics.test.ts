@@ -245,8 +245,17 @@ test("add-new run persists mixed outcomes and counts a failed source once", asyn
   }
 });
 
+// The offer that is cut short must be running on the day the test runs, so its
+// dates are counted from today: fixed dates go stale and the offer is then
+// added as already expired.
+const daysFromToday = (days: number): string =>
+  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
 test("update-all extends an offer, changes eligible cards, and rollback restores the full graph", async () => {
   const suffix = `${Date.now()}-${process.pid}-rollback`;
+  const runningStart = daysFromToday(-60);
+  const runningEnd = daysFromToday(60);
+  const cutEnd = daysFromToday(-30);
   const nameAr = `متجر تكامل العروض ${suffix}`;
   const cards = await db.select({ id: creditCardsTable.id }).from(creditCardsTable).limit(2);
   assert.ok(cards[0] && cards[1]);
@@ -256,9 +265,9 @@ test("update-all extends an offer, changes eligible cards, and rollback restores
     const original = candidateFor(suffix, [cards[0].id]);
     assert.equal(await applyCandidate(integrationCtx, original, seedRun!.id, undefined, testImagePersistence), "added");
     const expiringOriginal = candidateFor(`${suffix}-expires`, [cards[0].id], {
-      startsAt: "2026-08-01",
-      expiresAt: "2026-10-31",
-      fieldEvidence: { discountPercent: "خصم 10%", startsAt: "2026-08-01", expiresAt: "2026-10-31" },
+      startsAt: runningStart,
+      expiresAt: runningEnd,
+      fieldEvidence: { discountPercent: "خصم 10%", startsAt: runningStart, expiresAt: runningEnd },
     });
     assert.equal(await applyCandidate(integrationCtx, expiringOriginal, seedRun!.id, undefined, testImagePersistence), "added");
     await db.update(offerAgentRunsTable).set({ status: "completed", lockKey: null, finishedAt: new Date() })
@@ -279,8 +288,8 @@ test("update-all extends an offer, changes eligible cards, and rollback restores
     assert.equal(await applyCandidate(integrationCtx, extended as never, updateRunId, offer!.id, testImagePersistence), "updated");
     assert.equal(await applyCandidate(integrationCtx, {
       ...expiringOriginal,
-      expiresAt: "2026-09-01",
-      fieldEvidence: { ...expiringOriginal.fieldEvidence, expiresAt: "2026-09-01" },
+      expiresAt: cutEnd,
+      fieldEvidence: { ...expiringOriginal.fieldEvidence, expiresAt: cutEnd },
     } as never, updateRunId, expiringOffer!.id, testImagePersistence), "updated");
     await db.update(offerAgentRunsTable).set({ status: "completed", lockKey: null, finishedAt: new Date() })
       .where(eq(offerAgentRunsTable.id, updateRunId));
@@ -296,7 +305,7 @@ test("update-all extends an offer, changes eligible cards, and rollback restores
     assert.equal((await db.select().from(offersTable).where(eq(offersTable.id, offer!.id)))[0]?.expiresAt, "2026-09-30");
     const [restoredExpiring] = await db.select().from(offersTable).where(eq(offersTable.id, expiringOffer!.id));
     assert.equal(restoredExpiring?.status, "active");
-    assert.equal(restoredExpiring?.expiresAt, "2026-10-31");
+    assert.equal(restoredExpiring?.expiresAt, runningEnd);
     assert.equal(restoredExpiring?.archivedAt, null);
     assert.deepEqual((await db.select({ cardId: offerCardsTable.cardId }).from(offerCardsTable)
       .where(eq(offerCardsTable.offerId, offer!.id))).map((row) => row.cardId), [cards[0].id]);

@@ -143,7 +143,7 @@ export function MembersOnly({ path }: { path: string }) {
           تسجيل الدخول
         </Link>
         <p className="af-switch">
-          تبي تجرّب أول؟ <Link href="/my-wallet">صمّم محفظتك بدون حساب</Link>
+          تبي تجرّب أول؟ <Link href="/my-wallet">ابدأ بدون حساب</Link>
         </p>
       </div>
     </div>

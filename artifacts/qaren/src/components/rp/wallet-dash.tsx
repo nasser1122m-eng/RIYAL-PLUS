@@ -11,7 +11,7 @@ import { CardArt, useCountUp } from "@/components/rp/wallet-phone";
 import { ApplyAction, heldMoney, planMoney, yours, type ResultView } from "@/components/rp/wallet-result";
 import { trackEvent } from "@/lib/analytics";
 import { formatDate, formatPercent } from "@/lib/format";
-import { OFFER_CATEGORY_AR, UPGRADE_MIN_GAIN, WALLET_MAX_CARDS, daysLeft, kindLineAr, listAr, loungeAr, num, offersAr, welcomeGiftAr, welcomeOf, type HeldLine, type HeldResult, type Holdings, type KindTotal, type SuggestedWallet, type WalletOffer , type OfferCategory } from "@/lib/my-wallet";
+import { OFFER_CATEGORY_AR, UPGRADE_MIN_GAIN, WALLET_CARD_KINDS, WALLET_MAX_CARDS, WALLET_PREFS, daysLeft, kindLineAr, listAr, loungeAr, num, offersAr, welcomeGiftAr, welcomeOf, type HeldLine, type HeldResult, type Holdings, type KindTotal, type SuggestedWallet, type WalletCards, type WalletOffer, type WalletPref , type OfferCategory } from "@/lib/my-wallet";
 import { bankNameAr, coveredCards, dayMonthAr, offerFigure, shortCardName } from "@/lib/offer-words";
 import { reachOf } from "@/lib/wallet-dash";
 import "./daily.css";
@@ -181,6 +181,10 @@ function byRate(kinds: HeldLine[]): HeldLine[][] {
 export function WalletDash({
   total,
   prefAr,
+  pref,
+  onPref,
+  cardsKind,
+  onCardsKind,
   estimate,
   onEdit,
   view,
@@ -212,6 +216,11 @@ export function WalletDash({
   total: number;
   /** «، وتبي أميال» when he asked for a kind of reward. */
   prefAr: string;
+  /** What he wants back from his cards, and which cards he wants suggested: chosen on the page itself (1 Dec 2026). */
+  pref: WalletPref;
+  onPref: (p: WalletPref) => void;
+  cardsKind: WalletCards;
+  onCardsKind: (k: WalletCards) => void;
   estimate: boolean;
   onEdit: () => void;
   view: ResultView | null;
@@ -269,13 +278,17 @@ export function WalletDash({
   // ---- 1. The plate is about his own cards; with none, about the wallet we suggest for his spend.
   const net = waiting ? null : own ? (view?.heldNet ?? null) : (view?.sugNet ?? null);
   const empty = !waiting && held.length === 0 && plan.length === 0;
+  // No card of his own, and none fits what he chose (miles from debit and prepaid cards, say): said as it is.
+  const noFit = empty && !own;
   const shown = useCountUp(Math.abs(net ?? 0), 700);
   const label = waiting
     ? failed
       ? "ما قدرنا نحسب الحين"
       : "نحسب المحفظة"
-    : empty
-      ? "محفظتك فاضية"
+    : noFit
+      ? "ما لقينا بطاقة تناسب اختيارك"
+      : empty
+        ? "محفظتك فاضية"
       : !own
         ? // The wallet we suggest can cost more than it returns (miles asked for on a small month): said as a cost.
           net != null && net < 0
@@ -310,7 +323,8 @@ export function WalletDash({
   // out anew, and the line is here only when his commitments have a saving: without one, the page's figure is the total.
   const cardsSave = waiting ? null : own ? Math.round(gap) : Math.max(0, Math.round(maxNet ?? 0));
   const commitPart = Math.max(0, Math.round(commitSave));
-  const totalSave = cardsSave != null && commitPart >= 1 && !inUnits ? cardsSave + commitPart : null;
+  // In riyals whatever he asked for: the plate's own figure is riyals when he asks for miles or points too.
+  const totalSave = cardsSave != null && commitPart >= 1 ? cardsSave + commitPart : null;
 
   // ---- 3. How to spend: each card with the kinds of spending it is the one for.
   const lines = (h?.guide ?? []).filter((g) => byId.has(g.cardId));
@@ -346,7 +360,10 @@ export function WalletDash({
   };
 
   // The comparison needs a most to measure against: a suggested wallet that returns something after its fees.
-  const showValue = !waiting && heldNet != null && maxNet != null && reach != null && (own || plan.length > 0);
+  // 2 Dec 2026: with none to measure against, a card of his that costs more than it gives is still said (he chose
+  // miles from debit and prepaid cards, say: none fits, and the engine's answer is to hold none). The total above
+  // counts what cancelling it saves, so the step that says so is on the page, without the dial and the bars.
+  const showValue = !waiting && heldNet != null && maxNet != null && (reach != null ? own || plan.length > 0 : own && drops.length > 0);
   // «احفظها»: with no card of his own a member can keep the suggested wallet as his plan.
   const keepBuilt =
     !own && save && !guest ? (
@@ -421,10 +438,17 @@ export function WalletDash({
       {/* 1. His cards: what they return a year, and the cards themselves. A card opens its own sheet. */}
       <section className="dy-plate wd-plate" aria-live="polite" aria-busy={busy} data-testid="wallet-plate">
         <p className="dy-plate-label">{label}</p>
-        <p className={`dy-plate-figure${net != null && net < 0 ? " is-minus" : ""}`}>
-          <span data-testid="text-wallet-net">{net == null ? "…" : num(shown)}</span>
-          <small>ريال بالسنة</small>
-        </p>
+        {noFit ? (
+          // Nothing to count: no figure is drawn, and the way on is the choice right under the plate.
+          <p className="dy-plate-sub wd-plate-nofit" data-testid="wallet-nofit">
+            غيّر اختيارك تحت، ونحسب لك من جديد.
+          </p>
+        ) : (
+          <p className={`dy-plate-figure${net != null && net < 0 ? " is-minus" : ""}`}>
+            <span data-testid="text-wallet-net">{net == null ? "…" : num(shown)}</span>
+            <small>ريال بالسنة</small>
+          </p>
+        )}
         {sub ? <p className="dy-plate-sub">{sub}</p> : null}
         {!own && welcomeSar > 0 ? (
           <p className="wd-plate-welcome" data-testid="wallet-plate-welcome" data-value={welcomeSar}>
@@ -475,6 +499,38 @@ export function WalletDash({
         ) : null}
       </section>
 
+      {/* 1 Dec 2026 (the owner: «at the cards page let him be able to choose between max value, miles, cash back etc,
+          also let them be able to choose only mada cards or it doesnt matter»). The figure above opens on the most his
+          spend can return; here he says what he wants back, and which cards, and the page works it out again. The
+          first question and its answers are the ones the questions ask (pages/my-wallet.tsx). */}
+      <section className="wd-want" data-testid="wallet-want">
+        <div className="wd-want-row">
+          <h2 id="wd-want-pref">وش تبي ترجع لك بطاقاتك؟</h2>
+          <div className="k k-chips" role="radiogroup" aria-labelledby="wd-want-pref">
+            {WALLET_PREFS.map((p) => (
+              <KChip key={p.key} as="radio" chosen={pref === p.key} onClick={() => (pref === p.key ? undefined : onPref(p.key))} testId={`chip-wallet-pref-${p.key}`}>
+                {p.label}
+              </KChip>
+            ))}
+          </div>
+        </div>
+        <div className="wd-want-row">
+          <h2 id="wd-want-cards">أي نوع بطاقات؟</h2>
+          <div className="k k-chips" role="radiogroup" aria-labelledby="wd-want-cards">
+            {WALLET_CARD_KINDS.map((k) => (
+              <KChip key={k.key} as="radio" chosen={cardsKind === k.key} onClick={() => (cardsKind === k.key ? undefined : onCardsKind(k.key))} testId={`chip-wallet-cards-${k.key}`}>
+                {k.label}
+              </KChip>
+            ))}
+          </div>
+          {cardsKind === "own" ? (
+            <p className="wd-want-note" data-testid="wallet-want-note">
+              بطاقات تدفع من رصيدك، بدون حد ائتماني.
+            </p>
+          ) : null}
+        </div>
+      </section>
+
       {waiting && !failed ? (
         <div className="wd-wait" aria-hidden data-testid="wallet-wait">
           <span />
@@ -483,8 +539,9 @@ export function WalletDash({
       ) : null}
 
       {/* 2. Their value against the most, and the steps to it. With no card added: 0 now, and the cards we suggest. */}
-      {showValue && heldNet != null && maxNet != null && reach != null ? (
+      {showValue && heldNet != null && maxNet != null ? (
         <Box id={own ? "wd-value" : "wd-plan"} title="قيمة بطاقاتك" icon={<Gauge />} testId="wallet-value" end={!sug?.checked ? <KLabel>تقدير</KLabel> : undefined}>
+          {reach != null ? (
           <div className="wd-value-top">
             <div className="wd-dial" data-testid="wallet-reach">
               <svg viewBox="0 0 120 120" aria-hidden>
@@ -523,11 +580,12 @@ export function WalletDash({
               </div>
             </div>
           </div>
+          ) : null}
 
           {atTop ? (
             <p className="wd-verdict is-top" data-testid="wallet-verdict">
               <Check aria-hidden />
-              <span>{reach >= 100 ? `${yours(held.length)} تاخذ أقصى قيمة.` : `ما فيه بطاقة تزيدك ${num(UPGRADE_MIN_GAIN)} ريال بالسنة أو أكثر.`}</span>
+              <span>{reach != null && reach >= 100 ? `${yours(held.length)} تاخذ أقصى قيمة.` : `ما فيه بطاقة تزيدك ${num(UPGRADE_MIN_GAIN)} ريال بالسنة أو أكثر.`}</span>
             </p>
           ) : (
             <>

@@ -36,7 +36,7 @@ export default function ComingSoon() {
   return <div className="rp-container rp-soon-page" data-testid="page-coming-soon">
     {soon && <SoonRibbon />}
     <h1>{soon ? `${name} قريباً` : `${name} مقفل الحين`}</h1>
-    <p>ريال+ الحين للبطاقات: نقول لك أي بطاقة توفّر لك أكثر. تقدر تبدأ من هنا:</p>
+    <p>ريال+ الحين لبطاقاتك والتزاماتك وصرفك. تقدر تبدأ من هنا:</p>
     <nav aria-label="صفحات البطاقات">
       <Link href="/rayyan">{FEATURE.ask}</Link>
       <Link href="/cards">{FEATURE.cards}</Link>

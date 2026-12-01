@@ -34,6 +34,18 @@ export const WALLET_PREFS: { key: WalletPref; label: string }[] = [
 
 export const KIND_AR: Record<Exclude<WalletPref, "best">, string> = { cash: "كاش باك", miles: "أميال", points: "نقاط" };
 
+/**
+ * Which cards he wants suggested (1 Dec 2026, the owner: «let them be able to choose only mada cards or it doesnt
+ * matter»). «own»: debit and prepaid cards, the ones that spend his own money, in place of credit cards. The
+ * catalogue lists no card by the mada network itself, so the answer is named by what it holds.
+ */
+export type WalletCards = "all" | "own";
+
+export const WALLET_CARD_KINDS: { key: WalletCards; label: string }[] = [
+  { key: "all", label: "ما يفرق" },
+  { key: "own", label: "مدى ومسبقة الدفع" },
+];
+
 export interface WalletChoice {
   /** The cards he holds: only he says so («معك هذي البطاقة؟», the cards question, «أضف بطاقة»). */
   ids: number[];
@@ -54,6 +66,8 @@ export interface WalletChoice {
    * answered «islamic» while it was asked keeps that answer until its questions are answered again.
    */
   compare?: "all" | "islamic";
+  /** 1 Dec 2026: «own» holds what we suggest to debit and prepaid cards. Unset means every card, as before it was asked. */
+  cards?: WalletCards;
 }
 
 const KEY = "rp-my-wallet";
@@ -78,7 +92,9 @@ export function cleanChoice(raw: unknown): WalletChoice {
   }
   const pref = WALLET_PREFS.some((x) => x.key === r.pref) ? (r.pref as WalletPref) : "best";
   const compare = r.compare === "islamic" || r.compare === "all" ? (r.compare as "all" | "islamic") : undefined;
-  return { ids, plan, total: wholeBetween(r.total, WALLET_MIN_TOTAL, WALLET_MAX_TOTAL) ?? WALLET_DEFAULT_TOTAL, amounts, pref, ...(compare ? { compare } : {}) };
+  // Kept only when he asked for it: a wallet saved before the question reads as every card.
+  const cards = r.cards === "own" ? ("own" as const) : undefined;
+  return { ids, plan, total: wholeBetween(r.total, WALLET_MIN_TOTAL, WALLET_MAX_TOTAL) ?? WALLET_DEFAULT_TOTAL, amounts, pref, ...(compare ? { compare } : {}), ...(cards ? { cards } : {}) };
 }
 
 export function loadChoice(): WalletChoice {
@@ -92,7 +108,7 @@ export function loadChoice(): WalletChoice {
 
 /** The same wallet whatever the key order: what «changed» means for the saved time below. */
 export function sameChoice(a: WalletChoice, b: WalletChoice): boolean {
-  const flat = (c: WalletChoice) => JSON.stringify([c.ids, c.plan ?? [], c.total, WALLET_CATS.map(({ key }) => c.amounts[key] ?? 0), c.pref, c.compare ?? "all"]);
+  const flat = (c: WalletChoice) => JSON.stringify([c.ids, c.plan ?? [], c.total, WALLET_CATS.map(({ key }) => c.amounts[key] ?? 0), c.pref, c.compare ?? "all", c.cards ?? "all"]);
   return flat(a) === flat(b);
 }
 

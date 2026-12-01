@@ -150,7 +150,7 @@ export function StatementPitch({
           <p className="st-pitch-guard" data-testid="statement-pitch-guarantee">
             <ShieldCheck aria-hidden />
             <span>
-              <b>ضمان ذهبي</b>
+              <b>ضمان ذهبي</b>{" "}
               إذا ما وفّرنا عليك، ترجع لك فلوسك.
             </span>
           </p>

@@ -9,7 +9,7 @@ import { trackEvent } from "@/lib/analytics";
 import { guestStartsOver } from "@/lib/guest";
 import { NAMES } from "@/lib/names";
 import { num, type HeldLine } from "@/lib/my-wallet";
-import { MOBILE_BRANDS, MOBILE_PLANS, cheaperPlans, money } from "@/lib/subs-catalog";
+import { MOBILE_BRANDS, MOBILE_PLANS, cheaperPlans, money, monthOfPlan, perOfPlan, yearOfPlan } from "@/lib/subs-catalog";
 import { BrandLogo } from "@/components/rp/wallet-parts";
 import { categoryIcon } from "@/components/rp/category-icon";
 import { shortCardName } from "@/lib/offer-words";
@@ -61,7 +61,8 @@ export function useExampleWallet(all: CreditCard[]): ExampleWallet | null {
 /** The subscriptions page's own example: a published phone plan, and the cheapest published one that covers 30 GB. */
 const PLAN_NOW = MOBILE_PLANS.find((p) => p.id === "stc-3plus") ?? null;
 const PLAN_BEST = PLAN_NOW ? (cheaperPlans(PLAN_NOW, 30, 1)[0] ?? null) : null;
-const PLAN_SAVES = PLAN_NOW && PLAN_BEST ? Math.round((PLAN_NOW.price - PLAN_BEST.price) * 12) : null;
+// Over a year as each plan is sold (a plan by thirty days is paid 365/30 times): the sum «التزاماتي» would show.
+const PLAN_SAVES = PLAN_NOW && PLAN_BEST ? Math.floor(Math.round((yearOfPlan(PLAN_NOW) - yearOfPlan(PLAN_BEST)) * 100) / 100) : null;
 
 // 28 Nov 2026, the polish: the title already says what Riyal+ is; the line under it says what he does here.
 const HERO_TEXT = "اختر البطاقة اللي تناسبك، واعرف متى تستخدمها، ووفّر في مصاريفك واشتراكاتك.";
@@ -80,10 +81,10 @@ interface Station {
   Icon: LucideIcon;
 }
 const STATIONS: Station[] = [
-  { key: "card", node: "1", title: "بطاقاتي", short: "البطاقة الصح لكل فئة صرف", line: "جاوب كم تصرف على كل فئة، ونقول لك أي بطاقة ترجع لك أكثر.", href: WALLET, cta: "ابدأ من بطاقاتي", Icon: CardIcon },
+  { key: "card", node: "1", title: "بطاقاتي", short: "البطاقة الصح لكل فئة صرف", line: "ارفع كشف حسابك أو جاوب كم تصرف، ونقول لك أي بطاقة ترجع لك أكثر.", href: WALLET, cta: "ابدأ من بطاقاتي", Icon: CardIcon },
   { key: "bill", node: "2", title: "التزاماتي", short: "نفس الخدمة، بسعر أقل", line: "أضف اشتراكاتك وفواتيرك: نتابعها معك، ونوريك وين أرخص ووين تفاوض.", href: SUBS, cta: "افتح التزاماتي", Icon: Tags },
   { key: "board", node: "3", title: "صرفي", short: "لوحة وحدة تتابع فيها كل شي", line: "لوحة تجمع أجوبتك: كم باقي لك، بنودك، ومواعيد التزاماتك.", href: DAILY, cta: "افتح صرفي", Icon: LayoutDashboard },
-  { key: "back", node: "ريال+", title: "ويرجع لك ريال+", short: "وكل ريال يرجّع لك شي", line: "امشِ على الخطة، وكل ريال تصرفه يرجّع لك شي.", href: WALLET, cta: "ابدأ إدارة بطاقاتي", Icon: Sparkles },
+  { key: "back", node: "ريال+", title: "ويرجع لك ريال+", short: "وكل ريال يرجّع لك شي", line: "امشِ على الخطة، وكل ريال تصرفه يرجّع لك شي.", href: WALLET, cta: "ابدأ إدارة مصاريفي", Icon: Sparkles },
 ];
 
 /** The small picture a station carries: a card and what it adds, a price and the cheaper one, a board, the total. */
@@ -205,9 +206,11 @@ function StationPanel({ station, example }: { station: StationKey; example: Exam
                 <b>
                   {b?.nameAr} · {p.name}
                 </b>
-                <span>{money(p.price)} ريال بالشهر</span>
+                <span>
+                  {money(p.price)} ريال {perOfPlan(p)}
+                </span>
               </span>
-              <em>وفّر {money(Math.round((PLAN_NOW!.price - p.price) * 100) / 100)}</em>
+              <em>وفّر {money(Math.round((monthOfPlan(PLAN_NOW!) - monthOfPlan(p)) * 100) / 100)}</em>
             </div>
           );
         })}
@@ -385,7 +388,7 @@ export function HomeHero({ example }: { example: ExampleWallet | null }) {
               اعرف أكثر <ArrowDown size={18} aria-hidden />
             </button>
             <Link href={WALLET} className="rh-btn rh-btn--gold" onClick={() => (guestStartsOver(), trackEvent("home_design_wallet", { from: "hero" }))} data-testid="link-home-design-wallet">
-              ابدأ إدارة بطاقاتي
+              ابدأ إدارة مصاريفي
             </Link>
           </div>
           <p className="rh-free">مجاناً، وبدون رقم بطاقة.</p>
@@ -665,7 +668,7 @@ export function HomeFeatures({ example }: { example: ExampleWallet | null }) {
         </ul>
         <div className="rh-end">
           <Link href={WALLET} className="rh-btn rh-btn--plate" onClick={() => (guestStartsOver(), trackEvent("home_design_wallet", { from: "features" }))} data-testid="link-home-design-wallet-2">
-            ابدأ إدارة بطاقاتي <ArrowLeft size={18} aria-hidden />
+            ابدأ إدارة مصاريفي <ArrowLeft size={18} aria-hidden />
           </Link>
         </div>
       </div>

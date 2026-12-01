@@ -77,7 +77,12 @@ export function CardRow({ card, rank, figure, onLinkClick }: { card: CreditCard;
 
 /** What a row shows as its main figure: the net value a year when there is one, else the card's reward. */
 export function rowFigure(card: CreditCard): { label: string; value: string; money?: true } {
-  if (card.catalogNetValue != null) return { label: "ترجع لك بالسنة", value: `${formatSAR(card.catalogNetValue)}`, money: true };
+  if (card.catalogNetValue != null) {
+    // Whole riyals, as on the card's own page and its group. A card whose fee is above its reward costs him:
+    // it says so in words, with no minus sign and no green.
+    const net = Math.round(card.catalogNetValue);
+    return net < 0 ? { label: "تكلّفك بالسنة", value: formatSAR(-net) } : { label: "ترجع لك بالسنة", value: formatSAR(net), money: true };
+  }
   const r = rewardSummary(card);
   if (r.kind === "miles" && r.value) return { label: "الأميال", value: r.value };
   if (r.kind === "points" && r.value) return { label: "النقاط", value: r.value };

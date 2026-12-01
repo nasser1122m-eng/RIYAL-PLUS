@@ -204,7 +204,9 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
     if (!shell || shell.at !== at) shell = { at, html: readFileSync(indexFile, "utf8") };
     // Only a plain address goes into the page (the host header comes from the request).
     if (!/^https?:\/\/[A-Za-z0-9.\-]+(:\d+)?$/.test(origin)) return shell.html;
-    return withStats(shell.html.replaceAll('content="/og.jpg"', `content="${origin}/og.jpg"`), origin);
+    // The picture's address may carry a version («/og.jpg?v=2», 1 Dec 2026): apps that show a shared link keep the
+    // picture they fetched for an address, so a new picture needs a new address.
+    return withStats(shell.html.replace(/content="\/og\.jpg(\?v=\d+)?"/g, (_m, v: string | undefined) => `content="${origin}/og.jpg${v ?? ""}"`), origin);
   };
   let cardSlugs: { at: number; slugs: Set<string> } | null = null;
   const knownCardSlug = async (slug: string): Promise<boolean> => {
