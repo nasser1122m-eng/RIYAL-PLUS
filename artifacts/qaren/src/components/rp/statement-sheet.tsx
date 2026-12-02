@@ -280,6 +280,9 @@ export function StatementSheet({
     touched.current = false;
     // The counter is told that a statement was read and what kind of file it was: nothing of what is in it.
     trackEvent("statement_read", { source, kind, ok: result.txs.length > 0 });
+    // The site's own log (lib/analytics.ts): read or not, the kind of file, and the reason when not. Nothing else.
+    if (result.txs.length > 0) trackEvent("statement_ok", { source, kind });
+    else trackEvent("statement_failed", { source, kind, why: "empty" });
     if (result.txs.length === 0) {
       setRead(null);
       setError("ما قدرنا نقرأ عمليات من هذا الملف. نقرأ كشوف PDF و Excel و CSV اللي فيها جدول عمليات: كل صف فيه تاريخ ووصف ومبلغ. إذا كشفك غير كذا، انسخ صفوفه والصقها تحت.");
@@ -306,7 +309,13 @@ export function StatementSheet({
     setError(null);
     fileGrid(f)
       .then(({ grid, kind }) => take(readRows(grid), "file", kind))
-      .catch((err: unknown) => (setRead(null), setError(WHY[err instanceof FileError ? err.problem : "failed"])))
+      .catch((err: unknown) => {
+        const why = err instanceof FileError ? err.problem : "failed";
+        // The reason is one of ours (locked, a scan, too large…); the file's name is never sent, only its ending.
+        trackEvent("statement_failed", { source: "file", kind: (/\.([a-z0-9]{2,5})$/i.exec(f.name)?.[1] ?? "").toLowerCase(), why });
+        setRead(null);
+        setError(WHY[why]);
+      })
       .finally(() => setBusy(false));
   };
   const reset = () => {

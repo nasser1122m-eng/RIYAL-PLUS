@@ -31,6 +31,31 @@ describe("Riyal+'s own event log (loop 1)", () => {
     assert.equal(await recordEvent({ name: "store_open", visitor: "has spaces in it" }), false);
   });
 
+  it("the first test with real people: a statement read or not read, and a press on «اشترك», each under its own name", async () => {
+    // What the browser sends: the file's kind and where it came from; for one not read, the reason. Nothing of its contents.
+    assert.equal(await recordEvent({ name: "statement_ok", visitor, page: "/my-wallet", data: { source: "file", kind: "pdf" } }), true);
+    assert.equal(await recordEvent({ name: "statement_failed", visitor: other, page: "/daily", data: { source: "file", kind: "pdf", why: "locked" } }), true);
+    assert.equal(await recordEvent({ name: "statement_failed", visitor: other, page: "/daily", data: { source: "file", kind: "csv", why: "empty" } }), true);
+    assert.equal(await recordEvent({ name: "plus_offer_tap", visitor, page: "/my-wallet", data: {} }), true);
+    assert.equal(await recordEvent({ name: "plus_offer_tap", visitor: teamer, page: "/my-wallet", data: {}, team: true }), true);
+    const rows = await weeklyEventCounts(1);
+    const of = (name: string) => rows.find((r) => r.name === name);
+    assert.ok(of("statement_ok")!.events >= 1 && of("statement_ok")!.visitors >= 1);
+    assert.ok(of("statement_failed")!.events >= 2 && of("statement_failed")!.visitors >= 1);
+    assert.ok(of("plus_offer_tap")!.events >= 1, "the team's own press is kept out of the count");
+    const kept = (await db.execute(sql`select name, data, team from site_events where visitor in (${visitor}, ${other}, ${teamer}) and name in ('statement_ok', 'statement_failed', 'plus_offer_tap') order by id`)) as unknown as { rows?: { name: string; data: Record<string, unknown>; team: boolean }[] };
+    const list = (Array.isArray(kept) ? kept : (kept.rows ?? [])) as { name: string; data: Record<string, unknown>; team: boolean }[];
+    assert.deepEqual(list.map((r) => [r.name, r.data, r.team]), [
+      ["statement_ok", { source: "file", kind: "pdf" }, false],
+      ["statement_failed", { source: "file", kind: "pdf", why: "locked" }, false],
+      ["statement_failed", { source: "file", kind: "csv", why: "empty" }, false],
+      ["plus_offer_tap", {}, false],
+      ["plus_offer_tap", {}, true],
+    ]);
+    // The old name, which the visit counter still hears, is not one the log keeps.
+    assert.equal(await recordEvent({ name: "statement_read", visitor, data: { kind: "pdf", ok: true } }), false);
+  });
+
   it("counts each event per week, with different visitors", async () => {
     assert.equal(await recordEvent({ name: "store_open", visitor, page: "/shops/noon", data: { store: "noon", from: "/my-wallet" } }), true);
     assert.equal(await recordEvent({ name: "store_open", visitor, page: "/shops/jarir", data: { store: "jarir", from: "/my-wallet" } }), true);

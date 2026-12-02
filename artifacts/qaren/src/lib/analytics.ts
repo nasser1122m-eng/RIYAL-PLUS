@@ -13,7 +13,10 @@ declare global {
  * (/api/events), with an anonymous random id kept in this browser, the page, and the event's small data. Nothing else
  * is sent.
  */
-const OWN_LOG = new Set(["wallet_finish", "store_open", "store_click", "upgrade_click", "apply_click", "member_home_view", "bank_outbound_click", "offer_click", "visit_start"]);
+// 2 Dec 2026, before the first test with real people: whether a statement was read (the file's kind, and why not when
+// it was not) and a press on «اشترك». The visit counter is not loaded on the address the site is on now, so without
+// these the two things the test is for would be counted nowhere. Nothing of a statement's contents is in them.
+const OWN_LOG = new Set(["wallet_finish", "store_open", "store_click", "upgrade_click", "apply_click", "member_home_view", "bank_outbound_click", "offer_click", "visit_start", "statement_ok", "statement_failed", "plus_offer_tap"]);
 const VISITOR_KEY = "rp-vid";
 /**
  * The team marks its own browsers with a link ending in `?team=1` (and `?team=0` to undo): their events are still
