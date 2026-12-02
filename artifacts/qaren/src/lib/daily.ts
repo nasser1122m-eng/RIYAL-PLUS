@@ -255,7 +255,7 @@ export function spentByCat(txs: DailyTx[], c: Cycle): Record<DailyCat, number> {
 
 // ------------------------------------------------------------------ his months, one after another
 
-const MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+export const MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 
 /** A month's name: «نوفمبر 2026» when his month is the calendar's, else its two ends, «27 أكتوبر إلى 26 نوفمبر». */
 export function cycleLabel(c: Cycle): string {
@@ -440,6 +440,9 @@ export function analyse(txs: DailyTx[]): MonthAnalysis {
 // ------------------------------------------------------------------ words and small tools
 
 /** Riyals with at most two decimals, and only when there are some: «85.5», «1,900». */
+/** A count of purchases as Arabic says it: «عملية واحدة», «عمليتين», «5 عمليات», «102 عملية». */
+export const opsAr = (n: number): string => (n === 1 ? "عملية واحدة" : n === 2 ? "عمليتين" : n <= 10 ? `${n} عمليات` : `${n} عملية`);
+
 export const moneyAr = (n: number): string => (Math.round(Math.abs(n) * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
 
 /** Riyadh's date and time now, «2026-11-26T13:05». */

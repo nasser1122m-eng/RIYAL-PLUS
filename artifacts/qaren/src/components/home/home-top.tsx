@@ -545,7 +545,7 @@ interface Feature {
 const FEATURES: Feature[] = [
   { key: "cards", where: "بطاقاتي", word: "البطاقة الصح لصرفك", href: WALLET, Icon: CardIcon, points: [{ text: "بطاقات تناسب صرفك، بعد رسومها." }, { text: "أي بطاقة تدفع فيها لكل فئة." }, { text: "قبل وبعد: بطاقاتك الحين مقابل اقتراحنا." }] },
   { key: "commit", where: "التزاماتي", word: "نفس الخدمة بأقل", href: SUBS, Icon: Tags, points: [{ text: "كل اشتراكاتك وفواتيرك ومواعيدها في مكان واحد." }, { text: "سعر أقل منشور لجوالك وإنترنتك واشتراكاتك وناديك." }, { text: "رسالة تفاوض جاهزة وين ما فيه مجال." }] },
-  { key: "board", where: "صرفي", word: "لوحة تتابع كل ريال", href: DAILY, Icon: LayoutDashboard, points: [{ text: "كم باقي لك هالشهر، وبنودك." }, { text: "مواعيد التزاماتك، وتذكير قبلها." }, { text: "ارفع كشف حسابك ونعبّي عنك.", trial: true }, { text: "مديرك المالي الذكي وهدفك.", soon: true }] },
+  { key: "board", where: "صرفي", word: "لوحة تتابع كل ريال", href: DAILY, Icon: LayoutDashboard, points: [{ text: "مديرك المالي يرتّب صرفك وينبّهك." }, { text: "كم باقي لك هالشهر، وبنودك." }, { text: "مواعيد التزاماتك، وتذكير قبلها." }, { text: "ارفع كشف حسابك ونعبّي عنك.", trial: true }] },
   { key: "deals", where: "عروضي", word: "عروض على بطاقاتك", href: DEALS, Icon: BadgePercent, points: [{ text: "عروض بنكك على بطاقاتك أنت." }, { text: "في المتاجر والأونلاين." }, { text: "بدل ما تدوّر عليها." }] },
 ];
 

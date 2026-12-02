@@ -245,7 +245,7 @@
 :root:not(#_):not(#_):not(#_) .sd-icon { display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: 2px; border-radius: 10px; color: #fff; }
 :root:not(#_):not(#_):not(#_) .sd-icon svg { width: 18px; height: 18px; }
 :root:not(#_):not(#_):not(#_) .sd-legend { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-:root:not(#_):not(#_):not(#_) .sd-legend button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 1px solid var(--seal-line, #cbddd2); border-radius: 999px; background: #fff; color: var(--seal-ink, #0b3d2e); font: inherit; font-size: 13.5px; cursor: pointer; transition: background .2s, border-color .2s; }
+:root:not(#_):not(#_):not(#_) .sd-legend button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--seal-line, #cbddd2); border-radius: 999px; background: #fff; color: var(--seal-ink, #0b3d2e); font: inherit; font-size: 13.5px; cursor: pointer; transition: background .2s, border-color .2s; }
 :root:not(#_):not(#_):not(#_) .sd-legend button.is-on { background: var(--seal-note-2, #e3f0e8); border-color: var(--seal-ink, #0b3d2e); font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .sd-legend button:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 2px; }
 :root:not(#_):not(#_):not(#_) .sd-legend i { width: 12px; height: 12px; border-radius: 4px; }
