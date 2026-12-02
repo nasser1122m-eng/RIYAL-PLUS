@@ -41,6 +41,8 @@ import {
 } from "@/lib/daily";
 import { InvoiceSheet } from "@/components/rp/invoice-sheet";
 import { MoneyManager } from "@/components/rp/money-manager";
+import { useAuth } from "@/lib/auth";
+import { keptInAccount } from "@/lib/guest";
 import { boardOf } from "@/lib/money-manager";
 import { canSaveOf } from "@/lib/negotiate";
 import { StatementSheet } from "@/components/rp/statement-sheet";
@@ -250,9 +252,10 @@ const keepTab = (tab: DailyTab): void => {
 };
 
 export default function DailyPage() {
-  usePageMeta({ title: "صرفي اليومي", description: "كم باقي لك تصرف هذا الشهر، وهل دفعت بأفضل بطاقة عندك. بياناتك محفوظة في حسابك." });
+  usePageMeta({ title: "صرفي اليومي", description: "كم باقي لك تصرف هذا الشهر، وهل دفعت بأفضل بطاقة عندك." });
   const [state, setState] = useState<DailyState>(loadDaily);
   const [kept, setKept] = useState(true);
+  const { isSignedIn: signedIn } = useAuth();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<DailyTx | null>(null);
   const [budgeting, setBudgeting] = useState(false);
@@ -912,7 +915,7 @@ export default function DailyPage() {
       <TourButton id="daily" />
       <Tour id="daily" when steps={DAILY_TOUR} />
 
-      <DeviceNote kept={kept} />
+      <DeviceNote kept={kept} account={keptInAccount(signedIn)} />
 
       <FiledSheet
         month={analysing}
@@ -1328,10 +1331,14 @@ function AddedSheet({
 }
 
 /** Where his entries live, said plainly; and when this browser would not keep them, that too. */
-function DeviceNote({ kept }: { kept: boolean }) {
+function DeviceNote({ kept, account }: { kept: boolean; account: boolean }) {
   return (
-    <p className="dy-device" data-testid="daily-device">
-      {kept ? "بياناتك محفوظة في حسابك: تلقاها لو غيّرت جهازك. ما نحفظ رصيدك ولا نص رسائل البنك، وما نشاركها مع أحد." : "متصفحك ما سمح لنا نحفظ. عملياتك بتروح لما تقفل الصفحة."}
+    <p className="dy-device" data-testid="daily-device" data-where={!kept ? "nowhere" : account ? "account" : "device"}>
+      {!kept
+        ? "متصفحك ما سمح لنا نحفظ. عملياتك بتروح لما تقفل الصفحة."
+        : account
+          ? "بياناتك محفوظة في حسابك: تلقاها لو غيّرت جهازك. ما نحفظ رصيدك ولا نص رسائل البنك، وما نشاركها مع أحد."
+          : "بياناتك محفوظة في هالجهاز بس، وتروح لو مسحت بيانات المتصفح. ما نحفظ رصيدك ولا نص رسائل البنك، وما نشاركها مع أحد."}
     </p>
   );
 }

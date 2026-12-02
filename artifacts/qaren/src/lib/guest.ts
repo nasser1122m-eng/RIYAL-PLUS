@@ -10,6 +10,13 @@ import { ACCOUNTS_OPEN } from "./features";
  */
 export const GATED = ACCOUNTS_OPEN;
 
+/**
+ * Where what he entered is kept, said as it is (2 Dec 2026, before the first test with real people): in his account
+ * only when he is signed in to one. A visitor without an account, and everyone on an address where sign-in is not set
+ * up, has it in this browser only. «صرفي» and «التزاماتي» said «محفوظة في حسابك» to all of them.
+ */
+export const keptInAccount = (isSignedIn: boolean | null | undefined): boolean => ACCOUNTS_OPEN && isSignedIn === true;
+
 const VISIT = "rp-guest-visit";
 const SIGNED = "rp-signed";
 const WORKS = "rp-auth-ok";

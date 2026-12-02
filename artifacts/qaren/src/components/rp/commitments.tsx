@@ -65,6 +65,8 @@ import { formatDate } from "@/lib/format";
 import "@/components/rp/daily.css";
 import "@/components/rp/commitments.css";
 import "@/components/rp/wallet-dash.css";
+import { useAuth } from "@/lib/auth";
+import { keptInAccount } from "@/lib/guest";
 
 /**
  * «التزاماتي» (26 Nov 2026, the owner's brief; lib/commitments.ts has its rules). It takes the place of «خفّض فواتيرك»
@@ -204,6 +206,8 @@ function download(name: string, text: string): void {
 export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCard[] }) {
   const [state, setState] = useState<CommitState>(loadCommit);
   const [kept, setKept] = useState(true);
+  // Said as it is: in his account only when he is signed in to one (lib/guest.ts).
+  const inAccount = keptInAccount(useAuth().isSignedIn);
   // 26 Nov 2026 (the owner: «خلّ التجربة سهلة لعميل أول مرة»): the page opens on his list. The dates are a second
   // view he opens when he wants it, and he sets them from «صرفي».
   // 28 Nov 2026 (the polish): one page. The two tabs are gone: what falls due sits over the list, where he sees it
@@ -669,8 +673,12 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
         </section>
       ) : null}
 
-      <p className="dy-device" data-testid="commit-device">
-        {kept ? "التزاماتك محفوظة في حسابك: تلقاها لو غيّرت جهازك. ما يشوفها غيرك، وما نشاركها مع أحد." : "متصفحك ما سمح لنا نحفظ. التزاماتك بتروح لما تقفل الصفحة."}
+      <p className="dy-device" data-testid="commit-device" data-where={!kept ? "nowhere" : inAccount ? "account" : "device"}>
+        {!kept
+          ? "متصفحك ما سمح لنا نحفظ. التزاماتك بتروح لما تقفل الصفحة."
+          : inAccount
+            ? "التزاماتك محفوظة في حسابك: تلقاها لو غيّرت جهازك. ما يشوفها غيرك، وما نشاركها مع أحد."
+            : "التزاماتك محفوظة في هالجهاز بس، وتروح لو مسحت بيانات المتصفح. ما يشوفها غيرك، وما نشاركها مع أحد."}
       </p>
 
       <CommitDatesSheet open={dating} items={undated} today={today} onClose={() => setDating(false)} onSave={(id, patch) => update({ ...loadCommit(), items: loadCommit().items.map((c) => (c.id === id ? { ...c, ...patch } : c)) })} />

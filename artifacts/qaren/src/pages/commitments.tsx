@@ -29,7 +29,7 @@ const COMMIT_TOUR: TourStep[] = [
 export default function CommitmentsPage() {
   usePageMeta({
     title: "التزاماتي: كل اللي يتكرر عليك دفعه",
-    description: "اشتراكاتك وجوالك وفواتيرك والتزاماتك في مكان واحد: كم تطلع بالشهر والسنة، ووش الجاي في 14 يوم. بدون ربط بنكي. بياناتك محفوظة في حسابك.",
+    description: "اشتراكاتك وجوالك وفواتيرك والتزاماتك في مكان واحد: كم تطلع بالشهر والسنة، ووش الجاي في 14 يوم. بدون ربط بنكي.",
   });
   const wallet = useMemo(loadChoice, []);
   const { data: catalog = [] } = useListCards({ limit: 250 });
