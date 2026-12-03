@@ -14,6 +14,7 @@ import { QUICK_TOTALS, WALLET_CATS, WALLET_MAX_CARDS, WALLET_MIN_TOTAL, num, qui
 import type { Recurring } from "@/lib/statement";
 import { guestStatementKept, noteGuestStatement } from "@/lib/guest";
 import { SAVED_KINDS, hasContent, readLocalSaved } from "@/lib/saved-sync";
+import { heldMada, isMada, isMadaId, madaCards, toggleMada } from "@/lib/mada";
 
 /**
  * «صمّم محفظتي» in 30 seconds (17 Nov 2026, loop 1; the Architect's brief, the Head of Design's brief §1):
@@ -71,6 +72,8 @@ export function CardsPicker({ cards, ids, onToggle, startBank = null }: { cards:
                 size="compact"
                 art={<CardArt card={c} />}
                 name={c.nameAr}
+                // 1 Dec 2026: the bank's mada card is the first row (lib/mada.ts); the line under it says which card that is.
+                bank={isMada(c) ? "بطاقة حسابك (الصراف)" : undefined}
                 action={<input type="checkbox" className="k-check" checked={ids.includes(c.id)} onChange={() => onToggle(c.id)} />}
                 testId={`check-wallet-quick-card-${c.slug}`}
               />
@@ -100,13 +103,16 @@ export function QuickEntry({
   onDetailed,
   onStep,
   doneLabel = "احسب حصادي",
+  initialMada,
 }: {
   /** The last button names the page it opens: «احسب حصادي» on «حصادي», «صمّم محفظتي» on «محفظتي». */
   doneLabel?: string;
   cards: CreditCard[];
   initialIds: number[];
+  /** The banks whose mada card he already said he pays with (lib/mada.ts). */
+  initialMada?: string[];
   /** `statement`: his spending came from his bank statement, so its figures are never sent to the visit counter. */
-  onDone: (choice: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare"> & { exact?: boolean; statement?: boolean }) => void;
+  onDone: (choice: Pick<WalletChoice, "ids" | "mada" | "total" | "amounts" | "compare"> & { exact?: boolean; statement?: boolean }) => void;
   onDetailed: () => void;
   /** The step on screen (0 is the start), so the page shows its help with the question it belongs to. */
   onStep?: (step: 0 | 1 | 2 | 3) => void;
@@ -120,6 +126,12 @@ export function QuickEntry({
   const [sheet, setSheet] = useState(false);
   const [filled, setFilled] = useState<Record<DailyCat, number> | null>(null);
   const [ids, setIds] = useState<number[]>(initialIds);
+  // 1 Dec 2026 (the owner: «نضيف بطاقات مدى ضمن اختيار العميل لبطاقاته»): each bank's mada card is a row among its
+  // cards, the first. It is kept by the bank's slug, apart from the catalogue's ids (lib/mada.ts).
+  const [mada, setMada] = useState<string[]>(initialMada ?? []);
+  const madaAll = useMemo(() => madaCards(cards), [cards]);
+  const all = useMemo(() => [...madaAll, ...cards], [madaAll, cards]);
+  const picked = useMemo(() => [...heldMada(mada, madaAll).map((c) => c.id), ...ids], [mada, madaAll, ids]);
   const [total, setTotal] = useState<number | null>(null);
   // His statement has answered his spending: his cards are the last question.
   const byStatement = filled != null;
@@ -137,18 +149,29 @@ export function QuickEntry({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
-  const toggle = (id: number) => setIds((now) => (now.includes(id) ? now.filter((x) => x !== id) : now.length >= WALLET_MAX_CARDS ? now : [...now, id]));
+  const toggle = (id: number) => {
+    if (isMadaId(id)) {
+      const slug = madaAll.find((c) => c.id === id)?.bank.slug;
+      if (slug) setMada((now) => toggleMada(now, slug));
+      return;
+    }
+    setIds((now) => (now.includes(id) ? now.filter((x) => x !== id) : now.length >= WALLET_MAX_CARDS ? now : [...now, id]));
+  };
+  /** The cards he holds, as they are kept: the catalogue's ids, and the banks of his mada cards. */
+  type Held = { ids: number[]; mada: string[] };
+  const heldNow: Held = { ids, mada };
+  const NONE: Held = { ids: [], mada: [] };
   // 26 Nov 2026 (the owner: one path): the last step is what he spends on each kind, the same kinds «صرفي» follows,
   // so «صرفي» opens on his own numbers. `exact` says he set them himself (or kept the split as his).
-  const doneSplit = (spend: { total: number; amounts: WalletChoice["amounts"] }, held: number[] = ids, statement = byStatement) => {
+  const doneSplit = (spend: { total: number; amounts: WalletChoice["amounts"] }, held: Held = heldNow, statement = byStatement) => {
     // What his statement read stays out of the counter (the promise on the popup and in the privacy page): it is
     // told that he finished and by which way, never the sums. What he typed himself is counted as before.
-    trackEvent("wallet_quick_done", { cards: held.length, ...(statement ? {} : { total: spend.total }), kinds: Object.keys(spend.amounts).length, statement });
-    onDone({ ids: held, total: spend.total, amounts: spend.amounts, compare: "all", exact: true, statement });
+    trackEvent("wallet_quick_done", { cards: held.ids.length, mada: held.mada.length, ...(statement ? {} : { total: spend.total }), kinds: Object.keys(spend.amounts).length, statement });
+    onDone({ ids: held.ids, mada: held.mada, total: spend.total, amounts: spend.amounts, compare: "all", exact: true, statement });
   };
   // After his statement: his own numbers are the answer, so the result opens. A month under what the page works
   // on goes through the kinds first, where he can set it right.
-  const doneStatement = (monthly: Record<DailyCat, number>, held: number[]) => {
+  const doneStatement = (monthly: Record<DailyCat, number>, held: Held) => {
     const spend = walletSpend(monthly);
     if (spend.total >= WALLET_MIN_TOTAL) doneSplit(spend, held, true);
     else setStep(3);
@@ -174,7 +197,7 @@ export function QuickEntry({
     setSheet(false);
     // From the start his cards are next; from the question about his month they are already answered.
     if (step === 0) setStep(1);
-    else doneStatement(forCards, ids);
+    else doneStatement(forCards, heldNow);
   };
 
   return (
@@ -242,20 +265,21 @@ export function QuickEntry({
           <h2 id="wq-cards" className="k-question" tabIndex={-1}>
             وش البطاقات اللي معك؟
           </h2>
-          <p className="k-text-2">اضغط بنكك واختر بطاقتك. البنوك الرقمية موجودة.</p>
-          <CardsPicker cards={cards} ids={ids} onToggle={toggle} />
-          <HeldLine cards={cards} ids={ids} />
+          <p className="k-text-2">اضغط بنكك واختر بطاقاتك: مدى والائتمانية. البنوك الرقمية موجودة.</p>
+          <CardsPicker cards={all} ids={picked} onToggle={toggle} />
+          <HeldLine cards={all} ids={picked} />
           <KBar>
             {/* After his statement his cards are the last question: the button opens the result. */}
-            <KButton block onClick={() => (filled ? doneStatement(filled, ids) : setStep(2))} disabled={ids.length === 0} testId="button-wallet-quick-cards-next">
+            <KButton block onClick={() => (filled ? doneStatement(filled, heldNow) : setStep(2))} disabled={picked.length === 0} testId="button-wallet-quick-cards-next">
               {filled ? doneLabel : "التالي"}
             </KButton>
-            {ids.length === 0 ? (
+            {picked.length === 0 ? (
               <KButton
                 variant="link"
                 onClick={() => {
                   setIds([]);
-                  if (filled) doneStatement(filled, []);
+                  setMada([]);
+                  if (filled) doneStatement(filled, NONE);
                   else setStep(2);
                 }}
                 testId="button-wallet-quick-none"

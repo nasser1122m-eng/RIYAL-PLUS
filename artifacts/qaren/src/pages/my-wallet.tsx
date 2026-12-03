@@ -28,6 +28,7 @@ import { ACCOUNTS_OPEN, ASK_PUBLIC } from "@/lib/features";
 import { WalletOffers, WalletPoints, WalletShops } from "@/components/rp/wallet-hub";
 import { usePageMeta } from "@/lib/page-meta";
 import { countHeldCards, trackEvent } from "@/lib/analytics";
+import { cleanMada, heldMada, isMadaId, madaCards, toggleMada } from "@/lib/mada";
 import { bankNameAr, shortCardName } from "@/lib/offer-words";
 import { categoryIcon } from "@/components/rp/category-icon";
 import { cardApplyTarget, trackCardApplyClick } from "@/lib/apply-link";
@@ -207,7 +208,7 @@ function CardPicker({
                   </span>
                   <span className="mw-pick-text">
                     <b>{c.nameAr}</b>
-                    <span>{bankNameAr(c.bank.slug, c.bank.nameAr)}</span>
+                    <span>{isMadaId(c.id) ? "بطاقة حسابك (الصراف)" : bankNameAr(c.bank.slug, c.bank.nameAr)}</span>
                   </span>
                   <span className="mw-pick-state">
                     {on ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
@@ -1086,6 +1087,11 @@ export default function MyWalletPage() {
   // Cards for companies are not a person's wallet.
   const cards = useMemo(() => all.filter((c) => !c.slug.endsWith("-business")), [all]);
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
+  // 1 Dec 2026 (the owner: «نضيف بطاقات مدى ضمن اختيار العميل لبطاقاته اللي يستخدمها عشان المقارنة»): each bank's mada
+  // card is a row wherever he picks his cards, before the bank's own (lib/mada.ts). It is not a catalogue card: it is
+  // kept by its bank, the server is never asked about it, and the page counts it as returning nothing.
+  const madaAll = useMemo(() => madaCards(cards), [cards]);
+  const pickable = useMemo(() => [...madaAll, ...cards], [madaAll, cards]);
 
   const [choice, setChoice] = useState<WalletChoice>(() => loadChoice());
   const [picking, setPicking] = useState(false);
@@ -1128,6 +1134,9 @@ export default function MyWalletPage() {
 
   const total = effectiveTotal(choice);
   const heldIds = choice.ids;
+  // His mada cards, and every card he picked as the pickers tick them (mada first, as they list it).
+  const myMada = useMemo(() => heldMada(choice.mada, madaAll), [choice.mada, madaAll]);
+  const pickedIds = useMemo(() => [...myMada.map((c) => c.id), ...choice.ids], [myMada, choice.ids]);
   // 18 Nov 2026 (Architect's update): one request gives his own wallet and the one we suggest from it; with no cards
   // held, the wallet suggested from nothing. Asked once the questions are answered.
   const { state, reply, retry } = useHoldings(heldIds, total, choice.amounts, choice.pref, true, !asking, choice.compare === "islamic", choice.cards === "own");
@@ -1159,15 +1168,33 @@ export default function MyWalletPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids.join(","), byId, h]);
 
-  const toggle = useCallback((id: number) => {
-    setChoice((c) => {
-      if (c.ids.includes(id)) return { ...c, ids: c.ids.filter((x) => x !== id) };
-      if (c.ids.length >= WALLET_MAX_CARDS) return c;
-      trackEvent("my_wallet_add", { card: id });
-      return { ...c, ids: [...c.ids, id] };
-    });
-  }, []);
-  const remove = useCallback((id: number) => setChoice((c) => ({ ...c, ids: c.ids.filter((x) => x !== id) })), []);
+  const toggle = useCallback(
+    (id: number) => {
+      if (isMadaId(id)) {
+        const slug = madaAll.find((c) => c.id === id)?.bank.slug;
+        if (slug) setChoice((c) => ({ ...c, mada: toggleMada(c.mada, slug) }));
+        return;
+      }
+      setChoice((c) => {
+        if (c.ids.includes(id)) return { ...c, ids: c.ids.filter((x) => x !== id) };
+        if (c.ids.length >= WALLET_MAX_CARDS) return c;
+        trackEvent("my_wallet_add", { card: id });
+        return { ...c, ids: [...c.ids, id] };
+      });
+    },
+    [madaAll],
+  );
+  const remove = useCallback(
+    (id: number) => {
+      if (isMadaId(id)) {
+        const slug = madaAll.find((c) => c.id === id)?.bank.slug;
+        if (slug) setChoice((c) => ({ ...c, mada: cleanMada(c.mada).filter((x) => x !== slug) }));
+        return;
+      }
+      setChoice((c) => ({ ...c, ids: c.ids.filter((x) => x !== id) }));
+    },
+    [madaAll],
+  );
 
   // «معي بطاقات» on the home page: straight to adding them (once, when the catalogue has arrived).
   const opened = useRef(false);
@@ -1195,9 +1222,9 @@ export default function MyWalletPage() {
     resetGuide("wallet");
     window.scrollTo({ top: 0 });
   };
-  const finishQuick = (q: Pick<WalletChoice, "ids" | "total" | "amounts" | "compare"> & { exact?: boolean; statement?: boolean }) => {
+  const finishQuick = (q: Pick<WalletChoice, "ids" | "mada" | "total" | "amounts" | "compare"> & { exact?: boolean; statement?: boolean }) => {
     clearDraft();
-    const next: WalletChoice = { ...choice, ids: q.ids, total: q.total, amounts: q.amounts, pref: "best", compare: q.compare };
+    const next: WalletChoice = { ...choice, ids: q.ids, mada: q.mada ?? [], total: q.total, amounts: q.amounts, pref: "best", compare: q.compare };
     setChoice(next);
     saveAsked();
     // His own numbers for each kind are not an estimate.
@@ -1205,7 +1232,7 @@ export default function MyWalletPage() {
     setEstimate(!q.exact);
     setAsking(false);
     // His statement's sums are never counted: only that he finished by it (lib/statement.ts keeps the same rule).
-    trackEvent("wallet_finish", { ...(q.statement ? { statement: true } : { total: q.total }), cards: q.ids.length, quick: true });
+    trackEvent("wallet_finish", { ...(q.statement ? { statement: true } : { total: q.total }), cards: q.ids.length, mada: (q.mada ?? []).length, quick: true });
     countHeldCards(q.ids);
     openHarvest(next);
   };
@@ -1323,7 +1350,7 @@ export default function MyWalletPage() {
       {asking && quick ? (
         <div className="k k-page" data-testid="wallet-ask">
           <KPageHeader title={part === "cards" ? "خلنا نرتّب مصاريفك" : "خلنا نحسب حصادك"} line={quickStep === 0 ? undefined : "بدون رقم بطاقة."} />
-          <QuickEntry cards={cards} initialIds={choice.ids} onDone={finishQuick} onDetailed={() => setQuick(false)} onStep={setQuickStep} doneLabel={part === "cards" ? "رتّب بطاقاتي" : "احسب حصادي"} />
+          <QuickEntry cards={cards} initialIds={choice.ids} initialMada={choice.mada} onDone={finishQuick} onDetailed={() => setQuick(false)} onStep={setQuickStep} doneLabel={part === "cards" ? "رتّب بطاقاتي" : "احسب حصادي"} />
           {/* 29 Nov 2026: the start is his statement, so this help waits for the question it is about (his month). */}
           <GuideBubble id="spend" when={quickStep === 2} title="خلنا نبدأ بصرفك">
             <p>كم تدفع تقريباً في شهر عادي على المقاضي، البنزين، المطاعم وغيرها؟ تقديرك يكفي.</p>
@@ -1337,7 +1364,7 @@ export default function MyWalletPage() {
             <h1>خلنا نحسب حصادك</h1>
             <Questions
               choice={choice}
-              held={choice.ids.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null)}
+              held={[...myMada, ...choice.ids.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null)]}
               start={askFrom}
               onPref={(pref) => change({ pref })}
               onPick={() => setPicking(true)}
@@ -1392,7 +1419,7 @@ export default function MyWalletPage() {
           busy={state === "loading" || loadingCards}
           failed={state === "error"}
           onRetry={retry}
-          onAdd={heldIds.length > 0 ? () => setPicking(true) : undefined}
+          onAdd={heldIds.length > 0 || myMada.length > 0 ? () => setPicking(true) : undefined}
           onTake={(id) => {
             trackEvent("my_wallet_take_suggested", { card: id });
             toggle(id);
@@ -1402,7 +1429,8 @@ export default function MyWalletPage() {
             remove(id);
           }}
           addRef={addRef}
-          onOwn={heldIds.length === 0 ? () => setPicking(true) : undefined}
+          onOwn={heldIds.length === 0 && myMada.length === 0 ? () => setPicking(true) : undefined}
+          mada={myMada}
           save={
             sug && planCount > 0
               ? {
@@ -1439,7 +1467,7 @@ export default function MyWalletPage() {
       {part === "cards" && !asking && view != null && rows.length > 0 ? <TourButton id="wallet" /> : null}
       <Tour id="wallet" when={part === "cards" && !asking && view != null && rows.length > 0} steps={WALLET_TOUR} />
 
-      <CardPicker open={picking} onOpenChange={setPicking} openerRef={addRef} cards={cards} ids={choice.ids} onToggle={toggle} />
+      <CardPicker open={picking} onOpenChange={setPicking} openerRef={addRef} cards={pickable} ids={pickedIds} onToggle={toggle} />
     </>
   );
 }

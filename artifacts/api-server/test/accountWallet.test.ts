@@ -40,6 +40,25 @@ describe("«محفظتي» in the account (loop 1, step 6)", () => {
     assert.equal("compare" in cleanAccountWallet({ choice: { ids: [3], compare: "gold" } }, now)!.choice, false);
   });
 
+  // 1 Dec 2026 (the owner: «نضيف بطاقات مدى ضمن اختيار العميل لبطاقاته»): his mada cards go with his wallet, by bank.
+  it("keeps the banks of his mada cards: known banks only, each once; a wallet without them is stored as before", () => {
+    const now = 1_800_000_000_000;
+    const w = cleanAccountWallet({ choice: { ids: [3], mada: ["sab", "alrajhi", "sab", "amex", "urpay", 7, null] }, asked: true, savedAt: now }, now)!;
+    assert.deepEqual(w.choice.mada, ["sab", "alrajhi"]);
+    assert.deepEqual(w.choice.ids, [3], "never among the catalogue's ids");
+    assert.equal("mada" in cleanAccountWallet({ choice: { ids: [3] } }, now)!.choice, false);
+    assert.equal("mada" in cleanAccountWallet({ choice: { ids: [3], mada: ["amex"] } }, now)!.choice, false);
+    assert.equal("mada" in cleanAccountWallet({ choice: { ids: [3], mada: "alrajhi" } }, now)!.choice, false);
+  });
+
+  it("a wallet of mada alone comes back from the account as it went in", async () => {
+    const t = Date.now() - 20_000;
+    const saved = await saveAccountWallet(userId, { choice: { ids: [], total: 6000, amounts: {}, pref: "best", mada: ["alrajhi"] }, asked: true, estimate: false, savedAt: t });
+    assert.deepEqual(saved!.choice.mada, ["alrajhi"]);
+    assert.deepEqual((await getAccountWallet(userId))!.choice.mada, ["alrajhi"]);
+    await db.execute(sql`delete from user_wallets where user_id = ${userId}`);
+  });
+
   it("has no wallet before the first sign-in copy", async () => {
     assert.equal(await getAccountWallet(userId), null);
   });
