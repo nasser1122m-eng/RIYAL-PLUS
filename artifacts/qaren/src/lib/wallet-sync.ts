@@ -16,9 +16,9 @@ export interface WalletSnapshot {
 
 export const WALLET_PULLED_EVENT = "rp-wallet-pulled";
 
-/** A wallet worth keeping: he answered the questions, or picked at least one card. */
+/** A wallet worth keeping: he answered the questions, or picked at least one card (his bank's mada card counts). */
 export function hasWallet(s: WalletSnapshot | null | undefined): s is WalletSnapshot {
-  return s != null && (s.asked || s.choice.ids.length > 0);
+  return s != null && (s.asked || s.choice.ids.length > 0 || (s.choice.mada?.length ?? 0) > 0);
 }
 
 export function sameWallet(a: WalletSnapshot, b: WalletSnapshot): boolean {

@@ -207,6 +207,7 @@ export function WalletDash({
   guest = false,
   statementKept = false,
   disclaimer,
+  mada = [],
 }: {
   total: number;
   /** «، وتبي أميال» when he asked for a kind of reward. */
@@ -249,6 +250,13 @@ export function WalletDash({
   /** His statement also filled «التزاماتي» and «صرفي» while he has no account: they wait for it (lib/guest.ts). */
   statementKept?: boolean;
   disclaimer?: string;
+  /**
+   * 1 Dec 2026 (the owner: «نضيف بطاقات مدى ضمن اختيار العميل لبطاقاته اللي يستخدمها عشان المقارنة»): the mada cards
+   * he says he pays with (lib/mada.ts). They are on the plate with his cards and return nothing in the sums, so with
+   * mada alone the comparison reads «الحين، بمدى: 0» against the wallet we suggest. They are in no figure of the
+   * engine's: not in `view`, not in `h`, not in the offers.
+   */
+  mada?: CreditCard[];
 }) {
   const [seen, setSeen] = useState<number | null>(null);
   const [offersShown, setOffersShown] = useState(4);
@@ -256,6 +264,9 @@ export function WalletDash({
   const [offerCat, setOfferCat] = useState<OfferCategory | null>(null);
 
   const own = heldIds.length > 0;
+  const hasMada = mada.length > 0;
+  /** Every card he says he holds: the count his cards are spoken of with («بطاقتك», «بطاقاتك»). */
+  const mineCount = (view?.held.length ?? 0) + mada.length;
   const waiting = !view || (busy && !view);
   const plan = view?.plan ?? [];
   const held = view?.held ?? [];
@@ -279,8 +290,8 @@ export function WalletDash({
           ? `${plan.length > 1 ? "البطاقات اللي نقترحها" : "البطاقة اللي نقترحها"} تكلّفك`
           : "صرفك يقدر يرجع لك"
         : net != null && net < 0
-          ? `${yours(held.length)} تكلّفك`
-          : `${yours(held.length)} ترجع لك`;
+          ? `${yours(mineCount)} تكلّفك`
+          : `${yours(mineCount)} ترجع لك`;
   const sub = waiting || empty ? null : !own ? (net != null && net < 0 ? null : "بالبطاقات اللي نقترحها") : kind && kind.kind !== "cash" ? `تجمع لك بالسنة ${kindLineAr(kind)}` : null;
   // What the welcome offers of the cards we suggest bring once (the ones worth saying), beside the year's figure.
   const welcomeSar = waiting ? 0 : plan.reduce((t, c) => t + (welcomeOf(c.r)?.sar ?? 0), 0);
@@ -332,6 +343,8 @@ export function WalletDash({
     setOffersShown(4);
   };
 
+  // What «now» is in the comparison: his cards, his mada card alone (which returns nothing), or no card at all.
+  const nowAr = own ? "بطاقاتك الحين" : hasMada ? "الحين، بمدى" : "الحين، بدون بطاقة";
   // The comparison needs a most to measure against: a suggested wallet that returns something after its fees.
   const showValue = !waiting && heldNet != null && maxNet != null && reach != null && (own || plan.length > 0);
   // «احفظها»: with no card of his own a member can keep the suggested wallet as his plan.
@@ -348,6 +361,7 @@ export function WalletDash({
       </KButton>
     ) : null;
 
+  const seenMada = seen == null ? null : (mada.find((c) => c.id === seen) ?? null);
   const seenCard = seen == null ? null : ([...held, ...plan].find((c) => c.card.id === seen) ?? null);
   const seenIsPlan = seenCard != null && plan.some((c) => c.card.id === seenCard.card.id);
   const seenPerks = seenCard ? [...seenCard.card.travelBenefitsAr, ...seenCard.card.insuranceBenefitsAr, ...seenCard.card.benefitsAr] : [];
@@ -384,8 +398,8 @@ export function WalletDash({
             جرّب مرة ثانية
           </KButton>
         ) : null}
-        {own && held.length > 0 ? (
-          <ul className={`wd-hand wd-hand--${held.length <= 4 ? held.length : "many"}`} data-testid="wallet-held" aria-label="بطاقاتك">
+        {(own && held.length > 0) || (hasMada && !waiting) ? (
+          <ul className={`wd-hand wd-hand--${mineCount <= 4 ? mineCount : "many"}`} data-testid="wallet-held" aria-label="بطاقاتك">
             {held.map((c) => (
               <li key={c.card.id} data-testid={`wallet-row-${c.card.slug}`}>
                 <button type="button" onClick={() => setSeen(c.card.id)} aria-label={`تفاصيل ${cardName(c.card)}`} data-testid={`button-wallet-card-${c.card.slug}`}>
@@ -407,9 +421,20 @@ export function WalletDash({
                 </button>
               </li>
             ))}
+            {mada.map((c) => (
+              <li key={c.id} data-testid={`wallet-row-${c.slug}`}>
+                <button type="button" onClick={() => setSeen(c.id)} aria-label={`تفاصيل ${cardName(c)}`} data-testid={`button-wallet-card-${c.slug}`}>
+                  <span className="wd-hand-art" aria-hidden>
+                    <CardArt card={c} />
+                  </span>
+                  <span className="wd-hand-name">{cardName(c)}</span>
+                  <span className="wd-hand-worth is-mada">بدون عائد</span>
+                </button>
+              </li>
+            ))}
           </ul>
         ) : null}
-        {own && onAdd && held.length < WALLET_MAX_CARDS ? (
+        {(own || hasMada) && onAdd && held.length < WALLET_MAX_CARDS ? (
           <button type="button" className="dy-add" onClick={onAdd} ref={addRef} data-testid="button-wallet-add">
             <Plus aria-hidden />
             أضف أو شيل بطاقة
@@ -446,10 +471,10 @@ export function WalletDash({
                 <small>من أقصى قيمة</small>
               </p>
             </div>
-            <div className="wd-bars" role="img" aria-label={`${own ? "بطاقاتك الحين" : "الحين، بدون بطاقة"} ${num(heldNet)} ريال بالسنة، وأقصى قيمة نقترحها ${num(maxNet)} ريال بالسنة`}>
+            <div className="wd-bars" role="img" aria-label={`${nowAr} ${num(heldNet)} ريال بالسنة، وأقصى قيمة نقترحها ${num(maxNet)} ريال بالسنة`}>
               <div className="wd-bar-row">
                 <p>
-                  <span data-testid="text-wallet-now-basis">{own ? "بطاقاتك الحين" : "الحين، بدون بطاقة"}</span>
+                  <span data-testid="text-wallet-now-basis">{nowAr}</span>
                   <b data-testid="text-wallet-now">
                     {num(heldNet)} <small>ريال</small>
                   </b>
@@ -475,7 +500,7 @@ export function WalletDash({
           {atTop ? (
             <p className="wd-verdict is-top" data-testid="wallet-verdict">
               <Check aria-hidden />
-              <span>{reach >= 100 ? `${yours(held.length)} تاخذ أقصى قيمة.` : `ما فيه بطاقة تزيدك ${num(UPGRADE_MIN_GAIN)} ريال بالسنة أو أكثر.`}</span>
+              <span>{reach >= 100 ? `${yours(mineCount)} تاخذ أقصى قيمة.` : `ما فيه بطاقة تزيدك ${num(UPGRADE_MIN_GAIN)} ريال بالسنة أو أكثر.`}</span>
             </p>
           ) : (
             <>
@@ -686,6 +711,16 @@ export function WalletDash({
         </Box>
       ) : null}
 
+      {/* With mada alone: the offers we read from the banks are on their credit cards, and the box says so. */}
+      {ready && !own && hasMada && onAdd ? (
+        <Box id="wd-offers" title="عروض بطاقاتك" icon={<Tag />} testId="wallet-offers-mada">
+          <p className="wd-note">عروض البنوك اللي نقراها على البطاقات الائتمانية. لو معك وحدة أضفها، وتطلع عروضها هنا.</p>
+          <KButton variant="secondary" block onClick={onAdd} testId="button-wallet-offers-add">
+            <Plus aria-hidden /> أضف بطاقة ائتمانية
+          </KButton>
+        </Box>
+      ) : null}
+
       {/* A visitor without an account: the way to keep his cards (lib/guest.ts). */}
       {guest && ready ? (
         <section className="wm-feature" aria-labelledby="wm-save-t" data-testid="wallet-save">
@@ -729,6 +764,36 @@ export function WalletDash({
           {welcomeSar > 0 ? " العرض الترحيبي مرة وحدة للبطاقة الجديدة، وحسبناه بس إذا صرفك عليها يوصّل شرط البنك." : ""} {disclaimer ?? ""}
         </p>
       ) : null}
+
+      {/* A mada card's sheet: why it is counted at nothing, in his words, and the way to take it off. */}
+      <KSheet open={seenMada != null} onOpenChange={(v) => (v ? undefined : setSeen(null))} title={seenMada ? cardName(seenMada) : ""} line={seenMada ? bankNameAr(seenMada.bank.slug, seenMada.bank.nameAr) : undefined}>
+        {seenMada ? (
+          <div className="wd-sheet" data-testid="wallet-mada-sheet">
+            <span className="wd-sheet-art" aria-hidden>
+              <CardArt card={seenMada} />
+            </span>
+            <p className="wd-sheet-money">
+              <b>0 ريال</b> بالسنة
+            </p>
+            <p className="wd-sheet-role">مدى تسحب من حسابك مباشرة، وما سجّلنا لها عائد منشور من البنك، فحسبناها صفر.</p>
+            <p className="wd-sheet-role">لو بنكك يعطيك نقاط على مدى، ما دخلت في حسابنا.</p>
+            {onRemove ? (
+              <KButton
+                variant="secondary"
+                block
+                onClick={() => {
+                  const id = seenMada.id;
+                  setSeen(null);
+                  onRemove(id);
+                }}
+                testId="button-wallet-mada-remove"
+              >
+                شيلها من بطاقاتي
+              </KButton>
+            ) : null}
+          </div>
+        ) : null}
+      </KSheet>
 
       {/* A card's own sheet: what it returns, what it is for, what it carries, and where its facts come from. */}
       <KSheet open={seenCard != null} onOpenChange={(v) => (v ? undefined : setSeen(null))} title={seenCard ? cardName(seenCard.card) : ""} line={seenCard ? bankNameAr(seenCard.card.bank.slug, seenCard.card.bank.nameAr) : undefined}>

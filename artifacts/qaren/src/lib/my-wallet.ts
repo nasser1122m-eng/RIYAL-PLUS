@@ -1,4 +1,5 @@
 import { COUNT, countAr } from "./names";
+import { cleanMada } from "./mada";
 /**
  * «محفظتي» (14 Nov 2026) — the cards a visitor already holds, kept in this browser only, and the words the
  * page puts around the figures the server computes (/api/advisor/holdings). No figure is worked out here:
@@ -54,6 +55,12 @@ export interface WalletChoice {
    * answered «islamic» while it was asked keeps that answer until its questions are answered again.
    */
   compare?: "all" | "islamic";
+  /**
+   * 1 Dec 2026 (the owner: «نضيف بطاقات مدى ضمن اختيار العميل لبطاقاته»): the banks whose mada card he says he pays
+   * with, by the bank's slug (lib/mada.ts). Apart from `ids` on purpose: a mada card is not a catalogue card, returns
+   * nothing in our sums, and is never asked about on the server. Unset when he picked none.
+   */
+  mada?: string[];
 }
 
 const KEY = "rp-my-wallet";
@@ -78,7 +85,8 @@ export function cleanChoice(raw: unknown): WalletChoice {
   }
   const pref = WALLET_PREFS.some((x) => x.key === r.pref) ? (r.pref as WalletPref) : "best";
   const compare = r.compare === "islamic" || r.compare === "all" ? (r.compare as "all" | "islamic") : undefined;
-  return { ids, plan, total: wholeBetween(r.total, WALLET_MIN_TOTAL, WALLET_MAX_TOTAL) ?? WALLET_DEFAULT_TOTAL, amounts, pref, ...(compare ? { compare } : {}) };
+  const mada = cleanMada(r.mada);
+  return { ids, plan, total: wholeBetween(r.total, WALLET_MIN_TOTAL, WALLET_MAX_TOTAL) ?? WALLET_DEFAULT_TOTAL, amounts, pref, ...(compare ? { compare } : {}), ...(mada.length > 0 ? { mada } : {}) };
 }
 
 export function loadChoice(): WalletChoice {
@@ -92,7 +100,7 @@ export function loadChoice(): WalletChoice {
 
 /** The same wallet whatever the key order: what «changed» means for the saved time below. */
 export function sameChoice(a: WalletChoice, b: WalletChoice): boolean {
-  const flat = (c: WalletChoice) => JSON.stringify([c.ids, c.plan ?? [], c.total, WALLET_CATS.map(({ key }) => c.amounts[key] ?? 0), c.pref, c.compare ?? "all"]);
+  const flat = (c: WalletChoice) => JSON.stringify([c.ids, c.plan ?? [], c.total, WALLET_CATS.map(({ key }) => c.amounts[key] ?? 0), c.pref, c.compare ?? "all", c.mada ?? []]);
   return flat(a) === flat(b);
 }
 
