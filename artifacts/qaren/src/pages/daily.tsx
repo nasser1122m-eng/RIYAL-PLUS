@@ -23,6 +23,7 @@ import {
   loadDaily,
   merchantKey,
   moneyAr,
+  opsAr,
   monthPlan,
   newId,
   paceAr,
@@ -39,6 +40,11 @@ import {
   type MonthSummary,
 } from "@/lib/daily";
 import { InvoiceSheet } from "@/components/rp/invoice-sheet";
+import { MoneyManager } from "@/components/rp/money-manager";
+import { useAuth } from "@/lib/auth";
+import { keptInAccount } from "@/lib/guest";
+import { boardOf } from "@/lib/money-manager";
+import { canSaveOf } from "@/lib/negotiate";
 import { StatementSheet } from "@/components/rp/statement-sheet";
 import { applyWallet, clearAdded, loadAdded, recurringToItems } from "@/lib/statement-apply";
 import { KIND_MAIN, SpendDonut, kindTone, type DonutPart } from "@/components/rp/spend-donut";
@@ -103,9 +109,6 @@ const dayAr = (at: string, today: string): string => {
 const lastMonthsAr = (n: number): string => (n === 2 ? "شهرين" : `${n} شهور`);
 
 const byLatest = (a: DailyTx, b: DailyTx): number => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0);
-
-/** A count of purchases as Arabic says it: «عملية واحدة», «عمليتين», «5 عمليات», «102 عملية». */
-const opsAr = (n: number): string => (n === 1 ? "عملية واحدة" : n === 2 ? "عمليتين" : n <= 10 ? `${n} عمليات` : `${n} عملية`);
 
 /**
  * Paid from his account in another country's money: his bank takes a fee for it that is not in our data, so the
@@ -194,6 +197,12 @@ const toneOf = (key: DailyCat): string => kindTone(key);
 
 /** The walk through the board on «صرفي» (components/home/tour.tsx). */
 const DAILY_TOUR: TourStep[] = [
+  // 2 Dec 2026: the page is three boxes. The walk says so first, then stops at what the open box holds (a stop
+  // whose part is not on the page is skipped, components/home/tour.tsx).
+  { target: '[data-testid="daily-tabs"]', title: "صرفي في ثلاث مربعات", text: "مديري المالي يرتّب لك صرفك من كشفك. ميزانيتي تتابع فيها شهرك. ودفعاتي فيها مواعيد اللي يتكرر عليك." },
+  { target: '[data-testid="manager-empty"]', title: "ابدأ بكشف حسابك", text: "ارفعه مرة وحدة، ويترتّب لك كل شي هنا. ما نسألك عن شي." },
+  { target: '[data-testid="manager-spent"]', title: "كم صرفت", text: "مجموع صرفك في الشهر، وهل هو أكثر أو أقل من الشهر اللي قبله." },
+  { target: '[data-testid="manager-notes"]', title: "ملاحظات مديرك", text: "اللي يستاهل تنتبه له: مبلغ انخصم مرتين، مبلغ زاد عليك، أو شهر صرفت فيه أكثر من اللي قبله." },
   { target: '[data-testid="daily-left"]', title: "كم باقي لك", text: "الرقم الكبير هو اللي باقي لك تصرفه هالشهر، وتحته كم تقدر تصرف باليوم." },
   { target: '[data-testid="spend-donut"]', title: "وين راح صرفك", text: "كل لون بند من بنود صرفك. اضغط اللون أو اسمه وشوف كم صرفت فيه." },
   { target: '[data-testid="button-daily-add"]', title: "أضف عملية", text: "سجّل أي شي دفعته: المبلغ والمتجر، ونحط له البند لحاله." },
@@ -203,10 +212,50 @@ const DAILY_TOUR: TourStep[] = [
   { target: '[data-testid="daily-commitments"]', title: "مواعيد الاشتراكات", text: "الدفعات الجاية عليك. افتح الشهر كامل، وأضف أي موعد لتقويم جوالك." },
 ];
 
+/**
+ * The three boxes of «صرفي» (2 Dec 2026, the owner: «نخلي فوق زي 3 مربعات بحيث إنها مقسمة كفكرة صرفي، مثلا صرفي،
+ * ميزانية»). One is open at a time, so the page is one screen of one idea instead of a long roll:
+ *  - «مديري المالي»: the board that reads what he holds and asks him nothing (components/rp/money-manager.tsx);
+ *  - «ميزانيتي»: the month's plan as it was, from «باقي لك» to «شهورك». A budget is asked for here only;
+ *  - «دفعاتي»: what he pays again and again, with its dates.
+ */
+type DailyTab = "manager" | "plan" | "bills";
+const TABS: { key: DailyTab; label: string; Icon: typeof Wallet }[] = [
+  { key: "manager", label: "مديري المالي", Icon: Sparkles },
+  { key: "plan", label: "ميزانيتي", Icon: Wallet },
+  { key: "bills", label: "دفعاتي", Icon: CalendarClock },
+];
+const TAB_KEY = "rp-daily-tab";
+const isTab = (v: unknown): v is DailyTab => v === "manager" || v === "plan" || v === "bills";
+/**
+ * The box the page opens on: the one he opened last. On a first visit, his board when «صرفي» holds a purchase; his
+ * budget when he has one and no purchase yet; and with neither, the board, which asks for nothing.
+ */
+function firstTab(): DailyTab {
+  try {
+    const kept = window.localStorage.getItem(TAB_KEY);
+    if (isTab(kept)) return kept;
+  } catch {
+    // The default below.
+  }
+  const daily = loadDaily();
+  if (daily.txs.length > 0) return "manager";
+  const wallet = loadChoice();
+  return daily.set || (loadAsked() && (wallet.ids.length > 0 || Object.keys(wallet.amounts).length > 0)) ? "plan" : "manager";
+}
+const keepTab = (tab: DailyTab): void => {
+  try {
+    window.localStorage.setItem(TAB_KEY, tab);
+  } catch {
+    // It opens on the default next time.
+  }
+};
+
 export default function DailyPage() {
-  usePageMeta({ title: "صرفي اليومي", description: "كم باقي لك تصرف هذا الشهر، وهل دفعت بأفضل بطاقة عندك. بياناتك محفوظة في حسابك." });
+  usePageMeta({ title: "صرفي اليومي", description: "كم باقي لك تصرف هذا الشهر، وهل دفعت بأفضل بطاقة عندك." });
   const [state, setState] = useState<DailyState>(loadDaily);
   const [kept, setKept] = useState(true);
+  const { isSignedIn: signedIn } = useAuth();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<DailyTx | null>(null);
   const [budgeting, setBudgeting] = useState(false);
@@ -221,6 +270,14 @@ export default function DailyPage() {
   // And the ones a statement added while he was on another page («بطاقاتي», «التزاماتي»): said once, at the top.
   const [fresh, setFresh] = useState<string[]>(loadAdded);
   const [allMonths, setAllMonths] = useState(false);
+  const [tab, setTab] = useState<DailyTab>(firstTab);
+  // The month on the board, by its first day; null: the latest that holds purchases.
+  const [boardStart, setBoardStart] = useState<string | null>(null);
+  const pickTab = (next: DailyTab) => {
+    setTab(next);
+    keepTab(next);
+    trackEvent("daily_tab", { tab: next });
+  };
   const wallet = useMemo(loadChoice, []);
   const { data: catalog = [] } = useListCards({ limit: 250 });
 
@@ -365,6 +422,16 @@ export default function DailyPage() {
     return [...by.values()].sort((a, b) => (a.start < b.start ? 1 : -1));
   }, [months, filed]);
 
+  // «مديري المالي»: everything «صرفي» holds, whoever recorded it, and what «التزاماتي» follows. Nothing is asked for it.
+  const board = useMemo(() => boardOf({ txs: state.txs, startDay: state.startDay, today, commitments: commits.items }, boardStart), [state.txs, state.startDay, today, commits.items, boardStart]);
+  const canSave = useMemo(() => canSaveOf(commits.items, today), [commits.items, today]);
+  const detailStarts = useMemo(() => new Set(monthRows.map((r) => r.start)), [monthRows]);
+  const openDetails = (start: string) => {
+    const row = monthRows.find((r) => r.start === start);
+    if (row?.filed) setAnalysing(row.filed);
+    else if (row?.plan) setReviewing(row.plan);
+  };
+
   const saveDrafts = (drafts: Draft[]) => {
     const next: DailyState = { ...state, txs: [...state.txs], merchantCats: { ...state.merchantCats }, last4: { ...state.last4 } };
     for (const d of drafts) {
@@ -386,31 +453,29 @@ export default function DailyPage() {
     trackEvent("daily_saved", { count: drafts.length, source: drafts[0]?.src ?? "manual" });
   };
 
-  if (!state.set) {
-    return (
-      <div className="k k-page dy" dir="rtl" data-testid="daily-setup">
-        <KPageHeader title="صرفي اليومي" line="حدّد ميزانية صرفك للشهر، ونقول لك كل يوم كم باقي لك." />
-        <BudgetForm
-          limits={wallet.ids.length > 0 || Object.keys(wallet.amounts).length > 0 ? limitsFromWallet(wallet, true) : state.limits}
-          fromWallet={wallet.ids.length > 0 || Object.keys(wallet.amounts).length > 0}
-          startDay={state.startDay}
-          action="اعتمد الميزانية"
-          onSave={(limits, startDay) => {
-            update({ ...state, set: true, limits, startDay });
-            trackEvent("daily_setup");
-          }}
-        />
-        <DeviceNote kept={kept} />
-      </div>
-    );
-  }
-
   const over = plan.left < 0;
+  // What each box says under its name: its own answer, in a few words.
+  const tabLine: Record<DailyTab, string> = {
+    // The month the board opens on, by its name: on the 2nd of a month «صرفت» alone would read as this month.
+    manager: board.opening ? `${board.opening.calendar ? board.opening.short : "صرفت"} ${moneyAr(Math.round(board.opening.total))}` : "ارفع كشفك",
+    plan: !state.set ? "حط ميزانيتك" : over ? `زايد ${moneyAr(Math.floor(Math.abs(plan.left)))}` : `باقي ${moneyAr(Math.floor(plan.left))}`,
+    bills: dueRows.length > 0 ? `${moneyAr(Math.round(commitMonth))} بالشهر` : "أضف دفعاتك",
+  };
+  // The arrows move between the boxes (the page reads from the right, so the right arrow goes back), Home and End to the ends.
+  const tabKey = (e: React.KeyboardEvent, key: DailyTab) => {
+    const at = TABS.findIndex((t) => t.key === key);
+    const to = e.key === "ArrowLeft" ? at + 1 : e.key === "ArrowRight" ? at - 1 : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : -1;
+    const next = TABS[to];
+    if (!next || next.key === key) return;
+    e.preventDefault();
+    pickTab(next.key);
+    window.requestAnimationFrame(() => document.getElementById(`dy-tab-${next.key}`)?.focus());
+  };
   const spentPct = budget > 0 ? Math.min(100, Math.max(0, (plan.spent / budget) * 100)) : 0;
   const dayPct = Math.min(100, (cycle.dayNo / cycle.days) * 100);
 
   return (
-    <div className="k k-page dy" dir="rtl" data-testid="daily-page">
+    <div className="k k-page dy" dir="rtl" data-testid={state.set ? "daily-page" : "daily-setup"}>
       <KPageHeader title="صرفي اليومي" />
 
       {/* 30 Nov 2026: what his statement added from another page, said first: it is what he came to see. */}
@@ -434,6 +499,168 @@ export default function DailyPage() {
         </button>
       ) : null}
 
+      {/* 2 Dec 2026 (the owner): three boxes, one open at a time. Each says its own answer in a few words. */}
+      <div className="dy-tabs" role="tablist" aria-label="أقسام صرفي" data-testid="daily-tabs">
+        {TABS.map(({ key, label, Icon }) => (
+          <button key={key} type="button" role="tab" id={`dy-tab-${key}`} aria-selected={tab === key} aria-controls="dy-panel" tabIndex={tab === key ? 0 : -1} className="dy-tab" onClick={() => pickTab(key)} onKeyDown={(e) => tabKey(e, key)} data-testid={`tab-daily-${key}`}>
+            <span className="dy-tab-icon" aria-hidden>
+              <Icon />
+            </span>
+            <b>{label}</b>
+            <small>{tabLine[key]}</small>
+          </button>
+        ))}
+      </div>
+
+      <div className="dy-panel" role="tabpanel" id="dy-panel" aria-labelledby={`dy-tab-${tab}`} data-testid={`daily-panel-${tab}`}>
+        {tab === "manager" ? (
+          <MoneyManager
+            board={board}
+            startDay={state.startDay}
+            walletIds={wallet.ids}
+            cardName={cardName}
+            canSave={canSave}
+            details={detailStarts}
+            onMonth={(start) => {
+              setBoardStart(start);
+              trackEvent("daily_manager_month", {});
+            }}
+            onStatement={() => setStatement(true)}
+            onPlan={() => pickTab("plan")}
+            onBills={() => pickTab("bills")}
+            onDetails={openDetails}
+          />
+        ) : tab === "bills" ? (
+          <>
+            {canSave >= 1 ? (
+              <a className="dy-fresh" href={SUBS} data-testid="link-bills-save">
+                <Sparkles aria-hidden />
+                <span>
+                  <b>تقدر توفّر لغاية {moneyAr(canSave)} ريال بالسنة</b>
+                  <small>من التزاماتك نفسها. شوف كيف في «التزاماتي».</small>
+                </span>
+                <ChevronLeft aria-hidden />
+              </a>
+            ) : null}
+      {/* 27 Nov 2026 (the owner): «مواعيد الاشتراكات». The nearest three; the arrow opens the month, where each goes into
+          his phone's calendar, alone or all at once. A date is set here (it is optional in «التزاماتي»). */}
+      <section className="dy-card" aria-labelledby="dy-due" data-testid="daily-commitments">
+        <div className="dy-card-head">
+          <span className="dy-card-icon" aria-hidden>
+            <CalendarClock />
+          </span>
+          <div>
+            <h2 id="dy-due">مواعيد الاشتراكات</h2>
+            <p>{dueRows.length === 0 ? "اللي يتكرر عليك دفعه، بمواعيده." : `تطلع منك ${moneyAr(Math.round(commitMonth))} ريال بالشهر.`}</p>
+          </div>
+          {dueRows.length > 0 ? (
+            <button type="button" className={`dy-info${dueOpen ? " is-open" : ""}`} onClick={() => setDueOpen((v) => !v)} aria-expanded={dueOpen} aria-label={dueOpen ? "اطوِ" : "شوف الشهر كامل"} data-testid="button-daily-due-more">
+              <ChevronDown aria-hidden />
+            </button>
+          ) : null}
+        </div>
+        {dueRows.length === 0 && pausedRows.length === 0 ? (
+          <a className="dy-commit" href={SUBS} data-testid="link-daily-add-commitments">
+            <span className="dy-commit-words">
+              <b>أضف اشتراكاتك وفواتيرك</b>
+              <span>تضيفها مرة وحدة في «التزاماتي»، وتطلع لك هنا بمواعيدها.</span>
+            </span>
+            <ChevronLeft aria-hidden />
+          </a>
+        ) : (
+          <>
+            <p className="dy-due-sum" data-testid="daily-commit-month" hidden>
+              {moneyAr(Math.round(commitMonth))}
+            </p>
+            <ul className="dy-due">
+              {(dueOpen ? dueRows : dueRows.slice(0, 3)).map((c) => {
+                const left = c.next ? daysBetween(today, c.next) : null;
+                return (
+                  <li key={c.id} className={left != null && left <= 3 ? "is-soon" : undefined} data-testid={`daily-due-${c.id}`}>
+                    <span className="dy-due-main">
+                      <b>{c.name}</b>
+                      <span>
+                        {moneyAr(amountOf(c))} ريال، {everyLabel(c.every)}
+                      </span>
+                    </span>
+                    {c.next ? (
+                      <span className="dy-due-when">
+                        <b>{daysAr(left!)}</b>
+                        <span>{dateAr(c.next)}</span>
+                      </span>
+                    ) : (
+                      <label className="dy-due-set">
+                        <span>حدّد موعده</span>
+                        <input type="date" min={today} onChange={(e) => /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) && changeCommit(c.id, (x) => ({ ...x, next: e.target.value }))} data-testid={`input-daily-due-${c.id}`} />
+                      </label>
+                    )}
+                    {dueOpen ? (
+                      <span className="dy-due-acts">
+                        {c.next ? (
+                          <button type="button" onClick={() => remind(c)} data-testid={`button-daily-remind-${c.id}`}>
+                            <CalendarPlus aria-hidden /> أضف للتقويم
+                          </button>
+                        ) : null}
+                        <button type="button" onClick={() => changeCommit(c.id, (x) => ({ ...x, status: "paused" }))} data-testid={`button-daily-pause-${c.id}`}>
+                          <CirclePause aria-hidden /> وقّفه
+                        </button>
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
+              {dueOpen
+                ? pausedRows.map((c) => (
+                    <li key={c.id} className="is-paused" data-testid={`daily-due-${c.id}`}>
+                      <span className="dy-due-main">
+                        <b>{c.name}</b>
+                        <span>موقوف مؤقتاً، {moneyAr(amountOf(c))} ريال</span>
+                      </span>
+                      <span className="dy-due-acts">
+                        <button type="button" onClick={() => changeCommit(c.id, (x) => ({ ...x, status: "active" }))} data-testid={`button-daily-resume-${c.id}`}>
+                          <CirclePlay aria-hidden /> كمّله
+                        </button>
+                      </span>
+                    </li>
+                  ))
+                : null}
+            </ul>
+            {dueOpen ? (
+              <div className="dy-due-foot">
+                {dueRows.some((c) => c.next) ? (
+                  <button type="button" className="dy-cal-all" onClick={remindAll} data-testid="button-daily-remind-all">
+                    <CalendarPlus aria-hidden /> أضف الكل لتقويم جوالك
+                  </button>
+                ) : null}
+                <a className="k k-link" href={SUBS} data-testid="link-daily-commitments">
+                  أضف أو عدّل في «التزاماتي»
+                </a>
+              </div>
+            ) : dueRows.length > 3 || pausedRows.length > 0 ? (
+              <button type="button" className="k k-link" onClick={() => setDueOpen(true)} data-testid="button-daily-due-all">
+                شوف الشهر كامل ({dueRows.length})
+              </button>
+            ) : null}
+          </>
+        )}
+      </section>
+          </>
+        ) : !state.set ? (
+          <>
+            <p className="dy-setup-line">حدّد ميزانية صرفك للشهر، ونقول لك كل يوم كم باقي لك.</p>
+            <BudgetForm
+              limits={wallet.ids.length > 0 || Object.keys(wallet.amounts).length > 0 ? limitsFromWallet(wallet, true) : state.limits}
+              fromWallet={wallet.ids.length > 0 || Object.keys(wallet.amounts).length > 0}
+              startDay={state.startDay}
+              action="اعتمد الميزانية"
+              onSave={(limits, startDay) => {
+                update({ ...state, set: true, limits, startDay });
+                trackEvent("daily_setup");
+              }}
+            />
+          </>
+        ) : (
+          <>
       {/* 27 Nov 2026 (the owner's pick of the boards): one dark plate holds the answer and the ring; then the statement
           under «أضف عملية», three small answers, one sentence of advice, and each kind against its limit. */}
       <section className={`dy-plate${over ? " is-over" : ""}`} aria-live="polite" data-testid="daily-left">
@@ -558,109 +785,6 @@ export default function DailyPage() {
         ) : null}
       </section>
 
-      {/* 27 Nov 2026 (the owner): «مواعيد الاشتراكات». The nearest three; the arrow opens the month, where each goes into
-          his phone's calendar, alone or all at once. A date is set here (it is optional in «التزاماتي»). */}
-      <section className="dy-card" aria-labelledby="dy-due" data-testid="daily-commitments">
-        <div className="dy-card-head">
-          <span className="dy-card-icon" aria-hidden>
-            <CalendarClock />
-          </span>
-          <div>
-            <h2 id="dy-due">مواعيد الاشتراكات</h2>
-            <p>{dueRows.length === 0 ? "اللي يتكرر عليك دفعه، بمواعيده." : `تطلع منك ${moneyAr(Math.round(commitMonth))} ريال بالشهر.`}</p>
-          </div>
-          {dueRows.length > 0 ? (
-            <button type="button" className={`dy-info${dueOpen ? " is-open" : ""}`} onClick={() => setDueOpen((v) => !v)} aria-expanded={dueOpen} aria-label={dueOpen ? "اطوِ" : "شوف الشهر كامل"} data-testid="button-daily-due-more">
-              <ChevronDown aria-hidden />
-            </button>
-          ) : null}
-        </div>
-        {dueRows.length === 0 && pausedRows.length === 0 ? (
-          <a className="dy-commit" href={SUBS} data-testid="link-daily-add-commitments">
-            <span className="dy-commit-words">
-              <b>أضف اشتراكاتك وفواتيرك</b>
-              <span>تضيفها مرة وحدة في «التزاماتي»، وتطلع لك هنا بمواعيدها.</span>
-            </span>
-            <ChevronLeft aria-hidden />
-          </a>
-        ) : (
-          <>
-            <p className="dy-due-sum" data-testid="daily-commit-month" hidden>
-              {moneyAr(Math.round(commitMonth))}
-            </p>
-            <ul className="dy-due">
-              {(dueOpen ? dueRows : dueRows.slice(0, 3)).map((c) => {
-                const left = c.next ? daysBetween(today, c.next) : null;
-                return (
-                  <li key={c.id} className={left != null && left <= 3 ? "is-soon" : undefined} data-testid={`daily-due-${c.id}`}>
-                    <span className="dy-due-main">
-                      <b>{c.name}</b>
-                      <span>
-                        {moneyAr(amountOf(c))} ريال، {everyLabel(c.every)}
-                      </span>
-                    </span>
-                    {c.next ? (
-                      <span className="dy-due-when">
-                        <b>{daysAr(left!)}</b>
-                        <span>{dateAr(c.next)}</span>
-                      </span>
-                    ) : (
-                      <label className="dy-due-set">
-                        <span>حدّد موعده</span>
-                        <input type="date" min={today} onChange={(e) => /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) && changeCommit(c.id, (x) => ({ ...x, next: e.target.value }))} data-testid={`input-daily-due-${c.id}`} />
-                      </label>
-                    )}
-                    {dueOpen ? (
-                      <span className="dy-due-acts">
-                        {c.next ? (
-                          <button type="button" onClick={() => remind(c)} data-testid={`button-daily-remind-${c.id}`}>
-                            <CalendarPlus aria-hidden /> أضف للتقويم
-                          </button>
-                        ) : null}
-                        <button type="button" onClick={() => changeCommit(c.id, (x) => ({ ...x, status: "paused" }))} data-testid={`button-daily-pause-${c.id}`}>
-                          <CirclePause aria-hidden /> وقّفه
-                        </button>
-                      </span>
-                    ) : null}
-                  </li>
-                );
-              })}
-              {dueOpen
-                ? pausedRows.map((c) => (
-                    <li key={c.id} className="is-paused" data-testid={`daily-due-${c.id}`}>
-                      <span className="dy-due-main">
-                        <b>{c.name}</b>
-                        <span>موقوف مؤقتاً، {moneyAr(amountOf(c))} ريال</span>
-                      </span>
-                      <span className="dy-due-acts">
-                        <button type="button" onClick={() => changeCommit(c.id, (x) => ({ ...x, status: "active" }))} data-testid={`button-daily-resume-${c.id}`}>
-                          <CirclePlay aria-hidden /> كمّله
-                        </button>
-                      </span>
-                    </li>
-                  ))
-                : null}
-            </ul>
-            {dueOpen ? (
-              <div className="dy-due-foot">
-                {dueRows.some((c) => c.next) ? (
-                  <button type="button" className="dy-cal-all" onClick={remindAll} data-testid="button-daily-remind-all">
-                    <CalendarPlus aria-hidden /> أضف الكل لتقويم جوالك
-                  </button>
-                ) : null}
-                <a className="k k-link" href={SUBS} data-testid="link-daily-commitments">
-                  أضف أو عدّل في «التزاماتي»
-                </a>
-              </div>
-            ) : dueRows.length > 3 || pausedRows.length > 0 ? (
-              <button type="button" className="k k-link" onClick={() => setDueOpen(true)} data-testid="button-daily-due-all">
-                شوف الشهر كامل ({dueRows.length})
-              </button>
-            ) : null}
-          </>
-        )}
-      </section>
-
       <section className="dy-lost" data-testid="daily-lost">
         <h2 className="dy-lost-title">الريال الضائع هذا الشهر</h2>
         {valued === 0 && wallet.ids.length < 2 ? (
@@ -682,9 +806,10 @@ export default function DailyPage() {
         )}
       </section>
 
+      {/* 2 Dec 2026: «مديرك المالي» is the first box now, so this says the one thing that is still to come. */}
       <section className="dy-soon" aria-labelledby="dy-soon-t" data-testid="daily-soon">
         <p className="dy-soon-tag">قريباً</p>
-        <h2 id="dy-soon-t">هدفك، ومديرك المالي الذكي</h2>
+        <h2 id="dy-soon-t">هدفك</h2>
         <ul>
           <li>
             <Target aria-hidden />
@@ -692,17 +817,8 @@ export default function DailyPage() {
               <b>حط هدف</b> مثل «أوفّر 500 ريال بالشهر»، ونرتّب لك أذكى طريق له من صرفك والتزاماتك.
             </span>
           </li>
-          <li>
-            <Sparkles aria-hidden />
-            <span>
-              <b>مديرك المالي الذكي</b> يعطيك نصايح من أرقامك أنت، وتسأله إذا احتجت مساعدة أو استشارة.
-            </span>
-          </li>
         </ul>
       </section>
-
-      <TourButton id="daily" />
-      <Tour id="daily" when steps={DAILY_TOUR} />
 
       <section aria-labelledby="dy-months" data-testid="daily-months">
         <h2 id="dy-months" className="k-section-title">
@@ -792,8 +908,14 @@ export default function DailyPage() {
           </KButton>
         ) : null}
       </section>
+          </>
+        )}
+      </div>
 
-      <DeviceNote kept={kept} />
+      <TourButton id="daily" />
+      <Tour id="daily" when steps={DAILY_TOUR} />
+
+      <DeviceNote kept={kept} account={keptInAccount(signedIn)} />
 
       <FiledSheet
         month={analysing}
@@ -833,7 +955,17 @@ export default function DailyPage() {
         startDay={state.startDay}
         cardName={cardName}
         today={today}
-        onClose={() => setAdded(null)}
+        onClose={() => {
+          // He has read what was added: the board that lays it out is what he sees next, on its latest month.
+          setAdded(null);
+          setBoardStart(null);
+          if (tab !== "manager") {
+            pickTab("manager");
+            window.scrollTo({ top: 0 });
+            // After the sheet has handed focus back to a button that is no longer on the page.
+            window.setTimeout(() => document.getElementById("dy-tab-manager")?.focus({ preventScroll: true }), 80);
+          }
+        }}
         onOpen={(t) => {
           setAdded(null);
           setEditing(t);
@@ -1184,7 +1316,7 @@ function AddedSheet({
         ) : null}
         <UnsaidBar count={waiting.length} cards={cards} onAssign={(pick) => onAssign(new Set(waiting.map((t) => t.id)), pick)} testId="daily-added-unsaid" />
         <p className="dy-review-line" data-testid="daily-added-where">
-          تلقاها تحت «شهورك»، كل شهر بتحليله. خطة شهرك ما تتأثر بها.
+          تلقاها مرتّبة في «مديري المالي»، كل شهر لحاله. خطة شهرك ما تتأثر بها.
         </p>
       </div>
       <Analysis a={a} today={today} />
@@ -1199,10 +1331,14 @@ function AddedSheet({
 }
 
 /** Where his entries live, said plainly; and when this browser would not keep them, that too. */
-function DeviceNote({ kept }: { kept: boolean }) {
+function DeviceNote({ kept, account }: { kept: boolean; account: boolean }) {
   return (
-    <p className="dy-device" data-testid="daily-device">
-      {kept ? "بياناتك محفوظة في حسابك: تلقاها لو غيّرت جهازك. ما نحفظ رصيدك ولا نص رسائل البنك، وما نشاركها مع أحد." : "متصفحك ما سمح لنا نحفظ. عملياتك بتروح لما تقفل الصفحة."}
+    <p className="dy-device" data-testid="daily-device" data-where={!kept ? "nowhere" : account ? "account" : "device"}>
+      {!kept
+        ? "متصفحك ما سمح لنا نحفظ. عملياتك بتروح لما تقفل الصفحة."
+        : account
+          ? "بياناتك محفوظة في حسابك: تلقاها لو غيّرت جهازك. ما نحفظ رصيدك ولا نص رسائل البنك، وما نشاركها مع أحد."
+          : "بياناتك محفوظة في هالجهاز بس، وتروح لو مسحت بيانات المتصفح. ما نحفظ رصيدك ولا نص رسائل البنك، وما نشاركها مع أحد."}
     </p>
   );
 }

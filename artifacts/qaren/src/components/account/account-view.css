@@ -14,7 +14,7 @@
 :root:not(#_):not(#_):not(#_) .acct-card-head p { margin: 0; color: var(--seal-ink-2, #3a5a4c); font-size: 14px; line-height: 1.5; }
 :root:not(#_):not(#_):not(#_) .acct-field { display: grid; gap: 6px; }
 :root:not(#_):not(#_):not(#_) .acct-field > span:first-child { color: var(--seal-ink, #0b3d2e); font-size: 15px; font-weight: 600; }
-:root:not(#_):not(#_):not(#_) .acct-field em { margin-inline-start: 6px; padding: 1px 10px; border-radius: 999px; background: var(--seal-note-2, #e3f0e8); color: var(--seal-ink-2, #3a5a4c); font-style: normal; font-size: 12.5px; font-weight: 600; }
+:root:not(#_):not(#_):not(#_) .acct-field em { margin-inline-start: 6px; padding: 1px 10px; border-radius: 999px; background: var(--seal-note-2, #e3f0e8); color: var(--seal-ink-2, #3a5a4c); font-style: normal; font-size: 13px; font-weight: 600; }
 :root:not(#_):not(#_):not(#_) .acct-field small { color: var(--seal-ink-2, #3a5a4c); font-size: 13.5px; line-height: 1.5; }
 :root:not(#_):not(#_):not(#_) .acct-input { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; border-radius: 14px; background: #fff; border: 1.5px solid var(--seal-line-2, #94b3a3); transition: border-color .2s, box-shadow .2s; }
 :root:not(#_):not(#_):not(#_) .acct-input:focus-within { border-color: var(--seal-money, #0a7a50); box-shadow: 0 0 0 3px rgb(10 122 80 / .18); }

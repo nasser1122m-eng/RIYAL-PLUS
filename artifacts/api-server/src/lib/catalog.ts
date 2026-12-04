@@ -29,6 +29,7 @@ import type {
   OfferBadge,
 } from "@workspace/api-zod";
 import { catalogObjectiveValue, deriveCatalogRating, type ScorableCard } from "./scoring";
+import { categoryCapsFor, spendTiersFor } from "./advisor/programs";
 
 export interface Catalog {
   banks: Bank[];
@@ -122,6 +123,10 @@ export function serializeCard(
     earnRates: row.earnRates,
     categories: row.categories,
     welcomeBonusAr: row.welcomeBonusAr,
+    // The caps and spend tiers every other figure of the card is valued with (`toScorable` in the cards
+    // routes): the figure on a card's row is then the figure the list is ordered by.
+    categoryCapsMonthly: categoryCapsFor(row.nameAr),
+    spendTiers: spendTiersFor(row.nameAr),
   } satisfies ScorableCard;
   const computedRating = deriveCatalogRating(scorable);
   const catalogNetValue = catalogObjectiveValue(scorable);
@@ -412,14 +417,8 @@ export async function loadCatalog(options: CatalogOptions = {}): Promise<Catalog
 }
 
 /** Offers usable with a specific card (active only). */
-/**
- * Personal credit and charge cards: the only cards «صمّم محفظتك», «أفضل بطاقة لك» and the current-card check
- * suggest. Prepaid, wallet and debit cards (card_type) and cards for companies (slug ending «-business») stay in
- * the catalogue and on their own pages, but are never offered as the credit card to get.
- */
-export function isPersonalCreditCard(card: Pick<CreditCard, "cardType" | "slug">): boolean {
-  return (card.cardType === "credit" || card.cardType === "charge") && !card.slug.endsWith("-business");
-}
+// The rule itself is in lib/advisor/pool.ts, beside the one for debit and prepaid cards, where no database is needed.
+export { isPersonalCreditCard } from "./advisor/pool";
 
 export function offersForCard(catalog: Catalog, card: CreditCard): Offer[] {
   return catalog.activeOffers.filter((o) =>

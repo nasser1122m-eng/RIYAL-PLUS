@@ -2,6 +2,7 @@ import { Router, type IRouter, type Request } from "express";
 import { z } from "zod";
 import type { CreditCard } from "@workspace/api-zod";
 import { isPersonalCreditCard, loadCatalog } from "../lib/catalog";
+import { suggestionCards, type PoolOnly } from "../lib/advisor/pool";
 import { DISCLAIMER_AR } from "../lib/scoring";
 import { toScorable } from "./cards";
 import { advise, ADVISOR_CATEGORIES, CATEGORY_AR, rewardKind, type AdvisorPreference, type AdvisorResult, type AdvisorSpend, type CardRewards } from "../lib/advisor/rewards";
@@ -563,7 +564,10 @@ const HeldIds = z.array(z.number().int().positive()).max(HOLDINGS_MAX_CARDS).def
 // islamicOnly (20 Nov 2026, Nasser's builder prompt): the visitor's answer to the first question, «وش نقارن بطاقتك
 // فيه؟». With it the suggested wallet draws only from the cards the database lists as Sharia-compliant, the same rule
 // as the demo's (Nasser, 20 Nov: «the database's flag»). Without it nothing changes.
-const HoldingsBody = z.object({ cardIds: HeldIds, ...WalletSpend, islamicOnly: z.boolean().optional() });
+// ownMoneyOnly (1 Dec 2026, the owner: «let them be able to choose only mada cards or it doesnt matter»): the cards
+// suggested are debit and prepaid cards, in place of credit cards (lib/advisor/pool.ts). His own cards are valued as
+// they are either way, and the two answers can be given together.
+const HoldingsBody = z.object({ cardIds: HeldIds, ...WalletSpend, islamicOnly: z.boolean().optional(), ownMoneyOnly: z.boolean().optional() });
 
 /** A card's name with its bank when the name alone does not say which bank («بطاقة بلاتينيوم الائتمانية»). */
 function fullName(card: CreditCard): string {
@@ -572,9 +576,12 @@ function fullName(card: CreditCard): string {
   return !short || card.nameAr.includes(short) ? card.nameAr : `${card.nameAr} (${short})`;
 }
 
-/** The cards Rayyan may put in a wallet or suggest: personal credit cards, of the wanted kind when one is asked for. */
-function poolFor(cards: CreditCard[], preference: AdvisorPreference) {
-  const pool = cards.filter(isPersonalCreditCard).map(toScorable);
+/**
+ * The cards Rayyan may put in a wallet or suggest: personal credit cards, of the wanted kind when one is asked for.
+ * `only` holds them to a visitor's answers (Sharia-compliant cards; debit and prepaid cards in place of credit ones).
+ */
+function poolFor(cards: CreditCard[], preference: AdvisorPreference, only: PoolOnly = {}) {
+  const pool = suggestionCards(cards, only).map(toScorable);
   return preference === "best" ? pool : pool.filter((c) => rewardKind(c) === preference);
 }
 
@@ -688,10 +695,12 @@ router.post("/advisor/holdings", async (req, res, next) => {
     // His own cards are valued as they are; only what we suggest is held to his answer. The single-card addition, the
     // best wallet and the opinion's words are worked out on every card, so they are left out with this answer.
     let suggested = fromAll;
-    if (body.islamicOnly) {
+    const only: PoolOnly = { islamic: body.islamicOnly === true, ownMoney: body.ownMoneyOnly === true };
+    const narrowed = only.islamic === true || only.ownMoney === true;
+    if (narrowed) {
       const catalog = await advisorCatalog();
       const held = sortedIds(body.cardIds).map((id) => catalog.cardById.get(id)).filter((c): c is CreditCard => c != null);
-      suggested = await suggestedFor(held, poolFor(catalog.cards.filter((c) => c.isIslamic === true), body.preference), spend, value);
+      suggested = await suggestedFor(held, poolFor(catalog.cards, body.preference, only), spend, value);
     }
     res.json({
       spend,
@@ -699,11 +708,12 @@ router.post("/advisor/holdings", async (req, res, next) => {
       mixed,
       preference: body.preference,
       islamicOnly: body.islamicOnly === true,
+      ownMoneyOnly: body.ownMoneyOnly === true,
       holdings: value,
-      addition: body.islamicOnly ? null : addition,
-      best: body.islamicOnly ? null : best,
+      addition: narrowed ? null : addition,
+      best: narrowed ? null : best,
       suggested,
-      opinionAr: body.islamicOnly ? null : (opinion?.textAr ?? null),
+      opinionAr: narrowed ? null : (opinion?.textAr ?? null),
       missingIds,
       disclaimerAr: DISCLAIMER_AR,
     });

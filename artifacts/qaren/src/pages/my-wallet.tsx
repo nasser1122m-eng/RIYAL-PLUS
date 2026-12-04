@@ -8,6 +8,9 @@ import { GuideBubble, resetGuide } from "@/components/home/guide-bubble";
 import { Tour, TourButton, type TourStep } from "@/components/home/tour";
 import { BeforeAfter } from "@/components/rp/wallet-before-after";
 import { guestStatementKept, isGuest } from "@/lib/guest";
+import { loadCommit } from "@/lib/commitments";
+import { canSaveOf } from "@/lib/negotiate";
+import { SAVED_CHANGED_EVENT, SAVED_PULLED_EVENT } from "@/lib/saved-sync";
 import { PayHere } from "@/components/rp/pay-here";
 import { Commitments } from "@/components/rp/commitments";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
@@ -1046,9 +1049,15 @@ function Offers({ reply, byId, own }: { reply: WalletOffersReply; byId: Map<numb
 
 // ------------------------------------------------------------------ the page
 
-/** The walk through the wallet's result: one stop for each part of it that is on the page. */
+/**
+ * The walk through the wallet's result: one stop for each part of it that is on the page. The first stop has two
+ * wordings (2 Dec 2026): a visitor with no card was told «هذي بطاقاتك» over a figure that is the cards we suggest.
+ * And the choice under the figure has a stop of its own.
+ */
 const WALLET_TOUR: TourStep[] = [
-  { target: '[data-testid="wallet-plate"]', title: "بطاقاتك وكم ترجع لك", text: "هذي بطاقاتك، والرقم هو اللي ترجّعه لك بالسنة على صرفك. من «أضف أو شيل بطاقة» تعدّلها أي وقت." },
+  { target: '[data-testid="wallet-plate"][data-own="1"]', title: "بطاقاتك وكم ترجع لك", text: "هذي بطاقاتك، والرقم هو اللي ترجّعه لك بالسنة على صرفك. من «أضف أو شيل بطاقة» تعدّلها أي وقت." },
+  { target: '[data-testid="wallet-plate"][data-own="0"]', title: "كم يقدر يرجع لك صرفك", text: "الرقم هو اللي يرجع لك بالسنة بالبطاقات اللي نقترحها. عندك بطاقات؟ أضفها من «أضف بطاقاتي اللي معي» ونحسب عليها." },
+  { target: '[data-testid="wallet-want"]', title: "وش تبي من بطاقاتك؟", text: "اختر كاش باك أو أميال أو نقاط، وأي نوع بطاقات. الرقم والاقتراح يتغيّرون على اختيارك." },
   { target: '[data-testid="wallet-value"]', title: "قيمة بطاقاتك", text: "الشريط الأول: كم ترجّع لك بطاقاتك الحين بالسنة. الشريط الثاني: أعلى مبلغ توصله لو أخذت اقتراحنا. والدائرة تقول كم وصلت منه." },
   { target: '[data-testid="wallet-steps"]', title: "وش نقترح عليك", text: "الخطوات اللي توصّلك لأقصى قيمة، وكل خطوة مكتوب كم تزيدك. إذا أخذت البطاقة، اضغط «أضفها لبطاقاتي» وتنضاف من هنا." },
   { target: '[data-testid="wallet-pay"]', title: "كيف تصرف صح", text: "لكل بند من صرفك، أي بطاقة تدفع فيها. واكتب اسم المتجر فوق ونقول لك البطاقة المناسبة له." },
@@ -1130,7 +1139,7 @@ export default function MyWalletPage() {
   const pickedIds = useMemo(() => [...myMada.map((c) => c.id), ...choice.ids], [myMada, choice.ids]);
   // 18 Nov 2026 (Architect's update): one request gives his own wallet and the one we suggest from it; with no cards
   // held, the wallet suggested from nothing. Asked once the questions are answered.
-  const { state, reply, retry } = useHoldings(heldIds, total, choice.amounts, choice.pref, true, !asking, choice.compare === "islamic");
+  const { state, reply, retry } = useHoldings(heldIds, total, choice.amounts, choice.pref, true, !asking, choice.compare === "islamic", choice.cards === "own");
   // The server did not find a stored card: it leaves the wallet here too.
   const missing = reply?.missingIds.join(",") ?? "";
   useEffect(() => {
@@ -1262,7 +1271,9 @@ export default function MyWalletPage() {
 
   // 18 Nov 2026: the result's three states, his cards («معك») and the cards we suggest («نقترح»), from one reply.
   const view = useMemo<ResultView | null>(() => {
-    if (!reply || (heldIds.length > 0 ? !heldH : !sug)) return null;
+    // 1 Dec 2026: a reply that suggests nothing to a visitor with no card is a result too (miles asked for from debit
+    // and prepaid cards: none gives them). It was read as «still on its way», and the page waited for ever.
+    if (!reply || (heldIds.length > 0 && !heldH)) return null;
     const { state: at, gapFirst } = resultState(sug, heldIds.length);
     const heldById = new Map((heldH?.cards ?? []).map((r) => [r.cardId, r]));
     const sugById = new Map((sugH?.cards ?? []).map((r) => [r.cardId, r]));
@@ -1294,6 +1305,20 @@ export default function MyWalletPage() {
   }, [reply, heldIds.join(","), byId, heldH, sug, sugH]);
   const planCount = view?.plan.length ?? 0;
   const today = riyadhToday();
+  // What his commitments could cost less a year, the figure «التزاماتي» opens on: «بطاقاتي» adds it to his cards' for
+  // the total (30 Nov 2026). Read again whenever they change: his statement adds them while this page is open, and
+  // an account brings its own after the page has opened.
+  const [commitSave, setCommitSave] = useState(() => canSaveOf(loadCommit().items, today));
+  useEffect(() => {
+    const again = () => setCommitSave(canSaveOf(loadCommit().items, today));
+    again();
+    window.addEventListener(SAVED_CHANGED_EVENT, again);
+    window.addEventListener(SAVED_PULLED_EVENT, again);
+    return () => {
+      window.removeEventListener(SAVED_CHANGED_EVENT, again);
+      window.removeEventListener(SAVED_PULLED_EVENT, again);
+    };
+  }, [today]);
   const fineOffers = offers && heldIds.length > 0 && offers.offers.length > 0 ? { list: [...offers.offers].sort((a, b) => a.endsAt.localeCompare(b.endsAt)).slice(0, 4), today, heldOf: (o: WalletOffer) => o.cardIds.map((id) => byId.get(id)).filter((c): c is CreditCard => c != null) } : null;
 
   // The card that carries his online payments, for «ادفعها من محفظتك» on «اشتراكاتي».
@@ -1324,7 +1349,7 @@ export default function MyWalletPage() {
     <>
       {asking && quick ? (
         <div className="k k-page" data-testid="wallet-ask">
-          <KPageHeader title={part === "cards" ? "خلنا نصمّم محفظتك" : "خلنا نحسب حصادك"} line={quickStep === 0 ? undefined : "بدون رقم بطاقة."} />
+          <KPageHeader title={part === "cards" ? "خلنا نرتّب مصاريفك" : "خلنا نحسب حصادك"} line={quickStep === 0 ? undefined : "بدون رقم بطاقة."} />
           <QuickEntry cards={cards} initialIds={choice.ids} initialMada={choice.mada} onDone={finishQuick} onDetailed={() => setQuick(false)} onStep={setQuickStep} doneLabel={part === "cards" ? "رتّب بطاقاتي" : "احسب حصادي"} />
           {/* 29 Nov 2026: the start is his statement, so this help waits for the question it is about (his month). */}
           <GuideBubble id="spend" when={quickStep === 2} title="خلنا نبدأ بصرفك">
@@ -1376,6 +1401,16 @@ export default function MyWalletPage() {
         <WalletDash
           total={total}
           prefAr={choice.pref === "best" ? "" : `، وتبي ${KIND_AR[choice.pref]}`}
+          pref={choice.pref}
+          onPref={(pref) => {
+            trackEvent("my_wallet_want", { pref });
+            change({ pref });
+          }}
+          cardsKind={choice.cards ?? "all"}
+          onCardsKind={(cards) => {
+            trackEvent("my_wallet_want", { cards });
+            change({ cards });
+          }}
           estimate={estimate}
           onEdit={editNumbers}
           view={view}
@@ -1422,6 +1457,7 @@ export default function MyWalletPage() {
           today={today}
           guest={isGuest(authLoaded, signedIn)}
           statementKept={guestStatementKept()}
+          commitSave={commitSave}
           disclaimer={reply && rows.length > 0 ? reply.disclaimerAr : undefined}
         />
       )}

@@ -22,6 +22,11 @@ export const LOGGED_EVENTS = [
   "offer_click",
   // 19 Nov 2026 (release A3): the first page of each visit, with the `?src=` its link carried (Growth's channels).
   "visit_start",
+  // 2 Dec 2026 (the first test with real people): a statement read on his device, or not read, with the file's kind
+  // and the reason (locked, a scan, no rows…), and a press on «اشترك». Nothing of what a statement holds.
+  "statement_ok",
+  "statement_failed",
+  "plus_offer_tap",
 ] as const;
 export type LoggedEvent = (typeof LOGGED_EVENTS)[number];
 

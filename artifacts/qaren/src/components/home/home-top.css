@@ -34,7 +34,7 @@
 :root:not(#_):not(#_):not(#_) .rh-path-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 8px 8px; border: 0; border-radius: 16px; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; transition: background .2s; }
 :root:not(#_):not(#_):not(#_) .rh-path-row:hover { background: rgb(243 251 246 / .08); }
 :root:not(#_):not(#_):not(#_) .rh-path-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--seal-plate, #0b3d2e); border: 2px solid var(--seal-cream, #f3fbf6); color: var(--seal-cream, #f3fbf6); font-size: 19px; font-weight: 700; }
-:root:not(#_):not(#_):not(#_) .rh-path li.is-end .rh-path-dot { background: var(--seal-gold, #7cf0b8); border-color: var(--seal-gold, #7cf0b8); color: var(--seal-plate, #0b3d2e); font-size: 12.5px; }
+:root:not(#_):not(#_):not(#_) .rh-path li.is-end .rh-path-dot { background: var(--seal-gold, #7cf0b8); border-color: var(--seal-gold, #7cf0b8); color: var(--seal-plate, #0b3d2e); font-size: 13px; }
 :root:not(#_):not(#_):not(#_) .rh-path-words { display: grid; gap: 1px; min-width: 0; }
 :root:not(#_):not(#_):not(#_) .rh-path-words b { color: var(--seal-cream, #f3fbf6); font-size: 18px; font-weight: 700; line-height: 1.4; }
 :root:not(#_):not(#_):not(#_) .rh-path-words span { color: var(--seal-cream-2, #c5ddd0); font-size: 14.5px; line-height: 1.5; }
@@ -189,7 +189,7 @@
 :root:not(#_):not(#_):not(#_) .rp-shot-cat { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 8px 12px; border-radius: 12px; background: var(--seal-paper, #f2f7f4); }
 :root:not(#_):not(#_):not(#_) .rp-shot-cat span { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .rp-shot-cat svg { width: 16px; height: 16px; color: var(--seal-money, #0a7a50); }
-:root:not(#_):not(#_):not(#_) .rp-shot-cat small { color: var(--seal-ink-2, #3a5a4c); font-size: 12.5px; }
+:root:not(#_):not(#_):not(#_) .rp-shot-cat small { color: var(--seal-ink-2, #3a5a4c); font-size: 13px; }
 :root:not(#_):not(#_):not(#_) .rp-shot-cat i { grid-column: 1 / -1; }
 :root:not(#_):not(#_):not(#_) .rp-shot-due { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: #FFF9EC; border: 1px solid #D9A441; font-size: 14px; }
 :root:not(#_):not(#_):not(#_) .rp-shot-due svg { width: 18px; height: 18px; color: #8A5A00; }
@@ -216,7 +216,7 @@
 :root:not(#_):not(#_):not(#_) .rf-front { border: 1px solid var(--seal-line, #cbddd2); background: linear-gradient(170deg, var(--seal-note, #fff), var(--seal-note-2, #e3f0e8)); color: var(--seal-ink, #0b3d2e); font: inherit; cursor: pointer; transition: border-color .2s, box-shadow .2s, transform .2s; }
 :root:not(#_):not(#_):not(#_) .rf-front:hover { border-color: var(--seal-money, #0a7a50); box-shadow: 0 16px 30px -20px rgb(6 34 25 / .5); transform: translateY(-2px); }
 :root:not(#_):not(#_):not(#_) .rf-front:focus-visible, :root:not(#_):not(#_):not(#_) .rf-back a:focus-visible, :root:not(#_):not(#_):not(#_) .rf-back button:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 3px; }
-:root:not(#_):not(#_):not(#_) .rf-front .rf-where { position: absolute; inset-block-start: 12px; inset-inline-start: 12px; margin: 0; padding: 2px 10px; border-radius: 999px; background: var(--seal-note-2, #e3f0e8); color: var(--seal-money, #0a7a50); font-size: 12.5px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .rf-front .rf-where { position: absolute; inset-block-start: 12px; inset-inline-start: 12px; margin: 0; padding: 2px 10px; border-radius: 999px; background: var(--seal-note-2, #e3f0e8); color: var(--seal-money, #0a7a50); font-size: 13px; font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .rf-flip.is-soon .rf-front .rf-where { background: var(--seal-plate, #0b3d2e); color: var(--seal-cream, #f3fbf6); }
 :root:not(#_):not(#_):not(#_) .rf-front .rf-icon { display: grid; place-items: center; width: 68px; height: 68px; margin-top: 14px; border-radius: 22px; background: var(--seal-plate, #0b3d2e); color: var(--seal-gold, #7cf0b8); box-shadow: 0 12px 22px -12px rgb(6 34 25 / .6); }
 :root:not(#_):not(#_):not(#_) .rf-front .rf-icon svg { width: 34px; height: 34px; }
@@ -254,7 +254,7 @@
 :root:not(#_):not(#_):not(#_) .rf-back ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; width: 100%; }
 :root:not(#_):not(#_):not(#_) .rf-back li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; color: var(--seal-cream, #f3fbf6); font-size: 14.5px; line-height: 1.6; }
 :root:not(#_):not(#_):not(#_) .rf-back li svg { width: 18px; height: 18px; margin-top: 3px; color: var(--seal-gold, #7cf0b8); }
-:root:not(#_):not(#_):not(#_) .rf-back li i { font-style: normal; margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; background: rgb(243 251 246 / .16); font-size: 12px; font-weight: 700; white-space: nowrap; }
+:root:not(#_):not(#_):not(#_) .rf-back li i { font-style: normal; margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; background: rgb(243 251 246 / .16); font-size: 13px; font-weight: 700; white-space: nowrap; }
 @media (min-width: 900px) { :root:not(#_):not(#_):not(#_) .rf-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } :root:not(#_):not(#_):not(#_) .rf-flip, :root:not(#_):not(#_):not(#_) .rf-inner { min-height: 300px; } :root:not(#_):not(#_):not(#_) .rf-back li { font-size: 15.5px; } }
 
 /* 26 Nov 2026: the stations and their card are one piece, and the line over them stays on one line where it fits. */

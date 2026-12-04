@@ -4,7 +4,7 @@ import { WALLET_CATS, type HoldingsReply, type WalletChoice } from "./my-wallet"
 import { operatorOf, talkOf } from "./negotiate";
 import type { Recurring } from "./statement";
 import { commitName, commitmentsFrom } from "./statement-commitments";
-import { ALTS, MOBILE_BRANDS, MOBILE_PLANS, NEEDS, SERVICES, TYPICAL_NEED, altRows, monthOfPlan, serviceTips } from "./subs-catalog";
+import { ALTS, MOBILE_BRANDS, MOBILE_PLANS, NEEDS, SERVICES, TYPICAL_NEED, altRows, monthOfPlan, serviceTips, wholeRiyals } from "./subs-catalog";
 
 /**
  * After his statement is read: what he could keep each month and each year with his life as it is, and the
@@ -142,7 +142,7 @@ const backFor = (r: Recurring, needGb: number | null, today: string): LineBack["
   const [c] = commitmentsFrom([{ ...r, needGb }], [], today);
   const plan = c ? talkOf(c, [c], today) : null;
   const best = plan?.kind === "mobile" ? plan.levers.flatMap((l) => (l.move ? [l.move] : [])).sort((a, b) => b.yearly - a.yearly)[0] : undefined;
-  const yearly = Math.floor(best?.yearly ?? 0);
+  const yearly = wholeRiyals(best?.yearly ?? 0);
   return best && yearly >= 1 ? { name: best.name, yearly } : null;
 };
 
@@ -192,7 +192,7 @@ export function subsBack(recurring: Recurring[], today: string): SubsBack {
   const monthlyOnes = recurring.filter((r) => !r.person && !r.varies && r.every === "month");
   const ways: Way[] = [];
   const add = (key: string, titleAr: string, yearly: number) => {
-    if (Math.floor(yearly) >= 1) ways.push({ key, titleAr, yearly: Math.floor(yearly) });
+    if (wholeRiyals(yearly) >= 1) ways.push({ key, titleAr, yearly: wholeRiyals(yearly) });
   };
 
   // Subscriptions: the plan he is on, by the company's name and its published price to the half riyal.

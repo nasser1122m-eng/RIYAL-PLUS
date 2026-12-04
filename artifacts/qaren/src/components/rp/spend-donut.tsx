@@ -18,6 +18,12 @@ export interface DonutPart {
   value: number;
   color: string;
   Icon?: LucideIcon;
+  /**
+   * Its share in whole per cent, when the page has already worked the shares out so that they add up to 100
+   * (lib/daily.ts, analyse): the ring then says the same number as the page's notes and lists. Without it, the share
+   * is the part's own rounding.
+   */
+  share?: number;
 }
 
 /**
@@ -34,10 +40,15 @@ const R = (SIZE - STROKE) / 2 - 6;
 const AROUND = 2 * Math.PI * R;
 const GAP = 3;
 
-export function SpendDonut({ parts, totalLabel, onPick }: { parts: DonutPart[]; totalLabel: string; onPick?: (key: string | null) => void }) {
+/**
+ * `idle` (2 Dec 2026): what the middle reads before he taps a colour, in place of the total. «مديري المالي» prints the
+ * month's total right above the ring, so its middle says which kind took most of it.
+ */
+export function SpendDonut({ parts, totalLabel, onPick, idle }: { parts: DonutPart[]; totalLabel: string; onPick?: (key: string | null) => void; idle?: { label: string; value: string; note: string } }) {
   const [active, setActive] = useState<string | null>(null);
   const total = parts.reduce((t, p) => t + p.value, 0);
   const on = parts.find((p) => p.key === active) ?? null;
+  const shareOf = (p: DonutPart): number => p.share ?? (total > 0 ? Math.round((p.value / total) * 100) : 0);
   const pick = (key: string) => {
     const next = active === key ? null : key;
     setActive(next);
@@ -86,7 +97,13 @@ export function SpendDonut({ parts, totalLabel, onPick }: { parts: DonutPart[]; 
               ) : null}
               <small>{on.label}</small>
               <b>{moneyAr(Math.round(on.value))}</b>
-              <em>{total > 0 ? Math.round((on.value / total) * 100) : 0}% من المجموع</em>
+              <em>{shareOf(on)}% من المجموع</em>
+            </>
+          ) : idle ? (
+            <>
+              <small>{idle.label}</small>
+              <b>{idle.value}</b>
+              <em>{idle.note}</em>
             </>
           ) : (
             <>
@@ -103,7 +120,7 @@ export function SpendDonut({ parts, totalLabel, onPick }: { parts: DonutPart[]; 
             <button type="button" className={active === p.key ? "is-on" : undefined} aria-pressed={active === p.key} onClick={() => pick(p.key)} data-testid={`donut-legend-${p.key}`}>
               <i style={{ background: p.color }} aria-hidden />
               {p.label}
-              <b>{total > 0 ? Math.round((p.value / total) * 100) : 0}%</b>
+              <b>{shareOf(p)}%</b>
             </button>
           </li>
         ))}

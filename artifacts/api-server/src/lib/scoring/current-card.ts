@@ -147,7 +147,7 @@ export function compareCurrentCard(
   if (!compared) return { ...base, gap: null, verdict: "no_best", reasons: [] };
   if (status !== "valued") return { ...base, gap: null, verdict: "unvalued", reasons: [] };
   if (compared.netValue == null) return { ...base, gap: null, verdict: "compared_unvalued", reasons: [] };
-  // A card left out of the ranking (e.g. unpublished minimum salary) can still out-earn the top card,
+  // A card left out of the ranking (e.g. a prepaid or business card) can still out-earn the top card,
   // and a chosen card can earn less than the visitor's: the gap is never negative.
   const gap = compared.cardId === currentCard.id ? 0 : Math.max(0, round(compared.netValue - estimate.netValue!));
   const verdict: CurrentCardVerdict = gap === 0 ? "best" : gap <= ALREADY_BEST_MARGIN_SAR ? "close" : "gap";

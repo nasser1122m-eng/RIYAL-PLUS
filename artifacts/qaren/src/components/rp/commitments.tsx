@@ -57,14 +57,16 @@ import { riyadhNow } from "@/lib/daily";
 import { StatementSheet } from "@/components/rp/statement-sheet";
 import { CommitDatesSheet } from "@/components/rp/commit-dates";
 import { TalkSheet } from "@/components/rp/commit-talk";
-import { PORTING, PORTING_NOTE_AR, backed, operatorOf, talkKind, talkOf } from "@/lib/negotiate";
+import { PORTING, PORTING_NOTE_AR, backed, canSaveOf, operatorOf, talkKind, talkOf } from "@/lib/negotiate";
 import { StatementTrial } from "@/components/rp/statement-trial";
 import { applyBudget, applyWallet, recurringToItems } from "@/lib/statement-apply";
-import { BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, SERVICES, money, storePriced } from "@/lib/subs-catalog";
+import { BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, SERVICES, money, storePriced, wholeRiyals } from "@/lib/subs-catalog";
 import { formatDate } from "@/lib/format";
 import "@/components/rp/daily.css";
 import "@/components/rp/commitments.css";
 import "@/components/rp/wallet-dash.css";
+import { useAuth } from "@/lib/auth";
+import { keptInAccount } from "@/lib/guest";
 
 /**
  * «التزاماتي» (26 Nov 2026, the owner's brief; lib/commitments.ts has its rules). It takes the place of «خفّض فواتيرك»
@@ -204,6 +206,8 @@ function download(name: string, text: string): void {
 export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCard[] }) {
   const [state, setState] = useState<CommitState>(loadCommit);
   const [kept, setKept] = useState(true);
+  // Said as it is: in his account only when he is signed in to one (lib/guest.ts).
+  const inAccount = keptInAccount(useAuth().isSignedIn);
   // 26 Nov 2026 (the owner: «خلّ التجربة سهلة لعميل أول مرة»): the page opens on his list. The dates are a second
   // view he opens when he wants it, and he sets them from «صرفي».
   // 28 Nov 2026 (the polish): one page. The two tabs are gone: what falls due sits over the list, where he sees it
@@ -274,8 +278,9 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
     const weight = (r: (typeof rows)[number]) => r.best?.yearly ?? r.sure ?? (r.ways || r.talk ? 0.5 : 0);
     return rows.sort((a, b) => weight(b) - weight(a));
   }, [active, state.items, today]);
-  // What a published price would keep him a year: the cheaper alternative's, or the one a talk stands on.
-  const canSave = Math.round(cheaper.reduce((t, r) => t + (r.best?.yearly ?? r.sure ?? 0), 0));
+  // What a published price would keep him a year: the cheaper alternative's, or the one a talk stands on. The same
+  // figure «بطاقاتي» adds to his cards' for the total (lib/negotiate.ts).
+  const canSave = useMemo(() => canSaveOf(state.items, today), [state.items, today]);
   const withAlt = cheaper.filter((r) => r.best).length;
   const withTalk = cheaper.filter((r) => !r.best && r.sure == null && (r.ways > 0 || r.talk)).length;
   const off = useMemo(() => inactive(state.items), [state.items]);
@@ -544,7 +549,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
                         {money(amountOf(c))} ريال · {everyLabel(c.every)}
                         {c.left != null ? ` · ${leftAr(c.left)}` : ""}
                       </span>
-                      <strong>{best ? `وفّر ${money(Math.round(best.yearly as number))} ريال بالسنة` : sure != null ? `وفّر لغاية ${money(Math.round(sure))} ريال بالسنة` : waiting ? "سؤال واحد ونشوف لك الأرخص" : talk ? "رسالة تفاوض جاهزة" : "طرق تدفع أقل"}</strong>
+                      <strong>{best ? `وفّر ${money(wholeRiyals(best.yearly as number))} ريال بالسنة` : sure != null ? `وفّر لغاية ${money(wholeRiyals(sure))} ريال بالسنة` : waiting ? "سؤال واحد ونشوف لك الأرخص" : talk ? "رسالة تفاوض جاهزة" : "طرق تدفع أقل"}</strong>
                     </div>
                     <button type="button" className="cm-more" onClick={() => setMenu(c)} aria-label={`خيارات ${c.name}`} data-testid={`more-${c.id}`}>
                       <MoreVertical aria-hidden />
@@ -668,8 +673,12 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
         </section>
       ) : null}
 
-      <p className="dy-device" data-testid="commit-device">
-        {kept ? "التزاماتك محفوظة في حسابك: تلقاها لو غيّرت جهازك. ما يشوفها غيرك، وما نشاركها مع أحد." : "متصفحك ما سمح لنا نحفظ. التزاماتك بتروح لما تقفل الصفحة."}
+      <p className="dy-device" data-testid="commit-device" data-where={!kept ? "nowhere" : inAccount ? "account" : "device"}>
+        {!kept
+          ? "متصفحك ما سمح لنا نحفظ. التزاماتك بتروح لما تقفل الصفحة."
+          : inAccount
+            ? "التزاماتك محفوظة في حسابك: تلقاها لو غيّرت جهازك. ما يشوفها غيرك، وما نشاركها مع أحد."
+            : "التزاماتك محفوظة في هالجهاز بس، وتروح لو مسحت بيانات المتصفح. ما يشوفها غيرك، وما نشاركها مع أحد."}
       </p>
 
       <CommitDatesSheet open={dating} items={undated} today={today} onClose={() => setDating(false)} onSave={(id, patch) => update({ ...loadCommit(), items: loadCommit().items.map((c) => (c.id === id ? { ...c, ...patch } : c)) })} />
@@ -1266,7 +1275,7 @@ function AltSheet({ item, all, today, onClose, onMove, onTalk }: { item: Commitm
                   {mixed && match ? <span className="aw-badge">يطابق اختيارك</span> : null}
                 </b>
                 <p>{a.lineAr}</p>
-                {a.yearly != null && a.yearly >= 1 ? <p className="cm-alt-save">وفّر {money(Math.round(a.yearly))} ريال بالسنة</p> : null}
+                {a.yearly != null && a.yearly >= 1 ? <p className="cm-alt-save">وفّر {money(wholeRiyals(a.yearly))} ريال بالسنة</p> : null}
                 <Source href={a.source} label="السعر من صفحة الشركة" />
                 {a.apply ? (
                   <KButton size="row" variant="secondary" onClick={() => (onMove(item, a), onClose())} testId={`button-move-${a.key}`}>

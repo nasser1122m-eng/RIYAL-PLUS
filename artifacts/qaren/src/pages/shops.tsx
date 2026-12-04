@@ -454,7 +454,7 @@ export function ShopPage() {
   const mineIds = choice.ids;
   // The upgrade line speaks about «صرفك كله», so it needs his answers: cards picked here alone are not enough.
   const [answered] = useState(() => loadAsked());
-  const { reply: hold } = useHoldings(answered ? mineIds : [], effectiveTotal(choice), choice.amounts, choice.pref, false, false, choice.compare === "islamic");
+  const { reply: hold } = useHoldings(answered ? mineIds : [], effectiveTotal(choice), choice.amounts, choice.pref, false, false, choice.compare === "islamic", choice.cards === "own");
   // 18 Nov 2026 (Architect's update §1): the upgrade line names a card of the result's suggested wallet, with the
   // result's gap, only at 200 riyals a year or more; «تقدير» while any card in the two wallets is not checked.
   const up = walletUpgrade(hold?.suggested);

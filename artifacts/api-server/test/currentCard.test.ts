@@ -91,9 +91,10 @@ test("within the margin counts as a strong choice; just outside it does not", ()
 });
 
 test("a card left out of the ranking that out-earns the top card is reported as best, never as a negative gap", () => {
-  // Unpublished minimum salary keeps a card out of rankCards, but it can still be valued.
-  const unranked = card({ id: 7, nameAr: "حد راتب غير معلن", minSalary: null, cashbackRate: 10 });
-  const result = compareCurrentCard([flat, unranked], unranked, profile);
+  // The ranking holds personal credit cards only, so a visitor's prepaid or business card is not in
+  // it, but it can still be valued. (An unpublished minimum salary no longer keeps a card out.)
+  const unranked = card({ id: 7, nameAr: "خارج الترتيب", cashbackRate: 10 });
+  const result = compareCurrentCard([flat], unranked, profile);
   assert.equal(result.best?.cardId, flat.id);
   assert.equal(result.gap, 0);
   assert.equal(result.verdict, "best");

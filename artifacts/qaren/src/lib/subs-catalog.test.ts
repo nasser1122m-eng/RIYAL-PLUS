@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_PLANS, NET_SPEEDS, OFFER_FRESH_DAYS, POWER, READ_ON, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, altRows, altsOf, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, isGymOffer, netIntroFor, netPlansFor, nextDue, offerFresh, offerLive, powerAfter, serviceTips, servicesOf } from "./subs-catalog";
+import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_PLANS, NET_SPEEDS, OFFER_FRESH_DAYS, POWER, READ_ON, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, altRows, altsOf, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, isGymOffer, monthOfPlan, netIntroFor, netPlansFor, nextDue, offerFresh, offerLive, perOfPlan, yearOfPlan, powerAfter, serviceTips, servicesOf } from "./subs-catalog";
 
 const tip = (picked: Record<string, string>, service: string) => serviceTips(picked).find((t) => t.service === service);
 const near = (a: number | null | undefined, b: number) => assert.ok(a != null && Math.abs(a - b) < 0.005, `${a} ≠ ${b}`);
@@ -51,7 +51,16 @@ describe("«خفّض فواتيرك»: the catalogue is sound", () => {
 
   it("the phone plans still answer as before", () => {
     const now = MOBILE_PLANS.find((p) => p.id === "stc-3plus")!;
-    assert.deepEqual(cheaperPlans(now, 30).map((p) => p.id), ["salam-99", "mobily-100", "zain-120"]);
+    // 1 Dec 2026: the order is by what a plan costs over a year. Salam's 113.85 is for thirty days (115.43 by the
+    // calendar month), so Mobily's 115 a month comes before it; by the printed price Salam stood first.
+    assert.deepEqual(cheaperPlans(now, 30).map((p) => p.id), ["mobily-100", "salam-99", "zain-120"]);
+    const [first, second] = cheaperPlans(now, 30);
+    assert.ok(first!.price > second!.price, "the printed price alone would put them the other way");
+    assert.ok(monthOfPlan(first!) < monthOfPlan(second!));
+    assert.equal(perOfPlan(first!), "بالشهر");
+    assert.equal(perOfPlan(second!), "كل 30 يوم");
+    // A plan sold by thirty days is never called cheaper than a plan that costs less over the year.
+    for (const cur of MOBILE_PLANS) for (const alt of cheaperPlans(cur, cur.dataGb, 9)) assert.ok(yearOfPlan(alt) < yearOfPlan(cur), `${alt.id} under ${cur.id}`);
     assert.equal(brandOf("stc")?.nameAr, "stc");
     assert.equal(brandOf("ps-plus")?.nameAr, "PlayStation Plus");
   });

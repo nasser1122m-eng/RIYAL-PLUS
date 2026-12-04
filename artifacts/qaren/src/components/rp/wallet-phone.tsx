@@ -34,12 +34,12 @@ export function worthAnotherTry(err: unknown): boolean {
  * The server's figures for the held cards and the wallet it suggests from them. With `askEmpty` a visitor with no cards
  * is asked about too (18 Nov 2026): the reply then carries only the wallet suggested from nothing. `retry` asks again.
  */
-export function useHoldings(ids: number[], total: number, amounts: WalletChoice["amounts"], pref: WalletPref = "best", track = true, askEmpty = false, islamicOnly = false) {
+export function useHoldings(ids: number[], total: number, amounts: WalletChoice["amounts"], pref: WalletPref = "best", track = true, askEmpty = false, islamicOnly = false, ownMoneyOnly = false) {
   const [state, setState] = useState<WalletState>("idle");
   const [reply, setReply] = useState<HoldingsReply | null>(null);
   const [again, setAgain] = useState(0);
   const turn = useRef(0);
-  const key = JSON.stringify([ids, total, amounts, pref, askEmpty, again, islamicOnly]);
+  const key = JSON.stringify([ids, total, amounts, pref, askEmpty, again, islamicOnly, ownMoneyOnly]);
   useEffect(() => {
     const mine = ++turn.current;
     if (ids.length === 0 && !askEmpty) {
@@ -53,7 +53,7 @@ export function useHoldings(ids: number[], total: number, amounts: WalletChoice[
       fetch("/api/advisor/holdings", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ cardIds: ids, monthlyTotal: total, amounts, preference: pref, ...(islamicOnly ? { islamicOnly: true } : {}) }),
+        body: JSON.stringify({ cardIds: ids, monthlyTotal: total, amounts, preference: pref, ...(islamicOnly ? { islamicOnly: true } : {}), ...(ownMoneyOnly ? { ownMoneyOnly: true } : {}) }),
       })
         .then((r) => (r.ok ? (r.json() as Promise<HoldingsReply>) : Promise.reject(new Error(String(r.status)))))
         .then((data) => {
@@ -78,7 +78,7 @@ export function useHoldings(ids: number[], total: number, amounts: WalletChoice[
       window.clearTimeout(timer);
       window.clearTimeout(later);
     };
-    // `key` stands for ids, total, amounts, pref, askEmpty and the retries.
+    // `key` stands for ids, total, amounts, pref, askEmpty, the retries and the two answers that narrow the cards.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   const retry = useCallback(() => setAgain((n) => n + 1), []);

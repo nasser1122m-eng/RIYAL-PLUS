@@ -10,11 +10,18 @@ import { ACCOUNTS_OPEN } from "./features";
  */
 export const GATED = ACCOUNTS_OPEN;
 
+/**
+ * Where what he entered is kept, said as it is (2 Dec 2026, before the first test with real people): in his account
+ * only when he is signed in to one. A visitor without an account, and everyone on an address where sign-in is not set
+ * up, has it in this browser only. «صرفي» and «التزاماتي» said «محفوظة في حسابك» to all of them.
+ */
+export const keptInAccount = (isSignedIn: boolean | null | undefined): boolean => ACCOUNTS_OPEN && isSignedIn === true;
+
 const VISIT = "rp-guest-visit";
 const SIGNED = "rp-signed";
 const WORKS = "rp-auth-ok";
-/** What a guest's try leaves in this browser: his wallet's answers and the bubbles he has closed. */
-const GUEST_KEYS = ["rp-my-wallet", "rp-my-wallet-asked", "rp-my-wallet-estimate", "rp-my-wallet-draft", "rp-my-wallet-saved-at", "rp-guide-spend", "rp-guide-wallet", "rp-tour-wallet"];
+/** What a guest's try leaves in this browser: his wallet's answers, the bubbles he has closed, and the box of «صرفي» he left open. */
+const GUEST_KEYS = ["rp-my-wallet", "rp-my-wallet-asked", "rp-my-wallet-estimate", "rp-my-wallet-draft", "rp-my-wallet-saved-at", "rp-guide-spend", "rp-guide-wallet", "rp-tour-wallet", "rp-daily-tab"];
 /**
  * 29 Nov 2026: a visitor's bank statement is the first step of «بطاقاتي», and it also fills «التزاماتي» and the
  * budget of «صرفي» on this device, so they are in his account the moment he makes one. Until then they are part of

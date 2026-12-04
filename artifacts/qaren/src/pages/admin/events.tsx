@@ -72,6 +72,9 @@ const EVENTS: { name: string; label: string }[] = [
   { name: "upgrade_click", label: "ضغط البطاقة المقترحة (يفوتك)" },
   { name: "member_home_view", label: "رجع للرئيسية ومعه محفظة" },
   { name: "visit_start", label: "بداية زيارة" },
+  { name: "statement_ok", label: "كشف حساب انقرأ" },
+  { name: "statement_failed", label: "كشف حساب ما انقرأ" },
+  { name: "plus_offer_tap", label: "ضغط «اشترك بـ 15 ريال»" },
 ];
 
 const FROM_LABELS: Record<string, string> = {

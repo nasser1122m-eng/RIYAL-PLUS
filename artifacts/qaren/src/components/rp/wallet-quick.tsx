@@ -180,7 +180,11 @@ export function QuickEntry({
   // the budget of «صرفي», the repeating payments he left ticked go to «التزاماتي», and his spending answers «بطاقاتي».
   // 30 Nov 2026 (the owner: «ما يطلع الالتزامات ويسجلها ولا يطلع العمليات في صرفي»): and the purchases themselves
   // go among the operations of «صرفي», one by one.
-  const takeStatement = (monthly: Record<DailyCat, number>, ticked: Recurring[], ops: DailyTx[]) => {
+  // 30 Nov 2026 (the owner: «make sure its showing how much tottal they save after uploading the kashf 7sab»): his
+  // cards are worked out on `forCards`, the spending the sheet's figure counted for them (his purchases and the
+  // repeating payments a card pays for), so the page after the sheet shows for his cards the very part the total
+  // carried. The budget of «صرفي» stays his purchases alone.
+  const takeStatement = (monthly: Record<DailyCat, number>, ticked: Recurring[], ops: DailyTx[], forCards: Record<DailyCat, number>) => {
     // For a visitor without an account they are part of his try, and go with it (lib/guest.ts): only when nothing
     // was kept in either before his statement.
     const nothingKept = !SAVED_KINDS.some((kind) => hasContent(kind, readLocalSaved(kind)?.data));
@@ -188,12 +192,12 @@ export function QuickEntry({
     if (ticked.length > 0) applyCommitments(ticked);
     applyOps(ops);
     if (nothingKept || guestStatementKept()) noteGuestStatement();
-    setFilled(monthly);
-    setTotal(walletSpend(monthly).total);
+    setFilled(forCards);
+    setTotal(walletSpend(forCards).total);
     setSheet(false);
     // From the start his cards are next; from the question about his month they are already answered.
     if (step === 0) setStep(1);
-    else doneStatement(monthly, heldNow);
+    else doneStatement(forCards, heldNow);
   };
 
   return (

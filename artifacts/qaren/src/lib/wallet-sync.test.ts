@@ -42,6 +42,17 @@ describe("«محفظتي» between the browser and the account", () => {
     assert.equal(sameWallet(a, { ...a, estimate: true }), false);
   });
 
+  it("every part of the choice counts: a copy without one of them is another wallet", () => {
+    // 2 Dec 2026: the account dropped «Sharia-compliant cards only». Saved at the same moment, its copy differed
+    // from the browser's, was taken on the next visit, and his choice was gone. The account keeps it now
+    // (api-server lib/account-wallet), and what it sends back reads as the same wallet.
+    const mine: WalletSnapshot = { ...w([3], 100), choice: { ...w([3], 100).choice, compare: "islamic", cards: "own" } };
+    assert.equal(syncDirection(mine, w([3], 100)), "pull", "a copy without his choices replaces his own: this is how they were lost");
+    const kept = accountWallet({ wallet: { choice: { ids: [3], plan: [], total: 8000, amounts: { dining: 2000 }, pref: "best", compare: "islamic", cards: "own" }, asked: true, estimate: false, savedAt: 100 } })!;
+    assert.equal(sameWallet(mine, kept), true);
+    assert.equal(syncDirection(mine, kept), "none");
+  });
+
   it("reads the account's answer safely", () => {
     assert.equal(accountWallet({ wallet: null }), null);
     assert.equal(accountWallet("x"), null);

@@ -9,7 +9,7 @@ export const COMPANY = {
   email: "contact@riyalplus.org" as string | null,
   city: null as string | null,
   /** Date the privacy policy and terms drafts were last edited (ISO). */
-  policiesUpdated: "2026-10-22",
+  policiesUpdated: "2026-12-02",
 };
 
 export const PENDING_DETAIL = "يُضاف قبل الإطلاق";

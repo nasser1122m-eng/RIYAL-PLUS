@@ -51,7 +51,7 @@ export function HomeWallet({ cards, hero = false }: { cards: CreditCard[]; hero?
 
   const ids = own ? choice.ids : built;
   const total = own ? effectiveTotal(choice) : spend;
-  const { state, reply } = useHoldings(ids, total, own ? choice.amounts : {}, own ? choice.pref : "best", false, false, choice.compare === "islamic");
+  const { state, reply } = useHoldings(ids, total, own ? choice.amounts : {}, own ? choice.pref : "best", false, false, choice.compare === "islamic", choice.cards === "own");
   const h = reply?.holdings ?? null;
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   const byCard = useMemo(() => new Map((h?.cards ?? []).map((r) => [r.cardId, r])), [h]);

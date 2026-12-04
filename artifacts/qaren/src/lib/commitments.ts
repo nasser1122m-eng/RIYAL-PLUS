@@ -1,6 +1,6 @@
 import { noteSaved } from "./saved-sync";
 import { merchantKey } from "./daily";
-import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_SPEEDS, READ_ON, READ_ON_3, SERVICES, altRows, cheaperPlans, money, nextDue, serviceTips, type AltBill } from "./subs-catalog";
+import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_SPEEDS, READ_ON, READ_ON_3, SERVICES, altRows, cheaperPlans, money, nextDue, perOfPlan, serviceTips, wholeRiyals, yearOfPlan, type AltBill } from "./subs-catalog";
 
 /**
  * «التزاماتي» (26 Nov 2026, the owner's brief): everything he pays again and again (subscriptions, the phone, the
@@ -509,8 +509,9 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string):
         out.push({
           key: p.id,
           titleAr: `${brandName(p.brand)} ${p.name}`,
-          lineAr: `${money(p.price)} ريال بالشهر بدل ${money(now.price)}. ${p.dataGb == null ? "إنترنت بلا حدود" : `${p.dataGb} جيجا`}، ${p.minutesAr}.${p.was ? ` سعر مخفّض من ${money(p.was)} حسب صفحة الشركة.` : ""}`,
-          yearly: (now.price - p.price) * 12,
+          lineAr: `${money(p.price)} ريال ${perOfPlan(p)} بدل ${money(now.price)}. ${p.dataGb == null ? "إنترنت بلا حدود" : `${p.dataGb} جيجا`}، ${p.minutesAr}.${p.was ? ` سعر مخفّض من ${money(p.was)} حسب صفحة الشركة.` : ""}`,
+          // Over a year as each is sold: a plan by thirty days is paid 365/30 times, not twelve (lib/subs-catalog.ts).
+          yearly: Math.round((yearOfPlan(now) - yearOfPlan(p)) * 100) / 100,
           term: "short",
           source: p.source ?? brand?.source ?? "",
           readOn: brand?.readOn ?? READ_ON,
@@ -600,7 +601,7 @@ export function hintOf(c: Commitment, all: Commitment[], pay: PayCard | null, to
   if (c.status !== "active") return null;
   const alt = alternativesOf(c, all, today).find((a) => a.yearly != null && a.yearly >= 1);
   const byCard = pay && pay.ratePct != null && pay.ratePct > 0 && c.ref?.type === "service" && payCardId(c.pay) !== pay.cardId && c.pay !== "sadad" && c.pay !== "transfer" && c.pay !== "cash" ? round2((yearlyOf(c) * pay.ratePct) / 100) : 0;
-  const altHint: Hint | null = alt ? { kind: "alt", textAr: `بديل أرخص: وفّر ${money(Math.round(alt.yearly as number))} ريال بالسنة`, yearly: alt.yearly as number } : null;
+  const altHint: Hint | null = alt ? { kind: "alt", textAr: `بديل أرخص: وفّر ${money(wholeRiyals(alt.yearly as number))} ريال بالسنة`, yearly: alt.yearly as number } : null;
   const cardHint: Hint | null = byCard >= 1 && pay ? { kind: "card", textAr: `ادفعه بـ${pay.name}: يرجع لك ${money(Math.round(byCard))} ريال بالسنة`, yearly: byCard } : null;
   if (altHint && cardHint) return altHint.yearly >= cardHint.yearly ? altHint : cardHint;
   return altHint ?? cardHint;
