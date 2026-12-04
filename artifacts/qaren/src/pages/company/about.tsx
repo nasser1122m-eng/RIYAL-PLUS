@@ -55,10 +55,10 @@ export default function AboutPage() {
                 </>}
                 {CARDS_ONLY && <>
                   <li>
-                    <InlineLink href="/commitments">التزاماتي</InlineLink>: اشتراكاتك وفواتيرك في مكان واحد، ووين تلقاها أرخص. تفتح بحسابك.
+                    <InlineLink href="/commitments">التزاماتي</InlineLink>: اشتراكاتك وفواتيرك في مكان واحد، ووين تلقاها أرخص.
                   </li>
                   <li>
-                    <InlineLink href="/daily">صرفي</InlineLink>: كم باقي لك هذا الشهر على كل بند، ومواعيد دفعاتك. تفتح بحسابك.
+                    <InlineLink href="/daily">صرفي</InlineLink>: كم باقي لك هذا الشهر على كل بند، ومواعيد دفعاتك.
                   </li>
                 </>}
                 {!isClosed("/offers") && <li>

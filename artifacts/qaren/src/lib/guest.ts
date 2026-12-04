@@ -160,6 +160,10 @@ export function clearOnSignOut(): void {
   clearTry();
 }
 
-/** The pages that open with an account only. */
-const MEMBER_PAGES = ["/commitments", "/daily", "/deals"];
+/**
+ * The pages that open with an account only. None since 4 Dec 2026 (the owner: «ما يحتاج تسجيل دخول للحساب عشان يكمل،
+ * بس يكون تسجيل دخول عشان يحفظ المحفظة حقته، لكن كل الفيتشرز تكون مفتوحة»): «التزاماتي», «صرفي» and «عروضي» open to
+ * everyone. An account is for keeping: without one his wallet's answers still go with the visit, as above.
+ */
+const MEMBER_PAGES: string[] = [];
 export const isMemberPage = (path: string): boolean => MEMBER_PAGES.some((root) => path === root || path.startsWith(`${root}/`) || path.startsWith(`${root}?`));

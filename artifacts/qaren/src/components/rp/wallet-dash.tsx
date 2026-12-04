@@ -434,15 +434,11 @@ export function WalletDash({
                   من الالتزامات <b>{num(commitPart)}</b>
                 </li>
               </ul>
-              {guest ? null : <ChevronLeft size={22} aria-hidden />}
+              <ChevronLeft size={22} aria-hidden />
             </>
           );
-          // The commitments' part opens on «التزاماتي», where each one says its own. Closed to a visitor without an account.
-          return guest ? (
-            <div className="wd-total" data-testid="wallet-total">
-              {inner}
-            </div>
-          ) : (
+          // The commitments' part opens on «التزاماتي», where each one says its own.
+          return (
             <Link href="/commitments" className="wd-total" onClick={() => trackEvent("wallet_total_commitments", {})} data-testid="wallet-total">
               {inner}
             </Link>
@@ -842,7 +838,7 @@ export function WalletDash({
           <p className="wm-feature-line" data-testid="wallet-save-line">
             {statementKept
               ? "كشفك عبّى التزاماتك وميزانيتك وعملياتك بعد. بدون حساب تروح مع نهاية زيارتك؛ احفظها الحين وتلقاها في «التزاماتي» و«صرفي»."
-              : "بدون حساب ما نحفظ أجوبتك، وتعيد الأسئلة كل مرة. احفظها الحين، وتنفتح لك «التزاماتي» و«صرفي» و«عروضي»."}
+              : "بدون حساب ما نحفظ أجوبتك، وتعيد الأسئلة كل مرة. احفظها الحين وتلقاها كل ما رجعت."}
           </p>
           <Link href={`/sign-up?redirect_url=${encodeURIComponent("/my-wallet")}`} className="wm-feature-btn" onClick={() => trackEvent("wallet_save_cards", {})} data-testid="link-wallet-save-cards">
             احفظ بطاقاتي
@@ -856,7 +852,7 @@ export function WalletDash({
       {/* What the sum rests on, and the engine's own disclaimer: once, at the foot. */}
       {/* 28 Nov 2026 (the owner: «زيد نهاية الصفحة زر… ينتقل للالتزامات»): a member's next step on the path, at the
           end of his wallet. A visitor without an account has the card above instead («التزاماتي» opens with one). */}
-      {!guest && ready ? (
+      {ready ? (
         <section className="wm-feature" aria-labelledby="wm-next-t" data-testid="wallet-next">
           <p className="wm-feature-tag">
             <Check size={16} aria-hidden /> رتّبنا بطاقاتك
