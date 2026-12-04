@@ -460,3 +460,7 @@
 :root:not(#_):not(#_):not(#_) .st-sample-line { margin: -4px 0 0; }
 :root:not(#_):not(#_):not(#_) .st.is-sample [data-testid="button-statement-ops"], :root:not(#_):not(#_):not(#_) .st.is-sample [data-testid="button-statement-commitments"], :root:not(#_):not(#_):not(#_) .st.is-sample [data-testid="statement-next-note"], :root:not(#_):not(#_):not(#_) .st.is-sample [data-testid="button-statement-again"] { display: none; }
 :root:not(#_):not(#_):not(#_) .st.is-sample [data-testid="button-statement-pitch"], :root:not(#_):not(#_):not(#_) .st.is-sample [data-testid="statement-pitch-guarantee"] { display: none; }
+:root:not(#_):not(#_):not(#_) .st-choice { display: grid; gap: 8px; }
+:root:not(#_):not(#_):not(#_) .st-choice-q { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: 16px; font-weight: 700; line-height: 1.6; text-align: center; }
+:root:not(#_):not(#_):not(#_) .st-choice-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+:root:not(#_):not(#_):not(#_) .st-choice-note { margin: 0; color: var(--seal-ink-2, #3a5a4c); font-size: 14px; line-height: 1.6; text-align: center; }

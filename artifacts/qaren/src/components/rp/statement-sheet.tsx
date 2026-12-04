@@ -359,6 +359,13 @@ export function StatementSheet({
   // above counted (lib/statement-pitch.ts, `cardsMonthly`). 30 Nov 2026: both ways out of the sheet hand on both, so
   // «بطاقاتي» opens on the figure's own cards part whichever button he pressed. Until then «كمّل» handed on the
   // purchases alone, and the page after the sheet showed a smaller figure for the cards than the total had counted.
+  // «أعبّي بنفسي»: the sheet closes on the page's own questions (as a step of «بطاقاتي», the questions in its place).
+  const manual = () => {
+    trackEvent("statement_sample_manual", {});
+    onOpenChange(false);
+    reset();
+    next?.onSkip?.();
+  };
   const goNext = () => {
     if (sample) return own();
     if (!next || !sum) return;
@@ -903,9 +910,20 @@ export function StatementSheet({
       line={sum ? undefined : "تجريبي: كشف واحد يعبّي عنك بطاقاتك والتزاماتك وصرفك."}
       foot={
         sample && sum ? (
-          <KButton block onClick={own} testId="button-statement-own">
-            <FileUp aria-hidden /> ارفع كشفي أنا
-          </KButton>
+          // After the try, his choice (4 Dec 2026, the owner: «يجيب خيار: تحب تجرب بكشف حسابك ولا تعبي بنفسك صرفك»،
+          // «وملاحظة إن كشف شهرين أو ثلاثة أفضل»).
+          <div className="st-choice" data-testid="statement-choice">
+            <p className="st-choice-q">تحب تجرّب بكشف حسابك، ولا تعبّي صرفك بنفسك؟</p>
+            <div className="st-choice-btns">
+              <KButton block onClick={own} testId="button-statement-own">
+                <FileUp aria-hidden /> بكشف حسابي
+              </KButton>
+              <KButton variant="secondary" block onClick={manual} testId="button-statement-manual">
+                أعبّي بنفسي
+              </KButton>
+            </div>
+            <p className="st-choice-note" data-testid="statement-choice-note">كشف شهرين أو ثلاثة أفضل: كل ما طال الكشف كان الحساب أدق.</p>
+          </div>
         ) : next && sum ? (
           <KButton block disabled={doubtful || asking || budgetOf(sum.monthly) <= 0} onClick={goNext} testId="button-statement-next">
             {asking ? "نصنّف المتاجر…" : next.label}
