@@ -1,4 +1,5 @@
 import { useState, type ReactNode, type RefObject } from "react";
+import { madaNote } from "@/lib/mada";
 import { Link } from "wouter";
 import { Armchair, Check, ChevronDown, ChevronLeft, CreditCard as CardIcon, Gauge, Gift, Globe, MapPin, Plus, Tag, Wallet, X } from "lucide-react";
 import type { CreditCard } from "@workspace/api-client-react";
@@ -885,8 +886,11 @@ export function WalletDash({
             <p className="wd-sheet-money">
               <b>0 ريال</b> بالسنة
             </p>
-            <p className="wd-sheet-role">مدى تسحب من حسابك مباشرة، وما سجّلنا لها عائد منشور من البنك، فحسبناها صفر.</p>
-            <p className="wd-sheet-role">لو بنكك يعطيك نقاط على مدى، ما دخلت في حسابنا.</p>
+            {madaNote(seenMada.bank.slug).map((line) => (
+              <p key={line} className="wd-sheet-role">
+                {line}
+              </p>
+            ))}
             {onRemove ? (
               <KButton
                 variant="secondary"

@@ -129,3 +129,39 @@ export function toggleMada(slugs: readonly string[] | undefined, slug: string): 
   const now = cleanMada(slugs ?? []);
   return now.includes(slug) ? now.filter((s) => s !== slug) : cleanMada([...now, slug]);
 }
+
+/**
+ * What the bank itself publishes about rewards on its mada card (4 Dec 2026, the owner: «اقرأ صفحات البنوك وتأكد»,
+ * then «عدل جملة بطاقة مدى حسب البنك»). Read from each bank's own site on 3 Dec 2026:
+ *
+ *  - alrajhi: mokafaa's earn table lists credit cards only (alrajhibank.com.sa/Personal/Programs/mokafaa);
+ *  - riyad: Hassad's terms give points to credit and prepaid cards (riyadbank.com, TC-Hasad.pdf);
+ *  - stcbank: cashback and Qitaf are for the Visa cards (stcbank.com.sa cards and cards-terms-conditions);
+ *  - alinma: Akthr gives points on mada for international purchases only, the domestic column is «-»
+ *    (alinma.com/Retail/Cards/Welcome-to-Akthr);
+ *  - sab: ICSAB+ gives at most 1 point per 100 riyals on mada international spend, not in the EEA
+ *    (sab.com/ar/personal/icsab-plus);
+ *  - anb: 250 points for an e-commerce purchase of 1,000 riyals or more, nothing in shops (anb.com.sa/web/anb/anb-rewards);
+ *  - bsf: the FAQ says mada earns Jana points and gives no rate on bsf.sa (bsf.sa/arabic/personal/faq).
+ *
+ * The others could not be read (snb and albilad would not open, aljazira forbids automated reading, saib, gib and
+ * enbd were out of reach), so they keep the sentence that claims nothing. The sum stays zero for every bank: what a
+ * bank gives is outside the Kingdom, or on one kind of purchase, or has no published rate, and the comparison is on
+ * his everyday spend here.
+ */
+const MADA_NOTES: Record<string, string> = {
+  alrajhi: "برنامج مكافأة عند الراجحي للبطاقات الائتمانية، ومدى ما تدخل فيه.",
+  riyad: "نقاط حصاد عند بنك الرياض للبطاقات الائتمانية ومسبقة الدفع، ومدى ما تدخل فيها.",
+  stcbank: "الكاش باك ونقاط قطاف عند stc bank لبطاقات فيزا، ومدى ما تدخل فيها.",
+  alinma: "مدى الإنماء تعطي نقاط «أكثر» على مشترياتك برا السعودية فقط. داخل السعودية ما تعطي شيء.",
+  sab: "مدى الأول تعطي نقاط «إكسب+» على مشترياتك برا السعودية فقط. داخل السعودية ما تعطي شيء.",
+  anb: "مدى العربي تعطي نقاط فقط إذا اشتريت من متجر إلكتروني بألف ريال أو أكثر في العملية.",
+  bsf: "الفرنسي يقول إن مدى تكسب نقاط «جنى»، وما نشر كم، فما دخلت في حسابنا.",
+};
+
+/** The sentences of a mada card's sheet under «0 ريال»: why it is counted at nothing, by what its bank publishes. */
+export function madaNote(bankSlug: string): string[] {
+  const own = MADA_NOTES[bankSlug];
+  if (own) return ["مدى تسحب من حسابك مباشرة، وحسبناها صفر.", own];
+  return ["مدى تسحب من حسابك مباشرة، وما سجّلنا لها عائد منشور من البنك، فحسبناها صفر.", "لو بنكك يعطيك نقاط على مدى، ما دخلت في حسابنا."];
+}
