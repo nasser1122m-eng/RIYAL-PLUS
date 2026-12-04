@@ -294,7 +294,7 @@ export function MobileBottomNav() {
   const guest = isBarGuest(authLoaded, member);
   // 28 Nov 2026 (the owner): once he is signed in, the phone's bottom bar is his four boards; «الرئيسية» leaves it
   // (the logo at the top still opens the home page).
-  const three = siteTabs(loc, !guest).filter(({ tab }) => guest || tab !== "home").map(({ tab, label, href }) => [label, href, TAB_ICON[tab], tab] as const);
+  const three = siteTabs(loc, !guest).filter(({ tab }) => tab !== "home").map(({ tab, label, href }) => [tab === "signin" ? "دخول" : label, href, TAB_ICON[tab], tab] as const); // «دخول»: five names fit a phone's bar
   const items: readonly (readonly [string, string, typeof Wallet, SiteTab?])[] = CARDS_ONLY ? three : ([
     ["الرئيسية", "/", House],
     ["البطاقات", "/cards", CreditCard],

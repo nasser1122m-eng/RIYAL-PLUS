@@ -453,3 +453,10 @@
 
 /* «اشرح لي وش أعبّي وليش»: the way back to the walk through the reading. */
 :root:not(#_):not(#_):not(#_) .st-explain { justify-self: start; min-height: 40px; font-size: 14.5px; text-decoration: underline; text-underline-offset: 4px; }
+
+/* The statement for trying (4 Dec 2026): a note that says whose figures these are not, and none of the buttons that keep them. */
+:root:not(#_):not(#_):not(#_) .st-sample { margin: 0; padding: 12px 14px; border-radius: 12px; background: #FFF9EC; border: 1px solid #D9A441; color: #6B4A0A; font-size: 15px; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .st-sample b { display: block; }
+:root:not(#_):not(#_):not(#_) .st-sample-line { margin: -4px 0 0; }
+:root:not(#_):not(#_):not(#_) .st.is-sample [data-testid="button-statement-ops"], :root:not(#_):not(#_):not(#_) .st.is-sample [data-testid="button-statement-commitments"], :root:not(#_):not(#_):not(#_) .st.is-sample [data-testid="statement-next-note"], :root:not(#_):not(#_):not(#_) .st.is-sample [data-testid="button-statement-again"] { display: none; }
+:root:not(#_):not(#_):not(#_) .st.is-sample [data-testid="button-statement-pitch"], :root:not(#_):not(#_):not(#_) .st.is-sample [data-testid="statement-pitch-guarantee"] { display: none; }

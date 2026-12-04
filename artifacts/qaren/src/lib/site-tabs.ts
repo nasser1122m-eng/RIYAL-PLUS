@@ -42,11 +42,9 @@ export const onDemo = (loc: string): boolean => clean(loc) === "/demo" || clean(
 /** The three tabs for this address, with where each leads. */
 export function siteTabs(loc: string, member = true): { tab: SiteTab; label: string; href: string }[] {
   const demo = onDemo(loc);
-  if (!member && !demo)
-    return [
-      { tab: "home", label: TAB_LABEL.home, href: "/" },
-      { tab: "signin", label: TAB_LABEL.signin, href: "/sign-in" },
-    ];
+  // 4 Dec 2026 (the owner: «كل الفيتشرز تكون مفتوحة»، تسجيل الدخول «عشان يحفظ المحفظة» فقط): a visitor without an
+  // account has the same sections in the bar, and «تسجيل الدخول» after them, where an account is offered.
+  const signin = !member && !demo ? [{ tab: "signin" as const, label: TAB_LABEL.signin, href: "/sign-in" }] : [];
   return [
     { tab: "home", label: TAB_LABEL.home, href: "/" },
     { tab: "wallet", label: TAB_LABEL.wallet, href: demo ? "/demo/cards" : WALLET },
@@ -55,6 +53,7 @@ export function siteTabs(loc: string, member = true): { tab: SiteTab; label: str
     { tab: "commit", label: TAB_LABEL.commit, href: SUBS },
     { tab: "daily", label: TAB_LABEL.daily, href: DAILY },
     { tab: "deals", label: TAB_LABEL.deals, href: DEALS },
+    ...signin,
   ];
 }
 
