@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Bank, CreditCard } from "@workspace/api-client-react";
-import { MADA_BANKS, cleanMada, heldMada, isMada, isMadaId, madaCard, madaCards, madaId, toggleMada } from "./mada";
+import { MADA_BANKS, cleanMada, heldMada, isMada, isMadaId, madaCard, madaCards, madaId, madaNote, toggleMada } from "./mada";
 import { cleanChoice, sameChoice } from "./my-wallet";
 import { cardShortName } from "./card-names";
 import { hasWallet } from "./wallet-sync";
@@ -109,5 +109,17 @@ describe("مدى: how his choice is kept", () => {
     const empty = cleanChoice(null);
     assert.equal(hasWallet({ choice: empty, asked: false, estimate: false, savedAt: 0 }), false);
     assert.equal(hasWallet({ choice: { ...empty, mada: ["alrajhi"] }, asked: false, estimate: false, savedAt: 0 }), true);
+  });
+
+  it("the sheet says what the bank itself publishes, and claims nothing for a bank we could not read", () => {
+    for (const slug of MADA_BANKS) {
+      const lines = madaNote(slug);
+      assert.equal(lines.length, 2);
+      assert.match(lines[0], /صفر/);
+    }
+    assert.match(madaNote("alinma")[1], /برا السعودية فقط/);
+    assert.match(madaNote("anb")[1], /بألف ريال/);
+    assert.match(madaNote("snb")[1], /ما دخلت في حسابنا/);
+    assert.match(madaNote("snb")[0], /ما سجّلنا/);
   });
 });
