@@ -14,7 +14,7 @@ import "@/components/home/services.css";
  */
 const SERVICES: { key: string; name: string; line: string; href: string; Icon: LucideIcon }[] = [
   { key: "cards", name: "بطاقاتي", line: "البطاقة الصح لكل فئة صرف، وكم ترجع لك بالسنة.", href: WALLET, Icon: CreditCard },
-  { key: "commit", name: "التزاماتي", line: "نتابع اشتراكاتك وفواتيرك، ونوريك وين أرخص ووين تفاوض.", href: SUBS, Icon: Tags },
+  { key: "commit", name: "التزاماتي", line: "نوريك كل اشتراكاتك، حتى اللي ناسيه عشان تلغيه. ونتابع فواتيرك، ونوريك وين أرخص ووين تفاوض.", href: SUBS, Icon: Tags },
   { key: "board", name: "صرفي", line: "لوحة وحدة: كم باقي لك، بنودك، ومواعيد التزاماتك.", href: DAILY, Icon: LayoutDashboard },
   { key: "deals", name: "عروضي", line: "العروض اللي على بطاقاتك أنت.", href: DEALS, Icon: BadgePercent },
 ];
