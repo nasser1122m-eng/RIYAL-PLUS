@@ -343,8 +343,10 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
 
   return (
     <div className="k k-page dy cm cm2" dir="rtl" data-testid="commitments">
+      {/* 4 Dec 2026 (the owner: «وضح اننا بنقولك ايش الاشتراكات اللي عندك بحيث الاشتراك اللي ناسيه تقدر تكنسله»): the
+          line opens with that, and the rest of what the section does follows it. */}
       {/* 29 Nov 2026 (the owner: «فوق ما إنها مفاوضة وبدائل أرخص تكون تتبع اشتراكات برضو»): the three things it does, in its own line. */}
-      <KPageHeader title="التزاماتي" line="نتابع اشتراكاتك وفواتيرك، ونوريك وين أرخص ووين تفاوض." />
+      <KPageHeader title="التزاماتي" line="نوريك كل اشتراكاتك، حتى اللي ناسيه عشان تلغيه. ونتابع فواتيرك، ونوريك وين أرخص ووين تفاوض." />
 
       {state.items.length === 0 ? (
         // The first visit: three ways in, each a picture, and the one button.
@@ -373,7 +375,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             أضف التزام
           </button>
           {/* 28 Nov 2026: the statement (a trial) finds his repeating payments for him, here as on «صرفي». */}
-          <StatementTrial line="نلقى اشتراكاتك وفواتيرك المتكررة منه ونضيفها عنك." onOpen={() => setStatement(true)} testId="button-commit-statement" />
+          <StatementTrial line="نلقى اشتراكاتك وفواتيرك المتكررة منه، حتى الاشتراك اللي ناسيه وتبي تلغيه." onOpen={() => setStatement(true)} testId="button-commit-statement" />
         </section>
       ) : (
         // 1. The answer: what it all comes to a month, by kind, and what could be kept.
@@ -419,7 +421,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             أضف التزام
           </button>
           {/* 28 Nov 2026: the statement (a trial) finds his repeating payments for him, here as on «صرفي». */}
-          <StatementTrial line="نلقى اشتراكاتك وفواتيرك المتكررة منه ونضيفها عنك." onOpen={() => setStatement(true)} testId="button-commit-statement" />
+          <StatementTrial line="نلقى اشتراكاتك وفواتيرك المتكررة منه، حتى الاشتراك اللي ناسيه وتبي تلغيه." onOpen={() => setStatement(true)} testId="button-commit-statement" />
         </section>
       )}
 
