@@ -77,7 +77,7 @@ export type V4Page = "dashboard" | "cards" | "shops" | "subs" | "insights";
 const MENU: { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid }[] = [
   { key: "dashboard", label: "لوحتي", href: V4_ROOT, Icon: LayoutGrid },
   { key: "cards", label: "البطاقات", href: "/v4/cards", Icon: CreditCard },
-  { key: "shops", label: "المتاجر", href: "/deals", Icon: Store },
+  { key: "shops", label: "المتاجر", href: "/v4/shops", Icon: Store },
   { key: "subs", label: "الاشتراكات", href: "/v4/subscriptions", Icon: Repeat },
   { key: "insights", label: "التحليلات", href: "/v4/insights", Icon: BarChart3 },
 ];
@@ -101,7 +101,8 @@ export function V4App({ current, title, testId, children }: { current: V4Page; t
           {menu("side")}
         </nav>
         <div className="v4-side-foot">
-          <span className="v4-btn v4-btn--second v4-side-soon" aria-disabled="true" data-testid="v4-side-receipt"><Upload aria-hidden />ارفع فاتورة<span className="v4-tag">قريباً</span></span>
+          {/* 5 Dec 2026: the invoice has a place on the site, as a trial («عروضي», /deals); it was drawn here as «قريباً» before that was known to this page. */}
+          <Link href="/deals" className="v4-btn v4-btn--second v4-side-soon" data-testid="v4-side-receipt"><Upload aria-hidden />ارفع فاتورة<span className="v4-tag">تجريبي</span></Link>
           {SIGN_IN_OPEN && (
             <Link href={isSignedIn ? "/account" : "/sign-in"} className="v4-side-user" data-testid="v4-side-account">
               <span className="v4-avatar" aria-hidden><User /></span>
