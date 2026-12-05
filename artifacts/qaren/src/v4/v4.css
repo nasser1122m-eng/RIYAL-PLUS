@@ -644,3 +644,5 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
   .v4 .v4-mod-head { flex-wrap: wrap; }
   .v4 .v4-mod-head .v4-small { white-space: nowrap; }
 }
+.v4 .v4-tag--cal { display: inline-flex; align-items: center; gap: 5px; }
+.v4 .v4-tag--cal svg { width: 13px; height: 13px; }

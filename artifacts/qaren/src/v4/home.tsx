@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowLeft, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, Fuel, Info, ListChecks, LockKeyhole, PieChart, Play, Plus, Route, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
+import { ArrowDown, ArrowLeft, CalendarDays, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, FileUp, Fuel, Info, LockKeyhole, PieChart, Play, Plus, Route, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { useHoldings } from "@/components/rp/wallet-phone";
 import { num } from "@/lib/my-wallet";
@@ -54,17 +54,16 @@ const BEST: { key: string; icon: ReactNode; cat: string; spend: string; w: strin
   { key: "online", icon: <ShoppingBag />, cat: "التسوق أونلاين", spend: "1,800 ر.س في الشهر", w: "62.5%", bank: "var(--v4-indigo)", card: "بطاقة التسوق", rate: "2%" },
   { key: "fuel", icon: <Fuel />, cat: "الوقود", spend: "600 ر.س في الشهر", w: "20.8%", bank: "var(--v4-ink)", card: "كاش باك البقالة", rate: "1%" },
 ];
-// 5 Dec 2026 (Renad: «تقويم هجري»): the example week in the Hijri calendar (Umm al-Qura): Saturday 5 Dec 2026 is
-// 25 Jumada II 1448, and Thursday 10 Dec is 1 Rajab.
-const WEEK: [string, string, string, boolean][] = [["السبت", "س", "25", false], ["الأحد", "ح", "26", false], ["الاثنين", "ن", "27", false], ["الثلاثاء", "ث", "28", true], ["الأربعاء", "ر", "29", false], ["الخميس", "خ", "1", true], ["الجمعة", "ج", "2", false]];
+// 5 Dec 2026 (Renad): the example's dates are Gregorian; what the strip shows is that there is a calendar.
+const WEEK: [string, string, string, boolean][] = [["السبت", "س", "5", false], ["الأحد", "ح", "6", false], ["الاثنين", "ن", "7", false], ["الثلاثاء", "ث", "8", true], ["الأربعاء", "ر", "9", false], ["الخميس", "خ", "10", true], ["الجمعة", "ج", "11", false]];
 const DUES: { icon: ReactNode; name: string; when: string; tag?: [string, string]; amount: string; note?: boolean }[] = [
-  { icon: <Dumbbell />, name: "النادي الرياضي", when: "يتجدد الثلاثاء 28 جمادى الآخرة", tag: ["warn", "بعد 3 أيام"], amount: "350" },
-  { icon: <Wifi />, name: "الإنترنت المنزلي", when: "يتجدد 1 رجب", amount: "299" },
-  { icon: <Smartphone />, name: "باقة الجوال", when: "يتجدد 5 رجب", tag: ["gain", "بديل أرخص بـ 100"], amount: "240", note: true },
-  { icon: <Play />, name: "البث الترفيهي", when: "يتجدد 12 رجب", tag: ["warn", "ما زلت تستخدمه؟"], amount: "56" },
+  { icon: <Dumbbell />, name: "النادي الرياضي", when: "يتجدد الثلاثاء 8 ديسمبر", tag: ["warn", "بعد 3 أيام"], amount: "350" },
+  { icon: <Wifi />, name: "الإنترنت المنزلي", when: "يتجدد 10 ديسمبر", amount: "299" },
+  { icon: <Smartphone />, name: "باقة الجوال", when: "يتجدد 14 ديسمبر", tag: ["gain", "بديل أرخص بـ 100"], amount: "240", note: true },
+  { icon: <Play />, name: "البث الترفيهي", when: "يتجدد 21 ديسمبر", tag: ["warn", "ما زلت تستخدمه؟"], amount: "56" },
 ];
 const CATS: [string, string, string, boolean][] = [["المطاعم", "285 من 1,200", "23.75%", true], ["البقالة", "450 من 2,200", "20.45%", false], ["التسوق أونلاين", "325 من 1,800", "18.06%", false], ["الوقود", "140 من 600", "23.33%", false]];
-const STEPS: [string, ReactNode, string, string][] = [["1", <ListChecks />, "جاوب عن صرفك", "أربع ضغطات، بدون تسجيل."], ["2", <PieChart />, "شوف كم ضاع ووين", "رقم واحد، وتحته الأسباب."], ["3", <Route />, "امشِ على الخطة", "كل خطوة صفحة وحدة وزر واحد."]];
+const STEPS: [string, ReactNode, string, string][] = [["1", <FileUp />, "ابدأ بكشف حسابك", "أو جرّب بكشف تجريبي."], ["2", <PieChart />, "شوف كم ضاع ووين", "رقم واحد، وتحته الأسباب."], ["3", <Route />, "امشِ على الخطة", "كل خطوة صفحة وحدة وزر واحد."]];
 
 // The answers are the site's own (the older home's «أسئلة تتكرر», the statement sheet's promise), each cut to a line.
 const FAQ: [string, string][] = [
@@ -171,7 +170,7 @@ function SubsScene() {
   return (
     <div className="v4-scene" ref={ref}>
       <div className="v4-mod" data-testid="v4-subs-table" data-step={step}>
-        <div className="v4-mod-head"><div><p className="v4-small">التزاماتك الشهرية</p><Amount value={fmt(total)} className="v4-stat" /></div><span className="v4-tags"><Example /><span className="v4-tag v4-only-desk">7 التزامات</span><span className="v4-tag">جمادى الآخرة 1448</span></span></div>
+        <div className="v4-mod-head"><div><p className="v4-small">التزاماتك الشهرية</p><Amount value={fmt(total)} className="v4-stat" /></div><span className="v4-tags"><Example /><span className="v4-tag v4-only-desk">7 التزامات</span><span className="v4-tag v4-tag--cal"><CalendarDays aria-hidden />ديسمبر 2026</span></span></div>
         <ul className="v4-week">{WEEK.map(([day, short, d, due]) => <li key={day} className={due ? "is-due" : undefined}><span><b>{day}</b><i>{short}</i></span><span className="v4-num" style={{ color: "inherit", fontSize: "inherit" }}>{d}</span></li>)}</ul>
         {DUES.map((r) => {
           const tag = r.tag ? (r.note && switched ? "نفس المزايا" : r.tag[1]) : null;
@@ -305,7 +304,7 @@ export default function V4Home() {
               </div>
               <div className="v4-out">
                 <p><b className="v4-num v4-stat">≈ 7,332</b><span className="v4-small">ر.س في السنة</span></p>
-                <p className="v4-strong"><CheckCircle2 aria-hidden /><span>ترجّع منها <span className="v4-gain v4-num" style={{ unicodeBidi: "normal", direction: "rtl" }}>519 ر.س</span> كل شهر بخطة من 4 خطوات</span></p>
+                <p className="v4-strong"><CheckCircle2 aria-hidden /><span>ترجّع منها <span className="v4-gain v4-num" style={{ unicodeBidi: "normal", direction: "rtl" }}>450 ر.س</span> كل شهر بخطة من 3 خطوات</span></p>
               </div>
               {/* 5 Dec 2026 (Renad): from the example to how it is done, the three sections under it. */}
               <a href="#v4-cards" className="v4-how-link" onClick={() => trackEvent("home_how_saved", {})} data-testid="v4-link-how-saved"><span>تبي تعرف كيف نوفّرها لك؟</span><b>شوف الطريقة<ArrowDown aria-hidden /></b></a>
