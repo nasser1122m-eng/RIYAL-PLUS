@@ -14,38 +14,57 @@ import type { Grid } from "./statement";
  * (lib/guest.ts, components/rp/sample-bar.tsx). A subscription's or a phone line's amount here is a price its company
  * publishes (lib/subs-catalog.ts), so «التزاماتي» has a plan to set it against; every other sum is made up.
  *
+ * 5 Dec 2026 (a team member: «خليه كشف صرفه ٨٠٠٠ وخلي فيه صرفيات تناسب كل خدمات المنصة… وفعل كل الفيتشرز»): the
+ * month «لوحتي» opens on comes to 8,000 on its ring (his purchases and the instalment; subscriptions and bills are
+ * counted in «الاشتراكات»), every kind of spending has rows, and what repeats covers a plan with a cheaper one, two
+ * lines to bargain on, bills, an instalment and a subscription already at a fair price.
+ *
  * The same rows every time, on the three months before `today`, so the reading is the same for everyone and the
  * months he can choose all have something in them.
  */
 /** What repeats: the same day and the same amount every month, as a subscription or a bill does. */
 const REPEATS: [day: number, name: string, amount: number][] = [
-  [1, "NETFLIX.COM", 49],
-  [2, "ZAIN KSA BILL PAYMENT", 225],
+  [1, "NETFLIX.COM", 71],
+  [2, "ZAIN KSA BILL PAYMENT", 420],
   [3, "SPOTIFY", 23.99],
+  [4, "STC FIBER BILL PAYMENT", 402.5],
   [5, "ANGHAMI", 29.99],
-  [6, "OSN STREAMING", 48.99],
+  [6, "OSN STREAMING", 69.99],
+  [7, "SHAHID VIP", 89.99],
+  [8, "YOUTUBE PREMIUM", 29.99],
   [9, "TABBY", 137.5],
+  [10, "FITNESS TIME", 350],
+  [12, "APPLE.COM/BILL ICLOUD", 12.99],
+  [13, "SAUDI ELECTRICITY CO", 310],
 ];
 /** What he buys: the same shops, on other days and for other sums each month, as shopping is. */
 const BUYS: [day: number, name: string, amount: number][] = [
-  [4, "HYPERPANDA 1123 RIYADH", 415.75],
-  [11, "DANUBE RIYADH", 292.25],
-  [18, "HYPERPANDA 1123 RIYADH", 372.95],
-  [25, "ALOTHAIM MARKETS", 200.8],
-  [3, "ALDREES RIYADH", 124.6],
-  [14, "SASCO", 141.3],
-  [24, "ALDREES RIYADH", 118.15],
-  [7, "ALBAIK RIYADH", 73.45],
-  [12, "HERFY", 48.85],
-  [16, "KUDU", 69.8],
-  [21, "MCDONALDS", 63.8],
-  [27, "ALBAIK RIYADH", 83.25],
-  [8, "HUNGERSTATION", 92.25],
-  [15, "AMAZON.SA", 250.5],
-  [20, "NOON.COM", 186.65],
-  [26, "JAHEZ", 78.4],
-  [10, "JARIR BOOKSTORE", 324.6],
-  [22, "EXTRA STORES", 195.3],
+  [4, "HYPERPANDA 1123 RIYADH", 637.8],
+  [11, "DANUBE RIYADH", 509.7],
+  [18, "HYPERPANDA 1123 RIYADH", 520.3],
+  [25, "ALOTHAIM MARKETS", 397.05],
+  [3, "ALDREES RIYADH", 246.45],
+  [14, "SASCO", 219.05],
+  [24, "ALDREES RIYADH", 219.05],
+  [7, "ALBAIK RIYADH", 116.4],
+  [12, "HERFY", 95.85],
+  [16, "KUDU", 130.05],
+  [21, "MCDONALDS", 109.55],
+  [27, "ALBAIK RIYADH", 123.25],
+  [9, "STARBUCKS", 82.15],
+  [8, "HUNGERSTATION", 191.7],
+  [26, "JAHEZ", 164.3],
+  [15, "AMAZON.SA", 451.15],
+  [20, "NOON.COM", 397.05],
+  [10, "JARIR BOOKSTORE", 409.4],
+  [17, "ZARA", 473.05],
+  [23, "CENTREPOINT", 356],
+  [6, "FLYNAS", 668.95],
+  [13, "BOOKING.COM", 677.75],
+  [5, "UBER", 111],
+  [28, "NAHDI PHARMACY", 150.6],
+  [22, "EXTRA STORES", 314.9],
+  [19, "BARNS CAFE", 45],
 ];
 
 /** The purchase that is on the last month twice: the last of BUYS, as it is there. */
@@ -64,7 +83,7 @@ export function sampleGrid(today: string): Grid {
     // last month is the one «صرفي» opens on: it comes under the month before it, so no shop he buys from once a month
     // reads as a payment that rose.
     const shift = [0, 2, -1][back - 1]!;
-    const times = [1, 1.12, 0.87][back - 1]!;
+    const times = [1, 1.0613, 0.95][back - 1]!;
     const month: [number, string, number][] = [...REPEATS, ...BUYS.map(([day, name, amount]): [number, string, number] => [Math.min(28, Math.max(1, day + shift)), name, Math.round(amount * times * 100) / 100])];
     // And in the last month one purchase is on the statement twice, the same day and the same sum: what «صرفي» tells
     // him to check («نفس المبلغ مرتين في يوم واحد»).

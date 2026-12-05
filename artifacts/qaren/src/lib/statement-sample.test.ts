@@ -8,7 +8,7 @@ import { lastMonths, readRows, summarize } from "./statement";
 
 describe("the statement for trying", () => {
   for (const today of ["2026-12-04", "2027-01-31", "2027-03-01"]) {
-    it(`reads in full on ${today}: three months, every shop placed, the six payments that repeat`, () => {
+    it(`reads in full on ${today}: three months, every shop placed, the twelve payments that repeat`, () => {
       const read = readRows(sampleGrid(today));
       assert.equal(read.unread, 0);
       assert.equal(read.ignored, 0);
@@ -17,8 +17,8 @@ describe("the statement for trying", () => {
       const span = lastMonths(read.txs, 3);
       const sum = summarize(span.txs, {}, [], { months: span.months, verdicts: {} });
       assert.equal(sum.unknown, 0);
-      for (const kind of ["dining", "groceries", "fuel", "online", "shopping"] as const) assert.ok(sum.monthly[kind] > 0, kind);
-      assert.deepEqual(sum.recurring.map((r) => r.kind).sort(), ["bill", "loan", "sub", "sub", "sub", "sub"]);
+      for (const kind of ["dining", "groceries", "fuel", "online", "shopping", "travel", "other"] as const) assert.ok(sum.monthly[kind] > 0, kind);
+      assert.deepEqual(sum.recurring.map((r) => r.kind).sort(), ["bill", "bill", "bill", "bill", "loan", "sub", "sub", "sub", "sub", "sub", "sub", "sub"]);
       assert.ok(sum.recurring.every((r) => r.sure));
     });
   }
@@ -32,5 +32,8 @@ describe("the statement for trying", () => {
     // His shopping alone (what repeats is the same every month): the month «صرفي» opens on is not the dearest.
     const sums = (ym: string) => txs.filter((t) => t.date.startsWith(ym)).reduce((sum, t) => sum + t.amount, 0);
     assert.ok(sums("2026-11") < sums("2026-10"));
+    // The ring on «لوحتي» says 8,000: his purchases and the instalment. The subscriptions and the bills, 1,810.44 a
+    // month, are counted in «الاشتراكات» and stand outside it.
+    assert.equal(Math.round((sums("2026-11") - 1810.44) * 100) / 100, 8000);
   });
 });
