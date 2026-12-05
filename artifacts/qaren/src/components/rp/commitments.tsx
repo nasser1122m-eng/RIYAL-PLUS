@@ -203,7 +203,25 @@ function download(name: string, text: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCard[] }) {
+/**
+ * 6 Dec 2026 (Renad: «انقل الوظائف للصفحات الجديدة»): what a new page asks of this one. The new page draws the list
+ * itself; adding, editing, the cheaper alternative, the talk and the statement open over it from here, and it hears of
+ * every change.
+ */
+export interface CommitHost {
+  onChange: (state: CommitState) => void;
+  api: { current: CommitActions | null };
+}
+export interface CommitActions {
+  add: () => void;
+  edit: (c: Commitment) => void;
+  menu: (c: Commitment) => void;
+  alt: (c: Commitment) => void;
+  talk: (c: Commitment) => void;
+  statement: () => void;
+}
+
+export function Commitments({ pay, cards, host }: { pay: PayCard | null; cards: FeeCard[]; host?: CommitHost }) {
   const [state, setState] = useState<CommitState>(loadCommit);
   const [kept, setKept] = useState(true);
   // Said as it is: in his account only when he is signed in to one (lib/guest.ts).
@@ -231,6 +249,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
   const update = (next: CommitState) => {
     setState(next);
     setKept(saveCommit(next));
+    host?.onChange(next);
   };
   const change = (id: string, fn: (c: Commitment) => Commitment) => update({ ...state, items: state.items.map((c) => (c.id === id ? fn(c) : c)) });
 
@@ -340,6 +359,128 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
     download(`riyalplus-${c.id}.ics`, ics);
     trackEvent("commit_calendar");
   };
+
+  const sheets = (
+    <>
+      <CommitDatesSheet open={dating} items={undated} today={today} onClose={() => setDating(false)} onSave={(id, patch) => update({ ...loadCommit(), items: loadCommit().items.map((c) => (c.id === id ? { ...c, ...patch } : c)) })} />
+      <StatementSheet
+        open={statement}
+        onOpenChange={setStatement}
+        answered={{}}
+        stores={[]}
+        onCommitments={(list) => update({ ...state, items: [...state.items, ...recurringToItems(list, state.items, today)] })}
+        onBudget={applyBudget}
+        onWallet={applyWallet}
+        lead="commitments"
+      />
+      <AddSheet
+        open={adding}
+        onOpenChange={setAdding}
+        start={addStart}
+        cards={cards}
+        have={state.items}
+        onAdd={(list, source) => {
+          update({ ...state, items: [...state.items, ...list] });
+          trackEvent("commit_add", { source, count: list.length });
+        }}
+      />
+
+      <KSheet open={menu != null} onOpenChange={(v) => !v && setMenu(null)} title={menu?.name ?? ""}>
+        {menu ? (
+          <ul className="cm-menu" data-testid="commit-menu">
+            <MenuItem icon={<Pencil aria-hidden />} label="تعديل" testId="menu-edit" onClick={() => (setEditing(menu), setMenu(null))} />
+            {menu.status === "active" ? (
+              <>
+                <MenuItem icon={<CircleCheck aria-hidden />} label="علّمه مدفوع" testId="menu-paid" onClick={() => (askPaid(menu), setMenu(null))} />
+                <MenuItem
+                  icon={<CirclePause aria-hidden />}
+                  label="إيقاف مؤقت"
+                  testId="menu-pause"
+                  onClick={() => {
+                    change(menu.id, (c) => ({ ...c, status: "paused" }));
+                    trackEvent("commit_pause");
+                    setMenu(null);
+                  }}
+                />
+                <MenuItem icon={<CircleX aria-hidden />} label="كيف ألغيه" testId="menu-cancel" onClick={() => (setCancelling(menu), setMenu(null))} />
+                <MenuItem icon={<CalendarPlus aria-hidden />} label={menu.next ? "أضف للتقويم" : "أضف للتقويم (حدّد موعد الدفع أول)"} testId="menu-calendar" onClick={() => (toCalendar(menu), setMenu(null))} />
+                {billOf(menu) && !billOf(menu)!.followOnly && (billOf(menu)!.fixes.length > 0 || billOf(menu)!.id === "gym") ? <MenuItem icon={<TrendingDown aria-hidden />} label="طرق تدفع أقل" testId="menu-ways" onClick={() => (setWays(menu), setMenu(null))} /> : null}
+                {talkKind(menu) ? <MenuItem icon={<MessageSquareText aria-hidden />} label="فاوض على السعر" testId="menu-talk" onClick={() => (setTalkingId(menu.id), trackEvent("talk_open", { kind: talkKind(menu) ?? "", from: "menu" }), setMenu(null))} /> : null}
+              </>
+            ) : (
+              <MenuItem
+                icon={<RotateCcw aria-hidden />}
+                label="رجّعه نشط"
+                testId="menu-restore"
+                onClick={() => {
+                  change(menu.id, (c) => ({ ...c, status: "active" }));
+                  setMenu(null);
+                }}
+              />
+            )}
+          </ul>
+        ) : null}
+      </KSheet>
+
+      <EditSheet
+        item={editing}
+        cards={cards}
+        onClose={() => setEditing(null)}
+        onSave={(c) => change(c.id, () => c)}
+        onDelete={(c) => update({ ...state, items: state.items.filter((x) => x.id !== c.id), noFee: c.ref?.type === "card" ? [...state.noFee, c.ref.cardId] : state.noFee })}
+      />
+
+      <CancelSheet
+        item={cancelling}
+        onClose={() => setCancelling(null)}
+        onCancelled={(c) => {
+          change(c.id, (x) => ({ ...x, status: "cancelled" }));
+          trackEvent("commit_cancel");
+        }}
+      />
+
+      <AltSheet
+        item={alts}
+        all={state.items}
+        today={today}
+        onClose={() => setAlts(null)}
+        onTalk={(c) => (setAlts(null), setTalkingId(c.id), trackEvent("talk_open", { kind: talkKind(c) ?? "", from: "cheaper" }))}
+        onMove={(c, a) => {
+          if (!a.apply) return;
+          change(c.id, (x) => ({ ...x, ...a.apply, switched: x.switched + Math.max(0, a.yearly ?? 0) }));
+          trackEvent("commit_switch");
+        }}
+      />
+
+      <WaysSheet item={ways} today={today} onClose={() => setWays(null)} />
+
+      <TalkSheet
+        item={talking}
+        all={state.items}
+        today={today}
+        cheaper={talking ? cheaper.some((r) => r.c.id === talking.id && r.best != null) : false}
+        onClose={() => setTalkingId(null)}
+        onNeed={(c, needGb) => change(c.id, (x) => ({ ...x, needGb }))}
+        onSpeed={(c, needMbps) => change(c.id, (x) => ({ ...x, needMbps }))}
+        onChange={(c, next) => change(c.id, () => next)}
+        onWaived={(c) => change(c.id, (x) => ({ ...x, status: "cancelled" }))}
+        onCheaper={(c) => (setTalkingId(null), setAlts(c))}
+      />
+
+      <PaidSheet item={paying} onClose={() => setPaying(null)} onPaid={(c, amount) => paid(c, amount)} />
+    </>
+  );
+  if (host) {
+    host.api.current = {
+      add: () => openAdd(),
+      edit: setEditing,
+      menu: setMenu,
+      alt: setAlts,
+      talk: (c) => setTalkingId(c.id),
+      statement: () => setStatement(true),
+    };
+    return <div className="k dy cm cm2" dir="rtl" data-testid="commitments-host">{sheets}</div>;
+  }
 
   return (
     <div className="k k-page dy cm cm2" dir="rtl" data-testid="commitments">
@@ -683,112 +824,7 @@ export function Commitments({ pay, cards }: { pay: PayCard | null; cards: FeeCar
             : "التزاماتك محفوظة في هالجهاز بس، وتروح لو مسحت بيانات المتصفح. ما يشوفها غيرك، وما نشاركها مع أحد."}
       </p>
 
-      <CommitDatesSheet open={dating} items={undated} today={today} onClose={() => setDating(false)} onSave={(id, patch) => update({ ...loadCommit(), items: loadCommit().items.map((c) => (c.id === id ? { ...c, ...patch } : c)) })} />
-      <StatementSheet
-        open={statement}
-        onOpenChange={setStatement}
-        answered={{}}
-        stores={[]}
-        onCommitments={(list) => update({ ...state, items: [...state.items, ...recurringToItems(list, state.items, today)] })}
-        onBudget={applyBudget}
-        onWallet={applyWallet}
-        lead="commitments"
-      />
-      <AddSheet
-        open={adding}
-        onOpenChange={setAdding}
-        start={addStart}
-        cards={cards}
-        have={state.items}
-        onAdd={(list, source) => {
-          update({ ...state, items: [...state.items, ...list] });
-          trackEvent("commit_add", { source, count: list.length });
-        }}
-      />
-
-      <KSheet open={menu != null} onOpenChange={(v) => !v && setMenu(null)} title={menu?.name ?? ""}>
-        {menu ? (
-          <ul className="cm-menu" data-testid="commit-menu">
-            <MenuItem icon={<Pencil aria-hidden />} label="تعديل" testId="menu-edit" onClick={() => (setEditing(menu), setMenu(null))} />
-            {menu.status === "active" ? (
-              <>
-                <MenuItem icon={<CircleCheck aria-hidden />} label="علّمه مدفوع" testId="menu-paid" onClick={() => (askPaid(menu), setMenu(null))} />
-                <MenuItem
-                  icon={<CirclePause aria-hidden />}
-                  label="إيقاف مؤقت"
-                  testId="menu-pause"
-                  onClick={() => {
-                    change(menu.id, (c) => ({ ...c, status: "paused" }));
-                    trackEvent("commit_pause");
-                    setMenu(null);
-                  }}
-                />
-                <MenuItem icon={<CircleX aria-hidden />} label="كيف ألغيه" testId="menu-cancel" onClick={() => (setCancelling(menu), setMenu(null))} />
-                <MenuItem icon={<CalendarPlus aria-hidden />} label={menu.next ? "أضف للتقويم" : "أضف للتقويم (حدّد موعد الدفع أول)"} testId="menu-calendar" onClick={() => (toCalendar(menu), setMenu(null))} />
-                {billOf(menu) && !billOf(menu)!.followOnly && (billOf(menu)!.fixes.length > 0 || billOf(menu)!.id === "gym") ? <MenuItem icon={<TrendingDown aria-hidden />} label="طرق تدفع أقل" testId="menu-ways" onClick={() => (setWays(menu), setMenu(null))} /> : null}
-                {talkKind(menu) ? <MenuItem icon={<MessageSquareText aria-hidden />} label="فاوض على السعر" testId="menu-talk" onClick={() => (setTalkingId(menu.id), trackEvent("talk_open", { kind: talkKind(menu) ?? "", from: "menu" }), setMenu(null))} /> : null}
-              </>
-            ) : (
-              <MenuItem
-                icon={<RotateCcw aria-hidden />}
-                label="رجّعه نشط"
-                testId="menu-restore"
-                onClick={() => {
-                  change(menu.id, (c) => ({ ...c, status: "active" }));
-                  setMenu(null);
-                }}
-              />
-            )}
-          </ul>
-        ) : null}
-      </KSheet>
-
-      <EditSheet
-        item={editing}
-        cards={cards}
-        onClose={() => setEditing(null)}
-        onSave={(c) => change(c.id, () => c)}
-        onDelete={(c) => update({ ...state, items: state.items.filter((x) => x.id !== c.id), noFee: c.ref?.type === "card" ? [...state.noFee, c.ref.cardId] : state.noFee })}
-      />
-
-      <CancelSheet
-        item={cancelling}
-        onClose={() => setCancelling(null)}
-        onCancelled={(c) => {
-          change(c.id, (x) => ({ ...x, status: "cancelled" }));
-          trackEvent("commit_cancel");
-        }}
-      />
-
-      <AltSheet
-        item={alts}
-        all={state.items}
-        today={today}
-        onClose={() => setAlts(null)}
-        onTalk={(c) => (setAlts(null), setTalkingId(c.id), trackEvent("talk_open", { kind: talkKind(c) ?? "", from: "cheaper" }))}
-        onMove={(c, a) => {
-          if (!a.apply) return;
-          change(c.id, (x) => ({ ...x, ...a.apply, switched: x.switched + Math.max(0, a.yearly ?? 0) }));
-          trackEvent("commit_switch");
-        }}
-      />
-
-      <WaysSheet item={ways} today={today} onClose={() => setWays(null)} />
-
-      <TalkSheet
-        item={talking}
-        all={state.items}
-        today={today}
-        cheaper={talking ? cheaper.some((r) => r.c.id === talking.id && r.best != null) : false}
-        onClose={() => setTalkingId(null)}
-        onNeed={(c, needGb) => change(c.id, (x) => ({ ...x, needGb }))}
-        onSpeed={(c, needMbps) => change(c.id, (x) => ({ ...x, needMbps }))}
-        onChange={(c, next) => change(c.id, () => next)}
-        onWaived={(c) => change(c.id, (x) => ({ ...x, status: "cancelled" }))}
-        onCheaper={(c) => (setTalkingId(null), setAlts(c))}
-      />
-
-      <PaidSheet item={paying} onClose={() => setPaying(null)} onPaid={(c, amount) => paid(c, amount)} />
+      {sheets}
     </div>
   );
 }

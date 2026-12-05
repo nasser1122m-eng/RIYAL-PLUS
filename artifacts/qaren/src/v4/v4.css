@@ -1070,3 +1070,8 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
   .v4 .v4-wallet--home { gap: 10px; justify-content: center; }
   .v4 .v4-wallet--home .v4-realcard { flex: 1 1 0; width: auto; min-width: 0; max-width: 170px; }
 }
+
+/* 6 Dec 2026 (Renad): a commitment's row opens its menu (edit, paid, pause, cancel) over the page. */
+.v4 .v4-obrow--tap { cursor: pointer; }
+.v4 .v4-obrow--tap:hover { background: var(--v4-canvas); }
+.v4 button.v4-tag { border: 0; cursor: pointer; font: inherit; font-size: 13px; }

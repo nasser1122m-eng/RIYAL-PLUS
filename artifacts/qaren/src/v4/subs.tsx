@@ -1,13 +1,15 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useListCards } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import { ArrowLeft, Copy, CreditCard, Droplets, Dumbbell, HelpCircle, Home, Pencil, Plus, Smartphone, Tv, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
-import { V4App, V4_START } from "@/v4/chrome";
+import { V4App } from "@/v4/chrome";
 import { activeFirst, advance, alternativesOf, amountOf, everyLabel, isOver, loadCommit, monthlyOf, totals, type Alternative, type Commitment } from "@/lib/commitments";
 import { riyadhNow } from "@/lib/daily";
 import { backed, canSaveOf, talkOf } from "@/lib/negotiate";
 import { usePageMeta } from "@/lib/page-meta";
-import { SUBS as SUBS_PLAIN, editOf } from "@/lib/site-tabs";
-const SUBS = editOf(SUBS_PLAIN);
+import { Commitments, type CommitActions } from "@/components/rp/commitments";
+import { loadChoice } from "@/lib/my-wallet";
+import { shortCardName } from "@/lib/offer-words";
 import { BILL_TYPES, wholeRiyals } from "@/lib/subs-catalog";
 import "@/v4/v4.css";
 
@@ -16,8 +18,8 @@ import "@/v4/v4.css";
  * subscriptions screen of the V4 page in Figma (frame 67:3992, phone 67:6107), block for block, on what the visitor
  * himself keeps in «التزاماتي» on this device (lib/commitments.ts). Nothing here is an example and nothing is worked
  * out anew: the month's sum, the cheaper alternative and what it keeps a year, and the message to send are the same
- * answers the older page gives (alternativesOf, talkOf, canSaveOf). Adding and changing a commitment stay on the older
- * page for now (SUBS); this page reads.
+ * answers the older page gives (alternativesOf, talkOf, canSaveOf). Adding and changing a commitment open over
+ * this page (6 Dec 2026, Renad): the older page's own sheets, hosted here (components/rp/commitments.tsx CommitHost).
  *
  * What the drawing has and the site does not, said on the page and not made up:
  *  - reminders before a renewal and when a cheaper price appears: drawn, marked «قريباً», not switches yet;
@@ -82,7 +84,12 @@ type Row = { c: Commitment; best: Alternative | null; talk: boolean; fixed: bool
 
 export default function V4Subs() {
   usePageMeta({ title: "الاشتراكات والالتزامات", description: "كل ما يُخصم منك شهرياً في مكان واحد، ومعه البديل الأرخص إن وُجد.", noindex: true });
-  const state = useMemo(loadCommit, []);
+  const [state, setState] = useState(loadCommit);
+  // The older page's sheets (add, edit, the row's menu, the cheaper alternative, the talk, the statement), hosted here.
+  const api = useRef<CommitActions | null>(null);
+  const wallet = useMemo(loadChoice, []);
+  const { data: catalog = [] } = useListCards({ limit: 250 });
+  const cards = useMemo(() => wallet.ids.flatMap((id) => { const c = catalog.find((x) => x.id === id); return c ? [{ id: c.id, name: shortCardName(c.nameAr, c.bank?.slug), annualFee: c.annualFee ?? null }] : []; }), [wallet.ids, catalog]);
   const today = riyadhNow().slice(0, 10);
   const active = useMemo(() => activeFirst(state.items), [state.items]);
   // The same reading the older page makes of each commitment: its cheaper alternative (a published price), or a talk
@@ -124,7 +131,7 @@ export default function V4Subs() {
     if (r.best) return <span className="v4-tag v4-tag--gain">{`فيه أرخص · ${num(wholeRiyals(r.best.yearly ?? 0))} بالسنة`}</span>;
     if (r.fixed) return <span className="v4-tag">ثابت</span>;
     if (r.talk) return <span className="v4-tag v4-tag--warn">فيه مجال تفاوض</span>;
-    if (!r.c.ref) return <Link href={SUBS} className="v4-tag v4-tag--lost" data-testid={`v4-subs-pick-${r.c.id}`}>حدّد الاشتراك</Link>;
+    if (!r.c.ref) return <button type="button" className="v4-tag v4-tag--lost" onClick={(e) => { e.stopPropagation(); api.current?.edit(r.c); }} data-testid={`v4-subs-pick-${r.c.id}`}>حدّد الاشتراك</button>;
     return <span className="v4-tag v4-tag--line">سعر مناسب</span>;
   };
 
@@ -135,7 +142,7 @@ export default function V4Subs() {
           <h1 className="v4-h1">الاشتراكات والالتزامات</h1>
           <p className="v4-dek">كل ما يُخصم منك شهرياً في مكان واحد، ومعه البديل الأرخص إن وُجد.</p>
         </div>
-        <Link href={SUBS} className="v4-btn v4-btn--second" data-testid="v4-subs-link-add"><Plus aria-hidden />أضف اشتراك</Link>
+        <button type="button" className="v4-btn v4-btn--second" onClick={() => api.current?.add()} data-testid="v4-subs-link-add"><Plus aria-hidden />أضف اشتراك</button>
       </header>
 
       {active.length === 0 ? (
@@ -143,8 +150,8 @@ export default function V4Subs() {
           <h2 className="v4-title">ما أضفت التزاماتك بعد</h2>
           <p className="v4-dek">ابدأ بكشف حسابك ونلقاها لك، أو أضفها وحدة وحدة.</p>
           <div className="v4-acts">
-            <Link href={V4_START} className="v4-btn" data-testid="v4-subs-link-start">ابدأ بكشف حسابك</Link>
-            <Link href={SUBS} className="v4-btn v4-btn--second" data-testid="v4-subs-link-add-first"><Plus aria-hidden />أضف اشتراك</Link>
+            <button type="button" className="v4-btn" onClick={() => api.current?.statement()} data-testid="v4-subs-link-start">ابدأ بكشف حسابك</button>
+            <button type="button" className="v4-btn v4-btn--second" onClick={() => api.current?.add()} data-testid="v4-subs-link-add-first"><Plus aria-hidden />أضف اشتراك</button>
           </div>
         </div>
       ) : (
@@ -201,7 +208,7 @@ export default function V4Subs() {
                   </div>
                 </div>
                 <div className="v4-acts">
-                  <Link href={SUBS} className="v4-btn" data-testid="v4-subs-alt-see">شوف البديل</Link>
+                  <button type="button" className="v4-btn" onClick={() => api.current?.alt(offer.c)} data-testid="v4-subs-alt-see">شوف البديل</button>
                   {offers.length > 1 && <button type="button" className="v4-btn v4-btn--ghost" onClick={() => setSkip((skip + 1) % offers.length)} data-testid="v4-subs-alt-skip">مو مناسب لي</button>}
                 </div>
               </>
@@ -218,7 +225,7 @@ export default function V4Subs() {
                 {rows.map((r) => {
                   const I = iconOf(r.c);
                   return (
-                    <li className="v4-obrow" key={r.c.id} data-testid={`v4-subs-row-${r.c.id}`}>
+                    <li className="v4-obrow v4-obrow--tap" key={r.c.id} role="button" tabIndex={0} onClick={() => api.current?.menu(r.c)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); api.current?.menu(r.c); } }} data-testid={`v4-subs-row-${r.c.id}`}>
                       <span className="v4-obrow-what">
                         <span className="v4-icon v4-icon--tile" aria-hidden><I /></span>
                         <span className="v4-row-main"><b>{r.c.name}</b><span className="v4-small">{everyLabel(r.c.every)} · {billOf(r.c)?.nameAr ?? KINDS[kindOf(r.c)].label}</span></span>
@@ -263,6 +270,7 @@ export default function V4Subs() {
           <p className="v4-small v4-disclaimer" data-testid="v4-subs-note">الأسعار المقارَن بها منشورة عند الشركات نفسها. ما نلغي ولا نغيّر عنك شي.</p>
         </>
       )}
+      <Commitments pay={null} cards={cards} host={{ api, onChange: setState }} />
     </V4App>
   );
 }
