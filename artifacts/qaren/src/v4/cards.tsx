@@ -1,24 +1,88 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
-import { Pencil, Plus } from "lucide-react";
-import { useListCards, type CreditCard } from "@workspace/api-client-react";
-import { WALLET_CATS, effectiveTotal, loadAsked, loadChoice, num, type HeldResult, type HoldingsReply } from "@/lib/my-wallet";
-import { V4Foot, V4Nav, V4_START } from "./chrome";
+import { ArrowUpDown, Check, Info, Pencil, Plus } from "lucide-react";
+import { useListCards, useRecommendCards, type CardRecommendation, type CreditCard, type SpendingProfile } from "@workspace/api-client-react";
+import { formatPercent } from "@/lib/format";
+import { SALARY_NOT_ASKED } from "@/lib/spending";
+import { WALLET_CATS, cardsAr, effectiveTotal, listAr, loadAsked, loadChoice, num, walletRoles, type HoldingsReply } from "@/lib/my-wallet";
+import { V4App, V4_START } from "./chrome";
 import "./v4.css";
 
 /**
- * V4 «البطاقات» (5 Dec 2026): the cards page of the design the owner picked, built as a new page on what the site
- * already knows. Nothing on it is typed in: his spend is what he answered (lib/my-wallet.ts), the cards are the
- * catalogue's (useListCards), and every riyal is the engine's answer to the same question the older page asks
- * (POST /api/advisor/holdings). A card's annual fee that is not published reads «غير معلن».
+ * V4 «البطاقات» (5 Dec 2026): the cards screen the owner picked in Figma (V4 page, «05 Final», frame 67:3190, and
+ * 67:5448 for the phone), block for block: the spend, the three figures, the tabs, the ranked table with its «قارن»
+ * boxes, «أفضل محفظة لصرفك» on ink and «مقارنة البطاقات المحددة».
+ *
+ * Nothing on it is typed in. His spend is what he answered (lib/my-wallet.ts). The three figures and the wallet are
+ * the engine's answer to the question the older page asks (POST /api/advisor/holdings). The ranked table is the
+ * site's own ranking for that same spend (useRecommendCards: the ten cards that return the most after fees), and a
+ * card's rates are the ones that ranking used. A fee the bank does not publish reads «غير معلن».
  */
 
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;
-const SPLIT = ["var(--v4-ink)", "var(--v4-violet)", "var(--v4-amber)", "var(--v4-sky)", "#98A1AE", "#5E6875", "var(--v4-line-2)", "var(--v4-brand)"];
+/** The split bar's colours, largest part first. No green: green is for riyals that come back. */
+const SPLIT = ["var(--v4-ink)", "var(--v4-line-2)", "var(--v4-violet)", "var(--v4-amber)", "var(--v4-sky)", "var(--v4-ink-2)", "var(--v4-indigo)", "#98A1AE"];
+const SHOWN = 5;
+const PICK_MAX = 3;
 
 type State = { at: "loading" } | { at: "failed" } | { at: "done"; reply: HoldingsReply };
+type Tab = "all" | "cash" | "travel" | "free";
+type Order = "net" | "fee";
+const TABS: { key: Tab; label: string }[] = [
+  { key: "all", label: "الكل" },
+  { key: "cash", label: "كاش باك" },
+  { key: "travel", label: "سفر وأميال" },
+  { key: "free", label: "بدون رسوم" },
+];
+const ORDER_AR: Record<Order, string> = { net: "الأعلى عائداً", fee: "الأقل رسوماً" };
+/** The compare table's rows, as drawn. */
+const COMPARE_ROWS: { key: string; label: string }[] = [
+  { key: "dining", label: "المطاعم" },
+  { key: "groceries", label: "البقالة" },
+  { key: "online", label: "التسوق أونلاين" },
+  { key: "fuel", label: "الوقود" },
+];
 
-function Amount({ value, unit = "ر.س", className = "v4-strong" }: { value: string; unit?: string; className?: string }) {
+const tags = (c: CreditCard): string[] => (c.categories ?? []) as string[];
+function inTab(r: CardRecommendation, tab: Tab): boolean {
+  if (tab === "cash") return tags(r.card).includes("cashback");
+  if (tab === "travel") return tags(r.card).includes("travel") || tags(r.card).includes("miles") || r.card.milesProgram != null;
+  if (tab === "free") return r.annualFee === 0;
+  return true;
+}
+/** The line under a card's name: what it pays in. */
+function kindAr(c: CreditCard): string | null {
+  if (tags(c).includes("cashback")) return "كاش باك";
+  if (c.milesProgram != null || tags(c).includes("miles")) return "أميال وسفر";
+  if (c.pointsProgram != null) return "نقاط";
+  return tags(c).includes("travel") ? "سفر" : null;
+}
+const feeAr = (fee: number | null | undefined, none = "بدون رسوم"): string => (fee == null ? "غير معلن" : fee > 0 ? `${num(fee)} ر.س` : none);
+/**
+ * «10% مطاعم · 5% بقالة · 0.5% على الباقي»: the rates the ranking used on his own spend, highest first. Categories at
+ * the same rate share a part; a rate of zero is left out.
+ */
+function ratesAr(r: CardRecommendation): string {
+  const groups = new Map<number, { labels: string[]; rest: boolean }>();
+  for (const b of r.breakdown) {
+    if (!(b.ratePercent > 0)) continue;
+    const rate = Math.round(b.ratePercent * 100) / 100;
+    const g = groups.get(rate) ?? { labels: [], rest: false };
+    if (b.category === "other") g.rest = true; else g.labels.push(b.labelAr);
+    groups.set(rate, g);
+  }
+  const parts = [...groups.entries()].sort((a, b) => b[0] - a[0]);
+  if (parts.length === 0) return "غير معلن";
+  if (parts.length === 1 && r.breakdown.every((b) => b.ratePercent > 0)) return `${formatPercent(parts[0][0])} على كل المشتريات`;
+  return parts.map(([rate, g], i) => `${formatPercent(rate)} ${g.rest && i > 0 ? "على الباقي" : listAr(g.rest ? [...g.labels, "الباقي"] : g.labels)}`).join(" · ");
+}
+function rateOf(r: CardRecommendation, cat: string): string {
+  const used = r.breakdown.find((b) => b.category === cat)?.ratePercent;
+  const rate = used ?? (r.card.earnRates as Record<string, number | null | undefined> | null)?.[cat] ?? r.card.cashbackRate;
+  return rate == null ? "غير معلن" : formatPercent(rate);
+}
+
+function Amount({ value, unit = "ر.س", className = "v4-figure" }: { value: string; unit?: string; className?: string }) {
   return (
     <span className="v4-amount">
       <b className={`v4-num ${className}`}>{value}</b>
@@ -49,102 +113,205 @@ export default function V4Cards() {
   }, [choice]);
   useEffect(() => { if (asked) ask(); }, [asked, ask]);
 
-  const name = (id: number) => byId.get(id)?.nameAr ?? "بطاقة";
-  const bank = (id: number) => byId.get(id)?.bank?.shortNameAr ?? byId.get(id)?.bank?.nameAr ?? "";
-  const art = (id: number) => css({ "--bank": byId.get(id)?.cardArtColor ?? "var(--v4-ink)" });
-
   const reply = state.at === "done" ? state.reply : null;
+  const spend = reply?.spend ?? null;
+  // The ranking is asked on the spend the engine itself counted, the rest of it included (the total).
+  const profile = useMemo<SpendingProfile | null>(() => {
+    if (!spend) return null;
+    const named = WALLET_CATS.reduce((t, c) => t + (spend[c.key] ?? 0), 0);
+    return { monthlySalary: SALARY_NOT_ASKED, monthlySpend: spend.monthlyTotal, dining: spend.dining, travel: spend.travel, groceries: spend.groceries, fuel: spend.fuel, online: spend.online, shopping: spend.shopping, international: spend.international, other: Math.max(0, spend.monthlyTotal - named) };
+  }, [spend]);
+  const { mutate: rank, data: ranking, isError: rankFailed } = useRecommendCards();
+  useEffect(() => { if (profile) rank({ data: profile }); }, [profile, rank]);
+  const results = useMemo(() => ranking?.results ?? [], [ranking]);
+
+  const [tab, setTab] = useState<Tab>("all");
+  const [order, setOrder] = useState<Order>("net");
+  const [all, setAll] = useState(false);
+  const [picked, setPicked] = useState<number[] | null>(null);
+  const first = useMemo(() => results.slice(0, PICK_MAX).map((r) => r.card.id), [results]);
+  const chosen = picked ?? first;
+  // A fourth tick takes the place of the oldest one: three cards fit the table.
+  const toggle = (id: number) => setPicked((now) => { const cur = now ?? first; return cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id].slice(-PICK_MAX); });
+
+  const heldIds = useMemo(() => new Set(choice.ids), [choice]);
+  const listed = useMemo(() => {
+    const rows = results.filter((r) => inTab(r, tab));
+    return order === "net" ? rows : [...rows].sort((a, b) => (a.annualFee ?? Infinity) - (b.annualFee ?? Infinity) || a.rank - b.rank);
+  }, [results, tab, order]);
+  // The first five, and his own cards wherever they stand, so he sees them without opening the rest.
+  const rows = all ? listed : listed.filter((r, i) => i < SHOWN || heldIds.has(r.card.id));
+  const compared = results.filter((r) => chosen.includes(r.card.id));
+
+  const name = (id: number) => byId.get(id)?.nameAr ?? "بطاقة";
+  const art = (id: number) => css({ "--bank": byId.get(id)?.cardArtColor ?? "var(--v4-ink)" });
   const suggested = reply?.suggested ?? null;
   const wallet = suggested?.holdings ?? null;
-  const heldIds = new Set(choice.ids);
-  const parts = reply
-    ? [...WALLET_CATS.map((c) => ({ label: c.label, value: reply.spend[c.key] ?? 0 })), { label: "باقي مصاريفك", value: Math.max(0, reply.spend.monthlyTotal - WALLET_CATS.reduce((t, c) => t + (reply.spend[c.key] ?? 0), 0)) }].filter((p) => p.value > 0)
+  const roles = useMemo(() => walletRoles(wallet?.guide ?? []), [wallet]);
+  const parts = spend
+    ? [...WALLET_CATS.map((c) => ({ label: c.label, value: spend[c.key] ?? 0 })), { label: "باقي مصاريفك", value: Math.max(0, spend.monthlyTotal - WALLET_CATS.reduce((t, c) => t + (spend[c.key] ?? 0), 0)) }].filter((p) => p.value > 0).sort((a, b) => b.value - a.value)
     : [];
-  const fee = (c: Pick<HeldResult, "fee" | "feeKnown">) => (c.feeKnown ? (c.fee > 0 ? `${num(c.fee)} ر.س` : "بدون رسوم") : "غير معلن");
 
   return (
-    <div className="v4 v4-app" dir="rtl" data-testid="v4-cards">
-      <V4Nav current="cards" />
-      <main className="v4-on-canvas">
-        <div className="v4-wrap v4-page">
-          <header className="v4-page-head">
-            <h1 className="v4-section">قارن البطاقات <span className="v4-tone">على صرفك.</span></h1>
-            <p className="v4-lead">مرتّبة حسب اللي يرجع لك بالسنة بعد الرسوم، مو حسب مين يدفع لنا.</p>
-          </header>
+    <V4App current="cards" title="البطاقات" testId="v4-cards">
+      <header className="v4-page-head">
+        <div>
+          <h1 className="v4-h1">قارن البطاقات على صرفك</h1>
+          <p className="v4-dek">مرتّبة حسب اللي يرجع لك بالسنة بعد الرسوم، مو حسب مين يدفع لنا.</p>
+        </div>
+        <Link href="/how-we-compare" className="v4-btn v4-btn--second" data-testid="v4-cards-link-method"><Info aria-hidden />كيف نحسب؟</Link>
+      </header>
 
-          {!asked ? (
-            <div className="v4-mod v4-empty" data-testid="v4-cards-start">
-              <h2 className="v4-title">جاوب عن صرفك</h2>
-              <p className="v4-small">أربع ضغطات، بدون تسجيل.</p>
-              <Link href={V4_START} className="v4-btn" data-testid="v4-cards-button-start"><Plus aria-hidden />ابدأ مجاناً</Link>
+      {!asked ? (
+        <div className="v4-mod v4-empty" data-testid="v4-cards-start">
+          <h2 className="v4-title">جاوب عن صرفك</h2>
+          <p className="v4-small">أربع ضغطات، بدون تسجيل.</p>
+          <Link href={V4_START} className="v4-btn" data-testid="v4-cards-button-start"><Plus aria-hidden />ابدأ مجاناً</Link>
+        </div>
+      ) : state.at === "failed" ? (
+        <div className="v4-mod v4-empty" data-testid="v4-cards-failed">
+          <h2 className="v4-title">ما قدرنا نحسب الحين</h2>
+          <button type="button" className="v4-btn" onClick={ask} data-testid="v4-cards-button-retry">جرّب مرة ثانية</button>
+        </div>
+      ) : !reply || !spend ? (
+        <div className="v4-mod v4-wait" aria-busy="true" data-testid="v4-cards-wait"><i /><i /><i /></div>
+      ) : (
+        <>
+          <section className="v4-mod v4-spend" data-testid="v4-cards-spend" aria-label="صرفك الشهري بالبطاقة">
+            <div className="v4-spend-top">
+              <div><p className="v4-label">صرفك الشهري بالبطاقة</p><Amount value={num(spend.monthlyTotal)} /></div>
+              <Link href={V4_START} className="v4-btn v4-btn--second" data-testid="v4-cards-link-edit"><Pencil aria-hidden />عدّل صرفك</Link>
             </div>
-          ) : state.at === "failed" ? (
-            <div className="v4-mod v4-empty" data-testid="v4-cards-failed">
-              <h2 className="v4-title">ما قدرنا نحسب الحين</h2>
-              <button type="button" className="v4-btn" onClick={ask} data-testid="v4-cards-button-retry">جرّب مرة ثانية</button>
+            <div className="v4-split" aria-hidden>{parts.map((p, i) => <i key={p.label} style={css({ "--c": SPLIT[i % SPLIT.length], "--f": p.value })} />)}</div>
+            <ul className="v4-spend-keys">{parts.map((p, i) => <li key={p.label}><i className="v4-sq" style={css({ "--c": SPLIT[i % SPLIT.length] })} aria-hidden /><span>{p.label}</span><b className="v4-num">{num(p.value)}</b></li>)}</ul>
+          </section>
+
+          {suggested && (
+            <ul className="v4-tiles" data-testid="v4-cards-stats">
+              <li className="v4-mod">
+                <p className="v4-label">محفظتك الحالية ترجع</p>
+                {suggested.heldNet != null
+                  ? <><Amount value={num(suggested.heldNet)} /><p className="v4-small">بالسنة · <span className="v4-num">{num(suggested.heldNet / 12)}</span> ر.س بالشهر</p></>
+                  : <Link href={V4_START} className="v4-btn v4-btn--second" data-testid="v4-cards-link-add"><Plus aria-hidden />أضف بطاقاتك</Link>}
+              </li>
+              <li className="v4-mod">
+                <p className="v4-label">أفضل محفظة لصرفك ترجع</p>
+                <Amount value={num(suggested.net)} className="v4-figure v4-gain" />
+                <p className="v4-small">بالسنة بعد الرسوم · {cardsAr(suggested.cardIds.length)}</p>
+              </li>
+              {suggested.gap != null && suggested.gap > 0 && (
+                <li className="v4-mod v4-on-ink v4-plus">
+                  <p className="v4-label">يضيع عليك كل سنة</p>
+                  <Amount value={num(suggested.gap)} />
+                  <p className="v4-small">الفرق بين محفظتك والأفضل</p>
+                </li>
+              )}
+            </ul>
+          )}
+
+          <div className="v4-toolbar">
+            <div className="v4-seg" role="group" aria-label="نوع البطاقة">
+              {TABS.map((t) => <button key={t.key} type="button" aria-pressed={tab === t.key} onClick={() => setTab(t.key)} data-testid={`v4-cards-tab-${t.key}`}>{t.label}</button>)}
             </div>
-          ) : !reply ? (
-            <div className="v4-mod v4-wait" aria-busy="true" data-testid="v4-cards-wait"><i /><i /><i /></div>
-          ) : (
-            <>
-              <section className="v4-mod" data-testid="v4-cards-spend" aria-label="صرفك الشهري بالبطاقة">
-                <div className="v4-mod-head" style={{ borderBottom: 0 }}>
-                  <div><p className="v4-small">صرفك الشهري بالبطاقة</p><Amount value={num(reply.spend.monthlyTotal)} className="v4-stat" /></div>
-                  <Link href={V4_START} className="v4-btn v4-btn--second" data-testid="v4-cards-link-edit"><Pencil aria-hidden />عدّل صرفك</Link>
+            <div className="v4-toolbar-acts">
+              <button type="button" className="v4-btn v4-btn--second" onClick={() => setOrder(order === "net" ? "fee" : "net")} data-testid="v4-cards-button-order"><ArrowUpDown aria-hidden /><span><span className="v4-only-desk">الترتيب: </span>{ORDER_AR[order]}</span></button>
+              <a href="#v4-compare" className="v4-btn" data-testid="v4-cards-link-compare"><span>قارن المحدد (<span className="v4-num">{compared.length}</span>)</span></a>
+            </div>
+          </div>
+
+          <section className="v4-mod v4-ranked" data-testid="v4-cards-ranked" aria-label="البطاقات مرتّبة على صرفك">
+            <div className="v4-rank v4-rank-head v4-label" aria-hidden><span>#</span><span>البطاقة</span><span>أفضل الفئات</span><span>الرسوم السنوية</span><span>العائد السنوي</span><span>قارن</span></div>
+            {rankFailed ? (
+              <p className="v4-rank-note" data-testid="v4-cards-ranked-failed">ما قدرنا نرتّب البطاقات الحين.</p>
+            ) : !ranking ? (
+              <div className="v4-wait" aria-busy="true"><i /><i /><i /></div>
+            ) : rows.length === 0 ? (
+              <p className="v4-rank-note" data-testid="v4-cards-ranked-none">ما فيه بطاقة من هذا النوع بين أعلى عشر بطاقات عائداً على صرفك.</p>
+            ) : (
+              <ul>
+                {rows.map((r) => {
+                  const kind = kindAr(r.card);
+                  const bank = r.card.bank?.shortNameAr || r.card.bank?.nameAr;
+                  return (
+                    <li className="v4-rank" key={r.card.id} data-testid={`v4-rank-row-${r.card.id}`}>
+                      <span className="v4-rank-n v4-num">{r.rank}</span>
+                      <span className="v4-rank-card">
+                        <i className="v4-art" style={css({ "--bank": r.card.cardArtColor || "var(--v4-ink)" })} aria-hidden />
+                        <span className="v4-rank-name">
+                          <span><b>{r.card.nameAr}</b>{r.rank === 1 && <span className="v4-tag v4-tag--gain">الأنسب لصرفك</span>}{heldIds.has(r.card.id) && <span className="v4-tag">بطاقتك الحالية</span>}</span>
+                          <span className="v4-small">{[bank, kind].filter(Boolean).join(" · ")}</span>
+                        </span>
+                      </span>
+                      <span className="v4-rank-cats">{ratesAr(r)}</span>
+                      <span className="v4-rank-fee"><span className="v4-only-phone">الرسوم: </span>{feeAr(r.annualFee)}</span>
+                      <span className="v4-rank-net">
+                        <span className="v4-small v4-only-phone">العائد السنوي بعد الرسوم</span>
+                        {r.netValue == null
+                          ? <b>غير معلن</b>
+                          : <b className={r.netValue > 0 ? "v4-gain" : undefined}><span className="v4-num">≈ {r.netValue < 0 ? `−${num(-r.netValue)}` : num(r.netValue)}</span><span className="v4-only-phone"> ر.س</span></b>}
+                        <span className="v4-small v4-only-desk">ر.س بعد الرسوم</span>
+                      </span>
+                      <label className="v4-check">
+                        <input type="checkbox" checked={chosen.includes(r.card.id)} onChange={() => toggle(r.card.id)} aria-label={`قارن ${r.card.nameAr}`} data-testid={`v4-rank-check-${r.card.id}`} />
+                        <i aria-hidden><Check /></i>
+                        <span className="v4-only-phone">قارن</span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {!all && listed.length > rows.length && <button type="button" className="v4-rank-more" onClick={() => setAll(true)} data-testid="v4-cards-button-all">عرض الكل (<span className="v4-num">{listed.length}</span>)</button>}
+          </section>
+
+          <div className="v4-pair">
+            {suggested && wallet && (
+              <section className="v4-best v4-on-ink v4-plus" data-testid="v4-cards-wallet" aria-labelledby="v4-best-title">
+                <div>
+                  <h2 id="v4-best-title" className="v4-h2">أفضل محفظة لصرفك</h2>
+                  <p className="v4-best-line">
+                    {cardsAr(wallet.cards.length)}{wallet.cards.every((c) => roles.has(c.cardId)) ? "، كل وحدة لها دور" : ""}. ترجع ≈ <span className="v4-num">{num(suggested.net)}</span> ر.س بالسنة بعد الرسوم{suggested.heldNet != null && <>، مقابل <span className="v4-num">{num(suggested.heldNet)}</span> الآن</>}.
+                  </p>
                 </div>
-                <div className="v4-spendsplit">
-                  <div className="v4-split" aria-hidden>{parts.map((p, i) => <i key={p.label} style={css({ "--c": SPLIT[i % SPLIT.length], "--f": p.value })} />)}</div>
-                  <ul className="v4-keys v4-small">{parts.map((p, i) => <li key={p.label}><i className="v4-dot" style={css({ "--c": SPLIT[i % SPLIT.length] })} aria-hidden />{p.label} <b className="v4-num v4-strong" style={{ color: "var(--v4-ink)" }}>{num(p.value)}</b></li>)}</ul>
+                <ul className="v4-best-rows">
+                  {wallet.cards.map((c) => (
+                    <li key={c.cardId} data-testid={`v4-wallet-row-${c.cardId}`}>
+                      <i className="v4-art v4-art--s" style={art(c.cardId)} aria-hidden />
+                      <span className="v4-row-main"><b>{roles.get(c.cardId)?.useAr ?? (c.categoriesAr.length ? listAr(c.categoriesAr) : "بدون دور على صرفك")}</b><span className="v4-small">{roles.has(c.cardId) || c.categoriesAr.length ? "ادفع بـ " : ""}{name(c.cardId)}</span></span>
+                      <b className={`v4-num ${c.rewardsSar > 0 ? "v4-gain" : "v4-muted"}`}>{c.rewardsSar > 0 ? `+${num(c.rewardsSar)}` : "0"}</b>
+                    </li>
+                  ))}
+                </ul>
+                {suggested.costly.map((c) => (
+                  <p className="v4-small v4-best-costly" key={c.cardId} data-testid={`v4-wallet-costly-${c.cardId}`}>{name(c.cardId)} تكلّفك <span className="v4-num">{num(c.costs)}</span> ر.س بالسنة أكثر مما ترجع على صرفك.</p>
+                ))}
+                <div className="v4-best-foot">
+                  <p className="v4-small">{wallet.fees > 0 ? <>ناقص <span className="v4-num">{num(wallet.fees)}</span> ر.س رسوم سنوية</> : "بدون رسوم سنوية"}</p>
+                  <Link href={V4_START} className="v4-btn v4-btn--inverse" data-testid="v4-cards-link-design">صمّم محفظتي</Link>
                 </div>
               </section>
+            )}
 
-              {suggested && (
-                <ul className="v4-stats" data-testid="v4-cards-stats">
-                  {suggested.heldNet != null && <li className="v4-mod"><p className="v4-small">محفظتك الحالية ترجع</p><Amount value={num(suggested.heldNet)} className="v4-stat" /><p className="v4-small">بالسنة، بعد الرسوم</p></li>}
-                  <li className="v4-mod"><p className="v4-small">أفضل محفظة لصرفك ترجع</p><Amount value={num(suggested.net)} className="v4-stat v4-gain" /><p className="v4-small">بالسنة، بعد الرسوم · {suggested.cardIds.length} بطاقات</p></li>
-                  {suggested.gap != null && suggested.gap > 0 && <li className="v4-mod v4-on-ink"><p className="v4-small">يضيع عليك كل سنة</p><Amount value={num(suggested.gap)} className="v4-stat" /><p className="v4-small">الفرق بين محفظتك وأفضل محفظة</p></li>}
-                </ul>
+            <section className="v4-mod v4-compare" id="v4-compare" data-testid="v4-cards-compare" aria-labelledby="v4-compare-title">
+              <h2 id="v4-compare-title" className="v4-h3">مقارنة البطاقات المحددة</h2>
+              {compared.length === 0 ? (
+                <p className="v4-small" data-testid="v4-cards-compare-none">علّم «قارن» على بطاقة من الجدول.</p>
+              ) : (
+                <table style={css({ "--n": compared.length })}>
+                  <thead><tr><td />{compared.map((r) => <th key={r.card.id} scope="col">{r.card.nameAr}</th>)}</tr></thead>
+                  <tbody>
+                    <tr><th scope="row">الرسوم السنوية</th>{compared.map((r) => <td key={r.card.id}>{feeAr(r.annualFee, "بدون").replace(" ر.س", "")}</td>)}</tr>
+                    {COMPARE_ROWS.map((row) => <tr key={row.key}><th scope="row">{row.label}</th>{compared.map((r) => <td key={r.card.id}>{rateOf(r, row.key)}</td>)}</tr>)}
+                    <tr className="v4-compare-sum"><th scope="row">العائد السنوي</th>{compared.map((r) => <td key={r.card.id} className={r.netValue != null && r.netValue > 0 ? "v4-gain" : undefined}>{r.netValue == null ? "غير معلن" : num(r.netValue)}</td>)}</tr>
+                  </tbody>
+                </table>
               )}
+            </section>
+          </div>
 
-              {wallet && wallet.guide.length > 0 && (
-                <section className="v4-mod" data-testid="v4-cards-guide" aria-labelledby="v4-guide-title">
-                  <div className="v4-mod-head"><h2 id="v4-guide-title" className="v4-title">أفضل بطاقة لكل فئة</h2><span className="v4-tag">حسب صرفك</span></div>
-                  {wallet.guide.map((g) => (
-                    <div className="v4-row" key={g.category} data-testid={`v4-guide-row-${g.category}`}>
-                      <span className="v4-row-main" style={{ flex: "0 0 190px" }}><b className="v4-strong">{g.categoryAr}</b><span className="v4-small"><span className="v4-num">{num(g.monthly)}</span> ر.س في الشهر</span></span>
-                      <span className="v4-spendbar" aria-hidden><i style={css({ "--w": `${Math.round((g.monthly / Math.max(...wallet.guide.map((x) => x.monthly))) * 100)}%` })} /></span>
-                      <span className="v4-cardname" style={{ width: 300 }}><i className="v4-chip" style={art(g.cardId)} aria-hidden />{name(g.cardId)}</span>
-                      <b className="v4-rate v4-num">{g.ratePct != null ? `${g.ratePct}%` : "غير معلن"}</b>
-                    </div>
-                  ))}
-                </section>
-              )}
-
-              {wallet && (
-                <section className="v4-mod" data-testid="v4-cards-wallet" aria-labelledby="v4-wallet-title">
-                  <div className="v4-mod-head"><h2 id="v4-wallet-title" className="v4-title">المحفظة اللي نقترحها</h2><Amount value={num(suggested!.net)} unit="ر.س بالسنة" className="v4-strong v4-gain" /></div>
-                  <div className="v4-row v4-cols v4-label" aria-hidden><span className="v4-row-main">البطاقة</span><span className="v4-col-cats">أفضل الفئات</span><span className="v4-col-fee">الرسوم السنوية</span><span className="v4-col-net">العائد السنوي</span></div>
-                  {wallet.cards.map((c) => (
-                    <div className="v4-row v4-cols" key={c.cardId} data-testid={`v4-wallet-row-${c.cardId}`}>
-                      <span className="v4-bank v4-bank--row" style={art(c.cardId)} aria-hidden />
-                      <span className="v4-row-main"><b className="v4-strong">{name(c.cardId)}</b><span className="v4-small">{bank(c.cardId)} <span className={`v4-tag ${heldIds.has(c.cardId) ? "" : "v4-tag--gain"}`}>{heldIds.has(c.cardId) ? "معك" : "نقترح"}</span></span></span>
-                      <span className="v4-col-cats v4-small">{c.categoriesAr.join("، ")}</span>
-                      <span className="v4-col-fee v4-small">{fee(c)}</span>
-                      <span className="v4-col-net"><Amount value={c.net < 0 ? `−${num(-c.net)}` : num(c.net)} className={c.net > 0 ? "v4-strong v4-gain" : "v4-strong"} /><span className="v4-small">بعد الرسوم</span></span>
-                    </div>
-                  ))}
-                  {suggested!.costly.map((c) => (
-                    <p className="v4-note v4-note--warn" key={c.cardId} data-testid={`v4-wallet-costly-${c.cardId}`}><b className="v4-strong">{name(c.cardId)}</b><span className="v4-small" style={{ color: "var(--v4-ink)" }}>تكلّفك <span className="v4-num">{num(c.costs)}</span> ر.س بالسنة أكثر مما ترجع على صرفك.</span></p>
-                  ))}
-                </section>
-              )}
-
-              <p className="v4-small v4-disclaimer" data-testid="v4-cards-disclaimer">{reply.disclaimerAr} تحقق من أحدث التفاصيل لدى الجهة المصدرة.</p>
-            </>
-          )}
-        </div>
-      </main>
-      <V4Foot />
-    </div>
+          <p className="v4-small v4-disclaimer" data-testid="v4-cards-disclaimer">إذا قدّمت من عندنا قد نأخذ عمولة من البنك، وما تغيّر الترتيب ولا الرقم. {reply.disclaimerAr} تحقق من أحدث التفاصيل لدى الجهة المصدرة.</p>
+        </>
+      )}
+    </V4App>
   );
 }

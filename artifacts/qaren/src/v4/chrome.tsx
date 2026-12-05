@@ -1,4 +1,7 @@
-import { Link } from "wouter";
+import type { ReactNode } from "react";
+import { Link, useLocation } from "wouter";
+import { BarChart3, Bell, CreditCard, LayoutGrid, Plus, Repeat, Search, SlidersHorizontal, Store, Upload, User } from "lucide-react";
+import { useAuth } from "@/lib/auth";
 
 /** V4's own header and footer: the same on every V4 page. The older shell is not used on these pages. */
 export const V4_START = "/my-wallet";
@@ -46,5 +49,68 @@ export function V4Foot() {
         <div className="v4-foot-bot"><span>© 2026 ريال+</span><span>الأرقام تقديرية حسب ما أدخلته وحسب الأسعار والشروط المنشورة.</span></div>
       </div>
     </footer>
+  );
+}
+
+/**
+ * The app pages' frame, as drawn in Figma (V4 page, «05 Final»): the menu down the side (the right side, in Arabic),
+ * a bar on top with the search, the alerts and «أضف مصروف», and the page on the canvas. On a phone the side menu is
+ * the bar along the bottom and the top bar carries the page's name.
+ *
+ * Two things the drawing has and the site does not: «ارفع فاتورة» (no such service yet: drawn, marked «قريباً», and
+ * it does nothing) and a name with a city under it (the site asks for neither: it reads «حسابي», or «دخول»).
+ */
+export type V4Page = "dashboard" | "cards" | "shops" | "subs" | "insights";
+const MENU: { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid }[] = [
+  { key: "dashboard", label: "لوحتي", href: "/", Icon: LayoutGrid },
+  { key: "cards", label: "البطاقات", href: "/v4/cards", Icon: CreditCard },
+  { key: "shops", label: "المتاجر", href: "/deals", Icon: Store },
+  { key: "subs", label: "الاشتراكات", href: "/commitments", Icon: Repeat },
+  { key: "insights", label: "التحليلات", href: "/daily", Icon: BarChart3 },
+];
+const SEARCH_AR = "ابحث عن بطاقة أو متجر أو بنك";
+
+export function V4App({ current, title, testId, children }: { current: V4Page; title: string; testId: string; children: ReactNode }) {
+  const { isSignedIn } = useAuth();
+  const [, go] = useLocation();
+  const menu = (where: "side" | "tabs") => MENU.map(({ key, label, href, Icon }) => (
+    <Link key={key} href={href} aria-current={key === current ? "page" : undefined} data-testid={`v4-${where}-${key}`}><Icon aria-hidden /><span>{label}</span></Link>
+  ));
+  return (
+    <div className="v4 v4-app" dir="rtl" data-testid={testId}>
+      <aside className="v4-side">
+       <div className="v4-side-in">
+        <div className="v4-side-brand"><V4Logo /></div>
+        <nav className="v4-side-nav" aria-label="القائمة">
+          <p className="v4-label">القائمة</p>
+          {menu("side")}
+        </nav>
+        <div className="v4-side-foot">
+          <span className="v4-btn v4-btn--second v4-side-soon" aria-disabled="true" data-testid="v4-side-receipt"><Upload aria-hidden />ارفع فاتورة<span className="v4-tag">قريباً</span></span>
+          <Link href={isSignedIn ? "/account" : "/sign-in"} className="v4-side-user" data-testid="v4-side-account">
+            <span className="v4-avatar" aria-hidden><User /></span>
+            <b className="v4-strong">{isSignedIn ? "حسابي" : "دخول"}</b>
+            <SlidersHorizontal aria-hidden />
+          </Link>
+        </div>
+       </div>
+      </aside>
+      <div className="v4-main">
+        <header className="v4-topbar">
+          <b className="v4-topbar-title">{title}</b>
+          <form className="v4-search" role="search" onSubmit={(e) => { e.preventDefault(); const q = String(new FormData(e.currentTarget).get("q") || "").trim(); go(q ? `/search?q=${encodeURIComponent(q)}` : "/search"); }}>
+            <Search aria-hidden />
+            <input type="search" name="q" placeholder={SEARCH_AR} aria-label={SEARCH_AR} data-testid="v4-search" />
+          </form>
+          <div className="v4-topbar-acts">
+            <Link href="/search" className="v4-iconbtn v4-only-phone" aria-label="ابحث" data-testid="v4-link-search"><Search aria-hidden /></Link>
+            <Link href="/account/alerts" className="v4-iconbtn" aria-label="التنبيهات" data-testid="v4-link-alerts"><Bell aria-hidden /></Link>
+            <Link href="/daily" className="v4-btn v4-only-desk" data-testid="v4-link-add-spend"><Plus aria-hidden />أضف مصروف</Link>
+          </div>
+        </header>
+        <main className="v4-content">{children}</main>
+      </div>
+      <nav className="v4-tabbar" aria-label="القائمة">{menu("tabs")}</nav>
+    </div>
   );
 }
