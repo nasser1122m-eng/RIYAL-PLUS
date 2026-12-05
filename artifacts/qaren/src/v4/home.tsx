@@ -206,7 +206,7 @@ function SpendScene() {
   const notices = (where: string) => (
     <>
       <Toast className={where} tone="warning" show={step === 2} title="على معدل نوفمبر تتجاوز الميزانية" message="نهاية الشهر 8,300 من 8,100." />
-      <Toast className={where} show={step >= 4} title="رجعت تحت الميزانية" message={<>المتوقع 8,060 بدل 8,300: أقل بـ <span className="v4-num">240</span> ر.س.</>} />
+      <Toast className={where} show={step >= 4} title="رجعت على الميزانية" message={<>المتوقع 8,100 بدل 8,300: أقل بـ <span className="v4-num">200</span> ر.س.</>} />
     </>
   );
   return (
@@ -217,13 +217,13 @@ function SpendScene() {
         <div className="v4-spend-body">
           <div className="v4-chart">
             <div className="v4-plot">
-              <svg viewBox="0 0 792 300" preserveAspectRatio="none" role="img" aria-label="الصرف الفعلي 1,300 حتى اليوم 5، والمتوقع 8,060 بنهاية الشهر، والميزانية 8,100، ونوفمبر انتهى على 8,300">
+              <svg viewBox="0 0 792 300" preserveAspectRatio="none" role="img" aria-label="الصرف الفعلي 1,300 حتى اليوم 5، والمتوقع 8,100 بنهاية الشهر، والميزانية 8,100، ونوفمبر انتهى على 8,300">
                 {[75, 150, 225, 299.5].map((y) => <path key={y} d={`M0 ${y}H792`} stroke="rgb(255 255 255 / .16)" vectorEffect="non-scaling-stroke" />)}
                 <path d="M686.4 0V300" stroke="rgb(255 255 255 / .16)" strokeDasharray="3 5" vectorEffect="non-scaling-stroke" />
                 <path d="M0 17.4H792" stroke="#FDB022" strokeWidth="1.5" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
               </svg>
               {layer(step >= 2, <path d="M792 300Q380 235 0 10.5" stroke="rgb(255 255 255 / .6)" strokeWidth="1.5" fill="none" vectorEffect="non-scaling-stroke" />, step >= 3)}
-              {layer(step >= 3, <path d="M686.4 254.7L0 18.8" stroke="rgb(255 255 255 / .72)" strokeWidth="1.5" strokeDasharray="5 6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />)}
+              {layer(step >= 3, <path d="M686.4 254.7L0 17.4" stroke="rgb(255 255 255 / .72)" strokeWidth="1.5" strokeDasharray="5 6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />)}
               {layer(step >= 1, <><path d="M792 300L686.4 254.7V300Z" fill="rgb(255 255 255 / .12)" /><path d="M792 300L686.4 254.7" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></>)}
               <i className="v4-plot-dot" data-in={step >= 1 ? "1" : "0"} style={{ left: "86.667%", top: "84.9%" }} aria-hidden />
               {notices("v4-toast--plot v4-only-desk")}
@@ -231,7 +231,7 @@ function SpendScene() {
             <div className="v4-axis v4-label v4-num" aria-hidden>{["31", "24", "16", "8", "1"].map((d) => <span key={d}>{d}</span>)}</div>
             <ul className="v4-keys v4-label">
               <li><i aria-hidden /><span><span className="v4-only-desk">الصرف </span>الفعلي</span></li>
-              <li><i style={css({ "--s": "dashed", "--c": "rgb(255 255 255 / .72)" })} aria-hidden /><span>المتوقع<span className="v4-only-desk"> 8,060</span></span></li>
+              <li><i style={css({ "--s": "dashed", "--c": "rgb(255 255 255 / .72)" })} aria-hidden /><span>المتوقع<span className="v4-only-desk"> 8,100</span></span></li>
               <li><i style={css({ "--s": "dashed", "--c": "#FDB022" })} aria-hidden /><span>الميزانية<span className="v4-only-desk"> 8,100</span></span></li>
               <li><i style={css({ "--c": "rgb(255 255 255 / .6)" })} aria-hidden />نوفمبر<span className="v4-only-desk">&nbsp;8,300</span></li>
             </ul>
@@ -345,8 +345,8 @@ export default function V4Home() {
         {/* 5 Dec 2026 (Renad): «كاش باك من فاتورتك» and the shops' offers are later features and left the page. */}
         <section id="v4-how" aria-labelledby="v4-how-title">
           <div className="v4-wrap">
-            <Eyebrow num="04" label="كيف يعمل" />
-            <h2 id="v4-how-title" className="v4-section" style={{ marginBottom: "clamp(24px, 5vw, 72px)" }}>ثلاث خطوات.</h2>
+            <Eyebrow num="04" label="ثلاث خطوات" />
+            <h2 id="v4-how-title" className="v4-section" style={{ marginBottom: "clamp(24px, 5vw, 72px)" }}>كيف تبدأ؟</h2>
             <ol className="v4-steps2" data-testid="v4-steps">
               {STEPS.map(([n, icon, t, s]) => (
                 <li key={n}>
