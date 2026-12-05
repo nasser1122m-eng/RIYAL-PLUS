@@ -204,3 +204,10 @@ export const ACCOUNTS_OPEN = !isFriendsPreview();
  * statement for trying as the second button, as it was on 4 Dec.
  */
 export const SAMPLE_FIRST = true;
+
+/**
+ * V4 (5 Dec 2026): the design the owner picked in Figma («الهجين»), built as new pages under src/v4, apart from the
+ * older pages (his word: «implement the new design completely, don't implement on the old one»). While this is off the
+ * site is exactly as it was; it goes on only with his word («نزّل»).
+ */
+export const V4_HOME = false;
