@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Link } from "wouter";
-import { ArrowUpDown, Check, Info, Pencil, Plus } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { ArrowUpDown, Check, Info, Pencil, Plus, X } from "lucide-react";
 import { useListCards, useRecommendCards, type CardRecommendation, type CreditCard, type SpendingProfile } from "@workspace/api-client-react";
 import { formatPercent } from "@/lib/format";
 import { SALARY_NOT_ASKED } from "@/lib/spending";
 import { usePageMeta } from "@/lib/page-meta";
-import { trackEvent } from "@/lib/analytics";
+import { countHeldCards, trackEvent } from "@/lib/analytics";
+import { heldMada, isMadaId, madaCards, toggleMada } from "@/lib/mada";
+import { CardsPicker, HeldLine, QuickEntry } from "@/components/rp/wallet-quick";
+import { KButton, KSheet } from "@/components/kit";
 import { SAMPLE_EVENT, clearSampleFill, sampleFilled } from "@/lib/guest";
-import { WALLET } from "@/lib/site-tabs";
-import { WALLET_CATS, WALLET_GUESS, cardsAr, effectiveTotal, listAr, loadAsked, loadChoice, num, spendFrom, walletRoles, type HoldingsReply, type WalletChoice } from "@/lib/my-wallet";
+import { WALLET_CATS, WALLET_GUESS, WALLET_MAX_CARDS, cardsAr, effectiveTotal, listAr, loadAsked, loadChoice, num, saveAsked, saveChoice, saveEstimate, spendFrom, walletRoles, type HoldingsReply, type WalletChoice } from "@/lib/my-wallet";
 import { V4App, V4_START } from "./chrome";
 import "./v4.css";
 
@@ -26,6 +28,8 @@ import "./v4.css";
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;
 /** The split bar's colours, largest part first. No green: green is for riyals that come back. */
 const SPLIT = ["var(--v4-ink)", "var(--v4-line-2)", "var(--v4-violet)", "var(--v4-amber)", "var(--v4-sky)", "var(--v4-ink-2)", "var(--v4-indigo)", "#98A1AE"];
+/** This page's own address: the start it carries comes back to it. */
+const HERE = "/v4/cards";
 const SHOWN = 5;
 const PICK_MAX = 3;
 
@@ -125,23 +129,94 @@ function SampleNote() {
   return (
     <aside className="v4-mod v4-samplenote" role="note" data-testid="v4-sample-note">
       <p><b className="v4-strong">تجربة:</b> هذي أرقام الكشف التجريبي، مو أرقامك.</p>
-      <button type="button" className="v4-btn v4-btn--second" onClick={() => { trackEvent("statement_sample_own", { from: "bar" }); clearSampleFill(); window.location.assign(WALLET); }} data-testid="v4-button-sample-own">ابدأ بكشفي أنا</button>
+      <button type="button" className="v4-btn v4-btn--second" onClick={() => { trackEvent("statement_sample_own", { from: "bar" }); clearSampleFill(); window.location.assign(HERE); }} data-testid="v4-button-sample-own">ابدأ بكشفي أنا</button>
     </aside>
+  );
+}
+
+/**
+ * «أضف بطاقاتك» by hand, on this page: the site's own picker in its own sheet (as «عروضي» and the shops open it), his
+ * banks' mada cards included. Nothing is kept until he presses «تم».
+ */
+function HeldSheet({ open, onOpenChange, cards, choice, onDone }: { open: boolean; onOpenChange: (v: boolean) => void; cards: CreditCard[]; choice: WalletChoice; onDone: (held: { ids: number[]; mada: string[] }) => void }) {
+  const [ids, setIds] = useState<number[]>(choice.ids);
+  const [mada, setMada] = useState<string[]>(choice.mada ?? []);
+  // Each time it opens it starts from what is kept.
+  useEffect(() => { if (open) { setIds(choice.ids); setMada(choice.mada ?? []); } }, [open, choice]);
+  const madaAll = useMemo(() => madaCards(cards), [cards]);
+  const all = useMemo(() => [...madaAll, ...cards], [madaAll, cards]);
+  const picked = useMemo(() => [...heldMada(mada, madaAll).map((c) => c.id), ...ids], [mada, madaAll, ids]);
+  const toggle = (id: number) => {
+    if (isMadaId(id)) {
+      const slug = madaAll.find((c) => c.id === id)?.bank.slug;
+      if (slug) setMada((now) => toggleMada(now, slug));
+      return;
+    }
+    setIds((now) => (now.includes(id) ? now.filter((x) => x !== id) : now.length >= WALLET_MAX_CARDS ? now : [...now, id]));
+  };
+  return (
+    <KSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="وش البطاقات اللي معك؟"
+      line="اضغط بنكك واختر بطاقاتك: مدى والائتمانية. البنوك الرقمية موجودة."
+      foot={
+        <>
+          <HeldLine cards={all} ids={picked} />
+          <KButton block onClick={() => { onOpenChange(false); onDone({ ids, mada }); }} testId="v4-held-done">تم</KButton>
+        </>
+      }
+    >
+      <CardsPicker cards={all} ids={picked} onToggle={toggle} />
+    </KSheet>
   );
 }
 
 export default function V4Cards() {
   // Out of search results while it is at /v4/cards: it moves to its own address when the other new pages are built.
   usePageMeta({ title: "قارن البطاقات على صرفك", description: "البطاقات مرتّبة حسب اللي يرجع لك بالسنة بعد الرسوم، على صرفك أنت.", noindex: true });
-  const asked = useMemo(() => loadAsked(), []);
+  const [, go] = useLocation();
+  const [asked, setAsked] = useState(() => loadAsked());
+  const [saved, setSaved] = useState<WalletChoice>(() => loadChoice());
   // 5 Dec 2026 (the owner: «make the actual images of the cards show in the cards page and the actual data»): the page
   // shows the cards and their figures as soon as it opens. A visitor who has not answered sees them worked out on the
   // site's own typical month (lib/my-wallet.ts WALLET_GUESS: 8,000 riyals, the month every card's value is worked
-  // out on), said so on the page («مثال»), with no card taken as his. Nothing of it is kept.
-  const choice = useMemo<WalletChoice>(() => (asked ? loadChoice() : { ...loadChoice(), ids: [], plan: [], ...spendFrom(WALLET_GUESS) }), [asked]);
+  // out on), said so on the page («مثال»). Nothing of that month is kept.
+  const choice = useMemo<WalletChoice>(() => (asked ? saved : { ...saved, plan: [], ...spendFrom(WALLET_GUESS) }), [asked, saved]);
   const yours = asked ? "لصرفك" : "لهذا الصرف";
+  // 5 Dec 2026 (the owner: «the engine of the cards… should be transferred to the new cards page, the page should
+  // detect what cards you spend with based on the kashf al7sab, then suggest the best cards for you over there, also
+  // you can [add] your cards manually over there»): the site's own start is here now, whole: his statement (the one
+  // for trying first), then his cards, and the answer on this page. It is the same part «بطاقاتي» starts with
+  // (components/rp/wallet-quick.tsx), so the statement is read the same way and fills the same three sections. A
+  // visitor who has not answered finds it open at the top; «عدّل صرفك» opens it again. His cards by hand: `picking`.
+  const [setup, setSetup] = useState(() => !loadAsked());
+  const [picking, setPicking] = useState(false);
   const { data: catalogue = [] } = useListCards({ limit: 250 });
   const byId = useMemo(() => new Map<number, CreditCard>(catalogue.map((c) => [c.id, c])), [catalogue]);
+  // The cards a person can hold (the business ones are left out, as «بطاقاتي» does).
+  const personal = useMemo(() => catalogue.filter((c) => !c.slug.endsWith("-business")), [catalogue]);
+  // The start is finished: what «بطاقاتي» does at this moment (pages/my-wallet.tsx finishQuick), then the answer here.
+  const finishSetup = (q: Pick<WalletChoice, "ids" | "mada" | "total" | "amounts" | "compare"> & { exact?: boolean; statement?: boolean }) => {
+    const next: WalletChoice = { ...saved, ids: q.ids, mada: q.mada ?? [], total: q.total, amounts: q.amounts, pref: "best", compare: q.compare };
+    saveChoice(next);
+    saveAsked();
+    // His own numbers for each kind are not an estimate.
+    saveEstimate(!q.exact);
+    // His statement's sums are never counted: only that he finished by it.
+    trackEvent("wallet_finish", { ...(q.statement ? { statement: true } : { total: q.total }), cards: q.ids.length, mada: (q.mada ?? []).length, quick: true });
+    countHeldCards(q.ids);
+    setSaved(next);
+    setAsked(true);
+    setSetup(false);
+    window.scrollTo({ top: 0 });
+  };
+  const keepHeld = (held: { ids: number[]; mada: string[] }) => {
+    const next: WalletChoice = { ...saved, ids: held.ids, mada: held.mada };
+    saveChoice(next);
+    countHeldCards(held.ids);
+    setSaved(next);
+  };
   const [state, setState] = useState<State>({ at: "loading" });
   const turn = useRef(0);
 
@@ -207,6 +282,13 @@ export default function V4Cards() {
         <Link href="/how-we-compare" className="v4-btn v4-btn--second" data-testid="v4-cards-link-method"><Info aria-hidden />كيف نحسب؟</Link>
       </header>
       <SampleNote />
+      {setup && (
+        <section className="v4-mod v4-setup" data-testid="v4-cards-setup" aria-label="ابدأ بكشف حسابك">
+          {asked && <button type="button" className="v4-iconbtn v4-setup-close" onClick={() => setSetup(false)} aria-label="إغلاق" data-testid="v4-cards-setup-close"><X aria-hidden /></button>}
+          <QuickEntry cards={personal} initialIds={saved.ids} initialMada={saved.mada} onDone={finishSetup} onDetailed={() => go(V4_START)} doneLabel="رتّب بطاقاتي" back={HERE} />
+        </section>
+      )}
+      <HeldSheet open={picking} onOpenChange={setPicking} cards={personal} choice={saved} onDone={keepHeld} />
 
       {state.at === "failed" ? (
         <div className="v4-mod v4-empty" data-testid="v4-cards-failed">
@@ -224,8 +306,8 @@ export default function V4Cards() {
                 <Amount value={num(spend.monthlyTotal)} />
               </div>
               {asked
-                ? <Link href={V4_START} className="v4-btn v4-btn--second" data-testid="v4-cards-link-edit"><Pencil aria-hidden />عدّل صرفك</Link>
-                : <Link href={V4_START} className="v4-btn" data-testid="v4-cards-button-start"><Plus aria-hidden />جاوب عن صرفك</Link>}
+                ? <button type="button" className="v4-btn v4-btn--second" onClick={() => { setSetup(true); window.scrollTo({ top: 0 }); }} data-testid="v4-cards-link-edit"><Pencil aria-hidden />عدّل صرفك</button>
+                : <button type="button" className="v4-btn" onClick={() => { setSetup(true); window.scrollTo({ top: 0 }); }} data-testid="v4-cards-button-start"><Plus aria-hidden />جاوب عن صرفك</button>}
             </div>
             <div className="v4-split" aria-hidden>{parts.map((p, i) => <i key={p.label} style={css({ "--c": SPLIT[i % SPLIT.length], "--f": p.value })} />)}</div>
             <ul className="v4-spend-keys">{parts.map((p, i) => <li key={p.label}><i className="v4-sq" style={css({ "--c": SPLIT[i % SPLIT.length] })} aria-hidden /><span>{p.label}</span><b className="v4-num">{num(p.value)}</b></li>)}</ul>
@@ -236,8 +318,8 @@ export default function V4Cards() {
               <li className="v4-mod">
                 <p className="v4-label">محفظتك الحالية ترجع</p>
                 {suggested.heldNet != null
-                  ? <><Amount value={num(suggested.heldNet)} /><p className="v4-small">بالسنة · <span className="v4-num">{num(suggested.heldNet / 12)}</span> ر.س بالشهر</p></>
-                  : <Link href={V4_START} className="v4-btn v4-btn--second" data-testid="v4-cards-link-add"><Plus aria-hidden />أضف بطاقاتك</Link>}
+                  ? <><Amount value={num(suggested.heldNet)} /><p className="v4-small">بالسنة · <span className="v4-num">{num(suggested.heldNet / 12)}</span> ر.س بالشهر</p><button type="button" className="v4-textbtn" onClick={() => setPicking(true)} data-testid="v4-cards-link-held">غيّر بطاقاتك</button></>
+                  : <button type="button" className="v4-btn v4-btn--second" onClick={() => setPicking(true)} data-testid="v4-cards-link-add"><Plus aria-hidden />أضف بطاقاتك</button>}
               </li>
               <li className="v4-mod">
                 <p className="v4-label">أفضل محفظة {yours} ترجع</p>

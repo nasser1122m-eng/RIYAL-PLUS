@@ -105,6 +105,7 @@ export function QuickEntry({
   onStep,
   doneLabel = "احسب حصادي",
   initialMada,
+  back,
 }: {
   /** The last button names the page it opens: «احسب حصادي» on «حصادي», «صمّم محفظتي» on «محفظتي». */
   doneLabel?: string;
@@ -117,6 +118,8 @@ export function QuickEntry({
   onDetailed: () => void;
   /** The step on screen (0 is the start), so the page shows its help with the question it belongs to. */
   onStep?: (step: 0 | 1 | 2 | 3) => void;
+  /** The page the statement for trying opens when it has filled the site (the statement's sheet). «بطاقاتي» when not given. */
+  back?: string;
 }) {
   // 28 Nov 2026 (the owner: «نحذف سؤال إذا يبي البطاقات متوافقة مع الشريعة»): three steps, his cards, his month,
   // and the kinds he spends on. The cards are compared with all the cards, as «كل البطاقات» did.
@@ -359,6 +362,7 @@ export function QuickEntry({
         onBudget={applyBudget}
         onCommitments={(list) => void applyCommitments(list)}
         startSample={sheetSample}
+        back={back}
         next={{
           label: step === 0 ? "كمّل: بطاقاتك" : doneLabel,
           onNext: takeStatement,

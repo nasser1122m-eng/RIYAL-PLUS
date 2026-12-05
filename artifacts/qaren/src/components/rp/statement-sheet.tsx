@@ -132,6 +132,7 @@ export function StatementSheet({
   lead,
   next,
   startSample = false,
+  back = WALLET,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -169,6 +170,11 @@ export function StatementSheet({
   };
   /** Opened on the statement for trying (5 Dec 2026, the start of «بطاقاتي»): its reading is on the sheet at once. */
   startSample?: boolean;
+  /**
+   * The page that opens after the statement for trying has filled the site, and after «امسح المحفوظ وابدأ بالتجريبي»
+   * (5 Dec 2026: the new cards page carries this start itself, so it comes back to itself). «بطاقاتي» when not given.
+   */
+  back?: string;
 }) {
   const [read, setRead] = useState<StatementRead | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -377,7 +383,7 @@ export function StatementSheet({
     trackEvent("statement_sample_own", {});
     if (sampleFilled()) {
       clearSampleFill();
-      window.location.assign(WALLET);
+      window.location.assign(back);
       return;
     }
     reset();
@@ -390,7 +396,7 @@ export function StatementSheet({
     noteSampleFill();
     clearSampleFill();
     askSampleStart();
-    window.location.assign(WALLET);
+    window.location.assign(back);
   };
   // His own file, from the sheet's first page.
   const pick = () => (sampleFilled() ? own() : file.current?.click());
@@ -430,7 +436,7 @@ export function StatementSheet({
     if (ticked.length > 0) applyCommitments(ticked);
     applyOps(plan?.add ?? []);
     applyWallet(cardsMonthly(sum.monthly, pitchRows));
-    window.location.assign(WALLET);
+    window.location.assign(back);
   };
   const goNext = () => {
     if (look) return own();

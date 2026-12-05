@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { BarChart3, Bell, CreditCard, LayoutGrid, Plus, Repeat, Search, SlidersHorizontal, Store, Upload, User } from "lucide-react";
@@ -85,6 +86,8 @@ const SEARCH_AR = "ابحث عن بطاقة أو متجر أو بنك";
 export function V4App({ current, title, testId, children }: { current: V4Page; title: string; testId: string; children: ReactNode }) {
   const { isSignedIn } = useAuth();
   const [, go] = useLocation();
+  // Windows that open over the page (the statement, his cards) are drawn outside it: this mark lets them take the page's look.
+  useEffect(() => { const root = document.documentElement; root.classList.add("v4-on"); return () => root.classList.remove("v4-on"); }, []);
   const menu = (where: "side" | "tabs") => MENU.map(({ key, label, href, Icon }) => (
     <Link key={key} href={href} aria-current={key === current ? "page" : undefined} data-testid={`v4-${where}-${key}`}><Icon aria-hidden /><span>{label}</span></Link>
   ));
