@@ -315,7 +315,7 @@ export default function V4Home() {
           <div className="v4-wrap">
             <div className="v4-intro">
               <div><Eyebrow num="01" /><h2 id="v4-cards-title" className="v4-section">البطاقة الصح<br /><span className="v4-tone">حسب صرفك أنت.</span></h2></div>
-              <div className="v4-intro-side"><p className="v4-lead">نقول لك أي بطاقة تدفع بها في كل فئة.</p><Link href="/v4/cards" className="v4-btn v4-btn--second" data-testid="v4-link-cards"><Plus aria-hidden />قارن البطاقات</Link></div>
+              <div className="v4-intro-side"><Link href="/v4/cards" className="v4-btn v4-btn--second" data-testid="v4-link-cards"><Plus aria-hidden />قارن البطاقات</Link></div>
             </div>
             <CardsScene />
           </div>
@@ -325,7 +325,7 @@ export default function V4Home() {
           <div className="v4-wrap">
             <div className="v4-intro">
               <div><Eyebrow num="02" /><h2 id="v4-subs-title" className="v4-section">كل التزاماتك<br /><span className="v4-tone">في صفحة واحدة.</span></h2></div>
-              <div className="v4-intro-side"><p className="v4-lead">نذكّرك قبل التجديد وبالاشتراكات المنسية، ونوريك الأرخص.</p><Link href="/commitments" className="v4-btn v4-btn--second" data-testid="v4-link-subs"><Plus aria-hidden />تابع اشتراكاتك</Link></div>
+              <div className="v4-intro-side"><Link href="/commitments" className="v4-btn v4-btn--second" data-testid="v4-link-subs"><Plus aria-hidden />تابع اشتراكاتك</Link></div>
             </div>
             <SubsScene />
           </div>
