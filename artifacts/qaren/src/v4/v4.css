@@ -609,19 +609,20 @@ html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-cta { background: #fff; co
 
 /* ------------------------------------------------------------------ «الاشتراكات» (Figma 67:3992, phone 67:6107) */
 .v4 .v4-over { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: stretch; }
-.v4 .v4-month { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; min-height: 378px; padding: 28px; border-radius: 16px; background-color: var(--v4-ink); }
-.v4 .v4-month > div:first-child { display: grid; gap: 8px; }
+/* The subscriptions page's month panel and calendar: named for the app pages only (the home has a month and a calendar of its own under the same names). */
+.v4.v4-app .v4-month { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; min-height: 378px; padding: 28px; border-radius: 16px; background-color: var(--v4-ink); }
+.v4.v4-app .v4-month > div:first-child { display: grid; gap: 8px; }
 .v4 .v4-month-sum { align-items: flex-end; gap: 8px; }
 .v4 .v4-month-sum b { font-weight: 300; font-size: clamp(44px, 4.45vw, 64px); line-height: 1.08; }
 .v4 .v4-month-sum .v4-unit { padding-bottom: 10px; font-size: 20px; font-weight: 500; }
 .v4 .v4-month-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .v4 .v4-month-line .v4-small { font-size: 13px; }
-.v4 .v4-month .v4-split { gap: 3px; }
+.v4.v4-app .v4-month .v4-split { gap: 3px; }
 .v4 .v4-month-keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 32px; list-style: none; }
 .v4 .v4-month-keys li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--v4-inv-2); }
 .v4 .v4-month-keys li span { flex: 1; min-width: 0; }
 .v4 .v4-month-keys li b { font-weight: 500; color: #fff; }
-.v4 .v4-cal { display: grid; align-content: start; gap: 12px; padding: 24px; }
+.v4.v4-app .v4-cal { display: grid; align-content: start; gap: 12px; padding: 24px; }
 .v4 .v4-cal-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .v4 .v4-cal-top .v4-small { font-size: 13px; }
 .v4 .v4-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
@@ -678,9 +679,9 @@ html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-cta { background: #fff; co
 }
 @media (max-width: 860px) {
   .v4 .v4-over, .v4 .v4-obl, .v4 .v4-obside { gap: 16px; }
-  .v4 .v4-month { min-height: 0; padding: 20px; }
+  .v4.v4-app .v4-month { min-height: 0; padding: 20px; }
   .v4 .v4-month-keys { grid-template-columns: minmax(0, 1fr); }
-  .v4 .v4-cal, .v4 .v4-alt, .v4 .v4-talk { padding: 20px; }
+  .v4.v4-app .v4-cal, .v4 .v4-alt, .v4 .v4-talk { padding: 20px; }
   .v4 .v4-alt-top { flex-wrap: wrap; }
   .v4 .v4-alt-top .v4-row-main { flex: 1 1 calc(100% - 52px); }
   .v4 .v4-alt-top > .v4-tag { margin-inline-start: 52px; }
@@ -1084,7 +1085,7 @@ html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-cta { background: #fff; co
   .v4 .v4-hero--plain .v4-trust { justify-content: center; width: 100%; }
   .v4 .v4-intro-side { justify-items: stretch; gap: 16px; }
   .v4 .v4-intro-side .v4-btn { width: 100%; justify-content: center; }
-  .v4 .v4-wallet { gap: 12px; }
+  .v4.v4-site .v4-wallet { gap: 12px; }
   .v4 .v4-wallet .v4-realcard { flex: 1 1 0; width: auto; min-width: 0; max-width: 170px; }
   .v4 .v4-wallet:has(.v4-realcard) { justify-content: center; }
   .v4 [data-real="1"] .v4-total { flex-wrap: wrap; align-items: baseline; }
@@ -1125,12 +1126,14 @@ html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-cta { background: #fff; co
 .v4 .v4-head-link:hover .v4-head-go { transform: translateX(-4px); opacity: 1; }
 
 /* 5 Dec 2026 (Renad): the month sits over the week, as a calendar's head. */
-.v4 .v4-month { margin: 0; padding: 10px 16px; text-align: center; font-size: 14px; font-weight: 600; color: var(--v4-ink); background: var(--v4-canvas); border-bottom: 1px solid var(--v4-line); }
-.v4 .v4-week li:first-child { background: #fff; box-shadow: inset 0 -2px 0 var(--v4-ink); }
+/* The home's own month, week and calendar (5 Dec 2026: these names are also the subscriptions page's dark panel and
+   its calendar; unscoped, the home's rules stripped that panel's ink and left its white words on a light page). */
+.v4.v4-site .v4-month { margin: 0; padding: 10px 16px; text-align: center; font-size: 14px; font-weight: 600; color: var(--v4-ink); background: var(--v4-canvas); border-bottom: 1px solid var(--v4-line); }
+.v4.v4-site .v4-week li:first-child { background: #fff; box-shadow: inset 0 -2px 0 var(--v4-ink); }
 
 /* 5 Dec 2026 (Renad): the calendar is its own box (month over its days); the subscriptions are a list of their own under it. */
-.v4 .v4-cal { margin: 16px clamp(14px, 2vw, 24px) 12px; border: 1px solid var(--v4-line); border-radius: 14px; overflow: hidden; background: #fff; }
-.v4 .v4-cal .v4-week { border-bottom: 0; }
+.v4.v4-site .v4-cal { margin: 16px clamp(14px, 2vw, 24px) 12px; border: 1px solid var(--v4-line); border-radius: 14px; overflow: hidden; background: #fff; }
+.v4.v4-site .v4-cal .v4-week { border-bottom: 0; }
 
 /* 6 Dec 2026 (Renad): the example's cards sit side by side (the cards page's «v4-wallet» is a grid and shared the name), each drawn as the site draws a card. */
 .v4 .v4-wallet--home { display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: flex-start; gap: 16px; padding: clamp(16px, 1.7vw, 24px); }
