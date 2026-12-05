@@ -1278,3 +1278,8 @@ html.v4-on:not(#_):not(#_) :is(.rp-public, .rp-public-portal, .v4-old) {
 .v4 .v4-wcard-acts .v4-btn { min-height: 40px; padding-inline: 14px; font-size: 14px; }
 .v4 .v4-wcard-acts .v4-textbtn { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .v4 .v4-wcard-acts .v4-textbtn svg { width: 14px; height: 14px; }
+@media (max-width: 640px) {
+  .v4 .v4-wcard-acts { flex-wrap: nowrap; gap: 12px; }
+  .v4 .v4-wcard-acts .v4-btn { min-height: 36px; padding-inline: 10px; gap: 4px; font-size: 13px; white-space: nowrap; }
+  .v4 .v4-wcard-acts .v4-textbtn { font-size: 13px; white-space: nowrap; }
+}
