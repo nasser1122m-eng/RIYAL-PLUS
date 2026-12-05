@@ -9,7 +9,6 @@ import { DEMO_SHOPS, RIYADH, balanceOf, dealWith, distanceAr, distanceKm, loadDe
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
-import { DEALS } from "@/lib/site-tabs";
 import { bestTotal, mineTotal, orderStores, per100Ar, storeFace } from "@/lib/store-order";
 import "@/v4/v4.css";
 
@@ -23,7 +22,7 @@ import "@/v4/v4.css";
  *  - «متاجر أونلاين» are the library's real stores (/api/stores) with their one number and its card (storeFace);
  *  - the map is a drawing of where those made-up points sit around the middle of Riyadh, and says «خريطة توضيحية».
  *    Where he is is not asked here.
- * Uploading an invoice stays on the older page for now (DEALS); this page reads.
+ * Uploading an invoice was a trial on an older page («عروضي»), off the site since 5 Dec 2026: drawn here, and said to be coming.
  */
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;
 const CATS: ShopCat[] = ["dining", "groceries", "fuel", "shopping", "other"];
@@ -107,7 +106,7 @@ export default function V4Shops() {
         </div>
         <div className="v4-acts v4-shop-acts">
           <p className="v4-balance" data-testid="v4-shops-balance"><span className="v4-small">رصيدك في ريال+ (تجريبي)</span><b className="v4-gain"><span className="v4-num">{moneyAr(balance.confirmed)}</span> ر.س</b></p>
-          <Link href={DEALS} className="v4-btn v4-btn--second" data-testid="v4-shops-link-upload"><Upload aria-hidden />ارفع فاتورة</Link>
+          <span className="v4-btn v4-btn--second" aria-disabled="true" data-testid="v4-shops-link-upload"><Upload aria-hidden />ارفع فاتورة<span className="v4-tag">قريباً</span></span>
         </div>
       </header>
 
@@ -167,7 +166,7 @@ export default function V4Shops() {
             <li><i className="v4-num" aria-hidden>3</i>يزيد رصيدك في ريال+ (تجريبي: للتوضيح فقط، وما هو مبلغ ينسحب)</li>
           </ol>
           <div className="v4-acts">
-            <Link href={DEALS} className="v4-btn v4-btn--inverse" data-testid="v4-shops-link-upload-2"><Upload aria-hidden />ارفع فاتورة</Link>
+            <span className="v4-btn v4-btn--inverse" aria-disabled="true" data-testid="v4-shops-link-upload-2"><Upload aria-hidden />ارفع فاتورة<span className="v4-tag">قريباً</span></span>
             {last && <span className="v4-small" data-testid="v4-shops-last">آخر فاتورة رجّعت لك <span className="v4-num">{moneyAr(last.sar)}</span> ر.س</span>}
           </div>
         </div>

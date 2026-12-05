@@ -481,9 +481,31 @@
 .v4 .v4-wcard-net > b { font-size: 18px; font-weight: 600; line-height: 1.4; }
 .v4 .v4-disclaimer { max-width: 96ch; }
 .v4 .v4-textbtn { min-height: 44px; padding: 0; border: 0; background: none; color: var(--v4-ink); font: inherit; font-weight: 500; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+/* The small windows for adding by hand (v4/forms.tsx): a purchase, the budget, a commitment. Drawn outside the page, as every window is. */
+html.v4-on .k-sheet .v4f { display: grid; gap: 14px; padding-block: 4px 8px; }
+html.v4-on .k-sheet .v4f--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.v4-on .k-sheet .v4f-field { display: grid; gap: 6px; min-width: 0; color: #5E6875; font-size: 13px; font-weight: 500; }
+html.v4-on .k-sheet .v4f-field :is(input, select) { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid #E4E7EB; border-radius: 12px; background: #fff; color: #0B0F14; font: inherit; font-size: 16px; font-weight: 500; }
+html.v4-on .k-sheet .v4f-field :is(input, select):focus-visible { outline: 2px solid #0B0F14; outline-offset: 1px; }
+html.v4-on .k-sheet .v4f-note { grid-column: 1 / -1; margin: 0; color: #5E6875; font-size: 13px; }
+html.v4-on .k-sheet .v4f-warn { grid-column: 1 / -1; margin: 0; color: #B42318; font-size: 14px; }
+html.v4-on .k-sheet .v4f-sum { margin: 0 0 10px; color: #5E6875; font-size: 14px; text-align: center; }
+html.v4-on .k-sheet .v4f-sum b { color: #0B0F14; font-weight: 600; }
+/* A row's own small action (change this commitment): quiet until pointed at. */
+.v4 .v4-iconbtn--quiet { flex: none; border-color: transparent; background: transparent; color: var(--v4-ink-2); }
+.v4 .v4-iconbtn--quiet:hover { background: var(--v4-canvas); color: var(--v4-ink); }
+.v4 .v4-obrow-state { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* A button drawn for something not open yet: it looks like one and does nothing, and says «قريباً». */
+.v4 .v4-btn[aria-disabled="true"] { cursor: default; opacity: .78; }
+.v4 .v4-btn[aria-disabled="true"]:hover { transform: none; }
 /* A window opened from a V4 page (the statement, his cards) is drawn outside the page: it takes the page's look by the mark V4App puts on the document. */
 html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui, sans-serif; --k-ink: #0B0F14; --k-ink-2: #5E6875; --k-action: #0B0F14; --k-on-action: #fff; --k-line: #E4E7EB; --k-surface: #fff; --k-page: #F5F6F7;
   --seal-ink: #0B0F14; --seal-ink-2: #5E6875; --seal-line: #E4E7EB; --seal-money: #0B0F14; font-family: var(--k-font); }
+/* What he could keep, inside the statement's window: the older look's green plate and gold become the new look's ink
+   panel, white words, and green for the money back (the one place this look uses green). */
+html.v4-on .k-sheet { --seal-plate: #0B0F14; --seal-plate-2: #1A2029; --seal-plate-line: rgb(255 255 255 / .16); --seal-mint: #3CCB8A; --seal-gold: #3CCB8A; --seal-gold-2: #6FDDAA; --seal-cream: #fff; --seal-cream-2: rgb(255 255 255 / .72); --seal-bronze: #0B0F14; --k-panel: #0B0F14; --k-money-on-panel: #3CCB8A; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch { background: #0B0F14; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-cta { background: #fff; color: #0B0F14; border-radius: 14px; }
 .v4 .v4-samplenote { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; padding: 14px 20px; border-color: transparent; background: var(--v4-warn-soft); }
 
 @media (max-width: 860px) {
@@ -531,6 +553,27 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
   .v4 .v4-wcard-net { flex: 1 1 100%; display: flex; align-items: baseline; justify-content: flex-start; gap: 8px; flex-wrap: wrap; padding-inline-start: 66px; text-align: start; white-space: normal; }
   .v4 .v4-h2 { font-size: 20px; }
 }
+
+/*
+ * The site's own start (statement, then his cards) on its own page (/v4/start). Its parts are the older kit's, drawn from
+ * that kit's own colour names; here those names are given the new look's values: an ink panel, white words, a white
+ * main button, white tiles with ink words. (The older skin does the same with its own colours for «بطاقاتي».)
+ */
+.v4 .v4-setup { position: relative; padding: clamp(16px, 2.2vw, 32px); overflow: visible; border-color: var(--v4-ink); background: var(--v4-ink); color: #fff;
+  --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui, sans-serif; --k-ink: #fff; --k-ink-2: rgb(255 255 255 / .72); --k-page: var(--v4-ink); --k-action: #fff; --k-on-action: var(--v4-ink); --k-line: rgb(255 255 255 / .16);
+  --seal-cream: #fff; --seal-cream-2: rgb(255 255 255 / .72); --seal-gold: var(--v4-gain-on-ink); --seal-plate: var(--v4-ink); --seal-plate-line: rgb(255 255 255 / .16); --seal-money: var(--v4-ink); --seal-note: #fff; --seal-ink: var(--v4-ink); --seal-ink-2: var(--v4-ink-2); --seal-line: var(--v4-line); }
+.v4 .v4-setup :is(.k-tile, .k-chip, .k-cardrow, .k-card, .k-input, fieldset, .wq-start-drop) { --k-ink: var(--v4-ink); --k-ink-2: var(--v4-ink-2); --k-action: var(--v4-ink); --k-on-action: #fff; --k-line: var(--v4-line); color: var(--v4-ink); }
+.v4 .v4-setup :is(.k-title, .k-question, .k-text, .k-text-2) { color: #fff; }
+.v4 .v4-setup .k-bar { --k-surface: var(--v4-ink); --k-line: rgb(255 255 255 / .16); }
+.v4 .v4-setup > .k { max-width: 640px; margin-inline: auto; }
+/* The start's page: the panel in the middle of the screen, under the site's bar. */
+.v4.v4-startpage { min-height: 100vh; display: flex; flex-direction: column; background: var(--v4-canvas); }
+.v4 .v4-startmain { flex: 1; display: grid; align-content: start; gap: 16px; width: min(100%, 760px); margin-inline: auto; padding: clamp(16px, 3vw, 40px) 16px 120px; }
+.v4 .v4-startmain .v4-setup { border-radius: 20px; }
+.v4 .v4-startnote { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--v4-ink-2); font-size: 13px; text-align: center; }
+.v4 .v4-startnote svg { flex: none; width: 16px; height: 16px; }
+/* «أبي أكتب صرفي بالتفصيل» opened the older page's long questions: the split of his month on this page does that job. */
+.v4 .v4-setup [data-testid="button-wallet-quick-detailed"] { display: none; }
 
 /* ------------------------------------------------------------------ App pages: shared small parts */
 .v4 .v4-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

@@ -4,13 +4,13 @@ import { BarChart3, Fuel, Globe, ListFilter, Package, Plane, ShoppingBag, Shoppi
 import { useListCards } from "@workspace/api-client-react";
 import { lostOf, useValues } from "@/components/rp/purchase-values";
 import { V4App, V4_START } from "@/v4/chrome";
+import { BudgetSheet } from "@/v4/forms";
 import { loadCommit } from "@/lib/commitments";
 import { DAILY_CATS, MONTHS_AR, budgetOf, catLabel, cycleLabel, cycleOf, inCycle, loadDaily, moneyAr, monthPlan, opsAr, paceAr, planTxs, riyadhNow, spentByCat, spentIn, spentUntil, type DailyCat } from "@/lib/daily";
 import { boardOf } from "@/lib/money-manager";
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
-import { DAILY } from "@/lib/site-tabs";
 import "@/v4/v4.css";
 
 /**
@@ -24,7 +24,7 @@ import "@/v4/v4.css";
  * Every figure is one the older page gives: monthPlan, spentByCat, analyse, the board's notes, and «الريال الضائع»
  * from the engine (/api/purchase-values). The drawing's «المتوقع» line and its end-of-month figure are an estimate the
  * site does not make, so they are not drawn; «3 شهور» and «سنة» are drawn and not open yet.
- * Setting the budget and adding a purchase stay on the older page for now (DAILY); this page reads.
+ * Setting the budget and adding a purchase are windows on this page (v4/forms.tsx) since 5 Dec 2026: the older page is off the site.
  */
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;
 const num = (n: number): string => Math.round(n).toLocaleString("en-US");
@@ -98,6 +98,7 @@ export default function V4Insights() {
   const cardName = (id: number): string => { const c = catalogue.find((x) => x.id === id); return c ? shortCardName(c.nameAr, c.bank?.slug) : "بطاقة"; };
   const [onlyLost, setOnlyLost] = useState(false);
   const [all, setAll] = useState(false);
+  const [budgeting, setBudgeting] = useState(false);
   const listedLost = listed.filter((t) => (values[t.id]?.lostSar ?? 0) > 0).length;
   const ops = useMemo(() => [...listed].sort((a, b) => (a.at < b.at ? 1 : -1)).filter((t) => !onlyLost || (values[t.id]?.lostSar ?? 0) > 0), [listed, onlyLost, values]);
   const rows = all ? ops : ops.slice(0, SHOWN);
@@ -117,9 +118,11 @@ export default function V4Insights() {
             <button type="button" aria-pressed="false" disabled title="قريباً">3 شهور</button>
             <button type="button" aria-pressed="false" disabled title="قريباً">سنة</button>
           </div>
-          <Link href={DAILY} className="v4-btn v4-btn--second" data-testid="v4-insights-link-budget"><SlidersHorizontal aria-hidden />تعديل الميزانية</Link>
+          <button type="button" className="v4-btn v4-btn--second" onClick={() => setBudgeting(true)} data-testid="v4-insights-link-budget"><SlidersHorizontal aria-hidden />تعديل الميزانية</button>
         </div>
       </header>
+      {/* The budget he sets is read when the page opens: it opens again. */}
+      <BudgetSheet open={budgeting} onOpenChange={setBudgeting} onSaved={() => window.location.reload()} />
 
       {nothing ? (
         <div className="v4-mod v4-empty" data-testid="v4-insights-empty">
@@ -127,7 +130,7 @@ export default function V4Insights() {
           <p className="v4-dek">ابدأ بكشف حسابك ونقرأ صرفك منه، أو حدّد ميزانيتك وسجّل مصاريفك.</p>
           <div className="v4-acts">
             <Link href={V4_START} className="v4-btn" data-testid="v4-insights-link-start">ابدأ بكشف حسابك</Link>
-            <Link href={DAILY} className="v4-btn v4-btn--second" data-testid="v4-insights-link-budget-first">حدّد ميزانيتك</Link>
+            <button type="button" className="v4-btn v4-btn--second" onClick={() => setBudgeting(true)} data-testid="v4-insights-link-budget-first">حدّد ميزانيتك</button>
           </div>
         </div>
       ) : (
@@ -148,7 +151,7 @@ export default function V4Insights() {
               )}
             </div>
             {fastest && <span className="v4-tag v4-tag--lost" data-testid="v4-insights-fast">{`${catLabel(fastest.key)} أسرع من المعدل`}</span>}
-            <Link href={DAILY} className="v4-btn v4-btn--second" data-testid="v4-insights-link-cap">{fastest ? `اضبط سقف ${catLabel(fastest.key)}` : plan ? "تعديل الميزانية" : "حدّد ميزانيتك"}</Link>
+            <button type="button" className="v4-btn v4-btn--second" onClick={() => setBudgeting(true)} data-testid="v4-insights-link-cap">{fastest ? `اضبط سقف ${catLabel(fastest.key)}` : plan ? "تعديل الميزانية" : "حدّد ميزانيتك"}</button>
           </section>
 
           <div className="v4-charts">
@@ -200,7 +203,7 @@ export default function V4Insights() {
             <section className="v4-mod v4-bud" data-testid="v4-insights-budget" aria-labelledby="v4-bud-title">
               <div className="v4-bud-top"><h2 id="v4-bud-title" className="v4-h3">الميزانية حسب البند</h2>{state.set && <span className="v4-small">المتوقع حتى اليوم <span className="v4-num">{Math.round((cycle.dayNo / cycle.days) * 100)}</span>٪</span>}</div>
               {!state.set ? (
-                <p className="v4-small" data-testid="v4-insights-budget-none">ما حدّدت ميزانية لكل بند. <Link href={DAILY} className="v4-textbtn">حدّد ميزانيتك</Link></p>
+                <p className="v4-small" data-testid="v4-insights-budget-none">ما حدّدت ميزانية لكل بند. <button type="button" className="v4-textbtn" onClick={() => setBudgeting(true)}>حدّد ميزانيتك</button></p>
               ) : (
                 <ul className="v4-bud-list">
                   {lines.map((l) => {
@@ -256,7 +259,7 @@ export default function V4Insights() {
                           : v?.paid?.sar != null && v.paid.sar > 0
                             ? <span className="v4-tag v4-tag--gain">{`رجع ${moneyAr(v.paid.sar)}`}</span>
                             : t.cardId == null && !t.debit && t.amount > 0
-                              ? <Link href={DAILY} className="v4-tag v4-tag--line">حدّد البطاقة</Link>
+                              ? <span className="v4-tag v4-tag--line">بدون بطاقة</span>
                               : null}
                       </span>
                     </li>

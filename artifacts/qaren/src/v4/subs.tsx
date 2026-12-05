@@ -2,11 +2,11 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { ArrowLeft, Copy, CreditCard, Droplets, Dumbbell, HelpCircle, Home, Pencil, Plus, Smartphone, Tv, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
 import { V4App, V4_START } from "@/v4/chrome";
+import { AddCommitSheet } from "@/v4/forms";
 import { activeFirst, advance, alternativesOf, amountOf, everyLabel, isOver, loadCommit, monthlyOf, totals, type Alternative, type Commitment } from "@/lib/commitments";
 import { riyadhNow } from "@/lib/daily";
 import { backed, canSaveOf, talkOf } from "@/lib/negotiate";
 import { usePageMeta } from "@/lib/page-meta";
-import { SUBS } from "@/lib/site-tabs";
 import { BILL_TYPES, wholeRiyals } from "@/lib/subs-catalog";
 import "@/v4/v4.css";
 
@@ -113,6 +113,8 @@ export default function V4Subs() {
     return null;
   }, [active, state.items, today]);
   const [copied, setCopied] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Commitment | null>(null);
   const copy = () => {
     if (!talk) return;
     const done = () => { setCopied(true); window.setTimeout(() => setCopied(false), 2400); };
@@ -123,7 +125,8 @@ export default function V4Subs() {
     if (r.best) return <span className="v4-tag v4-tag--gain">{`فيه أرخص · ${num(wholeRiyals(r.best.yearly ?? 0))} بالسنة`}</span>;
     if (r.fixed) return <span className="v4-tag">ثابت</span>;
     if (r.talk) return <span className="v4-tag v4-tag--warn">فيه مجال تفاوض</span>;
-    if (!r.c.ref) return <Link href={SUBS} className="v4-tag v4-tag--lost" data-testid={`v4-subs-pick-${r.c.id}`}>حدّد الاشتراك</Link>;
+    // Its kind is not known (a name from his statement, or one he typed): there is no published price to set it against.
+    if (!r.c.ref) return <span className="v4-tag v4-tag--line" data-testid={`v4-subs-pick-${r.c.id}`}>ما قارنّاه</span>;
     return <span className="v4-tag v4-tag--line">سعر مناسب</span>;
   };
 
@@ -134,8 +137,10 @@ export default function V4Subs() {
           <h1 className="v4-h1">الاشتراكات والالتزامات</h1>
           <p className="v4-dek">كل ما يُخصم منك شهرياً في مكان واحد، ومعه البديل الأرخص إن وُجد.</p>
         </div>
-        <Link href={SUBS} className="v4-btn v4-btn--second" data-testid="v4-subs-link-add"><Plus aria-hidden />أضف اشتراك</Link>
+        <button type="button" className="v4-btn v4-btn--second" onClick={() => { setEditing(null); setAdding(true); }} data-testid="v4-subs-link-add"><Plus aria-hidden />أضف اشتراك</button>
       </header>
+      {/* What he adds is read when the page opens: it opens again. */}
+      <AddCommitSheet open={adding} onOpenChange={setAdding} onSaved={() => window.location.reload()} item={editing} />
 
       {active.length === 0 ? (
         <div className="v4-mod v4-empty" data-testid="v4-subs-empty">
@@ -143,7 +148,7 @@ export default function V4Subs() {
           <p className="v4-dek">ابدأ بكشف حسابك ونلقاها لك، أو أضفها وحدة وحدة.</p>
           <div className="v4-acts">
             <Link href={V4_START} className="v4-btn" data-testid="v4-subs-link-start">ابدأ بكشف حسابك</Link>
-            <Link href={SUBS} className="v4-btn v4-btn--second" data-testid="v4-subs-link-add-first"><Plus aria-hidden />أضف اشتراك</Link>
+            <button type="button" className="v4-btn v4-btn--second" onClick={() => { setEditing(null); setAdding(true); }} data-testid="v4-subs-link-add-first"><Plus aria-hidden />أضف اشتراك</button>
           </div>
         </div>
       ) : (
@@ -200,7 +205,8 @@ export default function V4Subs() {
                   </div>
                 </div>
                 <div className="v4-acts">
-                  <Link href={SUBS} className="v4-btn" data-testid="v4-subs-alt-see">شوف البديل</Link>
+                  {/* The alternative's own page at its company, where its price is published. */}
+                  {/^https:\/\//.test(offer.best.source) && <a href={offer.best.source} target="_blank" rel="noopener noreferrer" className="v4-btn" data-testid="v4-subs-alt-see">شوف البديل</a>}
                   {offers.length > 1 && <button type="button" className="v4-btn v4-btn--ghost" onClick={() => setSkip((skip + 1) % offers.length)} data-testid="v4-subs-alt-skip">مو مناسب لي</button>}
                 </div>
               </>
@@ -224,12 +230,14 @@ export default function V4Subs() {
                       </span>
                       <span className="v4-obrow-next v4-small">{r.c.next ? dayAr(r.c.next < today ? today : r.c.next) : "بدون موعد"}</span>
                       <b className="v4-obrow-sum v4-num">{num(monthlyOf(r.c))}</b>
-                      <span className="v4-obrow-state">{status(r)}</span>
+                      <span className="v4-obrow-state">{status(r)}<button type="button" className="v4-iconbtn v4-iconbtn--quiet" aria-label={`عدّل ${r.c.name}`} onClick={() => { setEditing(r.c); setAdding(true); }} data-testid={`v4-subs-edit-${r.c.id}`}><Pencil aria-hidden /></button></span>
                     </li>
                   );
                 })}
               </ul>
               <p className="v4-obtotal"><span>الإجمالي الشهري</span><b><span className="v4-num">{num(sum.month)}</span> ر.س</b></p>
+              {/* On a phone the page's head has no room for the button: it stands under the list. */}
+              <button type="button" className="v4-btn v4-btn--second v4-btn--block v4-only-phone" onClick={() => { setEditing(null); setAdding(true); }} data-testid="v4-subs-button-add-phone"><Plus aria-hidden />أضف اشتراك</button>
             </section>
 
             <div className="v4-obside">

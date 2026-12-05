@@ -9,9 +9,7 @@ import { countHeldCards, trackEvent } from "@/lib/analytics";
 import { heldMada, isMadaId, madaCards, toggleMada } from "@/lib/mada";
 import { CardsPicker, HeldLine } from "@/components/rp/wallet-quick";
 import { KButton, KSheet } from "@/components/kit";
-import { SAMPLE_EVENT, clearSampleFill, sampleFilled } from "@/lib/guest";
 import { WALLET_CATS, WALLET_GUESS, WALLET_MAX_CARDS, cardsAr, effectiveTotal, listAr, loadAsked, loadChoice, num, saveChoice, spendFrom, type HoldingsReply, type WalletChoice } from "@/lib/my-wallet";
-import { WALLET } from "@/lib/site-tabs";
 import { V4App, V4_START } from "./chrome";
 import "./v4.css";
 
@@ -136,27 +134,6 @@ function Amount({ value, unit = "ر.س", className = "v4-figure" }: { value: str
       <b className={`v4-num ${className}`}>{value}</b>
       <span className="v4-unit">{unit}</span>
     </span>
-  );
-}
-
-/**
- * While the statement for trying fills his wallet, the page says so at its top, in the words the older pages use
- * (components/rp/sample-bar.tsx), with the same way to his own figures.
- */
-function SampleNote() {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const read = () => setOn(sampleFilled());
-    read();
-    window.addEventListener(SAMPLE_EVENT, read);
-    return () => window.removeEventListener(SAMPLE_EVENT, read);
-  }, []);
-  if (!on) return null;
-  return (
-    <aside className="v4-mod v4-samplenote" role="note" data-testid="v4-sample-note">
-      <p><b className="v4-strong">تجربة:</b> هذي أرقام الكشف التجريبي، مو أرقامك.</p>
-      <button type="button" className="v4-btn v4-btn--second" onClick={() => { trackEvent("statement_sample_own", { from: "bar" }); clearSampleFill(); window.location.assign(WALLET); }} data-testid="v4-button-sample-own">ابدأ بكشفي أنا</button>
-    </aside>
   );
 }
 
@@ -309,7 +286,6 @@ export default function V4Cards() {
         </div>
         <Link href="/how-we-compare" className="v4-btn v4-btn--second" data-testid="v4-cards-link-method"><Info aria-hidden />كيف نحسب؟</Link>
       </header>
-      <SampleNote />
       <HeldSheet open={picking} onOpenChange={setPicking} cards={personal} choice={saved} onDone={keepHeld} />
 
       {state.at === "failed" ? (
