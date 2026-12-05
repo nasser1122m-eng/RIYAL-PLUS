@@ -620,3 +620,27 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
 .v4 .v4-hero--plain .v4-trust li { gap: 6px; }
 .v4 .v4-hero--plain .v4-trust li + li::before { content: none; }
 .v4 .v4-hero--plain .v4-trust svg { flex: none; width: 15px; height: 15px; color: var(--v4-gain); }
+/* 5 Dec 2026 (Renad: the phone first). The promises sit centred under the full-width button; a section's button is
+   as wide as the hero's; the cards share the strip's width; the month's figure stands beside its label. */
+@media (max-width: 640px) {
+  .v4 .v4-hero--plain .v4-trust { justify-content: center; width: 100%; }
+  .v4 .v4-intro-side { justify-items: stretch; gap: 16px; }
+  .v4 .v4-intro-side .v4-btn { width: 100%; justify-content: center; }
+  .v4 .v4-wallet { gap: 12px; }
+  .v4 .v4-wallet .v4-realcard { flex: 1 1 0; width: auto; min-width: 0; max-width: 170px; }
+  .v4 .v4-wallet:has(.v4-realcard) { justify-content: center; }
+  .v4 [data-real="1"] .v4-total { flex-wrap: wrap; align-items: baseline; }
+  .v4 [data-real="1"] .v4-total-nums { order: 1; flex: 0 0 auto; }
+  .v4 [data-real="1"] .v4-total .v4-tag { order: 2; }
+  .v4 [data-real="1"] .v4-total > :first-child { flex: 1; }
+}
+@media (max-width: 640px) {
+  .v4 .v4-wallet:has(.v4-realcard) { align-items: flex-start; }
+  .v4 .v4-wallet .v4-realcard { flex: 0 0 calc(50% - 6px); max-width: 170px; }
+  .v4 [data-real="1"] .v4-total { align-items: center; row-gap: 4px; }
+  .v4 [data-real="1"] .v4-total > :first-child { flex: 1 1 auto; white-space: nowrap; }
+  .v4 [data-real="1"] .v4-total .v4-tag { order: 3; flex: 0 0 auto; margin-inline-start: auto; }
+  .v4 [data-real="1"] .v4-total::after { content: ""; order: 2; flex: 0 0 100%; height: 0; }
+  .v4 .v4-mod-head { flex-wrap: wrap; }
+  .v4 .v4-mod-head .v4-small { white-space: nowrap; }
+}
