@@ -111,6 +111,13 @@ type WalletRow = { key: string; card: CreditCard | undefined; name: string; tag?
  * the month's spend on it and the card's rate), and what it returns in a year after its own fee. Every figure is
  * the engine's; nothing is worked out here.
  */
+/** «10% المطاعم · 5% البقالة»: the kinds a card is paid with, the ones with the same rate together, the highest rate first. */
+function usesAr(uses: WalletUse[]): string {
+  const groups = new Map<number | null, string[]>();
+  for (const g of uses) groups.set(g.ratePct, [...(groups.get(g.ratePct) ?? []), g.categoryAr]);
+  return [...groups].sort((x, y) => (y[0] ?? -1) - (x[0] ?? -1)).map(([rate, names]) => `${rate != null ? `${pctAr(rate)} ` : ""}${listAr(names)}`).join(" · ");
+}
+
 function WalletCard({ row, testId }: { row: WalletRow; testId: string }) {
   return (
     <li data-testid={testId}>
@@ -118,22 +125,9 @@ function WalletCard({ row, testId }: { row: WalletRow; testId: string }) {
         <CardPic card={row.card} />
         <span className="v4-row-main"><b>{row.name}</b>{row.tag && <span className={`v4-tag${row.tag.warn ? " v4-tag--warn" : ""}`}>{row.tag.text}</span>}</span>
       </div>
-      {row.uses.length ? (
-        <>
-          <p className="v4-small">ادفع بها في:</p>
-          <ul className="v4-wcard-uses">
-            {row.uses.map((g) => (
-              <li key={g.category} data-testid={`${testId}-use-${g.category}`}>
-                <b>{g.categoryAr}</b>
-                <span className="v4-small"><span className="v4-num">{num(g.monthly)}</span> ر.س بالشهر</span>
-                {g.ratePct != null && <span className="v4-rate v4-gain">ترجع {pctAr(g.ratePct)}</span>}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <p className="v4-small">{row.idle}</p>
-      )}
+      {row.uses.length
+        ? <p className="v4-wcard-where" data-testid={`${testId}-where`}><span className="v4-small">ادفع بها في</span><b>{usesAr(row.uses)}</b></p>
+        : <p className="v4-small">{row.idle}</p>}
       <p className="v4-wcard-sum">
         <span className="v4-small">{row.line}</span>
         <span className="v4-wcard-net"><b className={`v4-num ${row.net != null && row.net > 0 ? "v4-gain" : ""}`}>{row.net == null ? "غير محسوبة" : row.net < 0 ? `−${num(-row.net)}` : row.net > 0 ? `+${num(row.net)}` : "0"}</b>{row.net != null && <span className="v4-small">ر.س بالسنة</span>}</span>

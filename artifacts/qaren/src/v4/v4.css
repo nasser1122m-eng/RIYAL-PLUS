@@ -484,10 +484,8 @@
 .v4 .v4-wcard-top .v4-row-main b { font-weight: 500; font-size: 16px; line-height: 1.5; }
 .v4 .v4-wcard-top .v4-tag { justify-self: start; }
 .v4 .v4-on-ink .v4-wcard-top .v4-tag { background: var(--v4-ovl); color: var(--v4-inv-2); }
-.v4 .v4-wcard-uses { display: grid; gap: 0; list-style: none; }
-.v4 .v4-wcard-uses > li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 16px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--w-line); }
-.v4 .v4-wcard-uses b { font-weight: 500; font-size: 15px; }
-.v4 .v4-wcard-uses .v4-rate { min-width: 76px; font-size: 14px; font-weight: 500; text-align: end; }
+.v4 .v4-wcard-where { display: grid; gap: 2px; }
+.v4 .v4-wcard-where b { font-weight: 500; font-size: 15px; line-height: 1.7; }
 .v4 .v4-wcard-sum { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--w-line); }
 .v4 .v4-wcard-net { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
 .v4 .v4-wcard-net > b { font-size: 20px; font-weight: 600; }
