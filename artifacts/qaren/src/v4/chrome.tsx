@@ -1,0 +1,133 @@
+import { useEffect } from "react";
+import type { ReactNode } from "react";
+import { Link, useLocation } from "wouter";
+import { BarChart3, Bell, CreditCard, LayoutGrid, Plus, Repeat, Search, SlidersHorizontal, Store, Upload, User } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { V4_HOME, isClosed } from "@/lib/features";
+import { guestStartsOver } from "@/lib/guest";
+import { trackEvent } from "@/lib/analytics";
+
+/** V4's own header and footer: the same on every V4 page. The older shell is not used on these pages. */
+export const V4_START = "/my-wallet";
+/** Where the V4 home is: the site's own address once it is the home, /v4 while the owner is still looking at it. */
+export const V4_ROOT = V4_HOME ? "/" : "/v4";
+/**
+ * A start from the home page: what the older home's start button did, kept. A visitor without an account starts from
+ * the questions every time (the owner, 28 Nov 2026), and the visit counter hears of it under the same name.
+ */
+export const startFromHome = (from: string) => () => { guestStartsOver(); trackEvent("home_design_wallet", { from }); };
+/** Where sign-in is not set up (lib/features.ts), no page offers it: the same rule the older menus follow. */
+const SIGN_IN_OPEN = !isClosed("/sign-in");
+
+export function V4Logo() {
+  return (
+    <Link href={V4_ROOT} className="v4-logo" aria-label="ريال+" data-testid="v4-logo">
+      <span>ريال</span>
+      <b aria-hidden>+</b>
+    </Link>
+  );
+}
+
+export function V4Nav({ current }: { current?: "cards" }) {
+  return (
+    <header className="v4-nav">
+      <div className="v4-wrap">
+        <V4Logo />
+        <nav className="v4-nav-links" aria-label="أقسام الموقع">
+          <Link href="/v4/cards" aria-current={current === "cards" ? "page" : undefined}>البطاقات</Link>
+          <Link href="/commitments">الاشتراكات</Link>
+          <Link href="/daily">الصرف اليومي</Link>
+          <Link href="/deals">المتاجر</Link>
+          <Link href="/how-we-compare">كيف نحسب؟</Link>
+        </nav>
+        <div className="v4-nav-acts">
+          {SIGN_IN_OPEN && <Link href="/sign-in" data-testid="v4-link-sign-in">دخول</Link>}
+          <Link href={V4_START} className="v4-btn" onClick={startFromHome("nav")} data-testid="v4-link-start">ابدأ مجاناً</Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export function V4Foot() {
+  return (
+    <footer className="v4-foot v4-on-ink">
+      <div className="v4-wrap">
+        <div className="v4-foot-top">
+          <div className="v4-foot-brand"><V4Logo /><p className="v4-small">ريال+ منصة معلومات ومقارنة، وليست بنكاً أو مستشاراً مالياً.</p></div>
+          <ul><li>المنتج</li><li><Link href="/v4/cards">البطاقات</Link></li><li><Link href="/commitments">الاشتراكات</Link></li><li><Link href="/daily">الصرف اليومي</Link></li><li><Link href="/deals">المتاجر</Link></li></ul>
+          <ul><li>ريال+</li><li><Link href="/about">من نحن</Link></li><li><Link href="/how-we-compare">كيف نحسب؟</Link></li><li><Link href="/contact">تواصل معنا</Link></li></ul>
+          <ul><li>قانوني</li><li><Link href="/privacy">سياسة الخصوصية</Link></li><li><Link href="/terms">شروط الاستخدام</Link></li></ul>
+        </div>
+        <div className="v4-foot-bot"><span>© 2026 ريال+</span><span>الأرقام تقديرية حسب ما أدخلته وحسب الأسعار والشروط المنشورة.</span></div>
+      </div>
+    </footer>
+  );
+}
+
+/**
+ * The app pages' frame, as drawn in Figma (V4 page, «05 Final»): the menu down the side (the right side, in Arabic),
+ * a bar on top with the search, the alerts and «أضف مصروف», and the page on the canvas. On a phone the side menu is
+ * the bar along the bottom and the top bar carries the page's name.
+ *
+ * Two things the drawing has and the site does not: «ارفع فاتورة» (no such service yet: drawn, marked «قريباً», and
+ * it does nothing) and a name with a city under it (the site asks for neither: it reads «حسابي», or «دخول»).
+ */
+export type V4Page = "dashboard" | "cards" | "shops" | "subs" | "insights";
+const MENU: { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid }[] = [
+  { key: "dashboard", label: "لوحتي", href: V4_ROOT, Icon: LayoutGrid },
+  { key: "cards", label: "البطاقات", href: "/v4/cards", Icon: CreditCard },
+  { key: "shops", label: "المتاجر", href: "/deals", Icon: Store },
+  { key: "subs", label: "الاشتراكات", href: "/commitments", Icon: Repeat },
+  { key: "insights", label: "التحليلات", href: "/daily", Icon: BarChart3 },
+];
+const SEARCH_AR = "ابحث عن بطاقة أو متجر أو بنك";
+
+export function V4App({ current, title, testId, children }: { current: V4Page; title: string; testId: string; children: ReactNode }) {
+  const { isSignedIn } = useAuth();
+  const [, go] = useLocation();
+  // Windows that open over the page (the statement, his cards) are drawn outside it: this mark lets them take the page's look.
+  useEffect(() => { const root = document.documentElement; root.classList.add("v4-on"); return () => root.classList.remove("v4-on"); }, []);
+  const menu = (where: "side" | "tabs") => MENU.map(({ key, label, href, Icon }) => (
+    <Link key={key} href={href} aria-current={key === current ? "page" : undefined} data-testid={`v4-${where}-${key}`}><Icon aria-hidden /><span>{label}</span></Link>
+  ));
+  return (
+    <div className="v4 v4-app" dir="rtl" data-testid={testId}>
+      <aside className="v4-side">
+       <div className="v4-side-in">
+        <div className="v4-side-brand"><V4Logo /></div>
+        <nav className="v4-side-nav" aria-label="القائمة">
+          <p className="v4-label">القائمة</p>
+          {menu("side")}
+        </nav>
+        <div className="v4-side-foot">
+          <span className="v4-btn v4-btn--second v4-side-soon" aria-disabled="true" data-testid="v4-side-receipt"><Upload aria-hidden />ارفع فاتورة<span className="v4-tag">قريباً</span></span>
+          {SIGN_IN_OPEN && (
+            <Link href={isSignedIn ? "/account" : "/sign-in"} className="v4-side-user" data-testid="v4-side-account">
+              <span className="v4-avatar" aria-hidden><User /></span>
+              <b className="v4-strong">{isSignedIn ? "حسابي" : "دخول"}</b>
+              <SlidersHorizontal aria-hidden />
+            </Link>
+          )}
+        </div>
+       </div>
+      </aside>
+      <div className="v4-main">
+        <header className="v4-topbar">
+          <b className="v4-topbar-title">{title}</b>
+          <form className="v4-search" role="search" onSubmit={(e) => { e.preventDefault(); const q = String(new FormData(e.currentTarget).get("q") || "").trim(); go(q ? `/search?q=${encodeURIComponent(q)}` : "/search"); }}>
+            <Search aria-hidden />
+            <input type="search" name="q" placeholder={SEARCH_AR} aria-label={SEARCH_AR} data-testid="v4-search" />
+          </form>
+          <div className="v4-topbar-acts">
+            <Link href="/search" className="v4-iconbtn v4-only-phone" aria-label="ابحث" data-testid="v4-link-search"><Search aria-hidden /></Link>
+            {SIGN_IN_OPEN && <Link href="/account/alerts" className="v4-iconbtn" aria-label="التنبيهات" data-testid="v4-link-alerts"><Bell aria-hidden /></Link>}
+            <Link href="/daily" className="v4-btn v4-only-desk" data-testid="v4-link-add-spend"><Plus aria-hidden />أضف مصروف</Link>
+          </div>
+        </header>
+        <main className="v4-content">{children}</main>
+      </div>
+      <nav className="v4-tabbar" aria-label="القائمة">{menu("tabs")}</nav>
+    </div>
+  );
+}

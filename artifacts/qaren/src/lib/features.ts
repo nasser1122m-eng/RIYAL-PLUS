@@ -196,3 +196,21 @@ export const isFriendsPreview = (): boolean =>
  * are all back, with no change here.
  */
 export const ACCOUNTS_OPEN = !isFriendsPreview();
+
+/**
+ * 5 Dec 2026 (the owner, the day of the first session with testers: «ابي الكشف الحساب التجريبي هو بس الموجود اليوم، مع
+ * خيار اضافي صغير تحته اذا يبي يجرب حقه»): the statement for trying (lib/statement-sample.ts) is what the statement's
+ * step offers, with his own statement as a small choice under it. False puts his own statement first again, with the
+ * statement for trying as the second button, as it was on 4 Dec.
+ */
+export const SAMPLE_FIRST = true;
+
+/**
+ * V4 (5 Dec 2026): the design the owner picked in Figma («الهجين»), built as new pages under src/v4, apart from the
+ * older pages (his word: «implement the new design completely, don't implement on the old one»). He looked at the new
+ * home and the new cards page on the live site at /v4, then gave the word («badl», 15:31): the new home is the site's
+ * home for everyone. The older home page is kept in the code and has no address while this is on; turning this off
+ * brings it back to `/` and sends the new one back to /v4. The cards page stays at /v4/cards until the other new
+ * pages are built and the addresses are swapped together.
+ */
+export const V4_HOME = true;

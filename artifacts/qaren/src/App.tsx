@@ -21,6 +21,8 @@ import { ClerkProvider, SignIn, SignUp } from "@clerk/react";
 import { clerkKeyFor } from "@/lib/clerk-key";
 import { arSA } from "@clerk/localizations";
 import { Shell } from "@/components/layout/shell";
+import V4Home from "@/v4/home";
+import V4Cards from "@/v4/cards";
 import { CompareProvider } from "@/hooks/use-compare";
 import { AdminRedirect } from "@/components/admin/shell";
 import LearnArticle from "@/pages/learn-article";
@@ -143,7 +145,7 @@ import { PointsHost } from "@/components/rp/points";
 import { WalletSyncHost, useWalletVersion } from "@/components/rp/wallet-sync";
 import { SavedSyncHost } from "@/components/rp/saved-sync";
 import { clearSavedOnSignOut } from "@/lib/saved-sync";
-import { ACCOUNTS_OPEN, BUSINESS_ENABLED, CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, POINTS_ENABLED, isClosed, isFriendsPreview, movedTo } from "@/lib/features";
+import { ACCOUNTS_OPEN, BUSINESS_ENABLED, CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, POINTS_ENABLED, V4_HOME, isClosed, isFriendsPreview, movedTo } from "@/lib/features";
 /** On the friends' link sign-in is not set up yet: account pages show the «قريباً» page instead of an empty screen. */
 const ACCOUNTS_SOON = isFriendsPreview();
 
@@ -293,6 +295,12 @@ function Router() {
   // «Hide until real» (Nasser's builder prompt, 20 Nov 2026): on the cards website a switched-off address opens the
   // library instead of a page that reads «مقفل الحين».
   if (isClosed(here)) return CARDS_ONLY ? <Redirect to={BROWSE} replace /> : <RoutedErrorBoundary><Shell><ComingSoon /></Shell></RoutedErrorBoundary>;
+  // V4: the new pages stand on their own, without the older shell. While V4_HOME is on (the owner's word, 5 Dec 2026)
+  // the new home is the site's home and its first address, /v4, opens `/`. While it is off, the new home is at /v4
+  // only, for the owner to look at, and `/` is the older home.
+  if (V4_HOME && here === "/v4") return <Redirect to="/" replace />;
+  if (here === "/v4" || (V4_HOME && here === "/")) return <RoutedErrorBoundary><V4Home /></RoutedErrorBoundary>;
+  if (here === "/v4/cards") return <RoutedErrorBoundary><V4Cards /></RoutedErrorBoundary>;
   return (
     <RoutedErrorBoundary>
       <Shell>

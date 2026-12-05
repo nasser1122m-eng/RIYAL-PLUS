@@ -40,6 +40,8 @@
 :root:not(#_):not(#_):not(#_) .wq-start-drop b { font-size: 21px; font-weight: 700; line-height: 1.4; }
 :root:not(#_):not(#_):not(#_) .wq-start-drop small { font-size: 14.5px; line-height: 1.6; color: var(--seal-ink-2, #3a5a4c); }
 :root:not(#_):not(#_):not(#_) .wq-start-tag { position: absolute; inset-block-start: 12px; inset-inline-start: 14px; padding: 2px 12px; border-radius: 999px; background: #FFF2D6; color: #6B4A0A; font-size: 13px; font-weight: 700; }
+/* 5 Dec 2026: his own statement, the small choice under the statement for trying. */
+:root:not(#_):not(#_):not(#_) .wq-start-own { align-self: center; justify-content: center; color: var(--seal-cream, #f3fbf6); text-decoration: underline; text-underline-offset: 4px; }
 :root:not(#_):not(#_):not(#_) .wq-start-private { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px; margin: 0; color: var(--seal-cream, #f3fbf6); font-size: 14.5px; line-height: 1.7; }
 :root:not(#_):not(#_):not(#_) .wq-start-private svg { width: 22px; height: 22px; margin-top: 2px; color: var(--seal-gold, #7cf0b8); }
 @media (prefers-reduced-motion: reduce) { :root:not(#_):not(#_):not(#_) .wq-start-drop { transition: none; } :root:not(#_):not(#_):not(#_) .wq-start-drop:hover { transform: none; } }

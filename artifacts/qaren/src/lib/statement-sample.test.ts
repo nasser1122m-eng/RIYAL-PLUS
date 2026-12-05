@@ -22,4 +22,15 @@ describe("the statement for trying", () => {
       assert.ok(sum.recurring.every((r) => r.sure));
     });
   }
+
+  it("the last month carries one purchase twice, the same day and the same sum, and comes under the month before", () => {
+    const { txs } = readRows(sampleGrid("2026-12-05"));
+    const last = txs.filter((t) => t.date.startsWith("2026-11"));
+    const seen = new Map<string, number>();
+    for (const t of last) seen.set(`${t.date}|${t.name}|${t.amount}`, (seen.get(`${t.date}|${t.name}|${t.amount}`) ?? 0) + 1);
+    assert.deepEqual([...seen.values()].filter((n) => n > 1), [2]);
+    // His shopping alone (what repeats is the same every month): the month «صرفي» opens on is not the dearest.
+    const sums = (ym: string) => txs.filter((t) => t.date.startsWith(ym)).reduce((sum, t) => sum + t.amount, 0);
+    assert.ok(sums("2026-11") < sums("2026-10"));
+  });
 });
