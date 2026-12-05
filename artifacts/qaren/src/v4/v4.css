@@ -1046,8 +1046,8 @@ html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-cta { background: #fff; co
 .v4 .v4-faq p { padding: 0 0 20px; max-width: 56ch; font-size: 16px; line-height: 1.7; color: var(--v4-ink-2); }
 @media (max-width: 860px) { .v4 .v4-faq-wrap { grid-template-columns: minmax(0, 1fr); } .v4 .v4-faq summary { font-size: 16px; padding: 16px 0; } }
 /* 5 Dec 2026 (Renad): the brand's name in its green; the three steps as a numbered path. */
-.v4 .v4-brand { color: var(--v4-gain); }
-.v4 .v4-on-ink .v4-brand { color: var(--v4-gain-on-ink); }
+.v4 .v4-brandword { color: var(--v4-gain); }
+.v4 .v4-on-ink .v4-brandword { color: var(--v4-gain-on-ink); }
 .v4 .v4-steps2 { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; counter-reset: none; }
 .v4 .v4-steps2 li { position: relative; display: grid; gap: 20px; align-content: start; }
 .v4 .v4-steps2-mark { position: relative; display: flex; align-items: center; }

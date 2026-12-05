@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell,
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { useHoldings } from "@/components/rp/wallet-phone";
 import { CardRender } from "@/components/rp/primitives";
-import { num } from "@/lib/my-wallet";
+import { num, type Holdings } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
 import { V4_HOME } from "@/lib/features";
@@ -104,19 +104,23 @@ function CardsScene() {
   // does not hold them, the engine picks the wallet itself, as before.
   const mine = useMemo(() => EXAMPLE_CARDS.map((slug) => catalogue.find((c) => c.slug === slug)?.id).filter((id): id is number => id != null), [catalogue]);
   const ids = mine.length >= 2 ? mine : [];
-  const { state, reply } = useHoldings(ids, 8000, EXAMPLE_SPEND, "cash", false, true);
+  const chosen = useHoldings(ids, 8000, EXAMPLE_SPEND, "cash", false, ids.length > 0);
+  // The engine's own pick for the same month: what the rows show when her cards give no answer for every row.
+  const picked = useHoldings([], 8000, EXAMPLE_SPEND, "cash", false, true);
   const real = useMemo(() => {
-    const wallet = state === "done" ? (ids.length ? reply?.holdings : reply?.suggested?.holdings) : null;
-    if (!wallet) return null;
-    const rows = BEST.map((r) => {
-      const line = wallet.guide.find((g) => g.category === r.key);
-      const card = line ? catalogue.find((c) => c.id === line.cardId) : undefined;
-      return line && card && line.ratePct != null ? { card, rate: `${Number(line.ratePct.toFixed(2))}%` } : null;
-    });
-    if (rows.some((x) => !x)) return null;
-    const cards = [...new Map(rows.map((x) => [x!.card.id, x!.card])).values()];
-    return { rows: rows as { card: CreditCard; rate: string }[], cards, monthly: Math.floor(wallet.net / 12), yearly: Math.floor(wallet.net) };
-  }, [state, reply, catalogue, ids.length]);
+    const read = (wallet: Holdings | null | undefined) => {
+      if (!wallet) return null;
+      const rows = BEST.map((r) => {
+        const line = wallet.guide.find((g) => g.category === r.key);
+        const card = line ? catalogue.find((c) => c.id === line.cardId) : undefined;
+        return line && card && line.ratePct != null ? { card, rate: `${Number(line.ratePct.toFixed(2))}%` } : null;
+      });
+      if (rows.some((x) => !x)) return null;
+      const cards = [...new Map(rows.map((x) => [x!.card.id, x!.card])).values()];
+      return { rows: rows as { card: CreditCard; rate: string }[], cards, monthly: Math.floor(wallet.net / 12), yearly: Math.floor(wallet.net) };
+    };
+    return (chosen.state === "done" ? read(chosen.reply?.holdings) : null) ?? (picked.state === "done" && chosen.state !== "loading" ? read(picked.reply?.suggested?.holdings) : null);
+  }, [chosen.state, chosen.reply, picked.state, picked.reply, catalogue]);
   const cash = useCount(done ? (real ? real.monthly : 224) : real ? 0 : 74, 700, real ? 0 : 74, step === 0);
   return (
     <div className="v4-scene" ref={ref}>
@@ -284,7 +288,7 @@ export default function V4Home() {
 
         <section className="v4-on-ink" aria-labelledby="v4-eq-title">
           <div className="v4-wrap">
-            <h2 id="v4-eq-title" className="v4-section" style={{ marginBottom: 12 }}>ثلاث تسريبات. <span className="v4-break-phone"><span className="v4-brand">ريال+</span> <span className="v4-tone">يسدّها.</span></span></h2>
+            <h2 id="v4-eq-title" className="v4-section" style={{ marginBottom: 12 }}>ثلاث تسريبات. <span className="v4-break-phone"><span className="v4-brandword">ريال+</span> <span className="v4-tone">يسدّها.</span></span></h2>
             <p className="v4-label" style={{ marginBottom: "clamp(20px, 3vw, 40px)" }}>مثال: صرف 8,000 ر.س شهرياً</p>
             <div className="v4-mod v4-eq" data-testid="v4-equation">
               <div className="v4-fall">
