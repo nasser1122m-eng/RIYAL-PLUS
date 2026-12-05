@@ -79,7 +79,7 @@ const MENU: { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid 
   { key: "cards", label: "البطاقات", href: "/v4/cards", Icon: CreditCard },
   { key: "shops", label: "المتاجر", href: "/deals", Icon: Store },
   { key: "subs", label: "الاشتراكات", href: "/v4/subscriptions", Icon: Repeat },
-  { key: "insights", label: "التحليلات", href: "/daily", Icon: BarChart3 },
+  { key: "insights", label: "التحليلات", href: "/v4/insights", Icon: BarChart3 },
 ];
 const SEARCH_AR = "ابحث عن بطاقة أو متجر أو بنك";
 

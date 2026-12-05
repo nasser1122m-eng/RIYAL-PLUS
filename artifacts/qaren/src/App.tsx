@@ -24,6 +24,7 @@ import { Shell } from "@/components/layout/shell";
 import V4Home from "@/v4/home";
 import V4Cards from "@/v4/cards";
 import V4Subs from "@/v4/subs";
+import V4Insights from "@/v4/insights";
 import { CompareProvider } from "@/hooks/use-compare";
 import { AdminRedirect } from "@/components/admin/shell";
 import LearnArticle from "@/pages/learn-article";
@@ -303,6 +304,7 @@ function Router() {
   if (here === "/v4" || (V4_HOME && here === "/")) return <RoutedErrorBoundary><V4Home /></RoutedErrorBoundary>;
   if (here === "/v4/cards") return <RoutedErrorBoundary><V4Cards /></RoutedErrorBoundary>;
   if (here === "/v4/subscriptions") return <RoutedErrorBoundary><V4Subs /></RoutedErrorBoundary>;
+  if (here === "/v4/insights") return <RoutedErrorBoundary><V4Insights /></RoutedErrorBoundary>;
   return (
     <RoutedErrorBoundary>
       <Shell>
