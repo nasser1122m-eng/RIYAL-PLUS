@@ -21,15 +21,6 @@ import "./v4.css";
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;
 const START = V4_START;
 
-function Eyebrow({ num }: { num: string }) {
-  return (
-    <p className="v4-eyebrow v4-label">
-      <span className="v4-num">{num}</span>
-      <i aria-hidden />
-    </p>
-  );
-}
-
 function Amount({ value, className = "v4-strong" }: { value: string; className?: string }) {
   return (
     <span className="v4-amount">
@@ -314,8 +305,7 @@ export default function V4Home() {
         <section id="v4-cards" aria-labelledby="v4-cards-title">
           <div className="v4-wrap">
             <div className="v4-intro">
-              <div><Eyebrow num="01" /><h2 id="v4-cards-title" className="v4-section">البطاقة الصح<br /><span className="v4-tone">حسب صرفك أنت.</span></h2></div>
-              <div className="v4-intro-side"><Link href="/v4/cards" className="v4-btn v4-btn--second" data-testid="v4-link-cards"><Plus aria-hidden />قارن البطاقات</Link></div>
+              <div><h2 id="v4-cards-title" className="v4-section"><Link href="/v4/cards" className="v4-head-link" data-testid="v4-link-cards">البطاقة الصح<br /><span className="v4-tone">حسب صرفك أنت.</span><ArrowLeft className="v4-head-go" aria-hidden /></Link></h2></div>
             </div>
             <CardsScene />
           </div>
@@ -324,8 +314,7 @@ export default function V4Home() {
         <section className="v4-on-canvas" aria-labelledby="v4-subs-title">
           <div className="v4-wrap">
             <div className="v4-intro">
-              <div><Eyebrow num="02" /><h2 id="v4-subs-title" className="v4-section">كل التزاماتك<br /><span className="v4-tone">في صفحة واحدة.</span></h2></div>
-              <div className="v4-intro-side"><Link href="/commitments" className="v4-btn v4-btn--second" data-testid="v4-link-subs"><Plus aria-hidden />تابع اشتراكاتك</Link></div>
+              <div><h2 id="v4-subs-title" className="v4-section"><Link href="/commitments" className="v4-head-link" data-testid="v4-link-subs">كل التزاماتك<br /><span className="v4-tone">في صفحة واحدة.</span><ArrowLeft className="v4-head-go" aria-hidden /></Link></h2></div>
             </div>
             <SubsScene />
           </div>
@@ -334,8 +323,7 @@ export default function V4Home() {
         <section className="v4-on-ink" aria-labelledby="v4-spend-title">
           <div className="v4-wrap">
             <div className="v4-intro">
-              <div><Eyebrow num="03" /><h2 id="v4-spend-title" className="v4-section">تعرف وضعك المالي<br /><span className="v4-tone">أول بأول.</span></h2></div>
-              <div className="v4-intro-side"><Link href="/daily" className="v4-btn v4-btn--inverse" data-testid="v4-link-daily"><Plus aria-hidden />افتح لوحتي</Link></div>
+              <div><h2 id="v4-spend-title" className="v4-section"><Link href="/daily" className="v4-head-link" data-testid="v4-link-daily">تعرف وضعك المالي<br /><span className="v4-tone">أول بأول.</span><ArrowLeft className="v4-head-go" aria-hidden /></Link></h2></div>
             </div>
             <SpendScene />
           </div>
@@ -344,7 +332,7 @@ export default function V4Home() {
         {/* 5 Dec 2026 (Renad): «كاش باك من فاتورتك» and the shops' offers are later features and left the page. */}
         <section id="v4-how" aria-labelledby="v4-how-title">
           <div className="v4-wrap">
-            <Eyebrow num="04" />
+            
             <h2 id="v4-how-title" className="v4-section" style={{ marginBottom: "clamp(24px, 5vw, 72px)" }}>كيف تبدأ؟</h2>
             <ol className="v4-steps2" data-testid="v4-steps">
               {STEPS.map(([n, , t]) => (
@@ -360,7 +348,7 @@ export default function V4Home() {
         {/* 5 Dec 2026 (Renad: «لا ننسى نحط الأسئلة في نهاية الصفحة»): the questions people ask, each answered in a line. */}
         <section className="v4-on-canvas" aria-labelledby="v4-faq-title">
           <div className="v4-wrap v4-faq-wrap">
-            <div><Eyebrow num="05" /><h2 id="v4-faq-title" className="v4-section">الأسئلة المتكررة.</h2></div>
+            <div><h2 id="v4-faq-title" className="v4-section">الأسئلة المتكررة.</h2></div>
             <div className="v4-faq" data-testid="v4-faq">
               {FAQ.map(([q, a]) => <details key={q}><summary>{q}<Plus aria-hidden /></summary><p>{a}</p></details>)}
             </div>

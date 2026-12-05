@@ -660,3 +660,8 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
 
 /* 5 Dec 2026 (Renad): with no lead, the intro button still takes the full row on a phone. */
 @media (max-width: 640px) { .v4 .v4-intro-side { width: 100%; } }
+
+/* 5 Dec 2026 (Renad): the feature heading itself opens the feature; a small arrow says it can be pressed. */
+.v4 .v4-head-link { color: inherit; text-decoration: none; }
+.v4 .v4-head-go { display: inline-block; width: .5em; height: .5em; margin-inline-start: .25em; vertical-align: middle; opacity: .55; transition: transform var(--v4-dur-fast) var(--v4-ease), opacity var(--v4-dur-fast) var(--v4-ease); }
+.v4 .v4-head-link:hover .v4-head-go { transform: translateX(-4px); opacity: 1; }
