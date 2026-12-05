@@ -22,6 +22,7 @@ import { clerkKeyFor } from "@/lib/clerk-key";
 import { arSA } from "@clerk/localizations";
 import { Shell } from "@/components/layout/shell";
 import V4Home from "@/v4/home";
+import V4Cards from "@/v4/cards";
 import { CompareProvider } from "@/hooks/use-compare";
 import { AdminRedirect } from "@/components/admin/shell";
 import LearnArticle from "@/pages/learn-article";
@@ -296,6 +297,7 @@ function Router() {
   if (isClosed(here)) return CARDS_ONLY ? <Redirect to={BROWSE} replace /> : <RoutedErrorBoundary><Shell><ComingSoon /></Shell></RoutedErrorBoundary>;
   // V4: the new home stands on its own, without the older shell (lib/features.ts).
   if (V4_HOME && here === "/") return <RoutedErrorBoundary><V4Home /></RoutedErrorBoundary>;
+  if (V4_HOME && here === "/v4/cards") return <RoutedErrorBoundary><V4Cards /></RoutedErrorBoundary>;
   return (
     <RoutedErrorBoundary>
       <Shell>

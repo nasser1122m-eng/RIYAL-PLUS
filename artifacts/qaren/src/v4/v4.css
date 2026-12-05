@@ -43,7 +43,7 @@
 
 /* Layout */
 .v4 .v4-wrap { width: 100%; max-width: 1440px; margin-inline: auto; padding-inline: var(--v4-pad); }
-.v4 section { padding-block: clamp(56px, 9.7vw, 140px); }
+.v4 main > section { padding-block: clamp(56px, 9.7vw, 140px); }
 .v4 .v4-on-ink { background: var(--v4-ink); color: #fff; }
 .v4 .v4-on-canvas { background: var(--v4-canvas); }
 .v4 .v4-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px 48px; flex-wrap: wrap; margin-bottom: clamp(24px, 4.4vw, 64px); }
@@ -231,3 +231,39 @@
 .v4 .v4-fall .v4-fall-mval { display: none; }
 .v4 .v4-week li span i { font-style: normal; display: none; }
 @media (max-width: 860px) { .v4 .v4-fall .v4-fall-mval { display: inline-flex; } .v4 .v4-week li span i { display: inline; } }
+
+/* ---------- App pages (cards, …): a calm page of modules on the canvas ---------- */
+.v4 .v4-nav-links a[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--v4-ink); padding-block: 6px; }
+.v4.v4-app main { min-height: 70vh; }
+.v4 .v4-page { display: grid; gap: clamp(16px, 1.7vw, 24px); padding-block: clamp(32px, 5vw, 72px) clamp(56px, 6.7vw, 96px); }
+.v4 .v4-page-head { display: grid; gap: 12px; margin-bottom: clamp(8px, 1.7vw, 24px); }
+.v4 .v4-page-head .v4-lead { max-width: 60ch; }
+.v4 .v4-empty { display: grid; gap: 12px; justify-items: start; padding: clamp(24px, 3.3vw, 48px); }
+.v4 .v4-wait { display: grid; gap: 12px; padding: 24px; }
+.v4 .v4-wait i { display: block; height: 56px; border-radius: 10px; background: var(--v4-subtle); }
+.v4 .v4-spendsplit { display: grid; gap: 14px; padding: 0 clamp(16px, 1.7vw, 24px) clamp(16px, 1.7vw, 24px); }
+.v4 .v4-spendsplit .v4-keys { padding-top: 0; }
+.v4 .v4-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: clamp(16px, 1.7vw, 24px); }
+.v4 .v4-stats li { display: grid; gap: 6px; padding: clamp(16px, 1.7vw, 24px); }
+.v4 .v4-stats li.v4-on-ink { border-color: var(--v4-ink); background: var(--v4-ink); }
+.v4 .v4-cols .v4-col-cats { flex: 1 1 220px; min-width: 0; }
+.v4 .v4-cols .v4-col-fee { flex: 0 0 120px; }
+.v4 .v4-cols .v4-col-net { flex: 0 0 150px; display: grid; justify-items: start; }
+.v4 .v4-cols.v4-label { padding-block: 10px; background: var(--v4-canvas); }
+.v4 .v4-cols.v4-label .v4-row-main { padding-inline-start: calc(72px + clamp(12px, 1.1vw, 16px)); }
+.v4 .v4-bank.v4-bank--row { width: 72px; padding: 8px; border-radius: 8px; }
+.v4 .v4-bank.v4-bank--row::before { width: 14px; height: 10px; border-radius: 3px; }
+.v4 .v4-note.v4-note--warn { flex-wrap: wrap; background: var(--v4-warn-soft); border-top: 1px solid var(--v4-line); }
+.v4 .v4-disclaimer { max-width: 80ch; }
+@media (max-width: 860px) {
+  .v4 .v4-cols.v4-label { display: none; }
+  .v4 .v4-cols { flex-wrap: wrap; }
+  .v4 .v4-cols .v4-row-main { flex: 1 1 60%; }
+  .v4 .v4-cols .v4-col-cats { flex: 1 1 100%; order: 3; }
+  .v4 .v4-cols .v4-col-fee { flex: 1 1 40%; order: 4; }
+  .v4 .v4-cols .v4-col-net { flex: 1 1 40%; order: 5; justify-items: end; }
+  .v4 .v4-page-head .v4-section br { display: none; }
+  .v4.v4-app .v4-row { flex-wrap: wrap; }
+  .v4.v4-app .v4-row .v4-row-main { flex: 1 1 50% !important; }
+  .v4.v4-app .v4-cardname { display: inline-flex; flex: 1 1 100%; order: 3; width: auto !important; }
+}

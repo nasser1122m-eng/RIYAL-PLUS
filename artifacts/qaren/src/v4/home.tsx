@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "wouter";
 import { ArrowLeft, Bell, Check, CheckCircle2, ChevronDown, Dumbbell, Fuel, Info, MapPin, Play, Plus, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Upload, Utensils, Wifi } from "lucide-react";
+import { V4Foot, V4Nav, V4_START } from "./chrome";
 import "./v4.css";
 
 /**
@@ -10,7 +11,7 @@ import "./v4.css";
  */
 
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;
-const START = "/my-wallet";
+const START = V4_START;
 
 function Eyebrow({ num, label }: { num: string; label: string }) {
   return (
@@ -28,15 +29,6 @@ function Amount({ value, className = "v4-strong" }: { value: string; className?:
       <b className={`v4-num ${className}`}>{value}</b>
       <span className="v4-unit">ر.س</span>
     </span>
-  );
-}
-
-function Logo() {
-  return (
-    <Link href="/" className="v4-logo" aria-label="ريال+" data-testid="v4-logo">
-      <span>ريال</span>
-      <b aria-hidden>+</b>
-    </Link>
   );
 }
 
@@ -68,22 +60,7 @@ const STEPS: [string, string, string][] = [["01", "جاوب عن صرفك", "أ�
 export default function V4Home() {
   return (
     <div className="v4" dir="rtl" data-testid="v4-home">
-      <header className="v4-nav">
-        <div className="v4-wrap">
-          <Logo />
-          <nav className="v4-nav-links" aria-label="أقسام الموقع">
-            <Link href="/my-wallet">البطاقات</Link>
-            <Link href="/commitments">الاشتراكات</Link>
-            <Link href="/daily">الصرف اليومي</Link>
-            <Link href="/deals">المتاجر</Link>
-            <Link href="/how-we-compare">كيف نحسب؟</Link>
-          </nav>
-          <div className="v4-nav-acts">
-            <Link href="/sign-in" data-testid="v4-link-sign-in">دخول</Link>
-            <Link href={START} className="v4-btn" data-testid="v4-link-start">ابدأ مجاناً</Link>
-          </div>
-        </div>
-      </header>
+      <V4Nav />
 
       <main>
         <section className="v4-hero" aria-labelledby="v4-hero-title">
@@ -175,7 +152,7 @@ export default function V4Home() {
           <div className="v4-wrap">
             <div className="v4-intro">
               <div><Eyebrow num="01" label="البطاقات" /><h2 id="v4-cards-title" className="v4-section">البطاقة الصح<br /><span className="v4-tone">لكل مشترى.</span></h2></div>
-              <div className="v4-intro-side"><p className="v4-lead">نرتّب محفظتك حسب صرفك، ونقول لك أي بطاقة تطلّع عند كل متجر.</p><Link href="/my-wallet" className="v4-btn v4-btn--second" data-testid="v4-link-cards"><Plus aria-hidden />قارن البطاقات</Link></div>
+              <div className="v4-intro-side"><p className="v4-lead">نرتّب محفظتك حسب صرفك، ونقول لك أي بطاقة تطلّع عند كل متجر.</p><Link href="/v4/cards" className="v4-btn v4-btn--second" data-testid="v4-link-cards"><Plus aria-hidden />قارن البطاقات</Link></div>
             </div>
             <div className="v4-mod" data-testid="v4-cards-table">
               <div className="v4-wallet" aria-hidden>
@@ -322,17 +299,7 @@ export default function V4Home() {
         </section>
       </main>
 
-      <footer className="v4-foot v4-on-ink">
-        <div className="v4-wrap">
-          <div className="v4-foot-top">
-            <div className="v4-foot-brand"><Logo /><p className="v4-small">ريال+ منصة معلومات ومقارنة، وليست بنكاً أو مستشاراً مالياً.</p></div>
-            <ul><li>المنتج</li><li><Link href="/my-wallet">البطاقات</Link></li><li><Link href="/commitments">الاشتراكات</Link></li><li><Link href="/daily">الصرف اليومي</Link></li><li><Link href="/deals">المتاجر</Link></li></ul>
-            <ul><li>ريال+</li><li><Link href="/about">من نحن</Link></li><li><Link href="/how-we-compare">كيف نحسب؟</Link></li><li><Link href="/contact">تواصل معنا</Link></li></ul>
-            <ul><li>قانوني</li><li><Link href="/privacy">سياسة الخصوصية</Link></li><li><Link href="/terms">شروط الاستخدام</Link></li></ul>
-          </div>
-          <div className="v4-foot-bot"><span>© 2026 ريال+</span><span>الأرقام تقديرية حسب ما أدخلته وحسب الأسعار والشروط المنشورة.</span></div>
-        </div>
-      </footer>
+      <V4Foot />
     </div>
   );
 }
