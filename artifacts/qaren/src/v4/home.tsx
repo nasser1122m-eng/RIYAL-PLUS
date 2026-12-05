@@ -45,7 +45,7 @@ const Example = () => <span className="v4-tag">مثال</span>;
 // 5 Dec 2026 (Renad): the cashback comes first and says it is the cards'; then the subscriptions, then the budget.
 const LEAKS: { label: string; why: string; value: string; c: string; wm: string; icon: ReactNode }[] = [
   { label: "كاش باك البطاقات ما أخذته", why: "تدفع ببطاقة ما ترجّع لك شيء.", value: "150", c: "var(--v4-sky)", wm: "24.6%", icon: <CardIcon /> },
-  { label: "اشتراكات أرخص", why: "نفس الخدمة موجودة بسعر أقل.", value: "261", c: "var(--v4-amber)", wm: "42.7%", icon: <Repeat /> },
+  { label: "اشتراكات تدفع فيها زيادة", why: "اشتراكات منسية، وخدمات لها سعر أقل.", value: "261", c: "var(--v4-amber)", wm: "42.7%", icon: <Repeat /> },
   { label: "صرف فوق الميزانية", why: "صرفت أكثر من اللي حدّدته لنفسك.", value: "200", c: "var(--v4-violet)", wm: "32.7%", icon: <Wallet /> },
 ];
 const BEST: { key: string; icon: ReactNode; cat: string; spend: string; w: string; bank: string; card: string; rate: string }[] = [
@@ -290,12 +290,12 @@ export default function V4Home() {
                   <li key={l.label} style={css({ "--c": l.c })}>
                     <span className="v4-leak-ic" aria-hidden>{l.icon}</span>
                     <span className="v4-leak-txt"><b className="v4-strong">{l.label}</b><span className="v4-small">{l.why}</span></span>
-                    <span className="v4-leak-val"><b className="v4-num v4-stat">−{l.value}</b><span className="v4-unit">ر.س</span></span>
+                    <span className="v4-leak-val"><b className="v4-num v4-stat">{l.value}</b><span className="v4-unit">ر.س</span></span>
                   </li>
                 ))}
               </ul>
               <div className="v4-leak-sum">
-                <p><span className="v4-strong">يروح عليك كل شهر</span><span className="v4-amount v4-leak-total"><b className="v4-num v4-stat-l">−611</b><span className="v4-unit">ر.س</span></span></p>
+                <p><span className="v4-strong">يروح عليك كل شهر</span><span className="v4-amount v4-leak-total"><b className="v4-num v4-stat-l">611</b><span className="v4-unit">ر.س</span></span></p>
                 <div className="v4-leak-bar" aria-hidden>{LEAKS.map((l) => <i key={l.label} style={css({ "--c": l.c, "--w": l.wm })} />)}</div>
               </div>
               <div className="v4-out">

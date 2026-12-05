@@ -668,8 +668,6 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
 }
 
 /* 5 Dec 2026 (Renad): the leaks are money going out (minus, in the loss colour) and each reads on one line on a phone; the steps' marks are green. */
-.v4 { --v4-loss-on-ink: #F97066; }
-.v4 .v4-leak-val, .v4 .v4-leak-total, .v4 .v4-leak-total .v4-unit, .v4 .v4-leak-val .v4-unit { color: var(--v4-loss-on-ink); }
 .v4 .v4-leak-val b, .v4 .v4-leak-total b { direction: ltr; unicode-bidi: isolate; }
 .v4 .v4-steps2-mark b { background: var(--v4-gain); }
 .v4 .v4-steps2-card .v4-icon { background: var(--v4-gain-soft); color: var(--v4-gain); }
