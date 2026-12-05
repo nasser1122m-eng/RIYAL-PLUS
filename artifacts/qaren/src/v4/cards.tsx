@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
-import { ArrowUpDown, ChevronDown, Info, Pencil, Plus } from "lucide-react";
+import { ArrowUpDown, ChevronDown, ExternalLink, Info, Pencil, Plus } from "lucide-react";
 import { useListCards, useRecommendCards, type CardRecommendation, type CreditCard, type SpendingProfile } from "@workspace/api-client-react";
 import { formatPercent } from "@/lib/format";
 import { SALARY_NOT_ASKED } from "@/lib/spending";
@@ -88,7 +88,7 @@ function CardPic({ card, small = false }: { card: Pick<CreditCard, "imageUrl" | 
 }
 
 type WalletUse = { category: string; categoryAr: string; monthly: number; ratePct: number | null };
-type WalletRow = { key: string; card: CreditCard | undefined; name: string; tag?: { text: string; warn?: boolean }; uses: WalletUse[]; idle: string; fee: string | null; net: number | null };
+type WalletRow = { key: string; card: CreditCard | undefined; name: string; tag?: { text: string; warn?: boolean }; uses: WalletUse[]; idle: string; fee: string | null; net: number | null; add?: () => void; apply?: string | null };
 
 /**
  * «10% المطاعم · 5% البقالة»: the kinds a card is paid with, the ones with the same rate together, the highest rate
@@ -119,6 +119,13 @@ function WalletCard({ row, testId }: { row: WalletRow; testId: string }) {
         <b>{row.name}</b>
         <span className="v4-small" data-testid={`${testId}-where`}>{row.uses.length ? usesAr(row.uses) : row.idle}</span>
         {row.tag && <span className={`v4-tag${row.tag.warn ? " v4-tag--warn" : ""}`}>{row.tag.text}</span>}
+        {/* 6 Dec 2026 (Renad): a card we suggest is added to his wallet from here, so his figures follow it; its bank's own page is beside it. */}
+        {row.add && (
+          <span className="v4-wcard-acts">
+            <button type="button" className="v4-btn v4-btn--second" onClick={row.add} data-testid={`${testId}-add`}><Plus aria-hidden />ضيفها لبطاقاتي</button>
+            {row.apply && row.card && <a className="v4-textbtn" href={row.apply} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("apply_click", { card: row.card!.id, slug: row.card!.slug, page: "v4_cards" })} data-testid={`${testId}-apply`}>اطلبها من البنك<ExternalLink aria-hidden /></a>}
+          </span>
+        )}
       </span>
       <span className="v4-wcard-net">
         <b className={`v4-num ${row.net != null && row.net > 0 ? "v4-gain" : ""}`}>{row.net == null ? "غير محسوبة" : row.net < 0 ? `−${num(-row.net)}` : row.net > 0 ? `+${num(row.net)}` : "0"}</b>
@@ -271,7 +278,14 @@ export default function V4Cards() {
   // The wallet we suggest: the cards with a part in it, the one that returns most first. A held card that stays with
   // no part costs nothing (the engine leaves out the ones that cost): it is named under the cards, not among them.
   const added = useMemo(() => new Set((suggested?.added ?? []).map((a) => a.cardId)), [suggested]);
-  const planRows: WalletRow[] = (wallet?.cards ?? []).filter((c) => wallet!.guide.some((g) => g.cardId === c.cardId && g.monthly > 0)).sort((x, y) => y.net - x.net).map((c) => rowOf(c, wallet!.guide, heldIds.has(c.cardId) ? { text: "بطاقتك الحالية" } : added.has(c.cardId) ? { text: "نقترح تضيفها" } : undefined));
+  const planRows: WalletRow[] = (wallet?.cards ?? []).filter((c) => wallet!.guide.some((g) => g.cardId === c.cardId && g.monthly > 0)).sort((x, y) => y.net - x.net).map((c) => rowOf(c, wallet!.guide, heldIds.has(c.cardId) ? { text: "بطاقتك الحالية" } : undefined)).map((r) => {
+    const id = r.card?.id;
+    if (id == null || heldIds.has(id) || !added.has(id)) return r;
+    const apply = r.card?.applyUrl || r.card?.sourceUrl || r.card?.bank?.website || null;
+    // His wallet is full: the card is not added over one of his; the bank's page is still offered.
+    if (saved.ids.length >= WALLET_MAX_CARDS) return { ...r, tag: { text: "نقترح تضيفها" }, apply };
+    return { ...r, apply, add: () => { trackEvent("wallet_add_suggested", { card: id }); keepHeld({ ids: [...saved.ids, id], mada: saved.mada ?? [] }); } };
+  });
   const planIdle = (wallet?.cards ?? []).filter((c) => !wallet!.guide.some((g) => g.cardId === c.cardId && g.monthly > 0));
   const parts = spend
     ? [...WALLET_CATS.map((c) => ({ label: c.label, value: spend[c.key] ?? 0 })), { label: "باقي مصاريفك", value: Math.max(0, spend.monthlyTotal - WALLET_CATS.reduce((t, c) => t + (spend[c.key] ?? 0), 0)) }].filter((p) => p.value > 0).sort((a, b) => b.value - a.value)
