@@ -32,8 +32,8 @@ describe("the statement for trying", () => {
     // His shopping alone (what repeats is the same every month): the month «صرفي» opens on is not the dearest.
     const sums = (ym: string) => txs.filter((t) => t.date.startsWith(ym)).reduce((sum, t) => sum + t.amount, 0);
     assert.ok(sums("2026-11") < sums("2026-10"));
-    // The ring on «لوحتي» says 8,000: his purchases and the instalment. The subscriptions and the bills, 1,810.44 a
+    // The ring on «لوحتي» says 8,138: 8,000 of purchases and the 137.50 instalment. The subscriptions and the bills, 1,810.44 a
     // month, are counted in «الاشتراكات» and stand outside it.
-    assert.equal(Math.round((sums("2026-11") - 1810.44) * 100) / 100, 8000);
+    assert.equal(Math.round((sums("2026-11") - 1810.44) * 100) / 100, 8137.5);
   });
 });

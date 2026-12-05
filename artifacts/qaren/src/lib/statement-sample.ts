@@ -15,7 +15,7 @@ import type { Grid } from "./statement";
  * publishes (lib/subs-catalog.ts), so «التزاماتي» has a plan to set it against; every other sum is made up.
  *
  * 5 Dec 2026 (a team member: «خليه كشف صرفه ٨٠٠٠ وخلي فيه صرفيات تناسب كل خدمات المنصة… وفعل كل الفيتشرز»): the
- * month «لوحتي» opens on comes to 8,000 on its ring (his purchases and the instalment; subscriptions and bills are
+ * month «لوحتي» opens on comes to 8,138 on its ring (8,000 of purchases and the 137.50 instalment) (his purchases and the instalment; subscriptions and bills are
  * counted in «الاشتراكات»), every kind of spending has rows, and what repeats covers a plan with a cheaper one, two
  * lines to bargain on, bills, an instalment and a subscription already at a fair price.
  *
@@ -59,7 +59,7 @@ const BUYS: [day: number, name: string, amount: number][] = [
   [10, "JARIR BOOKSTORE", 409.4],
   [17, "ZARA", 473.05],
   [23, "CENTREPOINT", 356],
-  [6, "FLYNAS", 668.95],
+  [6, "FLYNAS", 806.45],
   [13, "BOOKING.COM", 677.75],
   [5, "UBER", 111],
   [28, "NAHDI PHARMACY", 150.6],
