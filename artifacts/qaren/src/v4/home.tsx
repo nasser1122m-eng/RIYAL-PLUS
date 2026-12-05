@@ -1,6 +1,10 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, Bell, Check, CheckCircle2, ChevronDown, Dumbbell, Fuel, Info, MapPin, Play, Plus, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, FileUp, Fuel, Info, LockKeyhole, PieChart, Play, Plus, Route, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
+import { useListCards, type CreditCard } from "@workspace/api-client-react";
+import { useHoldings } from "@/components/rp/wallet-phone";
+import { num } from "@/lib/my-wallet";
+import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
 import { V4_HOME } from "@/lib/features";
 import { trackEvent } from "@/lib/analytics";
@@ -17,16 +21,6 @@ import "./v4.css";
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;
 const START = V4_START;
 
-function Eyebrow({ num, label }: { num: string; label: string }) {
-  return (
-    <p className="v4-eyebrow v4-label">
-      <span className="v4-num">{num}</span>
-      <i aria-hidden />
-      <span>{label}</span>
-    </p>
-  );
-}
-
 function Amount({ value, className = "v4-strong" }: { value: string; className?: string }) {
   return (
     <span className="v4-amount">
@@ -38,28 +32,37 @@ function Amount({ value, className = "v4-strong" }: { value: string; className?:
 
 const Example = () => <span className="v4-tag">مثال</span>;
 
+// 5 Dec 2026 (Renad): the cashback comes first and says it is the cards'; then the subscriptions, then the budget.
 const LEAKS = [
-  { label: "اشتراكات فيها أرخص", value: "261", c: "var(--v4-amber)", h: 120, b: 0, wm: "42.7%", bm: "0%" },
-  { label: "صرف فوق الميزانية", value: "200", c: "var(--v4-violet)", h: 92, b: 120, wm: "32.7%", bm: "42.7%" },
-  { label: "كاش باك ما أخذته", value: "150", c: "var(--v4-sky)", h: 69, b: 212, wm: "24.6%", bm: "75.4%" },
+  { label: "كاش باك ما أخذته", value: "150", c: "var(--v4-sky)", h: 69, b: 0, wm: "24.6%", bm: "0%", cards: true },
+  { label: "اشتراكات منسية وأرخص", value: "261", c: "var(--v4-amber)", h: 120, b: 69, wm: "42.7%", bm: "24.6%", cards: false },
+  { label: "صرف فوق الميزانية", value: "200", c: "var(--v4-violet)", h: 92, b: 189, wm: "32.7%", bm: "67.3%", cards: false },
 ];
-const MONTHS: [string, number][] = [["يونيو", 170], ["يوليو", 166], ["أغسطس", 158], ["سبتمبر", 148], ["أكتوبر", 122], ["نوفمبر", 108]];
-const BEST: { icon: ReactNode; cat: string; spend: string; w: string; bank: string; card: string; rate: string }[] = [
-  { icon: <ShoppingCart />, cat: "البقالة", spend: "2,200 ر.س في الشهر", w: "76.3%", bank: "var(--v4-ink)", card: "كاش باك البقالة", rate: "5%" },
-  { icon: <Utensils />, cat: "المطاعم", spend: "1,450 ر.س في الشهر", w: "50.3%", bank: "var(--v4-gain)", card: "كاش باك المطاعم", rate: "5%" },
-  { icon: <ShoppingBag />, cat: "التسوق أونلاين", spend: "1,800 ر.س في الشهر", w: "62.5%", bank: "var(--v4-indigo)", card: "بطاقة التسوق", rate: "2%" },
-  { icon: <Fuel />, cat: "الوقود", spend: "600 ر.س في الشهر", w: "20.8%", bank: "var(--v4-ink)", card: "كاش باك البقالة", rate: "1%" },
+const BEST: { key: string; icon: ReactNode; cat: string; spend: string; w: string; bank: string; card: string; rate: string }[] = [
+  { key: "groceries", icon: <ShoppingCart />, cat: "البقالة", spend: "2,200 ر.س في الشهر", w: "76.3%", bank: "var(--v4-ink)", card: "كاش باك البقالة", rate: "5%" },
+  { key: "dining", icon: <Utensils />, cat: "المطاعم", spend: "1,450 ر.س في الشهر", w: "50.3%", bank: "var(--v4-gain)", card: "كاش باك المطاعم", rate: "5%" },
+  { key: "online", icon: <ShoppingBag />, cat: "التسوق أونلاين", spend: "1,800 ر.س في الشهر", w: "62.5%", bank: "var(--v4-indigo)", card: "بطاقة التسوق", rate: "2%" },
+  { key: "fuel", icon: <Fuel />, cat: "الوقود", spend: "600 ر.س في الشهر", w: "20.8%", bank: "var(--v4-ink)", card: "كاش باك البقالة", rate: "1%" },
 ];
+// 5 Dec 2026 (Renad): the example's dates are Gregorian; what the strip shows is that there is a calendar.
 const WEEK: [string, string, string, boolean][] = [["السبت", "س", "5", false], ["الأحد", "ح", "6", false], ["الاثنين", "ن", "7", false], ["الثلاثاء", "ث", "8", true], ["الأربعاء", "ر", "9", false], ["الخميس", "خ", "10", true], ["الجمعة", "ج", "11", false]];
 const DUES: { icon: ReactNode; name: string; when: string; tag?: [string, string]; amount: string; note?: boolean }[] = [
   { icon: <Dumbbell />, name: "النادي الرياضي", when: "يتجدد الثلاثاء 8 ديسمبر", tag: ["warn", "بعد 3 أيام"], amount: "350" },
   { icon: <Wifi />, name: "الإنترنت المنزلي", when: "يتجدد 10 ديسمبر", amount: "299" },
   { icon: <Smartphone />, name: "باقة الجوال", when: "يتجدد 14 ديسمبر", tag: ["gain", "بديل أرخص بـ 100"], amount: "240", note: true },
-  { icon: <Play />, name: "البث الترفيهي", when: "يتجدد 21 ديسمبر", amount: "56" },
+  { icon: <Play />, name: "البث الترفيهي", when: "يتجدد 21 ديسمبر", tag: ["warn", "ما زلت تستخدمه؟"], amount: "56" },
 ];
 const CATS: [string, string, string, boolean][] = [["المطاعم", "285 من 1,200", "23.75%", true], ["البقالة", "450 من 2,200", "20.45%", false], ["التسوق أونلاين", "325 من 1,800", "18.06%", false], ["الوقود", "140 من 600", "23.33%", false]];
-const OFFERS: [string, string, string, string][] = [["م", "مطعم الديوان", "مطاعم · حتى 31 ديسمبر", "10%"], ["س", "سوبرماركت الحي", "بقالة · كل جمعة", "6%"], ["ط", "محطة الطريق", "وقود · عرض دائم", "3%"], ["ق", "مقهى الزاوية", "مقاهي · نهاية الأسبوع", "8%"]];
-const STEPS: [string, string, string][] = [["01", "جاوب عن صرفك", "أربع ضغطات، بدون تسجيل."], ["02", "شوف كم ضاع ووين", "رقم واحد، وتحته الأسباب."], ["03", "امشِ على الخطة", "كل خطوة صفحة وحدة وزر واحد."]];
+const STEPS: [string, ReactNode, string, string][] = [["1", <FileUp />, "ابدأ بكشف حسابك", "أو جرّب بكشف تجريبي."], ["2", <PieChart />, "شوف كم ضاع ووين", "رقم واحد، وتحته الأسباب."], ["3", <Route />, "امشِ على الخطة", "كل خطوة صفحة وحدة وزر واحد."]];
+
+// The answers are the site's own (the older home's «أسئلة تتكرر», the statement sheet's promise), each cut to a line.
+const FAQ: [string, string][] = [
+  ["هل ريال+ مجاني؟", "نعم. إذا قدّمت على بطاقة من رابطنا قد يدفع لنا البنك عمولة، وهذا ما يغيّر الترتيب ولا الأرقام."],
+  ["لازم أسجّل؟", "لا. تجرّب وتشوف نتيجتك بدون حساب، والحساب بس عشان تحفظ بياناتك."],
+  ["هل كشف حسابي آمن؟", "يُقرأ على جهازك فقط: ما يُرفع لنا وما نحفظه."],
+  ["من وين تجيبون الأرقام؟", "من صفحة البنك نفسها، وعند كل رقم مصدره وتاريخ تحديثه."],
+  ["هل تقدّمون نصيحة مالية؟", "لا. نحسب ونرتّب بمعيار مكتوب، والقرار لك."],
+];
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 
@@ -69,41 +72,79 @@ const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
  * Nothing changes size while a story plays, so the page under it does not move. The figures are the page's one example.
  */
 
-/** Each purchase finds its card (four rows), the month's cashback runs up, the notice. */
+/** A card's own picture (the bank's, named by the catalogue); a plain plate in its colour while it has none. */
+function CardPic({ card, className = "" }: { card: Pick<CreditCard, "imageUrl" | "cardArtColor">; className?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!card.imageUrl || failed) return <i className={`v4-art ${className}`} style={css({ "--bank": card.cardArtColor || "var(--v4-ink)" })} aria-hidden />;
+  return <img className={`v4-art v4-art--pic ${className}`} src={card.imageUrl} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />;
+}
+
+/**
+ * Each purchase finds its card (four rows), the month's figure runs up, the notice.
+ *
+ * 5 Dec 2026 (Renad: «نبغاها بطاقات حقيقية… يعطي مصداقية»): the cards are real ones. The engine is asked which cashback
+ * cards suit the page's one example (the four rows' sums, in a month of 8,000), and the rows show the cards it answers
+ * with: their pictures, their names and the rates it counted. No card's name or rate is written here. Until the answer
+ * is in, or when it does not come, the rows keep the plain drawing with no bank's name on it.
+ */
+const EXAMPLE_SPEND = Object.fromEntries(BEST.map((r) => [r.key, Number(r.spend.replace(/[^\d]/g, ""))]));
 const CARDS_AT = [700, 1150, 1600, 2050, 2700, 3600] as const;
 function CardsScene() {
   const ref = useRef<HTMLDivElement>(null);
   const step = useScene(CARDS_AT, 5200, useInView(ref));
   const done = step >= 5;
-  const cash = useCount(done ? 224 : 74, 700, 74, step === 0);
+  const { state, reply } = useHoldings([], 8000, EXAMPLE_SPEND, "cash", false, true);
+  const { data: catalogue = [] } = useListCards({ limit: 250 });
+  const real = useMemo(() => {
+    const wallet = state === "done" ? reply?.suggested?.holdings : null;
+    if (!wallet) return null;
+    const rows = BEST.map((r) => {
+      const line = wallet.guide.find((g) => g.category === r.key);
+      const card = line ? catalogue.find((c) => c.id === line.cardId) : undefined;
+      return line && card && line.ratePct != null ? { card, rate: `${Number(line.ratePct.toFixed(2))}%` } : null;
+    });
+    if (rows.some((x) => !x)) return null;
+    const cards = [...new Map(rows.map((x) => [x!.card.id, x!.card])).values()];
+    return { rows: rows as { card: CreditCard; rate: string }[], cards, monthly: Math.floor(wallet.net / 12), yearly: Math.floor(wallet.net) };
+  }, [state, reply, catalogue]);
+  const cash = useCount(done ? (real ? real.monthly : 224) : real ? 0 : 74, 700, real ? 0 : 74, step === 0);
   return (
     <div className="v4-scene" ref={ref}>
-      <div className="v4-mod" data-testid="v4-cards-table" data-step={step}>
+      <div className="v4-mod" data-testid="v4-cards-table" data-step={step} data-real={real ? "1" : "0"}>
         <div className="v4-wallet" aria-hidden>
-          <div className="v4-bank" data-in={step >= 1 ? "1" : "0"}>كاش باك البقالة</div>
-          <div className="v4-bank" data-in={step >= 2 ? "1" : "0"} style={css({ "--bank": "var(--v4-gain)" })}>كاش باك المطاعم</div>
-          <div className="v4-bank" data-in={step >= 3 ? "1" : "0"} style={css({ "--bank": "var(--v4-indigo)" })}>بطاقة التسوق</div>
+          {real
+            ? real.cards.slice(0, 3).map((c) => <span className="v4-realcard" key={c.id} data-in={step > real.rows.findIndex((x) => x.card.id === c.id) ? "1" : "0"}><CardPic card={c} /><small>{shortCardName(c.nameAr, c.bank.slug)}</small></span>)
+            : (
+              <>
+                <div className="v4-bank" data-in={step >= 1 ? "1" : "0"} />
+                <div className="v4-bank" data-in={step >= 2 ? "1" : "0"} style={css({ "--bank": "var(--v4-gain)" })} />
+                <div className="v4-bank" data-in={step >= 3 ? "1" : "0"} style={css({ "--bank": "var(--v4-indigo)" })} />
+              </>
+            )}
         </div>
-        <div className="v4-mod-head v4-mod-head--slim"><h3 className="v4-title">أفضل بطاقة لكل فئة</h3><span className="v4-tags"><Example /><span className="v4-tag v4-only-desk">حسب صرفك</span></span></div>
+        <div className="v4-mod-head v4-mod-head--slim"><h3 className="v4-title">المحفظة المقترحة</h3><span className="v4-tags"><Example /></span></div>
         {BEST.map((r, i) => {
           const picked = step > i;
+          const row = real?.rows[i];
           return (
             <div className={`v4-row v4-bestrow${step === i + 1 ? " is-lit" : ""}`} key={r.cat}>
               <span className="v4-icon" aria-hidden>{r.icon}</span>
               <span className="v4-row-main" style={{ flex: "0 0 170px" }}><b className="v4-strong">{r.cat}</b><span className="v4-small">{r.spend}</span></span>
               <span className="v4-spendbar" aria-hidden><i style={css({ "--w": r.w })} /></span>
-              <span className="v4-cardname" data-picked={picked ? "1" : "0"}><i className="v4-chip" style={css({ "--bank": picked ? r.bank : "var(--v4-line-2)" })} aria-hidden />{picked ? r.card : "بطاقتك الحالية"}</span>
-              <b className="v4-rate v4-num" data-in={picked ? "1" : "0"}>{r.rate}</b>
+              {row
+                ? <span className="v4-cardname v4-cardname--real" data-picked={picked ? "1" : "0"}>{picked ? <CardPic card={row.card} className="v4-art--s" /> : <i className="v4-chip" style={css({ "--bank": "var(--v4-line-2)" })} aria-hidden />}{!picked && <span>بطاقتك الحالية</span>}</span>
+                : <span className="v4-cardname" data-picked={picked ? "1" : "0"}><i className="v4-chip" style={css({ "--bank": picked ? r.bank : "var(--v4-line-2)" })} aria-hidden />{!picked && "بطاقتك الحالية"}</span>}
+              <b className="v4-rate v4-num" data-in={picked ? "1" : "0"}>{row ? row.rate : r.rate}</b>
             </div>
           );
         })}
         <div className="v4-total">
-          <b className="v4-strong">كاش باك في الشهر</b>
-          <span className="v4-total-nums"><s className="v4-num" data-in={done ? "1" : "0"}>74</s><ArrowLeft aria-hidden data-in={done ? "1" : "0"} /><span className="v4-amount"><b className={`v4-num v4-stat${done ? " v4-gain" : ""}`}>{fmt(cash)}</b><span className="v4-unit">ر.س</span></span></span>
-          <span className="v4-tag v4-tag--gain" data-in={done ? "1" : "0"}><span className="v4-num">+150</span>&nbsp;كل شهر</span>
+          <b className="v4-strong">{real ? "يرجع لك في الشهر" : "كاش باك في الشهر"}</b>
+          <span className="v4-total-nums">{real ? null : <><s className="v4-num" data-in={done ? "1" : "0"}>74</s><ArrowLeft aria-hidden data-in={done ? "1" : "0"} /></>}<span className="v4-amount"><b className={`v4-num v4-stat${done ? " v4-gain" : ""}`}>{fmt(cash)}</b><span className="v4-unit">ر.س</span></span></span>
+          <span className="v4-tag v4-tag--gain" data-in={done ? "1" : "0"}>{real ? "بعد رسوم البطاقات" : <><span className="v4-num">+150</span>&nbsp;كل شهر</>}</span>
         </div>
       </div>
-      <Toast className="v4-toast--top" show={step >= 6} title={<><span className="v4-num">+1,800</span> ر.س كاش باك بالسنة</>} message="نفس الصرف، والبطاقة الصح لكل مشترى." />
+      <Toast className="v4-toast--top" show={step >= 6} title={<><span className="v4-num">+{real ? num(real.yearly) : "1,800"}</span> ر.س كاش باك بالسنة</>} message="نفس صرفك، بس بالبطاقة الصح لكل فئة بدل بطاقتك الحالية." />
     </div>
   );
 }
@@ -119,8 +160,11 @@ function SubsScene() {
   return (
     <div className="v4-scene" ref={ref}>
       <div className="v4-mod" data-testid="v4-subs-table" data-step={step}>
-        <div className="v4-mod-head"><div><p className="v4-small">التزاماتك الشهرية</p><Amount value={fmt(total)} className="v4-stat" /></div><span className="v4-tags"><Example /><span className="v4-tag">7 التزامات</span></span></div>
-        <ul className="v4-week">{WEEK.map(([day, short, d, due]) => <li key={day} className={due ? "is-due" : undefined}><span><b>{day}</b><i>{short}</i></span><span className="v4-num" style={{ color: "inherit", fontSize: "inherit" }}>{d}</span></li>)}</ul>
+        <div className="v4-mod-head"><div><p className="v4-small">التزاماتك الشهرية</p><Amount value={fmt(total)} className="v4-stat" /></div><span className="v4-tags"><span className="v4-tag v4-only-desk">7 التزامات</span></span></div>
+        <div className="v4-cal">
+          <p className="v4-month">ديسمبر 2026</p>
+          <ul className="v4-week">{WEEK.map(([day, short, d, due]) => <li key={day} className={due ? "is-due" : undefined}><span><b>{day}</b><i>{short}</i></span><span className="v4-num" style={{ color: "inherit", fontSize: "inherit" }}>{d}</span></li>)}</ul>
+        </div>
         {DUES.map((r) => {
           const tag = r.tag ? (r.note && switched ? "نفس المزايا" : r.tag[1]) : null;
           return (
@@ -155,23 +199,24 @@ function SpendScene() {
   const notices = (where: string) => (
     <>
       <Toast className={where} tone="warning" show={step === 2} title="على معدل نوفمبر تتجاوز الميزانية" message="نهاية الشهر 8,300 من 8,100." />
-      <Toast className={where} show={step >= 4} title="رجعت تحت الميزانية" message={<>المتوقع 8,060 بدل 8,300: أقل بـ <span className="v4-num">240</span> ر.س.</>} />
+      <Toast className={where} show={step >= 4} title="رجعت على الميزانية" message={<>المتوقع 8,100 بدل 8,300: أقل بـ <span className="v4-num">200</span> ر.س.</>} />
     </>
   );
   return (
     <div className="v4-scene" ref={ref}>
       <div className="v4-mod" data-testid="v4-spend-chart" data-step={step}>
+        <div className="v4-window-head v4-board-head"><b className="v4-strong">لوحتي</b><span className="v4-pill">ديسمبر 2026<ChevronDown aria-hidden /></span></div>
         <div className="v4-mod-head"><div><p className="v4-small">صرف ديسمبر <span className="v4-only-phone"><Example /></span></p><span className="v4-amount"><b className="v4-num v4-stat">{fmt(spent)}</b><span className="v4-unit">من 8,100 ر.س</span></span></div><span className="v4-tags"><span className="v4-only-desk"><Example /></span><span className="v4-tag v4-tag--gain">اليوم 5 من 31</span></span></div>
         <div className="v4-spend-body">
           <div className="v4-chart">
             <div className="v4-plot">
-              <svg viewBox="0 0 792 300" preserveAspectRatio="none" role="img" aria-label="الصرف الفعلي 1,300 حتى اليوم 5، والمتوقع 8,060 بنهاية الشهر، والميزانية 8,100، ونوفمبر انتهى على 8,300">
+              <svg viewBox="0 0 792 300" preserveAspectRatio="none" role="img" aria-label="الصرف الفعلي 1,300 حتى اليوم 5، والمتوقع 8,100 بنهاية الشهر، والميزانية 8,100، ونوفمبر انتهى على 8,300">
                 {[75, 150, 225, 299.5].map((y) => <path key={y} d={`M0 ${y}H792`} stroke="rgb(255 255 255 / .16)" vectorEffect="non-scaling-stroke" />)}
                 <path d="M686.4 0V300" stroke="rgb(255 255 255 / .16)" strokeDasharray="3 5" vectorEffect="non-scaling-stroke" />
                 <path d="M0 17.4H792" stroke="#FDB022" strokeWidth="1.5" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
               </svg>
               {layer(step >= 2, <path d="M792 300Q380 235 0 10.5" stroke="rgb(255 255 255 / .6)" strokeWidth="1.5" fill="none" vectorEffect="non-scaling-stroke" />, step >= 3)}
-              {layer(step >= 3, <path d="M686.4 254.7L0 18.8" stroke="rgb(255 255 255 / .72)" strokeWidth="1.5" strokeDasharray="5 6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />)}
+              {layer(step >= 3, <path d="M686.4 254.7L0 17.4" stroke="rgb(255 255 255 / .72)" strokeWidth="1.5" strokeDasharray="5 6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />)}
               {layer(step >= 1, <><path d="M792 300L686.4 254.7V300Z" fill="rgb(255 255 255 / .12)" /><path d="M792 300L686.4 254.7" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></>)}
               <i className="v4-plot-dot" data-in={step >= 1 ? "1" : "0"} style={{ left: "86.667%", top: "84.9%" }} aria-hidden />
               {notices("v4-toast--plot v4-only-desk")}
@@ -179,7 +224,7 @@ function SpendScene() {
             <div className="v4-axis v4-label v4-num" aria-hidden>{["31", "24", "16", "8", "1"].map((d) => <span key={d}>{d}</span>)}</div>
             <ul className="v4-keys v4-label">
               <li><i aria-hidden /><span><span className="v4-only-desk">الصرف </span>الفعلي</span></li>
-              <li><i style={css({ "--s": "dashed", "--c": "rgb(255 255 255 / .72)" })} aria-hidden /><span>المتوقع<span className="v4-only-desk"> 8,060</span></span></li>
+              <li><i style={css({ "--s": "dashed", "--c": "rgb(255 255 255 / .72)" })} aria-hidden /><span>المتوقع<span className="v4-only-desk"> 8,100</span></span></li>
               <li><i style={css({ "--s": "dashed", "--c": "#FDB022" })} aria-hidden /><span>الميزانية<span className="v4-only-desk"> 8,100</span></span></li>
               <li><i style={css({ "--c": "rgb(255 255 255 / .6)" })} aria-hidden />نوفمبر<span className="v4-only-desk">&nbsp;8,300</span></li>
             </ul>
@@ -198,8 +243,6 @@ function SpendScene() {
 
 
 export default function V4Home() {
-  // «ريالك الضائع» runs up once when the page opens.
-  const lost = useCount(611, 900, 0);
   // As the site's home it takes the site's own title and description, as the older home did. While it is only at /v4
   // for the owner to look at, search engines leave it.
   usePageMeta(V4_HOME ? {} : { title: "ريال+", noindex: true });
@@ -210,55 +253,20 @@ export default function V4Home() {
       <V4Nav />
 
       <main>
-        <section className="v4-hero" aria-labelledby="v4-hero-title">
+        <section className="v4-hero v4-hero--plain" aria-labelledby="v4-hero-title">
           <div className="v4-wrap">
             <div className="v4-hero-top">
               <h1 id="v4-hero-title" className="v4-display"><span className="v4-tone">وين يضيع</span><br />ريالك؟</h1>
               <div className="v4-hero-side">
-                <p className="v4-lead">ريال+ يجمع بطاقاتك واشتراكاتك وصرفك اليومي في مكان واحد، ويحسب لك كم يرجع لك كل شهر.</p>
+                <p className="v4-lead">بطاقاتك واشتراكاتك وصرفك في مكان واحد، ونوريك كم تقدر توفّر كل شهر.</p>
                 <div className="v4-hero-acts">
                   <Link href={START} className="v4-btn" onClick={startFromHome("hero")} data-testid="v4-button-hero-start"><Plus aria-hidden />احسب ريالك الضائع</Link>
                   <a href="#v4-how" className="v4-btn v4-btn--second v4-only-desk">شوف كيف يعمل</a>
                 </div>
-                <ul className="v4-trust">
-                  {["بدون تسجيل", "بدون أرقام بطاقات", "ترتيب غير مدفوع"].map((t, i) => <li key={t} className={i === 2 ? "v4-only-desk" : undefined}><Check aria-hidden />{t}</li>)}
+                <ul className="v4-trust" data-testid="v4-trust">
+                  <li><LockKeyhole aria-hidden />خصوصيتك أولاً</li>
+                  <li><CardIcon aria-hidden />بدون أرقام بطاقات</li>
                 </ul>
-              </div>
-            </div>
-            <div className="v4-stage">
-              <div className="v4-window" data-testid="v4-hero-window">
-                <div className="v4-window-head">
-                  <b className="v4-strong">لوحتي</b>
-                  <span className="v4-tags"><Example /><span className="v4-pill">نوفمبر 2026<ChevronDown aria-hidden /></span></span>
-                </div>
-                <div className="v4-window-body">
-                  <div className="v4-pane">
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                      <span className="v4-small">ريالك الضائع هذا الشهر</span>
-                      <span className="v4-tag v4-tag--gain">أقل بـ 44 عن أكتوبر</span>
-                    </div>
-                    <span className="v4-amount v4-hero-num"><b className="v4-num v4-stat-l">{lost}</b><span className="v4-title v4-tone">ر.س</span></span>
-                    <div className="v4-split" aria-hidden>{LEAKS.map((l) => <i key={l.label} style={css({ "--c": l.c, "--f": l.value })} />)}</div>
-                    <ul className="v4-legend">
-                      {LEAKS.map((l) => <li key={l.label}><i className="v4-dot" style={css({ "--c": l.c })} aria-hidden /><span className="v4-small">{l.label}</span><b className="v4-num v4-strong">{l.value}</b></li>)}
-                    </ul>
-                  </div>
-                  <div className="v4-pane">
-                    <ul className="v4-bars" aria-hidden>{MONTHS.map(([m, h]) => <li key={m}><i style={css({ "--h": h })} /><span className="v4-label">{m}</span></li>)}</ul>
-                    <div className="v4-plan">
-                      <span className="v4-label"><CheckCircle2 aria-hidden /><span>خطة الاسترجاع<span className="v4-only-desk"> · 4 خطوات</span></span></span>
-                      <span className="v4-amount v4-gain"><b className="v4-num v4-strong" style={{ fontSize: 20, lineHeight: 1.2 }}>+519</b><span className="v4-label v4-gain">ر.س</span></span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="v4-floats" aria-hidden>
-                <div className="v4-bank">كاش باك المطاعم</div>
-                <div className="v4-remind">
-                  <span className="v4-label"><Bell />تذكير تجديد</span>
-                  <b className="v4-strong">النادي يتجدد بعد 3 أيام</b>
-                  <span className="v4-small v4-num">350 ر.س</span>
-                </div>
               </div>
             </div>
           </div>
@@ -266,8 +274,8 @@ export default function V4Home() {
 
         <section className="v4-on-ink" aria-labelledby="v4-eq-title">
           <div className="v4-wrap">
-            <p className="v4-label" style={{ marginBottom: 12 }}>مثال على صرف 8,000 ر.س في الشهر</p>
-            <h2 id="v4-eq-title" className="v4-section" style={{ marginBottom: "clamp(24px, 3.9vw, 56px)" }}>ثلاث تسريبات. <span className="v4-tone v4-break-phone">رقم واحد.</span></h2>
+            <h2 id="v4-eq-title" className="v4-section" style={{ marginBottom: 12 }}>ثلاث تسريبات. <span className="v4-break-phone"><span className="v4-brand">ريال+</span> <span className="v4-tone">يسدّها.</span></span></h2>
+            <p className="v4-label" style={{ marginBottom: "clamp(20px, 3vw, 40px)" }}>مثال: صرف 8,000 ر.س شهرياً</p>
             <div className="v4-mod v4-eq" data-testid="v4-equation">
               <div className="v4-fall">
                 {LEAKS.map((l, i) => (
@@ -289,17 +297,18 @@ export default function V4Home() {
               </div>
               <div className="v4-out">
                 <p><b className="v4-num v4-stat">≈ 7,332</b><span className="v4-small">ر.س في السنة</span></p>
-                <p className="v4-strong"><CheckCircle2 aria-hidden /><span>ترجّع منها <span className="v4-gain v4-num" style={{ unicodeBidi: "normal", direction: "rtl" }}>519 ر.س</span> كل شهر بخطة من 4 خطوات</span></p>
+                <p className="v4-strong"><CheckCircle2 aria-hidden /><span>ترجّع منها <span className="v4-gain v4-num" style={{ unicodeBidi: "normal", direction: "rtl" }}>450 ر.س</span> كل شهر بخطة من 3 خطوات</span></p>
               </div>
+              {/* 5 Dec 2026 (Renad): from the example to how it is done, the three sections under it. */}
+              <a href="#v4-cards" className="v4-how-link" onClick={() => trackEvent("home_how_saved", {})} data-testid="v4-link-how-saved"><b>شوف الطريقة</b></a>
             </div>
           </div>
         </section>
 
-        <section aria-labelledby="v4-cards-title">
+        <section id="v4-cards" aria-labelledby="v4-cards-title">
           <div className="v4-wrap">
             <div className="v4-intro">
-              <div><Eyebrow num="01" label="البطاقات" /><h2 id="v4-cards-title" className="v4-section">البطاقة الصح<br /><span className="v4-tone">لكل مشترى.</span></h2></div>
-              <div className="v4-intro-side"><p className="v4-lead">نرتّب محفظتك حسب صرفك، ونقول لك أي بطاقة تطلّع عند كل متجر.</p><Link href="/v4/cards" className="v4-btn v4-btn--second" data-testid="v4-link-cards"><Plus aria-hidden />قارن البطاقات</Link></div>
+              <div><h2 id="v4-cards-title" className="v4-section"><Link href="/v4/cards" className="v4-head-link" data-testid="v4-link-cards">البطاقة الصح<br /><span className="v4-tone">حسب صرفك أنت.</span><ArrowLeft className="v4-head-go" aria-hidden /></Link></h2></div>
             </div>
             <CardsScene />
           </div>
@@ -308,8 +317,7 @@ export default function V4Home() {
         <section className="v4-on-canvas" aria-labelledby="v4-subs-title">
           <div className="v4-wrap">
             <div className="v4-intro">
-              <div><Eyebrow num="02" label="الاشتراكات والالتزامات" /><h2 id="v4-subs-title" className="v4-section">كل التزاماتك<br /><span className="v4-tone">في صفحة واحدة.</span></h2></div>
-              <div className="v4-intro-side"><p className="v4-lead">نذكّرك قبل كل تجديد، ونوريك البديل الأرخص لنفس الخدمة.</p><Link href="/v4/subscriptions" className="v4-btn v4-btn--second" data-testid="v4-link-subs"><Plus aria-hidden />تابع اشتراكاتك</Link></div>
+              <div><h2 id="v4-subs-title" className="v4-section"><Link href="/v4/subscriptions" className="v4-head-link" data-testid="v4-link-subs">كل التزاماتك<br /><span className="v4-tone">في صفحة واحدة.</span><ArrowLeft className="v4-head-go" aria-hidden /></Link></h2></div>
             </div>
             <SubsScene />
           </div>
@@ -318,57 +326,35 @@ export default function V4Home() {
         <section className="v4-on-ink" aria-labelledby="v4-spend-title">
           <div className="v4-wrap">
             <div className="v4-intro">
-              <div><Eyebrow num="03" label="الصرف اليومي" /><h2 id="v4-spend-title" className="v4-section">تعرف نهاية الشهر<br /><span className="v4-tone">قبل ما تجي.</span></h2></div>
-              <div className="v4-intro-side"><p className="v4-lead">نتابع صرفك يوم بيوم، وننبّهك قبل ما تتجاوز الميزانية.</p><Link href="/v4/insights" className="v4-btn v4-btn--inverse" data-testid="v4-link-daily"><Plus aria-hidden />تابع صرفك</Link></div>
+              <div><h2 id="v4-spend-title" className="v4-section"><Link href="/v4/dashboard" className="v4-head-link" data-testid="v4-link-daily">تعرف وضعك المالي<br /><span className="v4-tone">أول بأول.</span><ArrowLeft className="v4-head-go" aria-hidden /></Link></h2></div>
             </div>
             <SpendScene />
           </div>
         </section>
 
-        <section aria-labelledby="v4-cash-title">
+        {/* 5 Dec 2026 (Renad): «كاش باك من فاتورتك» and the shops' offers are later features and left the page. */}
+        <section id="v4-how" aria-labelledby="v4-how-title">
           <div className="v4-wrap">
-            <Eyebrow num="04" label="المتاجر والعروض" />
-            <h2 id="v4-cash-title" className="v4-section" style={{ marginBottom: "clamp(24px, 4.4vw, 64px)" }}>كاش باك من فاتورتك.</h2>
-            <div className="v4-cash">
-              <div className="v4-receipt-panel v4-on-ink" data-testid="v4-receipt">
-                <div className="v4-receipt-copy">
-                  <span className="v4-tags"><span className="v4-tag v4-tag--gain">كاش باك</span><span className="v4-tag">قريباً</span><Example /></span>
-                  <h3 className="v4-stat">ارفع الفاتورة.<br /><span className="v4-tone">الكاش باك يوصلك.</span></h3>
-                  <p className="v4-small">اشترِ من متجر شريك، صوّر الفاتورة، ويوصلك الكاش باك خلال ثلاثة أيام.</p>
-                  {/* The drawing's button. The service does not exist yet, so it is drawn and does nothing. */}
-                  <span className="v4-btn v4-btn--inverse" aria-disabled="true" data-testid="v4-receipt-soon"><Plus aria-hidden />ارفع فاتورة</span>
-                </div>
-                <div className="v4-receipt" aria-label="مثال فاتورة">
-                  <div><b className="v4-strong">مقهى الزاوية</b><span className="v4-label">5 ديسمبر</span></div>
-                  <hr />
-                  <ul style={{ display: "grid", gap: 14 }}>
-                    {[["قهوة مختصة ×2", "", "46.00"], ["كرواسون", "", "18.00"], ["ضريبة", "15%", "9.60"]].map(([a, pct, b]) => <li key={a}><span className="v4-small">{a}{pct && <> <span className="v4-num">{pct}</span></>}</span><b className="v4-num v4-strong">{b}</b></li>)}
-                  </ul>
-                  <hr />
-                  <div><b className="v4-strong">الإجمالي</b><b className="v4-num v4-strong" style={{ fontSize: 20 }}>73.60</b></div>
-                  <div className="v4-back"><span>كاش باك <span className="v4-num" style={{ fontSize: "inherit" }}>8%</span></span><span className="v4-num">+5.89</span></div>
-                </div>
-              </div>
-              <div className="v4-offers" data-testid="v4-offers">
-                <div className="v4-offers-head"><div><h3 className="v4-title">عروض المتاجر <span className="v4-only-phone"><Example /></span></h3><p className="v4-small">ادفع بالبطاقة الصح وخذ أعلى خصم</p></div><span className="v4-tags"><span className="v4-only-desk"><Example /></span><span className="v4-pill"><MapPin aria-hidden />الرياض</span></span></div>
-                {OFFERS.map(([ini, name, sub, pct]) => (
-                  <div className="v4-offer" key={name}>
-                    <span className="v4-avatar" aria-hidden>{ini}</span>
-                    <span className="v4-row-main"><b className="v4-strong">{name}</b><span className="v4-small">{sub}</span></span>
-                    <span className="v4-offer-rate"><b className="v4-num v4-title v4-gain">{pct}</b><span className="v4-label">كاش باك</span></span>
-                  </div>
-                ))}
-                <div className="v4-offers-more"><Link href="/v4/shops" className="v4-btn v4-btn--second" data-testid="v4-link-deals"><Plus aria-hidden />تصفّح كل المتاجر</Link></div>
-              </div>
-            </div>
+            
+            <h2 id="v4-how-title" className="v4-section" style={{ marginBottom: "clamp(24px, 5vw, 72px)" }}>كيف تبدأ؟</h2>
+            <ol className="v4-steps2" data-testid="v4-steps">
+              {STEPS.map(([n, , t]) => (
+                <li key={n}>
+                  <span className="v4-steps2-mark"><b className="v4-num">{n}</b></span>
+                  <div className="v4-steps2-card"><b className="v4-title">{t}</b></div>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
-        <section id="v4-how" aria-labelledby="v4-how-title">
-          <div className="v4-wrap">
-            <Eyebrow num="05" label="كيف يعمل" />
-            <h2 id="v4-how-title" className="v4-section" style={{ marginBottom: "clamp(24px, 5vw, 72px)" }}>ثلاث خطوات.</h2>
-            <ol className="v4-steps">{STEPS.map(([n, t, s]) => <li key={n}><b className="v4-num v4-stat-l">{n}</b><span style={{ display: "grid", gap: 8 }}><b className="v4-title">{t}</b><span className="v4-small" style={{ fontSize: 16 }}>{s}</span></span></li>)}</ol>
+        {/* 5 Dec 2026 (Renad: «لا ننسى نحط الأسئلة في نهاية الصفحة»): the questions people ask, each answered in a line. */}
+        <section className="v4-on-canvas" aria-labelledby="v4-faq-title">
+          <div className="v4-wrap v4-faq-wrap">
+            <div><h2 id="v4-faq-title" className="v4-section">الأسئلة المتكررة.</h2></div>
+            <div className="v4-faq" data-testid="v4-faq">
+              {FAQ.map(([q, a]) => <details key={q}><summary>{q}<Plus aria-hidden /></summary><p>{a}</p></details>)}
+            </div>
           </div>
         </section>
 
