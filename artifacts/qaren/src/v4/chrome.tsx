@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { BarChart3, Bell, CreditCard, LayoutGrid, Plus, Repeat, Search, SlidersHorizontal, Store, Upload, User } from "lucide-react";
+import { BarChart3, Bell, CreditCard, LayoutGrid, Plus, Repeat, Search, SlidersHorizontal, Upload, User } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { V4_HOME, isClosed } from "@/lib/features";
 import { guestStartsOver } from "@/lib/guest";
@@ -36,8 +36,7 @@ export function V4Nav({ current }: { current?: "cards" }) {
         <nav className="v4-nav-links" aria-label="أقسام الموقع">
           <Link href="/v4/cards" aria-current={current === "cards" ? "page" : undefined}>البطاقات</Link>
           <Link href="/commitments">الاشتراكات</Link>
-          <Link href="/daily">الصرف اليومي</Link>
-          <Link href="/deals">المتاجر</Link>
+          <Link href="/daily">لوحتي</Link>
           <Link href="/how-we-compare">كيف نحسب؟</Link>
         </nav>
         <div className="v4-nav-acts">
@@ -55,7 +54,7 @@ export function V4Foot() {
       <div className="v4-wrap">
         <div className="v4-foot-top">
           <div className="v4-foot-brand"><V4Logo /><p className="v4-small">ريال+ منصة معلومات ومقارنة، وليست بنكاً أو مستشاراً مالياً.</p></div>
-          <ul><li>المنتج</li><li><Link href="/v4/cards">البطاقات</Link></li><li><Link href="/commitments">الاشتراكات</Link></li><li><Link href="/daily">الصرف اليومي</Link></li><li><Link href="/deals">المتاجر</Link></li></ul>
+          <ul><li>المنتج</li><li><Link href="/v4/cards">البطاقات</Link></li><li><Link href="/commitments">الاشتراكات</Link></li><li><Link href="/daily">لوحتي</Link></li></ul>
           <ul><li>ريال+</li><li><Link href="/about">من نحن</Link></li><li><Link href="/how-we-compare">كيف نحسب؟</Link></li><li><Link href="/contact">تواصل معنا</Link></li></ul>
           <ul><li>قانوني</li><li><Link href="/privacy">سياسة الخصوصية</Link></li><li><Link href="/terms">شروط الاستخدام</Link></li></ul>
         </div>
@@ -77,7 +76,6 @@ export type V4Page = "dashboard" | "cards" | "shops" | "subs" | "insights";
 const MENU: { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid }[] = [
   { key: "dashboard", label: "لوحتي", href: V4_ROOT, Icon: LayoutGrid },
   { key: "cards", label: "البطاقات", href: "/v4/cards", Icon: CreditCard },
-  { key: "shops", label: "المتاجر", href: "/deals", Icon: Store },
   { key: "subs", label: "الاشتراكات", href: "/commitments", Icon: Repeat },
   { key: "insights", label: "التحليلات", href: "/daily", Icon: BarChart3 },
 ];

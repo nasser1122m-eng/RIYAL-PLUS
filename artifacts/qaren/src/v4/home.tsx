@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowLeft, BellRing, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, Fuel, Info, MapPin, Play, Plus, Scale, ShieldCheck, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, UserRoundX, Utensils, Wifi } from "lucide-react";
+import { ArrowDown, ArrowLeft, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, Fuel, Info, Play, Plus, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { useHoldings } from "@/components/rp/wallet-phone";
 import { num } from "@/lib/my-wallet";
@@ -64,8 +64,16 @@ const DUES: { icon: ReactNode; name: string; when: string; tag?: [string, string
   { icon: <Play />, name: "البث الترفيهي", when: "يتجدد 12 رجب", tag: ["warn", "ما زلت تستخدمه؟"], amount: "56" },
 ];
 const CATS: [string, string, string, boolean][] = [["المطاعم", "285 من 1,200", "23.75%", true], ["البقالة", "450 من 2,200", "20.45%", false], ["التسوق أونلاين", "325 من 1,800", "18.06%", false], ["الوقود", "140 من 600", "23.33%", false]];
-const OFFERS: [string, string, string, string][] = [["م", "مطعم الديوان", "مطاعم · حتى 31 ديسمبر", "10%"], ["س", "سوبرماركت الحي", "بقالة · كل جمعة", "6%"], ["ط", "محطة الطريق", "وقود · عرض دائم", "3%"], ["ق", "مقهى الزاوية", "مقاهي · نهاية الأسبوع", "8%"]];
 const STEPS: [string, string, string][] = [["01", "جاوب عن صرفك", "أربع ضغطات، بدون تسجيل."], ["02", "شوف كم ضاع ووين", "رقم واحد، وتحته الأسباب."], ["03", "امشِ على الخطة", "كل خطوة صفحة وحدة وزر واحد."]];
+
+// The answers are the site's own (the older home's «أسئلة تتكرر», the statement sheet's promise), each cut to a line.
+const FAQ: [string, string][] = [
+  ["هل ريال+ مجاني؟", "نعم. إذا قدّمت على بطاقة من رابطنا قد يدفع لنا البنك عمولة، وهذا ما يغيّر الترتيب ولا الأرقام."],
+  ["لازم أسجّل؟", "لا. تجرّب وتشوف نتيجتك بدون حساب، والحساب بس عشان تحفظ بياناتك."],
+  ["هل كشف حسابي آمن؟", "يُقرأ على جهازك فقط: ما يُرفع لنا وما نحفظه."],
+  ["من وين تجيبون الأرقام؟", "من صفحة البنك نفسها، وعند كل رقم مصدره وتاريخ تحديثه."],
+  ["هل تقدّمون نصيحة مالية؟", "لا. نحسب ونرتّب بمعيار مكتوب، والقرار لك."],
+];
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 
@@ -258,15 +266,13 @@ export default function V4Home() {
             <div className="v4-hero-top">
               <h1 id="v4-hero-title" className="v4-display"><span className="v4-tone">وين يضيع</span><br />ريالك؟</h1>
               <div className="v4-hero-side">
-                <p className="v4-lead">ريال+ يجمع بطاقاتك واشتراكاتك وصرفك اليومي في مكان واحد، ويوريك كم تقدر توفّر كل شهر.</p>
+                <p className="v4-lead">بطاقاتك واشتراكاتك وصرفك في مكان واحد، ونوريك كم تقدر توفّر كل شهر.</p>
                 <div className="v4-hero-acts">
                   <Link href={START} className="v4-btn" onClick={startFromHome("hero")} data-testid="v4-button-hero-start"><Plus aria-hidden />احسب ريالك الضائع</Link>
                   <a href="#v4-how" className="v4-btn v4-btn--second v4-only-desk">شوف كيف يعمل</a>
                 </div>
                 <ul className="v4-trust" data-testid="v4-trust">
-                  <li><UserRoundX aria-hidden /><span><b>بدون تسجيل</b><small>تبدأ على طول</small></span></li>
-                  <li><ShieldCheck aria-hidden /><span><b>بدون أرقام بطاقات</b><small>ما نطلب بياناتها</small></span></li>
-                  <li><Scale aria-hidden /><span><b>ترتيب غير مدفوع</b><small>ما فيه بنك يدفع لنا</small></span></li>
+                  {["بدون تسجيل", "بدون أرقام بطاقات", "ترتيب غير مدفوع"].map((t) => <li key={t}>{t}</li>)}
                 </ul>
               </div>
             </div>
@@ -310,7 +316,7 @@ export default function V4Home() {
           <div className="v4-wrap">
             <div className="v4-intro">
               <div><Eyebrow num="01" label="البطاقات" /><h2 id="v4-cards-title" className="v4-section">البطاقة الصح<br /><span className="v4-tone">حسب صرفك أنت.</span></h2></div>
-              <div className="v4-intro-side"><p className="v4-lead">نحسبها على صرفك، ونقول لك أي بطاقة تدفع بها في كل فئة: البقالة، المطاعم، الوقود وغيرها.</p><Link href="/v4/cards" className="v4-btn v4-btn--second" data-testid="v4-link-cards"><Plus aria-hidden />قارن البطاقات</Link></div>
+              <div className="v4-intro-side"><p className="v4-lead">نقول لك أي بطاقة تدفع بها في كل فئة.</p><Link href="/v4/cards" className="v4-btn v4-btn--second" data-testid="v4-link-cards"><Plus aria-hidden />قارن البطاقات</Link></div>
             </div>
             <CardsScene />
           </div>
@@ -320,7 +326,7 @@ export default function V4Home() {
           <div className="v4-wrap">
             <div className="v4-intro">
               <div><Eyebrow num="02" label="الاشتراكات والالتزامات" /><h2 id="v4-subs-title" className="v4-section">كل التزاماتك<br /><span className="v4-tone">في صفحة واحدة.</span></h2></div>
-              <div className="v4-intro-side"><p className="v4-lead">نذكّرك قبل كل تجديد وبالاشتراكات اللي نسيتها، ونوريك البديل الأرخص لنفس الخدمة.</p><Link href="/commitments" className="v4-btn v4-btn--second" data-testid="v4-link-subs"><Plus aria-hidden />تابع اشتراكاتك</Link></div>
+              <div className="v4-intro-side"><p className="v4-lead">نذكّرك قبل التجديد وبالاشتراكات المنسية، ونوريك الأرخص.</p><Link href="/commitments" className="v4-btn v4-btn--second" data-testid="v4-link-subs"><Plus aria-hidden />تابع اشتراكاتك</Link></div>
             </div>
             <SubsScene />
           </div>
@@ -329,40 +335,29 @@ export default function V4Home() {
         <section className="v4-on-ink" aria-labelledby="v4-spend-title">
           <div className="v4-wrap">
             <div className="v4-intro">
-              <div><Eyebrow num="03" label="لوحتي · الصرف اليومي" /><h2 id="v4-spend-title" className="v4-section">تعرف نهاية الشهر<br /><span className="v4-tone">قبل ما تجي.</span></h2></div>
-              <div className="v4-intro-side"><p className="v4-lead">لوحتك تتابع صرفك يوم بيوم، وتنبّهك قبل ما تتجاوز الميزانية.</p><Link href="/daily" className="v4-btn v4-btn--inverse" data-testid="v4-link-daily"><Plus aria-hidden />افتح لوحتي</Link></div>
+              <div><Eyebrow num="03" label="لوحتي · الصرف اليومي" /><h2 id="v4-spend-title" className="v4-section">تعرف وضعك المالي<br /><span className="v4-tone">أول بأول.</span></h2></div>
+              <div className="v4-intro-side"><p className="v4-lead">لوحتك تتابع صرفك وتنبّهك لما تتجاوز الميزانية.</p><Link href="/daily" className="v4-btn v4-btn--inverse" data-testid="v4-link-daily"><Plus aria-hidden />افتح لوحتي</Link></div>
             </div>
             <SpendScene />
           </div>
         </section>
 
-        {/* 5 Dec 2026 (Renad): «كاش باك من فاتورتك» is a later feature and left the page; the shops' offers stay. */}
-        <section aria-labelledby="v4-cash-title">
+        {/* 5 Dec 2026 (Renad): «كاش باك من فاتورتك» and the shops' offers are later features and left the page. */}
+        <section id="v4-how" aria-labelledby="v4-how-title">
           <div className="v4-wrap">
-            <div className="v4-intro">
-              <div><Eyebrow num="04" label="المتاجر والعروض" /><h2 id="v4-cash-title" className="v4-section">عروض المتاجر<br /><span className="v4-tone">على بطاقاتك.</span></h2></div>
-              <div className="v4-intro-side"><p className="v4-lead">نجمع لك عروض المتاجر، ونقول لك أي بطاقة تاخذ بها أعلى خصم.</p><Link href="/deals" className="v4-btn v4-btn--second" data-testid="v4-link-deals"><Plus aria-hidden />تصفّح كل المتاجر</Link></div>
-            </div>
-            <div className="v4-offers v4-offers--wide" data-testid="v4-offers">
-              <div className="v4-offers-head"><div><h3 className="v4-title">عروض قريبة منك <span className="v4-only-phone"><Example /></span></h3><p className="v4-small">ادفع بالبطاقة الصح وخذ أعلى خصم</p></div><span className="v4-tags"><span className="v4-only-desk"><Example /></span><span className="v4-pill"><MapPin aria-hidden />الرياض</span></span></div>
-              <div className="v4-offers-grid">
-                {OFFERS.map(([ini, name, sub, pct]) => (
-                  <div className="v4-offer" key={name}>
-                    <span className="v4-avatar" aria-hidden>{ini}</span>
-                    <span className="v4-row-main"><b className="v4-strong">{name}</b><span className="v4-small">{sub}</span></span>
-                    <span className="v4-offer-rate"><b className="v4-num v4-title v4-gain">{pct}</b><span className="v4-label">خصم</span></span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <Eyebrow num="04" label="كيف يعمل" />
+            <h2 id="v4-how-title" className="v4-section" style={{ marginBottom: "clamp(24px, 5vw, 72px)" }}>ثلاث خطوات.</h2>
+            <ol className="v4-steps">{STEPS.map(([n, t, s]) => <li key={n}><b className="v4-num v4-stat-l">{n}</b><span style={{ display: "grid", gap: 8 }}><b className="v4-title">{t}</b><span className="v4-small" style={{ fontSize: 16 }}>{s}</span></span></li>)}</ol>
           </div>
         </section>
 
-        <section id="v4-how" aria-labelledby="v4-how-title">
-          <div className="v4-wrap">
-            <Eyebrow num="05" label="كيف يعمل" />
-            <h2 id="v4-how-title" className="v4-section" style={{ marginBottom: "clamp(24px, 5vw, 72px)" }}>ثلاث خطوات.</h2>
-            <ol className="v4-steps">{STEPS.map(([n, t, s]) => <li key={n}><b className="v4-num v4-stat-l">{n}</b><span style={{ display: "grid", gap: 8 }}><b className="v4-title">{t}</b><span className="v4-small" style={{ fontSize: 16 }}>{s}</span></span></li>)}</ol>
+        {/* 5 Dec 2026 (Renad: «لا ننسى نحط الأسئلة في نهاية الصفحة»): the questions people ask, each answered in a line. */}
+        <section className="v4-on-canvas" aria-labelledby="v4-faq-title">
+          <div className="v4-wrap v4-faq-wrap">
+            <div><Eyebrow num="05" label="الأسئلة" /><h2 id="v4-faq-title" className="v4-section">أسئلة تتكرر.</h2></div>
+            <div className="v4-faq" data-testid="v4-faq">
+              {FAQ.map(([q, a]) => <details key={q}><summary>{q}<Plus aria-hidden /></summary><p>{a}</p></details>)}
+            </div>
           </div>
         </section>
 
