@@ -3,6 +3,7 @@ import { loadDaily, riyadhNow, saveDaily, type DailyCat, type DailyTx } from "@/
 import { WALLET_CATS, WALLET_MIN_TOTAL, loadChoice, saveAsked, saveChoice, saveEstimate, type WalletChoice } from "@/lib/my-wallet";
 import type { Recurring } from "@/lib/statement";
 import { commitmentsFrom } from "@/lib/statement-commitments";
+import { guestStatementKept, sampleFilled } from "@/lib/guest";
 
 /**
  * One statement, three places (28 Nov 2026, the owner: «كشف الحساب يطلّع البيانات للفئات عشان البطاقات، والاشتراكات
@@ -98,4 +99,14 @@ export function applyWallet(monthly: Record<DailyCat, number>): void {
   if (spend.total < WALLET_MIN_TOTAL) return;
   saveAsked();
   saveEstimate(false);
+}
+
+/**
+ * 6 Dec 2026 (Renad: «كشف الحساب يُرفع مرة واحدة»): whether this visitor's own statement has already been read here
+ * (its mark, or a purchase it added). The statement for trying does not count. Where it has, no page asks for the
+ * statement again; a quiet line stays for a newer one.
+ */
+export function statementRead(): boolean {
+  if (typeof window === "undefined" || sampleFilled()) return false;
+  return guestStatementKept() || loadDaily().txs.some((t) => t.src === "statement");
 }

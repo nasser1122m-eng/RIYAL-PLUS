@@ -1,16 +1,16 @@
 /* «الخدمات» (pages/services.tsx). */
-:root:not(#_):not(#_):not(#_) .sv { display: grid; gap: 12px; width: 100%; max-width: 920px; margin: 0 auto; padding: 32px 20px 56px; color: var(--seal-ink, #0b3d2e); }
-:root:not(#_):not(#_):not(#_) .sv h1 { margin: 0; font-size: clamp(30px, 7vw, 40px); line-height: 1.3; font-weight: 700; color: var(--seal-ink, #0b3d2e); }
-:root:not(#_):not(#_):not(#_) .sv-lead { margin: 0 0 8px; color: var(--seal-ink-2, #3a5a4c); font-size: 17px; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .sv { display: grid; gap: 12px; width: 100%; max-width: 920px; margin: 0 auto; padding: 32px 20px 56px; color: var(--seal-ink, var(--o-0b3d2e, #0b3d2e)); }
+:root:not(#_):not(#_):not(#_) .sv h1 { margin: 0; font-size: clamp(30px, 7vw, 40px); line-height: 1.3; font-weight: 700; color: var(--seal-ink, var(--o-0b3d2e, #0b3d2e)); }
+:root:not(#_):not(#_):not(#_) .sv-lead { margin: 0 0 8px; color: var(--seal-ink-2, var(--o-3a5a4c, #3a5a4c)); font-size: 17px; line-height: 1.7; }
 :root:not(#_):not(#_):not(#_) .sv ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
-:root:not(#_):not(#_):not(#_) .sv-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; min-height: 104px; padding: 18px 20px; border-radius: 20px; background: var(--seal-note, #fff); border: 1px solid var(--seal-line, #cbddd2); color: var(--seal-ink, #0b3d2e); text-decoration: none; transition: transform .2s, border-color .2s, box-shadow .2s; }
-:root:not(#_):not(#_):not(#_) .sv-card:hover { transform: translateY(-2px); border-color: var(--seal-money, #0a7a50); box-shadow: 0 18px 34px -22px rgb(6 34 25 / .5); color: var(--seal-ink, #0b3d2e); }
-:root:not(#_):not(#_):not(#_) .sv-card:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 3px; }
-:root:not(#_):not(#_):not(#_) .sv-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; background: var(--seal-plate, #0b3d2e); color: var(--seal-gold, #7cf0b8); }
+:root:not(#_):not(#_):not(#_) .sv-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; min-height: 104px; padding: 18px 20px; border-radius: 20px; background: var(--seal-note, #fff); border: 1px solid var(--seal-line, var(--o-cbddd2, #cbddd2)); color: var(--seal-ink, var(--o-0b3d2e, #0b3d2e)); text-decoration: none; transition: transform .2s, border-color .2s, box-shadow .2s; }
+:root:not(#_):not(#_):not(#_) .sv-card:hover { transform: translateY(-2px); border-color: var(--seal-money, var(--o-0a7a50, #0a7a50)); box-shadow: 0 18px 34px -22px rgb(6 34 25 / .5); color: var(--seal-ink, var(--o-0b3d2e, #0b3d2e)); }
+:root:not(#_):not(#_):not(#_) .sv-card:focus-visible { outline: 3px solid var(--seal-money, var(--o-0a7a50, #0a7a50)); outline-offset: 3px; }
+:root:not(#_):not(#_):not(#_) .sv-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; background: var(--seal-plate, var(--o-0b3d2e, #0b3d2e)); color: var(--seal-gold, var(--o-7cf0b8, #7cf0b8)); }
 :root:not(#_):not(#_):not(#_) .sv-icon svg { width: 32px; height: 32px; }
 :root:not(#_):not(#_):not(#_) .sv-words { display: grid; gap: 2px; min-width: 0; }
 :root:not(#_):not(#_):not(#_) .sv-words b { font-size: 22px; line-height: 1.4; font-weight: 700; }
-:root:not(#_):not(#_):not(#_) .sv-words span { color: var(--seal-ink-2, #3a5a4c); font-size: 15.5px; line-height: 1.7; }
-:root:not(#_):not(#_):not(#_) .sv-go { width: 24px; height: 24px; color: var(--seal-money, #0a7a50); }
+:root:not(#_):not(#_):not(#_) .sv-words span { color: var(--seal-ink-2, var(--o-3a5a4c, #3a5a4c)); font-size: 15.5px; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .sv-go { width: 24px; height: 24px; color: var(--seal-money, var(--o-0a7a50, #0a7a50)); }
 @media (min-width: 768px) { :root:not(#_):not(#_):not(#_) .sv ul { grid-template-columns: 1fr 1fr; } :root:not(#_):not(#_):not(#_) .sv { padding: 56px 24px 80px; } }
 @media (prefers-reduced-motion: reduce) { :root:not(#_):not(#_):not(#_) .sv-card { transition: none; } :root:not(#_):not(#_):not(#_) .sv-card:hover { transform: none; } }

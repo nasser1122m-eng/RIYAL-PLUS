@@ -57,9 +57,9 @@
   .bo-tools-row .bo-select { display: block; flex: none; }
   .bo-tools-row .bo-select > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .bo-tools-row .bo-select select {
-    min-height: 44px; height: 44px; padding: 0 14px 0 34px; border: 1px solid #DCE5DF; border-radius: var(--seal-r-pill, 999px); -webkit-appearance: none; appearance: none;
+    min-height: 44px; height: 44px; padding: 0 14px 0 34px; border: 1px solid var(--o-dce5df, #DCE5DF); border-radius: var(--seal-r-pill, 999px); -webkit-appearance: none; appearance: none;
     background: #FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2310201A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat left 12px center;
-    font-size: 15px; font-weight: 600; color: #10201A;
+    font-size: 15px; font-weight: 600; color: var(--o-10201a, #10201A);
   }
   .bo-search-chip { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; font-size: 15px; }
   .bo-line { margin-top: 12px; font-size: 15px; }

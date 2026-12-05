@@ -4,6 +4,7 @@ import { useLocation } from "wouter";
 import { trackEvent } from "@/lib/analytics";
 import { SAMPLE_EVENT, clearSampleFill, sampleFilled } from "@/lib/guest";
 import { DAILY, SUBS, WALLET } from "@/lib/site-tabs";
+import { V4_HOME } from "@/lib/features";
 import "./sample-bar.css";
 
 /** The three sections the statement for trying fills. */
@@ -37,7 +38,7 @@ export function SampleBar() {
         onClick={() => {
           trackEvent("statement_sample_own", { from: "bar" });
           clearSampleFill();
-          window.location.assign(WALLET);
+          window.location.assign(V4_HOME ? "/v4/start" : WALLET);
         }}
         data-testid="button-sample-bar-own"
       >

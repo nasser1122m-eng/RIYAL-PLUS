@@ -5,24 +5,24 @@
  */
 :root:not(#_) .bc-best {
   display: flex; flex-direction: column; gap: var(--k-s2, 8px); margin-block: var(--k-s4, 16px) var(--k-s2, 8px);
-  padding: var(--k-s4, 16px); border: 1px solid var(--k-line, #DCE5DF); border-radius: var(--k-r-card, 18px);
-  background: var(--k-surface, #FFFFFF); color: var(--k-ink, #10201A);
+  padding: var(--k-s4, 16px); border: 1px solid var(--k-line, var(--o-dce5df, #DCE5DF)); border-radius: var(--k-r-card, 18px);
+  background: var(--k-surface, #FFFFFF); color: var(--k-ink, var(--o-10201a, #10201A));
 }
 :root:not(#_) .bc-best .k-section-title { margin: 0; }
-:root:not(#_) .bc-rule { margin: 0; font-size: 15px; line-height: 1.6; color: var(--k-ink, #10201A); }
+:root:not(#_) .bc-rule { margin: 0; font-size: 15px; line-height: 1.6; color: var(--k-ink, var(--o-10201a, #10201A)); }
 :root:not(#_) .bc-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--k-s2, 8px); margin: var(--k-s1, 4px) 0 0; padding: 0; list-style: none; }
 @media (min-width: 1100px) { :root:not(#_) .bc-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 :root:not(#_) .bc-row {
   display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: start; gap: var(--k-s2, 8px) var(--k-s3, 12px);
-  margin: 0; padding: var(--k-s3, 12px); border-radius: var(--k-r-tile, 14px); background: var(--k-soft, #F1F6F2);
+  margin: 0; padding: var(--k-s3, 12px); border-radius: var(--k-r-tile, 14px); background: var(--k-soft, var(--o-f1f6f2, #F1F6F2));
 }
 :root:not(#_) .bc-art { display: block; width: 64px; border-radius: var(--seal-r-small, 6px); overflow: hidden; }
 :root:not(#_) .bc-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 15px; line-height: 1.5; }
-:root:not(#_) .bc-name { font-size: 16px; font-weight: 700; color: var(--k-ink, #10201A); overflow-wrap: anywhere; }
-:root:not(#_) .bc-bank { font-size: 14px; color: var(--k-ink-2, #3B4A43); }
-:root:not(#_) .bc-facts { color: var(--k-ink, #10201A); }
+:root:not(#_) .bc-name { font-size: 16px; font-weight: 700; color: var(--k-ink, var(--o-10201a, #10201A)); overflow-wrap: anywhere; }
+:root:not(#_) .bc-bank { font-size: 14px; color: var(--k-ink-2, var(--o-3b4a43, #3B4A43)); }
+:root:not(#_) .bc-facts { color: var(--k-ink, var(--o-10201a, #10201A)); }
 :root:not(#_) .bc-count { font-weight: 700; }
-:root:not(#_) .bc-pct { font-weight: 700; color: var(--k-money, #0A7A50); }
+:root:not(#_) .bc-pct { font-weight: 700; color: var(--k-money, var(--o-0a7a50, #0A7A50)); }
 :root:not(#_) .bc-go { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-s2, 8px); }
 @media (min-width: 600px) and (max-width: 1099px) {
   :root:not(#_) .bc-row { grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; }
@@ -31,13 +31,13 @@
 
 /* «اللمسة» (Design board 13, 18 Nov 2026): white cards with the soft shadow; on a phone, one row that swipes. */
 :root:not(#_) .bc-dots { display: none; }
-:root:not(#_) .bc-go .k-btn--secondary { border-color: transparent; background: #E7EDE9; color: #10201A; }
+:root:not(#_) .bc-go .k-btn--secondary { border-color: transparent; background: var(--o-e7ede9, #E7EDE9); color: var(--o-10201a, #10201A); }
 @media (max-width: 599px) {
   :root:not(#_) .rp-public .bc-best { margin-block: 12px 4px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; gap: 4px; }
   :root:not(#_) .bc-bankname { display: none; }
   :root:not(#_) .rp-public .bc-go :is(.k-btn, .k-link) { white-space: nowrap; }
   :root:not(#_) .bc-best .k-section-title { font-size: 17px; line-height: 1.4; }
-  :root:not(#_) .bc-rule { font-size: 13px; line-height: 1.5; color: #3B4A43; }
+  :root:not(#_) .bc-rule { font-size: 13px; line-height: 1.5; color: var(--o-3b4a43, #3B4A43); }
   :root:not(#_) .bc-list {
     display: flex; gap: 12px; margin: 8px -16px 0; padding: 0 16px 14px; overflow-x: auto; scroll-snap-type: x mandatory;
     scroll-padding-inline: 16px; scrollbar-width: none; overscroll-behavior-x: contain;
@@ -55,6 +55,6 @@
   :root:not(#_) .bc-go .k-btn--secondary { flex: none; padding-inline: 18px; }
   :root:not(#_) .bc-go .k-link { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0; font-size: 13px; font-weight: 700; }
   :root:not(#_) .bc-dots { display: flex; justify-content: center; gap: 6px; margin-top: -6px; }
-  :root:not(#_) .bc-dots span { width: 6px; height: 6px; border-radius: var(--seal-r-pill, 999px); background: #C3CFC7; transition: width var(--k-t-lift, 250ms) var(--k-ease, ease), background-color var(--k-t-lift, 250ms); }
-  :root:not(#_) .bc-dots span.is-on { width: 16px; background: var(--seal-action, #0F5A44); }
+  :root:not(#_) .bc-dots span { width: 6px; height: 6px; border-radius: var(--seal-r-pill, 999px); background: var(--o-c3cfc7, #C3CFC7); transition: width var(--k-t-lift, 250ms) var(--k-ease, ease), background-color var(--k-t-lift, 250ms); }
+  :root:not(#_) .bc-dots span.is-on { width: 16px; background: var(--seal-action, var(--o-0f5a44, #0F5A44)); }
 }

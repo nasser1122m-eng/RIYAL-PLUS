@@ -4,15 +4,15 @@
  * Prefixes: wp- the bar and shared pieces, ws- spending, wb- subscriptions (bills).
  */
 :root {
-  --wp-plate: var(--seal-plate, #07261D);
+  --wp-plate: var(--seal-plate, var(--o-07261d, #07261D));
   --wp-plate-2: var(--seal-plate-2, #0D3A2C);
-  --wp-gold: var(--seal-gold, #E6C66E);
+  --wp-gold: var(--seal-gold, var(--o-e6c66e, #E6C66E));
   --wp-mint: var(--seal-mint, #9BE7C4);
   --wp-cream: var(--seal-cream, #F6F1DF);
   --wp-bronze: var(--seal-bronze, #6E5208);
-  --wp-note: var(--k-surface, #FAFBF6);
-  --wp-ink: var(--k-ink, #0A2A20);
-  --wp-money: var(--k-money, #0A6B48);
+  --wp-note: var(--k-surface, var(--o-fafbf6, #FAFBF6));
+  --wp-ink: var(--k-ink, var(--o-0a2a20, #0A2A20));
+  --wp-money: var(--k-money, var(--o-0a6b48, #0A6B48));
   --wp-line: var(--k-line, #D5DDD0);
   --wp-r: var(--seal-r-card, 14px);
   --wp-hatch: repeating-linear-gradient(135deg, var(--wp-gold) 0 3px, transparent 3px 7px);
@@ -75,11 +75,11 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
 :root:not(#_):not(#_):not(#_) .ws-row-stub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 10px 6px; background: var(--wp-plate); color: var(--wp-cream); border-inline-start: 2px dashed rgba(230, 198, 110, .7); font-size: 13px; line-height: 1.25; text-align: center; }
 :root:not(#_):not(#_):not(#_) .ws-row-stub b { color: var(--wp-gold); font-size: 26px; font-weight: 700; line-height: 1.1; }
 :root:not(#_):not(#_):not(#_) .ws[data-state="none"] .ws-row-stub b { color: var(--wp-mint); }
-:root:not(#_):not(#_):not(#_) .ws-row.is-fine .ws-row-stub { background: var(--k-soft, #EEF2E9); color: var(--wp-money); border-inline-start-color: var(--wp-line); font-size: var(--k-fs-body, 15px); font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .ws-row.is-fine .ws-row-stub { background: var(--k-soft, var(--o-eef2e9, #EEF2E9)); color: var(--wp-money); border-inline-start-color: var(--wp-line); font-size: var(--k-fs-body, 15px); font-weight: 700; }
 .ws-row-stub svg { width: 22px; height: 22px; }
 .ws-row-more { position: absolute; inset-inline-start: 26px; top: 64px; width: 16px; height: 16px; color: var(--wp-ink); opacity: .7; transition: transform .15s; }
 .ws-row.is-open .ws-row-more { transform: rotate(180deg); }
-:root:not(#_):not(#_):not(#_) .ws-row-open { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; border-top: 1px dashed var(--wp-line); background: var(--k-soft, #EEF2E9); }
+:root:not(#_):not(#_):not(#_) .ws-row-open { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; border-top: 1px dashed var(--wp-line); background: var(--k-soft, var(--o-eef2e9, #EEF2E9)); }
 :root:not(#_):not(#_):not(#_) .ws-pair { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--wp-ink); font-size: var(--k-fs-body, 15px); line-height: 1.7; }
 .ws-art { flex: none; width: 72px; }
 
@@ -108,7 +108,7 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
 
 :root:not(#_):not(#_):not(#_) .ws-guide { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 8px; }
 :root:not(#_):not(#_):not(#_) .ws-guide li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--wp-line); border-radius: 12px; background: var(--wp-note); color: var(--wp-ink); }
-.ws-guide-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--k-soft, #EEF2E9); color: var(--wp-money); }
+.ws-guide-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--k-soft, var(--o-eef2e9, #EEF2E9)); color: var(--wp-money); }
 .ws-guide-icon svg { width: 20px; height: 20px; }
 :root:not(#_):not(#_):not(#_) .ws-guide-words { display: flex; flex: 1; min-width: 0; flex-direction: column; font-size: var(--k-fs-body, 15px); line-height: 1.4; }
 :root:not(#_):not(#_):not(#_) .ws-guide-rate { flex: none; padding: 2px 10px; border-radius: 999px; background: var(--wp-plate); color: var(--wp-gold); font-size: var(--k-fs-body, 15px); font-weight: 700; }
@@ -122,7 +122,7 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
 .ph-out { display: flex; flex-direction: column; gap: 8px; }
 :root:not(#_):not(#_):not(#_) :is(.ph-answer, .ph-store) { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 12px; border: 1px solid var(--wp-line); border-radius: 12px; background: var(--wp-note); color: var(--wp-ink); text-decoration: none; }
 :root:not(#_):not(#_):not(#_) .ph-answer { border: 2px solid var(--wp-money); }
-.ph-store :is(img, .ph-store-none) { flex: none; width: 36px; height: 36px; border-radius: 10px; object-fit: cover; background: var(--k-soft, #EEF2E9); }
+.ph-store :is(img, .ph-store-none) { flex: none; width: 36px; height: 36px; border-radius: 10px; object-fit: cover; background: var(--k-soft, var(--o-eef2e9, #EEF2E9)); }
 .ph-store > svg { flex: none; }
 .ph-store:focus-visible { outline: 3px solid var(--wp-money); outline-offset: 2px; }
 
@@ -186,7 +186,7 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
 :root:not(#_):not(#_):not(#_) .wb-kind { display: flex; flex: none; flex-direction: column; align-items: center; gap: 6px; width: 78px; padding: 8px 2px; border: 0; border-radius: 12px; background: var(--wp-note); color: var(--wp-ink); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.3; text-align: center; cursor: pointer; scroll-snap-align: start; box-shadow: inset 0 0 0 1px var(--wp-line); }
 :root:not(#_):not(#_):not(#_) .wb-kind.is-on { background: var(--wp-plate); color: var(--wp-cream); box-shadow: inset 0 0 0 2px var(--wp-gold); }
 :root:not(#_):not(#_):not(#_) .wb-kind:focus-visible { outline: 2px solid var(--wp-money); outline-offset: 2px; }
-.wb-kind-icon { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--k-soft, #EEF2E9); color: var(--wp-money); }
+.wb-kind-icon { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--k-soft, var(--o-eef2e9, #EEF2E9)); color: var(--wp-money); }
 .wb-kind.is-on .wb-kind-icon { background: rgba(230, 198, 110, .16); color: var(--wp-gold); }
 .wb-kind-icon svg { width: 22px; height: 22px; }
 :root:not(#_):not(#_):not(#_) .wb-kind-icon i { position: absolute; inset-block-start: -5px; inset-inline-end: -5px; display: grid; place-items: center; min-width: 20px; height: 20px; padding-inline: 5px; border-radius: 999px; background: var(--wp-gold); color: var(--wp-plate); font-size: 13px; font-style: normal; font-weight: 700; line-height: 1; box-shadow: 0 0 0 2px var(--wp-note); }
@@ -198,7 +198,7 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
 :root:not(#_):not(#_):not(#_) .wb-bill-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; }
 :root:not(#_):not(#_):not(#_) .wb-bill-head label { flex: 1; min-width: 0; font-size: var(--k-fs-strong, 17px); font-weight: 700; line-height: 1.4; }
 :root:not(#_):not(#_):not(#_) .wb-bill-rose { margin: 6px 0 0; color: var(--k-danger, #9A2B1E); font-size: var(--k-fs-body, 15px); font-weight: 700; line-height: 1.5; }
-:root:not(#_):not(#_):not(#_) .wb-bill-more { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 8px 0 0; padding: 6px 10px; border: 0; border-radius: 10px; background: var(--k-soft, #EEF2E9); color: var(--wp-ink); font: inherit; font-size: var(--k-fs-body, 15px); line-height: 1.4; text-align: start; cursor: pointer; }
+:root:not(#_):not(#_):not(#_) .wb-bill-more { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 8px 0 0; padding: 6px 10px; border: 0; border-radius: 10px; background: var(--k-soft, var(--o-eef2e9, #EEF2E9)); color: var(--wp-ink); font: inherit; font-size: var(--k-fs-body, 15px); line-height: 1.4; text-align: start; cursor: pointer; }
 :root:not(#_):not(#_):not(#_) .wb-bill-more b { flex: 1; font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .wb-bill-more span { display: grid; place-items: center; min-width: 24px; height: 24px; padding-inline: 6px; border-radius: 999px; background: var(--wp-plate); color: var(--wp-cream); font-size: 13px; font-weight: 700; line-height: 1; }
 .wb-bill-more svg { flex: none; width: 18px; height: 18px; transition: transform .16s ease; }
@@ -231,7 +231,7 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
 :root:not(#_):not(#_):not(#_) .wb-power .wb-chip { background: transparent; color: var(--wp-cream); box-shadow: inset 0 0 0 1px rgba(246, 241, 223, .4); }
 :root:not(#_):not(#_):not(#_) .wb-power .wb-chip.is-on { background: var(--wp-gold); color: var(--wp-plate); box-shadow: none; }
 /* When it falls due, and the reminder for his own calendar. */
-:root:not(#_):not(#_):not(#_) .wb-due { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; border-radius: 10px; background: var(--k-soft, #EEF2E9); font-size: var(--k-fs-body, 15px); line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .wb-due { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; border-radius: 10px; background: var(--k-soft, var(--o-eef2e9, #EEF2E9)); font-size: var(--k-fs-body, 15px); line-height: 1.5; }
 :root:not(#_):not(#_):not(#_) .wb-due label { font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .wb-due select, :root:not(#_):not(#_):not(#_) .wb-due input { min-height: 40px; margin: 0; padding: 4px 10px; border: 0; border-radius: 10px; background: #fff; color: var(--wp-ink); font: inherit; font-size: var(--k-fs-strong, 17px); box-shadow: inset 0 0 0 1px var(--wp-line); }
 :root:not(#_):not(#_):not(#_) .wb-due .k-link { border: 0; background: none; cursor: pointer; }
@@ -389,14 +389,14 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
   :root:not(#_):not(#_) .rp-mega-nav.rp-mega-nav--tabs { display: flex; }
 }
 /* 25 Nov 2026: «أضف اشتراكاتي» on «محفظتي», set apart as the next feature. */
-:root:not(#_):not(#_):not(#_) .wm-feature { position: relative; display: grid; gap: 12px; justify-items: start; margin-top: 28px; padding: 28px 22px 24px; border-radius: 20px; background: var(--seal-plate, #07261d); color: var(--seal-cream, #f6f1df); box-shadow: 0 18px 40px -18px rgb(6 34 25 / .6); overflow: hidden; }
+:root:not(#_):not(#_):not(#_) .wm-feature { position: relative; display: grid; gap: 12px; justify-items: start; margin-top: 28px; padding: 28px 22px 24px; border-radius: 20px; background: var(--seal-plate, var(--o-07261d, #07261d)); color: var(--seal-cream, #f6f1df); box-shadow: 0 18px 40px -18px rgb(6 34 25 / .6); overflow: hidden; }
 :root:not(#_):not(#_):not(#_) .wm-feature::before { content: ""; position: absolute; inset: -28px 0 auto; height: 1px; background: var(--seal-line, #c7d3c4); }
 :root:not(#_):not(#_):not(#_) .wm-feature::after { content: ""; position: absolute; inset: auto -60px -90px auto; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgb(124 240 184 / .28), transparent 68%); pointer-events: none; }
-:root:not(#_):not(#_):not(#_) .wm-feature-tag { margin: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: 999px; background: var(--seal-gold, #e6c66e); color: var(--seal-plate, #07261d); font-size: 14px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .wm-feature-tag { margin: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: 999px; background: var(--seal-gold, var(--o-e6c66e, #e6c66e)); color: var(--seal-plate, var(--o-07261d, #07261d)); font-size: 14px; font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .wm-feature h2 { margin: 0; color: var(--seal-cream, #f6f1df); font-size: 26px; line-height: 1.3; font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .wm-feature-line { margin: 0; max-width: 52ch; color: var(--seal-cream-2, #d9d3bf); font-size: 16px; line-height: 1.8; }
-:root:not(#_):not(#_):not(#_) .wm-feature-btn { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 60px; margin-top: 6px; padding: 0 28px; border-radius: 999px; background: var(--seal-gold, #e6c66e); color: var(--seal-plate, #07261d); font-size: 19px; font-weight: 700; text-decoration: none; transition: background .2s, transform .2s; }
-:root:not(#_):not(#_):not(#_) .wm-feature-btn:hover { background: var(--seal-gold-2, #f2d88e); color: var(--seal-plate, #07261d); }
+:root:not(#_):not(#_):not(#_) .wm-feature-btn { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 60px; margin-top: 6px; padding: 0 28px; border-radius: 999px; background: var(--seal-gold, var(--o-e6c66e, #e6c66e)); color: var(--seal-plate, var(--o-07261d, #07261d)); font-size: 19px; font-weight: 700; text-decoration: none; transition: background .2s, transform .2s; }
+:root:not(#_):not(#_):not(#_) .wm-feature-btn:hover { background: var(--seal-gold-2, var(--o-f2d88e, #f2d88e)); color: var(--seal-plate, var(--o-07261d, #07261d)); }
 :root:not(#_):not(#_):not(#_) .wm-feature-btn:active { transform: translateY(1px); }
 :root:not(#_):not(#_):not(#_) .wm-feature-btn:focus-visible { outline: 3px solid var(--seal-cream, #f6f1df); outline-offset: 3px; }
 :root:not(#_):not(#_):not(#_) .wm-feature-btn svg { width: 22px; height: 22px; }
@@ -406,40 +406,40 @@ html.rp-focus:not(#_):not(#_):not(#_) .wp-tabs { display: none; }
   :root:not(#_):not(#_):not(#_) .wm-feature-btn { width: auto; min-width: 280px; }
 }
 /* 25 Nov 2026: «قبل وبعد» on «محفظتي» (components/rp/wallet-before-after.tsx). */
-:root:not(#_):not(#_):not(#_) .wba { display: grid; gap: 14px; padding: 22px 18px; border-radius: 18px; background: var(--seal-note, #fafbf6); border: 1px solid var(--seal-line, #c7d3c4); }
+:root:not(#_):not(#_):not(#_) .wba { display: grid; gap: 14px; padding: 22px 18px; border-radius: 18px; background: var(--seal-note, var(--o-fafbf6, #fafbf6)); border: 1px solid var(--seal-line, #c7d3c4); }
 :root:not(#_):not(#_):not(#_) .wba-bars { display: grid; gap: 12px; }
 :root:not(#_):not(#_):not(#_) .wba-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; }
-:root:not(#_):not(#_):not(#_) .wba-bar span { grid-column: 1 / -1; color: var(--seal-ink-2, #2f463c); font-size: 15px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .wba-bar span { grid-column: 1 / -1; color: var(--seal-ink-2, var(--o-2f463c, #2f463c)); font-size: 15px; font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .wba-bar i { display: block; block-size: 18px; border-radius: 999px; background: var(--seal-line-2, #9fb2a1); transition: inline-size .8s cubic-bezier(.2, .7, .2, 1); }
-:root:not(#_):not(#_):not(#_) .wba-bar--new i { background: var(--seal-money, #0a6b48); }
-:root:not(#_):not(#_):not(#_) .wba-bar b { font-size: 17px; font-weight: 700; white-space: nowrap; color: var(--seal-ink, #0a2a20); }
-:root:not(#_):not(#_):not(#_) .wba-bar--new b { color: var(--seal-money, #0a6b48); }
-:root:not(#_):not(#_):not(#_) .wba-bar small { font-size: 13px; font-weight: 400; color: var(--seal-ink-2, #2f463c); }
-:root:not(#_):not(#_):not(#_) .wba-gap { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--seal-note-2, #e4ebde); color: var(--seal-ink, #0a2a20); font-size: 16px; line-height: 1.6; }
-:root:not(#_):not(#_):not(#_) .wba-gap b { color: var(--seal-money, #0a6b48); font-size: 22px; }
+:root:not(#_):not(#_):not(#_) .wba-bar--new i { background: var(--seal-money, var(--o-0a6b48, #0a6b48)); }
+:root:not(#_):not(#_):not(#_) .wba-bar b { font-size: 17px; font-weight: 700; white-space: nowrap; color: var(--seal-ink, var(--o-0a2a20, #0a2a20)); }
+:root:not(#_):not(#_):not(#_) .wba-bar--new b { color: var(--seal-money, var(--o-0a6b48, #0a6b48)); }
+:root:not(#_):not(#_):not(#_) .wba-bar small { font-size: 13px; font-weight: 400; color: var(--seal-ink-2, var(--o-2f463c, #2f463c)); }
+:root:not(#_):not(#_):not(#_) .wba-gap { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--seal-note-2, #e4ebde); color: var(--seal-ink, var(--o-0a2a20, #0a2a20)); font-size: 16px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .wba-gap b { color: var(--seal-money, var(--o-0a6b48, #0a6b48)); font-size: 22px; }
 :root:not(#_):not(#_):not(#_) .wba-table { display: grid; gap: 0; font-size: 14.5px; }
 :root:not(#_):not(#_):not(#_) .wba-row { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; padding: 10px 0; border-top: 1px solid var(--seal-line, #c7d3c4); }
-:root:not(#_):not(#_):not(#_) .wba-row--head { border-top: 0; padding-top: 0; color: var(--seal-ink-2, #2f463c); font-size: 13px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .wba-row--head { border-top: 0; padding-top: 0; color: var(--seal-ink-2, var(--o-2f463c, #2f463c)); font-size: 13px; font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .wba-cat { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
-:root:not(#_):not(#_):not(#_) .wba-cat svg { width: 18px; height: 18px; color: var(--seal-money, #0a6b48); flex: none; }
-:root:not(#_):not(#_):not(#_) .wba-was { color: var(--seal-ink-2, #2f463c); }
+:root:not(#_):not(#_):not(#_) .wba-cat svg { width: 18px; height: 18px; color: var(--seal-money, var(--o-0a6b48, #0a6b48)); flex: none; }
+:root:not(#_):not(#_):not(#_) .wba-was { color: var(--seal-ink-2, var(--o-2f463c, #2f463c)); }
 :root:not(#_):not(#_):not(#_) .wba-new { font-weight: 700; }
 :root:not(#_):not(#_):not(#_) .wba-row em { font-style: normal; font-weight: 700; white-space: nowrap; }
-:root:not(#_):not(#_):not(#_) .wba-new em { color: var(--seal-money, #0a6b48); }
+:root:not(#_):not(#_):not(#_) .wba-new em { color: var(--seal-money, var(--o-0a6b48, #0a6b48)); }
 @media (prefers-reduced-motion: reduce) { :root:not(#_):not(#_):not(#_) .wba-bar i { transition: none; } }
 
 /* 26 Nov 2026 (one path): the next step at the foot of a page of the path. */
 :root:not(#_):not(#_):not(#_) .pth-next { padding-top: 0; }
-:root:not(#_):not(#_):not(#_) .pth-next-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 20px 20px; border-radius: 18px; background: var(--seal-plate, #0b3d2e); color: var(--seal-cream, #f3fbf6); text-decoration: none; box-shadow: 0 18px 40px -22px rgb(6 34 25 / .7); }
+:root:not(#_):not(#_):not(#_) .pth-next-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 20px 20px; border-radius: 18px; background: var(--seal-plate, var(--o-0b3d2e, #0b3d2e)); color: var(--seal-cream, var(--o-f3fbf6, #f3fbf6)); text-decoration: none; box-shadow: 0 18px 40px -22px rgb(6 34 25 / .7); }
 :root:not(#_):not(#_):not(#_) .pth-next-card > span { display: grid; gap: 2px; }
-:root:not(#_):not(#_):not(#_) .pth-next-card small { color: var(--seal-gold, #7cf0b8); font-size: 13px; font-weight: 700; }
-:root:not(#_):not(#_):not(#_) .pth-next-card b { font-size: 20px; line-height: 1.4; font-weight: 700; color: var(--seal-cream, #f3fbf6); }
-:root:not(#_):not(#_):not(#_) .pth-next-card span span { color: var(--seal-cream-2, #c5ddd0); font-size: 15px; line-height: 1.7; }
-:root:not(#_):not(#_):not(#_) .pth-next-card svg { width: 26px; height: 26px; color: var(--seal-gold, #7cf0b8); }
-:root:not(#_):not(#_):not(#_) .pth-next-card:hover { background: var(--seal-plate-2, #115240); color: var(--seal-cream, #f3fbf6); }
-:root:not(#_):not(#_):not(#_) .pth-next-card:focus-visible { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 3px; }
+:root:not(#_):not(#_):not(#_) .pth-next-card small { color: var(--seal-gold, var(--o-7cf0b8, #7cf0b8)); font-size: 13px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .pth-next-card b { font-size: 20px; line-height: 1.4; font-weight: 700; color: var(--seal-cream, var(--o-f3fbf6, #f3fbf6)); }
+:root:not(#_):not(#_):not(#_) .pth-next-card span span { color: var(--seal-cream-2, var(--o-c5ddd0, #c5ddd0)); font-size: 15px; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .pth-next-card svg { width: 26px; height: 26px; color: var(--seal-gold, var(--o-7cf0b8, #7cf0b8)); }
+:root:not(#_):not(#_):not(#_) .pth-next-card:hover { background: var(--seal-plate-2, var(--o-115240, #115240)); color: var(--seal-cream, var(--o-f3fbf6, #f3fbf6)); }
+:root:not(#_):not(#_):not(#_) .pth-next-card:focus-visible { outline: 3px solid var(--seal-money, var(--o-0a7a50, #0a7a50)); outline-offset: 3px; }
 
 /* 26 Nov 2026: «احفظ بطاقاتي» for a visitor without an account. */
-:root:not(#_):not(#_):not(#_) .wm-feature-alt { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 44px; color: var(--seal-cream, #f3fbf6); font-size: 15.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
-:root:not(#_):not(#_):not(#_) .wm-feature-alt:hover { color: var(--seal-gold, #7cf0b8); }
-:root:not(#_):not(#_):not(#_) .wm-feature-alt:focus-visible { outline: 3px solid var(--seal-cream, #f3fbf6); outline-offset: 3px; }
+:root:not(#_):not(#_):not(#_) .wm-feature-alt { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 44px; color: var(--seal-cream, var(--o-f3fbf6, #f3fbf6)); font-size: 15.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+:root:not(#_):not(#_):not(#_) .wm-feature-alt:hover { color: var(--seal-gold, var(--o-7cf0b8, #7cf0b8)); }
+:root:not(#_):not(#_):not(#_) .wm-feature-alt:focus-visible { outline: 3px solid var(--seal-cream, var(--o-f3fbf6, #f3fbf6)); outline-offset: 3px; }

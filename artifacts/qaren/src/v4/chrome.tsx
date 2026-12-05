@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { Link, useLocation } from "wouter";
-import { BarChart3, Bell, CreditCard, LayoutGrid, Plus, Repeat, Search, SlidersHorizontal, Store, Upload, User } from "lucide-react";
+import { Link } from "wouter";
+import { CreditCard, LayoutGrid, Plus, Repeat, SlidersHorizontal, User } from "lucide-react";
 import { V4_HOME, isClosed } from "@/lib/features";
 import { SAMPLE_EVENT, clearSampleFill, guestStartsOver, sampleFilled } from "@/lib/guest";
 import { trackEvent } from "@/lib/analytics";
@@ -79,11 +79,8 @@ export type V4Page = "dashboard" | "cards" | "shops" | "subs" | "insights" | "pr
 const MENU: { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid }[] = [
   { key: "dashboard", label: "لوحتي", href: "/v4/dashboard", Icon: LayoutGrid },
   { key: "cards", label: "البطاقات", href: "/v4/cards", Icon: CreditCard },
-  { key: "shops", label: "المتاجر", href: "/v4/shops", Icon: Store },
   { key: "subs", label: "الاشتراكات", href: "/v4/subscriptions", Icon: Repeat },
-  { key: "insights", label: "التحليلات", href: "/v4/insights", Icon: BarChart3 },
 ];
-const SEARCH_AR = "ابحث عن بطاقة أو متجر أو بنك";
 
 /**
  * The phone's menu at the foot of the screen, for a page that is not one of the app's pages (the home). The owner,
@@ -120,7 +117,6 @@ function SampleNote() {
 }
 
 export function V4App({ current, title, testId, children }: { current: V4Page; title: string; testId: string; children: ReactNode }) {
-  const [, go] = useLocation();
   const [adding, setAdding] = useState(false);
   // Windows that open over the page (the statement, his cards) are drawn outside it: this mark lets them take the page's look.
   useEffect(() => { const root = document.documentElement; root.classList.add("v4-on"); return () => root.classList.remove("v4-on"); }, []);
@@ -137,8 +133,6 @@ export function V4App({ current, title, testId, children }: { current: V4Page; t
           {menu("side")}
         </nav>
         <div className="v4-side-foot">
-          {/* The invoice's trial lived on an older page («عروضي»), off the site since 5 Dec 2026: drawn, and said to be coming, until it is built in this look. */}
-          <span className="v4-btn v4-btn--second v4-side-soon" aria-disabled="true" data-testid="v4-side-receipt"><Upload aria-hidden />ارفع فاتورة<span className="v4-tag">قريباً</span></span>
           {/* «حسابي» is the V4 page of what this browser keeps for him: it is open to a visitor too, so it shows where sign-in is closed. */}
           <Link href="/v4/profile" className="v4-side-user" aria-current={current === "profile" ? "page" : undefined} data-testid="v4-side-account">
             <span className="v4-avatar" aria-hidden><User /></span>
@@ -151,17 +145,10 @@ export function V4App({ current, title, testId, children }: { current: V4Page; t
       <div className="v4-main">
         <header className="v4-topbar">
           <b className="v4-topbar-title">{title}</b>
-          <form className="v4-search" role="search" onSubmit={(e) => { e.preventDefault(); const q = String(new FormData(e.currentTarget).get("q") || "").trim(); go(q ? `/search?q=${encodeURIComponent(q)}` : "/search"); }}>
-            <Search aria-hidden />
-            <input type="search" name="q" placeholder={SEARCH_AR} aria-label={SEARCH_AR} data-testid="v4-search" />
-          </form>
           <div className="v4-topbar-acts">
-            <Link href="/search" className="v4-iconbtn v4-only-phone" aria-label="ابحث" data-testid="v4-link-search"><Search aria-hidden /></Link>
             {/* On a phone the menu at the side is not shown: «حسابي» is reached from here (the drawing keeps it at the top of the phone's dashboard). */}
             <Link href="/v4/profile" className="v4-iconbtn v4-only-phone" aria-label="حسابي" aria-current={current === "profile" ? "page" : undefined} data-testid="v4-link-profile"><User aria-hidden /></Link>
-            {SIGN_IN_OPEN && <Link href="/account/alerts" className="v4-iconbtn" aria-label="التنبيهات" data-testid="v4-link-alerts"><Bell aria-hidden /></Link>}
             {/* A purchase by his hand: a window on this page (v4/forms.tsx). On a phone, where the drawing has no such button, it is the one way to add one. */}
-            <button type="button" className="v4-iconbtn v4-only-phone" aria-label="أضف مصروف" onClick={() => setAdding(true)} data-testid="v4-button-add-spend-phone"><Plus aria-hidden /></button>
             <button type="button" className="v4-btn v4-only-desk" onClick={() => setAdding(true)} data-testid="v4-link-add-spend"><Plus aria-hidden />أضف مصروف</button>
           </div>
         </header>

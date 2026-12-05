@@ -12,7 +12,7 @@ import { effectiveTotal, loadAsked, loadChoice } from "@/lib/my-wallet";
 import { talkOf } from "@/lib/negotiate";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
-import { DAILY } from "@/lib/site-tabs";
+import { Board } from "@/v4/insights";
 import { cardsBack, pitchOf } from "@/lib/statement-pitch";
 import { wholeRiyals } from "@/lib/subs-catalog";
 import "@/v4/v4.css";
@@ -46,7 +46,9 @@ export default function V4Dash() {
   usePageMeta({ title: "لوحتي", description: "ريالك الضائع، وخطة استرجاعه، وصرفك هذا الشهر في مكان واحد.", noindex: true });
   const wallet = useMemo(loadChoice, []);
   const asked = useMemo(loadAsked, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const commits = useMemo(() => loadCommit().items, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const daily = useMemo(loadDaily, []);
   const today = riyadhNow().slice(0, 10);
   const { data: catalogue = [] } = useListCards({ limit: 250 });
@@ -94,8 +96,9 @@ export default function V4Dash() {
           <Link href={V4_START} className="v4-btn" data-testid="v4-dash-link-start">ابدأ بكشف حسابك</Link>
         </div>
       ) : (
-        <div className="v4-mod v4-dash">
-          <div className="v4-dash-main">
+        <div className="v4-board" data-testid="v4-dash-board">
+          <Board
+            lead={<>
             <section className="v4-lost" data-testid="v4-dash-lost" aria-labelledby="v4-lost-title">
               <div className="v4-lost-top">
                 <div>
@@ -138,60 +141,8 @@ export default function V4Dash() {
               )}
             </section>
 
-            <section className="v4-recent" data-testid="v4-dash-recent" aria-labelledby="v4-recent-title">
-              <div className="v4-plan2-top"><h2 id="v4-recent-title" className="v4-h2">آخر الحركات</h2><Link href="/v4/insights" className="v4-btn v4-btn--ghost" data-testid="v4-dash-link-ops">كل الحركات<ArrowLeft aria-hidden /></Link></div>
-              {recent.length === 0 ? (
-                <p className="v4-rank-note" data-testid="v4-dash-recent-none">ما سجّلت مشتريات بعد.</p>
-              ) : (
-                <>
-                  <div className="v4-rcrow v4-rcrow-head v4-label" aria-hidden><span>المتجر</span><span>الفئة</span><span>البطاقة</span><span>المبلغ</span><span>العائد</span></div>
-                  <ul>
-                    {recent.map((t) => {
-                      const v = values[t.id];
-                      return (
-                        <li className="v4-rcrow" key={t.id} data-testid={`v4-dash-op-${t.id}`}>
-                          <span className="v4-oprow-what"><span className="v4-mark v4-mark--ink" aria-hidden>{(t.merchant.trim()[0] ?? "؟").toUpperCase()}</span><span className="v4-row-main"><b>{t.merchant || "عملية"}</b><span className="v4-small v4-only-phone">{catLabel(t.cat)}</span></span></span>
-                          <span className="v4-small v4-rc-cat">{catLabel(t.cat)}</span>
-                          <span className="v4-small v4-rc-card">{t.cardId != null ? cardName(t.cardId) : t.debit ? "بطاقة الحساب (مدى)" : "غير محددة"}</span>
-                          <b className="v4-num v4-rc-sum">{two(t.amount)}</b>
-                          <span className="v4-rc-fx">
-                            {v?.lostSar != null && v.lostSar > 0
-                              ? <span className="v4-tag v4-tag--lost">{`ضاع ${moneyAr(v.lostSar)}`}</span>
-                              : v?.paid?.sar != null && v.paid.sar > 0 ? <b className="v4-num v4-gain">+{moneyAr(v.paid.sar)}</b> : null}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </>
-              )}
-            </section>
-          </div>
-
-          <aside className="v4-rail" aria-label="هذا الشهر">
-            <section className="v4-railspend v4-on-ink" data-testid="v4-dash-month">
-              <p className="v4-label">صرف {MONTHS_AR[Number(cycle.start.slice(5, 7)) - 1]}</p>
-              <p className="v4-amount"><b className="v4-num v4-figure">{num(spent)}</b>{plan && <span className="v4-unit">من <span className="v4-num">{num(plan.budget)}</span> ر.س</span>}</p>
-              {plan && <span className="v4-track" aria-hidden><i style={css({ "--w": `${Math.min(100, plan.budget > 0 ? (plan.spent / plan.budget) * 100 : 0)}%`, "--c": "var(--v4-brand)" })} /></span>}
-              <p className="v4-railspend-foot"><span>اليوم <span className="v4-num">{cycle.dayNo}</span> من <span className="v4-num">{cycle.days}</span></span>{plan ? <span>{plan.left >= 0 ? "باقي" : "فوق الميزانية"} <span className="v4-num">{num(Math.abs(plan.left))}</span></span> : <Link href={DAILY} data-testid="v4-dash-link-budget">حدّد ميزانيتك</Link>}</p>
-            </section>
-
-            <section data-testid="v4-dash-next" aria-labelledby="v4-next-title">
-              <h2 id="v4-next-title" className="v4-h3">تجديدات قريبة</h2>
-              {next.length === 0 ? (
-                <p className="v4-small">ما عليك دفعات في الثلاثين يوم الجاية.</p>
-              ) : (
-                <ul className="v4-nextlist">
-                  {next.map((r) => (
-                    <li key={r.key}>
-                      <span className="v4-row-main"><b>{r.item.name}</b><span className="v4-small" data-soon={r.daysLeft <= 3 ? "1" : undefined}>{dayAr(r.markOn)}{r.daysLeft <= 3 ? ` · ${daysAr(r.daysLeft)}` : ""}</span></span>
-                      <span className="v4-amount"><b className="v4-num">{num(amountOf(r.item))}</b><span className="v4-unit">ر.س</span></span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
+            </>}
+            rail={<div className="v4-board-pair v4-board-pair--one">
             <section data-testid="v4-dash-trend" aria-labelledby="v4-trend-title">
               <div className="v4-trend-top"><h2 id="v4-trend-title" className="v4-h3">ضاع في مشترياتك</h2>{trend.length > 1 && <span className="v4-small">من <span className="v4-num">{moneyAr(trend[0]!.lost)}</span> إلى <span className="v4-num">{moneyAr(trend[trend.length - 1]!.lost)}</span></span>}</div>
               {trend.length === 0 ? (
@@ -202,7 +153,8 @@ export default function V4Dash() {
                 </ul>
               )}
             </section>
-          </aside>
+            </div>}
+          />
         </div>
       )}
     </V4App>

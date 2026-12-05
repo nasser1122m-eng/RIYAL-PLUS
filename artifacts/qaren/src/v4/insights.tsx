@@ -1,16 +1,13 @@
-import { useMemo, useState, type CSSProperties } from "react";
-import { Link } from "wouter";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { BarChart3, Fuel, Globe, ListFilter, Package, Plane, ShoppingBag, ShoppingCart, SlidersHorizontal, Utensils, type LucideIcon } from "lucide-react";
 import { useListCards } from "@workspace/api-client-react";
 import { lostOf, useValues } from "@/components/rp/purchase-values";
-import { V4App, V4_START } from "@/v4/chrome";
-import { BudgetSheet } from "@/v4/forms";
 import { loadCommit } from "@/lib/commitments";
 import { DAILY_CATS, MONTHS_AR, budgetOf, catLabel, cycleLabel, cycleOf, inCycle, loadDaily, moneyAr, monthPlan, opsAr, paceAr, planTxs, riyadhNow, spentByCat, spentIn, spentUntil, type DailyCat } from "@/lib/daily";
 import { boardOf } from "@/lib/money-manager";
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
-import { usePageMeta } from "@/lib/page-meta";
+import { BudgetSheet } from "@/v4/forms";
 import "@/v4/v4.css";
 
 /**
@@ -24,7 +21,7 @@ import "@/v4/v4.css";
  * Every figure is one the older page gives: monthPlan, spentByCat, analyse, the board's notes, and «الريال الضائع»
  * from the engine (/api/purchase-values). The drawing's «المتوقع» line and its end-of-month figure are an estimate the
  * site does not make, so they are not drawn; «3 شهور» and «سنة» are drawn and not open yet.
- * Setting the budget and adding a purchase are windows on this page (v4/forms.tsx) since 5 Dec 2026: the older page is off the site.
+ * Setting the budget is a window on this page (v4/forms.tsx).
  */
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;
 const num = (n: number): string => Math.round(n).toLocaleString("en-US");
@@ -54,10 +51,17 @@ function Running({ days, dayNo, sums, budget }: { days: number; dayNo: number; s
   );
 }
 
-export default function V4Insights() {
-  usePageMeta({ title: "تحليلات صرفك", description: "صرفك هذا الشهر مقابل ميزانيتك، وين راح، وكم ضاع عليك بالبطاقة الغلط.", noindex: true });
+/**
+ * 6 Dec 2026 (Renad: «ندمج لوحتي والتحليلات ونخليهم فيتشر وحدة اسمها لوحتي… باي شارت فوق يوضح الفئات وباقي الأشياء
+ * تحت»): the board's analysis, drawn inside «لوحتي» (v4/dash.tsx). The ring of kinds is first; the board's own blocks
+ * (`lead`: the lost riyal and its plan; `rail`: the next payments and the months) sit between the analysis blocks.
+ * What the two pages both said is said once: the month's spend (kept in the running sum) and the list of purchases.
+ */
+export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const state = useMemo(loadDaily, []);
   const wallet = useMemo(loadChoice, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const commitments = useMemo(() => loadCommit().items, []);
   const today = riyadhNow().slice(0, 10);
   const { data: catalogue = [] } = useListCards({ limit: 250 });
@@ -96,85 +100,21 @@ export default function V4Insights() {
     ...board.insights,
   ].slice(0, 3);
   const cardName = (id: number): string => { const c = catalogue.find((x) => x.id === id); return c ? shortCardName(c.nameAr, c.bank?.slug) : "بطاقة"; };
+  const [budgeting, setBudgeting] = useState(false);
   const [onlyLost, setOnlyLost] = useState(false);
   const [all, setAll] = useState(false);
-  const [budgeting, setBudgeting] = useState(false);
   const listedLost = listed.filter((t) => (values[t.id]?.lostSar ?? 0) > 0).length;
   const ops = useMemo(() => [...listed].sort((a, b) => (a.at < b.at ? 1 : -1)).filter((t) => !onlyLost || (values[t.id]?.lostSar ?? 0) > 0), [listed, onlyLost, values]);
   const rows = all ? ops : ops.slice(0, SHOWN);
 
   const nothing = !state.set && board.month == null && own.length === 0;
 
+  if (nothing) return <>{lead}{rail}</>;
+
   return (
-    <V4App current="insights" title="التحليلات" testId="v4-insights">
-      <header className="v4-page-head">
-        <div>
-          <h1 className="v4-h1">تحليلات صرفك</h1>
-          <p className="v4-dek" data-testid="v4-insights-when">{cycleLabel(cycle)} · اليوم <span className="v4-num">{cycle.dayNo}</span> من <span className="v4-num">{cycle.days}</span></p>
-        </div>
-        <div className="v4-acts">
-          <div className="v4-seg" role="group" aria-label="المدة">
-            <button type="button" aria-pressed="true">شهر</button>
-            <button type="button" aria-pressed="false" disabled title="قريباً">3 شهور</button>
-            <button type="button" aria-pressed="false" disabled title="قريباً">سنة</button>
-          </div>
-          <button type="button" className="v4-btn v4-btn--second" onClick={() => setBudgeting(true)} data-testid="v4-insights-link-budget"><SlidersHorizontal aria-hidden />تعديل الميزانية</button>
-        </div>
-      </header>
+    <>
       {/* The budget he sets is read when the page opens: it opens again. */}
       <BudgetSheet open={budgeting} onOpenChange={setBudgeting} onSaved={() => window.location.reload()} />
-
-      {nothing ? (
-        <div className="v4-mod v4-empty" data-testid="v4-insights-empty">
-          <h2 className="v4-title">ما عندنا صرف نحلّله بعد</h2>
-          <p className="v4-dek">ابدأ بكشف حسابك ونقرأ صرفك منه، أو حدّد ميزانيتك وسجّل مصاريفك.</p>
-          <div className="v4-acts">
-            <Link href={V4_START} className="v4-btn" data-testid="v4-insights-link-start">ابدأ بكشف حسابك</Link>
-            <button type="button" className="v4-btn v4-btn--second" onClick={() => setBudgeting(true)} data-testid="v4-insights-link-budget-first">حدّد ميزانيتك</button>
-          </div>
-        </div>
-      ) : (
-        <>
-          <section className="v4-mod v4-fore" data-testid="v4-insights-forecast" aria-label="وضعك هذا الشهر">
-            <span className="v4-icon v4-icon--tile" aria-hidden><BarChart3 /></span>
-            <div className="v4-row-main">
-              {plan ? (
-                <>
-                  <b>صرفت <span className="v4-num">{num(plan.spent)}</span> ر.س من ميزانية <span className="v4-num">{num(plan.budget)}</span>: {paceAr(plan)}</b>
-                  <span className="v4-small">{fastest ? `${catLabel(fastest.key)}: زايد ${moneyAr(fastest.gap)} ريال عن خطته حتى اليوم.` : "كل البنود على خطتها حتى اليوم."}</span>
-                </>
-              ) : (
-                <>
-                  <b>ما حدّدت ميزانية لهذا الشهر</b>
-                  <span className="v4-small">حدّدها ونقول لك كم باقي لك تصرف كل يوم.</span>
-                </>
-              )}
-            </div>
-            {fastest && <span className="v4-tag v4-tag--lost" data-testid="v4-insights-fast">{`${catLabel(fastest.key)} أسرع من المعدل`}</span>}
-            <button type="button" className="v4-btn v4-btn--second" onClick={() => setBudgeting(true)} data-testid="v4-insights-link-cap">{fastest ? `اضبط سقف ${catLabel(fastest.key)}` : plan ? "تعديل الميزانية" : "حدّد ميزانيتك"}</button>
-          </section>
-
-          <div className="v4-charts">
-            <section className="v4-mod v4-cum" data-testid="v4-insights-running" aria-labelledby="v4-cum-title">
-              <div className="v4-cum-top">
-                <div>
-                  <h2 id="v4-cum-title" className="v4-h3">الصرف التراكمي في {monthName}</h2>
-                  <p className="v4-amount"><b className="v4-num v4-figure">{num(spent)}</b><span className="v4-unit">ر.س</span></p>
-                  <p className="v4-small">حتى اليوم <span className="v4-num">{cycle.dayNo}</span>{plan ? <> · {plan.left >= 0 ? "باقي لك" : "تجاوزت ميزانيتك بـ"} <span className="v4-num">{num(Math.abs(plan.left))}</span> من <span className="v4-num">{num(plan.budget)}</span></> : null}</p>
-                </div>
-                <p className="v4-cum-keys" aria-hidden><span><i data-k="line" />فعلي</span>{budget != null && <span><i data-k="pace" />وتيرة الميزانية</span>}</p>
-              </div>
-              <Running days={cycle.days} dayNo={cycle.dayNo} sums={sums} budget={budget} />
-              <p className="v4-cum-axis v4-label" aria-hidden>{[1, 8, 15, 22, cycle.days].map((d) => <span key={d} className="v4-num">{d}</span>)}</p>
-              {plan && (
-                <dl className="v4-cum-stats">
-                  <div><dt>{plan.left >= 0 ? "باقي من الميزانية" : "فوق الميزانية"}</dt><dd><span className="v4-num">{num(Math.abs(plan.left))}</span> ر.س</dd></div>
-                  <div><dt>السقف اليومي للباقي</dt><dd><span className="v4-num">{num(plan.perDay)}</span> ر.س</dd></div>
-                  <div><dt>الأيام الباقية</dt><dd><span className="v4-num">{plan.daysLeft}</span> يوم</dd></div>
-                </dl>
-              )}
-            </section>
-
             <section className="v4-mod v4-ringbox" data-testid="v4-insights-ring" aria-labelledby="v4-ring-title">
               <h2 id="v4-ring-title" className="v4-h3">توزيع صرف {board.month?.short ?? monthName}</h2>
               {board.analysis && kinds.length > 0 ? (
@@ -197,9 +137,47 @@ export default function V4Insights() {
                 <p className="v4-small" data-testid="v4-insights-ring-none">ما في عمليات نوزّعها بعد.</p>
               )}
             </section>
-          </div>
 
-          <div className="v4-budnotes">
+      {lead}
+          <section className="v4-mod v4-fore" data-testid="v4-insights-forecast" aria-label="وضعك هذا الشهر">
+            <span className="v4-icon v4-icon--tile" aria-hidden><BarChart3 /></span>
+            <div className="v4-row-main">
+              {plan ? (
+                <>
+                  <b>صرفت <span className="v4-num">{num(plan.spent)}</span> ر.س من ميزانية <span className="v4-num">{num(plan.budget)}</span>: {paceAr(plan)}</b>
+                  <span className="v4-small">{fastest ? `${catLabel(fastest.key)}: زايد ${moneyAr(fastest.gap)} ريال عن خطته حتى اليوم.` : "كل البنود على خطتها حتى اليوم."}</span>
+                </>
+              ) : (
+                <>
+                  <b>ما حدّدت ميزانية لهذا الشهر</b>
+                  <span className="v4-small">حدّدها ونقول لك كم باقي لك تصرف كل يوم.</span>
+                </>
+              )}
+            </div>
+            {fastest && <span className="v4-tag v4-tag--lost" data-testid="v4-insights-fast">{`${catLabel(fastest.key)} أسرع من المعدل`}</span>}
+            <button type="button" className="v4-btn v4-btn--second" data-testid="v4-insights-link-cap" onClick={() => setBudgeting(true)}>{fastest ? `اضبط سقف ${catLabel(fastest.key)}` : plan ? "تعديل الميزانية" : "حدّد ميزانيتك"}</button>
+          </section>
+
+          <div className="v4-charts">
+            <section className="v4-mod v4-cum" data-testid="v4-insights-running" aria-labelledby="v4-cum-title">
+              <div className="v4-cum-top">
+                <div>
+                  <h2 id="v4-cum-title" className="v4-h3">الصرف التراكمي في {monthName}</h2>
+                  <p className="v4-amount"><b className="v4-num v4-figure">{num(spent)}</b><span className="v4-unit">ر.س</span></p>
+                  <p className="v4-small">حتى اليوم <span className="v4-num">{cycle.dayNo}</span>{plan ? <> · {plan.left >= 0 ? "باقي لك" : "تجاوزت ميزانيتك بـ"} <span className="v4-num">{num(Math.abs(plan.left))}</span> من <span className="v4-num">{num(plan.budget)}</span></> : null}</p>
+                </div>
+                <p className="v4-cum-keys" aria-hidden><span><i data-k="line" />فعلي</span>{budget != null && <span><i data-k="pace" />وتيرة الميزانية</span>}</p>
+              </div>
+              <Running days={cycle.days} dayNo={cycle.dayNo} sums={sums} budget={budget} />
+              <p className="v4-cum-axis v4-label" aria-hidden>{[1, 8, 15, 22, cycle.days].map((d) => <span key={d} className="v4-num">{d}</span>)}</p>
+              {plan && (
+                <dl className="v4-cum-stats">
+                  <div><dt>{plan.left >= 0 ? "باقي من الميزانية" : "فوق الميزانية"}</dt><dd><span className="v4-num">{num(Math.abs(plan.left))}</span> ر.س</dd></div>
+                  <div><dt>السقف اليومي للباقي</dt><dd><span className="v4-num">{num(plan.perDay)}</span> ر.س</dd></div>
+                  <div><dt>الأيام الباقية</dt><dd><span className="v4-num">{plan.daysLeft}</span> يوم</dd></div>
+                </dl>
+              )}
+            </section>
             <section className="v4-mod v4-bud" data-testid="v4-insights-budget" aria-labelledby="v4-bud-title">
               <div className="v4-bud-top"><h2 id="v4-bud-title" className="v4-h3">الميزانية حسب البند</h2>{state.set && <span className="v4-small">المتوقع حتى اليوم <span className="v4-num">{Math.round((cycle.dayNo / cycle.days) * 100)}</span>٪</span>}</div>
               {!state.set ? (
@@ -221,14 +199,15 @@ export default function V4Insights() {
                 </ul>
               )}
             </section>
+          </div>
 
             <div className="v4-notes" data-testid="v4-insights-notes">
               {notes.length === 0
                 ? <section className="v4-mod v4-note2"><h2>ما في ملاحظات على هذا الشهر</h2><p className="v4-small">تطلع هنا لو تكرر مبلغ، أو زاد عليك التزام، أو ضاع عليك عائد ببطاقة.</p></section>
                 : notes.map((n) => <section className="v4-mod v4-note2" key={n.key} data-testid={`v4-insights-note-${n.key}`}><h2>{n.title}</h2><p className="v4-small">{n.text}</p></section>)}
             </div>
-          </div>
 
+      {rail}
           <section className="v4-mod v4-ops" data-testid="v4-insights-ops" aria-labelledby="v4-ops-title">
             <div className="v4-ops-top">
               <h2 id="v4-ops-title" className="v4-h3">عمليات {listedName}</h2>
@@ -268,8 +247,6 @@ export default function V4Insights() {
               </ul>
             )}
           </section>
-        </>
-      )}
-    </V4App>
+    </>
   );
 }

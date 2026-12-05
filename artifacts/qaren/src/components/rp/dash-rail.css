@@ -3,24 +3,24 @@
  * «رحلتك مع ريال+» stations: a circle a board on one dashed line, the one he is on filled.
  * Every circle with its name is one link, 64px tall; the names are 13.5px.
  */
-:root:not(#_):not(#_):not(#_) .dr { width: 100%; padding: 14px 16px 2px; background: var(--seal-paper, #f2f7f4); }
+:root:not(#_):not(#_):not(#_) .dr { width: 100%; padding: 14px 16px 2px; background: var(--seal-paper, var(--o-f2f7f4, #f2f7f4)); }
 :root:not(#_):not(#_):not(#_) .dr ol { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 520px); margin: 0 auto; padding: 0; list-style: none; }
-:root:not(#_):not(#_):not(#_) .dr ol::before { content: ""; position: absolute; inset-block-start: 23px; inset-inline: 12.5%; border-top: 2px dashed var(--seal-line-2, #94b3a3); }
+:root:not(#_):not(#_):not(#_) .dr ol::before { content: ""; position: absolute; inset-block-start: 23px; inset-inline: 12.5%; border-top: 2px dashed var(--seal-line-2, var(--o-94b3a3, #94b3a3)); }
 :root:not(#_):not(#_):not(#_) .dr li { position: relative; display: grid; min-width: 0; }
-:root:not(#_):not(#_):not(#_) .dr a { display: grid; justify-items: center; align-content: start; gap: 5px; min-height: 64px; padding: 0 2px 6px; color: var(--seal-ink, #0b3d2e); text-decoration: none; -webkit-tap-highlight-color: transparent; }
-:root:not(#_):not(#_):not(#_) .dr-dot { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--seal-note, #fff); border: 2px solid var(--seal-line-2, #94b3a3); color: var(--seal-ink, #0b3d2e); box-shadow: 0 0 0 5px var(--seal-paper, #f2f7f4); transition: transform .18s ease, background .18s ease, border-color .18s ease, color .18s ease; }
+:root:not(#_):not(#_):not(#_) .dr a { display: grid; justify-items: center; align-content: start; gap: 5px; min-height: 64px; padding: 0 2px 6px; color: var(--seal-ink, var(--o-0b3d2e, #0b3d2e)); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+:root:not(#_):not(#_):not(#_) .dr-dot { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--seal-note, #fff); border: 2px solid var(--seal-line-2, var(--o-94b3a3, #94b3a3)); color: var(--seal-ink, var(--o-0b3d2e, #0b3d2e)); box-shadow: 0 0 0 5px var(--seal-paper, var(--o-f2f7f4, #f2f7f4)); transition: transform .18s ease, background .18s ease, border-color .18s ease, color .18s ease; }
 :root:not(#_):not(#_):not(#_) .dr-dot > svg { width: 22px; height: 22px; }
-:root:not(#_):not(#_):not(#_) .dr-dot i { position: absolute; inset-block-end: -4px; inset-inline-end: -4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--seal-note, #fff); border: 1px solid var(--seal-line-2, #94b3a3); color: var(--seal-ink, #0b3d2e); }
+:root:not(#_):not(#_):not(#_) .dr-dot i { position: absolute; inset-block-end: -4px; inset-inline-end: -4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--seal-note, #fff); border: 1px solid var(--seal-line-2, var(--o-94b3a3, #94b3a3)); color: var(--seal-ink, var(--o-0b3d2e, #0b3d2e)); }
 :root:not(#_):not(#_):not(#_) .dr-dot i svg { width: 11px; height: 11px; stroke-width: 2.6; }
 :root:not(#_):not(#_):not(#_) .dr-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 500; line-height: 1.5; }
 :root:not(#_):not(#_):not(#_) .dr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-:root:not(#_):not(#_):not(#_) .dr li.is-on .dr-dot { background: var(--seal-plate, #0b3d2e); border-color: var(--seal-plate, #0b3d2e); color: var(--seal-gold, #7cf0b8); box-shadow: 0 0 0 5px var(--seal-paper, #f2f7f4), 0 10px 18px -8px rgb(6 34 25 / .55); }
+:root:not(#_):not(#_):not(#_) .dr li.is-on .dr-dot { background: var(--seal-plate, var(--o-0b3d2e, #0b3d2e)); border-color: var(--seal-plate, var(--o-0b3d2e, #0b3d2e)); color: var(--seal-gold, var(--o-7cf0b8, #7cf0b8)); box-shadow: 0 0 0 5px var(--seal-paper, var(--o-f2f7f4, #f2f7f4)), 0 10px 18px -8px rgb(6 34 25 / .55); }
 :root:not(#_):not(#_):not(#_) .dr li.is-on .dr-name { font-weight: 700; }
-:root:not(#_):not(#_):not(#_) .dr li.is-on a::after { content: ""; width: 20px; height: 3px; margin-top: -2px; border-radius: 3px; background: var(--seal-money, #0a7a50); }
-:root:not(#_):not(#_):not(#_) .dr a:hover .dr-dot { border-color: var(--seal-money, #0a7a50); transform: translateY(-2px); }
-:root:not(#_):not(#_):not(#_) .dr li.is-on a:hover .dr-dot { border-color: var(--seal-plate, #0b3d2e); transform: none; }
+:root:not(#_):not(#_):not(#_) .dr li.is-on a::after { content: ""; width: 20px; height: 3px; margin-top: -2px; border-radius: 3px; background: var(--seal-money, var(--o-0a7a50, #0a7a50)); }
+:root:not(#_):not(#_):not(#_) .dr a:hover .dr-dot { border-color: var(--seal-money, var(--o-0a7a50, #0a7a50)); transform: translateY(-2px); }
+:root:not(#_):not(#_):not(#_) .dr li.is-on a:hover .dr-dot { border-color: var(--seal-plate, var(--o-0b3d2e, #0b3d2e)); transform: none; }
 :root:not(#_):not(#_):not(#_) .dr a:focus-visible { outline: none; }
-:root:not(#_):not(#_):not(#_) .dr a:focus-visible .dr-dot { outline: 3px solid var(--seal-money, #0a7a50); outline-offset: 3px; }
+:root:not(#_):not(#_):not(#_) .dr a:focus-visible .dr-dot { outline: 3px solid var(--seal-money, var(--o-0a7a50, #0a7a50)); outline-offset: 3px; }
 @media (min-width: 768px) {
   :root:not(#_):not(#_):not(#_) .dr { padding-top: 22px; }
   :root:not(#_):not(#_):not(#_) .dr ol { width: min(100%, 560px); }

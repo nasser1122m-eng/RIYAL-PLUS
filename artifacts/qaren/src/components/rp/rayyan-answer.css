@@ -20,11 +20,11 @@
 .ra-bank { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--rp-ink-700); }
 .ra-fact { margin: 4px 0 0; font-size: 14px; line-height: 1.6; font-weight: 600; color: var(--rp-ink-900); }
 .ra-links { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; line-height: 1.6; font-weight: 600; color: var(--rp-ink-700); }
-.ra-links a { display: inline-flex; align-items: center; gap: 4px; color: var(--rp-green-800, #0f5a42); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.ra-links a { display: inline-flex; align-items: center; gap: 4px; color: var(--rp-green-800, var(--o-0f5a42, #0f5a42)); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .ra-links a:focus-visible, .ra-sources a:focus-visible { outline: 2px solid var(--rp-green-900); outline-offset: 2px; border-radius: 4px; }
 .ra-sources-title { margin: 0; font-size: 13px; line-height: 1.6; font-weight: 800; color: var(--rp-ink-900); }
 .ra-sources li { font-size: 13px; line-height: 1.6; font-weight: 600; }
-.ra .ra-sources a, .ra .ra-links a { color: var(--rp-green-800, #0f5a42); text-decoration: underline; text-underline-offset: 3px; }
+.ra .ra-sources a, .ra .ra-links a { color: var(--rp-green-800, var(--o-0f5a42, #0f5a42)); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 419px) {
   .ra-art { width: 60px; }
   .ra-card { gap: 10px; padding: 10px; }

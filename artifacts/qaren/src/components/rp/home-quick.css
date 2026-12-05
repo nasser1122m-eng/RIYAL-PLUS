@@ -48,7 +48,7 @@
 .rp-home.dh .hq-figure b { font-size: 30px; line-height: 1.2; font-weight: 800; color: var(--rp-green-ink); font-variant-numeric: tabular-nums; }
 .rp-home.dh .hq-figure span { font-size: 14px; line-height: 1.6; font-weight: 600; color: var(--rp-ink-900); }
 .rp-home.dh .hq-fee { grid-column: 1 / -1; margin: 0; font-size: 14px; line-height: 1.6; font-weight: 600; color: var(--rp-ink-700); }
-.rp-home.dh .hq-link { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--rp-green-800, #0f5a42); text-decoration: underline; text-underline-offset: 3px; }
+.rp-home.dh .hq-link { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--rp-green-800, var(--o-0f5a42, #0f5a42)); text-decoration: underline; text-underline-offset: 3px; }
 
 .rp-home.dh .hq-side { display: grid; gap: 10px; }
 .rp-home.dh .hq-others { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

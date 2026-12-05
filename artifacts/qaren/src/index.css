@@ -40,14 +40,14 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 :root {
-  --rp-green-900: #073b2b;
-  --rp-green-ink: #073b2b;
-  --rp-green-800: #0a4d37;
-  --rp-green-700: #0d6a48;
-  --rp-green-600: #12805a;
-  --rp-green-500: #1a9a6c;
-  --rp-green-100: #e4f3eb;
-  --rp-green-50: #f1f9f4;
+  --rp-green-900: var(--o-073b2b, #073b2b);
+  --rp-green-ink: var(--o-073b2b, #073b2b);
+  --rp-green-800: var(--o-0a4d37, #0a4d37);
+  --rp-green-700: var(--o-0d6a48, #0d6a48);
+  --rp-green-600: var(--o-12805a, #12805a);
+  --rp-green-500: var(--o-1a9a6c, #1a9a6c);
+  --rp-green-100: var(--o-e4f3eb, #e4f3eb);
+  --rp-green-50: var(--o-f1f9f4, #f1f9f4);
   --rp-ink-900: #1a1a1a;
   --rp-ink-700: #3d3d3d;
   --rp-ink-500: #6b6b6b;
@@ -85,7 +85,7 @@
   --app-font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
   --app-font-serif: "IBM Plex Sans Arabic", serif;
   --app-font-mono: ui-monospace, monospace;
-  --primary-border: #0d6a48;
+  --primary-border: var(--o-0d6a48, #0d6a48);
   --secondary-border: #e3e3e3;
   --muted-border: #e3e3e3;
   --accent-border: #e3e3e3;
@@ -125,28 +125,28 @@
 .rp-public,
 .rp-public-portal {
   /* Greens — one 5-step family in our own hues */
-  --rp-green-900: #0b3d2e;
-  --rp-green-ink: #10201a;
+  --rp-green-900: var(--o-0b3d2e, #0b3d2e);
+  --rp-green-ink: var(--o-10201a, #10201a);
   /* 17 Nov 2026 (owner: the dark look does not fit): green is for riyals back only, so the old «primary green»
      becomes the ink of buttons, links and chosen states; the deep green stays for the hero, footer and bands. */
-  --rp-green-700: #10201a;
-  --rp-green-500: #0a7a50;
-  --rp-green-300: #93d5b4;
-  --rp-green-100: #d8efe3;
+  --rp-green-700: var(--o-10201a, #10201a);
+  --rp-green-500: var(--o-0a7a50, #0a7a50);
+  --rp-green-300: var(--o-93d5b4, #93d5b4);
+  --rp-green-100: var(--o-d8efe3, #d8efe3);
   /* Ink */
-  --rp-ink-900: #10201a;
-  --rp-ink-700: #3b4a43;
+  --rp-ink-900: var(--o-10201a, #10201a);
+  --rp-ink-700: var(--o-3b4a43, #3b4a43);
   /* Nov 2026 review: the light grey text is gone from the public site — «muted» reads in the secondary ink. */
-  --rp-ink-500: #3b4a43;
-  --rp-ink-300: #a8b6ae;
+  --rp-ink-500: var(--o-3b4a43, #3b4a43);
+  --rp-ink-300: var(--o-a8b6ae, #a8b6ae);
   /* Lines */
-  --rp-line: #e0e7e3;
-  --rp-line-strong: #c3cfc7;
+  --rp-line: var(--o-e0e7e3, #e0e7e3);
+  --rp-line-strong: var(--o-c3cfc7, #c3cfc7);
   /* Surfaces, mint, lime, paper */
-  --rp-canvas: #f6f8f7;
+  --rp-canvas: var(--o-f6f8f7, #f6f8f7);
   --rp-surface: #ffffff;
-  --rp-surface-2: #f1f6f2;
-  --rp-mint: #e9f5ee;
+  --rp-surface-2: var(--o-f1f6f2, #f1f6f2);
+  --rp-mint: var(--o-e9f5ee, #e9f5ee);
   --rp-lime: #d8ec74;
   --rp-paper: #fffdf6;
   /* Two more hues for the card groups (points, miles) — same lightness family as the greens */
@@ -1061,15 +1061,15 @@ html[data-rp-theme="dark"] .hco-tab { background: #1b1e24; border-color: #4d525e
    gold = «نقاط ريال+» and its rewards, nothing else; white = buttons only, so a figure is never a white pill.
    Colour sits on numbers, not on words or decoration. Warnings are not gold. */
 :root {
-  --rp-money: #0a7a50; --rp-money-bg: #e3f4ea;
+  --rp-money: var(--o-0a7a50, #0a7a50); --rp-money-bg: #e3f4ea;
   --rp-points: #a15f00; --rp-points-fill: #f4b740; --rp-points-bg: #fff4d9; --rp-points-line: #efd08a;
-  --rp-btn-bg: #10201a; --rp-btn-fg: #ffffff; --rp-btn-hover: #24382f;
+  --rp-btn-bg: var(--o-10201a, #10201a); --rp-btn-fg: #ffffff; --rp-btn-hover: #24382f;
   --rp-track: #e3eae6; --rp-error: #b3261e;
 }
 html[data-rp-theme="dark"] .rp-public,
 html[data-rp-theme="dark"] .rp-public-portal,
 html[data-rp-theme="dark"] body {
-  --rp-money: #7ee8b8; --rp-money-bg: rgb(126 232 184 / .1);
+  --rp-money: var(--o-7ee8b8, #7ee8b8); --rp-money-bg: rgb(126 232 184 / .1);
   --rp-points: #f6c86b; --rp-points-fill: #f6c86b; --rp-points-bg: rgb(246 200 107 / .08); --rp-points-line: rgb(246 200 107 / .38);
   --rp-btn-bg: #f5f6f8; --rp-btn-fg: #0b0c10; --rp-btn-hover: #ffffff;
   --rp-track: rgb(255 255 255 / .1); --rp-error: #ffb4a8;
@@ -1089,7 +1089,7 @@ html .rp-shell-logo span,
 html .rp-shell-footer .rp-shell-logo span { color: var(--rp-money); }
 html[data-rp-theme="dark"] .rp-shell-logo span,
 html[data-rp-theme="dark"] .rp-public header .rp-shell-logo span,
-html[data-rp-theme="dark"] .rp-shell-footer .rp-shell-logo span { color: #7ee8b8; }
+html[data-rp-theme="dark"] .rp-shell-footer .rp-shell-logo span { color: var(--o-7ee8b8, #7ee8b8); }
 html[data-rp-theme="dark"] .rp-public .hco-pts-text h2,
 html[data-rp-theme="dark"] .rp-public .rw-soon h2 { color: var(--rp-points); }
 
@@ -1106,14 +1106,14 @@ html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band nav[aria-label="مس�
 html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band :is(a, button):focus-visible { outline-color: var(--rp-ink-900); }
 
 /* The home hero: the deep green panel with the cards, the site's one dark moment. */
-html:not([data-rp-theme="dark"]) .rp-home .gh-tile { border-color: #0f5240; background: radial-gradient(120% 90% at 0% 0%, var(--seal-action, #0F5A44) 0%, #0b4433 46%, #082c22 100%); }
+html:not([data-rp-theme="dark"]) .rp-home .gh-tile { border-color: #0f5240; background: radial-gradient(120% 90% at 0% 0%, var(--seal-action, var(--o-0f5a44, #0F5A44)) 0%, var(--o-0b4433, #0b4433) 46%, #082c22 100%); }
 html:not([data-rp-theme="dark"]) .rp-home .gh :is(.gh-hook, .gh-note) { color: #d8ebe1 !important; }
 html:not([data-rp-theme="dark"]) .rp-home .gh-tile::before { border-color: rgb(255 255 255 / .14); }
 html:not([data-rp-theme="dark"]) .rp-home .gh-copy p { color: #d3e6dc; }
 
 /* Footer: the plus stays light on the deep green. */
 html:not([data-rp-theme="dark"]) .rp-shell-footer .rp-shell-logo span,
-html:not([data-rp-theme="dark"]) .rp-public footer .rp-shell-logo span { color: #7ee8b8; }
+html:not([data-rp-theme="dark"]) .rp-public footer .rp-shell-logo span { color: var(--o-7ee8b8, #7ee8b8); }
 
 /* «وش بتشتري اليوم؟»: each shelf has its own soft colour, so shopping looks like shopping. */
 html:not([data-rp-theme="dark"]) .hco-shelves li a svg { box-sizing: content-box; padding: 10px; border-radius: var(--seal-r-tile, 14px); }
@@ -1126,7 +1126,7 @@ html:not([data-rp-theme="dark"]) .hco-shelves li:nth-child(6) a svg { background
 /* The hero's second button sits on the deep green: light words. */
 html:not([data-rp-theme="dark"]) .rp-home .gh a.gh-second,
 html:not([data-rp-theme="dark"]) .rp-home .gh a.gh-second :is(span, svg) { color: #ffffff; }
-html:not([data-rp-theme="dark"]) .rp-home .gh a.gh-second b.gh-cash { color: #7ee8b8; }
+html:not([data-rp-theme="dark"]) .rp-home .gh a.gh-second b.gh-cash { color: var(--o-7ee8b8, #7ee8b8); }
 /* The wallet's title band is light like every other band; its colour wash belongs to the dark look. */
 html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band.mw-band { background: linear-gradient(180deg, #e8f3ec 0%, var(--rp-canvas) 100%); }
 html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band.mw-band::before { display: none; }
@@ -1137,13 +1137,13 @@ html:not([data-rp-theme="dark"]) .rp-public .bo-line.is-warn { color: var(--rp-i
 html:not([data-rp-theme="dark"]) .rp-public :is(.mw-band, .rp-shell-band, .mw-intro) .mw-private { color: var(--rp-ink-700); }
 
 /* ---------- Brand review (17 Nov 2026, owner: «branding senior expert will review the whole website») ----------
-   One action colour. Every button and every chosen chip is the brand's deep green var(--seal-action, #0F5A44) with white words (8:1).
+   One action colour. Every button and every chosen chip is the brand's deep green var(--seal-action, var(--o-0f5a44, #0F5A44)) with white words (8:1).
    It replaces the last black on the site (ink buttons, near-black chosen chips, black letter tiles) and the old lime
-   buttons, which washed out on white. Bright green #0a7a50 stays for riyals back, gold for «نقاط ريال+»: a filled
+   buttons, which washed out on white. Bright green var(--o-0a7a50, #0a7a50) stays for riyals back, gold for «نقاط ريال+»: a filled
    button and a green figure never look alike. Decoration is neutral, so the colours keep their meaning. */
-:root { --rp-btn-bg: var(--seal-action, #0F5A44); --rp-btn-fg: #ffffff; --rp-btn-hover: #0b4a38; }
+:root { --rp-btn-bg: var(--seal-action, var(--o-0f5a44, #0F5A44)); --rp-btn-fg: #ffffff; --rp-btn-hover: #0b4a38; }
 html:not([data-rp-theme="dark"]) .rp-public,
-html:not([data-rp-theme="dark"]) .rp-public-portal { --rp-action: var(--seal-action, #0F5A44); --rp-action-hover: #0b4a38; }
+html:not([data-rp-theme="dark"]) .rp-public-portal { --rp-action: var(--seal-action, var(--o-0f5a44, #0F5A44)); --rp-action-hover: #0b4a38; }
 /* Buttons painted with the old ink (their own rules read --rp-green-700, and --rp-green-900 on hover). */
 html:not([data-rp-theme="dark"]) .rp-public :is(.btn-primary, .cp-cta:not(.cp-cta--ghost), .cb-apply, .ob-apply, .ib-apply, .lb-apply, .cs-apply, .wd-cta, .wb-apply, .lf-go, .lrow-apply, .bp-cta, .hco-pts-go, .rw-btn, .rp-shell-signup, .tr-open, .dh-pb-cta, .hf-cta-solid, .hf-product-link),
 html:not([data-rp-theme="dark"]) .rp-public-portal .btn-primary { --rp-green-700: var(--rp-action); --rp-green-900: var(--rp-action-hover); }
@@ -1165,7 +1165,7 @@ html:not([data-rp-theme="dark"]) .rp-public .rw-tag { background: #ffffff; color
 .rp-shell-footer .rp-shell-footer-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .rp-shell-footer .rp-shell-footer-brand .rp-shell-footer-line { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.6; color: #d8ebe1; }
 /* The hero button's little icon tile: brand green with a white wallet, not a black tile. */
-html:not([data-rp-theme="dark"]) .rp-home .gh a.gh-cta .gh-app { background: linear-gradient(160deg, #157a5b, #0b4433); box-shadow: none; }
+html:not([data-rp-theme="dark"]) .rp-home .gh a.gh-cta .gh-app { background: linear-gradient(160deg, #157a5b, var(--o-0b4433, #0b4433)); box-shadow: none; }
 html:not([data-rp-theme="dark"]) .rp-home .gh a.gh-cta .gh-app svg { color: #ffffff; }
 /* «كيف نشتغل؟» numbers: the action green with white figures (the lime was the old accent). */
 html:not([data-rp-theme="dark"]) .hco-step-num { background: var(--rp-action); color: #ffffff; }
@@ -1186,7 +1186,7 @@ html:not([data-rp-theme="dark"]) .rp-public :is(.rp-mega-trigger[data-state=open
 html:not([data-rp-theme="dark"]) .rp-public .mw-asked { background: #ffffff; box-shadow: inset 0 0 0 1px var(--rp-line); }
 html:not([data-rp-theme="dark"]) .rp-public .mw-asked p { color: var(--rp-ink-900); }
 html:not([data-rp-theme="dark"]) .rp-public .mw-asked b { color: var(--rp-money); }
-html:not([data-rp-theme="dark"]) .rp-public .mw-total:not(.is-minus) .mw-total-figure { color: #7ee8b8; }
+html:not([data-rp-theme="dark"]) .rp-public .mw-total:not(.is-minus) .mw-total-figure { color: var(--o-7ee8b8, #7ee8b8); }
 /* The hero title keeps «بطاقتين أو ثلاث» on one line. */
 #dh-hero-title .gh-cash { white-space: nowrap; }
 

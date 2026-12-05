@@ -20,7 +20,7 @@ export function signOf(ref: Commitment["ref"] | undefined, source?: string, name
   if (ref?.type === "mobile") { const b = MOBILE_BRANDS.find((x) => x.id === MOBILE_PLANS.find((p) => p.id === ref.plan)?.brand); if (b) return { nameAr: b.nameAr, logo: b.logo }; }
   if (ref?.type === "service") { const s = SERVICES.find((x) => x.id === ref.service); if (s) return { nameAr: s.nameAr, logo: s.logo }; }
   // A phone company's bill read from his statement carries no plan: its name says whose it is.
-  if (name) { const b = MOBILE_BRANDS.find((x) => x.id === operatorOf({ ref: ref ?? null, name })); if (b) return { nameAr: b.nameAr, logo: b.logo }; }
+  if (name) { const b = MOBILE_BRANDS.find((x) => x.id === operatorOf({ ref: ref ?? undefined, name })); if (b) return { nameAr: b.nameAr, logo: b.logo }; }
   const h = source ? host(source) : "";
   if (h) { const b = [...MOBILE_BRANDS, ...SERVICES].find((x) => x.source && host(x.source) === h); if (b) return { nameAr: b.nameAr, logo: b.logo }; }
   return null;

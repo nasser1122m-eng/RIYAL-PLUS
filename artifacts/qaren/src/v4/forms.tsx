@@ -110,7 +110,7 @@ export function AddCommitSheet({ open, onOpenChange, onSaved, item }: { open: bo
     const day = /^\d{4}-\d{2}-\d{2}$/.test(next) ? next : null;
     // A changed amount is no longer the published price of the plan it was tied to: the tie stays only with the amount.
     const items = item
-      ? state.items.map((c) => (c.id === item.id ? { ...c, name: clean.slice(0, 60), amount: sar, every, next: day, ...(sar !== c.amount || every !== c.every ? { ref: null } : {}) } : c))
+      ? state.items.map((c) => (c.id === item.id ? { ...c, name: clean.slice(0, 60), amount: sar, every, next: day, ...(sar !== c.amount || every !== c.every ? { ref: undefined } : {}) } : c))
       : [...state.items, blank({ name: clean.slice(0, 60), amount: sar, every, next: day })];
     done(saveCommit({ ...state, items }));
   };

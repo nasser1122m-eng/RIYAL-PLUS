@@ -14,7 +14,7 @@
   transition: border-color .15s, box-shadow .15s;
 }
 .ryp-bubble b { font-size: 16px; font-weight: 800; color: var(--rp-green-ink); }
-.ryp-go { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 14px; font-weight: 800; color: var(--rp-green-800, #0f5a42); }
+.ryp-go { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 14px; font-weight: 800; color: var(--rp-green-800, var(--o-0f5a42, #0f5a42)); }
 .ryp:hover .ryp-bubble { border-color: var(--rp-green-900); box-shadow: 0 8px 22px rgba(11, 59, 45, .12); }
 
 .ryp-compact { margin: 0 0 14px; align-items: center; }
@@ -35,7 +35,7 @@
 /* Islamic-only filter on the cards page (it used to live inside the old wallet designer). */
 .rp-islamic-toggle {
   min-height: 36px; padding: 0 14px; border-radius: var(--seal-r-pill, 999px); cursor: pointer;
-  border: 1.5px solid var(--rp-line-strong, #c9d6cf); background: var(--rp-surface);
+  border: 1.5px solid var(--rp-line-strong, var(--o-c9d6cf, #c9d6cf)); background: var(--rp-surface);
   font-size: 13px; font-weight: 700; color: var(--rp-ink-900);
 }
 .rp-islamic-toggle.is-on { background: var(--rp-lime); border-color: var(--rp-green-900); color: var(--rp-green-900); }

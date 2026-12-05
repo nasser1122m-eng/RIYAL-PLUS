@@ -74,8 +74,14 @@ const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
  */
 
 /** The card as the rest of the site shows it: its own picture where the catalogue has one, else the bank's face (name, mark, colour). */
+/**
+ * 6 Dec 2026 (Renad: «حط صور لبطاقات حقيقية مثل هذولي»): the example's wallet is the real cards she chose. Their
+ * pictures are the catalogue's own; where a record holds none, the site's kept official picture of that card is drawn.
+ */
+const EXAMPLE_CARDS = ["enbd-mazeed-platinum", "riyad-visa-signature-cashback-islamic", "sab-cashback-visa"];
+const CARD_PICS: Record<string, string> = Object.fromEntries(EXAMPLE_CARDS.map((s) => [s, `/assets/cards/official/${s}.png`]));
 function CardPic({ card, small = false }: { card: CreditCard; small?: boolean }) {
-  return <span className={`v4-face${small ? " v4-face--s" : ""}`}><CardRender size={small ? "sm" : "md"} color={card.cardArtColor} bankName={card.bank.nameAr} bank={card.bank} cardName={card.nameAr} imageUrl={card.imageUrl} network={card.network} tier={card.tier} /></span>;
+  return <span className={`v4-face${small ? " v4-face--s" : ""}`}><CardRender size={small ? "sm" : "md"} color={card.cardArtColor} bankName={card.bank.nameAr} bank={card.bank} cardName={card.nameAr} imageUrl={card.imageUrl ?? CARD_PICS[card.slug]} network={card.network} tier={card.tier} /></span>;
 }
 
 /**
@@ -92,10 +98,15 @@ function CardsScene() {
   const ref = useRef<HTMLDivElement>(null);
   const step = useScene(CARDS_AT, 5200, useInView(ref));
   const done = step >= 5;
-  const { state, reply } = useHoldings([], 8000, EXAMPLE_SPEND, "cash", false, true);
   const { data: catalogue = [] } = useListCards({ limit: 250 });
+  // The example's wallet is the cards she chose (those the catalogue holds); the engine says which of them pays each
+  // row and what they return. When the catalogue
+  // does not hold them, the engine picks the wallet itself, as before.
+  const mine = useMemo(() => EXAMPLE_CARDS.map((slug) => catalogue.find((c) => c.slug === slug)?.id).filter((id): id is number => id != null), [catalogue]);
+  const ids = mine.length >= 2 ? mine : [];
+  const { state, reply } = useHoldings(ids, 8000, EXAMPLE_SPEND, "cash", false, true);
   const real = useMemo(() => {
-    const wallet = state === "done" ? reply?.suggested?.holdings : null;
+    const wallet = state === "done" ? (ids.length ? reply?.holdings : reply?.suggested?.holdings) : null;
     if (!wallet) return null;
     const rows = BEST.map((r) => {
       const line = wallet.guide.find((g) => g.category === r.key);
@@ -105,7 +116,7 @@ function CardsScene() {
     if (rows.some((x) => !x)) return null;
     const cards = [...new Map(rows.map((x) => [x!.card.id, x!.card])).values()];
     return { rows: rows as { card: CreditCard; rate: string }[], cards, monthly: Math.floor(wallet.net / 12), yearly: Math.floor(wallet.net) };
-  }, [state, reply, catalogue]);
+  }, [state, reply, catalogue, ids.length]);
   const cash = useCount(done ? (real ? real.monthly : 224) : real ? 0 : 74, 700, real ? 0 : 74, step === 0);
   return (
     <div className="v4-scene" ref={ref}>

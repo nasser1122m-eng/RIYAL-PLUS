@@ -69,3 +69,13 @@ export function tabOf(loc: string): SiteTab | null {
   if (path === DEALS) return "deals";
   return null;
 }
+
+/**
+ * 6 Dec 2026 (Renad: «حوّل الصفحات القديمة إلى الجديدة»): the plain addresses of «التزاماتي», «صرفي», «عروضي» and
+ * the shops open the new pages (App.tsx). What the new pages cannot do yet (add, edit, upload an invoice) is still
+ * on the older ones, reached by these addresses, which the redirect leaves alone.
+ */
+export const OLD_OF: Record<string, string> = { [SUBS]: "/v4/subscriptions", [DAILY]: "/v4/dashboard" };
+/** The shops and «عروضي», while they wait (lib/features.ts SHOPS_LATER): these addresses open the home page. */
+export const SHOPS_PAGES = [DEALS, "/shops", "/v4/shops"];
+export const editOf = (href: string) => `${href}?edit=1`;

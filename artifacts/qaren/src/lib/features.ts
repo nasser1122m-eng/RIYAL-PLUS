@@ -214,3 +214,10 @@ export const SAMPLE_FIRST = true;
  * pages are built and the addresses are swapped together.
  */
 export const V4_HOME = true;
+
+/**
+ * 6 Dec 2026 (Renad: «اخفي عروضي اللي فيها خريطة ومتاجر، هذا بعدين بننزله؛ بنعتمد الثلاث خدمات حالياً»): the shops
+ * and «عروضي» (the map, the trial shops, the invoice) wait. While this is on they are in no menu, their addresses
+ * open the home page, and no window offers the invoice. Nothing of theirs is removed: switch it off to bring them back.
+ */
+export const SHOPS_LATER = true;

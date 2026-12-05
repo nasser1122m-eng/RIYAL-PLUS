@@ -4,21 +4,21 @@
  */
 :root {
   /* Colour */
-  --k-action: var(--seal-action, #0F5A44);          /* buttons, chosen chips and tiles, the current menu item, progress fill */
+  --k-action: var(--seal-action, var(--o-0f5a44, #0F5A44));          /* buttons, chosen chips and tiles, the current menu item, progress fill */
   --k-on-action: #FFFFFF;       /* text on the action colour and on panels */
-  --k-panel: #0B4433;           /* dark panels only: the home hero, the wallet total, the footer */
-  --k-money: #0A7A50;           /* riyals that come back, on light; nothing else */
-  --k-money-on-panel: #7EE8B8;  /* riyals that come back, on a panel */
-  --k-ink: #10201A;             /* text, spend, fees, prices */
-  --k-ink-2: #3B4A43;           /* secondary text */
-  --k-line: #DCE5DF;            /* borders */
-  --k-control: #C3CFC7;         /* control borders */
-  --k-page: #F6F8F7;            /* page background */
+  --k-panel: var(--o-0b4433, #0B4433);           /* dark panels only: the home hero, the wallet total, the footer */
+  --k-money: var(--o-0a7a50, #0A7A50);           /* riyals that come back, on light; nothing else */
+  --k-money-on-panel: var(--o-7ee8b8, #7EE8B8);  /* riyals that come back, on a panel */
+  --k-ink: var(--o-10201a, #10201A);             /* text, spend, fees, prices */
+  --k-ink-2: var(--o-3b4a43, #3B4A43);           /* secondary text */
+  --k-line: var(--o-dce5df, #DCE5DF);            /* borders */
+  --k-control: var(--o-c3cfc7, #C3CFC7);         /* control borders */
+  --k-page: var(--o-f6f8f7, #F6F8F7);            /* page background */
   --k-surface: #FFFFFF;         /* cards and tiles */
-  --k-soft: #F1F6F2;            /* soft tile */
-  --k-chosen: #E6F4EC;          /* a chosen tile's fill */
-  --k-label-bg: #E7EDE9;        /* «تقدير», «مثال», «قريباً», «مُموّل» */
-  --k-label-text: #3B4A43;
+  --k-soft: var(--o-f1f6f2, #F1F6F2);            /* soft tile */
+  --k-chosen: var(--o-e6f4ec, #E6F4EC);          /* a chosen tile's fill */
+  --k-label-bg: var(--o-e7ede9, #E7EDE9);        /* «تقدير», «مثال», «قريباً», «مُموّل» */
+  --k-label-text: var(--o-3b4a43, #3B4A43);
   --k-warning: #B3261E;         /* only «ينتهي اليوم» and errors */
   /* Points: later, behind SHOP_POINTS. Not used in loop 1. */
   --k-points-chip: #F6C86B;

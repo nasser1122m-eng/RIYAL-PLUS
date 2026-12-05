@@ -168,15 +168,15 @@ html[data-rp-theme="dark"] .rp-home .gh a.gh-second, html[data-rp-theme="dark"] 
 @media (max-width: 899px) { .gh-cta { white-space: nowrap; } .gh-cta > svg:last-child { display: none; } }
 @media (max-width: 899px) { .gh-cta { font-size: 16px; padding-inline: 10px 16px; } }
 /* 16 Nov 2026 (owner: «with colors»): cashback in mint, points in gold, the figure in white. */
-.gh-copy h1 .gh-cash { color: #7ee8b8; font-weight: 800; }
+.gh-copy h1 .gh-cash { color: var(--o-7ee8b8, #7ee8b8); font-weight: 800; }
 .gh-copy h1 .gh-pts { color: #f6c86b; font-weight: 800; }
 .gh-copy p .gh-num { color: #fff; font-weight: 800; white-space: nowrap; }
 .gh-copy h1 .gh-x { display: inline; color: #fff; }
 .gh-lead2 { margin: 10px 0 -4px !important; font-size: 17px !important; font-weight: 700 !important; color: #f5f6f8 !important; }
 .gh-lead2 .gh-cash, .gh-second .gh-pts { font-weight: 800; }
-.gh-lead2 .gh-cash { color: #7ee8b8; }
+.gh-lead2 .gh-cash { color: var(--o-7ee8b8, #7ee8b8); }
 html[data-rp-theme="dark"] .rp-home .gh a.gh-second b.gh-pts { color: #f6c86b; }
-html[data-rp-theme="dark"] .rp-home .gh a.gh-second b.gh-cash { color: #7ee8b8; }
+html[data-rp-theme="dark"] .rp-home .gh a.gh-second b.gh-cash { color: var(--o-7ee8b8, #7ee8b8); }
 @media (max-width: 899px) { .gh-lead2 { font-size: 15px !important; } }
 @media (max-width: 899px) { .gh-cta { white-space: normal; text-align: center; line-height: 1.35; padding: 8px 16px; } .gh-cta > .gh-app { display: none; } }
 
