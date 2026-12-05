@@ -309,7 +309,7 @@ export default function V4Home() {
           <div className="v4-wrap">
             <div className="v4-intro">
               <div><Eyebrow num="02" label="الاشتراكات والالتزامات" /><h2 id="v4-subs-title" className="v4-section">كل التزاماتك<br /><span className="v4-tone">في صفحة واحدة.</span></h2></div>
-              <div className="v4-intro-side"><p className="v4-lead">نذكّرك قبل كل تجديد، ونوريك البديل الأرخص لنفس الخدمة.</p><Link href="/commitments" className="v4-btn v4-btn--second" data-testid="v4-link-subs"><Plus aria-hidden />تابع اشتراكاتك</Link></div>
+              <div className="v4-intro-side"><p className="v4-lead">نذكّرك قبل كل تجديد، ونوريك البديل الأرخص لنفس الخدمة.</p><Link href="/v4/subscriptions" className="v4-btn v4-btn--second" data-testid="v4-link-subs"><Plus aria-hidden />تابع اشتراكاتك</Link></div>
             </div>
             <SubsScene />
           </div>
@@ -319,7 +319,7 @@ export default function V4Home() {
           <div className="v4-wrap">
             <div className="v4-intro">
               <div><Eyebrow num="03" label="الصرف اليومي" /><h2 id="v4-spend-title" className="v4-section">تعرف نهاية الشهر<br /><span className="v4-tone">قبل ما تجي.</span></h2></div>
-              <div className="v4-intro-side"><p className="v4-lead">نتابع صرفك يوم بيوم، وننبّهك قبل ما تتجاوز الميزانية.</p><Link href="/daily" className="v4-btn v4-btn--inverse" data-testid="v4-link-daily"><Plus aria-hidden />تابع صرفك</Link></div>
+              <div className="v4-intro-side"><p className="v4-lead">نتابع صرفك يوم بيوم، وننبّهك قبل ما تتجاوز الميزانية.</p><Link href="/v4/insights" className="v4-btn v4-btn--inverse" data-testid="v4-link-daily"><Plus aria-hidden />تابع صرفك</Link></div>
             </div>
             <SpendScene />
           </div>
@@ -358,7 +358,7 @@ export default function V4Home() {
                     <span className="v4-offer-rate"><b className="v4-num v4-title v4-gain">{pct}</b><span className="v4-label">كاش باك</span></span>
                   </div>
                 ))}
-                <div className="v4-offers-more"><Link href="/deals" className="v4-btn v4-btn--second" data-testid="v4-link-deals"><Plus aria-hidden />تصفّح كل المتاجر</Link></div>
+                <div className="v4-offers-more"><Link href="/v4/shops" className="v4-btn v4-btn--second" data-testid="v4-link-deals"><Plus aria-hidden />تصفّح كل المتاجر</Link></div>
               </div>
             </div>
           </div>
