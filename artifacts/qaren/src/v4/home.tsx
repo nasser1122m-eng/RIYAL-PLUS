@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowLeft, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, Fuel, Info, ListChecks, PieChart, Play, Plus, Route, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
+import { ArrowDown, ArrowLeft, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, Fuel, Info, ListChecks, LockKeyhole, PieChart, Play, Plus, Route, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { useHoldings } from "@/components/rp/wallet-phone";
 import { num } from "@/lib/my-wallet";
@@ -272,7 +272,8 @@ export default function V4Home() {
                   <a href="#v4-how" className="v4-btn v4-btn--second v4-only-desk">شوف كيف يعمل</a>
                 </div>
                 <ul className="v4-trust" data-testid="v4-trust">
-                  {["بدون تسجيل", "بدون أرقام بطاقات", "ترتيب غير مدفوع"].map((t) => <li key={t}>{t}</li>)}
+                  <li><LockKeyhole aria-hidden />خصوصيتك أولاً</li>
+                  <li><CardIcon aria-hidden />بدون أرقام بطاقات</li>
                 </ul>
               </div>
             </div>
