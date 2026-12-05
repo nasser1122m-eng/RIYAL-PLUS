@@ -103,35 +103,42 @@ function CardPic({ card, small = false }: { card: Pick<CreditCard, "imageUrl" | 
 }
 
 type WalletUse = { category: string; categoryAr: string; monthly: number; ratePct: number | null };
-type WalletRow = { key: string; card: CreditCard | undefined; name: string; tag?: { text: string; warn?: boolean }; uses: WalletUse[]; idle: string; line: string; net: number | null };
+type WalletRow = { key: string; card: CreditCard | undefined; name: string; tag?: { text: string; warn?: boolean }; uses: WalletUse[]; idle: string; fee: string | null; net: number | null };
 
 /**
- * One card of a wallet, drawn the same in «محفظتك الآن» and in the wallet we suggest so the two can be read side by
- * side: its picture and name, where he pays with it (the kinds of his spend the engine gives to this card, each with
- * the month's spend on it and the card's rate), and what it returns in a year after its own fee. Every figure is
- * the engine's; nothing is worked out here.
+ * «10% المطاعم · 5% البقالة»: the kinds a card is paid with, the ones with the same rate together, the highest rate
+ * first. The lowest rate, when it carries the rest of his spend or three kinds or more, reads «على الباقي» (as the
+ * ranked table words a card's rates), so a card is one short line.
  */
-/** «10% المطاعم · 5% البقالة»: the kinds a card is paid with, the ones with the same rate together, the highest rate first. */
 function usesAr(uses: WalletUse[]): string {
-  const groups = new Map<number | null, string[]>();
-  for (const g of uses) groups.set(g.ratePct, [...(groups.get(g.ratePct) ?? []), g.categoryAr]);
-  return [...groups].sort((x, y) => (y[0] ?? -1) - (x[0] ?? -1)).map(([rate, names]) => `${rate != null ? `${pctAr(rate)} ` : ""}${listAr(names)}`).join(" · ");
+  const groups = new Map<number | null, WalletUse[]>();
+  for (const g of uses) groups.set(g.ratePct, [...(groups.get(g.ratePct) ?? []), g]);
+  const sorted = [...groups].sort((x, y) => (y[0] ?? -1) - (x[0] ?? -1));
+  return sorted.map(([rate, kinds], i) => {
+    const rest = i === sorted.length - 1 && (kinds.length >= 3 || kinds.some((k) => k.category === "other"));
+    const what = rest ? (sorted.length === 1 ? "على كل مشترياتك" : "على الباقي") : listAr(kinds.map((k) => k.categoryAr));
+    return `${rate != null ? `${pctAr(rate)} ` : ""}${what}`;
+  }).join(" · ");
 }
 
+/**
+ * One card of a wallet, one row, drawn the same in «محفظتك الآن» and in the wallet we suggest so the two can be read
+ * side by side: its picture and name, where he pays with it, and what it returns in a year after its own fee. Every
+ * figure is the engine's; nothing is worked out here.
+ */
 function WalletCard({ row, testId }: { row: WalletRow; testId: string }) {
   return (
     <li data-testid={testId}>
-      <div className="v4-wcard-top">
-        <CardPic card={row.card} />
-        <span className="v4-row-main"><b>{row.name}</b>{row.tag && <span className={`v4-tag${row.tag.warn ? " v4-tag--warn" : ""}`}>{row.tag.text}</span>}</span>
-      </div>
-      {row.uses.length
-        ? <p className="v4-wcard-where" data-testid={`${testId}-where`}><span className="v4-small">ادفع بها في</span><b>{usesAr(row.uses)}</b></p>
-        : <p className="v4-small">{row.idle}</p>}
-      <p className="v4-wcard-sum">
-        <span className="v4-small">{row.line}</span>
-        <span className="v4-wcard-net"><b className={`v4-num ${row.net != null && row.net > 0 ? "v4-gain" : ""}`}>{row.net == null ? "غير محسوبة" : row.net < 0 ? `−${num(-row.net)}` : row.net > 0 ? `+${num(row.net)}` : "0"}</b>{row.net != null && <span className="v4-small">ر.س بالسنة</span>}</span>
-      </p>
+      <CardPic card={row.card} small />
+      <span className="v4-row-main">
+        <b>{row.name}</b>
+        <span className="v4-small" data-testid={`${testId}-where`}>{row.uses.length ? usesAr(row.uses) : row.idle}</span>
+        {row.tag && <span className={`v4-tag${row.tag.warn ? " v4-tag--warn" : ""}`}>{row.tag.text}</span>}
+      </span>
+      <span className="v4-wcard-net">
+        <b className={`v4-num ${row.net != null && row.net > 0 ? "v4-gain" : ""}`}>{row.net == null ? "غير محسوبة" : row.net < 0 ? `−${num(-row.net)}` : row.net > 0 ? `+${num(row.net)}` : "0"}</b>
+        <span className="v4-small">{row.net != null ? "ر.س بالسنة" : ""}{row.fee ? `${row.net != null ? " · " : ""}${row.fee}` : ""}</span>
+      </span>
     </li>
   );
 }
@@ -284,17 +291,17 @@ export default function V4Cards() {
   // Both wallets as rows of the same shape. A card's line is what it earns and its fee; its figure is the two
   // together (the engine's `net`), so each column adds up to the total over it. A mada card is listed with 0: it is in
   // no figure (the older page: «بمدى: 0»). A held card the suggested wallet leaves out is marked in his own column.
-  const feeAr2 = (c: { fee: number; feeKnown: boolean }) => (!c.feeKnown ? "رسومها غير معلنة" : c.fee > 0 ? `رسومها ${num(c.fee)}` : "بدون رسوم");
+  const feeAr2 = (c: { fee: number; feeKnown: boolean }) => (!c.feeKnown ? "رسومها غير معلنة" : c.fee > 0 ? `بعد رسوم ${num(c.fee)}` : null);
   const rowOf = (c: NonNullable<HoldingsReply["holdings"]>["cards"][number], guide: NonNullable<HoldingsReply["holdings"]>["guide"], tag?: WalletRow["tag"]): WalletRow => ({
     key: String(c.cardId), card: byId.get(c.cardId), name: byId.get(c.cardId)?.nameAr ?? "بطاقة", tag,
     uses: guide.filter((g) => g.cardId === c.cardId && g.monthly > 0), idle: "بدون دور على صرفك",
-    line: c.priced ? `ترجع ${num(c.rewardsSar)} · ${feeAr2(c)}` : "غير محسوبة", net: c.priced ? c.net : null,
+    fee: c.priced ? feeAr2(c) : null, net: c.priced ? c.net : null,
   });
   const leftOut = useMemo(() => new Set((suggested?.costly ?? []).map((c) => c.cardId)), [suggested]);
   const heldRows: WalletRow[] = (() => {
     const h = reply?.holdings;
     const credit = (h?.cards ?? []).filter((c) => choice.ids.includes(c.cardId)).map((c) => rowOf(c, h?.guide ?? [], leftOut.has(c.cardId) ? { text: c.net < 0 ? "نقترح تشيلها" : "ما تحتاجها مع المقترحة", warn: true } : undefined));
-    const mada = heldMada(choice.mada, madaCards(personal)).map((c): WalletRow => ({ key: `mada-${c.bank.slug}`, card: c, name: c.nameAr, uses: [], idle: "مدى: بدون مكافآت", line: "ترجع 0 · بدون رسوم", net: 0 }));
+    const mada = heldMada(choice.mada, madaCards(personal)).map((c): WalletRow => ({ key: `mada-${c.bank.slug}`, card: c, name: c.nameAr, uses: [], idle: "مدى: بدون مكافآت", fee: null, net: 0 }));
     return [...credit, ...mada];
   })();
   // The wallet we suggest: the cards with a part in it, the one that returns most first. A held card that stays with
@@ -302,7 +309,6 @@ export default function V4Cards() {
   const added = useMemo(() => new Set((suggested?.added ?? []).map((a) => a.cardId)), [suggested]);
   const planRows: WalletRow[] = (wallet?.cards ?? []).filter((c) => wallet!.guide.some((g) => g.cardId === c.cardId && g.monthly > 0)).sort((x, y) => y.net - x.net).map((c) => rowOf(c, wallet!.guide, heldIds.has(c.cardId) ? { text: "بطاقتك الحالية" } : added.has(c.cardId) ? { text: "نقترح تضيفها" } : undefined));
   const planIdle = (wallet?.cards ?? []).filter((c) => !wallet!.guide.some((g) => g.cardId === c.cardId && g.monthly > 0));
-  const heldNetNow = new Map((reply?.holdings?.cards ?? []).map((c) => [c.cardId, c.net]));
   const parts = spend
     ? [...WALLET_CATS.map((c) => ({ label: c.label, value: spend[c.key] ?? 0 })), { label: "باقي مصاريفك", value: Math.max(0, spend.monthlyTotal - WALLET_CATS.reduce((t, c) => t + (spend[c.key] ?? 0), 0)) }].filter((p) => p.value > 0).sort((a, b) => b.value - a.value)
     : [];
@@ -370,38 +376,23 @@ export default function V4Cards() {
           <div className="v4-versus" data-testid="v4-cards-versus">
             <section className="v4-mod v4-wallet" data-testid="v4-cards-held" aria-labelledby="v4-held-title">
               <div className="v4-wallet-top">
-                <div>
-                  <h2 id="v4-held-title" className="v4-h3">محفظتك الآن</h2>
-                  {suggested?.heldNet != null
-                    ? <p className="v4-wallet-line">ترجع <b className="v4-num">{num(suggested.heldNet)}</b> ر.س بالسنة {yours}، بعد الرسوم.</p>
-                    : <p className="v4-wallet-line">أضف بطاقاتك ونحسب كم ترجع لك كل وحدة.</p>}
-                </div>
-                <button type="button" className="v4-btn v4-btn--second" onClick={() => setPicking(true)} data-testid={heldRows.length ? "v4-cards-link-held" : "v4-cards-link-add"}>{heldRows.length ? <><Pencil aria-hidden />غيّر بطاقاتك</> : <><Plus aria-hidden />أضف بطاقاتك</>}</button>
+                <h2 id="v4-held-title" className="v4-h3">محفظتك الآن</h2>
+                <button type="button" className="v4-textbtn" onClick={() => setPicking(true)} data-testid={heldRows.length ? "v4-cards-link-held" : "v4-cards-link-add"}>{heldRows.length ? "غيّر بطاقاتك" : "أضف بطاقاتك"}</button>
               </div>
               {heldRows.length === 0
-                ? <p className="v4-wallet-none" data-testid="v4-cards-held-none">ما أضفت بطاقة بعد.</p>
+                ? <p className="v4-wallet-none" data-testid="v4-cards-held-none">ما أضفت بطاقة بعد. أضف بطاقاتك ونحسب كم ترجع لك.</p>
                 : <ul className="v4-wcards">{heldRows.map((h) => <WalletCard key={h.key} row={h} testId={`v4-held-row-${h.key}`} />)}</ul>}
             </section>
 
             {suggested && wallet && (
-              <section className="v4-wallet v4-best v4-on-ink v4-plus" data-testid="v4-cards-wallet" aria-labelledby="v4-best-title">
+              <section className="v4-mod v4-wallet v4-wallet--plan" data-testid="v4-cards-wallet" aria-labelledby="v4-best-title">
                 <div className="v4-wallet-top">
-                  <div>
-                    <h2 id="v4-best-title" className="v4-h3">المحفظة المقترحة {yours}</h2>
-                    <p className="v4-wallet-line">ترجع ≈ <b className="v4-num v4-gain">{num(suggested.net)}</b> ر.س بالسنة بعد الرسوم{suggested.gap != null && suggested.gap > 0 && <>، يعني <span className="v4-num">+{num(suggested.gap)}</span> عن محفظتك</>}.</p>
-                  </div>
-                  <Link href={V4_START} className="v4-btn v4-btn--inverse" data-testid="v4-cards-link-design">صمّم محفظتي</Link>
+                  <h2 id="v4-best-title" className="v4-h3">المحفظة المقترحة {yours}</h2>
+                  <Link href={V4_START} className="v4-textbtn" data-testid="v4-cards-link-design">صمّم محفظتي</Link>
                 </div>
                 <ul className="v4-wcards">{planRows.map((r) => <WalletCard key={r.key} row={r} testId={`v4-wallet-row-${r.key}`} />)}</ul>
                 {planIdle.map((c) => (
                   <p className="v4-small" key={c.cardId} data-testid={`v4-wallet-idle-${c.cardId}`}>{name(c.cardId)}: ما لها دور في هذي المحفظة، وما تكلّفك شي.</p>
-                ))}
-                {suggested.costly.map((c) => (
-                  <p className="v4-small v4-best-costly" key={c.cardId} data-testid={`v4-wallet-costly-${c.cardId}`}>
-                    {(heldNetNow.get(c.cardId) ?? -1) < 0
-                      ? <>{name(c.cardId)} تكلّفك <span className="v4-num">{num(c.costs)}</span> ر.س بالسنة أكثر مما ترجع على صرفك: نقترح تشيلها.</>
-                      : <>{name(c.cardId)} ما يبقى لها دور مع هذي المحفظة، وتكلّفك <span className="v4-num">{num(c.costs)}</span> ر.س بالسنة: نقترح تشيلها.</>}
-                  </p>
                 ))}
               </section>
             )}
