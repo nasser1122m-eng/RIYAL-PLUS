@@ -320,6 +320,55 @@
   .v4 .v4-foot-bot { margin-top: 32px; }
 }
 
+/*
+ * Motion (5 Dec 2026): the home's three panels tell a short story and a notice rises at its end. The durations and
+ * easings are the fintech design system's (120 / 160 / 240ms, standard and emphasized), kept in one place; a visitor
+ * who asked his device for less motion gets every story at its last step, with nothing moving.
+ */
+.v4 { --v4-dur-fast: 120ms; --v4-dur-base: 160ms; --v4-dur-slow: 240ms; --v4-dur-draw: 700ms; --v4-ease: cubic-bezier(.2, 0, 0, 1); --v4-ease-em: cubic-bezier(.3, 0, 0, 1.2); }
+@media (prefers-reduced-motion: reduce) { .v4 { --v4-dur-fast: 0ms; --v4-dur-base: 0ms; --v4-dur-slow: 0ms; --v4-dur-draw: 0ms; } }
+.v4 .v4-scene { position: relative; }
+.v4 .v4-toast { position: absolute; inset-inline-end: 24px; bottom: -28px; z-index: 3; display: flex; align-items: flex-start; gap: 12px; width: max-content; max-width: min(380px, calc(100% - 32px)); padding: 14px 16px; border: 1px solid var(--v4-line); border-inline-start: 4px solid var(--v4-brand); border-radius: 12px; background: var(--v4-surface); color: var(--v4-ink); box-shadow: 0 16px 40px rgb(11 15 20 / .18); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity var(--v4-dur-slow) var(--v4-ease), transform var(--v4-dur-slow) var(--v4-ease-em); }
+.v4 .v4-toast[data-show="1"] { opacity: 1; transform: none; }
+.v4 .v4-toast--warning { border-inline-start-color: var(--v4-amber); }
+.v4 .v4-toast > svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--v4-gain); }
+.v4 .v4-toast--warning > svg { color: var(--v4-warn); }
+.v4 .v4-toast-title { font-weight: 500; font-size: 16px; line-height: 1.5; color: var(--v4-ink); }
+.v4 .v4-toast-msg { font-size: 14px; line-height: 1.55; color: var(--v4-ink-2); }
+.v4 .v4-toast--top { top: 24px; bottom: auto; }
+.v4 .v4-toast--plot { inset-inline: auto; left: 16px; bottom: 16px; }
+.v4 .v4-row { transition: background-color var(--v4-dur-slow) var(--v4-ease); }
+.v4 .v4-row.is-lit { background: var(--v4-gain-soft); }
+.v4 :is(.v4-rate, .v4-total s, .v4-total svg, .v4-total .v4-tag, .v4-was, .v4-plot-dot)[data-in] { transition: opacity var(--v4-dur-slow) var(--v4-ease), transform var(--v4-dur-slow) var(--v4-ease-em); }
+.v4 :is(.v4-rate, .v4-total s, .v4-total svg, .v4-total .v4-tag, .v4-was, .v4-plot-dot)[data-in="0"] { opacity: 0; }
+.v4 .v4-plot-dot[data-in="0"] { transform: scale(.4); }
+.v4 .v4-plot-dot[data-in="1"] { transition-delay: calc(var(--v4-dur-draw) * .85); }
+.v4 .v4-wallet .v4-bank[data-in] { transition: opacity var(--v4-dur-slow) var(--v4-ease), transform var(--v4-dur-slow) var(--v4-ease-em), filter var(--v4-dur-slow) var(--v4-ease); }
+.v4 .v4-wallet .v4-bank[data-in="0"] { opacity: .3; filter: grayscale(1); transform: translateY(6px); }
+.v4 .v4-cardname .v4-chip { transition: background-color var(--v4-dur-slow) var(--v4-ease); }
+.v4 .v4-note[data-in] { transition: opacity var(--v4-dur-slow) var(--v4-ease); }
+.v4 .v4-note[data-in="0"] { opacity: .35; }
+.v4 .v4-was { font-size: 14px; color: var(--v4-ink-2); }
+.v4 .v4-track[data-in] i { transition: width var(--v4-dur-draw) var(--v4-ease); }
+.v4 .v4-track[data-in="0"] i { width: 0; }
+.v4 .v4-plot-layer { position: absolute; inset: 0; clip-path: inset(0 0 0 100%); transition: clip-path var(--v4-dur-draw) var(--v4-ease), opacity var(--v4-dur-slow) var(--v4-ease); }
+.v4 .v4-plot-layer[data-in="1"] { clip-path: inset(0 0 0 0); }
+.v4 .v4-plot-layer[data-dim="1"] { opacity: .45; }
+@media (prefers-reduced-motion: no-preference) {
+  .v4 .v4-hero .v4-bars i { transform-origin: bottom; animation: v4-rise var(--v4-dur-draw) var(--v4-ease) both; }
+  .v4 .v4-hero .v4-bars li:nth-child(2) i { animation-delay: calc(var(--v4-dur-fast) * .5); }
+  .v4 .v4-hero .v4-bars li:nth-child(3) i { animation-delay: calc(var(--v4-dur-fast) * 1); }
+  .v4 .v4-hero .v4-bars li:nth-child(4) i { animation-delay: calc(var(--v4-dur-fast) * 1.5); }
+  .v4 .v4-hero .v4-bars li:nth-child(5) i { animation-delay: calc(var(--v4-dur-fast) * 2); }
+  .v4 .v4-hero .v4-bars li:nth-child(6) i { animation-delay: calc(var(--v4-dur-fast) * 2.5); }
+  .v4 .v4-hero .v4-split i { transform-origin: right; animation: v4-grow var(--v4-dur-draw) var(--v4-ease) var(--v4-dur-slow) both; }
+}
+@keyframes v4-rise { from { transform: scaleY(0); } }
+@keyframes v4-grow { from { transform: scaleX(0); } }
+@media (max-width: 860px) {
+  .v4 .v4-toast, .v4 .v4-toast--top { inset-inline: 12px; top: auto; bottom: -66px; width: auto; max-width: none; }
+}
+
 /* ---------- App pages: the frame drawn in Figma (side menu, top bar, the page on the canvas) ---------- */
 .v4.v4-app { display: flex; align-items: stretch; min-height: 100vh; background: var(--v4-canvas); font-size: 15px; line-height: 1.6; overflow-x: visible; }
 @media (min-width: 861px) { .v4 .v4-only-phone { display: none !important; } }
