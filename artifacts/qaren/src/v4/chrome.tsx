@@ -2,12 +2,21 @@ import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { BarChart3, Bell, CreditCard, LayoutGrid, Plus, Repeat, Search, SlidersHorizontal, Store, Upload, User } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { V4_HOME } from "@/lib/features";
+import { V4_HOME, isClosed } from "@/lib/features";
+import { guestStartsOver } from "@/lib/guest";
+import { trackEvent } from "@/lib/analytics";
 
 /** V4's own header and footer: the same on every V4 page. The older shell is not used on these pages. */
 export const V4_START = "/my-wallet";
 /** Where the V4 home is: the site's own address once it is the home, /v4 while the owner is still looking at it. */
 export const V4_ROOT = V4_HOME ? "/" : "/v4";
+/**
+ * A start from the home page: what the older home's start button did, kept. A visitor without an account starts from
+ * the questions every time (the owner, 28 Nov 2026), and the visit counter hears of it under the same name.
+ */
+export const startFromHome = (from: string) => () => { guestStartsOver(); trackEvent("home_design_wallet", { from }); };
+/** Where sign-in is not set up (lib/features.ts), no page offers it: the same rule the older menus follow. */
+const SIGN_IN_OPEN = !isClosed("/sign-in");
 
 export function V4Logo() {
   return (
@@ -31,8 +40,8 @@ export function V4Nav({ current }: { current?: "cards" }) {
           <Link href="/how-we-compare">كيف نحسب؟</Link>
         </nav>
         <div className="v4-nav-acts">
-          <Link href="/sign-in" data-testid="v4-link-sign-in">دخول</Link>
-          <Link href={V4_START} className="v4-btn" data-testid="v4-link-start">ابدأ مجاناً</Link>
+          {SIGN_IN_OPEN && <Link href="/sign-in" data-testid="v4-link-sign-in">دخول</Link>}
+          <Link href={V4_START} className="v4-btn" onClick={startFromHome("nav")} data-testid="v4-link-start">ابدأ مجاناً</Link>
         </div>
       </div>
     </header>
@@ -90,11 +99,13 @@ export function V4App({ current, title, testId, children }: { current: V4Page; t
         </nav>
         <div className="v4-side-foot">
           <span className="v4-btn v4-btn--second v4-side-soon" aria-disabled="true" data-testid="v4-side-receipt"><Upload aria-hidden />ارفع فاتورة<span className="v4-tag">قريباً</span></span>
-          <Link href={isSignedIn ? "/account" : "/sign-in"} className="v4-side-user" data-testid="v4-side-account">
-            <span className="v4-avatar" aria-hidden><User /></span>
-            <b className="v4-strong">{isSignedIn ? "حسابي" : "دخول"}</b>
-            <SlidersHorizontal aria-hidden />
-          </Link>
+          {SIGN_IN_OPEN && (
+            <Link href={isSignedIn ? "/account" : "/sign-in"} className="v4-side-user" data-testid="v4-side-account">
+              <span className="v4-avatar" aria-hidden><User /></span>
+              <b className="v4-strong">{isSignedIn ? "حسابي" : "دخول"}</b>
+              <SlidersHorizontal aria-hidden />
+            </Link>
+          )}
         </div>
        </div>
       </aside>
@@ -107,7 +118,7 @@ export function V4App({ current, title, testId, children }: { current: V4Page; t
           </form>
           <div className="v4-topbar-acts">
             <Link href="/search" className="v4-iconbtn v4-only-phone" aria-label="ابحث" data-testid="v4-link-search"><Search aria-hidden /></Link>
-            <Link href="/account/alerts" className="v4-iconbtn" aria-label="التنبيهات" data-testid="v4-link-alerts"><Bell aria-hidden /></Link>
+            {SIGN_IN_OPEN && <Link href="/account/alerts" className="v4-iconbtn" aria-label="التنبيهات" data-testid="v4-link-alerts"><Bell aria-hidden /></Link>}
             <Link href="/daily" className="v4-btn v4-only-desk" data-testid="v4-link-add-spend"><Plus aria-hidden />أضف مصروف</Link>
           </div>
         </header>

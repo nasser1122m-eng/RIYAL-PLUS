@@ -207,8 +207,10 @@ export const SAMPLE_FIRST = true;
 
 /**
  * V4 (5 Dec 2026): the design the owner picked in Figma («الهجين»), built as new pages under src/v4, apart from the
- * older pages (his word: «implement the new design completely, don't implement on the old one»). The new pages are
- * at /v4 and /v4/cards for him to look at on the live site; nothing links to them. While this is off, `/` and every
- * older page are exactly as they were; it goes on, and `/` becomes the new home, only with his word.
+ * older pages (his word: «implement the new design completely, don't implement on the old one»). He looked at the new
+ * home and the new cards page on the live site at /v4, then gave the word («badl», 15:31): the new home is the site's
+ * home for everyone. The older home page is kept in the code and has no address while this is on; turning this off
+ * brings it back to `/` and sends the new one back to /v4. The cards page stays at /v4/cards until the other new
+ * pages are built and the addresses are swapped together.
  */
-export const V4_HOME = false;
+export const V4_HOME = true;

@@ -1,9 +1,10 @@
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { Link } from "wouter";
 import { ArrowLeft, Bell, Check, CheckCircle2, ChevronDown, Dumbbell, Fuel, Info, MapPin, Play, Plus, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
 import { usePageMeta } from "@/lib/page-meta";
 import { V4_HOME } from "@/lib/features";
-import { V4Foot, V4Nav, V4_START } from "./chrome";
+import { trackEvent } from "@/lib/analytics";
+import { V4Foot, V4Nav, V4_START, startFromHome } from "./chrome";
 import { Toast, useCount, useInView, useScene } from "./ds";
 import "./v4.css";
 
@@ -197,9 +198,13 @@ function SpendScene() {
 
 
 export default function V4Home() {
-  // Until this page is the site's home (V4_HOME), it is at /v4 for the owner to look at, and search engines leave it.
+  // «ريالك الضائع» runs up once when the page opens.
   const lost = useCount(611, 900, 0);
-  usePageMeta({ title: "ريال+", description: "ريال+ يجمع بطاقاتك واشتراكاتك وصرفك اليومي في مكان واحد، ويحسب لك كم يرجع لك كل شهر.", noindex: !V4_HOME });
+  // As the site's home it takes the site's own title and description, as the older home did. While it is only at /v4
+  // for the owner to look at, search engines leave it.
+  usePageMeta(V4_HOME ? {} : { title: "ريال+", noindex: true });
+  // The funnel's first step, under the name the older home gave it: one per visit to the home page.
+  useEffect(() => trackEvent("home_view", {}), []);
   return (
     <div className="v4" dir="rtl" data-testid="v4-home">
       <V4Nav />
@@ -212,7 +217,7 @@ export default function V4Home() {
               <div className="v4-hero-side">
                 <p className="v4-lead">ريال+ يجمع بطاقاتك واشتراكاتك وصرفك اليومي في مكان واحد، ويحسب لك كم يرجع لك كل شهر.</p>
                 <div className="v4-hero-acts">
-                  <Link href={START} className="v4-btn" data-testid="v4-button-hero-start"><Plus aria-hidden />احسب ريالك الضائع</Link>
+                  <Link href={START} className="v4-btn" onClick={startFromHome("hero")} data-testid="v4-button-hero-start"><Plus aria-hidden />احسب ريالك الضائع</Link>
                   <a href="#v4-how" className="v4-btn v4-btn--second v4-only-desk">شوف كيف يعمل</a>
                 </div>
                 <ul className="v4-trust">
@@ -327,7 +332,7 @@ export default function V4Home() {
             <div className="v4-cash">
               <div className="v4-receipt-panel v4-on-ink" data-testid="v4-receipt">
                 <div className="v4-receipt-copy">
-                  <span className="v4-tags"><span className="v4-tag v4-tag--gain">كاش باك</span><span className="v4-tag">قريباً</span></span>
+                  <span className="v4-tags"><span className="v4-tag v4-tag--gain">كاش باك</span><span className="v4-tag">قريباً</span><Example /></span>
                   <h3 className="v4-stat">ارفع الفاتورة.<br /><span className="v4-tone">الكاش باك يوصلك.</span></h3>
                   <p className="v4-small">اشترِ من متجر شريك، صوّر الفاتورة، ويوصلك الكاش باك خلال ثلاثة أيام.</p>
                   {/* The drawing's button. The service does not exist yet, so it is drawn and does nothing. */}
@@ -372,7 +377,7 @@ export default function V4Home() {
             <h2 id="v4-cta-title" className="v4-display">كم ضاع عليك<br />هذا الشهر؟</h2>
             <div className="v4-cta-row">
               <p className="v4-title">يطلع منك ريال… يرجع لك ريال+</p>
-              <div><span className="v4-small">مجاناً · بدون تسجيل</span><Link href={START} className="v4-btn v4-btn--accent" data-testid="v4-button-cta-start"><Plus aria-hidden />احسب ريالك الضائع</Link></div>
+              <div><span className="v4-small">مجاناً · بدون تسجيل</span><Link href={START} className="v4-btn v4-btn--accent" onClick={startFromHome("last")} data-testid="v4-button-cta-start"><Plus aria-hidden />احسب ريالك الضائع</Link></div>
             </div>
           </div>
         </section>

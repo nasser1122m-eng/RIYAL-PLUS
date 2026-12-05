@@ -5,7 +5,9 @@ import { useListCards, useRecommendCards, type CardRecommendation, type CreditCa
 import { formatPercent } from "@/lib/format";
 import { SALARY_NOT_ASKED } from "@/lib/spending";
 import { usePageMeta } from "@/lib/page-meta";
-import { V4_HOME } from "@/lib/features";
+import { trackEvent } from "@/lib/analytics";
+import { SAMPLE_EVENT, clearSampleFill, sampleFilled } from "@/lib/guest";
+import { WALLET } from "@/lib/site-tabs";
 import { WALLET_CATS, cardsAr, effectiveTotal, listAr, loadAsked, loadChoice, num, walletRoles, type HoldingsReply } from "@/lib/my-wallet";
 import { V4App, V4_START } from "./chrome";
 import "./v4.css";
@@ -95,8 +97,30 @@ function Amount({ value, unit = "ر.س", className = "v4-figure" }: { value: str
   );
 }
 
+/**
+ * While the statement for trying fills his wallet, the page says so at its top, in the words the older pages use
+ * (components/rp/sample-bar.tsx), with the same way to his own figures.
+ */
+function SampleNote() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const read = () => setOn(sampleFilled());
+    read();
+    window.addEventListener(SAMPLE_EVENT, read);
+    return () => window.removeEventListener(SAMPLE_EVENT, read);
+  }, []);
+  if (!on) return null;
+  return (
+    <aside className="v4-mod v4-samplenote" role="note" data-testid="v4-sample-note">
+      <p><b className="v4-strong">تجربة:</b> هذي أرقام الكشف التجريبي، مو أرقامك.</p>
+      <button type="button" className="v4-btn v4-btn--second" onClick={() => { trackEvent("statement_sample_own", { from: "bar" }); clearSampleFill(); window.location.assign(WALLET); }} data-testid="v4-button-sample-own">ابدأ بكشفي أنا</button>
+    </aside>
+  );
+}
+
 export default function V4Cards() {
-  usePageMeta({ title: "قارن البطاقات على صرفك", description: "البطاقات مرتّبة حسب اللي يرجع لك بالسنة بعد الرسوم، على صرفك أنت.", noindex: !V4_HOME });
+  // Out of search results while it is at /v4/cards: it moves to its own address when the other new pages are built.
+  usePageMeta({ title: "قارن البطاقات على صرفك", description: "البطاقات مرتّبة حسب اللي يرجع لك بالسنة بعد الرسوم، على صرفك أنت.", noindex: true });
   const asked = useMemo(() => loadAsked(), []);
   const choice = useMemo(() => loadChoice(), []);
   const { data: catalogue = [] } = useListCards({ limit: 250 });
@@ -166,6 +190,7 @@ export default function V4Cards() {
         </div>
         <Link href="/how-we-compare" className="v4-btn v4-btn--second" data-testid="v4-cards-link-method"><Info aria-hidden />كيف نحسب؟</Link>
       </header>
+      <SampleNote />
 
       {!asked ? (
         <div className="v4-mod v4-empty" data-testid="v4-cards-start">

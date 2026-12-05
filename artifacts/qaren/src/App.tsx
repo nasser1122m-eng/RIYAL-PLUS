@@ -295,9 +295,10 @@ function Router() {
   // «Hide until real» (Nasser's builder prompt, 20 Nov 2026): on the cards website a switched-off address opens the
   // library instead of a page that reads «مقفل الحين».
   if (isClosed(here)) return CARDS_ONLY ? <Redirect to={BROWSE} replace /> : <RoutedErrorBoundary><Shell><ComingSoon /></Shell></RoutedErrorBoundary>;
-  // V4: the new pages stand on their own, without the older shell. They are at /v4 for the owner to look at on the
-  // live site (5 Dec 2026: «upload the new pages now lets see it on the real website and assess»): no page links
-  // there and search engines are told to leave them. `/` becomes the new home only when V4_HOME goes on.
+  // V4: the new pages stand on their own, without the older shell. While V4_HOME is on (the owner's word, 5 Dec 2026)
+  // the new home is the site's home and its first address, /v4, opens `/`. While it is off, the new home is at /v4
+  // only, for the owner to look at, and `/` is the older home.
+  if (V4_HOME && here === "/v4") return <Redirect to="/" replace />;
   if (here === "/v4" || (V4_HOME && here === "/")) return <RoutedErrorBoundary><V4Home /></RoutedErrorBoundary>;
   if (here === "/v4/cards") return <RoutedErrorBoundary><V4Cards /></RoutedErrorBoundary>;
   return (
