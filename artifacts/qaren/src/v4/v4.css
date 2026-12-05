@@ -445,6 +445,7 @@
 .v4 .v4-art { position: relative; flex: none; display: block; width: 72px; height: 44px; border-radius: 8px; background: var(--bank, var(--v4-ink)); }
 .v4 .v4-art::after { content: ""; position: absolute; inset-inline-end: 12px; top: 50%; width: 22px; height: 14px; margin-top: -7px; border-radius: 3px; background: rgb(255 255 255 / .22); }
 .v4 .v4-art.v4-art--s { width: 52px; height: 34px; border-radius: 7px; }
+.v4 img.v4-art--pic { height: auto; aspect-ratio: 1012 / 638; border-radius: 0; background: none; object-fit: contain; }
 .v4 .v4-art.v4-art--s::after { inset-inline-end: 9px; width: 18px; height: 12px; margin-top: -6px; }
 .v4 .v4-rank-name { display: grid; gap: 2px; min-width: 0; }
 .v4 .v4-rank-name > span:first-child { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; }
