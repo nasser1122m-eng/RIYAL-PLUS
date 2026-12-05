@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowLeft, CalendarDays, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, FileUp, Fuel, Info, LockKeyhole, PieChart, Play, Plus, Route, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
+import { ArrowDown, ArrowLeft, CalendarDays, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, FileUp, Fuel, Info, LockKeyhole, PieChart, Play, Plus, Repeat, Route, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wallet, Wifi } from "lucide-react";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { useHoldings } from "@/components/rp/wallet-phone";
 import { num } from "@/lib/my-wallet";
@@ -43,10 +43,10 @@ function Amount({ value, className = "v4-strong" }: { value: string; className?:
 const Example = () => <span className="v4-tag">مثال</span>;
 
 // 5 Dec 2026 (Renad): the cashback comes first and says it is the cards'; then the subscriptions, then the budget.
-const LEAKS = [
-  { label: "كاش باك البطاقات ما أخذته", value: "150", c: "var(--v4-sky)", h: 69, b: 0, wm: "24.6%", bm: "0%", cards: true },
-  { label: "اشتراكات أرخص", value: "261", c: "var(--v4-amber)", h: 120, b: 69, wm: "42.7%", bm: "24.6%", cards: false },
-  { label: "صرف فوق الميزانية", value: "200", c: "var(--v4-violet)", h: 92, b: 189, wm: "32.7%", bm: "67.3%", cards: false },
+const LEAKS: { label: string; why: string; value: string; c: string; wm: string; icon: ReactNode }[] = [
+  { label: "كاش باك البطاقات ما أخذته", why: "تدفع ببطاقة ما ترجّع لك شيء.", value: "150", c: "var(--v4-sky)", wm: "24.6%", icon: <CardIcon /> },
+  { label: "اشتراكات أرخص", why: "نفس الخدمة موجودة بسعر أقل.", value: "261", c: "var(--v4-amber)", wm: "42.7%", icon: <Repeat /> },
+  { label: "صرف فوق الميزانية", why: "صرفت أكثر من اللي حدّدته لنفسك.", value: "200", c: "var(--v4-violet)", wm: "32.7%", icon: <Wallet /> },
 ];
 const BEST: { key: string; icon: ReactNode; cat: string; spend: string; w: string; bank: string; card: string; rate: string }[] = [
   { key: "groceries", icon: <ShoppingCart />, cat: "البقالة", spend: "2,200 ر.س في الشهر", w: "76.3%", bank: "var(--v4-ink)", card: "كاش باك البقالة", rate: "5%" },
@@ -284,23 +284,19 @@ export default function V4Home() {
             <p className="v4-label" style={{ marginBottom: 12 }}>مثال على صرف 8,000 ر.س في الشهر</p>
             <h2 id="v4-eq-title" className="v4-section" style={{ marginBottom: "clamp(24px, 3.9vw, 56px)" }}>ثلاث تسريبات. <span className="v4-break-phone"><span className="v4-brand">ريال+</span> <span className="v4-tone">يسدّها.</span></span></h2>
             <div className="v4-mod v4-eq" data-testid="v4-equation">
-              <div className="v4-fall">
-                {LEAKS.map((l, i) => (
-                  <div key={l.label} style={{ display: "contents" }}>
-                    {i > 0 && <span className="v4-fall-op v4-num" aria-hidden>+</span>}
-                    <div className="v4-fall-col">
-                      <div className="v4-fall-plot"><b className="v4-fall-val v4-num v4-stat">{l.value}</b><i className="v4-fall-bar" style={css({ "--h": `${l.h}px`, "--c": l.c, "--wm": l.wm })} />{l.b > 0 && <i className="v4-fall-base" style={css({ "--b": `${l.b}px`, "--bm": l.bm })} />}</div>
-                      <span className="v4-small">{l.cards ? <CardIcon className="v4-fall-ic" style={css({ "--c": l.c })} aria-hidden /> : <i className="v4-dot" style={css({ "--c": l.c })} aria-hidden />}{l.label}</span>
-                      <b className="v4-fall-mval v4-num v4-stat">{l.value}</b>
-                    </div>
-                  </div>
+              {/* 5 Dec 2026 (Renad): each leak says what it is in plain words, with its own mark; the colours are explained by the one bar of the total. */}
+              <ul className="v4-leaks">
+                {LEAKS.map((l) => (
+                  <li key={l.label} style={css({ "--c": l.c })}>
+                    <span className="v4-leak-ic" aria-hidden>{l.icon}</span>
+                    <span className="v4-leak-txt"><b className="v4-strong">{l.label}</b><span className="v4-small">{l.why}</span></span>
+                    <span className="v4-leak-val"><b className="v4-num v4-stat">{l.value}</b><span className="v4-unit">ر.س</span></span>
+                  </li>
                 ))}
-                <span className="v4-fall-op v4-num" aria-hidden>=</span>
-                <div className="v4-fall-col">
-                  <div className="v4-fall-plot"><span className="v4-fall-val"><b className="v4-num v4-stat">611</b><span className="v4-unit">ر.س</span></span><i className="v4-fall-bar" style={css({ "--h": "281px", "--c": "#fff", "--wm": "100%" })} /></div>
-                  <span className="v4-small v4-strong" style={{ color: "#fff" }}><i className="v4-dot" style={css({ "--c": "#fff" })} aria-hidden />ضائع كل شهر</span>
-                  <span className="v4-fall-mval v4-amount"><b className="v4-num v4-stat-l">611</b><span className="v4-unit">ر.س</span></span>
-                </div>
+              </ul>
+              <div className="v4-leak-sum">
+                <p><span className="v4-strong">المجموع: ضائع كل شهر</span><span className="v4-amount"><b className="v4-num v4-stat-l">611</b><span className="v4-unit">ر.س</span></span></p>
+                <div className="v4-leak-bar" aria-hidden>{LEAKS.map((l) => <i key={l.label} style={css({ "--c": l.c, "--w": l.wm })} />)}</div>
               </div>
               <div className="v4-out">
                 <p><b className="v4-num v4-stat">≈ 7,332</b><span className="v4-small">ر.س في السنة</span></p>
