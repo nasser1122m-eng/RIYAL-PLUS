@@ -82,6 +82,19 @@ const MENU: { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid 
 ];
 const SEARCH_AR = "ابحث عن بطاقة أو متجر أو بنك";
 
+/**
+ * The phone's menu at the foot of the screen, for a page that is not one of the app's pages (the home). The owner,
+ * 5 Dec 2026: «بالجوال ما عندي قائمه». The drawing's phone home has a logo and a button only, so a phone visitor had
+ * no way to the pages but the buttons far down the home. Same five items, same marks as the app pages' own bar.
+ */
+export function V4Tabs() {
+  return (
+    <nav className="v4-tabbar" aria-label="القائمة" data-testid="v4-home-tabs">
+      {MENU.map(({ key, label, href, Icon }) => <Link key={key} href={href} data-testid={`v4-tabs-${key}`}><Icon aria-hidden /><span>{label}</span></Link>)}
+    </nav>
+  );
+}
+
 export function V4App({ current, title, testId, children }: { current: V4Page; title: string; testId: string; children: ReactNode }) {
   const [, go] = useLocation();
   // Windows that open over the page (the statement, his cards) are drawn outside it: this mark lets them take the page's look.

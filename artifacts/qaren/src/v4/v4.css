@@ -488,6 +488,8 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
 @media (max-width: 860px) {
   .v4 .v4-only-desk, .v4 .v4-side, .v4 .v4-search { display: none !important; }
   .v4.v4-app { display: block; padding-bottom: 76px; font-size: 15px; }
+  /* The home on a phone carries the same menu at its foot: room for it under the footer. */
+  .v4.v4-site { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   .v4 .v4-topbar { min-height: 60px; padding: 0 16px; }
   .v4 .v4-topbar-title { display: block; }
   .v4 .v4-content { gap: 16px; padding: 16px; }

@@ -4,7 +4,7 @@ import { ArrowLeft, Bell, Check, CheckCircle2, ChevronDown, Dumbbell, Fuel, Info
 import { usePageMeta } from "@/lib/page-meta";
 import { V4_HOME } from "@/lib/features";
 import { trackEvent } from "@/lib/analytics";
-import { V4Foot, V4Nav, V4_START, startFromHome } from "./chrome";
+import { V4Foot, V4Nav, V4Tabs, V4_START, startFromHome } from "./chrome";
 import { Toast, useCount, useInView, useScene } from "./ds";
 import "./v4.css";
 
@@ -206,7 +206,7 @@ export default function V4Home() {
   // The funnel's first step, under the name the older home gave it: one per visit to the home page.
   useEffect(() => trackEvent("home_view", {}), []);
   return (
-    <div className="v4" dir="rtl" data-testid="v4-home">
+    <div className="v4 v4-site" dir="rtl" data-testid="v4-home">
       <V4Nav />
 
       <main>
@@ -384,6 +384,7 @@ export default function V4Home() {
       </main>
 
       <V4Foot />
+      <V4Tabs />
     </div>
   );
 }
