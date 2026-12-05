@@ -432,14 +432,18 @@
 .v4 .v4-tiles li.v4-on-ink { border-color: var(--v4-ink); background-color: var(--v4-ink); }
 
 /* Cards: the tabs and the ranked table */
+/* The list of other cards, closed behind one line. */
+.v4 button.v4-more { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 64px; padding: 14px 24px; color: var(--v4-ink); font: inherit; text-align: start; cursor: pointer; }
+.v4 .v4-more b { font-weight: 500; font-size: 16px; }
+.v4 .v4-more > svg { flex: none; width: 20px; height: 20px; color: var(--v4-ink-2); transition: transform var(--v4-dur-base) var(--v4-ease); }
+.v4 .v4-more[aria-expanded="true"] > svg { transform: rotate(180deg); }
 .v4 .v4-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
 .v4 .v4-toolbar-acts { display: flex; gap: 8px; }
 .v4 .v4-seg { display: flex; gap: 2px; padding: 2px; border-radius: 12px; background: var(--v4-subtle); max-width: 100%; overflow-x: auto; }
 .v4 .v4-seg button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--v4-ink-2); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .v4 .v4-seg button[aria-pressed="true"] { background: var(--v4-surface); color: var(--v4-ink); font-weight: 500; box-shadow: 0 1px 2px rgb(11 15 20 / .08); }
-.v4 .v4-rank { display: grid; grid-template-columns: 28px minmax(280px, 1.5fr) minmax(170px, 1fr) 112px 132px 44px; align-items: center; gap: 16px; padding: 20px 24px; border-top: 1px solid var(--v4-line); }
+.v4 .v4-rank { display: grid; grid-template-columns: 28px minmax(280px, 1.5fr) minmax(170px, 1fr) 112px 132px; align-items: center; gap: 16px; padding: 20px 24px; border-top: 1px solid var(--v4-line); }
 .v4 .v4-rank-head { padding-block: 12px; border-top: 0; background: color-mix(in srgb, var(--v4-canvas) 60%, var(--v4-surface)); font-weight: 400; }
-.v4 .v4-rank-head span:last-child { text-align: center; }
 .v4 .v4-rank-n { font-size: 13px; color: var(--v4-ink-2); text-align: center; }
 .v4 .v4-rank-card { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .v4 .v4-art { position: relative; flex: none; display: block; width: 72px; height: 44px; border-radius: 8px; background: var(--bank, var(--v4-ink)); }
@@ -456,16 +460,8 @@
 .v4 .v4-rank-net b { font-weight: 500; font-size: 17px; line-height: 1.4; }
 .v4 .v4-rank-note { padding: 24px; border-top: 1px solid var(--v4-line); }
 .v4 .v4-rank-more { display: block; width: 100%; min-height: 48px; border: 0; border-top: 1px solid var(--v4-line); background: var(--v4-surface); color: var(--v4-ink); font: inherit; font-weight: 500; font-size: 14px; cursor: pointer; }
-.v4 .v4-check { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; cursor: pointer; font-size: 13px; }
-.v4 .v4-check input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.v4 .v4-check i { display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--v4-line-2); border-radius: 5px; background: var(--v4-surface); color: transparent; }
-.v4 .v4-check i svg { width: 14px; height: 14px; stroke-width: 3; }
-.v4 .v4-check input:checked + i { border-color: var(--v4-ink); background: var(--v4-ink); color: #fff; }
-.v4 .v4-check input:focus-visible + i { outline: 2px solid var(--v4-ink); outline-offset: 3px; }
 
 /* Cards: the wallet on ink, and the compare table */
-.v4 .v4-pair { display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-.v4 .v4-pair > :only-child { grid-column: 1 / -1; }
 /* The two wallets side by side («محفظتك الآن» and the one we suggest), card for card in the same shape: one row a card. */
 .v4 .v4-versus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
 .v4 .v4-wallet { display: grid; gap: 4px; padding: 20px 24px; }
@@ -482,14 +478,6 @@
 .v4 .v4-wcards .v4-tag { justify-self: start; margin-top: 2px; }
 .v4 .v4-wcard-net { display: grid; justify-items: end; text-align: end; white-space: nowrap; }
 .v4 .v4-wcard-net > b { font-size: 18px; font-weight: 600; line-height: 1.4; }
-.v4 .v4-compare { display: grid; gap: 8px; padding: 24px; scroll-margin-top: 80px; }
-.v4 .v4-compare table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; font-variant-numeric: tabular-nums; }
-.v4 .v4-compare :is(th, td) { padding: 12px 4px; text-align: center; font-weight: 400; vertical-align: middle; }
-.v4 .v4-compare thead th { font-weight: 500; line-height: 1.5; vertical-align: bottom; padding-bottom: 16px; }
-.v4 .v4-compare thead td { width: 30%; }
-.v4 .v4-compare tbody tr { border-top: 1px solid var(--v4-line); }
-.v4 .v4-compare tbody th { text-align: start; }
-.v4 .v4-compare .v4-compare-sum :is(th, td) { font-weight: 500; }
 .v4 .v4-disclaimer { max-width: 96ch; }
 .v4 .v4-textbtn { min-height: 44px; padding: 0; border: 0; background: none; color: var(--v4-ink); font: inherit; font-weight: 500; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 /* A window opened from a V4 page (the statement, his cards) is drawn outside the page: it takes the page's look by the mark V4App puts on the document. */
@@ -520,7 +508,7 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
   .v4 .v4-ranked { border: 0; border-radius: 0; background: transparent; overflow: visible; }
   .v4 .v4-ranked ul { display: grid; gap: 12px; }
   .v4 .v4-rank-head { display: none; }
-  .v4 .v4-rank { grid-template-columns: 72px minmax(0, 1fr) auto; grid-template-areas: "art name name" "art cats cats" "art fee fee" "net net check"; align-items: start; gap: 4px 12px; padding: 16px; border: 1px solid var(--v4-line); border-radius: 16px; background: var(--v4-surface); }
+  .v4 .v4-rank { grid-template-columns: 72px minmax(0, 1fr) auto; grid-template-areas: "art name name" "art cats cats" "art fee fee" "net net net"; align-items: start; gap: 4px 12px; padding: 16px; border: 1px solid var(--v4-line); border-radius: 16px; background: var(--v4-surface); }
   .v4 .v4-rank-n { display: none; }
   .v4 .v4-rank-card { display: contents; }
   .v4 .v4-rank .v4-art { grid-area: art; }
@@ -528,12 +516,9 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
   .v4 .v4-rank-cats { grid-area: cats; font-size: 13px; color: var(--v4-ink-2); }
   .v4 .v4-rank-fee { grid-area: fee; }
   .v4 .v4-rank-net { grid-area: net; margin-top: 8px; padding-top: 12px; border-top: 1px dashed var(--v4-line-2); }
-  .v4 .v4-rank .v4-check { grid-area: check; align-self: stretch; margin-top: 8px; padding-top: 12px; border-top: 1px dashed var(--v4-line-2); margin-inline-start: -12px; padding-inline-start: 12px; }
   .v4 .v4-rank-more { border: 1px solid var(--v4-line); border-radius: 12px; margin-top: 12px; }
   .v4 .v4-rank-note { border: 1px solid var(--v4-line); border-radius: 16px; background: var(--v4-surface); }
-  .v4 .v4-pair { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .v4 .v4-versus { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .v4 .v4-wallet { padding: 16px 20px; }
-  .v4 .v4-compare { padding: 20px; }
   .v4 .v4-h2 { font-size: 20px; }
 }

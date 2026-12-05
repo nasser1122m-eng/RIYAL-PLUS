@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
-import { ArrowUpDown, Check, Info, Pencil, Plus } from "lucide-react";
+import { ArrowUpDown, ChevronDown, Info, Pencil, Plus } from "lucide-react";
 import { useListCards, useRecommendCards, type CardRecommendation, type CreditCard, type SpendingProfile } from "@workspace/api-client-react";
 import { formatPercent } from "@/lib/format";
 import { SALARY_NOT_ASKED } from "@/lib/spending";
@@ -29,7 +29,6 @@ const css = (vars: Record<string, string | number>) => vars as CSSProperties;
 /** The split bar's colours, largest part first. No green: green is for riyals that come back. */
 const SPLIT = ["var(--v4-ink)", "var(--v4-line-2)", "var(--v4-violet)", "var(--v4-amber)", "var(--v4-sky)", "var(--v4-ink-2)", "var(--v4-indigo)", "#98A1AE"];
 const SHOWN = 5;
-const PICK_MAX = 3;
 
 type State = { at: "loading" } | { at: "failed" } | { at: "done"; reply: HoldingsReply };
 type Tab = "all" | "cash" | "travel" | "free";
@@ -41,14 +40,6 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "free", label: "بدون رسوم" },
 ];
 const ORDER_AR: Record<Order, string> = { net: "الأعلى عائداً", fee: "الأقل رسوماً" };
-/** The compare table's rows, as drawn. */
-const COMPARE_ROWS: { key: string; label: string }[] = [
-  { key: "dining", label: "المطاعم" },
-  { key: "groceries", label: "البقالة" },
-  { key: "online", label: "التسوق أونلاين" },
-  { key: "fuel", label: "الوقود" },
-];
-
 const tags = (c: CreditCard): string[] => (c.categories ?? []) as string[];
 function inTab(r: CardRecommendation, tab: Tab): boolean {
   if (tab === "cash") return tags(r.card).includes("cashback");
@@ -83,11 +74,6 @@ function ratesAr(r: CardRecommendation): string {
   if (parts.length === 0) return "غير معلن";
   if (parts.length === 1 && r.breakdown.every((b) => b.ratePercent > 0)) return `${pctAr(parts[0][0])} على كل المشتريات`;
   return parts.map(([rate, g], i) => `${pctAr(rate)} ${g.rest && i > 0 ? "على الباقي" : listAr(g.rest ? [...g.labels, "الباقي"] : g.labels)}`).join(" · ");
-}
-function rateOf(r: CardRecommendation, cat: string): string {
-  const used = r.breakdown.find((b) => b.category === cat)?.ratePercent;
-  const rate = used ?? (r.card.earnRates as Record<string, number | null | undefined> | null)?.[cat] ?? r.card.cashbackRate;
-  return rate == null ? "غير معلن" : formatPercent(rate);
 }
 
 /**
@@ -270,11 +256,12 @@ export default function V4Cards() {
   const [tab, setTab] = useState<Tab>("all");
   const [order, setOrder] = useState<Order>("net");
   const [all, setAll] = useState(false);
-  const [picked, setPicked] = useState<number[] | null>(null);
-  const first = useMemo(() => results.slice(0, PICK_MAX).map((r) => r.card.id), [results]);
-  const chosen = picked ?? first;
-  // A fourth tick takes the place of the oldest one: three cards fit the table.
-  const toggle = (id: number) => setPicked((now) => { const cur = now ?? first; return cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id].slice(-PICK_MAX); });
+  // 5 Dec 2026 (the owner, 16:49: «اسأل نفسك قائمة البطاقات الموجودة وش فايدتها؟ مقارنة البطاقات وش فايدتها؟ إذا
+  // ما لها فايدة شلها»). The comparison of ticked cards said again what each row of the list already says (fee,
+  // rates, yearly return), and the comparison he needs is his wallet against ours, which the page now makes: it is
+  // removed, with its ticks. The list keeps one use, the next best cards for a visitor who does not want a card we
+  // suggest (or wants only cards with no fee, or miles): it stays, closed, behind one line.
+  const [listOpen, setListOpen] = useState(false);
 
   const heldIds = useMemo(() => new Set(choice.ids), [choice]);
   const listed = useMemo(() => {
@@ -283,7 +270,6 @@ export default function V4Cards() {
   }, [results, tab, order]);
   // The first five, and his own cards wherever they stand, so he sees them without opening the rest.
   const rows = all ? listed : listed.filter((r, i) => i < SHOWN || heldIds.has(r.card.id));
-  const compared = results.filter((r) => chosen.includes(r.card.id));
 
   const name = (id: number) => byId.get(id)?.nameAr ?? "بطاقة";
   const suggested = reply?.suggested ?? null;
@@ -398,78 +384,62 @@ export default function V4Cards() {
             )}
           </div>
 
-          <div className="v4-toolbar">
-            <div className="v4-seg" role="group" aria-label="نوع البطاقة">
-              {TABS.map((t) => <button key={t.key} type="button" aria-pressed={tab === t.key} onClick={() => setTab(t.key)} data-testid={`v4-cards-tab-${t.key}`}>{t.label}</button>)}
+          <button type="button" className="v4-mod v4-more" aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)} data-testid="v4-cards-button-list">
+            <span className="v4-row-main"><b>بطاقات ثانية مرتّبة {yours}</b><span className="v4-small">لو ما تبي بطاقة من المقترحة: أعلى عشر بطاقات عائداً بعد الرسوم.</span></span>
+            <ChevronDown aria-hidden />
+          </button>
+          {listOpen && (
+            <>
+            <div className="v4-toolbar">
+              <div className="v4-seg" role="group" aria-label="نوع البطاقة">
+                {TABS.map((t) => <button key={t.key} type="button" aria-pressed={tab === t.key} onClick={() => setTab(t.key)} data-testid={`v4-cards-tab-${t.key}`}>{t.label}</button>)}
+              </div>
+              <div className="v4-toolbar-acts">
+                <button type="button" className="v4-btn v4-btn--second" onClick={() => setOrder(order === "net" ? "fee" : "net")} data-testid="v4-cards-button-order"><ArrowUpDown aria-hidden /><span><span className="v4-only-desk">الترتيب: </span>{ORDER_AR[order]}</span></button>
+              </div>
             </div>
-            <div className="v4-toolbar-acts">
-              <button type="button" className="v4-btn v4-btn--second" onClick={() => setOrder(order === "net" ? "fee" : "net")} data-testid="v4-cards-button-order"><ArrowUpDown aria-hidden /><span><span className="v4-only-desk">الترتيب: </span>{ORDER_AR[order]}</span></button>
-              <a href="#v4-compare" className="v4-btn" data-testid="v4-cards-link-compare"><span>قارن المحدد (<span className="v4-num">{compared.length}</span>)</span></a>
-            </div>
-          </div>
 
-          <section className="v4-mod v4-ranked" data-testid="v4-cards-ranked" aria-label={asked ? "البطاقات مرتّبة على صرفك" : "البطاقات مرتّبة على صرف نموذجي"}>
-            <div className="v4-rank v4-rank-head v4-label" aria-hidden><span>#</span><span>البطاقة</span><span>أفضل الفئات</span><span>الرسوم السنوية</span><span>العائد السنوي</span><span>قارن</span></div>
-            {rankFailed ? (
-              <p className="v4-rank-note" data-testid="v4-cards-ranked-failed">ما قدرنا نرتّب البطاقات الحين.</p>
-            ) : !ranking ? (
-              <div className="v4-wait" aria-busy="true"><i /><i /><i /></div>
-            ) : rows.length === 0 ? (
-              <p className="v4-rank-note" data-testid="v4-cards-ranked-none">ما فيه بطاقة من هذا النوع بين أعلى عشر بطاقات عائداً على صرفك.</p>
-            ) : (
-              <ul>
-                {rows.map((r) => {
-                  const kind = kindAr(r.card);
-                  const bank = r.card.bank?.shortNameAr || r.card.bank?.nameAr;
-                  return (
-                    <li className="v4-rank" key={r.card.id} data-testid={`v4-rank-row-${r.card.id}`}>
-                      <span className="v4-rank-n v4-num">{r.rank}</span>
-                      <span className="v4-rank-card">
-                        <CardPic card={r.card} />
-                        <span className="v4-rank-name">
-                          <span><b>{r.card.nameAr}</b>{r.rank === 1 && <span className="v4-tag v4-tag--gain">الأنسب {yours}</span>}{heldIds.has(r.card.id) && <span className="v4-tag">بطاقتك الحالية</span>}</span>
-                          <span className="v4-small">{[bank, kind].filter(Boolean).join(" · ")}</span>
-                        </span>
-                      </span>
-                      <span className="v4-rank-cats">{ratesAr(r)}</span>
-                      <span className="v4-rank-fee"><span className="v4-only-phone">الرسوم: </span>{feeAr(r.annualFee)}</span>
-                      <span className="v4-rank-net">
-                        <span className="v4-small v4-only-phone">العائد السنوي بعد الرسوم</span>
-                        {r.netValue == null
-                          ? <b>غير معلن</b>
-                          : <b className={r.netValue > 0 ? "v4-gain" : undefined}><span className="v4-num">≈ {r.netValue < 0 ? `−${num(-r.netValue)}` : num(r.netValue)}</span><span className="v4-only-phone"> ر.س</span></b>}
-                        <span className="v4-small v4-only-desk">ر.س بعد الرسوم</span>
-                      </span>
-                      <label className="v4-check">
-                        <input type="checkbox" checked={chosen.includes(r.card.id)} onChange={() => toggle(r.card.id)} aria-label={`قارن ${r.card.nameAr}`} data-testid={`v4-rank-check-${r.card.id}`} />
-                        <i aria-hidden><Check /></i>
-                        <span className="v4-only-phone">قارن</span>
-                      </label>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {!all && listed.length > rows.length && <button type="button" className="v4-rank-more" onClick={() => setAll(true)} data-testid="v4-cards-button-all">عرض الكل (<span className="v4-num">{listed.length}</span>)</button>}
-          </section>
-
-          <div className="v4-pair">
-            <section className="v4-mod v4-compare" id="v4-compare" data-testid="v4-cards-compare" aria-labelledby="v4-compare-title">
-              <h2 id="v4-compare-title" className="v4-h3">مقارنة البطاقات المحددة</h2>
-              {compared.length === 0 ? (
-                <p className="v4-small" data-testid="v4-cards-compare-none">علّم «قارن» على بطاقة من الجدول.</p>
+            <section className="v4-mod v4-ranked" data-testid="v4-cards-ranked" aria-label={asked ? "البطاقات مرتّبة على صرفك" : "البطاقات مرتّبة على صرف نموذجي"}>
+              <div className="v4-rank v4-rank-head v4-label" aria-hidden><span>#</span><span>البطاقة</span><span>أفضل الفئات</span><span>الرسوم السنوية</span><span>العائد السنوي</span></div>
+              {rankFailed ? (
+                <p className="v4-rank-note" data-testid="v4-cards-ranked-failed">ما قدرنا نرتّب البطاقات الحين.</p>
+              ) : !ranking ? (
+                <div className="v4-wait" aria-busy="true"><i /><i /><i /></div>
+              ) : rows.length === 0 ? (
+                <p className="v4-rank-note" data-testid="v4-cards-ranked-none">ما فيه بطاقة من هذا النوع بين أعلى عشر بطاقات عائداً على صرفك.</p>
               ) : (
-                <table style={css({ "--n": compared.length })}>
-                  <thead><tr><td />{compared.map((r) => <th key={r.card.id} scope="col">{r.card.nameAr}</th>)}</tr></thead>
-                  <tbody>
-                    <tr><th scope="row">الرسوم السنوية</th>{compared.map((r) => <td key={r.card.id}>{feeAr(r.annualFee, "بدون").replace(" ر.س", "")}</td>)}</tr>
-                    {COMPARE_ROWS.map((row) => <tr key={row.key}><th scope="row">{row.label}</th>{compared.map((r) => <td key={r.card.id}>{rateOf(r, row.key)}</td>)}</tr>)}
-                    <tr className="v4-compare-sum"><th scope="row">العائد السنوي</th>{compared.map((r) => <td key={r.card.id} className={r.netValue != null && r.netValue > 0 ? "v4-gain" : undefined}>{r.netValue == null ? "غير معلن" : num(r.netValue)}</td>)}</tr>
-                  </tbody>
-                </table>
+                <ul>
+                  {rows.map((r) => {
+                    const kind = kindAr(r.card);
+                    const bank = r.card.bank?.shortNameAr || r.card.bank?.nameAr;
+                    return (
+                      <li className="v4-rank" key={r.card.id} data-testid={`v4-rank-row-${r.card.id}`}>
+                        <span className="v4-rank-n v4-num">{r.rank}</span>
+                        <span className="v4-rank-card">
+                          <CardPic card={r.card} />
+                          <span className="v4-rank-name">
+                            <span><b>{r.card.nameAr}</b>{r.rank === 1 && <span className="v4-tag v4-tag--gain">الأنسب {yours}</span>}{heldIds.has(r.card.id) && <span className="v4-tag">بطاقتك الحالية</span>}</span>
+                            <span className="v4-small">{[bank, kind].filter(Boolean).join(" · ")}</span>
+                          </span>
+                        </span>
+                        <span className="v4-rank-cats">{ratesAr(r)}</span>
+                        <span className="v4-rank-fee"><span className="v4-only-phone">الرسوم: </span>{feeAr(r.annualFee)}</span>
+                        <span className="v4-rank-net">
+                          <span className="v4-small v4-only-phone">العائد السنوي بعد الرسوم</span>
+                          {r.netValue == null
+                            ? <b>غير معلن</b>
+                            : <b className={r.netValue > 0 ? "v4-gain" : undefined}><span className="v4-num">≈ {r.netValue < 0 ? `−${num(-r.netValue)}` : num(r.netValue)}</span><span className="v4-only-phone"> ر.س</span></b>}
+                          <span className="v4-small v4-only-desk">ر.س بعد الرسوم</span>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
+              {!all && listed.length > rows.length && <button type="button" className="v4-rank-more" onClick={() => setAll(true)} data-testid="v4-cards-button-all">عرض الكل (<span className="v4-num">{listed.length}</span>)</button>}
             </section>
-          </div>
+            </>
+          )}
 
           <p className="v4-small v4-disclaimer" data-testid="v4-cards-disclaimer">إذا قدّمت من عندنا قد نأخذ عمولة من البنك، وما تغيّر الترتيب ولا الرقم. {reply.disclaimerAr} تحقق من أحدث التفاصيل لدى الجهة المصدرة.</p>
         </>
