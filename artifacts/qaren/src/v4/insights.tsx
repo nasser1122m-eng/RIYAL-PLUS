@@ -10,7 +10,8 @@ import { boardOf } from "@/lib/money-manager";
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
-import { DAILY } from "@/lib/site-tabs";
+import { DAILY as DAILY_PLAIN, editOf } from "@/lib/site-tabs";
+const DAILY = editOf(DAILY_PLAIN);
 import "@/v4/v4.css";
 
 /**

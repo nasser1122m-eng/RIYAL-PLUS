@@ -14,7 +14,7 @@ import BrowsePage from "@/pages/browse";
 import { beginVisit, endArrival, justArrived, markArrival, markTrustedLanding, trustedLanding, visitBegun } from "@/lib/landing";
 import { loadAsked } from "@/lib/my-wallet";
 import { loadCommit } from "@/lib/commitments";
-import { BROWSE } from "@/lib/site-tabs";
+import { BROWSE, OLD_OF } from "@/lib/site-tabs";
 import { Link, Route, Switch, useLocation, Router as WouterRouter, Redirect } from "wouter";
 
 import { ClerkProvider, SignIn, SignUp } from "@clerk/react";
@@ -273,6 +273,10 @@ function Router() {
   // A removed tool sends its old links to the page that does its job now.
   const moved = movedTo(here);
   if (moved) return <Redirect to={moved} replace />;
+  // 6 Dec 2026 (Renad): an older page that has a new one opens the new one. With anything after «?» it stays, so the
+  // new pages' own links to adding and editing (lib/site-tabs.ts editOf) and older deep links still work.
+  const renewed = V4_HOME && typeof window !== "undefined" && !window.location.search ? OLD_OF[here] : undefined;
+  if (renewed) return <Redirect to={renewed} replace />;
   // 20 Nov 2026 (Nasser's builder prompt): a visitor with a saved result on this phone lands on «حصادي», his home.
   // Once a visit (22 Nov 2026: «we can't see the home page when we click Riyal+»): after the first page, `/` is the
   // home page itself, so the logo opens it and a refresh keeps it (lib/landing.ts).

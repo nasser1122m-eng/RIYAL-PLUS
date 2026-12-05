@@ -466,3 +466,5 @@
 :root:not(#_):not(#_):not(#_) .st-choice-note { margin: 0; color: var(--seal-ink-2, #3a5a4c); font-size: 14px; line-height: 1.6; text-align: center; }
 /* 5 Dec 2026: his own statement as the small choice under the statement for trying, on the sheet's first page and at its foot. */
 :root:not(#_):not(#_):not(#_) .st-own { justify-self: center; align-self: center; justify-content: center; text-align: center; text-decoration: underline; text-underline-offset: 4px; }
+
+:root:not(#_):not(#_):not(#_) .dy-trial-again { justify-self: start; margin-top: 10px; font-size: 14px; }

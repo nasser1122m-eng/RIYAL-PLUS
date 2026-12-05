@@ -6,7 +6,8 @@ import { activeFirst, advance, alternativesOf, amountOf, everyLabel, isOver, loa
 import { riyadhNow } from "@/lib/daily";
 import { backed, canSaveOf, talkOf } from "@/lib/negotiate";
 import { usePageMeta } from "@/lib/page-meta";
-import { SUBS } from "@/lib/site-tabs";
+import { SUBS as SUBS_PLAIN, editOf } from "@/lib/site-tabs";
+const SUBS = editOf(SUBS_PLAIN);
 import { BILL_TYPES, wholeRiyals } from "@/lib/subs-catalog";
 import "@/v4/v4.css";
 

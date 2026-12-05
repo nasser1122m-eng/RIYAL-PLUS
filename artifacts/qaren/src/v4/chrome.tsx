@@ -112,7 +112,7 @@ export function V4App({ current, title, testId, children }: { current: V4Page; t
         </nav>
         <div className="v4-side-foot">
           {/* 5 Dec 2026: the invoice has a place on the site, as a trial («عروضي», /deals); it was drawn here as «قريباً» before that was known to this page. */}
-          <Link href="/deals" className="v4-btn v4-btn--second v4-side-soon" data-testid="v4-side-receipt"><Upload aria-hidden />ارفع فاتورة<span className="v4-tag">تجريبي</span></Link>
+          <Link href="/deals?edit=1" className="v4-btn v4-btn--second v4-side-soon" data-testid="v4-side-receipt"><Upload aria-hidden />ارفع فاتورة<span className="v4-tag">تجريبي</span></Link>
           {/* «حسابي» is the V4 page of what this browser keeps for him: it is open to a visitor too, so it shows where sign-in is closed. */}
           <Link href="/v4/profile" className="v4-side-user" aria-current={current === "profile" ? "page" : undefined} data-testid="v4-side-account">
             <span className="v4-avatar" aria-hidden><User /></span>
@@ -134,7 +134,7 @@ export function V4App({ current, title, testId, children }: { current: V4Page; t
             {/* On a phone the menu at the side is not shown: «حسابي» is reached from here (the drawing keeps it at the top of the phone's dashboard). */}
             <Link href="/v4/profile" className="v4-iconbtn v4-only-phone" aria-label="حسابي" aria-current={current === "profile" ? "page" : undefined} data-testid="v4-link-profile"><User aria-hidden /></Link>
             {SIGN_IN_OPEN && <Link href="/account/alerts" className="v4-iconbtn" aria-label="التنبيهات" data-testid="v4-link-alerts"><Bell aria-hidden /></Link>}
-            <Link href="/daily" className="v4-btn v4-only-desk" data-testid="v4-link-add-spend"><Plus aria-hidden />أضف مصروف</Link>
+            <Link href="/daily?edit=1" className="v4-btn v4-only-desk" data-testid="v4-link-add-spend"><Plus aria-hidden />أضف مصروف</Link>
           </div>
         </header>
         <main className="v4-content">{children}</main>

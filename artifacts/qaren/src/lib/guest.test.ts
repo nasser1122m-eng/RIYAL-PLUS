@@ -51,10 +51,21 @@ describe("a visitor's statement is part of his try", () => {
     assert.equal(guestStatementKept(), true);
   });
 
-  it("starting again from the home page clears it too", () => {
+  // 6 Dec 2026 (Renad): his statement is read once; a start from the home page opens what it filled.
+  it("starting again from the home page keeps what his own statement filled", () => {
     markSignedIn(false);
     fillByStatement();
     noteGuestStatement();
+    guestStartsOver();
+    assert.equal(store.has("rp-commitments"), true);
+    assert.equal(store.has("rp-daily"), true);
+  });
+
+  it("starting again from the home page clears what the statement for trying filled", () => {
+    markSignedIn(false);
+    fillByStatement();
+    noteGuestStatement();
+    store.set("rp-sample-fill", "1");
     guestStartsOver();
     assert.equal(store.has("rp-commitments"), false);
     assert.equal(store.has("rp-daily"), false);

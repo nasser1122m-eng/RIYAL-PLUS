@@ -153,6 +153,9 @@ export function guestStatementKept(): boolean {
  */
 export function guestStartsOver(): void {
   if (!GATED || typeof window === "undefined" || wasSignedIn()) return;
+  // 6 Dec 2026 (Renad: «كشف الحساب يُرفع مرة واحدة… ما يطلب منه أكثر من مرة»): a visitor who has read his own
+  // statement in this visit keeps what it filled, and the start opens his result. The statement for trying is not his.
+  if (guestStatementKept() && !sampleFilled()) return;
   clearTry();
 }
 

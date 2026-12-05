@@ -9,7 +9,8 @@ import { DEMO_SHOPS, RIYADH, balanceOf, dealWith, distanceAr, distanceKm, loadDe
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
-import { DEALS } from "@/lib/site-tabs";
+import { DEALS as DEALS_PLAIN, editOf } from "@/lib/site-tabs";
+const DEALS = editOf(DEALS_PLAIN);
 import { bestTotal, mineTotal, orderStores, per100Ar, storeFace } from "@/lib/store-order";
 import "@/v4/v4.css";
 
@@ -177,7 +178,7 @@ export default function V4Shops() {
       </section>
 
       <section className="v4-online" id="v4-online" data-testid="v4-shops-online" aria-labelledby="v4-online-title">
-        <div className="v4-online-top"><h2 id="v4-online-title" className="v4-h2">متاجر أونلاين</h2><Link href="/shops" className="v4-btn v4-btn--ghost" data-testid="v4-shops-link-all">كل المتاجر</Link></div>
+        <div className="v4-online-top"><h2 id="v4-online-title" className="v4-h2">متاجر أونلاين</h2><Link href="/shops?edit=1" className="v4-btn v4-btn--ghost" data-testid="v4-shops-link-all">كل المتاجر</Link></div>
         {stores == null ? (
           <div className="v4-mod v4-wait" aria-busy="true"><i /><i /><i /></div>
         ) : online.length === 0 ? (

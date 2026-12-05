@@ -1,4 +1,5 @@
 import { lostOf, useValues, type PurchaseValue } from "@/components/rp/purchase-values";
+import { StatementTrial } from "@/components/rp/statement-trial";
 import { useEffect, useMemo, useState } from "react";
 import { BellRing, FileUp, CalendarClock, Check, ChevronLeft, ReceiptText, CirclePause, CirclePlay, Plus, Sparkles, Target, CalendarPlus, ChevronDown, Info, Lightbulb, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useListCards } from "@workspace/api-client-react";
@@ -681,17 +682,7 @@ export default function DailyPage() {
           أضف عملية
         </button>
         {/* A trial: his bank's statement fills the board for him, read in his browser. Right under «أضف عملية». */}
-        <div className="dy-trial">
-          <span className="dy-trial-tag">تجريبي</span>
-          <button type="button" className="dy-statement" onClick={() => setStatement(true)} data-testid="button-daily-statement">
-            <FileUp aria-hidden />
-            <span>
-              <b>ارفع كشف حسابك</b>
-              <small>نقرأه ونعبّي عنك بنودك والتزاماتك.</small>
-            </span>
-            <ChevronLeft aria-hidden />
-          </button>
-        </div>
+        <StatementTrial line="نقرأه ونعبّي عنك بنودك والتزاماتك." onOpen={() => setStatement(true)} testId="button-daily-statement" />
       </section>
 
       <ul className="dy-tiles" data-testid="daily-tiles">
