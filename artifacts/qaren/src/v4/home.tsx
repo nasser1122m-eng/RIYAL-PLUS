@@ -165,7 +165,6 @@ function SubsScene() {
           <p className="v4-month">ديسمبر 2026</p>
           <ul className="v4-week">{WEEK.map(([day, short, d, due]) => <li key={day} className={due ? "is-due" : undefined}><span><b>{day}</b><i>{short}</i></span><span className="v4-num" style={{ color: "inherit", fontSize: "inherit" }}>{d}</span></li>)}</ul>
         </div>
-        <p className="v4-list-head v4-label">اشتراكاتك هذا الشهر</p>
         {DUES.map((r) => {
           const tag = r.tag ? (r.note && switched ? "نفس المزايا" : r.tag[1]) : null;
           return (
