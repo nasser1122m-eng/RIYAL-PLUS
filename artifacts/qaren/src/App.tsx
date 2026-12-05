@@ -27,6 +27,7 @@ import V4Subs from "@/v4/subs";
 import V4Insights from "@/v4/insights";
 import V4Shops from "@/v4/shops";
 import V4Dash from "@/v4/dash";
+import V4Profile from "@/v4/profile";
 import { CompareProvider } from "@/hooks/use-compare";
 import { AdminRedirect } from "@/components/admin/shell";
 import LearnArticle from "@/pages/learn-article";
@@ -309,6 +310,7 @@ function Router() {
   if (here === "/v4/insights") return <RoutedErrorBoundary><V4Insights /></RoutedErrorBoundary>;
   if (here === "/v4/shops") return <RoutedErrorBoundary><V4Shops /></RoutedErrorBoundary>;
   if (here === "/v4/dashboard") return <RoutedErrorBoundary><V4Dash /></RoutedErrorBoundary>;
+  if (here === "/v4/profile") return <RoutedErrorBoundary><V4Profile /></RoutedErrorBoundary>;
   return (
     <RoutedErrorBoundary>
       <Shell>

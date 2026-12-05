@@ -865,3 +865,54 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
   .v4 .v4-rcrow-head, .v4 .v4-rc-cat, .v4 .v4-rc-card { display: none; }
   .v4 .v4-rcrow { grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; }
 }
+
+/* ------------------------------------------------------------------ «حسابي» (Figma 67:4880, phone 67:6785) */
+.v4 .v4-ident { display: flex; align-items: center; gap: 16px 24px; flex-wrap: wrap; padding: 24px; }
+.v4 .v4-avatar--xl { width: 64px; height: 64px; }
+.v4 .v4-avatar--xl svg { width: 30px; height: 30px; }
+.v4 .v4-ident .v4-row-main { flex: 1 1 260px; }
+.v4 .v4-ident .v4-row-main b { font-weight: 500; font-size: 20px; line-height: 1.4; }
+.v4 .v4-ident .v4-small { font-size: 13px; }
+.v4 .v4-ident-stats { display: flex; gap: 32px; margin: 0; }
+.v4 .v4-ident-stats div { display: grid; }
+.v4 .v4-ident-stats dd { margin: 0; font-size: 18px; font-weight: 500; }
+.v4 .v4-ident-stats dt { order: 2; font-size: 13px; font-weight: 500; color: var(--v4-ink-2); }
+.v4 .v4-prof { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: start; }
+.v4 .v4-prof-a, .v4 .v4-prof-b { display: grid; gap: 24px; min-width: 0; }
+.v4 .v4-mycards, .v4 .v4-fields { display: grid; gap: 16px; padding: 24px; }
+.v4 .v4-mycards-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; list-style: none; }
+.v4 .v4-mycards-list li { display: grid; align-content: start; gap: 10px; }
+.v4 .v4-mycards-list :is(img, i) { display: block; width: 100%; height: auto; aspect-ratio: 1012 / 638; border-radius: 10px; object-fit: contain; }
+.v4 .v4-mycards-list i { background: var(--bank, var(--v4-ink)); }
+.v4 .v4-mycards-list b { font-weight: 500; font-size: 14px; line-height: 1.5; }
+.v4 .v4-mycards-list .v4-small { font-size: 13px; }
+.v4 .v4-lockline { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
+.v4 .v4-lockline svg { width: 14px; height: 14px; }
+.v4 .v4-fields { gap: 4px; }
+.v4 .v4-fields dl { margin: 0; }
+.v4 .v4-fields dl div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 53px; padding: 8px 0; }
+.v4 .v4-fields dl div + div, .v4 .v4-alerts li + li { border-top: 1px solid var(--v4-line); }
+.v4 .v4-fields dt { font-size: 13px; color: var(--v4-ink-2); }
+.v4 .v4-fields dd { margin: 0; font-size: 15px; font-weight: 500; }
+.v4 .v4-alerts { list-style: none; }
+.v4 .v4-alerts li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 70px; padding: 12px 0; }
+.v4 .v4-alerts b { font-weight: 500; font-size: 15px; }
+.v4 .v4-alerts .v4-small { font-size: 13px; }
+.v4 .v4-yourdata { display: grid; gap: 16px; padding: 24px; border-radius: 16px; background-color: var(--v4-ink); }
+.v4 .v4-yourdata .v4-small { font-size: 13px; }
+.v4 .v4-yourdata ul { display: grid; gap: 10px; list-style: none; }
+.v4 .v4-yourdata li { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.v4 .v4-yourdata li svg { flex: none; width: 16px; height: 16px; color: var(--v4-gain-on-ink); }
+.v4 .v4-yourdata-no { padding-top: 16px; border-top: 1px solid var(--v4-line-inv); color: var(--v4-inv-2); }
+.v4 .v4-yourdata-no li svg { color: var(--v4-inv-2); }
+.v4 .v4-yourdata-no li span:first-of-type { flex: 1; }
+.v4 .v4-yourdata .v4-acts { justify-content: space-between; }
+.v4 .v4-yourdata .v4-acts a { display: inline-flex; align-items: center; min-height: 44px; color: var(--v4-inv-2); text-underline-offset: 4px; }
+
+@media (max-width: 1100px) { .v4 .v4-prof { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) {
+  .v4 .v4-prof, .v4 .v4-prof-a, .v4 .v4-prof-b { gap: 16px; }
+  .v4 .v4-ident, .v4 .v4-mycards, .v4 .v4-fields, .v4 .v4-yourdata { padding: 20px; }
+  .v4 .v4-mycards-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .v4 .v4-mycards-list li { grid-template-columns: 60px minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--v4-line); }
+}
