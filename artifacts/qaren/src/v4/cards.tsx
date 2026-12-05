@@ -282,7 +282,6 @@ export default function V4Cards() {
       <header className="v4-page-head">
         <div>
           <h1 className="v4-h1">قارن البطاقات على صرفك</h1>
-          <p className="v4-dek">مرتّبة حسب اللي يرجع لك بالسنة بعد الرسوم، مو حسب مين يدفع لنا.</p>
         </div>
         <Link href="/how-we-compare" className="v4-btn v4-btn--second" data-testid="v4-cards-link-method"><Info aria-hidden />كيف نحسب؟</Link>
       </header>
@@ -333,7 +332,6 @@ export default function V4Cards() {
               {heldRows.length === 0
                 ? (
                   <div className="v4-wallet-none" data-testid="v4-cards-held-none">
-                    <p>ما أضفت بطاقة بعد. أضفها ونحسب كم ترجع لك.</p>
                     <button type="button" className="v4-btn" onClick={() => setPicking(true)} data-testid="v4-cards-link-add"><Plus aria-hidden />أضف بطاقاتك</button>
                   </div>
                 )

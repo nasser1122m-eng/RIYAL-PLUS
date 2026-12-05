@@ -149,7 +149,6 @@ export function V4App({ current, title, testId, children }: { current: V4Page; t
             {/* On a phone the menu at the side is not shown: «حسابي» is reached from here (the drawing keeps it at the top of the phone's dashboard). */}
             <Link href="/v4/profile" className="v4-iconbtn v4-only-phone" aria-label="حسابي" aria-current={current === "profile" ? "page" : undefined} data-testid="v4-link-profile"><User aria-hidden /></Link>
             {/* A purchase by his hand: a window on this page (v4/forms.tsx). On a phone, where the drawing has no such button, it is the one way to add one. */}
-            <button type="button" className="v4-iconbtn v4-only-phone" aria-label="أضف مصروف" onClick={() => setAdding(true)} data-testid="v4-button-add-spend-phone"><Plus aria-hidden /></button>
             <button type="button" className="v4-btn v4-only-desk" onClick={() => setAdding(true)} data-testid="v4-link-add-spend"><Plus aria-hidden />أضف مصروف</button>
           </div>
         </header>
