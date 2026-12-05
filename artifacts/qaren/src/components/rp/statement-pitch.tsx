@@ -54,6 +54,7 @@ export function StatementPitch({
   lines = [],
   onCards,
   onAgain,
+  nobody = false,
 }: {
   monthly: Record<DailyCat, number>;
   recurring: Recurring[];
@@ -61,8 +62,10 @@ export function StatementPitch({
   lines?: LineBack[];
   onCards: (monthly: Record<DailyCat, number>) => void;
   onAgain: () => void;
+  /** The statement for trying is nobody's: the figure is worked out as for a person who holds no card. */
+  nobody?: boolean;
 }) {
-  const held = useMemo(() => loadChoice().ids, []);
+  const held = useMemo(() => (nobody ? [] : loadChoice().ids), [nobody]);
   const spend = useMemo(() => spendForCards(monthly, recurring), [monthly, recurring]);
   const enough = spend.total >= 500;
   // «اللي يرجع لي أكثر بالريال»: the engine's own most, and the figure «بطاقاتي» shows him when he goes on.
@@ -194,7 +197,7 @@ export function StatementPitch({
         </button>
       ) : null}
       <p className="st-pitch-basis" data-testid="statement-pitch-basis">
-        تقدير من كشفك{pitch.over ? "، فوق اللي ترجّعه بطاقاتك اليوم" : ""}
+        تقدير من {nobody ? "الكشف الوهمي" : "كشفك"}{pitch.over ? "، فوق اللي ترجّعه بطاقاتك اليوم" : ""}
         {linesAr}، حسب شروط البنوك والشركات.
       </p>
     </section>

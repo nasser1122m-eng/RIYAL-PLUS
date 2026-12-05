@@ -16,6 +16,7 @@ import { lastMonths, namesToAsk, readRows, readStatement, splitPayOf, summarize,
 import { aiOn, secondOpinion } from "@/lib/statement-ai";
 import { applyOps, applyWallet } from "@/lib/statement-apply";
 import { sampleGrid } from "@/lib/statement-sample";
+import { StatementSampleCards } from "@/components/rp/statement-sample-cards";
 import { opsFrom, type PaidWith } from "@/lib/statement-ops";
 import { cardsMonthly, lineBrand, linesBack, needAr, startNeed } from "@/lib/statement-pitch";
 import { BILLER_AR, COMMON_VIA, EXTRA_PICKS, billerOf, extraRows, extrasSum, guessesFor, knownVia, loadVia, newExtra, repick, saveVia, servicesVia, shown, splits, whatAr, whatOf, type Biller, type Extra } from "@/lib/statement-via";
@@ -187,6 +188,13 @@ export function StatementSheet({
   // the statement for trying (lib/statement-sample.ts). It shows what a statement does and is nobody's: nothing of it
   // is kept or handed on, and the one way on is his own statement.
   const [sample, setSample] = useState(false);
+  // 5 Dec 2026 (the owner: «امشي بالرحلة كاملة بالكشف الوهمي»): the statement for trying has a second page, the cards
+  // that suit its spending (components/rp/statement-sample-cards.tsx); his choice comes after it.
+  const [sampleCards, setSampleCards] = useState(false);
+  const toSampleCards = () => {
+    trackEvent("statement_sample_cards", {});
+    setSampleCards(true);
+  };
   // Pasting rows in place of a file: one tap away, so the sheet asks for one thing.
   const [pasting, setPasting] = useState(false);
   const file = useRef<HTMLInputElement | null>(null);
@@ -219,6 +227,10 @@ export function StatementSheet({
   // A new reading opens at its head: the button he pressed may have been far down the sheet, and the sheet keeps its
   // place when its content changes.
   const body = useRef<HTMLDivElement | null>(null);
+  // Each page of the statement for trying opens from its top.
+  useEffect(() => {
+    if (sample) body.current?.scrollIntoView?.({ block: "start" });
+  }, [sample, sampleCards]);
   // The sheet itself, for the walk through the reading (components/home/tour.tsx, `within`).
   const sheetEl = useCallback(() => body.current?.closest<HTMLElement>(".k-sheet") ?? null, []);
   useEffect(() => {
@@ -280,6 +292,7 @@ export function StatementSheet({
   const take = (result: StatementRead, source: "file" | "paste" | "sample", kind: string) => {
     const mine = ++turn.current;
     setSample(source === "sample");
+    setSampleCards(false);
     setDone({ budget: false, commits: 0 });
     setVerdicts({});
     setAsking(false);
@@ -331,6 +344,7 @@ export function StatementSheet({
   const reset = () => {
     turn.current++;
     setSample(false);
+    setSampleCards(false);
     setRead(null);
     setError(null);
     setText("");
@@ -367,7 +381,7 @@ export function StatementSheet({
     next?.onSkip?.();
   };
   const goNext = () => {
-    if (sample) return own();
+    if (sample) return toSampleCards();
     if (!next || !sum) return;
     trackEvent("statement_next", {});
     const ticked = tickedOf(sum.recurring);
@@ -377,7 +391,7 @@ export function StatementSheet({
     reset();
   };
   const toCards = (monthly: Record<DailyCat, number>) => {
-    if (sample) return own();
+    if (sample) return toSampleCards();
     if (next) return goNext();
     trackEvent("statement_wallet", {});
     if (onWallet) onWallet(monthly);
@@ -906,14 +920,19 @@ export function StatementSheet({
     <KSheet
       open={open}
       onOpenChange={(v) => (onOpenChange(v), !v && reset())}
-      title={sum ? (sample ? "كشف تجريبي" : "كشف حسابك") : "ارفع كشف حسابك"}
+      title={sum ? (sample ? (sampleCards ? "بطاقات الكشف الوهمي" : "كشف حساب وهمي للتجربة") : "كشف حسابك") : "ارفع كشف حسابك"}
       line={sum ? undefined : "تجريبي: كشف واحد يعبّي عنك بطاقاتك والتزاماتك وصرفك."}
       foot={
-        sample && sum ? (
+        sample && sum && !sampleCards ? (
+          // The try goes on to its cards (5 Dec 2026), and his choice comes after them.
+          <KButton block onClick={toSampleCards} testId="button-statement-sample-next">
+            كمّل: أي بطاقات تناسب هذا الكشف؟
+          </KButton>
+        ) : sample && sum ? (
           // After the try, his choice (4 Dec 2026, the owner: «يجيب خيار: تحب تجرب بكشف حسابك ولا تعبي بنفسك صرفك»،
           // «وملاحظة إن كشف شهرين أو ثلاثة أفضل»).
           <div className="st-choice" data-testid="statement-choice">
-            <p className="st-choice-q">تحب تجرّب بكشف حسابك، ولا تعبّي صرفك بنفسك؟</p>
+            <p className="st-choice-q">الحين دورك: ترفع كشف حسابك، ولا تعبّي صرفك بنفسك؟</p>
             <div className="st-choice-btns">
               <KButton block onClick={own} testId="button-statement-own">
                 <FileUp aria-hidden /> بكشف حسابي
@@ -978,9 +997,9 @@ export function StatementSheet({
               {busy ? "نقرأ الملف…" : "اختر ملف الكشف (PDF أو Excel أو CSV)"}
             </KButton>
             <KButton variant="secondary" block disabled={busy} onClick={() => take(readRows(sampleGrid(riyadhNow().slice(0, 10))), "sample", "sample")} testId="button-statement-sample">
-              جرّب بكشف تجريبي
+              جرّب بكشف حساب وهمي
             </KButton>
-            <p className="st-or st-sample-line">ما تبي ترفع كشفك الحين؟ شوف وش يطلع على كشف بأرقام وهمية.</p>
+            <p className="st-or st-sample-line">ما تبي ترفع كشفك الحين؟ جهّزنا كشف حساب وهمي: شوف وش يطلع منه وأي بطاقات تناسبه، وبعدها جرّب بكشفك.</p>
             {pasting ? (
               <>
                 <p className="st-or">انسخ صفوف الكشف والصقها هنا</p>
@@ -1015,11 +1034,18 @@ export function StatementSheet({
               </KButton>
             ) : null}
           </>
+        ) : sample && sampleCards ? (
+          <>
+            <StatementSampleCards monthly={sum.monthly} recurring={pitchRows} />
+            <button type="button" className="k k-link" onClick={() => setSampleCards(false)} data-testid="button-statement-sample-back">
+              ارجع للكشف الوهمي
+            </button>
+          </>
         ) : (
           <>
             {sample ? (
               <p className="st-sample" role="note" data-testid="statement-sample-note">
-                <b>هذا كشف تجريبي بأرقام وهمية.</b> كذا يطلع كشفك أنت: صرفك بالشهر، اشتراكاتك اللي تتكرر، وكم تقدر توفّر. ما ينحفظ منه شيء.
+                <b>هذا كشف حساب وهمي، مو كشفك.</b> كذا يطلع كشفك أنت: صرفك بالشهر، اشتراكاتك اللي تتكرر، وكم تقدر توفّر. ما ينحفظ منه شيء.
               </p>
             ) : null}
             {/* What he spends a month: the sum of the kinds listed under, to the riyal. A statement of payments that
@@ -1050,7 +1076,7 @@ export function StatementSheet({
               </p>
             ) : null}
             {/* What the same spending would have brought back, and the subscription beside it. Not for a reading the balance does not bear out. */}
-            {!doubtful ? <StatementPitch monthly={sum.monthly} recurring={pitchRows} lines={lines} onCards={toCards} onAgain={reset} /> : null}
+            {!doubtful ? <StatementPitch monthly={sum.monthly} recurring={pitchRows} lines={lines} onCards={toCards} onAgain={reset} nobody={sample} /> : null}
 
             {(lead === "commitments" || (next && !lead) ? ["rec", "ops", "kinds"] : lead === "ops" ? ["ops", "kinds", "rec"] : ["kinds", "ops", "rec"]).map((part) => (part === "kinds" ? kindsPart : part === "ops" ? opsPart : recPart))}
             <section className="st-part" aria-labelledby="st-r">

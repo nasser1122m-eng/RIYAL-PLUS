@@ -464,3 +464,18 @@
 :root:not(#_):not(#_):not(#_) .st-choice-q { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: 16px; font-weight: 700; line-height: 1.6; text-align: center; }
 :root:not(#_):not(#_):not(#_) .st-choice-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 :root:not(#_):not(#_):not(#_) .st-choice-note { margin: 0; color: var(--seal-ink-2, #3a5a4c); font-size: 14px; line-height: 1.6; text-align: center; }
+
+/* 5 Dec 2026: the second page of the statement for trying, the cards that suit its spending. */
+:root:not(#_):not(#_):not(#_) .st-sc { display: grid; gap: 12px; }
+:root:not(#_):not(#_):not(#_) .st-sc-t { margin: 4px 0 0; color: var(--seal-ink, #0b3d2e); font-size: 20px; font-weight: 800; line-height: 1.5; }
+:root:not(#_):not(#_):not(#_) .st-sc-sum { margin: 0; color: var(--seal-ink, #0b3d2e); font-size: 16px; line-height: 1.7; }
+:root:not(#_):not(#_):not(#_) .st-sc-sum b { font-size: 22px; }
+:root:not(#_):not(#_):not(#_) .st-sc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+:root:not(#_):not(#_):not(#_) .st-sc-list li { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; padding: 12px; border: 1px solid #D5E3DB; border-radius: 14px; background: #fff; }
+:root:not(#_):not(#_):not(#_) .st-sc-art { display: block; }
+:root:not(#_):not(#_):not(#_) .st-sc-art > * { width: 100%; height: auto; }
+:root:not(#_):not(#_):not(#_) .st-sc-words { display: grid; gap: 2px; min-width: 0; color: var(--seal-ink-2, #3a5a4c); font-size: 14px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_) .st-sc-words > b { color: var(--seal-ink, #0b3d2e); font-size: 16px; }
+:root:not(#_):not(#_):not(#_) .st-sc-words small { font-size: 13px; }
+:root:not(#_):not(#_):not(#_) .st-sc-back { color: #0B6B45; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .st-sc-note { margin: 0; color: var(--seal-ink-2, #3a5a4c); font-size: 13px; line-height: 1.7; }

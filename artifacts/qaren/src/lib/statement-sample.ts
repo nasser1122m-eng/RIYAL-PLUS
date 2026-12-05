@@ -41,6 +41,20 @@ const BUYS: [day: number, name: string, amount: number][] = [
   [26, "JAHEZ", 76],
   [10, "JARIR BOOKSTORE", 320],
   [22, "EXTRA STORES", 189],
+  // 5 Dec 2026: a fuller month, closer to what a household's card carries, so the cards worked out on it
+  // (components/rp/statement-sample-cards.tsx) are the cards of an ordinary spender.
+  [2, "KUDU", 96],
+  [6, "MCDONALDS", 118],
+  [9, "HERFY", 84.5],
+  [13, "ALBAIK RIYADH", 132],
+  [19, "KUDU", 77],
+  [23, "HERFY", 109],
+  [8, "DANUBE RIYADH", 164.3],
+  [28, "ALOTHAIM MARKETS", 141.6],
+  [17, "SASCO", 85],
+  [5, "NOON.COM", 139],
+  [23, "AMAZON.SA", 126.5],
+  [13, "EXTRA STORES", 274],
 ];
 
 const pad = (n: number): string => String(n).padStart(2, "0");
