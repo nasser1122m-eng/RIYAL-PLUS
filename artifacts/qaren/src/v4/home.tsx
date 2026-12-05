@@ -5,6 +5,7 @@ import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { useHoldings } from "@/components/rp/wallet-phone";
 import { CardRender } from "@/components/rp/primitives";
 import { num, type Holdings } from "@/lib/my-wallet";
+import { keptCardPic } from "./card-pics";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
 import { V4_HOME } from "@/lib/features";
@@ -79,9 +80,10 @@ const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
  * pictures are the catalogue's own; where a record holds none, the site's kept official picture of that card is drawn.
  */
 const EXAMPLE_CARDS = ["enbd-mazeed-platinum", "riyad-visa-signature-cashback-islamic", "sab-cashback-visa"];
-const CARD_PICS: Record<string, string> = Object.fromEntries(EXAMPLE_CARDS.map((s) => [s, `/assets/cards/official/${s}.png`]));
+// The same three by their names, for a catalogue that files one under another slug.
+const EXAMPLE_NAMES = [/مزيد/, /riyad.*(سيقنتشر|سيجنتشر) كاش باك/, /sab.*(للاسترداد النقدي|كاش باك)/];
 function CardPic({ card, small = false }: { card: CreditCard; small?: boolean }) {
-  return <span className={`v4-face${small ? " v4-face--s" : ""}`}><CardRender size={small ? "sm" : "md"} color={card.cardArtColor} bankName={card.bank.nameAr} bank={card.bank} cardName={card.nameAr} imageUrl={card.imageUrl ?? CARD_PICS[card.slug]} network={card.network} tier={card.tier} /></span>;
+  return <span className={`v4-face${small ? " v4-face--s" : ""}`}><CardRender size={small ? "sm" : "md"} color={card.cardArtColor} bankName={card.bank.nameAr} bank={card.bank} cardName={card.nameAr} imageUrl={card.imageUrl || keptCardPic(card.slug)} network={card.network} tier={card.tier} /></span>;
 }
 
 /**
@@ -102,7 +104,7 @@ function CardsScene() {
   // The example's wallet is the cards she chose (those the catalogue holds); the engine says which of them pays each
   // row and what they return. When the catalogue
   // does not hold them, the engine picks the wallet itself, as before.
-  const mine = useMemo(() => EXAMPLE_CARDS.map((slug) => catalogue.find((c) => c.slug === slug)?.id).filter((id): id is number => id != null), [catalogue]);
+  const mine = useMemo(() => EXAMPLE_CARDS.map((slug, i) => (catalogue.find((c) => c.slug === slug) ?? catalogue.find((c) => EXAMPLE_NAMES[i]!.test(`${c.bank?.slug ?? ""} ${c.nameAr}`)))?.id).filter((id): id is number => id != null), [catalogue]);
   const ids = mine.length >= 2 ? mine : [];
   const chosen = useHoldings(ids, 8000, EXAMPLE_SPEND, "cash", false, ids.length > 0);
   // The engine's own pick for the same month: what the rows show when her cards give no answer for every row.
@@ -111,7 +113,8 @@ function CardsScene() {
     const read = (wallet: Holdings | null | undefined) => {
       if (!wallet) return null;
       const rows = BEST.map((r) => {
-        const line = wallet.guide.find((g) => g.category === r.key);
+        // A kind the engine did not split out is paid with the card that takes the rest of his spend.
+        const line = wallet.guide.find((g) => g.category === r.key) ?? wallet.guide.find((g) => g.category === "other");
         const card = line ? catalogue.find((c) => c.id === line.cardId) : undefined;
         return line && card && line.ratePct != null ? { card, rate: `${Number(line.ratePct.toFixed(2))}%` } : null;
       });
