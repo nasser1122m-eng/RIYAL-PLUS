@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { ArrowLeft, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, FileUp, Fuel, Info, LockKeyhole, PieChart, Play, Plus, Route, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { useHoldings } from "@/components/rp/wallet-phone";
+import { CardRender } from "@/components/rp/primitives";
 import { num } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
@@ -72,11 +73,9 @@ const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
  * Nothing changes size while a story plays, so the page under it does not move. The figures are the page's one example.
  */
 
-/** A card's own picture (the bank's, named by the catalogue); a plain plate in its colour while it has none. */
-function CardPic({ card, className = "" }: { card: Pick<CreditCard, "imageUrl" | "cardArtColor">; className?: string }) {
-  const [failed, setFailed] = useState(false);
-  if (!card.imageUrl || failed) return <i className={`v4-art ${className}`} style={css({ "--bank": card.cardArtColor || "var(--v4-ink)" })} aria-hidden />;
-  return <img className={`v4-art v4-art--pic ${className}`} src={card.imageUrl} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />;
+/** The card as the rest of the site shows it: its own picture where the catalogue has one, else the bank's face (name, mark, colour). */
+function CardPic({ card, small = false }: { card: CreditCard; small?: boolean }) {
+  return <span className={`v4-face${small ? " v4-face--s" : ""}`}><CardRender size={small ? "sm" : "md"} color={card.cardArtColor} bankName={card.bank.nameAr} bank={card.bank} cardName={card.nameAr} imageUrl={card.imageUrl} network={card.network} tier={card.tier} /></span>;
 }
 
 /**
@@ -111,7 +110,7 @@ function CardsScene() {
   return (
     <div className="v4-scene" ref={ref}>
       <div className="v4-mod" data-testid="v4-cards-table" data-step={step} data-real={real ? "1" : "0"}>
-        <div className="v4-wallet" aria-hidden>
+        <div className="v4-wallet v4-wallet--home" aria-hidden>
           {real
             ? real.cards.slice(0, 3).map((c) => <span className="v4-realcard" key={c.id} data-in={step > real.rows.findIndex((x) => x.card.id === c.id) ? "1" : "0"}><CardPic card={c} /><small>{shortCardName(c.nameAr, c.bank.slug)}</small></span>)
             : (
@@ -132,7 +131,7 @@ function CardsScene() {
               <span className="v4-row-main" style={{ flex: "0 0 170px" }}><b className="v4-strong">{r.cat}</b><span className="v4-small">{r.spend}</span></span>
               <span className="v4-spendbar" aria-hidden><i style={css({ "--w": r.w })} /></span>
               {row
-                ? <span className="v4-cardname v4-cardname--real" data-picked={picked ? "1" : "0"}>{picked ? <CardPic card={row.card} className="v4-art--s" /> : <i className="v4-chip" style={css({ "--bank": "var(--v4-line-2)" })} aria-hidden />}{!picked && <span>بطاقتك الحالية</span>}</span>
+                ? <span className="v4-cardname v4-cardname--real" data-picked={picked ? "1" : "0"}>{picked ? <CardPic card={row.card} small /> : <i className="v4-chip" style={css({ "--bank": "var(--v4-line-2)" })} aria-hidden />}{!picked && <span>بطاقتك الحالية</span>}</span>
                 : <span className="v4-cardname" data-picked={picked ? "1" : "0"}><i className="v4-chip" style={css({ "--bank": picked ? r.bank : "var(--v4-line-2)" })} aria-hidden />{!picked && "بطاقتك الحالية"}</span>}
               <b className="v4-rate v4-num" data-in={picked ? "1" : "0"}>{row ? row.rate : r.rate}</b>
             </div>
