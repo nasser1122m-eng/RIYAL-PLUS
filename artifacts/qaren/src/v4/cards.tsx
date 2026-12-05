@@ -344,6 +344,56 @@ export default function V4Cards() {
             </ul>
           )}
 
+          {suggested && wallet && (
+            <section className="v4-best v4-on-ink v4-plus" data-testid="v4-cards-wallet" aria-labelledby="v4-best-title">
+              <div className="v4-best-top">
+                <div>
+                  <h2 id="v4-best-title" className="v4-h2">أفضل محفظة {yours}</h2>
+                  <p className="v4-best-line">
+                    {cardsAr(wallet.cards.length)}{wallet.cards.every((c) => roles.has(c.cardId)) ? "، كل وحدة لها دور" : ""}. ترجع ≈ <span className="v4-num">{num(suggested.net)}</span> ر.س بالسنة بعد الرسوم{suggested.heldNet != null && <>، مقابل <span className="v4-num">{num(suggested.heldNet)}</span> الآن</>}.
+                  </p>
+                </div>
+                <Link href={V4_START} className="v4-btn v4-btn--inverse" data-testid="v4-cards-link-design">صمّم محفظتي</Link>
+              </div>
+              {/* Where to pay with each card: the engine gives each kind of his spend to one card (its `guide`), with
+                  the month's spend on that kind and the card's rate on it. Nothing is worked out here. */}
+              <ul className="v4-best-cards">
+                {[...wallet.cards].sort((x, y) => y.rewardsSar - x.rewardsSar).map((c) => {
+                  const uses = wallet.guide.filter((g) => g.cardId === c.cardId && g.monthly > 0);
+                  return (
+                    <li key={c.cardId} data-testid={`v4-wallet-row-${c.cardId}`}>
+                      <div className="v4-best-card">
+                        <CardPic card={byId.get(c.cardId)} />
+                        <span className="v4-row-main"><b>{name(c.cardId)}</b>{heldIds.has(c.cardId) && <span className="v4-tag">بطاقتك الحالية</span>}</span>
+                      </div>
+                      {uses.length ? (
+                        <>
+                          <p className="v4-small">ادفع بها في:</p>
+                          <ul className="v4-best-uses">
+                            {uses.map((g) => (
+                              <li key={g.category} data-testid={`v4-wallet-use-${c.cardId}-${g.category}`}>
+                                <b>{g.categoryAr}</b>
+                                <span className="v4-small"><span className="v4-num">{num(g.monthly)}</span> ر.س بالشهر</span>
+                                {g.ratePct != null && <span className="v4-rate v4-gain">ترجع {pctAr(g.ratePct)}</span>}
+                              </li>
+                            ))}
+                          </ul>
+                        </>
+                      ) : (
+                        <p className="v4-small">بدون دور على صرفك</p>
+                      )}
+                      <p className="v4-best-sum"><span className="v4-small">ترجع بالسنة</span><b className={`v4-num ${c.rewardsSar > 0 ? "v4-gain" : "v4-muted"}`}>{c.rewardsSar > 0 ? `+${num(c.rewardsSar)}` : "0"}</b></p>
+                    </li>
+                  );
+                })}
+              </ul>
+              {suggested.costly.map((c) => (
+                <p className="v4-small v4-best-costly" key={c.cardId} data-testid={`v4-wallet-costly-${c.cardId}`}>{name(c.cardId)} تكلّفك <span className="v4-num">{num(c.costs)}</span> ر.س بالسنة أكثر مما ترجع على صرفك.</p>
+              ))}
+              <p className="v4-small">{wallet.fees > 0 ? <>ناقص <span className="v4-num">{num(wallet.fees)}</span> ر.س رسوم سنوية</> : "بدون رسوم سنوية"}</p>
+            </section>
+          )}
+
           <div className="v4-toolbar">
             <div className="v4-seg" role="group" aria-label="نوع البطاقة">
               {TABS.map((t) => <button key={t.key} type="button" aria-pressed={tab === t.key} onClick={() => setTab(t.key)} data-testid={`v4-cards-tab-${t.key}`}>{t.label}</button>)}
@@ -400,33 +450,6 @@ export default function V4Cards() {
           </section>
 
           <div className="v4-pair">
-            {suggested && wallet && (
-              <section className="v4-best v4-on-ink v4-plus" data-testid="v4-cards-wallet" aria-labelledby="v4-best-title">
-                <div>
-                  <h2 id="v4-best-title" className="v4-h2">أفضل محفظة {yours}</h2>
-                  <p className="v4-best-line">
-                    {cardsAr(wallet.cards.length)}{wallet.cards.every((c) => roles.has(c.cardId)) ? "، كل وحدة لها دور" : ""}. ترجع ≈ <span className="v4-num">{num(suggested.net)}</span> ر.س بالسنة بعد الرسوم{suggested.heldNet != null && <>، مقابل <span className="v4-num">{num(suggested.heldNet)}</span> الآن</>}.
-                  </p>
-                </div>
-                <ul className="v4-best-rows">
-                  {wallet.cards.map((c) => (
-                    <li key={c.cardId} data-testid={`v4-wallet-row-${c.cardId}`}>
-                      <CardPic card={byId.get(c.cardId)} small />
-                      <span className="v4-row-main"><b>{roles.get(c.cardId)?.useAr ?? (c.categoriesAr.length ? listAr(c.categoriesAr) : "بدون دور على صرفك")}</b><span className="v4-small">{roles.has(c.cardId) || c.categoriesAr.length ? "ادفع بـ " : ""}{name(c.cardId)}</span></span>
-                      <b className={`v4-num ${c.rewardsSar > 0 ? "v4-gain" : "v4-muted"}`}>{c.rewardsSar > 0 ? `+${num(c.rewardsSar)}` : "0"}</b>
-                    </li>
-                  ))}
-                </ul>
-                {suggested.costly.map((c) => (
-                  <p className="v4-small v4-best-costly" key={c.cardId} data-testid={`v4-wallet-costly-${c.cardId}`}>{name(c.cardId)} تكلّفك <span className="v4-num">{num(c.costs)}</span> ر.س بالسنة أكثر مما ترجع على صرفك.</p>
-                ))}
-                <div className="v4-best-foot">
-                  <p className="v4-small">{wallet.fees > 0 ? <>ناقص <span className="v4-num">{num(wallet.fees)}</span> ر.س رسوم سنوية</> : "بدون رسوم سنوية"}</p>
-                  <Link href={V4_START} className="v4-btn v4-btn--inverse" data-testid="v4-cards-link-design">صمّم محفظتي</Link>
-                </div>
-              </section>
-            )}
-
             <section className="v4-mod v4-compare" id="v4-compare" data-testid="v4-cards-compare" aria-labelledby="v4-compare-title">
               <h2 id="v4-compare-title" className="v4-h3">مقارنة البطاقات المحددة</h2>
               {compared.length === 0 ? (

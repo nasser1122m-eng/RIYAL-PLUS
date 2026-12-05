@@ -468,12 +468,20 @@
 .v4 .v4-pair > :only-child { grid-column: 1 / -1; }
 .v4 .v4-best { display: grid; gap: 20px; padding: 28px; border-radius: 16px; background-color: var(--v4-ink); }
 .v4 .v4-best-line { margin-top: 6px; color: var(--v4-inv-2); }
-.v4 .v4-best-rows { display: grid; gap: 8px; }
-.v4 .v4-best-rows li { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px; background: #1F2329; }
-.v4 .v4-best-rows .v4-row-main b { font-weight: 500; font-size: 15px; }
-.v4 .v4-best-rows li > b { font-weight: 500; font-size: 13px; }
+/* The suggested wallet, wide: one panel for each card, and under it where to pay with it. */
+.v4 .v4-best-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+.v4 .v4-best-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; list-style: none; }
+.v4 .v4-best-cards > li { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 12px; background: #1F2329; }
+.v4 .v4-best-card { display: flex; align-items: center; gap: 14px; }
+.v4 .v4-best-card .v4-row-main b { font-weight: 500; font-size: 16px; line-height: 1.5; }
+.v4 .v4-best-card .v4-tag { justify-self: start; background: var(--v4-ovl); color: var(--v4-inv-2); }
+.v4 .v4-best-uses { display: grid; gap: 0; list-style: none; }
+.v4 .v4-best-uses > li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 16px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--v4-line-inv); }
+.v4 .v4-best-uses b { font-weight: 500; font-size: 15px; }
+.v4 .v4-best-uses .v4-rate { min-width: 76px; font-size: 14px; font-weight: 500; text-align: end; color: var(--v4-gain-on-ink); }
+.v4 .v4-best-sum { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--v4-line-inv); }
+.v4 .v4-best-sum > b { font-size: 20px; font-weight: 600; }
 .v4 .v4-best-costly { color: var(--v4-amber) !important; }
-.v4 .v4-best-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .v4 .v4-compare { display: grid; gap: 8px; padding: 24px; scroll-margin-top: 80px; }
 .v4 .v4-compare table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; font-variant-numeric: tabular-nums; }
 .v4 .v4-compare :is(th, td) { padding: 12px 4px; text-align: center; font-weight: 400; vertical-align: middle; }
