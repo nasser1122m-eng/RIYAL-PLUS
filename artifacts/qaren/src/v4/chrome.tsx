@@ -35,8 +35,7 @@ export function V4Nav({ current }: { current?: "cards" }) {
         <nav className="v4-nav-links" aria-label="أقسام الموقع">
           <Link href="/v4/cards" aria-current={current === "cards" ? "page" : undefined}>البطاقات</Link>
           <Link href="/v4/subscriptions">الاشتراكات</Link>
-          <Link href="/v4/insights">الصرف اليومي</Link>
-          <Link href="/v4/shops">المتاجر</Link>
+          <Link href="/v4/dashboard">لوحتي</Link>
           <Link href="/how-we-compare">كيف نحسب؟</Link>
         </nav>
         <div className="v4-nav-acts">
@@ -54,7 +53,7 @@ export function V4Foot() {
       <div className="v4-wrap">
         <div className="v4-foot-top">
           <div className="v4-foot-brand"><V4Logo /><p className="v4-small">ريال+ منصة معلومات ومقارنة، وليست بنكاً أو مستشاراً مالياً.</p></div>
-          <ul><li>المنتج</li><li><Link href="/v4/cards">البطاقات</Link></li><li><Link href="/v4/subscriptions">الاشتراكات</Link></li><li><Link href="/v4/insights">الصرف اليومي</Link></li><li><Link href="/v4/shops">المتاجر</Link></li></ul>
+          <ul><li>المنتج</li><li><Link href="/v4/cards">البطاقات</Link></li><li><Link href="/v4/subscriptions">الاشتراكات</Link></li><li><Link href="/v4/dashboard">لوحتي</Link></li></ul>
           <ul><li>ريال+</li><li><Link href="/about">من نحن</Link></li><li><Link href="/how-we-compare">كيف نحسب؟</Link></li><li><Link href="/contact">تواصل معنا</Link></li></ul>
           <ul><li>قانوني</li><li><Link href="/privacy">سياسة الخصوصية</Link></li><li><Link href="/terms">شروط الاستخدام</Link></li></ul>
         </div>
