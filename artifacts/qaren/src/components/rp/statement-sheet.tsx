@@ -12,7 +12,7 @@ import { LEFT_MAX, dateAr, lastFrom } from "@/lib/commitments";
 import { DAILY_CATS, budgetOf, loadDaily, moneyAr, riyadhNow, type DailyCat, type DailyTx, type KnownStore } from "@/lib/daily";
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
-import { lastMonths, namesToAsk, readRows, readStatement, splitPayOf, summarize, type RecurEvery, type RecurKind, type Recurring, type StatementRead, type Verdict, type What } from "@/lib/statement";
+import { lastMonths, namesToAsk, readRows, splitPayOf, summarize, type RecurEvery, type RecurKind, type Recurring, type StatementRead, type Verdict, type What } from "@/lib/statement";
 import { aiOn, secondOpinion } from "@/lib/statement-ai";
 import { applyOps, applyWallet } from "@/lib/statement-apply";
 import { sampleGrid } from "@/lib/statement-sample";
@@ -55,7 +55,7 @@ const EVERY: { key: RecurEvery; label: string }[] = [
  * the rest is under them, as it was: his spending by kind, what repeats, and at the foot the reading's own lines
  * (how many rows, the check against the balance, the promise about the file). A reading the balance does not bear
  * out is still said at the top. Before the file, the sheet asks for the file only: the months are chosen after the
- * reading, and pasting rows is one tap away.
+ * reading. (Pasting rows left the sheet on 5 Dec 2026, by the owner's word.)
  *
  * 30 Nov 2026 (the owner, the same day: «كشف الحساب… ما يطلع الالتزامات… ما يطلع العمليات والخسارة لكل عملية»): a
  * statement of one month shows its commitments too (a company that only sends bills or sells a subscription, seen
@@ -159,7 +159,6 @@ export function StatementSheet({
 }) {
   const [read, setRead] = useState<StatementRead | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [text, setText] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   // What he changed on a row before adding it: what it is, how often it comes, and (a phone line) the internet it needs.
   // And what he said of it: what a payment through a store is for (null: he took his answer back), and what a
@@ -195,8 +194,6 @@ export function StatementSheet({
     trackEvent("statement_sample_cards", {});
     setSampleCards(true);
   };
-  // Pasting rows in place of a file: one tap away, so the sheet asks for one thing.
-  const [pasting, setPasting] = useState(false);
   const file = useRef<HTMLInputElement | null>(null);
   // How far back the statement counts: his choice, before the file and after it.
   const [months, setMonths] = useState<1 | 2 | 3>(3);
@@ -308,7 +305,7 @@ export function StatementSheet({
     }
     if (result.txs.length === 0) {
       setRead(null);
-      setError("ما قدرنا نقرأ عمليات من هذا الملف. نقرأ كشوف PDF و Excel و CSV اللي فيها جدول عمليات: كل صف فيه تاريخ ووصف ومبلغ. إذا كشفك غير كذا، انسخ صفوفه والصقها تحت.");
+      setError("ما قدرنا نقرأ عمليات من هذا الملف. نقرأ كشوف PDF و Excel و CSV اللي فيها جدول عمليات: كل صف فيه تاريخ ووصف ومبلغ. إذا كشفك غير كذا، نزّله من تطبيق بنكك بصيغة Excel أو CSV.");
       return;
     }
     setError(null);
@@ -347,7 +344,6 @@ export function StatementSheet({
     setSampleCards(false);
     setRead(null);
     setError(null);
-    setText("");
     setVerdicts({});
     setAsking(false);
     setDone({ budget: false, commits: 0 });
@@ -952,7 +948,7 @@ export function StatementSheet({
                 أعبّي بنفسي
               </KButton>
             </div>
-            <p className="st-choice-note" data-testid="statement-choice-note">كشف شهرين أو ثلاثة أفضل: كل ما طال الكشف كان الحساب أدق.</p>
+            <p className="st-choice-note" data-testid="statement-choice-note">كشف شهرين أو ثلاثة أفضل.</p>
           </div>
         ) : next && sum ? (
           <KButton block disabled={doubtful || asking || budgetOf(sum.monthly) <= 0} onClick={goNext} testId="button-statement-next">
@@ -1004,19 +1000,7 @@ export function StatementSheet({
               جرّب بكشف حساب وهمي
             </KButton>
             <p className="st-or st-sample-line">ما تبي ترفع كشفك الحين؟ جهّزنا كشف حساب وهمي: شوف وش يطلع منه وأي بطاقات تناسبه، وبعدها جرّب بكشفك.</p>
-            {pasting ? (
-              <>
-                <p className="st-or">انسخ صفوف الكشف والصقها هنا</p>
-                <textarea className="dy-paste" rows={5} dir="auto" value={text} onChange={(e) => setText(e.target.value)} placeholder="التاريخ، الوصف، المبلغ" data-testid="input-statement-paste" />
-                <KButton variant="secondary" block disabled={text.trim().length < 10} onClick={() => take(readStatement(text), "paste", "text")} testId="button-statement-read">
-                  اقرأ اللي لصقته
-                </KButton>
-              </>
-            ) : (
-              <button type="button" className="k k-link st-paste-open" onClick={() => setPasting(true)} data-testid="button-statement-paste-open">
-                ما عندك ملف؟ الصق صفوف الكشف
-              </button>
-            )}
+            {/* 5 Dec 2026 (the owner: «احذف الصق صفوف الكشف»): the file and the made-up statement are the two ways in. */}
             {error ? (
               <p className="st-error" role="alert" data-testid="statement-error">
                 {error}
