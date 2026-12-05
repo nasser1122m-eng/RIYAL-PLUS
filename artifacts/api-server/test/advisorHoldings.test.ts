@@ -423,6 +423,28 @@ describe("المحفظة اللي نقترحها: built from the held cards (Arc
     assert.ok(ids(s.cards).includes(card(FREE_CASHBACK).id));
   });
 
+  it("leaves out a held card that the added cards leave with nothing but its fee, and says what it costs (5 Dec 2026)", () => {
+    // Alone, this card pays for itself on a home spend. Next to the cards the wallet adds it carries no kind of
+    // spending, so its fee is all it brings: it is left out and named, and the wallet returns more without it.
+    const own = card("riyad-alhilal-platinum-cashback");
+    assert.ok(valueHoldings([own], HOME)!.net > 0, "it pays for itself alone");
+    const s = suggestWallet([own], pool, HOME);
+    assert.deepEqual(s.costly, [{ cardId: own.id, costs: own.annualFee }]);
+    assert.ok(!ids(s.cards).includes(own.id));
+    // On any one held card with a fee: a held card that stays never costs the suggested wallet more than it adds,
+    // a held card is kept or named, and the suggested wallet never returns less than his own.
+    for (const spend of [HOME, AWAY]) {
+      for (const one of pool.filter((c) => (c.annualFee ?? 0) > 0)) {
+        const w = suggestWallet([one], pool, spend);
+        const v = w.cards.length > 0 ? valueHoldings(w.cards, spend) : null;
+        const kept = v?.cards.find((c) => c.cardId === one.id);
+        assert.ok(kept ? kept.adds >= 0 : w.costly.some((c) => c.cardId === one.id), `${one.id}: neither kept nor named`);
+        assert.ok((v?.net ?? 0) >= (valueHoldings([one], spend)?.net ?? 0), `${one.id}: the suggested wallet returns less than his own`);
+        assert.ok(w.cards.length <= SUGGEST_MAX_CARDS);
+      }
+    }
+  });
+
   it("never suggests a card he holds, the ones left out included", () => {
     const held = [card(FREE_CASHBACK), card(MILES), card(PAID_CASHBACK)];
     for (const spend of [HOME, AWAY]) {

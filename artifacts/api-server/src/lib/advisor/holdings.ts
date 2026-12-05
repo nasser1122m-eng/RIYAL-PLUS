@@ -439,7 +439,8 @@ export const SUGGEST_MAX_CARDS = 3;
  * itself, and leaves out, one at a time, the card that costs the wallet most until none is left that costs more than
  * it adds (each is named with what it costs; nobody is told to cancel anything). Then it adds the card that adds the
  * most, only while that card adds `minGain` riyals a year or more after its fee, and only while the wallet has fewer
- * than `max` cards. With no card held it is built from nothing: the first card is the one that returns the most.
+ * than `max` cards. A held card that the added cards leave costing more than it adds is left out the same way (5 Dec
+ * 2026). With no card held it is built from nothing: the first card is the one that returns the most.
  * Same yardstick as valueHoldings for every rule above (a normal year, fees counted). Between wallets that pass
  * those rules, the welcome offers of the cards added decide (29 Nov 2026; see bestAdditions).
  */
@@ -457,7 +458,24 @@ export function suggestWallet(held: ScorableCard[], pool: ScorableCard[], spend:
   // A card he holds is never suggested to him, the ones left out included.
   const heldIds = new Set(held.map((c) => c.id));
   const others = pool.filter((c) => !heldIds.has(c.id) && c.annualFee != null);
-  const { cards: addedCards, added } = bestAdditions(keep, others, spend, Math.max(0, max - keep.length), minGain, held.length === 0);
+  const add = () => bestAdditions(keep, others, spend, Math.max(0, max - keep.length), minGain, held.length === 0);
+  let { cards: addedCards, added } = add();
+  // 5 Dec 2026 (the owner: «البطاقات اللي مالها دور هذي بتخسّرك لأنك ما تاخذ عليها كاش باك، فتشيلها أو تنبّه إنك
+  // تشيلها»): a held card that paid for itself among his own cards can be left with nothing to do once the cards we
+  // add are in, and then it only costs its fee inside the wallet we suggest. The same rule as above is applied to
+  // the wallet as suggested: the held card that costs it most is left out and named with what it costs, one at a
+  // time, and the additions are worked out again for the cards that stay (a place may have opened). A held card
+  // that costs nothing stays, with or without a role: leaving it out would gain him nothing.
+  while (keep.length > 0 && addedCards.length > 0) {
+    const v = valueHoldings([...keep, ...addedCards], spend);
+    if (!v) break;
+    const kept = new Set(keep.map((c) => c.id));
+    const worst = v.cards.filter((c) => kept.has(c.cardId)).sort((x, y) => x.adds - y.adds)[0];
+    if (!worst || worst.adds >= 0) break;
+    costly.push({ cardId: worst.cardId, costs: -worst.adds });
+    keep = keep.filter((c) => c.id !== worst.cardId);
+    ({ cards: addedCards, added } = add());
+  }
   return { cards: [...keep, ...addedCards], added, costly };
 }
 
