@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { CalendarClock, Check, CreditCard, FileUp, ReceiptText, ShieldCheck, TriangleAlert } from "lucide-react";
 import { getListCardsQueryKey, useListCards } from "@workspace/api-client-react";
@@ -468,6 +468,17 @@ export function StatementSheet({
   );
 
   // The three parts under the figure. Each page shows first the one it is for (`lead`).
+  // 5 Dec 2026 (the owner: «خلي البوب اب يساعد في الشرح»): on the statement for trying each part is introduced by
+  // a numbered line that says what the site does there. His own statement has the walk (STATEMENT_TOUR) in its place.
+  const tip = (n: string, title: string, text: string) => (
+    <p className="st-tip" data-testid={`statement-tip-${n}`}>
+      <i aria-hidden>{n}</i>
+      <span>
+        <b>{title}</b>
+        {text}
+      </span>
+    </p>
+  );
   const kindsPart = !sum ? null : (
     <section key="kinds" className="st-part" aria-labelledby="st-b" data-testid="statement-kinds">
       <h3 id="st-b">صرفك بالشهر على كل بند</h3>
@@ -952,35 +963,28 @@ export function StatementSheet({
     >
       <div ref={body} className={sample ? "st is-sample" : "st"} data-testid="statement-sheet" data-sample={sample ? "1" : undefined}>
         {/* The walk through the reading: drawn inside the sheet, once the reading (and the shops' second opinion) is in. */}
-        <Tour id="statement" steps={STATEMENT_TOUR} when={open && !!sum && !asking && !doubtful} within={sheetEl} />
+        <Tour id="statement" steps={STATEMENT_TOUR} when={open && !!sum && !asking && !doubtful && !sample} within={sheetEl} />
         {!sum ? (
           <>
             {privacy}
             {/* 28 Nov 2026 (the owner: «خلي البوب اب يشرح له وش الفايدة منه»): what the statement does for him, before
                 he picks a file. */}
+            {/* 5 Dec 2026 (the owner: «الكلام كثير، خليه يظهر بطريقة ما يكون زحمة»): three small tiles, a picture and
+                two words each; the made-up statement shows the rest. */}
             <section className="st-why" aria-labelledby="st-why-t" data-testid="statement-why">
-              <h3 id="st-why-t">وش الفايدة؟</h3>
+              <h3 id="st-why-t">كشف واحد يطلّع لك</h3>
               <ul>
                 <li>
                   <CreditCard aria-hidden />
-                  <span>
-                    <b>بطاقات تناسب صرفك الفعلي</b>
-                    <small>نحسب فئات صرفك من عملياتك، بدل ما تقدّرها أنت.</small>
-                  </span>
+                  <b>بطاقات تناسب صرفك</b>
                 </li>
                 <li>
                   <CalendarClock aria-hidden />
-                  <span>
-                    <b>اشتراكاتك تنضاف لحالها</b>
-                    <small>نلقى الدفعات المتكررة ونحطها في «التزاماتي»، ونشوف وين أرخص.</small>
-                  </span>
+                  <b>اشتراكاتك كلها</b>
                 </li>
                 <li>
                   <ReceiptText aria-hidden />
-                  <span>
-                    <b>ميزانية جاهزة في «صرفي»</b>
-                    <small>متوسط صرفك بالشهر على كل بند يصير حدودك، وتتابع كم باقي لك.</small>
-                  </span>
+                  <b>ميزانية جاهزة</b>
                 </li>
               </ul>
             </section>
@@ -1036,6 +1040,7 @@ export function StatementSheet({
           </>
         ) : sample && sampleCards ? (
           <>
+            {tip("4", "نختار البطاقات", "لكل بند من صرفه البطاقة اللي ترجّع عليه أكثر، ونجمع كم يرجع له بالسنة.")}
             <StatementSampleCards monthly={sum.monthly} recurring={pitchRows} />
             <button type="button" className="k k-link" onClick={() => setSampleCards(false)} data-testid="button-statement-sample-back">
               ارجع للكشف الوهمي
@@ -1076,9 +1081,16 @@ export function StatementSheet({
               </p>
             ) : null}
             {/* What the same spending would have brought back, and the subscription beside it. Not for a reading the balance does not bear out. */}
+            {sample ? tip("1", "نحسب كم يقدر يوفّر", "من البطاقات اللي تناسب صرفه، ومن اشتراكاته اللي لها باقة أرخص.") : null}
             {!doubtful ? <StatementPitch monthly={sum.monthly} recurring={pitchRows} lines={lines} onCards={toCards} onAgain={reset} nobody={sample} /> : null}
 
-            {(lead === "commitments" || (next && !lead) ? ["rec", "ops", "kinds"] : lead === "ops" ? ["ops", "kinds", "rec"] : ["kinds", "ops", "rec"]).map((part) => (part === "kinds" ? kindsPart : part === "ops" ? opsPart : recPart))}
+            {(lead === "commitments" || (next && !lead) ? ["rec", "ops", "kinds"] : lead === "ops" ? ["ops", "kinds", "rec"] : ["kinds", "ops", "rec"]).map((part) => (
+              <Fragment key={part}>
+                {sample && part === "rec" ? tip("2", "نلقى كل اللي يتكرر عليه", "اشتراكاته وفواتيره وأقساطه، حتى الاشتراك اللي ناسيه ويبي يلغيه.") : null}
+                {sample && part === "kinds" ? tip("3", "نقسّم صرفه على البنود", "مطاعم، بقالة، بنزين وغيرها. وعلى هالبنود نختار له البطاقات في الخطوة الجاية.") : null}
+                {part === "kinds" ? kindsPart : part === "ops" ? opsPart : recPart}
+              </Fragment>
+            ))}
             <section className="st-part" aria-labelledby="st-r">
               <h3 id="st-r">قراءة الكشف</h3>
               {short ? null : foundLine}

@@ -49,11 +49,8 @@ export function StatementSampleCards({ monthly, recurring }: { monthly: Record<D
   const back = rows.length === 1 ? "ترجّع له" : rows.length === 2 ? "يرجّعون له مع بعض" : "ترجّع له مع بعض";
   return (
     <section className="st-sc" aria-labelledby="st-sc-t" data-testid="statement-sample-cards">
-      <p className="st-sample" role="note">
-        <b>هذا مثال على الكشف الوهمي.</b> البطاقات محسوبة على صرف صاحب الكشف الوهمي، مو على صرفك.
-      </p>
       <h3 id="st-sc-t" className="st-sc-t">
-        {these} لصرفه
+        {these} لصرف الكشف الوهمي
       </h3>
       <p className="st-sc-sum" data-testid="statement-sample-cards-net" data-value={Math.floor(wallet.net)}>
         {back} <b>{num(Math.floor(wallet.net))}</b> ريال بالسنة، بعد رسومها.
