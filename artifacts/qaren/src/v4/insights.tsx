@@ -10,8 +10,7 @@ import { boardOf } from "@/lib/money-manager";
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
-import { DAILY as DAILY_PLAIN, editOf } from "@/lib/site-tabs";
-const DAILY = editOf(DAILY_PLAIN);
+import { useSaved, v4Do, v4Edit } from "@/v4/host";
 import "@/v4/v4.css";
 
 /**
@@ -25,7 +24,7 @@ import "@/v4/v4.css";
  * Every figure is one the older page gives: monthPlan, spentByCat, analyse, the board's notes, and «الريال الضائع»
  * from the engine (/api/purchase-values). The drawing's «المتوقع» line and its end-of-month figure are an estimate the
  * site does not make, so they are not drawn; «3 شهور» and «سنة» are drawn and not open yet.
- * Setting the budget and adding a purchase stay on the older page for now (DAILY); this page reads.
+ * Setting the budget and adding a purchase open over this page (6 Dec 2026, Renad): the older page's own windows, kept under every new page (v4/host.tsx).
  */
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;
 const num = (n: number): string => Math.round(n).toLocaleString("en-US");
@@ -57,9 +56,12 @@ function Running({ days, dayNo, sums, budget }: { days: number; dayNo: number; s
 
 export default function V4Insights() {
   usePageMeta({ title: "تحليلات صرفك", description: "صرفك هذا الشهر مقابل ميزانيتك، وين راح، وكم ضاع عليك بالبطاقة الغلط.", noindex: true });
-  const state = useMemo(loadDaily, []);
+  const ver = useSaved();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const state = useMemo(loadDaily, [ver]);
   const wallet = useMemo(loadChoice, []);
-  const commitments = useMemo(() => loadCommit().items, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const commitments = useMemo(() => loadCommit().items, [ver]);
   const today = riyadhNow().slice(0, 10);
   const { data: catalogue = [] } = useListCards({ limit: 250 });
 
@@ -118,7 +120,7 @@ export default function V4Insights() {
             <button type="button" aria-pressed="false" disabled title="قريباً">3 شهور</button>
             <button type="button" aria-pressed="false" disabled title="قريباً">سنة</button>
           </div>
-          <Link href={DAILY} className="v4-btn v4-btn--second" data-testid="v4-insights-link-budget"><SlidersHorizontal aria-hidden />تعديل الميزانية</Link>
+          <button type="button" className="v4-btn v4-btn--second" data-testid="v4-insights-link-budget" onClick={v4Do("budget")}><SlidersHorizontal aria-hidden />تعديل الميزانية</button>
         </div>
       </header>
 
@@ -128,7 +130,7 @@ export default function V4Insights() {
           <p className="v4-dek">ابدأ بكشف حسابك ونقرأ صرفك منه، أو حدّد ميزانيتك وسجّل مصاريفك.</p>
           <div className="v4-acts">
             <Link href={V4_START} className="v4-btn" data-testid="v4-insights-link-start">ابدأ بكشف حسابك</Link>
-            <Link href={DAILY} className="v4-btn v4-btn--second" data-testid="v4-insights-link-budget-first">حدّد ميزانيتك</Link>
+            <button type="button" className="v4-btn v4-btn--second" data-testid="v4-insights-link-budget-first" onClick={v4Do("budget")}>حدّد ميزانيتك</button>
           </div>
         </div>
       ) : (
@@ -149,7 +151,7 @@ export default function V4Insights() {
               )}
             </div>
             {fastest && <span className="v4-tag v4-tag--lost" data-testid="v4-insights-fast">{`${catLabel(fastest.key)} أسرع من المعدل`}</span>}
-            <Link href={DAILY} className="v4-btn v4-btn--second" data-testid="v4-insights-link-cap">{fastest ? `اضبط سقف ${catLabel(fastest.key)}` : plan ? "تعديل الميزانية" : "حدّد ميزانيتك"}</Link>
+            <button type="button" className="v4-btn v4-btn--second" data-testid="v4-insights-link-cap" onClick={v4Do("budget")}>{fastest ? `اضبط سقف ${catLabel(fastest.key)}` : plan ? "تعديل الميزانية" : "حدّد ميزانيتك"}</button>
           </section>
 
           <div className="v4-charts">
@@ -201,7 +203,7 @@ export default function V4Insights() {
             <section className="v4-mod v4-bud" data-testid="v4-insights-budget" aria-labelledby="v4-bud-title">
               <div className="v4-bud-top"><h2 id="v4-bud-title" className="v4-h3">الميزانية حسب البند</h2>{state.set && <span className="v4-small">المتوقع حتى اليوم <span className="v4-num">{Math.round((cycle.dayNo / cycle.days) * 100)}</span>٪</span>}</div>
               {!state.set ? (
-                <p className="v4-small" data-testid="v4-insights-budget-none">ما حدّدت ميزانية لكل بند. <Link href={DAILY} className="v4-textbtn">حدّد ميزانيتك</Link></p>
+                <p className="v4-small" data-testid="v4-insights-budget-none">ما حدّدت ميزانية لكل بند. <button type="button" className="v4-textbtn" onClick={v4Do("budget")}>حدّد ميزانيتك</button></p>
               ) : (
                 <ul className="v4-bud-list">
                   {lines.map((l) => {
@@ -257,7 +259,7 @@ export default function V4Insights() {
                           : v?.paid?.sar != null && v.paid.sar > 0
                             ? <span className="v4-tag v4-tag--gain">{`رجع ${moneyAr(v.paid.sar)}`}</span>
                             : t.cardId == null && !t.debit && t.amount > 0
-                              ? <Link href={DAILY} className="v4-tag v4-tag--line">حدّد البطاقة</Link>
+                              ? <button type="button" className="v4-tag v4-tag--line" onClick={() => v4Edit(t)}>حدّد البطاقة</button>
                               : null}
                       </span>
                     </li>

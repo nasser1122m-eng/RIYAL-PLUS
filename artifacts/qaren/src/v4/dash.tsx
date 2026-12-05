@@ -12,8 +12,7 @@ import { effectiveTotal, loadAsked, loadChoice } from "@/lib/my-wallet";
 import { talkOf } from "@/lib/negotiate";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
-import { DAILY as DAILY_PLAIN, editOf } from "@/lib/site-tabs";
-const DAILY = editOf(DAILY_PLAIN);
+import { useSaved, v4Do } from "@/v4/host";
 import { cardsBack, pitchOf } from "@/lib/statement-pitch";
 import { wholeRiyals } from "@/lib/subs-catalog";
 import "@/v4/v4.css";
@@ -47,8 +46,11 @@ export default function V4Dash() {
   usePageMeta({ title: "لوحتي", description: "ريالك الضائع، وخطة استرجاعه، وصرفك هذا الشهر في مكان واحد.", noindex: true });
   const wallet = useMemo(loadChoice, []);
   const asked = useMemo(loadAsked, []);
-  const commits = useMemo(() => loadCommit().items, []);
-  const daily = useMemo(loadDaily, []);
+  const ver = useSaved();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const commits = useMemo(() => loadCommit().items, [ver]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const daily = useMemo(loadDaily, [ver]);
   const today = riyadhNow().slice(0, 10);
   const { data: catalogue = [] } = useListCards({ limit: 250 });
   const cardName = (id: number): string => { const c = catalogue.find((x) => x.id === id); return c ? shortCardName(c.nameAr, c.bank?.slug) : "بطاقة"; };
@@ -174,7 +176,7 @@ export default function V4Dash() {
               <p className="v4-label">صرف {MONTHS_AR[Number(cycle.start.slice(5, 7)) - 1]}</p>
               <p className="v4-amount"><b className="v4-num v4-figure">{num(spent)}</b>{plan && <span className="v4-unit">من <span className="v4-num">{num(plan.budget)}</span> ر.س</span>}</p>
               {plan && <span className="v4-track" aria-hidden><i style={css({ "--w": `${Math.min(100, plan.budget > 0 ? (plan.spent / plan.budget) * 100 : 0)}%`, "--c": "var(--v4-brand)" })} /></span>}
-              <p className="v4-railspend-foot"><span>اليوم <span className="v4-num">{cycle.dayNo}</span> من <span className="v4-num">{cycle.days}</span></span>{plan ? <span>{plan.left >= 0 ? "باقي" : "فوق الميزانية"} <span className="v4-num">{num(Math.abs(plan.left))}</span></span> : <Link href={DAILY} data-testid="v4-dash-link-budget">حدّد ميزانيتك</Link>}</p>
+              <p className="v4-railspend-foot"><span>اليوم <span className="v4-num">{cycle.dayNo}</span> من <span className="v4-num">{cycle.days}</span></span>{plan ? <span>{plan.left >= 0 ? "باقي" : "فوق الميزانية"} <span className="v4-num">{num(Math.abs(plan.left))}</span></span> : <button type="button" className="v4-textbtn" onClick={v4Do("budget")} data-testid="v4-dash-link-budget">حدّد ميزانيتك</button>}</p>
             </section>
 
             <section data-testid="v4-dash-next" aria-labelledby="v4-next-title">

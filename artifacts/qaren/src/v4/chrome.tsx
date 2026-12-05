@@ -5,6 +5,7 @@ import { BarChart3, Bell, CreditCard, LayoutGrid, Plus, Repeat, Search, SlidersH
 import { V4_HOME, isClosed } from "@/lib/features";
 import { guestStartsOver } from "@/lib/guest";
 import { trackEvent } from "@/lib/analytics";
+import { V4Host, v4Do } from "@/v4/host";
 
 /** V4's own header and footer: the same on every V4 page. The older shell is not used on these pages. */
 export const V4_START = "/my-wallet";
@@ -112,7 +113,7 @@ export function V4App({ current, title, testId, children }: { current: V4Page; t
         </nav>
         <div className="v4-side-foot">
           {/* 5 Dec 2026: the invoice has a place on the site, as a trial («عروضي», /deals); it was drawn here as «قريباً» before that was known to this page. */}
-          <Link href="/deals?edit=1" className="v4-btn v4-btn--second v4-side-soon" data-testid="v4-side-receipt"><Upload aria-hidden />ارفع فاتورة<span className="v4-tag">تجريبي</span></Link>
+          <button type="button" className="v4-btn v4-btn--second v4-side-soon" onClick={v4Do("invoice")} data-testid="v4-side-receipt"><Upload aria-hidden />ارفع فاتورة<span className="v4-tag">تجريبي</span></button>
           {/* «حسابي» is the V4 page of what this browser keeps for him: it is open to a visitor too, so it shows where sign-in is closed. */}
           <Link href="/v4/profile" className="v4-side-user" aria-current={current === "profile" ? "page" : undefined} data-testid="v4-side-account">
             <span className="v4-avatar" aria-hidden><User /></span>
@@ -134,12 +135,15 @@ export function V4App({ current, title, testId, children }: { current: V4Page; t
             {/* On a phone the menu at the side is not shown: «حسابي» is reached from here (the drawing keeps it at the top of the phone's dashboard). */}
             <Link href="/v4/profile" className="v4-iconbtn v4-only-phone" aria-label="حسابي" aria-current={current === "profile" ? "page" : undefined} data-testid="v4-link-profile"><User aria-hidden /></Link>
             {SIGN_IN_OPEN && <Link href="/account/alerts" className="v4-iconbtn" aria-label="التنبيهات" data-testid="v4-link-alerts"><Bell aria-hidden /></Link>}
-            <Link href="/daily?edit=1" className="v4-btn v4-only-desk" data-testid="v4-link-add-spend"><Plus aria-hidden />أضف مصروف</Link>
+            {/* 6 Dec 2026 (Renad): on a phone too, a purchase is added from any new page. */}
+            <button type="button" className="v4-iconbtn v4-iconbtn--do v4-only-phone" aria-label="أضف مصروف" onClick={v4Do("add")} data-testid="v4-link-add-spend-phone"><Plus aria-hidden /></button>
+            <button type="button" className="v4-btn v4-only-desk" onClick={v4Do("add")} data-testid="v4-link-add-spend"><Plus aria-hidden />أضف مصروف</button>
           </div>
         </header>
         <main className="v4-content">{children}</main>
       </div>
       <nav className="v4-tabbar" aria-label="القائمة">{menu("tabs")}</nav>
+      <V4Host />
     </div>
   );
 }

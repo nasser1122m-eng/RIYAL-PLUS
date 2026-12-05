@@ -252,7 +252,24 @@ const keepTab = (tab: DailyTab): void => {
   }
 };
 
-export default function DailyPage() {
+/**
+ * 6 Dec 2026 (Renad: «انقل الوظائف للصفحات الجديدة»): what a new page asks of this one. The new page draws the board
+ * itself; adding a purchase, the budget, a purchase's own sheet, the invoice and the statement open over it from here,
+ * and it hears of every change.
+ */
+export interface DailyHost {
+  onChange: () => void;
+  api: { current: DailyActions | null };
+}
+export interface DailyActions {
+  add: () => void;
+  budget: () => void;
+  edit: (t: DailyTx) => void;
+  invoice: () => void;
+  statement: () => void;
+}
+
+export default function DailyPage({ host }: { host?: DailyHost }) {
   usePageMeta({ title: "صرفي اليومي", description: "كم باقي لك تصرف هذا الشهر، وهل دفعت بأفضل بطاقة عندك." });
   const [state, setState] = useState<DailyState>(loadDaily);
   const [kept, setKept] = useState(true);
@@ -293,6 +310,7 @@ export default function DailyPage() {
     const next = raw.set ? { ...raw, budgets: { ...raw.budgets, [cycleOf(riyadhNow().slice(0, 10), raw.startDay).start]: budgetOf(raw.limits) } } : raw;
     setState(next);
     setKept(saveDaily(next));
+    host?.onChange();
   };
 
   // The library's stores, for reading a store's kind from its name. Without them the names we know still answer.
@@ -474,6 +492,119 @@ export default function DailyPage() {
   };
   const spentPct = budget > 0 ? Math.min(100, Math.max(0, (plan.spent / budget) * 100)) : 0;
   const dayPct = Math.min(100, (cycle.dayNo / cycle.days) * 100);
+
+  const sheets = (
+    <>
+      <FiledSheet
+        month={analysing}
+        txs={state.txs}
+        ids={wallet.ids}
+        cards={cards}
+        onAssign={assign}
+        startDay={state.startDay}
+        budget={analysing ? (state.budgets[analysing.cycle.start] ?? budget) : budget}
+        cardName={cardName}
+        today={today}
+        onClose={() => setAnalysing(null)}
+        onOpen={(t) => {
+          setAnalysing(null);
+          setEditing(t);
+        }}
+      />
+      <MonthSheet
+        month={reviewing}
+        txs={mine}
+        ids={wallet.ids}
+        startDay={state.startDay}
+        cardName={cardName}
+        today={today}
+        onClose={() => setReviewing(null)}
+        onOpen={(t) => {
+          setReviewing(null);
+          setEditing(t);
+        }}
+      />
+      <AddedSheet
+        ops={added}
+        txs={state.txs}
+        ids={wallet.ids}
+        cards={cards}
+        onAssign={assign}
+        startDay={state.startDay}
+        cardName={cardName}
+        today={today}
+        onClose={() => {
+          // He has read what was added: the board that lays it out is what he sees next, on its latest month.
+          setAdded(null);
+          setBoardStart(null);
+          if (tab !== "manager") {
+            pickTab("manager");
+            window.scrollTo({ top: 0 });
+            // After the sheet has handed focus back to a button that is no longer on the page.
+            window.setTimeout(() => document.getElementById("dy-tab-manager")?.focus({ preventScroll: true }), 80);
+          }
+        }}
+        onOpen={(t) => {
+          setAdded(null);
+          setEditing(t);
+        }}
+      />
+      <AddSheet open={adding} onOpenChange={setAdding} state={state} stores={stores} cards={cards} onSave={saveDrafts} onInvoice={() => (setAdding(false), setInvoicing(true))} />
+      {/* An invoice proved here is written by lib/deals-flow.ts: the list is read again from what is kept. */}
+      <StatementSheet
+        open={statement}
+        onOpenChange={setStatement}
+        answered={state.merchantCats}
+        stores={stores}
+        onBudget={(limits) => update({ ...state, set: true, limits })}
+        onWallet={applyWallet}
+        lead="ops"
+        onOps={(ops) => {
+          // Kept as any purchase of his is: amount, shop, day, kind and card (lib/statement-ops.ts). Then shown at once.
+          update({ ...loadDaily(), txs: [...loadDaily().txs, ...ops] });
+          setStatement(false);
+          setAdded(ops);
+          trackEvent("statement_ops", {});
+        }}
+        onCommitments={(list) => {
+          // The name kept is the company's as people know it; a transfer's own text is never kept (lib/statement-commitments.ts).
+          const next = { ...commits, items: [...commits.items, ...recurringToItems(list, commits.items, today)] };
+          setCommits(next);
+          saveCommit(next);
+          host?.onChange();
+        }}
+      />
+      <InvoiceSheet open={invoicing} onOpenChange={setInvoicing} cards={cards} hasWallet={wallet.ids.length > 0} onDone={() => (setState(loadDaily()), host?.onChange())} />
+      <EditSheet
+        tx={editing}
+        onClose={() => setEditing(null)}
+        stores={stores}
+        state={state}
+        cards={cards}
+        onSave={(d) => saveDrafts([d])}
+        onDelete={(id) => {
+          update({ ...state, txs: state.txs.filter((t) => t.id !== id) });
+          trackEvent("daily_deleted");
+        }}
+      />
+      <KSheet open={budgeting} onOpenChange={setBudgeting} title="ميزانية الشهر">
+        <BudgetForm
+          limits={state.limits}
+          fromWallet={false}
+          startDay={state.startDay}
+          action="احفظ"
+          onSave={(limits, startDay) => {
+            update({ ...state, set: state.set || !!host, limits, startDay });
+            setBudgeting(false);
+          }}
+        />
+      </KSheet>
+    </>
+  );
+  if (host) {
+    host.api.current = { add: () => setAdding(true), budget: () => setBudgeting(true), edit: setEditing, invoice: () => setInvoicing(true), statement: () => setStatement(true) };
+    return <div className="k dy" dir="rtl" data-testid="daily-host">{sheets}</div>;
+  }
 
   return (
     <div className="k k-page dy" dir="rtl" data-testid={state.set ? "daily-page" : "daily-setup"}>
@@ -908,109 +1039,7 @@ export default function DailyPage() {
 
       <DeviceNote kept={kept} account={keptInAccount(signedIn)} />
 
-      <FiledSheet
-        month={analysing}
-        txs={state.txs}
-        ids={wallet.ids}
-        cards={cards}
-        onAssign={assign}
-        startDay={state.startDay}
-        budget={analysing ? (state.budgets[analysing.cycle.start] ?? budget) : budget}
-        cardName={cardName}
-        today={today}
-        onClose={() => setAnalysing(null)}
-        onOpen={(t) => {
-          setAnalysing(null);
-          setEditing(t);
-        }}
-      />
-      <MonthSheet
-        month={reviewing}
-        txs={mine}
-        ids={wallet.ids}
-        startDay={state.startDay}
-        cardName={cardName}
-        today={today}
-        onClose={() => setReviewing(null)}
-        onOpen={(t) => {
-          setReviewing(null);
-          setEditing(t);
-        }}
-      />
-      <AddedSheet
-        ops={added}
-        txs={state.txs}
-        ids={wallet.ids}
-        cards={cards}
-        onAssign={assign}
-        startDay={state.startDay}
-        cardName={cardName}
-        today={today}
-        onClose={() => {
-          // He has read what was added: the board that lays it out is what he sees next, on its latest month.
-          setAdded(null);
-          setBoardStart(null);
-          if (tab !== "manager") {
-            pickTab("manager");
-            window.scrollTo({ top: 0 });
-            // After the sheet has handed focus back to a button that is no longer on the page.
-            window.setTimeout(() => document.getElementById("dy-tab-manager")?.focus({ preventScroll: true }), 80);
-          }
-        }}
-        onOpen={(t) => {
-          setAdded(null);
-          setEditing(t);
-        }}
-      />
-      <AddSheet open={adding} onOpenChange={setAdding} state={state} stores={stores} cards={cards} onSave={saveDrafts} onInvoice={() => (setAdding(false), setInvoicing(true))} />
-      {/* An invoice proved here is written by lib/deals-flow.ts: the list is read again from what is kept. */}
-      <StatementSheet
-        open={statement}
-        onOpenChange={setStatement}
-        answered={state.merchantCats}
-        stores={stores}
-        onBudget={(limits) => update({ ...state, set: true, limits })}
-        onWallet={applyWallet}
-        lead="ops"
-        onOps={(ops) => {
-          // Kept as any purchase of his is: amount, shop, day, kind and card (lib/statement-ops.ts). Then shown at once.
-          update({ ...loadDaily(), txs: [...loadDaily().txs, ...ops] });
-          setStatement(false);
-          setAdded(ops);
-          trackEvent("statement_ops", {});
-        }}
-        onCommitments={(list) => {
-          // The name kept is the company's as people know it; a transfer's own text is never kept (lib/statement-commitments.ts).
-          const next = { ...commits, items: [...commits.items, ...recurringToItems(list, commits.items, today)] };
-          setCommits(next);
-          saveCommit(next);
-        }}
-      />
-      <InvoiceSheet open={invoicing} onOpenChange={setInvoicing} cards={cards} hasWallet={wallet.ids.length > 0} onDone={() => setState(loadDaily())} />
-      <EditSheet
-        tx={editing}
-        onClose={() => setEditing(null)}
-        stores={stores}
-        state={state}
-        cards={cards}
-        onSave={(d) => saveDrafts([d])}
-        onDelete={(id) => {
-          update({ ...state, txs: state.txs.filter((t) => t.id !== id) });
-          trackEvent("daily_deleted");
-        }}
-      />
-      <KSheet open={budgeting} onOpenChange={setBudgeting} title="ميزانية الشهر">
-        <BudgetForm
-          limits={state.limits}
-          fromWallet={false}
-          startDay={state.startDay}
-          action="احفظ"
-          onSave={(limits, startDay) => {
-            update({ ...state, limits, startDay });
-            setBudgeting(false);
-          }}
-        />
-      </KSheet>
+      {sheets}
     </div>
   );
 }

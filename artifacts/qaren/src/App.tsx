@@ -352,7 +352,7 @@ function Router() {
           </Route>
           <Route path="/my-wallet/:part?" component={MyWalletPage} />
           <Route path="/harvest" component={MyWalletPage} />
-          <Route path="/daily" component={DailyPage} />
+          <Route path="/daily"><DailyPage /></Route>
           <Route path="/commitments" component={CommitmentsPage} />
           <Route path="/deals" component={DealsPage} />
           <Route path="/browse" component={BrowsePage} />

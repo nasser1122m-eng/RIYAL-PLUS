@@ -1075,3 +1075,5 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
 .v4 .v4-obrow--tap { cursor: pointer; }
 .v4 .v4-obrow--tap:hover { background: var(--v4-canvas); }
 .v4 button.v4-tag { border: 0; cursor: pointer; font: inherit; font-size: 13px; }
+
+.v4 .v4-iconbtn--do { background: var(--v4-ink); color: #fff; border-color: var(--v4-ink); }

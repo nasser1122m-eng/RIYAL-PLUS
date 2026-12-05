@@ -9,8 +9,7 @@ import { DEMO_SHOPS, RIYADH, balanceOf, dealWith, distanceAr, distanceKm, loadDe
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
-import { DEALS as DEALS_PLAIN, editOf } from "@/lib/site-tabs";
-const DEALS = editOf(DEALS_PLAIN);
+import { useSaved, v4Do } from "@/v4/host";
 import { bestTotal, mineTotal, orderStores, per100Ar, storeFace } from "@/lib/store-order";
 import "@/v4/v4.css";
 
@@ -24,7 +23,7 @@ import "@/v4/v4.css";
  *  - «متاجر أونلاين» are the library's real stores (/api/stores) with their one number and its card (storeFace);
  *  - the map is a drawing of where those made-up points sit around the middle of Riyadh, and says «خريطة توضيحية».
  *    Where he is is not asked here.
- * Uploading an invoice stays on the older page for now (DEALS); this page reads.
+ * Uploading an invoice opens over this page (6 Dec 2026, Renad; v4/host.tsx).
  */
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;
 const CATS: ShopCat[] = ["dining", "groceries", "fuel", "shopping", "other"];
@@ -52,7 +51,9 @@ function useFaces(ids: number[]): Record<string, Face[]> {
 export default function V4Shops() {
   usePageMeta({ title: "المتاجر والكاش باك", description: "اختر المتجر، ونقول لك كم يرجع وبأي بطاقة تدفع.", noindex: true });
   const wallet = useMemo(loadChoice, []);
-  const deals = useMemo(loadDeals, []);
+  const ver = useSaved();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const deals = useMemo(loadDeals, [ver]);
   const balance = balanceOf(deals);
   const last = useMemo(() => [...deals.entries].sort((a, b) => (a.at < b.at ? 1 : -1))[0] ?? null, [deals]);
   const { data: catalogue = [] } = useListCards({ limit: 250 });
@@ -105,7 +106,7 @@ export default function V4Shops() {
         </div>
         <div className="v4-acts v4-shop-acts">
           <p className="v4-balance" data-testid="v4-shops-balance"><span className="v4-small">رصيدك في ريال+ (تجريبي)</span><b className="v4-gain"><span className="v4-num">{moneyAr(balance.confirmed)}</span> ر.س</b></p>
-          <Link href={DEALS} className="v4-btn v4-btn--second" data-testid="v4-shops-link-upload"><Upload aria-hidden />ارفع فاتورة</Link>
+          <button type="button" className="v4-btn v4-btn--second" onClick={v4Do("invoice")} data-testid="v4-shops-link-upload"><Upload aria-hidden />ارفع فاتورة</button>
         </div>
       </header>
 
@@ -165,7 +166,7 @@ export default function V4Shops() {
             <li><i className="v4-num" aria-hidden>3</i>يزيد رصيدك في ريال+ (تجريبي: للتوضيح فقط، وما هو مبلغ ينسحب)</li>
           </ol>
           <div className="v4-acts">
-            <Link href={DEALS} className="v4-btn v4-btn--inverse" data-testid="v4-shops-link-upload-2"><Upload aria-hidden />ارفع فاتورة</Link>
+            <button type="button" className="v4-btn v4-btn--inverse" onClick={v4Do("invoice")} data-testid="v4-shops-link-upload-2"><Upload aria-hidden />ارفع فاتورة</button>
             {last && <span className="v4-small" data-testid="v4-shops-last">آخر فاتورة رجّعت لك <span className="v4-num">{moneyAr(last.sar)}</span> ر.س</span>}
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useListCards } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import { ArrowLeft, Copy, CreditCard, Droplets, Dumbbell, HelpCircle, Home, Pencil, Plus, Smartphone, Tv, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
@@ -9,6 +9,7 @@ import { backed, canSaveOf, talkOf } from "@/lib/negotiate";
 import { usePageMeta } from "@/lib/page-meta";
 import { Commitments, type CommitActions } from "@/components/rp/commitments";
 import { loadChoice } from "@/lib/my-wallet";
+import { useSaved } from "@/v4/host";
 import { shortCardName } from "@/lib/offer-words";
 import { BILL_TYPES, wholeRiyals } from "@/lib/subs-catalog";
 import "@/v4/v4.css";
@@ -85,6 +86,9 @@ type Row = { c: Commitment; best: Alternative | null; talk: boolean; fixed: bool
 export default function V4Subs() {
   usePageMeta({ title: "الاشتراكات والالتزامات", description: "كل ما يُخصم منك شهرياً في مكان واحد، ومعه البديل الأرخص إن وُجد.", noindex: true });
   const [state, setState] = useState(loadCommit);
+  // A statement read from the window under every new page (v4/host.tsx) adds commitments too: read them again then.
+  const ver = useSaved();
+  useEffect(() => { if (ver > 0) setState(loadCommit()); }, [ver]);
   // The older page's sheets (add, edit, the row's menu, the cheaper alternative, the talk, the statement), hosted here.
   const api = useRef<CommitActions | null>(null);
   const wallet = useMemo(loadChoice, []);
@@ -270,7 +274,7 @@ export default function V4Subs() {
           <p className="v4-small v4-disclaimer" data-testid="v4-subs-note">الأسعار المقارَن بها منشورة عند الشركات نفسها. ما نلغي ولا نغيّر عنك شي.</p>
         </>
       )}
-      <Commitments pay={null} cards={cards} host={{ api, onChange: setState }} />
+      <Commitments key={ver} pay={null} cards={cards} host={{ api, onChange: setState }} />
     </V4App>
   );
 }
