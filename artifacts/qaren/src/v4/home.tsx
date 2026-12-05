@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, CalendarDays, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, FileUp, Fuel, Info, LockKeyhole, PieChart, Play, Plus, Route, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, FileUp, Fuel, Info, LockKeyhole, PieChart, Play, Plus, Route, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { useHoldings } from "@/components/rp/wallet-phone";
 import { num } from "@/lib/my-wallet";
@@ -160,7 +160,8 @@ function SubsScene() {
   return (
     <div className="v4-scene" ref={ref}>
       <div className="v4-mod" data-testid="v4-subs-table" data-step={step}>
-        <div className="v4-mod-head"><div><p className="v4-small">التزاماتك الشهرية</p><Amount value={fmt(total)} className="v4-stat" /></div><span className="v4-tags"><Example /><span className="v4-tag v4-only-desk">7 التزامات</span><span className="v4-tag v4-tag--cal"><CalendarDays aria-hidden />ديسمبر 2026</span></span></div>
+        <div className="v4-mod-head"><div><p className="v4-small">التزاماتك الشهرية</p><Amount value={fmt(total)} className="v4-stat" /></div><span className="v4-tags"><span className="v4-tag v4-only-desk">7 التزامات</span></span></div>
+        <p className="v4-month">ديسمبر 2026</p>
         <ul className="v4-week">{WEEK.map(([day, short, d, due]) => <li key={day} className={due ? "is-due" : undefined}><span><b>{day}</b><i>{short}</i></span><span className="v4-num" style={{ color: "inherit", fontSize: "inherit" }}>{d}</span></li>)}</ul>
         {DUES.map((r) => {
           const tag = r.tag ? (r.note && switched ? "نفس المزايا" : r.tag[1]) : null;

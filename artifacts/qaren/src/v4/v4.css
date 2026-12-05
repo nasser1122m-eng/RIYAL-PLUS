@@ -665,3 +665,7 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
 .v4 .v4-head-link { color: inherit; text-decoration: none; }
 .v4 .v4-head-go { display: inline-block; width: .5em; height: .5em; margin-inline-start: .25em; vertical-align: middle; opacity: .55; transition: transform var(--v4-dur-fast) var(--v4-ease), opacity var(--v4-dur-fast) var(--v4-ease); }
 .v4 .v4-head-link:hover .v4-head-go { transform: translateX(-4px); opacity: 1; }
+
+/* 5 Dec 2026 (Renad): the month sits over the week, as a calendar's head. */
+.v4 .v4-month { margin: 0; padding: 10px 16px; text-align: center; font-size: 14px; font-weight: 600; color: var(--v4-ink); background: var(--v4-canvas); border-bottom: 1px solid var(--v4-line); }
+.v4 .v4-week li:first-child { background: #fff; box-shadow: inset 0 -2px 0 var(--v4-ink); }
