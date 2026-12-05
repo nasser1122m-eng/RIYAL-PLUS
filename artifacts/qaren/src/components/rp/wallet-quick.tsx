@@ -13,7 +13,7 @@ import { applyBudget, applyCommitments, applyOps, walletSpend } from "@/lib/stat
 import { trackEvent } from "@/lib/analytics";
 import { QUICK_TOTALS, WALLET_CATS, WALLET_MAX_CARDS, WALLET_MIN_TOTAL, num, quickSplit, type CatKey, type WalletChoice } from "@/lib/my-wallet";
 import type { Recurring } from "@/lib/statement";
-import { guestStatementKept, noteGuestStatement } from "@/lib/guest";
+import { guestStatementKept, noteGuestStatement, takeSampleStart } from "@/lib/guest";
 import { SAVED_KINDS, hasContent, readLocalSaved } from "@/lib/saved-sync";
 import { heldMada, isMada, isMadaId, madaCards, toggleMada } from "@/lib/mada";
 
@@ -128,6 +128,13 @@ export function QuickEntry({
   // 5 Dec 2026 (the owner: «الكشف التجريبي هو بس الموجود اليوم، مع خيار اضافي صغير تحته اذا يبي يجرب حقه»): the start
   // is the statement for trying, read at once when the sheet opens; his own statement is the small choice under it.
   const [sheetSample, setSheetSample] = useState(false);
+  // He has just cleared what this browser kept, to start on the statement for trying (the statement's sheet, «امسح
+  // المحفوظ وابدأ بالتجريبي»): the way starts again here with it already open.
+  useEffect(() => {
+    if (!SAMPLE_FIRST || !takeSampleStart()) return;
+    setSheetSample(true);
+    setSheet(true);
+  }, []);
   const [filled, setFilled] = useState<Record<DailyCat, number> | null>(null);
   const [ids, setIds] = useState<number[]>(initialIds);
   // 1 Dec 2026 (the owner: «نضيف بطاقات مدى ضمن اختيار العميل لبطاقاته»): each bank's mada card is a row among its

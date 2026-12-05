@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { clearSampleFill, guestStartsOver, guestStatementKept, markSignedIn, noteGuestStatement, noteSampleFill, sampleFilled, startGuestVisit } from "./guest";
+import { askSampleStart, clearSampleFill, guestStartsOver, guestStatementKept, markSignedIn, noteGuestStatement, noteSampleFill, sampleFilled, startGuestVisit, takeSampleStart } from "./guest";
 
 /**
  * A visitor without an account (lib/guest.ts): his try is his wallet's answers, and, since 29 Nov 2026, what his
@@ -140,5 +140,29 @@ describe("what the statement for trying filled", () => {
     fillBySample();
     markSignedIn(true);
     for (const key of KEYS) assert.equal(store.has(key), false, key);
+  });
+});
+
+describe("starting on the statement for trying after he cleared what was kept", () => {
+  it("is asked for once and taken once: the sheet opens by itself on the next page only", () => {
+    assert.equal(takeSampleStart(), false);
+    askSampleStart();
+    assert.equal(takeSampleStart(), true);
+    assert.equal(takeSampleStart(), false);
+  });
+
+  it("is kept for the tab, never in what the browser keeps for good", () => {
+    askSampleStart();
+    assert.equal(visit.size, 1);
+    assert.equal(store.size, 0);
+  });
+
+  it("clearing on his word takes what he kept himself: the mark is set first, then everything leaves with it", () => {
+    store.set("rp-my-wallet", "{}");
+    store.set("rp-my-wallet-asked", "1");
+    fillByStatement();
+    noteSampleFill();
+    clearSampleFill();
+    for (const key of ["rp-my-wallet", "rp-my-wallet-asked", "rp-commitments", "rp-daily", "rp-sample-fill"]) assert.equal(store.has(key), false, key);
   });
 });

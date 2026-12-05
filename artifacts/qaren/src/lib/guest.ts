@@ -207,6 +207,30 @@ export function clearSampleFill(): void {
 }
 
 /**
+ * 5 Dec 2026 (the owner, of the statement for trying in his own browser: «ما يشتغل عندي»): a browser that keeps
+ * something of his gets it only as a look, so to him it filled nothing. He is now offered, in plain words, to clear
+ * what this browser keeps and start on it; the way then starts again at «بطاقاتي» with the statement for trying
+ * already open. Asked for here, for this tab's next page only, and taken once.
+ */
+const SAMPLE_GO = "rp-sample-go";
+export function askSampleStart(): void {
+  try {
+    window.sessionStorage.setItem(SAMPLE_GO, "1");
+  } catch {
+    // Storage refused: he presses the button at the start himself.
+  }
+}
+export function takeSampleStart(): boolean {
+  try {
+    if (window.sessionStorage.getItem(SAMPLE_GO) !== "1") return false;
+    window.sessionStorage.removeItem(SAMPLE_GO);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The pages that open with an account only. None since 4 Dec 2026 (the owner: «ما يحتاج تسجيل دخول للحساب عشان يكمل،
  * بس يكون تسجيل دخول عشان يحفظ المحفظة حقته، لكن كل الفيتشرز تكون مفتوحة»): «التزاماتي», «صرفي» and «عروضي» open to
  * everyone. An account is for keeping: without one his wallet's answers still go with the visit, as above.
