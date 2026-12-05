@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { BarChart3, Bell, CreditCard, LayoutGrid, Plus, Repeat, Search, SlidersHorizontal, Store, Upload, User } from "lucide-react";
-import { V4_HOME, isClosed } from "@/lib/features";
+import { SHOPS_LATER, V4_HOME, isClosed } from "@/lib/features";
 import { guestStartsOver } from "@/lib/guest";
 import { trackEvent } from "@/lib/analytics";
 import { V4Host, v4Do } from "@/v4/host";
@@ -73,13 +73,13 @@ export function V4Foot() {
  * it does nothing) and a name with a city under it (the site asks for neither: it reads «حسابي», or «دخول»).
  */
 export type V4Page = "dashboard" | "cards" | "shops" | "subs" | "insights" | "profile";
-const MENU: { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid }[] = [
+const MENU: { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid }[] = ([
   { key: "dashboard", label: "لوحتي", href: "/v4/dashboard", Icon: LayoutGrid },
   { key: "cards", label: "البطاقات", href: "/v4/cards", Icon: CreditCard },
   { key: "shops", label: "المتاجر", href: "/v4/shops", Icon: Store },
   { key: "subs", label: "الاشتراكات", href: "/v4/subscriptions", Icon: Repeat },
   { key: "insights", label: "التحليلات", href: "/v4/insights", Icon: BarChart3 },
-];
+] as { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid }[]).filter((m) => !(SHOPS_LATER && m.key === "shops"));
 const SEARCH_AR = "ابحث عن بطاقة أو متجر أو بنك";
 
 /**
@@ -113,7 +113,7 @@ export function V4App({ current, title, testId, children }: { current: V4Page; t
         </nav>
         <div className="v4-side-foot">
           {/* 5 Dec 2026: the invoice has a place on the site, as a trial («عروضي», /deals); it was drawn here as «قريباً» before that was known to this page. */}
-          <button type="button" className="v4-btn v4-btn--second v4-side-soon" onClick={v4Do("invoice")} data-testid="v4-side-receipt"><Upload aria-hidden />ارفع فاتورة<span className="v4-tag">تجريبي</span></button>
+          {!SHOPS_LATER && <button type="button" className="v4-btn v4-btn--second v4-side-soon" onClick={v4Do("invoice")} data-testid="v4-side-receipt"><Upload aria-hidden />ارفع فاتورة<span className="v4-tag">تجريبي</span></button>}
           {/* «حسابي» is the V4 page of what this browser keeps for him: it is open to a visitor too, so it shows where sign-in is closed. */}
           <Link href="/v4/profile" className="v4-side-user" aria-current={current === "profile" ? "page" : undefined} data-testid="v4-side-account">
             <span className="v4-avatar" aria-hidden><User /></span>

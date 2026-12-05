@@ -14,6 +14,9 @@ import { motion, useReducedMotion } from "framer-motion";
 import { motionTiming } from "@/lib/motion";
 import { useHashScroll } from "@/hooks/use-hash-scroll";
 import { useScrollReveal } from "@/components/layout/reveal";
+import { V4_HOME } from "@/lib/features";
+import { V4Foot, V4Nav, V4Tabs } from "@/v4/chrome";
+import "@/v4/v4.css";
 
 interface ShellProps {
   children: React.ReactNode;
@@ -31,6 +34,34 @@ export function Shell({ children }: ShellProps) {
   useHashScroll();
   // «اللمسة» (18 Nov 2026): sections below the first screen ease in once as they scroll into view.
   useScrollReveal(isAdmin ? "admin" : location);
+  // 6 Dec 2026 (Renad: «حوّل كل القديم للجديد»): while the new home is the home, every older page stands inside the
+  // new pages' frame (their header, footer and the phone's menu) and takes their colours and type (v4.css «v4-old»).
+  // What each older page does is untouched. The admin keeps its own frame.
+  const renewed = V4_HOME && !isAdmin;
+  React.useEffect(() => {
+    if (!renewed) return;
+    const root = document.documentElement;
+    root.classList.add("v4-on");
+    return () => root.classList.remove("v4-on");
+  }, [renewed]);
+  if (renewed) {
+    return (
+      <div dir="rtl" className="min-h-[100dvh] flex flex-col rp-public v4-old">
+        <div className="v4 v4-site v4-old-frame"><V4Nav /></div>
+        <main className="flex flex-1 flex-col">
+          <SampleBar />
+          {children}
+        </main>
+        <div className="v4 v4-site v4-old-frame"><V4Foot /><V4Tabs /></div>
+        {showCompareTray && <div aria-hidden className="h-[calc(5.5rem+env(safe-area-inset-bottom))] shrink-0 md:h-24" />}
+        {isCardBrowsing && <CompareBar ids={cardIds} onClear={clearCards} onRemove={(id) => toggleCard(id, false)} />}
+        <MySpendingSync />
+        <SituationSync />
+        <ProfileSheetHost />
+        <WeeklyEmailInviteHost />
+      </div>
+    );
+  }
   return (
     <div
       dir="rtl"

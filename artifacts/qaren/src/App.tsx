@@ -14,7 +14,7 @@ import BrowsePage from "@/pages/browse";
 import { beginVisit, endArrival, justArrived, markArrival, markTrustedLanding, trustedLanding, visitBegun } from "@/lib/landing";
 import { loadAsked } from "@/lib/my-wallet";
 import { loadCommit } from "@/lib/commitments";
-import { BROWSE, OLD_OF } from "@/lib/site-tabs";
+import { BROWSE, OLD_OF, SHOPS_PAGES } from "@/lib/site-tabs";
 import { Link, Route, Switch, useLocation, Router as WouterRouter, Redirect } from "wouter";
 
 import { ClerkProvider, SignIn, SignUp } from "@clerk/react";
@@ -150,7 +150,7 @@ import { PointsHost } from "@/components/rp/points";
 import { WalletSyncHost, useWalletVersion } from "@/components/rp/wallet-sync";
 import { SavedSyncHost } from "@/components/rp/saved-sync";
 import { clearSavedOnSignOut } from "@/lib/saved-sync";
-import { ACCOUNTS_OPEN, BUSINESS_ENABLED, CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, POINTS_ENABLED, V4_HOME, isClosed, isFriendsPreview, movedTo } from "@/lib/features";
+import { ACCOUNTS_OPEN, BUSINESS_ENABLED, CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, POINTS_ENABLED, SHOPS_LATER, V4_HOME, isClosed, isFriendsPreview, movedTo } from "@/lib/features";
 /** On the friends' link sign-in is not set up yet: account pages show the «قريباً» page instead of an empty screen. */
 const ACCOUNTS_SOON = isFriendsPreview();
 
@@ -277,6 +277,7 @@ function Router() {
   // new pages' own links to adding and editing (lib/site-tabs.ts editOf) and older deep links still work.
   const renewed = V4_HOME && typeof window !== "undefined" && !window.location.search ? OLD_OF[here] : undefined;
   if (renewed) return <Redirect to={renewed} replace />;
+  if (SHOPS_LATER && SHOPS_PAGES.includes(here)) return <Redirect to="/" replace />;
   // 20 Nov 2026 (Nasser's builder prompt): a visitor with a saved result on this phone lands on «حصادي», his home.
   // Once a visit (22 Nov 2026: «we can't see the home page when we click Riyal+»): after the first page, `/` is the
   // home page itself, so the logo opens it and a refresh keeps it (lib/landing.ts).

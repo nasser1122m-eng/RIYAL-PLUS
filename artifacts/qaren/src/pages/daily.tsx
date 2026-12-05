@@ -1,4 +1,5 @@
 import { lostOf, useValues, type PurchaseValue } from "@/components/rp/purchase-values";
+import { SHOPS_LATER } from "@/lib/features";
 import { StatementTrial } from "@/components/rp/statement-trial";
 import { useEffect, useMemo, useState } from "react";
 import { BellRing, FileUp, CalendarClock, Check, ChevronLeft, ReceiptText, CirclePause, CirclePlay, Plus, Sparkles, Target, CalendarPlus, ChevronDown, Info, Lightbulb, TrendingDown, TrendingUp, Wallet } from "lucide-react";
@@ -1612,9 +1613,9 @@ function AddSheet({ open, onOpenChange, state, stores, cards, onSave, onInvoice 
         <KChip as="radio" chosen={mode === "manual"} onClick={() => setMode("manual")} testId="chip-mode-manual">
           إدخال يدوي
         </KChip>
-        <KChip as="radio" chosen={false} onClick={onInvoice} testId="chip-mode-invoice">
+        {!SHOPS_LATER && <KChip as="radio" chosen={false} onClick={onInvoice} testId="chip-mode-invoice">
           صوّر فاتورة
-        </KChip>
+        </KChip>}
       </div>
       {mode === "manual" ? (
         <TxFields draft={manual} onChange={setManual} stores={stores} state={state} cards={cards} showDate={false} missing={missing} />

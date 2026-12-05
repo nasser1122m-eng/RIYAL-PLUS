@@ -1077,3 +1077,20 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
 .v4 button.v4-tag { border: 0; cursor: pointer; font: inherit; font-size: 13px; }
 
 .v4 .v4-iconbtn--do { background: var(--v4-ink); color: #fff; border-color: var(--v4-ink); }
+
+/* 6 Dec 2026 (Renad): an older page inside the new frame. The frame's two parts are not a page of their own. */
+.v4.v4-old-frame { min-height: 0; padding-bottom: 0; background: none; }
+.v4-old { background: #F5F6F7; font-family: "Readex Pro", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+@media (max-width: 860px) { .v4-old { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } }
+
+/* 6 Dec 2026 (Renad): the older pages take the new pages' colours and type through their own tokens (kit, rp, seal):
+   the dark green plates become ink, the soft greens become the grey canvas, and money that comes back stays green. */
+html.v4-on .v4-old, html.v4-on .v4-old .k, html.v4-on .v4-old .seal, html.v4-on .v4-old [class*="seal"] {
+  --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui, sans-serif; --k-ink: #0B0F14; --k-ink-2: #5E6875; --k-action: #0B0F14; --k-on-action: #fff; --k-panel: #0B0F14;
+  --k-money: #067647; --k-money-on-panel: #3CCB8A; --k-line: #E4E7EB; --k-control: #CDD3DA; --k-surface: #fff; --k-page: #F5F6F7; --k-soft: #F5F6F7; --k-chosen: #EEF0F2; --k-label-bg: #EEF0F2; --k-label-text: #5E6875;
+  --rp-green-900: #0B0F14; --rp-green-ink: #0B0F14; --rp-green-800: #0B0F14; --rp-green-700: #0B0F14; --rp-green-600: #0B0F14; --rp-green-500: #067647; --rp-green-300: #CDD3DA; --rp-green-100: #EEF0F2; --rp-green-50: #F5F6F7;
+  --rp-ink-900: #0B0F14; --rp-ink-700: #5E6875; --rp-ink-500: #5E6875; --rp-line: #E4E7EB; --rp-line-strong: #CDD3DA; --rp-canvas: #F5F6F7; --rp-surface-2: #F5F6F7; --rp-mint: #EEF0F2; --rp-paper: #fff;
+  --seal-plate: #0B0F14; --seal-plate-2: #1A2029; --seal-plate-line: #2A313B; --seal-gold: #3CCB8A; --seal-gold-2: #7EE0B5; --seal-bronze: #067647; --seal-cream: #fff; --seal-cream-2: #C9CED6;
+  --seal-paper: #F5F6F7; --seal-note-2: #EEF0F2; --seal-ink: #0B0F14; --seal-ink-2: #5E6875; --seal-line: #E4E7EB; --seal-line-2: #CDD3DA; --seal-money: #067647; --seal-action: #0B0F14;
+  --seal-logo: "Readex Pro", "IBM Plex Sans Arabic", system-ui, sans-serif; --seal-display: "Readex Pro", "IBM Plex Sans Arabic", system-ui, sans-serif; --seal-text: "Readex Pro", "IBM Plex Sans Arabic", system-ui, sans-serif;
+}

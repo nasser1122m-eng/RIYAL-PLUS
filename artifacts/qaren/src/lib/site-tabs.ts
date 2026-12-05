@@ -75,5 +75,7 @@ export function tabOf(loc: string): SiteTab | null {
  * the shops open the new pages (App.tsx). What the new pages cannot do yet (add, edit, upload an invoice) is still
  * on the older ones, reached by these addresses, which the redirect leaves alone.
  */
-export const OLD_OF: Record<string, string> = { [SUBS]: "/v4/subscriptions", [DAILY]: "/v4/dashboard", [DEALS]: "/v4/shops", "/shops": "/v4/shops" };
+export const OLD_OF: Record<string, string> = { [SUBS]: "/v4/subscriptions", [DAILY]: "/v4/dashboard" };
+/** The shops and «عروضي», while they wait (lib/features.ts SHOPS_LATER): these addresses open the home page. */
+export const SHOPS_PAGES = [DEALS, "/shops", "/v4/shops"];
 export const editOf = (href: string) => `${href}?edit=1`;
