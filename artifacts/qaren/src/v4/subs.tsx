@@ -3,9 +3,14 @@ import { Link } from "wouter";
 import { ArrowLeft, Copy, CreditCard, Droplets, Dumbbell, HelpCircle, Home, Pencil, Plus, Smartphone, Tv, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
 import { V4App, V4_START } from "@/v4/chrome";
 import { AddCommitSheet } from "@/v4/forms";
-import { activeFirst, advance, alternativesOf, amountOf, everyLabel, isOver, loadCommit, monthlyOf, totals, type Alternative, type Commitment } from "@/lib/commitments";
+import { AltWindow, BrandSign, signOf } from "@/v4/alt";
+import { TalkSheet } from "@/components/rp/commit-talk";
+import { trackEvent } from "@/lib/analytics";
+// The talk's window is the older page's own part: its parts are drawn by that page's style file.
+import "@/components/rp/commitments.css";
+import { activeFirst, advance, alternativesOf, amountOf, everyLabel, isOver, loadCommit, monthlyOf, saveCommit, totals, type Alternative, type Commitment } from "@/lib/commitments";
 import { riyadhNow } from "@/lib/daily";
-import { backed, canSaveOf, talkOf } from "@/lib/negotiate";
+import { backed, canSaveOf, talkKind, talkOf } from "@/lib/negotiate";
 import { usePageMeta } from "@/lib/page-meta";
 import { BILL_TYPES, wholeRiyals } from "@/lib/subs-catalog";
 import "@/v4/v4.css";
@@ -81,7 +86,16 @@ type Row = { c: Commitment; best: Alternative | null; talk: boolean; fixed: bool
 
 export default function V4Subs() {
   usePageMeta({ title: "الاشتراكات والالتزامات", description: "كل ما يُخصم منك شهرياً في مكان واحد، ومعه البديل الأرخص إن وُجد.", noindex: true });
-  const state = useMemo(loadCommit, []);
+  const [state, setState] = useState(loadCommit);
+  // One commitment changed (he moved to a cheaper plan, a talk ended, he said what his line needs): kept on his
+  // device at once, and every figure on the page follows.
+  const change = (id: string, to: (c: Commitment) => Commitment) => {
+    const next = { ...state, items: state.items.map((c) => (c.id === id ? to(c) : c)) };
+    saveCommit(next);
+    setState(next);
+  };
+  const [altId, setAltId] = useState<string | null>(null);
+  const [talkId, setTalkId] = useState<string | null>(null);
   const today = riyadhNow().slice(0, 10);
   const active = useMemo(() => activeFirst(state.items), [state.items]);
   // The same reading the older page makes of each commitment: its cheaper alternative (a published price), or a talk
@@ -112,6 +126,9 @@ export default function V4Subs() {
     }
     return null;
   }, [active, state.items, today]);
+  const openTalk = (c: Commitment, from: string) => { setAltId(null); setTalkId(c.id); trackEvent("talk_open", { kind: talkKind(c) ?? "", from }); };
+  const alting = state.items.find((c) => c.id === altId) ?? null;
+  const talking = state.items.find((c) => c.id === talkId) ?? null;
   const [copied, setCopied] = useState(false);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Commitment | null>(null);
@@ -122,9 +139,9 @@ export default function V4Subs() {
   };
 
   const status = (r: Row) => {
-    if (r.best) return <span className="v4-tag v4-tag--gain">{`فيه أرخص · ${num(wholeRiyals(r.best.yearly ?? 0))} بالسنة`}</span>;
+    if (r.best) return <button type="button" className="v4-tag v4-tag--gain v4-tag--press" onClick={() => setAltId(r.c.id)} data-testid={`v4-subs-open-alt-${r.c.id}`}>{`فيه أرخص · ${num(wholeRiyals(r.best.yearly ?? 0))} بالسنة`}</button>;
     if (r.fixed) return <span className="v4-tag">ثابت</span>;
-    if (r.talk) return <span className="v4-tag v4-tag--warn">فيه مجال تفاوض</span>;
+    if (r.talk) return <button type="button" className="v4-tag v4-tag--warn v4-tag--press" onClick={() => openTalk(r.c, "row")} data-testid={`v4-subs-open-talk-${r.c.id}`}>فيه مجال تفاوض</button>;
     // Its kind is not known (a name from his statement, or one he typed): there is no published price to set it against.
     if (!r.c.ref) return <span className="v4-tag v4-tag--line" data-testid={`v4-subs-pick-${r.c.id}`}>ما قارنّاه</span>;
     return <span className="v4-tag v4-tag--line">سعر مناسب</span>;
@@ -141,6 +158,26 @@ export default function V4Subs() {
       </header>
       {/* What he adds is read when the page opens: it opens again. */}
       <AddCommitSheet open={adding} onOpenChange={setAdding} onSaved={() => window.location.reload()} item={editing} />
+      <AltWindow
+        item={alting}
+        all={state.items}
+        today={today}
+        onClose={() => setAltId(null)}
+        onTalk={(c) => openTalk(c, "cheaper")}
+        onMove={(c, a) => { if (!a.apply) return; change(c.id, (x) => ({ ...x, ...a.apply, switched: x.switched + Math.max(0, a.yearly ?? 0) })); trackEvent("commit_switch"); }}
+      />
+      <TalkSheet
+        item={talking}
+        all={state.items}
+        today={today}
+        cheaper={talking ? rows.some((r) => r.c.id === talking.id && r.best != null) : false}
+        onClose={() => setTalkId(null)}
+        onNeed={(c, needGb) => change(c.id, (x) => ({ ...x, needGb }))}
+        onSpeed={(c, needMbps) => change(c.id, (x) => ({ ...x, needMbps }))}
+        onChange={(c, next) => change(c.id, () => next)}
+        onWaived={(c) => change(c.id, (x) => ({ ...x, status: "cancelled" }))}
+        onCheaper={(c) => { setTalkId(null); setAltId(c.id); }}
+      />
 
       {active.length === 0 ? (
         <div className="v4-mod v4-empty" data-testid="v4-subs-empty">
@@ -194,19 +231,19 @@ export default function V4Subs() {
               <>
                 <div className="v4-alt-pair">
                   <div className="v4-alt-box v4-alt-box--now" data-testid="v4-subs-alt-now">
-                    <p className="v4-alt-head"><span className="v4-label">{offer.c.name}</span><span className="v4-tag">الحالي</span></p>
+                    <p className="v4-alt-head"><BrandSign sign={signOf(offer.c.ref, undefined, offer.c.name)} name={offer.c.name} size={36} /><span className="v4-label">{offer.c.name}</span><span className="v4-tag">الحالي</span></p>
                     <p className="v4-amount"><b className="v4-num v4-figure">{num(amountOf(offer.c))}</b><span className="v4-unit">ر.س {everyLabel(offer.c.every)}</span></p>
                   </div>
                   <span className="v4-alt-arrow" aria-hidden><ArrowLeft /></span>
                   <div className="v4-alt-box" data-testid="v4-subs-alt-new">
-                    <p className="v4-alt-head"><span className="v4-label">{offer.best.titleAr}</span><span className="v4-tag v4-tag--gain">أرخص</span></p>
+                    <p className="v4-alt-head"><BrandSign sign={signOf(offer.best.apply?.ref, offer.best.source)} name={offer.best.titleAr} size={36} /><span className="v4-label">{offer.best.titleAr}</span><span className="v4-tag v4-tag--gain">أرخص</span></p>
                     {offer.best.apply?.amount != null && <p className="v4-amount"><b className="v4-num v4-figure v4-gain">{num(offer.best.apply.amount)}</b><span className="v4-unit">ر.س {everyLabel(offer.best.apply.every ?? offer.c.every)}</span></p>}
                     <p className="v4-small">{offer.best.lineAr}</p>
                   </div>
                 </div>
                 <div className="v4-acts">
-                  {/* The alternative's own page at its company, where its price is published. */}
-                  {/^https:\/\//.test(offer.best.source) && <a href={offer.best.source} target="_blank" rel="noopener noreferrer" className="v4-btn" data-testid="v4-subs-alt-see">شوف البديل</a>}
+                  {/* Every cheaper alternative of this commitment, each with its company's page and «بدّلت لها». */}
+                  <button type="button" className="v4-btn" onClick={() => setAltId(offer.c.id)} data-testid="v4-subs-alt-see">شوف البديل</button>
                   {offers.length > 1 && <button type="button" className="v4-btn v4-btn--ghost" onClick={() => setSkip((skip + 1) % offers.length)} data-testid="v4-subs-alt-skip">مو مناسب لي</button>}
                 </div>
               </>
@@ -225,7 +262,7 @@ export default function V4Subs() {
                   return (
                     <li className="v4-obrow" key={r.c.id} data-testid={`v4-subs-row-${r.c.id}`}>
                       <span className="v4-obrow-what">
-                        <span className="v4-icon v4-icon--tile" aria-hidden><I /></span>
+                        {signOf(r.c.ref, undefined, r.c.name) ? <BrandSign sign={signOf(r.c.ref, undefined, r.c.name)} name={r.c.name} size={40} /> : <span className="v4-icon v4-icon--tile" aria-hidden><I /></span>}
                         <span className="v4-row-main"><b>{r.c.name}</b><span className="v4-small">{everyLabel(r.c.every)} · {billOf(r.c)?.nameAr ?? KINDS[kindOf(r.c)].label}</span></span>
                       </span>
                       <span className="v4-obrow-next v4-small">{r.c.next ? dayAr(r.c.next < today ? today : r.c.next) : "بدون موعد"}</span>
@@ -248,6 +285,8 @@ export default function V4Subs() {
                     <p className="v4-small">رسالة جاهزة ترسلها لـ{talk.plan.whoAr} عن «{talk.c.name}»{talk.c.next ? ` قبل التجديد يوم ${dayAr(talk.c.next < today ? today : talk.c.next)}` : ""}:</p>
                     <p className="v4-talk-text" data-testid="v4-subs-talk-text">{talk.text}</p>
                     <button type="button" className="v4-btn v4-btn--second v4-btn--block" onClick={copy} data-testid="v4-subs-talk-copy"><Copy aria-hidden />{copied ? "انتسخت" : "انسخ الرسالة"}</button>
+                    {/* The whole talk: what he can lean on, the messages in their order, and what came of it. */}
+                    <button type="button" className="v4-btn v4-btn--block" onClick={() => openTalk(talk.c, "side")} data-testid="v4-subs-talk-open">فاوضهم خطوة خطوة</button>
                   </>
                 ) : (
                   <p className="v4-small" data-testid="v4-subs-talk-none">ما في التزام عندك نقدر نجهّز له رسالة الحين. الرسالة تجهز لباقة جوال أو إنترنت أو نادي أو رسوم بطاقة.</p>

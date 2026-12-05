@@ -495,6 +495,29 @@ html.v4-on .k-sheet .v4f-sum b { color: #0B0F14; font-weight: 600; }
 .v4 .v4-iconbtn--quiet { flex: none; border-color: transparent; background: transparent; color: var(--v4-ink-2); }
 .v4 .v4-iconbtn--quiet:hover { background: var(--v4-canvas); color: var(--v4-ink); }
 .v4 .v4-obrow-state { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* A company's own sign: its logo on a white tile, or its name's first letter. */
+.v4 .v4-brand, html.v4-on .k-sheet .v4-brand { flex: none; display: grid; place-items: center; overflow: hidden; border: 1px solid #E4E7EB; border-radius: 10px; background: #fff; color: #0B0F14; font-size: 16px; }
+.v4 .v4-brand img, html.v4-on .k-sheet .v4-brand img { width: 100%; height: 100%; object-fit: contain; }
+.v4 .v4-alt-head .v4-brand { margin-inline-end: 2px; }
+.v4 .v4-brand b, html.v4-on .k-sheet .v4-brand b { color: #0B0F14; font-weight: 600; }
+/* A state a visitor can press (the cheaper alternatives, the talk). */
+.v4 .v4-tag--press { min-height: 44px; padding-inline: 14px; border: 0; border-radius: 12px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 500; text-align: start; }
+.v4 .v4-tag--press:hover { filter: brightness(.96); }
+.v4 .v4-tag--press:focus-visible { outline: 2px solid var(--v4-ink); outline-offset: 2px; }
+/* The window of one commitment's cheaper alternatives (v4/alt.tsx). */
+html.v4-on .k-sheet .v4a-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+html.v4-on .k-sheet .v4a-item { display: grid; gap: 10px; padding: 16px; border: 1px solid #E4E7EB; border-radius: 16px; background: #fff; }
+html.v4-on .k-sheet .v4a-top { display: flex; align-items: center; gap: 12px; }
+html.v4-on .k-sheet .v4a-what { display: grid; gap: 2px; min-width: 0; color: #0B0F14; }
+html.v4-on .k-sheet .v4a-what b { font-size: 16px; font-weight: 600; }
+html.v4-on .k-sheet .v4a-save { color: #067647; font-size: 14px; font-weight: 600; }
+html.v4-on .k-sheet .v4a-item p { margin: 0; color: #5E6875; font-size: 14px; line-height: 1.7; }
+html.v4-on .k-sheet .v4a-acts { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+html.v4-on .k-sheet .v4a-src { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #0B0F14; font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+html.v4-on .k-sheet .v4a-src svg { width: 14px; height: 14px; }
+html.v4-on .k-sheet .v4a-note { margin: 12px 0 0; color: #5E6875; font-size: 13px; line-height: 1.7; }
+html.v4-on .k-sheet .v4a-stay { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: #F5F6F7; color: #0B0F14; font-size: 14px; }
+html.v4-on .k-sheet .v4a-stay p { margin: 0; }
 /* A button drawn for something not open yet: it looks like one and does nothing, and says «قريباً». */
 .v4 .v4-btn[aria-disabled="true"] { cursor: default; opacity: .78; }
 .v4 .v4-btn[aria-disabled="true"]:hover { transform: none; }
