@@ -44,7 +44,7 @@ const Example = () => <span className="v4-tag">مثال</span>;
 
 // 5 Dec 2026 (Renad): the cashback comes first and says it is the cards'; then the subscriptions, then the budget.
 const LEAKS = [
-  { label: "كاش باك البطاقات ما أخذته", value: "150", c: "var(--v4-sky)", h: 69, b: 0, wm: "24.6%", bm: "0%", cards: true },
+  { label: "كاش باك ما أخذته", value: "150", c: "var(--v4-sky)", h: 69, b: 0, wm: "24.6%", bm: "0%", cards: true },
   { label: "اشتراكات منسية وأرخص", value: "261", c: "var(--v4-amber)", h: 120, b: 69, wm: "42.7%", bm: "24.6%", cards: false },
   { label: "صرف فوق الميزانية", value: "200", c: "var(--v4-violet)", h: 92, b: 189, wm: "32.7%", bm: "67.3%", cards: false },
 ];
