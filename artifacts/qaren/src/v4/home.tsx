@@ -161,8 +161,11 @@ function SubsScene() {
     <div className="v4-scene" ref={ref}>
       <div className="v4-mod" data-testid="v4-subs-table" data-step={step}>
         <div className="v4-mod-head"><div><p className="v4-small">التزاماتك الشهرية</p><Amount value={fmt(total)} className="v4-stat" /></div><span className="v4-tags"><span className="v4-tag v4-only-desk">7 التزامات</span></span></div>
-        <p className="v4-month">ديسمبر 2026</p>
-        <ul className="v4-week">{WEEK.map(([day, short, d, due]) => <li key={day} className={due ? "is-due" : undefined}><span><b>{day}</b><i>{short}</i></span><span className="v4-num" style={{ color: "inherit", fontSize: "inherit" }}>{d}</span></li>)}</ul>
+        <div className="v4-cal">
+          <p className="v4-month">ديسمبر 2026</p>
+          <ul className="v4-week">{WEEK.map(([day, short, d, due]) => <li key={day} className={due ? "is-due" : undefined}><span><b>{day}</b><i>{short}</i></span><span className="v4-num" style={{ color: "inherit", fontSize: "inherit" }}>{d}</span></li>)}</ul>
+        </div>
+        <p className="v4-list-head v4-label">اشتراكاتك هذا الشهر</p>
         {DUES.map((r) => {
           const tag = r.tag ? (r.note && switched ? "نفس المزايا" : r.tag[1]) : null;
           return (
