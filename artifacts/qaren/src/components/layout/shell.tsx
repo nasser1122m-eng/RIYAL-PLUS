@@ -2,6 +2,7 @@ import * as React from "react";
 import { MobileBottomNav, SiteFooter, SiteHeader } from "@/components/rp/shell";
 import { CompareBar } from "@/components/rp/compare-bar";
 import { DashRail } from "@/components/rp/dash-rail";
+import { SampleBar } from "@/components/rp/sample-bar";
 import { WalkBar, WalkNext } from "@/components/rp/walk";
 import { MySpendingSync } from "@/hooks/use-my-spending";
 import { SituationSync } from "@/hooks/use-situation";
@@ -48,6 +49,8 @@ export function Shell({ children }: ShellProps) {
       >
         {/* 20 Nov 2026 (Nasser's builder prompt): a page opened as a step of the plan carries its place and the next step. */}
         {!isAdmin && <WalkBar />}
+        {/* 5 Dec 2026: while the statement for trying fills his sections, each says so at its top. */}
+        {!isAdmin && <SampleBar />}
         {children}
         {!isAdmin && <WalkNext />}
       </motion.main>

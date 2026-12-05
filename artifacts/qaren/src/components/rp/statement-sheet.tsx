@@ -10,18 +10,21 @@ import { StatementPitch } from "@/components/rp/statement-pitch";
 import { countViaName, trackEvent } from "@/lib/analytics";
 import { LEFT_MAX, dateAr, lastFrom } from "@/lib/commitments";
 import { DAILY_CATS, budgetOf, loadDaily, moneyAr, riyadhNow, type DailyCat, type DailyTx, type KnownStore } from "@/lib/daily";
+import { SAMPLE_FIRST } from "@/lib/features";
+import { clearSampleFill, noteSampleFill, sampleFilled, wasSignedIn } from "@/lib/guest";
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { lastMonths, namesToAsk, readRows, readStatement, splitPayOf, summarize, type RecurEvery, type RecurKind, type Recurring, type StatementRead, type Verdict, type What } from "@/lib/statement";
 import { aiOn, secondOpinion } from "@/lib/statement-ai";
 import { applyOps, applyWallet } from "@/lib/statement-apply";
+import { hasContent, readLocalSaved } from "@/lib/saved-sync";
 import { sampleGrid } from "@/lib/statement-sample";
 import { opsFrom, type PaidWith } from "@/lib/statement-ops";
 import { cardsMonthly, lineBrand, linesBack, needAr, startNeed } from "@/lib/statement-pitch";
 import { BILLER_AR, COMMON_VIA, EXTRA_PICKS, billerOf, extraRows, extrasSum, guessesFor, knownVia, loadVia, newExtra, repick, saveVia, servicesVia, shown, splits, whatAr, whatOf, type Biller, type Extra } from "@/lib/statement-via";
 import { nextOf } from "@/lib/statement-commitments";
 import { NEEDS, TYPICAL_NEED, TYPICAL_USE } from "@/lib/subs-catalog";
-import { DAILY } from "@/lib/site-tabs";
+import { DAILY, WALLET } from "@/lib/site-tabs";
 import { FileError, fileGrid, type FileProblem } from "@/lib/statement-file";
 
 const KINDS: { key: RecurKind; label: string }[] = [
@@ -109,6 +112,13 @@ const countAr = (n: number, one: string, two: string, few: string, many: string)
 /** «2026-11-28» as «28/11». */
 const dayOf = (iso: string): string => `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}`;
 
+/**
+ * Whether the statement for trying may go on and fill «بطاقاتي», «التزاماتي» and «صرفي» here (5 Dec 2026): nobody is
+ * signed in, and this browser kept nothing in «التزاماتي» or «صرفي» before it (or holds that same try already).
+ * Otherwise it stays a look, as it was on 4 Dec: made-up rows never stand beside his own, and never reach an account.
+ */
+const sampleMayFill = (): boolean => !wasSignedIn() && (sampleFilled() || !(["commitments", "daily"] as const).some((kind) => hasContent(kind, readLocalSaved(kind)?.data)));
+
 export function StatementSheet({
   open,
   onOpenChange,
@@ -120,6 +130,7 @@ export function StatementSheet({
   onOps,
   lead,
   next,
+  startSample = false,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -155,6 +166,8 @@ export function StatementSheet({
     /** A file we could not read must not be the end of the way: the questions, in place of the statement. */
     onSkip?: () => void;
   };
+  /** Opened on the statement for trying (5 Dec 2026, the start of «بطاقاتي»): its reading is on the sheet at once. */
+  startSample?: boolean;
 }) {
   const [read, setRead] = useState<StatementRead | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -186,7 +199,13 @@ export function StatementSheet({
   // 4 Dec 2026 (the owner: «كشف وهمي للتجربة… عشان يفهم الهدف من تحميل كشف الحساب»): the reading on the sheet is of
   // the statement for trying (lib/statement-sample.ts). It shows what a statement does and is nobody's: nothing of it
   // is kept or handed on, and the one way on is his own statement.
+  // 5 Dec 2026 (the owner: it «ما يعبي كل الفيتشرز»): where it may (`sampleMayFill`), it goes on as his own would and
+  // fills the three sections, marked as the try it is (lib/guest.ts). `look`: where it may not, it is the look of 4 Dec.
   const [sample, setSample] = useState(false);
+  const [fills, setFills] = useState(false);
+  const look = sample && !fills;
+  // Said under the button before he presses it: read when the sheet opens.
+  const mayFill = useMemo(() => (open ? sampleMayFill() : false), [open]);
   // Pasting rows in place of a file: one tap away, so the sheet asks for one thing.
   const [pasting, setPasting] = useState(false);
   const file = useRef<HTMLInputElement | null>(null);
@@ -280,6 +299,7 @@ export function StatementSheet({
   const take = (result: StatementRead, source: "file" | "paste" | "sample", kind: string) => {
     const mine = ++turn.current;
     setSample(source === "sample");
+    setFills(source === "sample" && sampleMayFill());
     setDone({ budget: false, commits: 0 });
     setVerdicts({});
     setAsking(false);
@@ -331,6 +351,7 @@ export function StatementSheet({
   const reset = () => {
     turn.current++;
     setSample(false);
+    setFills(false);
     setRead(null);
     setError(null);
     setText("");
@@ -346,11 +367,34 @@ export function StatementSheet({
   }, [open]);
   const [, go] = useLocation();
   // From the statement for trying to his own: back to the sheet's first page, with the file picker open.
+  // While the statement for trying fills this browser, that leaves first and the way starts again clean at
+  // «بطاقاتي» (a full load, so no page holds the made-up rows any more): his own figures never mix with it.
   const own = () => {
     trackEvent("statement_sample_own", {});
+    if (sampleFilled()) {
+      clearSampleFill();
+      window.location.assign(WALLET);
+      return;
+    }
     reset();
     window.setTimeout(() => file.current?.click(), 0);
   };
+  // The look, because this browser kept something of his before (see `sampleMayFill`): on his word that leaves, and
+  // the way starts again at «بطاقاتي», where the statement for trying fills a clean browser. Never a member's.
+  const startOver = () => {
+    trackEvent("statement_sample_over", {});
+    noteSampleFill();
+    clearSampleFill();
+    window.location.assign(WALLET);
+  };
+  // His own file, from the sheet's first page.
+  const pick = () => (sampleFilled() ? own() : file.current?.click());
+  const trySample = () => take(readRows(sampleGrid(riyadhNow().slice(0, 10))), "sample", "sample");
+  // Opened on the statement for trying: its reading is on the sheet at once.
+  useEffect(() => {
+    if (open && startSample) trySample();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, startSample]);
   // From the offer to his cards: his spending by kind becomes the answers of «بطاقاتي» (the page's own way of
   // taking them when it has one), and «بطاقاتي» opens on them. On «بطاقاتي» itself that is the next step in place.
   // As a step of «بطاقاتي»: everything the statement read goes on with him, and the sheet closes.
@@ -367,9 +411,11 @@ export function StatementSheet({
     next?.onSkip?.();
   };
   const goNext = () => {
-    if (sample) return own();
+    if (look) return own();
     if (!next || !sum) return;
-    trackEvent("statement_next", {});
+    // The statement for trying is counted by itself, and what it fills is marked before the page takes it.
+    trackEvent(sample ? "statement_sample_next" : "statement_next", {});
+    if (sample) noteSampleFill();
     const ticked = tickedOf(sum.recurring);
     // `pitchRows`: the rows the figure above is worked out on, with what he said of each.
     next.onNext(sum.monthly, ticked, plan?.add ?? [], cardsMonthly(sum.monthly, pitchRows));
@@ -377,9 +423,10 @@ export function StatementSheet({
     reset();
   };
   const toCards = (monthly: Record<DailyCat, number>) => {
-    if (sample) return own();
+    if (look) return own();
     if (next) return goNext();
-    trackEvent("statement_wallet", {});
+    trackEvent(sample ? "statement_sample_wallet" : "statement_wallet", {});
+    if (sample) noteSampleFill();
     if (onWallet) onWallet(monthly);
     else applyWallet(monthly);
     onOpenChange(false);
@@ -473,7 +520,7 @@ export function StatementSheet({
         })}
       </ul>
       {sum.unknown > 0 ? <p className="st-note">{sum.unknown} عملية ما عرفنا بندها، حسبناها تحت «أخرى».</p> : null}
-      {onWallet && !next && !sample ? (
+      {onWallet && !next && !look ? (
         <KButton
           block
           variant={lead ? "secondary" : "primary"}
@@ -481,6 +528,7 @@ export function StatementSheet({
           onClick={() => {
             // The same spending the figure above counted for his cards (see goNext): whichever way he takes to
             // «بطاقاتي», it opens on the figure's own cards part.
+            if (sample) noteSampleFill();
             onWallet(cardsMonthly(sum.monthly, pitchRows));
             setDone((d) => ({ ...d, wallet: true }));
             trackEvent("statement_wallet", {});
@@ -496,12 +544,13 @@ export function StatementSheet({
           )}
         </KButton>
       ) : null}
-      {next || sample ? null : (
+      {next || look ? null : (
       <KButton
         block
         variant={onWallet ? "secondary" : "primary"}
         disabled={doubtful || done.budget || budgetOf(sum.monthly) <= 0}
         onClick={() => {
+          if (sample) noteSampleFill();
           onBudget(sum.monthly);
           setDone((d) => ({ ...d, budget: true }));
           trackEvent("statement_budget", {});
@@ -562,8 +611,9 @@ export function StatementSheet({
           block
           variant={lead === "ops" ? "primary" : "secondary"}
           // While the names our rules do not know are being placed, a purchase's kind is not settled yet.
-          disabled={sample || doubtful || paidKey === "" || asking}
+          disabled={look || doubtful || paidKey === "" || asking}
           onClick={() => {
+            if (sample) noteSampleFill();
             const ops = plan.add;
             if (onOps) onOps(ops);
             else {
@@ -877,8 +927,9 @@ export function StatementSheet({
           <KButton
             block
             variant={lead === "commitments" ? "primary" : "secondary"}
-            disabled={sample || doubtful || done.commits > 0 || picked.length === 0}
+            disabled={look || doubtful || done.commits > 0 || picked.length === 0}
             onClick={() => {
+              if (sample) noteSampleFill();
               const list = tickedOf(sum.recurring);
               if (sum.recurring.some((r) => picked.includes(r.key) && partsOf(r).length > 0)) trackEvent("statement_split", {});
               onCommitments(list);
@@ -906,10 +957,10 @@ export function StatementSheet({
     <KSheet
       open={open}
       onOpenChange={(v) => (onOpenChange(v), !v && reset())}
-      title={sum ? (sample ? "كشف تجريبي" : "كشف حسابك") : "ارفع كشف حسابك"}
+      title={sum ? (sample ? "كشف تجريبي" : "كشف حسابك") : SAMPLE_FIRST ? "كشف الحساب" : "ارفع كشف حسابك"}
       line={sum ? undefined : "تجريبي: كشف واحد يعبّي عنك بطاقاتك والتزاماتك وصرفك."}
       foot={
-        sample && sum ? (
+        look && sum ? (
           // After the try, his choice (4 Dec 2026, the owner: «يجيب خيار: تحب تجرب بكشف حسابك ولا تعبي بنفسك صرفك»،
           // «وملاحظة إن كشف شهرين أو ثلاثة أفضل»).
           <div className="st-choice" data-testid="statement-choice">
@@ -923,6 +974,24 @@ export function StatementSheet({
               </KButton>
             </div>
             <p className="st-choice-note" data-testid="statement-choice-note">كشف شهرين أو ثلاثة أفضل: كل ما طال الكشف كان الحساب أدق.</p>
+            {SAMPLE_FIRST && !wasSignedIn() ? (
+              <button type="button" className="k k-link st-own" onClick={startOver} data-testid="button-statement-over">
+                أو امسح المحفوظ في هالمتصفح وابدأ بالكشف التجريبي
+              </button>
+            ) : null}
+          </div>
+        ) : sample && sum ? (
+          // 5 Dec 2026: the statement for trying goes on as his own would (as a step of «بطاقاتي», the one button
+          // that takes everything), and his own statement is the small choice under it.
+          <div className="st-choice" data-testid="statement-sample-on">
+            {next ? (
+              <KButton block disabled={doubtful || asking || budgetOf(sum.monthly) <= 0} onClick={goNext} testId="button-statement-next">
+                {asking ? "نصنّف المتاجر…" : next.label}
+              </KButton>
+            ) : null}
+            <button type="button" className="k k-link st-own" onClick={own} data-testid="button-statement-own">
+              أو جرّب بكشف حسابك أنت
+            </button>
           </div>
         ) : next && sum ? (
           <KButton block disabled={doubtful || asking || budgetOf(sum.monthly) <= 0} onClick={goNext} testId="button-statement-next">
@@ -931,7 +1000,7 @@ export function StatementSheet({
         ) : undefined
       }
     >
-      <div ref={body} className={sample ? "st is-sample" : "st"} data-testid="statement-sheet" data-sample={sample ? "1" : undefined}>
+      <div ref={body} className={look ? "st is-sample" : "st"} data-testid="statement-sheet" data-sample={sample ? (fills ? "fills" : "1") : undefined}>
         {/* The walk through the reading: drawn inside the sheet, once the reading (and the shops' second opinion) is in. */}
         <Tour id="statement" steps={STATEMENT_TOUR} when={open && !!sum && !asking && !doubtful} within={sheetEl} />
         {!sum ? (
@@ -973,19 +1042,35 @@ export function StatementSheet({
               onChange={(e) => (onFile(e.target.files?.[0]), (e.target.value = ""))}
               data-testid="input-statement-file"
             />
-            <KButton block disabled={busy} onClick={() => file.current?.click()} testId="button-statement-pick">
-              <FileUp aria-hidden />
-              {busy ? "نقرأ الملف…" : "اختر ملف الكشف (PDF أو Excel أو CSV)"}
-            </KButton>
-            <KButton variant="secondary" block disabled={busy} onClick={() => take(readRows(sampleGrid(riyadhNow().slice(0, 10))), "sample", "sample")} testId="button-statement-sample">
-              جرّب بكشف تجريبي
-            </KButton>
-            <p className="st-or st-sample-line">ما تبي ترفع كشفك الحين؟ شوف وش يطلع على كشف بأرقام وهمية.</p>
+            {SAMPLE_FIRST ? (
+              // 5 Dec 2026 (the owner: «الكشف التجريبي هو بس الموجود اليوم، مع خيار اضافي صغير تحته اذا يبي يجرب حقه»).
+              <>
+                <KButton block disabled={busy} onClick={trySample} testId="button-statement-sample">
+                  جرّب بكشف تجريبي
+                </KButton>
+                <p className="st-or st-sample-line">{mayFill ? "كشف بأرقام وهمية: نعبّي به الموقع عشان تشوفه كامل." : "شوف وش يطلع على كشف بأرقام وهمية."}</p>
+                <button type="button" className="k k-link st-own" disabled={busy} onClick={pick} data-testid="button-statement-pick">
+                  <FileUp aria-hidden />
+                  {busy ? "نقرأ الملف…" : "أو ارفع كشف حسابك أنت (PDF أو Excel أو CSV)"}
+                </button>
+              </>
+            ) : (
+              <>
+                <KButton block disabled={busy} onClick={pick} testId="button-statement-pick">
+                  <FileUp aria-hidden />
+                  {busy ? "نقرأ الملف…" : "اختر ملف الكشف (PDF أو Excel أو CSV)"}
+                </KButton>
+                <KButton variant="secondary" block disabled={busy} onClick={trySample} testId="button-statement-sample">
+                  جرّب بكشف تجريبي
+                </KButton>
+                <p className="st-or st-sample-line">ما تبي ترفع كشفك الحين؟ شوف وش يطلع على كشف بأرقام وهمية.</p>
+              </>
+            )}
             {pasting ? (
               <>
                 <p className="st-or">انسخ صفوف الكشف والصقها هنا</p>
                 <textarea className="dy-paste" rows={5} dir="auto" value={text} onChange={(e) => setText(e.target.value)} placeholder="التاريخ، الوصف، المبلغ" data-testid="input-statement-paste" />
-                <KButton variant="secondary" block disabled={text.trim().length < 10} onClick={() => take(readStatement(text), "paste", "text")} testId="button-statement-read">
+                <KButton variant="secondary" block disabled={text.trim().length < 10} onClick={() => (sampleFilled() ? own() : take(readStatement(text), "paste", "text"))} testId="button-statement-read">
                   اقرأ اللي لصقته
                 </KButton>
               </>
@@ -1019,7 +1104,12 @@ export function StatementSheet({
           <>
             {sample ? (
               <p className="st-sample" role="note" data-testid="statement-sample-note">
-                <b>هذا كشف تجريبي بأرقام وهمية.</b> كذا يطلع كشفك أنت: صرفك بالشهر، اشتراكاتك اللي تتكرر، وكم تقدر توفّر. ما ينحفظ منه شيء.
+                <b>هذا كشف تجريبي بأرقام وهمية.</b>{" "}
+                {look
+                  ? "كذا يطلع كشفك أنت: صرفك بالشهر، اشتراكاتك اللي تتكرر، وكم تقدر توفّر. ما ينحفظ منه شيء."
+                  : next
+                    ? "كمّل ونعبّي به بطاقاتك والتزاماتك وصرفك، عشان تشوف الموقع كامل. وتقدر تبدأ بكشفك أنت أي وقت."
+                    : "أضف منه تحت اللي تبي تشوفه في الموقع. وتقدر تبدأ بكشفك أنت أي وقت."}
               </p>
             ) : null}
             {/* What he spends a month: the sum of the kinds listed under, to the riyal. A statement of payments that

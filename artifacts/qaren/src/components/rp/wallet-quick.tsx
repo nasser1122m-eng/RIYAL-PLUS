@@ -3,6 +3,7 @@ import type { CreditCard } from "@workspace/api-client-react";
 import { CardArt } from "@/components/rp/wallet-phone";
 import { categoryIcon } from "@/components/rp/category-icon";
 import { KBar, KButton, KCardRow, KSteps, KTile } from "@/components/kit";
+import { SAMPLE_FIRST } from "@/lib/features";
 import { CalendarClock, CreditCard as CardIcon, FileUp, ReceiptText, ShieldCheck, Wallet } from "lucide-react";
 import "./wallet-split.css";
 import { StatementSheet } from "@/components/rp/statement-sheet";
@@ -124,6 +125,9 @@ export function QuickEntry({
   // «التزاماتي» and «صرفي»), so only his cards are asked after it. «ما عندي كشف الحين» keeps the three questions.
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
   const [sheet, setSheet] = useState(false);
+  // 5 Dec 2026 (the owner: «الكشف التجريبي هو بس الموجود اليوم، مع خيار اضافي صغير تحته اذا يبي يجرب حقه»): the start
+  // is the statement for trying, read at once when the sheet opens; his own statement is the small choice under it.
+  const [sheetSample, setSheetSample] = useState(false);
   const [filled, setFilled] = useState<Record<DailyCat, number> | null>(null);
   const [ids, setIds] = useState<number[]>(initialIds);
   // 1 Dec 2026 (the owner: «نضيف بطاقات مدى ضمن اختيار العميل لبطاقاته»): each bank's mada card is a row among its
@@ -211,7 +215,7 @@ export function QuickEntry({
       {step === 0 ? (
         <section className="k-stack wq-start" aria-labelledby="wq-start" data-testid="wallet-start">
           <h2 id="wq-start" className="k-question" tabIndex={-1}>
-            ابدأ بكشف حسابك
+            {SAMPLE_FIRST ? "ابدأ بكشف تجريبي" : "ابدأ بكشف حسابك"}
           </h2>
           <p className="k-text-2">كشف واحد يعبّي عنك:</p>
           <ul className="wq-start-fills">
@@ -229,7 +233,8 @@ export function QuickEntry({
             type="button"
             className="wq-start-drop"
             onClick={() => {
-              trackEvent("wallet_start", { way: "statement" });
+              trackEvent("wallet_start", { way: SAMPLE_FIRST ? "sample" : "statement" });
+              setSheetSample(SAMPLE_FIRST);
               setSheet(true);
             }}
             data-testid="button-wallet-start-statement"
@@ -238,14 +243,30 @@ export function QuickEntry({
             <span className="wq-start-art" aria-hidden>
               <FileUp />
             </span>
-            <b>ارفع كشف حسابك</b>
-            <small>PDF أو Excel أو CSV من تطبيق بنكك</small>
+            <b>{SAMPLE_FIRST ? "جرّب بكشف تجريبي" : "ارفع كشف حسابك"}</b>
+            <small>{SAMPLE_FIRST ? "بأرقام وهمية، عشان تشوف الموقع كامل" : "PDF أو Excel أو CSV من تطبيق بنكك"}</small>
           </button>
+          {SAMPLE_FIRST ? (
+            <button
+              type="button"
+              className="k k-link k-link--on-panel wq-start-own"
+              onClick={() => {
+                trackEvent("wallet_start", { way: "statement" });
+                setSheetSample(false);
+                setSheet(true);
+              }}
+              data-testid="button-wallet-start-own"
+            >
+              أو ارفع كشف حسابك أنت
+            </button>
+          ) : null}
           <p className="wq-start-private">
             <ShieldCheck aria-hidden />
             <span>يُقرأ على جهازك فقط، وبدون كلمة سر البنك.</span>
           </p>
-          {/* The other way sits in the bar at the bottom, on screen like every step's own action. */}
+          {/* The other way sits in the bar at the bottom, on screen like every step's own action. Not drawn while the
+              statement for trying is the start (5 Dec 2026, the owner: it and his own statement are the two ways). */}
+          {SAMPLE_FIRST ? null : (
           <KBar>
             <KButton
               variant="link"
@@ -259,6 +280,7 @@ export function QuickEntry({
               ما عندي كشف الحين، أجاوب بنفسي
             </KButton>
           </KBar>
+          )}
         </section>
       ) : step === 1 ? (
         <section className="k-stack" aria-labelledby="wq-cards">
@@ -316,7 +338,7 @@ export function QuickEntry({
           </div>
           {/* A trial: his bank's statement says what he spends on each kind, in place of guessing it. */}
           <p className="k-text-2 wsp-or">أو خلّنا نحسبها عنك من كشف حسابك</p>
-          <StatementTrial line="نحدد فئات صرفك منه ونختار لك البطاقات، ونلقى اشتراكاتك بعد." onOpen={() => setSheet(true)} testId="button-wallet-quick-statement" />
+          <StatementTrial line="نحدد فئات صرفك منه ونختار لك البطاقات، ونلقى اشتراكاتك بعد." onOpen={() => (setSheetSample(false), setSheet(true))} testId="button-wallet-quick-statement" />
         </section>
       ) : (
         <SpendSplit key={filled ? "statement" : "guess"} total={total ?? 8000} initial={filled} doneLabel={doneLabel} onDone={doneSplit} />
@@ -329,6 +351,7 @@ export function QuickEntry({
         stores={[]}
         onBudget={applyBudget}
         onCommitments={(list) => void applyCommitments(list)}
+        startSample={sheetSample}
         next={{
           label: step === 0 ? "كمّل: بطاقاتك" : doneLabel,
           onNext: takeStatement,

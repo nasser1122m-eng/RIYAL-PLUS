@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { guestStartsOver, guestStatementKept, markSignedIn, noteGuestStatement, startGuestVisit } from "./guest";
+import { clearSampleFill, guestStartsOver, guestStatementKept, markSignedIn, noteGuestStatement, noteSampleFill, sampleFilled, startGuestVisit } from "./guest";
 
 /**
  * A visitor without an account (lib/guest.ts): his try is his wallet's answers, and, since 29 Nov 2026, what his
@@ -89,5 +89,56 @@ describe("a visitor's statement is part of his try", () => {
     fillByStatement();
     noteGuestStatement();
     assert.equal(guestStatementKept(), false);
+  });
+});
+
+/**
+ * 5 Dec 2026: the statement for trying fills «بطاقاتي», «التزاماتي» and «صرفي» so a visitor sees every section at
+ * work. What it filled is marked, and leaves in one go: on his word (his own statement), with his try, and before
+ * anything could be copied into an account.
+ */
+describe("what the statement for trying filled", () => {
+  const fillBySample = () => {
+    store.set("rp-my-wallet", "{}");
+    store.set("rp-my-wallet-asked", "1");
+    fillByStatement();
+    store.set("rp-daily-added", "[]");
+    noteSampleFill();
+  };
+  const KEYS = ["rp-my-wallet", "rp-my-wallet-asked", "rp-commitments", "rp-commitments-at", "rp-commitments-unsent", "rp-daily", "rp-daily-at", "rp-daily-added", "rp-sample-fill"];
+
+  it("is marked, and leaves with the mark when he starts with his own statement", () => {
+    assert.equal(sampleFilled(), false);
+    fillBySample();
+    assert.equal(sampleFilled(), true);
+    clearSampleFill();
+    for (const key of KEYS) assert.equal(store.has(key), false, key);
+    assert.equal(sampleFilled(), false);
+  });
+
+  it("without the mark nothing is touched: what he entered himself is never cleared by it", () => {
+    store.set("rp-my-wallet", "{}");
+    fillByStatement();
+    clearSampleFill();
+    assert.equal(store.has("rp-commitments"), true);
+    assert.equal(store.has("rp-daily"), true);
+    assert.equal(store.has("rp-my-wallet"), true);
+  });
+
+  it("leaves with his try: a new visit, or starting again from the home page", () => {
+    markSignedIn(false);
+    fillBySample();
+    startGuestVisit();
+    for (const key of KEYS) assert.equal(store.has(key), false, key);
+    fillBySample();
+    guestStartsOver();
+    for (const key of KEYS) assert.equal(store.has(key), false, key);
+  });
+
+  it("never becomes an account's: it leaves the moment he signs in", () => {
+    markSignedIn(false);
+    fillBySample();
+    markSignedIn(true);
+    for (const key of KEYS) assert.equal(store.has(key), false, key);
   });
 });

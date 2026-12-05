@@ -32,6 +32,8 @@ const GUEST_KEYS = ["rp-my-wallet", "rp-my-wallet-asked", "rp-my-wallet-estimate
  */
 const STATEMENT = "rp-guest-statement";
 const STATEMENT_KEYS = ["rp-commitments", "rp-commitments-at", "rp-commitments-unsent", "rp-daily", "rp-daily-at", "rp-daily-unsent", "rp-daily-added"];
+/** Set while the statement for trying fills «بطاقاتي», «التزاماتي» and «صرفي» here (5 Dec 2026; see `noteSampleFill`). */
+const SAMPLE = "rp-sample-fill";
 
 /** Whether this browser was signed in the last time we knew: the answer before the sign-in service has loaded. */
 export function wasSignedIn(): boolean {
@@ -82,6 +84,8 @@ export function markSignedIn(on: boolean): void {
     window.localStorage.setItem(WORKS, "1");
     if (on) window.localStorage.setItem(SIGNED, "1");
     else window.localStorage.removeItem(SIGNED);
+    // What the statement for trying filled is nobody's: it leaves before anything is copied into his account.
+    if (on) clearSampleFill();
     // What his statement filled as a visitor is his account's from here on (lib/saved-sync.ts copies it there).
     if (on) window.localStorage.removeItem(STATEMENT);
   } catch {
@@ -112,7 +116,8 @@ export function startGuestVisit(): void {
 function clearTry(): void {
   try {
     for (const key of GUEST_KEYS) window.localStorage.removeItem(key);
-    if (window.localStorage.getItem(STATEMENT) === "1") for (const key of [...STATEMENT_KEYS, STATEMENT]) window.localStorage.removeItem(key);
+    // What the statement for trying filled is part of the try as well, whether or not his own statement's mark is set.
+    if (window.localStorage.getItem(STATEMENT) === "1" || window.localStorage.getItem(SAMPLE) === "1") for (const key of [...STATEMENT_KEYS, STATEMENT, SAMPLE]) window.localStorage.removeItem(key);
   } catch {
     // Storage refused: nothing was kept anyway.
   }
@@ -158,6 +163,47 @@ export function guestStartsOver(): void {
 export function clearOnSignOut(): void {
   if (!GATED || typeof window === "undefined") return;
   clearTry();
+}
+
+/**
+ * 5 Dec 2026 (the owner: the statement for trying «ما يعبي كل الفيتشرز»): the statement for trying fills «بطاقاتي»,
+ * «التزاماتي» and «صرفي» as his own statement would, so he sees every section at work (lib/statement-sample.ts). What
+ * it filled is marked here. While the mark is set the three pages say whose figures these are not
+ * (components/rp/sample-bar.tsx), and his own statement is read only after they have left: `clearSampleFill` takes
+ * them and his wallet's answers in one go, so made-up rows never stand beside his own.
+ *
+ * The statement's sheet sets the mark only in a browser that kept nothing in «التزاماتي» or «صرفي» before, and where
+ * nobody is signed in: a member's own work is never ours to clear, and made-up rows never reach an account.
+ */
+/** Told to the window when the mark is set or dropped, for what is drawn from it. */
+export const SAMPLE_EVENT = "rp-sample-fill";
+
+export function sampleFilled(): boolean {
+  try {
+    return window.localStorage.getItem(SAMPLE) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function noteSampleFill(): void {
+  try {
+    window.localStorage.setItem(SAMPLE, "1");
+    if (typeof window.dispatchEvent === "function") window.dispatchEvent(new Event(SAMPLE_EVENT));
+  } catch {
+    // Storage refused: nothing was kept, so there is nothing to mark.
+  }
+}
+
+/** What the statement for trying filled leaves this browser, with the mark. Without the mark nothing is touched. */
+export function clearSampleFill(): void {
+  try {
+    if (window.localStorage.getItem(SAMPLE) !== "1") return;
+    for (const key of [...GUEST_KEYS, ...STATEMENT_KEYS, STATEMENT, SAMPLE]) window.localStorage.removeItem(key);
+    if (typeof window.dispatchEvent === "function") window.dispatchEvent(new Event(SAMPLE_EVENT));
+  } catch {
+    // Storage refused: nothing was kept anyway.
+  }
 }
 
 /**

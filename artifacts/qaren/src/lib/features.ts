@@ -196,3 +196,11 @@ export const isFriendsPreview = (): boolean =>
  * are all back, with no change here.
  */
 export const ACCOUNTS_OPEN = !isFriendsPreview();
+
+/**
+ * 5 Dec 2026 (the owner, the day of the first session with testers: «ابي الكشف الحساب التجريبي هو بس الموجود اليوم، مع
+ * خيار اضافي صغير تحته اذا يبي يجرب حقه»): the statement for trying (lib/statement-sample.ts) is what the statement's
+ * step offers, with his own statement as a small choice under it. False puts his own statement first again, with the
+ * statement for trying as the second button, as it was on 4 Dec.
+ */
+export const SAMPLE_FIRST = true;
