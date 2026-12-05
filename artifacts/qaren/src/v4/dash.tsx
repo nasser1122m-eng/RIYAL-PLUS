@@ -142,23 +142,7 @@ export default function V4Dash() {
             </section>
 
             </>}
-            rail={<div className="v4-board-pair">
-            <section data-testid="v4-dash-next" aria-labelledby="v4-next-title">
-              <h2 id="v4-next-title" className="v4-h3">تجديدات قريبة</h2>
-              {next.length === 0 ? (
-                <p className="v4-small">ما عليك دفعات في الثلاثين يوم الجاية.</p>
-              ) : (
-                <ul className="v4-nextlist">
-                  {next.map((r) => (
-                    <li key={r.key}>
-                      <span className="v4-row-main"><b>{r.item.name}</b><span className="v4-small" data-soon={r.daysLeft <= 3 ? "1" : undefined}>{dayAr(r.markOn)}{r.daysLeft <= 3 ? ` · ${daysAr(r.daysLeft)}` : ""}</span></span>
-                      <span className="v4-amount"><b className="v4-num">{num(amountOf(r.item))}</b><span className="v4-unit">ر.س</span></span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
+            rail={<div className="v4-board-pair v4-board-pair--one">
             <section data-testid="v4-dash-trend" aria-labelledby="v4-trend-title">
               <div className="v4-trend-top"><h2 id="v4-trend-title" className="v4-h3">ضاع في مشترياتك</h2>{trend.length > 1 && <span className="v4-small">من <span className="v4-num">{moneyAr(trend[0]!.lost)}</span> إلى <span className="v4-num">{moneyAr(trend[trend.length - 1]!.lost)}</span></span>}</div>
               {trend.length === 0 ? (

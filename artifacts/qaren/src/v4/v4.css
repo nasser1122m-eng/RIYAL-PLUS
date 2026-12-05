@@ -1263,3 +1263,13 @@ html.v4-on:not(#_):not(#_) :is(.rp-public, .rp-public-portal, .v4-old) {
   .v4 .v4-board-pair, .v4 .v4-board .v4-charts { grid-template-columns: minmax(0, 1fr); }
   .v4 .v4-board > section:not(.v4-mod), .v4 .v4-board-pair > section { padding: 20px; }
 }
+
+/* 6 Dec 2026 (Renad): each wallet says what it returns at its head, both in one shape; with no card yet, «أضف بطاقاتك» is in the middle. */
+.v4 .v4-wallet-sum { display: inline-flex; align-items: baseline; gap: 6px; margin: 0; white-space: nowrap; }
+.v4 .v4-wallet-sum b { font-size: 20px; font-weight: 600; }
+.v4 .v4-wallet .v4-wallet-none { display: grid; justify-items: center; gap: 14px; padding: 12px 0 4px; text-align: center; color: var(--v4-ink-2); }
+.v4 .v4-wallet .v4-wallet-none p { margin: 0; }
+.v4 .v4-wallet-change { justify-self: start; }
+.v4 .v4-board-pair--one { grid-template-columns: minmax(0, 1fr); }
+/* A page's own action that a phone has no other way to: kept under the page's line. */
+@media (max-width: 900px) { .v4 .v4-page-head .v4-btn.v4-keep-phone { display: inline-flex; width: 100%; justify-content: center; } }

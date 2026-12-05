@@ -154,7 +154,7 @@ export default function V4Subs() {
           <h1 className="v4-h1">الاشتراكات والالتزامات</h1>
           <p className="v4-dek">كل ما يُخصم منك شهرياً في مكان واحد، ومعه البديل الأرخص إن وُجد.</p>
         </div>
-        <button type="button" className="v4-btn v4-btn--second" onClick={() => { setEditing(null); setAdding(true); }} data-testid="v4-subs-link-add"><Plus aria-hidden />أضف اشتراك</button>
+        <button type="button" className="v4-btn v4-btn--second v4-keep-phone" onClick={() => { setEditing(null); setAdding(true); }} data-testid="v4-subs-link-add"><Plus aria-hidden />أضف اشتراك</button>
       </header>
       {/* What he adds is read when the page opens: it opens again. */}
       <AddCommitSheet open={adding} onOpenChange={setAdding} onSaved={() => window.location.reload()} item={editing} />

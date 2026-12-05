@@ -74,9 +74,12 @@ const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
  */
 
 /** The card as the rest of the site shows it: its own picture where the catalogue has one, else the bank's face (name, mark, colour). */
-/** The pictures Renad sent (6 Dec 2026), for cards the catalogue holds no picture of yet; the catalogue's own picture wins. */
-const CARD_PICS: Record<string, string> = Object.fromEntries(["riyad-visa-signature-cashback-islamic", "sab-cashback-visa", "sab-premier-mastercard"].map((s) => [s, `/images/cards/${s}.webp`]));
-const EXAMPLE_CARDS = ["riyad-visa-signature-cashback-islamic", "sab-cashback-visa"];
+/**
+ * 6 Dec 2026 (Renad: «حط صور لبطاقات حقيقية مثل هذولي»): the example's wallet is the real cards she chose. Their
+ * pictures are the catalogue's own; where a record holds none, the site's kept official picture of that card is drawn.
+ */
+const EXAMPLE_CARDS = ["enbd-mazeed-platinum", "riyad-visa-signature-cashback-islamic", "sab-cashback-visa"];
+const CARD_PICS: Record<string, string> = Object.fromEntries(EXAMPLE_CARDS.map((s) => [s, `/assets/cards/official/${s}.png`]));
 function CardPic({ card, small = false }: { card: CreditCard; small?: boolean }) {
   return <span className={`v4-face${small ? " v4-face--s" : ""}`}><CardRender size={small ? "sm" : "md"} color={card.cardArtColor} bankName={card.bank.nameAr} bank={card.bank} cardName={card.nameAr} imageUrl={card.imageUrl ?? CARD_PICS[card.slug]} network={card.network} tier={card.tier} /></span>;
 }
@@ -96,11 +99,11 @@ function CardsScene() {
   const step = useScene(CARDS_AT, 5200, useInView(ref));
   const done = step >= 5;
   const { data: catalogue = [] } = useListCards({ limit: 250 });
-  // 6 Dec 2026 (Renad: «حط صور لبطاقات حقيقية مثل هذولي»): the example's wallet is two real cashback cards whose
-  // pictures she sent; the engine says which of the two pays each row and what the two return. When the catalogue
+  // The example's wallet is the cards she chose (those the catalogue holds); the engine says which of them pays each
+  // row and what they return. When the catalogue
   // does not hold them, the engine picks the wallet itself, as before.
   const mine = useMemo(() => EXAMPLE_CARDS.map((slug) => catalogue.find((c) => c.slug === slug)?.id).filter((id): id is number => id != null), [catalogue]);
-  const ids = mine.length === EXAMPLE_CARDS.length ? mine : [];
+  const ids = mine.length >= 2 ? mine : [];
   const { state, reply } = useHoldings(ids, 8000, EXAMPLE_SPEND, "cash", false, true);
   const real = useMemo(() => {
     const wallet = state === "done" ? (ids.length ? reply?.holdings : reply?.suggested?.holdings) : null;

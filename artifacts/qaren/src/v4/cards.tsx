@@ -311,26 +311,14 @@ export default function V4Cards() {
             <ul className="v4-spend-keys">{parts.map((p, i) => <li key={p.label}><i className="v4-sq" style={css({ "--c": SPLIT[i % SPLIT.length] })} aria-hidden /><span>{p.label}</span><b className="v4-num">{num(p.value)}</b></li>)}</ul>
           </section>
 
-          {suggested && (
+          {/* 6 Dec 2026 (Renad): what each wallet returns is said once, at the head of that wallet, not in boxes above it too. */}
+          {suggested && suggested.gap != null && suggested.gap > 0 && (
             <ul className="v4-tiles" data-testid="v4-cards-stats">
-              <li className="v4-mod">
-                <p className="v4-label">محفظتك الحالية ترجع</p>
-                {suggested.heldNet != null
-                  ? <><Amount value={num(suggested.heldNet)} /><p className="v4-small">بالسنة · <span className="v4-num">{num(suggested.heldNet / 12)}</span> ر.س بالشهر</p></>
-                  : <p className="v4-small">ما أضفت بطاقة بعد</p>}
+              <li className="v4-mod v4-on-ink v4-plus">
+                <p className="v4-label">يضيع عليك كل سنة</p>
+                <Amount value={num(suggested.gap)} />
+                <p className="v4-small">الفرق بين محفظتك والأفضل</p>
               </li>
-              <li className="v4-mod">
-                <p className="v4-label">أفضل محفظة {yours} ترجع</p>
-                <Amount value={num(suggested.net)} className="v4-figure v4-gain" />
-                <p className="v4-small">بالسنة بعد الرسوم · {cardsAr(suggested.cardIds.length)}</p>
-              </li>
-              {suggested.gap != null && suggested.gap > 0 && (
-                <li className="v4-mod v4-on-ink v4-plus">
-                  <p className="v4-label">يضيع عليك كل سنة</p>
-                  <Amount value={num(suggested.gap)} />
-                  <p className="v4-small">الفرق بين محفظتك والأفضل</p>
-                </li>
-              )}
             </ul>
           )}
 
@@ -340,18 +328,28 @@ export default function V4Cards() {
             <section className="v4-mod v4-wallet" data-testid="v4-cards-held" aria-labelledby="v4-held-title">
               <div className="v4-wallet-top">
                 <h2 id="v4-held-title" className="v4-h3">محفظتك الآن</h2>
-                <button type="button" className="v4-textbtn" onClick={() => setPicking(true)} data-testid={heldRows.length ? "v4-cards-link-held" : "v4-cards-link-add"}>{heldRows.length ? "غيّر بطاقاتك" : "أضف بطاقاتك"}</button>
+                {heldRows.length > 0 && suggested?.heldNet != null && <p className="v4-wallet-sum" data-testid="v4-cards-held-sum"><span className="v4-small">ترجع لك</span><b className="v4-num">{num(suggested.heldNet)}</b><span className="v4-small">ر.س بالسنة</span></p>}
               </div>
               {heldRows.length === 0
-                ? <p className="v4-wallet-none" data-testid="v4-cards-held-none">ما أضفت بطاقة بعد. أضف بطاقاتك ونحسب كم ترجع لك.</p>
-                : <ul className="v4-wcards">{heldRows.map((h) => <WalletCard key={h.key} row={h} testId={`v4-held-row-${h.key}`} />)}</ul>}
+                ? (
+                  <div className="v4-wallet-none" data-testid="v4-cards-held-none">
+                    <p>ما أضفت بطاقة بعد. أضفها ونحسب كم ترجع لك.</p>
+                    <button type="button" className="v4-btn" onClick={() => setPicking(true)} data-testid="v4-cards-link-add"><Plus aria-hidden />أضف بطاقاتك</button>
+                  </div>
+                )
+                : (
+                  <>
+                    <ul className="v4-wcards">{heldRows.map((h) => <WalletCard key={h.key} row={h} testId={`v4-held-row-${h.key}`} />)}</ul>
+                    <button type="button" className="v4-textbtn v4-wallet-change" onClick={() => setPicking(true)} data-testid="v4-cards-link-held">غيّر بطاقاتك</button>
+                  </>
+                )}
             </section>
 
             {suggested && wallet && (
               <section className="v4-mod v4-wallet v4-wallet--plan" data-testid="v4-cards-wallet" aria-labelledby="v4-best-title">
                 <div className="v4-wallet-top">
                   <h2 id="v4-best-title" className="v4-h3">المحفظة المقترحة {yours}</h2>
-                  <Link href={V4_START} className="v4-textbtn" data-testid="v4-cards-link-design">صمّم محفظتي</Link>
+                  <p className="v4-wallet-sum" data-testid="v4-cards-wallet-sum"><span className="v4-small">ترجع لك</span><b className="v4-num v4-gain">{num(suggested.net)}</b><span className="v4-small">ر.س بالسنة</span></p>
                 </div>
                 <ul className="v4-wcards">{planRows.map((r) => <WalletCard key={r.key} row={r} testId={`v4-wallet-row-${r.key}`} />)}</ul>
                 {planIdle.map((c) => (
