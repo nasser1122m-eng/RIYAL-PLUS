@@ -35,7 +35,7 @@ export function V4Nav({ current }: { current?: "cards" }) {
         <V4Logo />
         <nav className="v4-nav-links" aria-label="أقسام الموقع">
           <Link href="/v4/cards" aria-current={current === "cards" ? "page" : undefined}>البطاقات</Link>
-          <Link href="/commitments">الاشتراكات</Link>
+          <Link href="/v4/subscriptions">الاشتراكات</Link>
           <Link href="/daily">الصرف اليومي</Link>
           <Link href="/deals">المتاجر</Link>
           <Link href="/how-we-compare">كيف نحسب؟</Link>
@@ -55,7 +55,7 @@ export function V4Foot() {
       <div className="v4-wrap">
         <div className="v4-foot-top">
           <div className="v4-foot-brand"><V4Logo /><p className="v4-small">ريال+ منصة معلومات ومقارنة، وليست بنكاً أو مستشاراً مالياً.</p></div>
-          <ul><li>المنتج</li><li><Link href="/v4/cards">البطاقات</Link></li><li><Link href="/commitments">الاشتراكات</Link></li><li><Link href="/daily">الصرف اليومي</Link></li><li><Link href="/deals">المتاجر</Link></li></ul>
+          <ul><li>المنتج</li><li><Link href="/v4/cards">البطاقات</Link></li><li><Link href="/v4/subscriptions">الاشتراكات</Link></li><li><Link href="/daily">الصرف اليومي</Link></li><li><Link href="/deals">المتاجر</Link></li></ul>
           <ul><li>ريال+</li><li><Link href="/about">من نحن</Link></li><li><Link href="/how-we-compare">كيف نحسب؟</Link></li><li><Link href="/contact">تواصل معنا</Link></li></ul>
           <ul><li>قانوني</li><li><Link href="/privacy">سياسة الخصوصية</Link></li><li><Link href="/terms">شروط الاستخدام</Link></li></ul>
         </div>
@@ -78,7 +78,7 @@ const MENU: { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid 
   { key: "dashboard", label: "لوحتي", href: V4_ROOT, Icon: LayoutGrid },
   { key: "cards", label: "البطاقات", href: "/v4/cards", Icon: CreditCard },
   { key: "shops", label: "المتاجر", href: "/deals", Icon: Store },
-  { key: "subs", label: "الاشتراكات", href: "/commitments", Icon: Repeat },
+  { key: "subs", label: "الاشتراكات", href: "/v4/subscriptions", Icon: Repeat },
   { key: "insights", label: "التحليلات", href: "/daily", Icon: BarChart3 },
 ];
 const SEARCH_AR = "ابحث عن بطاقة أو متجر أو بنك";
