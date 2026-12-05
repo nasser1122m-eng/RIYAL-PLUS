@@ -154,7 +154,7 @@ function CardsScene() {
           <span className="v4-tag v4-tag--gain" data-in={done ? "1" : "0"}>{real ? "بعد رسوم البطاقات" : <><span className="v4-num">+150</span>&nbsp;كل شهر</>}</span>
         </div>
       </div>
-      <Toast className="v4-toast--top" show={step >= 6} title={<><span className="v4-num">+{real ? num(real.yearly) : "1,800"}</span> ر.س كاش باك بالسنة</>} message="نفس الصرف، والبطاقة الصح لكل فئة." />
+      <Toast className="v4-toast--top" show={step >= 6} title={<><span className="v4-num">+{real ? num(real.yearly) : "1,800"}</span> ر.س كاش باك بالسنة</>} message="نفس صرفك، بس بالبطاقة الصح لكل فئة بدل بطاقتك الحالية." />
     </div>
   );
 }
@@ -290,12 +290,12 @@ export default function V4Home() {
                   <li key={l.label} style={css({ "--c": l.c })}>
                     <span className="v4-leak-ic" aria-hidden>{l.icon}</span>
                     <span className="v4-leak-txt"><b className="v4-strong">{l.label}</b><span className="v4-small">{l.why}</span></span>
-                    <span className="v4-leak-val"><b className="v4-num v4-stat">{l.value}</b><span className="v4-unit">ر.س</span></span>
+                    <span className="v4-leak-val"><b className="v4-num v4-stat">−{l.value}</b><span className="v4-unit">ر.س</span></span>
                   </li>
                 ))}
               </ul>
               <div className="v4-leak-sum">
-                <p><span className="v4-strong">المجموع: ضائع كل شهر</span><span className="v4-amount"><b className="v4-num v4-stat-l">611</b><span className="v4-unit">ر.س</span></span></p>
+                <p><span className="v4-strong">يروح عليك كل شهر</span><span className="v4-amount v4-leak-total"><b className="v4-num v4-stat-l">−611</b><span className="v4-unit">ر.س</span></span></p>
                 <div className="v4-leak-bar" aria-hidden>{LEAKS.map((l) => <i key={l.label} style={css({ "--c": l.c, "--w": l.wm })} />)}</div>
               </div>
               <div className="v4-out">

@@ -666,3 +666,21 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
   .v4 .v4-leak-val .v4-stat { font-size: 26px; }
   .v4 .v4-leak-sum { padding: 20px 0 0; }
 }
+
+/* 5 Dec 2026 (Renad): the leaks are money going out (minus, in the loss colour) and each reads on one line on a phone; the steps' marks are green. */
+.v4 { --v4-loss-on-ink: #F97066; }
+.v4 .v4-leak-val, .v4 .v4-leak-total, .v4 .v4-leak-total .v4-unit, .v4 .v4-leak-val .v4-unit { color: var(--v4-loss-on-ink); }
+.v4 .v4-leak-val b, .v4 .v4-leak-total b { direction: ltr; unicode-bidi: isolate; }
+.v4 .v4-steps2-mark b { background: var(--v4-gain); }
+.v4 .v4-steps2-card .v4-icon { background: var(--v4-gain-soft); color: var(--v4-gain); }
+@media (max-width: 860px) {
+  .v4 .v4-leaks li { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; padding: 12px; }
+  .v4 .v4-leak-ic { width: 36px; height: 36px; border-radius: 10px; }
+  .v4 .v4-leak-ic svg { width: 18px; height: 18px; }
+  .v4 .v4-leak-txt { gap: 2px; }
+  .v4 .v4-leak-txt b { font-size: 14.5px; white-space: nowrap; }
+  .v4 .v4-leak-txt .v4-small { font-size: 12.5px; white-space: nowrap; }
+  .v4 .v4-leak-val { gap: 3px; }
+  .v4 .v4-leak-val .v4-stat { font-size: 17px; }
+  .v4 .v4-leak-val .v4-unit { font-size: 11px; }
+}
