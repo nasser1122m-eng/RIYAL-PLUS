@@ -4,6 +4,8 @@ import { ArrowUpDown, Check, Info, Pencil, Plus } from "lucide-react";
 import { useListCards, useRecommendCards, type CardRecommendation, type CreditCard, type SpendingProfile } from "@workspace/api-client-react";
 import { formatPercent } from "@/lib/format";
 import { SALARY_NOT_ASKED } from "@/lib/spending";
+import { usePageMeta } from "@/lib/page-meta";
+import { V4_HOME } from "@/lib/features";
 import { WALLET_CATS, cardsAr, effectiveTotal, listAr, loadAsked, loadChoice, num, walletRoles, type HoldingsReply } from "@/lib/my-wallet";
 import { V4App, V4_START } from "./chrome";
 import "./v4.css";
@@ -62,6 +64,8 @@ const feeAr = (fee: number | null | undefined, none = "بدون رسوم"): stri
  * «10% مطاعم · 5% بقالة · 0.5% على الباقي»: the rates the ranking used on his own spend, highest first. Categories at
  * the same rate share a part; a rate of zero is left out.
  */
+/** «5%» inside an Arabic sentence, kept in its own left-to-right run so the sign stays after the number. */
+const pctAr = (rate: number): string => `\u2066${formatPercent(rate)}\u2069`;
 function ratesAr(r: CardRecommendation): string {
   const groups = new Map<number, { labels: string[]; rest: boolean }>();
   for (const b of r.breakdown) {
@@ -73,8 +77,8 @@ function ratesAr(r: CardRecommendation): string {
   }
   const parts = [...groups.entries()].sort((a, b) => b[0] - a[0]);
   if (parts.length === 0) return "غير معلن";
-  if (parts.length === 1 && r.breakdown.every((b) => b.ratePercent > 0)) return `${formatPercent(parts[0][0])} على كل المشتريات`;
-  return parts.map(([rate, g], i) => `${formatPercent(rate)} ${g.rest && i > 0 ? "على الباقي" : listAr(g.rest ? [...g.labels, "الباقي"] : g.labels)}`).join(" · ");
+  if (parts.length === 1 && r.breakdown.every((b) => b.ratePercent > 0)) return `${pctAr(parts[0][0])} على كل المشتريات`;
+  return parts.map(([rate, g], i) => `${pctAr(rate)} ${g.rest && i > 0 ? "على الباقي" : listAr(g.rest ? [...g.labels, "الباقي"] : g.labels)}`).join(" · ");
 }
 function rateOf(r: CardRecommendation, cat: string): string {
   const used = r.breakdown.find((b) => b.category === cat)?.ratePercent;
@@ -92,6 +96,7 @@ function Amount({ value, unit = "ر.س", className = "v4-figure" }: { value: str
 }
 
 export default function V4Cards() {
+  usePageMeta({ title: "قارن البطاقات على صرفك", description: "البطاقات مرتّبة حسب اللي يرجع لك بالسنة بعد الرسوم، على صرفك أنت.", noindex: !V4_HOME });
   const asked = useMemo(() => loadAsked(), []);
   const choice = useMemo(() => loadChoice(), []);
   const { data: catalogue = [] } = useListCards({ limit: 250 });

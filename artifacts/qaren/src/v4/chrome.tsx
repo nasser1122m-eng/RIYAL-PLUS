@@ -2,13 +2,16 @@ import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { BarChart3, Bell, CreditCard, LayoutGrid, Plus, Repeat, Search, SlidersHorizontal, Store, Upload, User } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { V4_HOME } from "@/lib/features";
 
 /** V4's own header and footer: the same on every V4 page. The older shell is not used on these pages. */
 export const V4_START = "/my-wallet";
+/** Where the V4 home is: the site's own address once it is the home, /v4 while the owner is still looking at it. */
+export const V4_ROOT = V4_HOME ? "/" : "/v4";
 
 export function V4Logo() {
   return (
-    <Link href="/" className="v4-logo" aria-label="ريال+" data-testid="v4-logo">
+    <Link href={V4_ROOT} className="v4-logo" aria-label="ريال+" data-testid="v4-logo">
       <span>ريال</span>
       <b aria-hidden>+</b>
     </Link>
@@ -62,7 +65,7 @@ export function V4Foot() {
  */
 export type V4Page = "dashboard" | "cards" | "shops" | "subs" | "insights";
 const MENU: { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid }[] = [
-  { key: "dashboard", label: "لوحتي", href: "/", Icon: LayoutGrid },
+  { key: "dashboard", label: "لوحتي", href: V4_ROOT, Icon: LayoutGrid },
   { key: "cards", label: "البطاقات", href: "/v4/cards", Icon: CreditCard },
   { key: "shops", label: "المتاجر", href: "/deals", Icon: Store },
   { key: "subs", label: "الاشتراكات", href: "/commitments", Icon: Repeat },
