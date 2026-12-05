@@ -654,3 +654,6 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
 /* 5 Dec 2026 (Renad): the steps are the number and one line each. */
 .v4 .v4-steps2-card { align-content: center; }
 @media (max-width: 860px) { .v4 .v4-steps2-card { grid-template-columns: minmax(0, 1fr); min-height: 40px; } .v4 .v4-steps2 li { align-items: center; } .v4 .v4-steps2-mark { align-self: stretch; } }
+
+/* 5 Dec 2026 (Renad): the link under the leaks is the button alone, centred. */
+.v4 .v4-how-link { justify-content: center; }

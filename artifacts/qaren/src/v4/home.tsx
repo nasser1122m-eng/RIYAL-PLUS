@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowLeft, CalendarDays, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, FileUp, Fuel, Info, LockKeyhole, PieChart, Play, Plus, Route, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
+import { ArrowLeft, CalendarDays, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, FileUp, Fuel, Info, LockKeyhole, PieChart, Play, Plus, Route, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { useHoldings } from "@/components/rp/wallet-phone";
 import { num } from "@/lib/my-wallet";
@@ -290,7 +290,7 @@ export default function V4Home() {
                     {i > 0 && <span className="v4-fall-op v4-num" aria-hidden>+</span>}
                     <div className="v4-fall-col">
                       <div className="v4-fall-plot"><b className="v4-fall-val v4-num v4-stat">{l.value}</b><i className="v4-fall-bar" style={css({ "--h": `${l.h}px`, "--c": l.c, "--wm": l.wm })} />{l.b > 0 && <i className="v4-fall-base" style={css({ "--b": `${l.b}px`, "--bm": l.bm })} />}</div>
-                      <span className="v4-small">{l.cards ? <CardIcon className="v4-fall-ic" style={css({ "--c": l.c })} aria-hidden /> : <i className="v4-dot" style={css({ "--c": l.c })} aria-hidden />}{l.label}</span>
+                      <span className="v4-small"><i className="v4-dot" style={css({ "--c": l.c })} aria-hidden />{l.label}</span>
                       <b className="v4-fall-mval v4-num v4-stat">{l.value}</b>
                     </div>
                   </div>
@@ -307,7 +307,7 @@ export default function V4Home() {
                 <p className="v4-strong"><CheckCircle2 aria-hidden /><span>ترجّع منها <span className="v4-gain v4-num" style={{ unicodeBidi: "normal", direction: "rtl" }}>450 ر.س</span> كل شهر بخطة من 3 خطوات</span></p>
               </div>
               {/* 5 Dec 2026 (Renad): from the example to how it is done, the three sections under it. */}
-              <a href="#v4-cards" className="v4-how-link" onClick={() => trackEvent("home_how_saved", {})} data-testid="v4-link-how-saved"><span>تبي تعرف كيف نوفّرها لك؟</span><b>شوف الطريقة<ArrowDown aria-hidden /></b></a>
+              <a href="#v4-cards" className="v4-how-link" onClick={() => trackEvent("home_how_saved", {})} data-testid="v4-link-how-saved"><b>شوف الطريقة</b></a>
             </div>
           </div>
         </section>
