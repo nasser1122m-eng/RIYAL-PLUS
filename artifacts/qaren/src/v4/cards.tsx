@@ -113,24 +113,24 @@ function usesAr(uses: WalletUse[]): string {
  */
 function WalletCard({ row, testId }: { row: WalletRow; testId: string }) {
   return (
-    <li data-testid={testId}>
+    <li data-testid={testId} data-acts={row.add ? "1" : undefined}>
       <CardPic card={row.card} small />
       <span className="v4-row-main">
         <b>{row.name}</b>
         <span className="v4-small" data-testid={`${testId}-where`}>{row.uses.length ? usesAr(row.uses) : row.idle}</span>
         {row.tag && <span className={`v4-tag${row.tag.warn ? " v4-tag--warn" : ""}`}>{row.tag.text}</span>}
-        {/* 6 Dec 2026 (Renad): a card we suggest is added to his wallet from here, so his figures follow it; its bank's own page is beside it. */}
-        {row.add && (
-          <span className="v4-wcard-acts">
-            <button type="button" className="v4-btn v4-btn--second" onClick={row.add} data-testid={`${testId}-add`}><Plus aria-hidden />ضيفها لبطاقاتي</button>
-            {row.apply && row.card && <a className="v4-textbtn" href={row.apply} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("apply_click", { card: row.card!.id, slug: row.card!.slug, page: "v4_cards" })} data-testid={`${testId}-apply`}>اطلبها من البنك<ExternalLink aria-hidden /></a>}
-          </span>
-        )}
       </span>
       <span className="v4-wcard-net">
         <b className={`v4-num ${row.net != null && row.net > 0 ? "v4-gain" : ""}`}>{row.net == null ? "غير محسوبة" : row.net < 0 ? `−${num(-row.net)}` : row.net > 0 ? `+${num(row.net)}` : "0"}</b>
         <span className="v4-small">{row.net != null ? "ر.س بالسنة" : ""}{row.fee ? `${row.net != null ? " · " : ""}${row.fee}` : ""}</span>
       </span>
+      {/* 6 Dec 2026 (Renad): a card we suggest is added to his wallet from here, so his figures follow it; its bank's own page is beside it. */}
+      {row.add && (
+        <span className="v4-wcard-acts">
+          <button type="button" className="v4-btn" onClick={row.add} data-testid={`${testId}-add`}><Plus aria-hidden />ضيفها لبطاقاتي</button>
+          {row.apply && row.card && <a className="v4-btn v4-btn--second" href={row.apply} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("apply_click", { card: row.card!.id, slug: row.card!.slug, page: "v4_cards" })} data-testid={`${testId}-apply`}>اطلبها من البنك<ExternalLink aria-hidden /></a>}
+        </span>
+      )}
     </li>
   );
 }

@@ -1273,13 +1273,10 @@ html.v4-on:not(#_):not(#_) :is(.rp-public, .rp-public-portal, .v4-old) {
 .v4 .v4-board-pair--one { grid-template-columns: minmax(0, 1fr); }
 /* A page's own action that a phone has no other way to: kept under the page's line. */
 @media (max-width: 900px) { .v4 .v4-page-head .v4-btn.v4-keep-phone { display: inline-flex; width: 100%; justify-content: center; } }
-/* A suggested card's two ways: into his wallet here, or to its bank's page. */
-.v4 .v4-wcard-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; }
-.v4 .v4-wcard-acts .v4-btn { min-height: 40px; padding-inline: 14px; font-size: 14px; }
-.v4 .v4-wcard-acts .v4-textbtn { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
-.v4 .v4-wcard-acts .v4-textbtn svg { width: 14px; height: 14px; }
-@media (max-width: 640px) {
-  .v4 .v4-wcard-acts { flex-wrap: nowrap; gap: 12px; }
-  .v4 .v4-wcard-acts .v4-btn { min-height: 36px; padding-inline: 10px; gap: 4px; font-size: 13px; white-space: nowrap; }
-  .v4 .v4-wcard-acts .v4-textbtn { font-size: 13px; white-space: nowrap; }
-}
+/* A suggested card's two ways, side by side under its row and the same size: into his wallet here, or to its bank's page. */
+.v4 .v4-wcards > li[data-acts] { flex-wrap: wrap; }
+.v4 .v4-wcard-acts { flex: 1 0 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.v4 .v4-wcard-acts > :only-child { grid-column: 1 / -1; }
+.v4 .v4-wcard-acts .v4-btn { width: 100%; min-height: 44px; padding-inline: 12px; justify-content: center; gap: 6px; font-size: 14px; white-space: nowrap; text-decoration: none; }
+.v4 .v4-wcard-acts .v4-btn svg { width: 16px; height: 16px; flex: none; }
+@media (min-width: 901px) { .v4 .v4-wcard-acts { grid-template-columns: repeat(2, max-content); justify-content: start; padding-inline-start: 66px; } .v4 .v4-wcard-acts .v4-btn { padding-inline: 18px; } }
