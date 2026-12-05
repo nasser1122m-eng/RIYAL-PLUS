@@ -707,7 +707,7 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
   .v4 .v4-ops-top { padding: 16px 20px 8px; }
   .v4 .v4-oprow-head, .v4 .v4-oprow-day, .v4 .v4-oprow-card { display: none; }
   .v4 .v4-oprow { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "what sum" "what fx"; gap: 2px 12px; padding: 12px 20px; }
-  .v4 .v4-oprow-what { grid-area: what; }
+  .v4 .v4-oprow > .v4-oprow-what { grid-area: what; }
   .v4 .v4-oprow-sum { grid-area: sum; justify-self: end; }
   .v4 .v4-oprow-fx { grid-area: fx; justify-self: end; }
   .v4 .v4-page-head .v4-acts { display: none; }
@@ -864,6 +864,7 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
   .v4 .v4-plan2-act { grid-column: 2 / -1; justify-content: flex-start; }
   .v4 .v4-rcrow-head, .v4 .v4-rc-cat, .v4 .v4-rc-card { display: none; }
   .v4 .v4-rcrow { grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; }
+  .v4 .v4-rc-fx:empty { display: none; }
 }
 
 /* ------------------------------------------------------------------ «حسابي» (Figma 67:4880, phone 67:6785) */
@@ -913,6 +914,9 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
 @media (max-width: 860px) {
   .v4 .v4-prof, .v4 .v4-prof-a, .v4 .v4-prof-b { gap: 16px; }
   .v4 .v4-ident, .v4 .v4-mycards, .v4 .v4-fields, .v4 .v4-yourdata { padding: 20px; }
+  .v4 .v4-ident .v4-row-main { flex: 1 1 calc(100% - 96px); }
+  .v4 .v4-ident-stats { flex: 1 1 100%; }
+  .v4 .v4-ident > .v4-btn { width: 100%; }
   .v4 .v4-mycards-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .v4 .v4-mycards-list li { grid-template-columns: 60px minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--v4-line); }
 }

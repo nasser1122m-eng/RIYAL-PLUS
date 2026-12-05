@@ -111,9 +111,8 @@ export default function V4Dash() {
                 <>
                   <div className="v4-split" aria-hidden>{pitch.subs > 0 && <i style={css({ "--c": "var(--v4-amber)", "--f": pitch.subs })} />}{pitch.cards > 0 && <i style={css({ "--c": "var(--v4-violet)", "--f": pitch.cards })} />}</div>
                   <ul className="v4-lost-keys">
-                    {pitch.subs > 0 && <li><i className="v4-sq" style={css({ "--c": "var(--v4-amber)" })} aria-hidden /><span>التزامات فيها أرخص</span><b className="v4-num">{num(pitch.subs)}</b></li>}
-                    {pitch.cards > 0 && <li><i className="v4-sq" style={css({ "--c": "var(--v4-violet)" })} aria-hidden /><span>{pitch.over ? "بطاقات ترجع لك أكثر من بطاقاتك" : "بطاقات نقترحها لصرفك"}</span><b className="v4-num">{num(pitch.cards)}</b></li>}
-                    <li className="v4-small">بالسنة</li>
+                    {pitch.subs > 0 && <li><i className="v4-sq" style={css({ "--c": "var(--v4-amber)" })} aria-hidden /><span>التزامات فيها أرخص</span><b className="v4-num">{num(pitch.subs)}</b><span className="v4-small">بالسنة</span></li>}
+                    {pitch.cards > 0 && <li><i className="v4-sq" style={css({ "--c": "var(--v4-violet)" })} aria-hidden /><span>{pitch.over ? "بطاقات ترجع لك أكثر من بطاقاتك" : "بطاقات نقترحها لصرفك"}</span><b className="v4-num">{num(pitch.cards)}</b><span className="v4-small">بالسنة</span></li>}
                   </ul>
                 </>
               ) : (
