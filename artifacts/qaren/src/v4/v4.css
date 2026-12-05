@@ -650,3 +650,7 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
 /* 5 Dec 2026 (Renad): the steps' marks are green. */
 .v4 .v4-steps2-mark b { background: var(--v4-gain); }
 .v4 .v4-steps2-card .v4-icon { background: var(--v4-gain-soft); color: var(--v4-gain); }
+
+/* 5 Dec 2026 (Renad): the steps are the number and one line each. */
+.v4 .v4-steps2-card { align-content: center; }
+@media (max-width: 860px) { .v4 .v4-steps2-card { grid-template-columns: minmax(0, 1fr); min-height: 40px; } .v4 .v4-steps2 li { align-items: center; } .v4 .v4-steps2-mark { align-self: stretch; } }
