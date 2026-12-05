@@ -11,6 +11,7 @@ import { CardsPicker, HeldLine } from "@/components/rp/wallet-quick";
 import { KButton, KSheet } from "@/components/kit";
 import { SAMPLE_EVENT, clearSampleFill, sampleFilled } from "@/lib/guest";
 import { WALLET_CATS, WALLET_GUESS, WALLET_MAX_CARDS, cardsAr, effectiveTotal, listAr, loadAsked, loadChoice, num, saveChoice, spendFrom, walletRoles, type HoldingsReply, type WalletChoice } from "@/lib/my-wallet";
+import { WALLET } from "@/lib/site-tabs";
 import { V4App, V4_START } from "./chrome";
 import "./v4.css";
 

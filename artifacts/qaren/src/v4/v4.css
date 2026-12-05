@@ -536,3 +536,51 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
   .v4 .v4-best, .v4 .v4-compare { padding: 20px; }
   .v4 .v4-h2 { font-size: 20px; }
 }
+
+/* 5 Dec 2026 (Renad's pass on the home page). */
+/* The hero stands on its words; the three promises are a ruled row under them. */
+.v4 .v4-hero.v4-hero--plain { padding-block: clamp(40px, 6.7vw, 96px) clamp(40px, 5.6vw, 80px); }
+.v4 .v4-hero--plain .v4-hero-side { max-width: 520px; }
+.v4 .v4-hero--plain .v4-trust { display: grid; grid-template-columns: repeat(3, auto); gap: 0; width: 100%; padding-top: 20px; border-top: 1px solid var(--v4-line); }
+.v4 .v4-hero--plain .v4-trust li { display: flex; align-items: center; gap: 10px; padding-inline: 16px; border-inline-start: 1px solid var(--v4-line); color: var(--v4-ink); }
+.v4 .v4-hero--plain .v4-trust li:first-child { padding-inline-start: 0; border-inline-start: 0; }
+.v4 .v4-hero--plain .v4-trust svg { flex: none; width: 34px; height: 34px; padding: 8px; border-radius: 10px; background: var(--v4-canvas); color: var(--v4-ink); }
+.v4 .v4-hero--plain .v4-trust span { display: grid; gap: 1px; min-width: 0; }
+.v4 .v4-hero--plain .v4-trust b { font-size: 14px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.v4 .v4-hero--plain .v4-trust small { font-size: 13px; line-height: 1.4; color: var(--v4-ink-2); white-space: nowrap; }
+@media (max-width: 860px) {
+  .v4 .v4-hero--plain .v4-trust { grid-template-columns: minmax(0, 1fr); padding-top: 4px; border-top: 0; }
+  .v4 .v4-hero--plain .v4-trust li { padding: 12px 0; border-inline-start: 0; border-top: 1px solid var(--v4-line); }
+}
+/* The leaks: the cards' mark, and the way on to how it is done. */
+.v4 .v4-fall-ic { flex: none; width: 18px; height: 18px; color: var(--c); }
+.v4 .v4-how-link { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; padding: 20px clamp(20px, 2.8vw, 40px); border-top: 1px solid var(--v4-line-inv); color: #fff; font-size: 16px; transition: background-color var(--v4-dur-fast) var(--v4-ease); }
+.v4 .v4-how-link:hover { background: rgb(255 255 255 / .06); }
+.v4 .v4-how-link b { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 10px; background: #fff; color: var(--v4-ink); font-weight: 600; font-size: 15px; }
+.v4 .v4-how-link svg { width: 16px; height: 16px; }
+@media (max-width: 640px) { .v4 .v4-eq .v4-how-link { margin-top: 20px; padding: 16px 0 0; } .v4 .v4-how-link b { width: 100%; justify-content: center; } }
+/* Real cards: the bank's own picture in the wallet strip and in each row. */
+.v4 .v4-realcard { flex: none; display: block; width: 192px; transition: opacity var(--v4-dur-slow) var(--v4-ease), transform var(--v4-dur-slow) var(--v4-ease-em), filter var(--v4-dur-slow) var(--v4-ease); }
+.v4 .v4-realcard[data-in="0"] { opacity: .3; filter: grayscale(1); transform: translateY(6px); }
+.v4 .v4-realcard .v4-art { width: 100%; height: auto; aspect-ratio: 1012 / 638; border-radius: 12px; }
+.v4 .v4-realcard img.v4-art--pic { border-radius: 0; filter: drop-shadow(0 6px 14px rgb(10 13 18 / .16)); }
+.v4 .v4-cardname--real { width: 230px; }
+.v4 .v4-cardname--real > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v4 .v4-cardname--real .v4-art--s { width: 40px; height: auto; aspect-ratio: 1012 / 638; }
+.v4 .v4-cardname--real i.v4-art--s { height: 26px; }
+@media (max-width: 640px) { .v4 .v4-realcard { width: 136px; } .v4 .v4-bestrow .v4-cardname--real { width: auto; max-width: 100%; } .v4 .v4-cardname--real .v4-art--s { width: 30px; } }
+/* «لوحتي» over the month's chart: one feature. */
+.v4 .v4-board-head { border-color: var(--v4-line-inv); }
+.v4 .v4-on-ink .v4-board-head .v4-pill { background: rgb(255 255 255 / .1); color: #fff; }
+/* The shops' offers on their own. */
+.v4 .v4-offers--wide .v4-offers-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.v4 .v4-offers--wide .v4-offer:nth-child(odd) { border-inline-end: 1px solid var(--v4-line); }
+@media (max-width: 860px) { .v4 .v4-offers--wide .v4-offers-grid { grid-template-columns: minmax(0, 1fr); } .v4 .v4-offers--wide .v4-offer:nth-child(odd) { border-inline-end: 0; } }
+.v4 .v4-realcard { display: grid; gap: 8px; }
+.v4 .v4-realcard small { font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--v4-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v4 .v4-cardname--real { width: 270px; }
+@media (max-width: 640px) {
+  .v4 [data-real="1"] .v4-bestrow { grid-template-areas: "icon main rate" "icon card card"; row-gap: 6px; }
+  .v4 .v4-bestrow .v4-cardname--real { width: auto; }
+}
+@media (min-width: 861px) { .v4 .v4-offers--wide .v4-offer:nth-child(odd) { padding-inline-end: clamp(16px, 2.2vw, 32px); } .v4 .v4-offers--wide .v4-offer:nth-child(even) { padding-inline-start: clamp(16px, 2.2vw, 32px); } }
