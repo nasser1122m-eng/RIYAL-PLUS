@@ -464,7 +464,8 @@
 /* Cards: the wallet on ink, and the compare table */
 /* The two wallets side by side («محفظتك الآن» and the one we suggest), card for card in the same shape: one row a card. */
 .v4 .v4-versus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
-.v4 .v4-wallet { display: grid; gap: 4px; padding: 20px 24px; }
+/* One column that never grows past the box: a long card name wraps, and nothing is pushed out of sight. */
+.v4 .v4-wallet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 20px 24px; }
 .v4 .v4-wallet--plan { border-color: transparent; background: var(--v4-gain-soft); }
 .v4 .v4-wallet-top { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
 .v4 .v4-wallet-top .v4-textbtn { font-size: 14px; }
@@ -522,6 +523,12 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
   .v4 .v4-rank-note { border: 1px solid var(--v4-line); border-radius: 16px; background: var(--v4-surface); }
   .v4 .v4-versus { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .v4 .v4-wallet { padding: 16px 20px; }
+  /* On a phone the year's figure goes under the card's name, on a line of its own: beside it there is no room for both
+     (a real card's name, where it pays and its fee), and the figure was cut at the box's edge. */
+  .v4 .v4-wcards > li { flex-wrap: wrap; align-items: flex-start; row-gap: 8px; }
+  .v4 .v4-wcards .v4-row-main { flex: 1 1 0; }
+  .v4 .v4-wcards .v4-tag { white-space: normal; }
+  .v4 .v4-wcard-net { flex: 1 1 100%; display: flex; align-items: baseline; justify-content: flex-start; gap: 8px; flex-wrap: wrap; padding-inline-start: 66px; text-align: start; white-space: normal; }
   .v4 .v4-h2 { font-size: 20px; }
 }
 

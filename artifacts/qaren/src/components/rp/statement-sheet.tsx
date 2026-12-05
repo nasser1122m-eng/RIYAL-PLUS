@@ -22,7 +22,7 @@ import { sampleGrid } from "@/lib/statement-sample";
 import { opsFrom, type PaidWith } from "@/lib/statement-ops";
 import { cardsMonthly, lineBrand, linesBack, needAr, startNeed } from "@/lib/statement-pitch";
 import { BILLER_AR, COMMON_VIA, EXTRA_PICKS, billerOf, extraRows, extrasSum, guessesFor, knownVia, loadVia, newExtra, repick, saveVia, servicesVia, shown, splits, whatAr, whatOf, type Biller, type Extra } from "@/lib/statement-via";
-import { nextOf } from "@/lib/statement-commitments";
+import { nextOf, yearPaidOnce } from "@/lib/statement-commitments";
 import { NEEDS, TYPICAL_NEED, TYPICAL_USE } from "@/lib/subs-catalog";
 import { DAILY, WALLET } from "@/lib/site-tabs";
 import { FileError, fileGrid, type FileProblem } from "@/lib/statement-file";
@@ -246,7 +246,12 @@ export function StatementSheet({
   useEffect(() => {
     if (read) body.current?.closest(".k-sheet-body")?.scrollTo({ top: 0 });
   }, [read]);
-  const sum = useMemo(() => (span && span.txs.length > 0 ? summarize(span.txs, answered, known, { months: span.months, verdicts }) : null), [span, answered, known, verdicts]);
+  // A subscription seen once for its company's published price of a year is a yearly one (lib/statement-commitments.ts).
+  const sum = useMemo(() => {
+    if (!span || span.txs.length === 0) return null;
+    const got = summarize(span.txs, answered, known, { months: span.months, verdicts });
+    return { ...got, recurring: got.recurring.map(yearPaidOnce) };
+  }, [span, answered, known, verdicts]);
   // Ticked from the start: the names known to sell a subscription or send a bill. Rent, instalments and the names
   // we do not know wait for his word. Once he ticks or unticks one himself, the list is his.
   const touched = useRef(false);

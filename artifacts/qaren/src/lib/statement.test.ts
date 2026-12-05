@@ -4,7 +4,7 @@ import { deflateRawSync } from "node:zlib";
 import type { Commitment } from "./commitments";
 import { amountOf, dateOf, foldFees, headKind, lastMonths, namesToAsk, readRows, readStatement, shopOf, summarize, type Recurring, type StatementTx } from "./statement";
 import { safeName, secondOpinion } from "./statement-ai";
-import { commitName, commitmentsFrom } from "./statement-commitments";
+import { commitName, commitmentsFrom, yearPaidOnce } from "./statement-commitments";
 import { nameCategory } from "./statement-names";
 import { decodeText, fileKind, htmlGrid, linesOf, pdfGrid, xlsxGrid, type PdfItem } from "./statement-grid";
 
@@ -1210,4 +1210,23 @@ test("a commitment from a statement is next due by how often it comes, counted f
   // He says it comes once a year: the day follows.
   const yearly = commitmentsFrom([{ ...rows[1]!, every: "year" }], [], today);
   assert.equal(yearly[0]!.next, "2027-11-16");
+});
+
+test("a year of a subscription paid once is followed by the year, not by the month", () => {
+  const today = "2026-12-05";
+  // Made-up rows: a year of Crunchyroll at its published price (178.99), once; and payments that are a month's.
+  const read = (rows: string[]) => summarize(readStatement(["Date,Description,Debit,Credit", ...rows].join("\n")).txs, {}, []).recurring.map(yearPaidOnce);
+  const year = read(["06/11/2026,CRUNCHYROLL,178.99,"]);
+  assert.deepEqual(year.map((r) => [r.name, r.amount, r.every, r.times]), [["CRUNCHYROLL", 178.99, "year", 1]], "the catalogue's price for a year settles how often it comes");
+  const kept = commitmentsFrom(year, [], today);
+  assert.deepEqual(kept.map((c) => [c.every, c.next, c.ref]), [["year", "2027-11-06", { type: "service", service: "crunchyroll", plan: "fan" }]], "and it is tied to its plan, next due a year on");
+  // A month's price stays a month's; an amount that is no published price is left as the reader had it.
+  assert.equal(read(["06/11/2026,CRUNCHYROLL,23.99,"])[0]!.every, "month");
+  assert.equal(read(["06/11/2026,CRUNCHYROLL,317.35,"])[0]!.every, "month");
+  assert.equal(read(["16/11/2026,NETFLIX.COM,49.00,"])[0]!.every, "month");
+  // What repeats, a transfer, a store's payment he named and a service charged by use are never touched.
+  const base = year[0]!;
+  assert.equal(yearPaidOnce({ ...base, every: "month", times: 3 }).every, "month");
+  assert.equal(yearPaidOnce({ ...base, every: "month", move: true }).every, "month");
+  assert.equal(yearPaidOnce({ ...base, every: "month", what: { name: "شي ثاني" } }).every, "month");
 });

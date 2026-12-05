@@ -74,6 +74,19 @@ export function serviceRefOf(name: string, amount: number, every: RecurEvery): E
 }
 
 /**
+ * A subscription seen once on the statement, for exactly what its company publishes for a year paid at once (and no
+ * plan of it costs that by the month): it is paid by the year. One statement cannot show how often a payment seen
+ * once comes, so the reader takes it for a monthly one; here the catalogue's own price settles it, with nothing
+ * guessed. (5 Dec 2026, a made-up statement of three months tried on the site: a year of a subscription, 449.90 once,
+ * was followed as 449.90 a month, and counted twelve times over in «التزاماتك الشهرية» and in what a card is asked about.)
+ */
+export function yearPaidOnce(r: Recurring): Recurring {
+  if (r.times !== 1 || r.every !== "month" || r.kind !== "sub" || r.person || r.move || r.usage || r.what) return r;
+  const name = commitName(r);
+  return serviceRefOf(name, r.amount, "month") == null && serviceRefOf(name, r.amount, "year") != null ? { ...r, every: "year" } : r;
+}
+
+/**
  * The day a row's next payment falls on: counted from the day it was last taken, by how often it comes. A row that
  * does not say when it was last taken (one made before the reader kept it) is taken for a monthly one on its day.
  */

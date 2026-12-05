@@ -32,20 +32,23 @@ const ONLINE = 8;
 interface Face { cardId: number; sar: number | null; approx: boolean }
 
 /** What each of his cards returns on a bill of 100 riyals in each kind of spending: the engine's figures. */
-function useFaces(ids: number[]): Record<string, Face[]> {
-  const [faces, setFaces] = useState<Record<string, Face[]>>({});
+type FacesState = "idle" | "loading" | "done" | "failed";
+function useFaces(ids: number[]): { faces: Record<string, Face[]>; state: FacesState } {
+  const [got, setGot] = useState<{ faces: Record<string, Face[]>; state: FacesState }>({ faces: {}, state: "idle" });
   const key = ids.join(",");
   useEffect(() => {
-    if (ids.length === 0) return setFaces({});
+    if (ids.length === 0) return setGot({ faces: {}, state: "idle" });
     let alive = true;
+    setGot({ faces: {}, state: "loading" });
     fetch("/api/purchase-faces", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mine: ids.slice(0, 12), items: CATS.map((c) => ({ id: c, amount: 100, category: c })) }) })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((d: { results?: { id: string; faces: Face[] }[] }) => alive && setFaces(Object.fromEntries((d.results ?? []).map((x) => [x.id, x.faces]))))
-      .catch(() => alive && setFaces({}));
+      .then((d: { results?: { id: string; faces: Face[] }[] }) => alive && setGot({ faces: Object.fromEntries((d.results ?? []).map((x) => [x.id, x.faces])), state: "done" }))
+      // No answer is not «his cards return nothing»: the page says it could not work it out (5 Dec 2026).
+      .catch(() => alive && setGot({ faces: {}, state: "failed" }));
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return faces;
+  return got;
 }
 
 export default function V4Shops() {
@@ -56,7 +59,7 @@ export default function V4Shops() {
   const last = useMemo(() => [...deals.entries].sort((a, b) => (a.at < b.at ? 1 : -1))[0] ?? null, [deals]);
   const { data: catalogue = [] } = useListCards({ limit: 250 });
   const cardName = (id: number): string => { const c = catalogue.find((x) => x.id === id); return c ? shortCardName(c.nameAr, c.bank?.slug) : "بطاقتك"; };
-  const faces = useFaces(wallet.ids);
+  const { faces, state: facesState } = useFaces(wallet.ids);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<ShopCat | "all">("all");
   const [tab, setTab] = useState<"near" | "online">("near");
@@ -143,7 +146,7 @@ export default function V4Shops() {
                     <span className="v4-row-main">
                       <b>{r.shop.name}</b>
                       <span className="v4-small">{catLabel(r.shop.cat)} · {distanceAr(r.km)}</span>
-                      <span className="v4-small v4-payby"><CreditCard aria-hidden />{r.face ? `ادفع بـ ${cardName(r.face.cardId)}` : withWallet ? "بطاقاتك ما ترجع شي هنا" : "أضف بطاقاتك وشوف بأي وحدة تدفع"}</span>
+                      <span className="v4-small v4-payby"><CreditCard aria-hidden />{r.face ? `ادفع بـ ${cardName(r.face.cardId)}` : !withWallet ? "أضف بطاقاتك وشوف بأي وحدة تدفع" : facesState === "done" ? "بطاقاتك ما ترجع شي هنا" : facesState === "failed" ? "ما قدرنا نحسب بطاقاتك الحين" : "نحسب بطاقاتك…"}</span>
                     </span>
                     <span className="v4-shoprow-rate"><b className="v4-gain v4-num">{per100Ar(r.total)}٪</b><span className="v4-label">يرجع لك</span></span>
                   </button>
