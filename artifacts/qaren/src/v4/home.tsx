@@ -21,12 +21,11 @@ import "./v4.css";
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;
 const START = V4_START;
 
-function Eyebrow({ num, label }: { num: string; label: string }) {
+function Eyebrow({ num }: { num: string }) {
   return (
     <p className="v4-eyebrow v4-label">
       <span className="v4-num">{num}</span>
       <i aria-hidden />
-      <span>{label}</span>
     </p>
   );
 }
@@ -142,8 +141,8 @@ function CardsScene() {
               <span className="v4-row-main" style={{ flex: "0 0 170px" }}><b className="v4-strong">{r.cat}</b><span className="v4-small">{r.spend}</span></span>
               <span className="v4-spendbar" aria-hidden><i style={css({ "--w": r.w })} /></span>
               {row
-                ? <span className="v4-cardname v4-cardname--real" data-picked={picked ? "1" : "0"}>{picked ? <CardPic card={row.card} className="v4-art--s" /> : <i className="v4-chip" style={css({ "--bank": "var(--v4-line-2)" })} aria-hidden />}<span>{picked ? shortCardName(row.card.nameAr, row.card.bank.slug) : "بطاقتك الحالية"}</span></span>
-                : <span className="v4-cardname" data-picked={picked ? "1" : "0"}><i className="v4-chip" style={css({ "--bank": picked ? r.bank : "var(--v4-line-2)" })} aria-hidden />{picked ? r.card : "بطاقتك الحالية"}</span>}
+                ? <span className="v4-cardname v4-cardname--real" data-picked={picked ? "1" : "0"}>{picked ? <CardPic card={row.card} className="v4-art--s" /> : <i className="v4-chip" style={css({ "--bank": "var(--v4-line-2)" })} aria-hidden />}{!picked && <span>بطاقتك الحالية</span>}</span>
+                : <span className="v4-cardname" data-picked={picked ? "1" : "0"}><i className="v4-chip" style={css({ "--bank": picked ? r.bank : "var(--v4-line-2)" })} aria-hidden />{!picked && "بطاقتك الحالية"}</span>}
               <b className="v4-rate v4-num" data-in={picked ? "1" : "0"}>{row ? row.rate : r.rate}</b>
             </div>
           );
@@ -281,8 +280,8 @@ export default function V4Home() {
 
         <section className="v4-on-ink" aria-labelledby="v4-eq-title">
           <div className="v4-wrap">
-            <p className="v4-label" style={{ marginBottom: 12 }}>مثال على صرف 8,000 ر.س في الشهر</p>
-            <h2 id="v4-eq-title" className="v4-section" style={{ marginBottom: "clamp(24px, 3.9vw, 56px)" }}>ثلاث تسريبات. <span className="v4-break-phone"><span className="v4-brand">ريال+</span> <span className="v4-tone">يسدّها.</span></span></h2>
+            <h2 id="v4-eq-title" className="v4-section" style={{ marginBottom: 12 }}>ثلاث تسريبات. <span className="v4-break-phone"><span className="v4-brand">ريال+</span> <span className="v4-tone">يسدّها.</span></span></h2>
+            <p className="v4-label" style={{ marginBottom: "clamp(20px, 3vw, 40px)" }}>مثال: صرف 8,000 ر.س شهرياً</p>
             <div className="v4-mod v4-eq" data-testid="v4-equation">
               <div className="v4-fall">
                 {LEAKS.map((l, i) => (
@@ -315,7 +314,7 @@ export default function V4Home() {
         <section id="v4-cards" aria-labelledby="v4-cards-title">
           <div className="v4-wrap">
             <div className="v4-intro">
-              <div><Eyebrow num="01" label="البطاقات" /><h2 id="v4-cards-title" className="v4-section">البطاقة الصح<br /><span className="v4-tone">حسب صرفك أنت.</span></h2></div>
+              <div><Eyebrow num="01" /><h2 id="v4-cards-title" className="v4-section">البطاقة الصح<br /><span className="v4-tone">حسب صرفك أنت.</span></h2></div>
               <div className="v4-intro-side"><p className="v4-lead">نقول لك أي بطاقة تدفع بها في كل فئة.</p><Link href="/v4/cards" className="v4-btn v4-btn--second" data-testid="v4-link-cards"><Plus aria-hidden />قارن البطاقات</Link></div>
             </div>
             <CardsScene />
@@ -325,7 +324,7 @@ export default function V4Home() {
         <section className="v4-on-canvas" aria-labelledby="v4-subs-title">
           <div className="v4-wrap">
             <div className="v4-intro">
-              <div><Eyebrow num="02" label="الاشتراكات والالتزامات" /><h2 id="v4-subs-title" className="v4-section">كل التزاماتك<br /><span className="v4-tone">في صفحة واحدة.</span></h2></div>
+              <div><Eyebrow num="02" /><h2 id="v4-subs-title" className="v4-section">كل التزاماتك<br /><span className="v4-tone">في صفحة واحدة.</span></h2></div>
               <div className="v4-intro-side"><p className="v4-lead">نذكّرك قبل التجديد وبالاشتراكات المنسية، ونوريك الأرخص.</p><Link href="/commitments" className="v4-btn v4-btn--second" data-testid="v4-link-subs"><Plus aria-hidden />تابع اشتراكاتك</Link></div>
             </div>
             <SubsScene />
@@ -335,8 +334,8 @@ export default function V4Home() {
         <section className="v4-on-ink" aria-labelledby="v4-spend-title">
           <div className="v4-wrap">
             <div className="v4-intro">
-              <div><Eyebrow num="03" label="لوحتي" /><h2 id="v4-spend-title" className="v4-section">تعرف وضعك المالي<br /><span className="v4-tone">أول بأول.</span></h2></div>
-              <div className="v4-intro-side"><p className="v4-lead">لوحتك تتابع صرفك وتنبّهك لما تتجاوز الميزانية.</p><Link href="/daily" className="v4-btn v4-btn--inverse" data-testid="v4-link-daily"><Plus aria-hidden />افتح لوحتي</Link></div>
+              <div><Eyebrow num="03" /><h2 id="v4-spend-title" className="v4-section">تعرف وضعك المالي<br /><span className="v4-tone">أول بأول.</span></h2></div>
+              <div className="v4-intro-side"><Link href="/daily" className="v4-btn v4-btn--inverse" data-testid="v4-link-daily"><Plus aria-hidden />افتح لوحتي</Link></div>
             </div>
             <SpendScene />
           </div>
@@ -345,7 +344,7 @@ export default function V4Home() {
         {/* 5 Dec 2026 (Renad): «كاش باك من فاتورتك» and the shops' offers are later features and left the page. */}
         <section id="v4-how" aria-labelledby="v4-how-title">
           <div className="v4-wrap">
-            <Eyebrow num="04" label="ثلاث خطوات" />
+            <Eyebrow num="04" />
             <h2 id="v4-how-title" className="v4-section" style={{ marginBottom: "clamp(24px, 5vw, 72px)" }}>كيف تبدأ؟</h2>
             <ol className="v4-steps2" data-testid="v4-steps">
               {STEPS.map(([n, , t]) => (
@@ -361,7 +360,7 @@ export default function V4Home() {
         {/* 5 Dec 2026 (Renad: «لا ننسى نحط الأسئلة في نهاية الصفحة»): the questions people ask, each answered in a line. */}
         <section className="v4-on-canvas" aria-labelledby="v4-faq-title">
           <div className="v4-wrap v4-faq-wrap">
-            <div><Eyebrow num="05" label="الأسئلة" /><h2 id="v4-faq-title" className="v4-section">الأسئلة المتكررة.</h2></div>
+            <div><Eyebrow num="05" /><h2 id="v4-faq-title" className="v4-section">الأسئلة المتكررة.</h2></div>
             <div className="v4-faq" data-testid="v4-faq">
               {FAQ.map(([q, a]) => <details key={q}><summary>{q}<Plus aria-hidden /></summary><p>{a}</p></details>)}
             </div>
