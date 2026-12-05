@@ -657,3 +657,6 @@ html.v4-on .k-sheet { --k-font: "Readex Pro", "IBM Plex Sans Arabic", system-ui,
 
 /* 5 Dec 2026 (Renad): the link under the leaks is the button alone, centred. */
 .v4 .v4-how-link { justify-content: center; }
+
+/* 5 Dec 2026 (Renad): with no lead, the intro button still takes the full row on a phone. */
+@media (max-width: 640px) { .v4 .v4-intro-side { width: 100%; } }
