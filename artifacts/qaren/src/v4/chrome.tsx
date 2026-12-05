@@ -1,17 +1,17 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "wouter";
-import { CreditCard, LayoutGrid, Plus, Repeat, SlidersHorizontal, Store, Upload, User } from "lucide-react";
-import { SHOPS_LATER, V4_HOME, isClosed } from "@/lib/features";
-import { guestStartsOver } from "@/lib/guest";
+import { CreditCard, LayoutGrid, Plus, Repeat, SlidersHorizontal, User } from "lucide-react";
+import { V4_HOME, isClosed } from "@/lib/features";
+import { SAMPLE_EVENT, clearSampleFill, guestStartsOver, sampleFilled } from "@/lib/guest";
 import { trackEvent } from "@/lib/analytics";
-import { V4Host, v4Do } from "@/v4/host";
+import { AddSpendSheet } from "./forms";
 
-/** V4's own header and footer: the same on every V4 page. The older shell is not used on these pages. */
-/** 6 Dec 2026 (Renad: every page is the new design): the start is the new board, with the statement window open over it. */
-export const V4_START = "/v4/dashboard?start=1";
-/** The spending questions still live on the older page: asked for by name, so the redirect leaves it be. */
-export const V4_ASK = "/my-wallet?edit=1";
+/**
+ * V4's own header and footer: the same on every V4 page. The older shell is not used on these pages.
+ * The site's one start (his statement, then his cards): its own page in the new look since 5 Dec 2026 (v4/start.tsx).
+ */
+export const V4_START = "/v4/start";
 /** Where the V4 home is: the site's own address once it is the home, /v4 while the owner is still looking at it. */
 export const V4_ROOT = V4_HOME ? "/" : "/v4";
 /**
@@ -75,13 +75,12 @@ export function V4Foot() {
  * Two things the drawing has and the site does not: «ارفع فاتورة» (no such service yet: drawn, marked «قريباً», and
  * it does nothing) and a name with a city under it (the site asks for neither: it reads «حسابي», or «دخول»).
  */
-export type V4Page = "dashboard" | "cards" | "shops" | "subs" | "profile";
-const MENU: { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid }[] = ([
+export type V4Page = "dashboard" | "cards" | "shops" | "subs" | "insights" | "profile";
+const MENU: { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid }[] = [
   { key: "dashboard", label: "لوحتي", href: "/v4/dashboard", Icon: LayoutGrid },
   { key: "cards", label: "البطاقات", href: "/v4/cards", Icon: CreditCard },
-  { key: "shops", label: "المتاجر", href: "/v4/shops", Icon: Store },
   { key: "subs", label: "الاشتراكات", href: "/v4/subscriptions", Icon: Repeat },
-] as { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid }[]).filter((m) => !(SHOPS_LATER && m.key === "shops"));
+];
 
 /**
  * The phone's menu at the foot of the screen, for a page that is not one of the app's pages (the home). The owner,
@@ -96,7 +95,29 @@ export function V4Tabs() {
   );
 }
 
+/**
+ * While the statement for trying fills the site, every app page says so at its top, in the words the older pages
+ * used (components/rp/sample-bar.tsx), with the way to his own figures: what it filled leaves, and the start opens.
+ */
+function SampleNote() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const read = () => setOn(sampleFilled());
+    read();
+    window.addEventListener(SAMPLE_EVENT, read);
+    return () => window.removeEventListener(SAMPLE_EVENT, read);
+  }, []);
+  if (!on) return null;
+  return (
+    <aside className="v4-mod v4-samplenote" role="note" data-testid="v4-sample-note">
+      <p><b className="v4-strong">تجربة:</b> هذي أرقام الكشف التجريبي، مو أرقامك.</p>
+      <button type="button" className="v4-btn v4-btn--second" onClick={() => { trackEvent("statement_sample_own", { from: "bar" }); clearSampleFill(); window.location.assign(V4_START); }} data-testid="v4-button-sample-own">ابدأ بكشفي أنا</button>
+    </aside>
+  );
+}
+
 export function V4App({ current, title, testId, children }: { current: V4Page; title: string; testId: string; children: ReactNode }) {
+  const [adding, setAdding] = useState(false);
   // Windows that open over the page (the statement, his cards) are drawn outside it: this mark lets them take the page's look.
   useEffect(() => { const root = document.documentElement; root.classList.add("v4-on"); return () => root.classList.remove("v4-on"); }, []);
   const menu = (where: "side" | "tabs") => MENU.map(({ key, label, href, Icon }) => (
@@ -112,8 +133,6 @@ export function V4App({ current, title, testId, children }: { current: V4Page; t
           {menu("side")}
         </nav>
         <div className="v4-side-foot">
-          {/* 5 Dec 2026: the invoice has a place on the site, as a trial («عروضي», /deals); it was drawn here as «قريباً» before that was known to this page. */}
-          {!SHOPS_LATER && <button type="button" className="v4-btn v4-btn--second v4-side-soon" onClick={v4Do("invoice")} data-testid="v4-side-receipt"><Upload aria-hidden />ارفع فاتورة<span className="v4-tag">تجريبي</span></button>}
           {/* «حسابي» is the V4 page of what this browser keeps for him: it is open to a visitor too, so it shows where sign-in is closed. */}
           <Link href="/v4/profile" className="v4-side-user" aria-current={current === "profile" ? "page" : undefined} data-testid="v4-side-account">
             <span className="v4-avatar" aria-hidden><User /></span>
@@ -129,15 +148,16 @@ export function V4App({ current, title, testId, children }: { current: V4Page; t
           <div className="v4-topbar-acts">
             {/* On a phone the menu at the side is not shown: «حسابي» is reached from here (the drawing keeps it at the top of the phone's dashboard). */}
             <Link href="/v4/profile" className="v4-iconbtn v4-only-phone" aria-label="حسابي" aria-current={current === "profile" ? "page" : undefined} data-testid="v4-link-profile"><User aria-hidden /></Link>
-            {/* 6 Dec 2026 (Renad): on a phone too, a purchase is added from any new page. */}
-            <button type="button" className="v4-iconbtn v4-iconbtn--do v4-only-phone" aria-label="أضف مصروف" onClick={v4Do("add")} data-testid="v4-link-add-spend-phone"><Plus aria-hidden /></button>
-            <button type="button" className="v4-btn v4-only-desk" onClick={v4Do("add")} data-testid="v4-link-add-spend"><Plus aria-hidden />أضف مصروف</button>
+            {/* A purchase by his hand: a window on this page (v4/forms.tsx). On a phone, where the drawing has no such button, it is the one way to add one. */}
+            <button type="button" className="v4-iconbtn v4-only-phone" aria-label="أضف مصروف" onClick={() => setAdding(true)} data-testid="v4-button-add-spend-phone"><Plus aria-hidden /></button>
+            <button type="button" className="v4-btn v4-only-desk" onClick={() => setAdding(true)} data-testid="v4-link-add-spend"><Plus aria-hidden />أضف مصروف</button>
           </div>
         </header>
-        <main className="v4-content">{children}</main>
+        <main className="v4-content"><SampleNote />{children}</main>
       </div>
       <nav className="v4-tabbar" aria-label="القائمة">{menu("tabs")}</nav>
-      <V4Host />
+      {/* What he adds is read by the page under it when it opens: it opens again. */}
+      <AddSpendSheet open={adding} onOpenChange={setAdding} onSaved={() => window.location.reload()} />
     </div>
   );
 }

@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { useListCards } from "@workspace/api-client-react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { ArrowLeft, Copy, CreditCard, Droplets, Dumbbell, HelpCircle, Home, Pencil, Plus, Smartphone, Tv, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
-import { V4App } from "@/v4/chrome";
-import { activeFirst, advance, alternativesOf, amountOf, everyLabel, isOver, loadCommit, monthlyOf, totals, type Alternative, type Commitment } from "@/lib/commitments";
+import { V4App, V4_START } from "@/v4/chrome";
+import { AddCommitSheet } from "@/v4/forms";
+import { AltWindow, BrandSign, signOf } from "@/v4/alt";
+import { TalkSheet } from "@/components/rp/commit-talk";
+import { trackEvent } from "@/lib/analytics";
+// The talk's window is the older page's own part: its parts are drawn by that page's style file.
+import "@/components/rp/commitments.css";
+import { activeFirst, advance, alternativesOf, amountOf, everyLabel, isOver, loadCommit, monthlyOf, saveCommit, totals, type Alternative, type Commitment } from "@/lib/commitments";
 import { riyadhNow } from "@/lib/daily";
-import { backed, canSaveOf, talkOf } from "@/lib/negotiate";
+import { backed, canSaveOf, talkKind, talkOf } from "@/lib/negotiate";
 import { usePageMeta } from "@/lib/page-meta";
-import { Commitments, type CommitActions } from "@/components/rp/commitments";
-import { loadChoice } from "@/lib/my-wallet";
-import { useSaved } from "@/v4/host";
-import { shortCardName } from "@/lib/offer-words";
 import { BILL_TYPES, wholeRiyals } from "@/lib/subs-catalog";
 import "@/v4/v4.css";
 
@@ -19,8 +20,8 @@ import "@/v4/v4.css";
  * subscriptions screen of the V4 page in Figma (frame 67:3992, phone 67:6107), block for block, on what the visitor
  * himself keeps in «التزاماتي» on this device (lib/commitments.ts). Nothing here is an example and nothing is worked
  * out anew: the month's sum, the cheaper alternative and what it keeps a year, and the message to send are the same
- * answers the older page gives (alternativesOf, talkOf, canSaveOf). Adding and changing a commitment open over
- * this page (6 Dec 2026, Renad): the older page's own sheets, hosted here (components/rp/commitments.tsx CommitHost).
+ * answers the older page gives (alternativesOf, talkOf, canSaveOf). Adding and changing a commitment stay on the older
+ * page for now (SUBS); this page reads.
  *
  * What the drawing has and the site does not, said on the page and not made up:
  *  - reminders before a renewal and when a cheaper price appears: drawn, marked «قريباً», not switches yet;
@@ -86,14 +87,15 @@ type Row = { c: Commitment; best: Alternative | null; talk: boolean; fixed: bool
 export default function V4Subs() {
   usePageMeta({ title: "الاشتراكات والالتزامات", description: "كل ما يُخصم منك شهرياً في مكان واحد، ومعه البديل الأرخص إن وُجد.", noindex: true });
   const [state, setState] = useState(loadCommit);
-  // A statement read from the window under every new page (v4/host.tsx) adds commitments too: read them again then.
-  const ver = useSaved();
-  useEffect(() => { if (ver > 0) setState(loadCommit()); }, [ver]);
-  // The older page's sheets (add, edit, the row's menu, the cheaper alternative, the talk, the statement), hosted here.
-  const api = useRef<CommitActions | null>(null);
-  const wallet = useMemo(loadChoice, []);
-  const { data: catalog = [] } = useListCards({ limit: 250 });
-  const cards = useMemo(() => wallet.ids.flatMap((id) => { const c = catalog.find((x) => x.id === id); return c ? [{ id: c.id, name: shortCardName(c.nameAr, c.bank?.slug), annualFee: c.annualFee ?? null }] : []; }), [wallet.ids, catalog]);
+  // One commitment changed (he moved to a cheaper plan, a talk ended, he said what his line needs): kept on his
+  // device at once, and every figure on the page follows.
+  const change = (id: string, to: (c: Commitment) => Commitment) => {
+    const next = { ...state, items: state.items.map((c) => (c.id === id ? to(c) : c)) };
+    saveCommit(next);
+    setState(next);
+  };
+  const [altId, setAltId] = useState<string | null>(null);
+  const [talkId, setTalkId] = useState<string | null>(null);
   const today = riyadhNow().slice(0, 10);
   const active = useMemo(() => activeFirst(state.items), [state.items]);
   // The same reading the older page makes of each commitment: its cheaper alternative (a published price), or a talk
@@ -124,7 +126,12 @@ export default function V4Subs() {
     }
     return null;
   }, [active, state.items, today]);
+  const openTalk = (c: Commitment, from: string) => { setAltId(null); setTalkId(c.id); trackEvent("talk_open", { kind: talkKind(c) ?? "", from }); };
+  const alting = state.items.find((c) => c.id === altId) ?? null;
+  const talking = state.items.find((c) => c.id === talkId) ?? null;
   const [copied, setCopied] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Commitment | null>(null);
   const copy = () => {
     if (!talk) return;
     const done = () => { setCopied(true); window.setTimeout(() => setCopied(false), 2400); };
@@ -132,10 +139,11 @@ export default function V4Subs() {
   };
 
   const status = (r: Row) => {
-    if (r.best) return <span className="v4-tag v4-tag--gain">{`فيه أرخص · ${num(wholeRiyals(r.best.yearly ?? 0))} بالسنة`}</span>;
+    if (r.best) return <button type="button" className="v4-tag v4-tag--gain v4-tag--press" onClick={() => setAltId(r.c.id)} data-testid={`v4-subs-open-alt-${r.c.id}`}>{`فيه أرخص · ${num(wholeRiyals(r.best.yearly ?? 0))} بالسنة`}</button>;
     if (r.fixed) return <span className="v4-tag">ثابت</span>;
-    if (r.talk) return <span className="v4-tag v4-tag--warn">فيه مجال تفاوض</span>;
-    if (!r.c.ref) return <button type="button" className="v4-tag v4-tag--lost" onClick={(e) => { e.stopPropagation(); api.current?.edit(r.c); }} data-testid={`v4-subs-pick-${r.c.id}`}>حدّد الاشتراك</button>;
+    if (r.talk) return <button type="button" className="v4-tag v4-tag--warn v4-tag--press" onClick={() => openTalk(r.c, "row")} data-testid={`v4-subs-open-talk-${r.c.id}`}>فيه مجال تفاوض</button>;
+    // Its kind is not known (a name from his statement, or one he typed): there is no published price to set it against.
+    if (!r.c.ref) return <span className="v4-tag v4-tag--line" data-testid={`v4-subs-pick-${r.c.id}`}>ما قارنّاه</span>;
     return <span className="v4-tag v4-tag--line">سعر مناسب</span>;
   };
 
@@ -146,16 +154,38 @@ export default function V4Subs() {
           <h1 className="v4-h1">الاشتراكات والالتزامات</h1>
           <p className="v4-dek">كل ما يُخصم منك شهرياً في مكان واحد، ومعه البديل الأرخص إن وُجد.</p>
         </div>
-        <button type="button" className="v4-btn v4-btn--second" onClick={() => api.current?.add()} data-testid="v4-subs-link-add"><Plus aria-hidden />أضف اشتراك</button>
+        <button type="button" className="v4-btn v4-btn--second" onClick={() => { setEditing(null); setAdding(true); }} data-testid="v4-subs-link-add"><Plus aria-hidden />أضف اشتراك</button>
       </header>
+      {/* What he adds is read when the page opens: it opens again. */}
+      <AddCommitSheet open={adding} onOpenChange={setAdding} onSaved={() => window.location.reload()} item={editing} />
+      <AltWindow
+        item={alting}
+        all={state.items}
+        today={today}
+        onClose={() => setAltId(null)}
+        onTalk={(c) => openTalk(c, "cheaper")}
+        onMove={(c, a) => { if (!a.apply) return; change(c.id, (x) => ({ ...x, ...a.apply, switched: x.switched + Math.max(0, a.yearly ?? 0) })); trackEvent("commit_switch"); }}
+      />
+      <TalkSheet
+        item={talking}
+        all={state.items}
+        today={today}
+        cheaper={talking ? rows.some((r) => r.c.id === talking.id && r.best != null) : false}
+        onClose={() => setTalkId(null)}
+        onNeed={(c, needGb) => change(c.id, (x) => ({ ...x, needGb }))}
+        onSpeed={(c, needMbps) => change(c.id, (x) => ({ ...x, needMbps }))}
+        onChange={(c, next) => change(c.id, () => next)}
+        onWaived={(c) => change(c.id, (x) => ({ ...x, status: "cancelled" }))}
+        onCheaper={(c) => { setTalkId(null); setAltId(c.id); }}
+      />
 
       {active.length === 0 ? (
         <div className="v4-mod v4-empty" data-testid="v4-subs-empty">
           <h2 className="v4-title">ما أضفت التزاماتك بعد</h2>
           <p className="v4-dek">ابدأ بكشف حسابك ونلقاها لك، أو أضفها وحدة وحدة.</p>
           <div className="v4-acts">
-            <button type="button" className="v4-btn" onClick={() => api.current?.statement()} data-testid="v4-subs-link-start">ابدأ بكشف حسابك</button>
-            <button type="button" className="v4-btn v4-btn--second" onClick={() => api.current?.add()} data-testid="v4-subs-link-add-first"><Plus aria-hidden />أضف اشتراك</button>
+            <Link href={V4_START} className="v4-btn" data-testid="v4-subs-link-start">ابدأ بكشف حسابك</Link>
+            <button type="button" className="v4-btn v4-btn--second" onClick={() => { setEditing(null); setAdding(true); }} data-testid="v4-subs-link-add-first"><Plus aria-hidden />أضف اشتراك</button>
           </div>
         </div>
       ) : (
@@ -201,18 +231,19 @@ export default function V4Subs() {
               <>
                 <div className="v4-alt-pair">
                   <div className="v4-alt-box v4-alt-box--now" data-testid="v4-subs-alt-now">
-                    <p className="v4-alt-head"><span className="v4-label">{offer.c.name}</span><span className="v4-tag">الحالي</span></p>
+                    <p className="v4-alt-head"><BrandSign sign={signOf(offer.c.ref, undefined, offer.c.name)} name={offer.c.name} size={36} /><span className="v4-label">{offer.c.name}</span><span className="v4-tag">الحالي</span></p>
                     <p className="v4-amount"><b className="v4-num v4-figure">{num(amountOf(offer.c))}</b><span className="v4-unit">ر.س {everyLabel(offer.c.every)}</span></p>
                   </div>
                   <span className="v4-alt-arrow" aria-hidden><ArrowLeft /></span>
                   <div className="v4-alt-box" data-testid="v4-subs-alt-new">
-                    <p className="v4-alt-head"><span className="v4-label">{offer.best.titleAr}</span><span className="v4-tag v4-tag--gain">أرخص</span></p>
+                    <p className="v4-alt-head"><BrandSign sign={signOf(offer.best.apply?.ref, offer.best.source)} name={offer.best.titleAr} size={36} /><span className="v4-label">{offer.best.titleAr}</span><span className="v4-tag v4-tag--gain">أرخص</span></p>
                     {offer.best.apply?.amount != null && <p className="v4-amount"><b className="v4-num v4-figure v4-gain">{num(offer.best.apply.amount)}</b><span className="v4-unit">ر.س {everyLabel(offer.best.apply.every ?? offer.c.every)}</span></p>}
                     <p className="v4-small">{offer.best.lineAr}</p>
                   </div>
                 </div>
                 <div className="v4-acts">
-                  <button type="button" className="v4-btn" onClick={() => api.current?.alt(offer.c)} data-testid="v4-subs-alt-see">شوف البديل</button>
+                  {/* Every cheaper alternative of this commitment, each with its company's page and «بدّلت لها». */}
+                  <button type="button" className="v4-btn" onClick={() => setAltId(offer.c.id)} data-testid="v4-subs-alt-see">شوف البديل</button>
                   {offers.length > 1 && <button type="button" className="v4-btn v4-btn--ghost" onClick={() => setSkip((skip + 1) % offers.length)} data-testid="v4-subs-alt-skip">مو مناسب لي</button>}
                 </div>
               </>
@@ -229,19 +260,21 @@ export default function V4Subs() {
                 {rows.map((r) => {
                   const I = iconOf(r.c);
                   return (
-                    <li className="v4-obrow v4-obrow--tap" key={r.c.id} role="button" tabIndex={0} onClick={() => api.current?.menu(r.c)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); api.current?.menu(r.c); } }} data-testid={`v4-subs-row-${r.c.id}`}>
+                    <li className="v4-obrow" key={r.c.id} data-testid={`v4-subs-row-${r.c.id}`}>
                       <span className="v4-obrow-what">
-                        <span className="v4-icon v4-icon--tile" aria-hidden><I /></span>
+                        {signOf(r.c.ref, undefined, r.c.name) ? <BrandSign sign={signOf(r.c.ref, undefined, r.c.name)} name={r.c.name} size={40} /> : <span className="v4-icon v4-icon--tile" aria-hidden><I /></span>}
                         <span className="v4-row-main"><b>{r.c.name}</b><span className="v4-small">{everyLabel(r.c.every)} · {billOf(r.c)?.nameAr ?? KINDS[kindOf(r.c)].label}</span></span>
                       </span>
                       <span className="v4-obrow-next v4-small">{r.c.next ? dayAr(r.c.next < today ? today : r.c.next) : "بدون موعد"}</span>
                       <b className="v4-obrow-sum v4-num">{num(monthlyOf(r.c))}</b>
-                      <span className="v4-obrow-state">{status(r)}</span>
+                      <span className="v4-obrow-state">{status(r)}<button type="button" className="v4-iconbtn v4-iconbtn--quiet" aria-label={`عدّل ${r.c.name}`} onClick={() => { setEditing(r.c); setAdding(true); }} data-testid={`v4-subs-edit-${r.c.id}`}><Pencil aria-hidden /></button></span>
                     </li>
                   );
                 })}
               </ul>
               <p className="v4-obtotal"><span>الإجمالي الشهري</span><b><span className="v4-num">{num(sum.month)}</span> ر.س</b></p>
+              {/* On a phone the page's head has no room for the button: it stands under the list. */}
+              <button type="button" className="v4-btn v4-btn--second v4-btn--block v4-only-phone" onClick={() => { setEditing(null); setAdding(true); }} data-testid="v4-subs-button-add-phone"><Plus aria-hidden />أضف اشتراك</button>
             </section>
 
             <div className="v4-obside">
@@ -252,6 +285,8 @@ export default function V4Subs() {
                     <p className="v4-small">رسالة جاهزة ترسلها لـ{talk.plan.whoAr} عن «{talk.c.name}»{talk.c.next ? ` قبل التجديد يوم ${dayAr(talk.c.next < today ? today : talk.c.next)}` : ""}:</p>
                     <p className="v4-talk-text" data-testid="v4-subs-talk-text">{talk.text}</p>
                     <button type="button" className="v4-btn v4-btn--second v4-btn--block" onClick={copy} data-testid="v4-subs-talk-copy"><Copy aria-hidden />{copied ? "انتسخت" : "انسخ الرسالة"}</button>
+                    {/* The whole talk: what he can lean on, the messages in their order, and what came of it. */}
+                    <button type="button" className="v4-btn v4-btn--block" onClick={() => openTalk(talk.c, "side")} data-testid="v4-subs-talk-open">فاوضهم خطوة خطوة</button>
                   </>
                 ) : (
                   <p className="v4-small" data-testid="v4-subs-talk-none">ما في التزام عندك نقدر نجهّز له رسالة الحين. الرسالة تجهز لباقة جوال أو إنترنت أو نادي أو رسوم بطاقة.</p>
@@ -274,7 +309,6 @@ export default function V4Subs() {
           <p className="v4-small v4-disclaimer" data-testid="v4-subs-note">الأسعار المقارَن بها منشورة عند الشركات نفسها. ما نلغي ولا نغيّر عنك شي.</p>
         </>
       )}
-      <Commitments key={ver} pay={null} cards={cards} host={{ api, onChange: setState }} />
     </V4App>
   );
 }

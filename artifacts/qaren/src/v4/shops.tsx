@@ -9,7 +9,6 @@ import { DEMO_SHOPS, RIYADH, balanceOf, dealWith, distanceAr, distanceKm, loadDe
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
-import { useSaved, v4Do } from "@/v4/host";
 import { bestTotal, mineTotal, orderStores, per100Ar, storeFace } from "@/lib/store-order";
 import "@/v4/v4.css";
 
@@ -23,7 +22,7 @@ import "@/v4/v4.css";
  *  - «متاجر أونلاين» are the library's real stores (/api/stores) with their one number and its card (storeFace);
  *  - the map is a drawing of where those made-up points sit around the middle of Riyadh, and says «خريطة توضيحية».
  *    Where he is is not asked here.
- * Uploading an invoice opens over this page (6 Dec 2026, Renad; v4/host.tsx).
+ * Uploading an invoice was a trial on an older page («عروضي»), off the site since 5 Dec 2026: drawn here, and said to be coming.
  */
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;
 const CATS: ShopCat[] = ["dining", "groceries", "fuel", "shopping", "other"];
@@ -32,33 +31,34 @@ const ONLINE = 8;
 interface Face { cardId: number; sar: number | null; approx: boolean }
 
 /** What each of his cards returns on a bill of 100 riyals in each kind of spending: the engine's figures. */
-function useFaces(ids: number[]): Record<string, Face[]> {
-  const [faces, setFaces] = useState<Record<string, Face[]>>({});
+type FacesState = "idle" | "loading" | "done" | "failed";
+function useFaces(ids: number[]): { faces: Record<string, Face[]>; state: FacesState } {
+  const [got, setGot] = useState<{ faces: Record<string, Face[]>; state: FacesState }>({ faces: {}, state: "idle" });
   const key = ids.join(",");
   useEffect(() => {
-    if (ids.length === 0) return setFaces({});
+    if (ids.length === 0) return setGot({ faces: {}, state: "idle" });
     let alive = true;
+    setGot({ faces: {}, state: "loading" });
     fetch("/api/purchase-faces", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mine: ids.slice(0, 12), items: CATS.map((c) => ({ id: c, amount: 100, category: c })) }) })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((d: { results?: { id: string; faces: Face[] }[] }) => alive && setFaces(Object.fromEntries((d.results ?? []).map((x) => [x.id, x.faces]))))
-      .catch(() => alive && setFaces({}));
+      .then((d: { results?: { id: string; faces: Face[] }[] }) => alive && setGot({ faces: Object.fromEntries((d.results ?? []).map((x) => [x.id, x.faces])), state: "done" }))
+      // No answer is not «his cards return nothing»: the page says it could not work it out (5 Dec 2026).
+      .catch(() => alive && setGot({ faces: {}, state: "failed" }));
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return faces;
+  return got;
 }
 
 export default function V4Shops() {
   usePageMeta({ title: "المتاجر والكاش باك", description: "اختر المتجر، ونقول لك كم يرجع وبأي بطاقة تدفع.", noindex: true });
   const wallet = useMemo(loadChoice, []);
-  const ver = useSaved();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const deals = useMemo(loadDeals, [ver]);
+  const deals = useMemo(loadDeals, []);
   const balance = balanceOf(deals);
   const last = useMemo(() => [...deals.entries].sort((a, b) => (a.at < b.at ? 1 : -1))[0] ?? null, [deals]);
   const { data: catalogue = [] } = useListCards({ limit: 250 });
   const cardName = (id: number): string => { const c = catalogue.find((x) => x.id === id); return c ? shortCardName(c.nameAr, c.bank?.slug) : "بطاقتك"; };
-  const faces = useFaces(wallet.ids);
+  const { faces, state: facesState } = useFaces(wallet.ids);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<ShopCat | "all">("all");
   const [tab, setTab] = useState<"near" | "online">("near");
@@ -106,7 +106,7 @@ export default function V4Shops() {
         </div>
         <div className="v4-acts v4-shop-acts">
           <p className="v4-balance" data-testid="v4-shops-balance"><span className="v4-small">رصيدك في ريال+ (تجريبي)</span><b className="v4-gain"><span className="v4-num">{moneyAr(balance.confirmed)}</span> ر.س</b></p>
-          <button type="button" className="v4-btn v4-btn--second" onClick={v4Do("invoice")} data-testid="v4-shops-link-upload"><Upload aria-hidden />ارفع فاتورة</button>
+          <span className="v4-btn v4-btn--second" aria-disabled="true" data-testid="v4-shops-link-upload"><Upload aria-hidden />ارفع فاتورة<span className="v4-tag">قريباً</span></span>
         </div>
       </header>
 
@@ -145,7 +145,7 @@ export default function V4Shops() {
                     <span className="v4-row-main">
                       <b>{r.shop.name}</b>
                       <span className="v4-small">{catLabel(r.shop.cat)} · {distanceAr(r.km)}</span>
-                      <span className="v4-small v4-payby"><CreditCard aria-hidden />{r.face ? `ادفع بـ ${cardName(r.face.cardId)}` : withWallet ? "بطاقاتك ما ترجع شي هنا" : "أضف بطاقاتك وشوف بأي وحدة تدفع"}</span>
+                      <span className="v4-small v4-payby"><CreditCard aria-hidden />{r.face ? `ادفع بـ ${cardName(r.face.cardId)}` : !withWallet ? "أضف بطاقاتك وشوف بأي وحدة تدفع" : facesState === "done" ? "بطاقاتك ما ترجع شي هنا" : facesState === "failed" ? "ما قدرنا نحسب بطاقاتك الحين" : "نحسب بطاقاتك…"}</span>
                     </span>
                     <span className="v4-shoprow-rate"><b className="v4-gain v4-num">{per100Ar(r.total)}٪</b><span className="v4-label">يرجع لك</span></span>
                   </button>
@@ -166,7 +166,7 @@ export default function V4Shops() {
             <li><i className="v4-num" aria-hidden>3</i>يزيد رصيدك في ريال+ (تجريبي: للتوضيح فقط، وما هو مبلغ ينسحب)</li>
           </ol>
           <div className="v4-acts">
-            <button type="button" className="v4-btn v4-btn--inverse" onClick={v4Do("invoice")} data-testid="v4-shops-link-upload-2"><Upload aria-hidden />ارفع فاتورة</button>
+            <span className="v4-btn v4-btn--inverse" aria-disabled="true" data-testid="v4-shops-link-upload-2"><Upload aria-hidden />ارفع فاتورة<span className="v4-tag">قريباً</span></span>
             {last && <span className="v4-small" data-testid="v4-shops-last">آخر فاتورة رجّعت لك <span className="v4-num">{moneyAr(last.sar)}</span> ر.س</span>}
           </div>
         </div>
@@ -179,7 +179,7 @@ export default function V4Shops() {
       </section>
 
       <section className="v4-online" id="v4-online" data-testid="v4-shops-online" aria-labelledby="v4-online-title">
-        <div className="v4-online-top"><h2 id="v4-online-title" className="v4-h2">متاجر أونلاين</h2><Link href="/shops?edit=1" className="v4-btn v4-btn--ghost" data-testid="v4-shops-link-all">كل المتاجر</Link></div>
+        <div className="v4-online-top"><h2 id="v4-online-title" className="v4-h2">متاجر أونلاين</h2><Link href="/shops" className="v4-btn v4-btn--ghost" data-testid="v4-shops-link-all">كل المتاجر</Link></div>
         {stores == null ? (
           <div className="v4-mod v4-wait" aria-busy="true"><i /><i /><i /></div>
         ) : online.length === 0 ? (

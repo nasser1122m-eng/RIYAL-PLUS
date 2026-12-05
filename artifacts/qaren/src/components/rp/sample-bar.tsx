@@ -38,7 +38,7 @@ export function SampleBar() {
         onClick={() => {
           trackEvent("statement_sample_own", { from: "bar" });
           clearSampleFill();
-          window.location.assign(V4_HOME ? "/v4/dashboard?start=1" : WALLET);
+          window.location.assign(V4_HOME ? "/v4/start" : WALLET);
         }}
         data-testid="button-sample-bar-own"
       >

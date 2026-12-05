@@ -14,7 +14,7 @@ import BrowsePage from "@/pages/browse";
 import { beginVisit, endArrival, justArrived, markArrival, markTrustedLanding, trustedLanding, visitBegun } from "@/lib/landing";
 import { loadAsked } from "@/lib/my-wallet";
 import { loadCommit } from "@/lib/commitments";
-import { BROWSE, OLD_OF, SHOPS_PAGES } from "@/lib/site-tabs";
+import { BROWSE } from "@/lib/site-tabs";
 import { Link, Route, Switch, useLocation, Router as WouterRouter, Redirect } from "wouter";
 
 import { ClerkProvider, SignIn, SignUp } from "@clerk/react";
@@ -24,9 +24,10 @@ import { Shell } from "@/components/layout/shell";
 import V4Home from "@/v4/home";
 import V4Cards from "@/v4/cards";
 import V4Subs from "@/v4/subs";
-import V4Shops from "@/v4/shops";
 import V4Dash from "@/v4/dash";
 import V4Profile from "@/v4/profile";
+import V4Start from "@/v4/start";
+import { v4For } from "@/v4/moved";
 import { CompareProvider } from "@/hooks/use-compare";
 import { AdminRedirect } from "@/components/admin/shell";
 import LearnArticle from "@/pages/learn-article";
@@ -149,7 +150,7 @@ import { PointsHost } from "@/components/rp/points";
 import { WalletSyncHost, useWalletVersion } from "@/components/rp/wallet-sync";
 import { SavedSyncHost } from "@/components/rp/saved-sync";
 import { clearSavedOnSignOut } from "@/lib/saved-sync";
-import { ACCOUNTS_OPEN, BUSINESS_ENABLED, CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, POINTS_ENABLED, SHOPS_LATER, V4_HOME, isClosed, isFriendsPreview, movedTo } from "@/lib/features";
+import { ACCOUNTS_OPEN, BUSINESS_ENABLED, CARDS_ONLY, INSURANCE_ENABLED, OFFERS_ENABLED, POINTS_ENABLED, V4_HOME, isClosed, isFriendsPreview, movedTo } from "@/lib/features";
 /** On the friends' link sign-in is not set up yet: account pages show the «قريباً» page instead of an empty screen. */
 const ACCOUNTS_SOON = isFriendsPreview();
 
@@ -272,11 +273,12 @@ function Router() {
   // A removed tool sends its old links to the page that does its job now.
   const moved = movedTo(here);
   if (moved) return <Redirect to={moved} replace />;
-  // 6 Dec 2026 (Renad): an older page that has a new one opens the new one. With anything after «?» it stays, so the
-  // new pages' own links to adding and editing (lib/site-tabs.ts editOf) and older deep links still work.
-  const renewed = V4_HOME && typeof window !== "undefined" && !window.location.search ? OLD_OF[here] : undefined;
-  if (renewed) return <Redirect to={renewed} replace />;
-  if (SHOPS_LATER && SHOPS_PAGES.includes(here)) return <Redirect to="/" replace />;
+  // 5 Dec 2026 (the owner: «شيل الصفحات القديمه… خلاص شيلها من الموقع», then «remove the old pages and install the new
+  // pages with functions»): the older app pages are off the site. Each of their addresses opens the new page that
+  // does its job, so a saved link, the older menus on the library's pages and the parts that still name those
+  // addresses (lib/site-tabs.ts) all arrive at the new look. Their code stays in the repository, unreached.
+  const now4 = v4For(here);
+  if (now4) return <Redirect to={now4} replace />;
   // 20 Nov 2026 (Nasser's builder prompt): a visitor with a saved result on this phone lands on «حصادي», his home.
   // Once a visit (22 Nov 2026: «we can't see the home page when we click Riyal+»): after the first page, `/` is the
   // home page itself, so the logo opens it and a refresh keeps it (lib/landing.ts).
@@ -311,9 +313,9 @@ function Router() {
   if (here === "/v4" || (V4_HOME && here === "/")) return <RoutedErrorBoundary><V4Home /></RoutedErrorBoundary>;
   if (here === "/v4/cards") return <RoutedErrorBoundary><V4Cards /></RoutedErrorBoundary>;
   if (here === "/v4/subscriptions") return <RoutedErrorBoundary><V4Subs /></RoutedErrorBoundary>;
-  if (here === "/v4/shops") return <RoutedErrorBoundary><V4Shops /></RoutedErrorBoundary>;
   if (here === "/v4/dashboard") return <RoutedErrorBoundary><V4Dash /></RoutedErrorBoundary>;
   if (here === "/v4/profile") return <RoutedErrorBoundary><V4Profile /></RoutedErrorBoundary>;
+  if (here === "/v4/start") return <RoutedErrorBoundary><V4Start /></RoutedErrorBoundary>;
   return (
     <RoutedErrorBoundary>
       <Shell>

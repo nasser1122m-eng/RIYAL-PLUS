@@ -1,10 +1,10 @@
-import { useEffect, useMemo, type CSSProperties } from "react";
+import { useMemo, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { ArrowLeft, Check } from "lucide-react";
 import { useListCards } from "@workspace/api-client-react";
 import { lostOf, useValues } from "@/components/rp/purchase-values";
 import { useHoldings } from "@/components/rp/wallet-phone";
-import { V4App } from "@/v4/chrome";
+import { V4App, V4_START } from "@/v4/chrome";
 import { activeFirst, alternativesOf, amountOf, daysAr, loadCommit, upcoming } from "@/lib/commitments";
 import { MONTHS_AR, budgetOf, catLabel, cycleOf, inCycle, loadDaily, moneyAr, monthPlan, planTxs, riyadhNow, spentIn } from "@/lib/daily";
 import { managerMonths } from "@/lib/money-manager";
@@ -12,7 +12,6 @@ import { effectiveTotal, loadAsked, loadChoice } from "@/lib/my-wallet";
 import { talkOf } from "@/lib/negotiate";
 import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
-import { useSaved, v4Do } from "@/v4/host";
 import { Board } from "@/v4/insights";
 import { cardsBack, pitchOf } from "@/lib/statement-pitch";
 import { wholeRiyals } from "@/lib/subs-catalog";
@@ -47,11 +46,10 @@ export default function V4Dash() {
   usePageMeta({ title: "لوحتي", description: "ريالك الضائع، وخطة استرجاعه، وصرفك هذا الشهر في مكان واحد.", noindex: true });
   const wallet = useMemo(loadChoice, []);
   const asked = useMemo(loadAsked, []);
-  const ver = useSaved();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const commits = useMemo(() => loadCommit().items, [ver]);
+  const commits = useMemo(() => loadCommit().items, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const daily = useMemo(loadDaily, [ver]);
+  const daily = useMemo(loadDaily, []);
   const today = riyadhNow().slice(0, 10);
   const { data: catalogue = [] } = useListCards({ limit: 250 });
   const cardName = (id: number): string => { const c = catalogue.find((x) => x.id === id); return c ? shortCardName(c.nameAr, c.bank?.slug) : "بطاقة"; };
@@ -89,20 +87,13 @@ export default function V4Dash() {
 
   const nothing = !asked && commits.length === 0 && daily.txs.length === 0 && !daily.set;
 
-  // «ابدأ» anywhere on the site lands here with the statement window open (v4/chrome.tsx V4_START), once.
-  useEffect(() => {
-    if (!nothing || !new URLSearchParams(window.location.search).has("start")) return;
-    const t = window.setTimeout(v4Do("statement"), 250);
-    return () => window.clearTimeout(t);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
   return (
     <V4App current="dashboard" title="لوحتي" testId="v4-dash">
       {nothing ? (
         <div className="v4-mod v4-empty" data-testid="v4-dash-empty">
           <h1 className="v4-title">لوحتك فاضية للحين</h1>
           <p className="v4-dek">ابدأ بكشف حسابك: نقرأ صرفك والتزاماتك، ونحسب لك ريالك الضائع وكيف ترجّعه.</p>
-          <button type="button" className="v4-btn" onClick={v4Do("statement")} data-testid="v4-dash-link-start">ابدأ بكشف حسابك</button>
+          <Link href={V4_START} className="v4-btn" data-testid="v4-dash-link-start">ابدأ بكشف حسابك</Link>
         </div>
       ) : (
         <div className="v4-board" data-testid="v4-dash-board">
