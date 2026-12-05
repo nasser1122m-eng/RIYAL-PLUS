@@ -1,14 +1,17 @@
 import { useEffect } from "react";
 import type { ReactNode } from "react";
-import { Link, useLocation } from "wouter";
-import { BarChart3, Bell, CreditCard, LayoutGrid, Plus, Repeat, Search, SlidersHorizontal, Store, Upload, User } from "lucide-react";
+import { Link } from "wouter";
+import { CreditCard, LayoutGrid, Plus, Repeat, SlidersHorizontal, Store, Upload, User } from "lucide-react";
 import { SHOPS_LATER, V4_HOME, isClosed } from "@/lib/features";
 import { guestStartsOver } from "@/lib/guest";
 import { trackEvent } from "@/lib/analytics";
 import { V4Host, v4Do } from "@/v4/host";
 
 /** V4's own header and footer: the same on every V4 page. The older shell is not used on these pages. */
-export const V4_START = "/my-wallet";
+/** 6 Dec 2026 (Renad: every page is the new design): the start is the new board, with the statement window open over it. */
+export const V4_START = "/v4/dashboard?start=1";
+/** The spending questions still live on the older page: asked for by name, so the redirect leaves it be. */
+export const V4_ASK = "/my-wallet?edit=1";
 /** Where the V4 home is: the site's own address once it is the home, /v4 while the owner is still looking at it. */
 export const V4_ROOT = V4_HOME ? "/" : "/v4";
 /**
@@ -72,15 +75,13 @@ export function V4Foot() {
  * Two things the drawing has and the site does not: «ارفع فاتورة» (no such service yet: drawn, marked «قريباً», and
  * it does nothing) and a name with a city under it (the site asks for neither: it reads «حسابي», or «دخول»).
  */
-export type V4Page = "dashboard" | "cards" | "shops" | "subs" | "insights" | "profile";
+export type V4Page = "dashboard" | "cards" | "shops" | "subs" | "profile";
 const MENU: { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid }[] = ([
   { key: "dashboard", label: "لوحتي", href: "/v4/dashboard", Icon: LayoutGrid },
   { key: "cards", label: "البطاقات", href: "/v4/cards", Icon: CreditCard },
   { key: "shops", label: "المتاجر", href: "/v4/shops", Icon: Store },
   { key: "subs", label: "الاشتراكات", href: "/v4/subscriptions", Icon: Repeat },
-  { key: "insights", label: "التحليلات", href: "/v4/insights", Icon: BarChart3 },
 ] as { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid }[]).filter((m) => !(SHOPS_LATER && m.key === "shops"));
-const SEARCH_AR = "ابحث عن بطاقة أو متجر أو بنك";
 
 /**
  * The phone's menu at the foot of the screen, for a page that is not one of the app's pages (the home). The owner,
@@ -96,7 +97,6 @@ export function V4Tabs() {
 }
 
 export function V4App({ current, title, testId, children }: { current: V4Page; title: string; testId: string; children: ReactNode }) {
-  const [, go] = useLocation();
   // Windows that open over the page (the statement, his cards) are drawn outside it: this mark lets them take the page's look.
   useEffect(() => { const root = document.documentElement; root.classList.add("v4-on"); return () => root.classList.remove("v4-on"); }, []);
   const menu = (where: "side" | "tabs") => MENU.map(({ key, label, href, Icon }) => (
@@ -126,15 +126,9 @@ export function V4App({ current, title, testId, children }: { current: V4Page; t
       <div className="v4-main">
         <header className="v4-topbar">
           <b className="v4-topbar-title">{title}</b>
-          <form className="v4-search" role="search" onSubmit={(e) => { e.preventDefault(); const q = String(new FormData(e.currentTarget).get("q") || "").trim(); go(q ? `/search?q=${encodeURIComponent(q)}` : "/search"); }}>
-            <Search aria-hidden />
-            <input type="search" name="q" placeholder={SEARCH_AR} aria-label={SEARCH_AR} data-testid="v4-search" />
-          </form>
           <div className="v4-topbar-acts">
-            <Link href="/search" className="v4-iconbtn v4-only-phone" aria-label="ابحث" data-testid="v4-link-search"><Search aria-hidden /></Link>
             {/* On a phone the menu at the side is not shown: «حسابي» is reached from here (the drawing keeps it at the top of the phone's dashboard). */}
             <Link href="/v4/profile" className="v4-iconbtn v4-only-phone" aria-label="حسابي" aria-current={current === "profile" ? "page" : undefined} data-testid="v4-link-profile"><User aria-hidden /></Link>
-            {SIGN_IN_OPEN && <Link href="/account/alerts" className="v4-iconbtn" aria-label="التنبيهات" data-testid="v4-link-alerts"><Bell aria-hidden /></Link>}
             {/* 6 Dec 2026 (Renad): on a phone too, a purchase is added from any new page. */}
             <button type="button" className="v4-iconbtn v4-iconbtn--do v4-only-phone" aria-label="أضف مصروف" onClick={v4Do("add")} data-testid="v4-link-add-spend-phone"><Plus aria-hidden /></button>
             <button type="button" className="v4-btn v4-only-desk" onClick={v4Do("add")} data-testid="v4-link-add-spend"><Plus aria-hidden />أضف مصروف</button>

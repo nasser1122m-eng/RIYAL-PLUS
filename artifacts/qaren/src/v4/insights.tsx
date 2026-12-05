@@ -1,15 +1,12 @@
-import { useMemo, useState, type CSSProperties } from "react";
-import { Link } from "wouter";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { BarChart3, Fuel, Globe, ListFilter, Package, Plane, ShoppingBag, ShoppingCart, SlidersHorizontal, Utensils, type LucideIcon } from "lucide-react";
 import { useListCards } from "@workspace/api-client-react";
 import { lostOf, useValues } from "@/components/rp/purchase-values";
-import { V4App, V4_START } from "@/v4/chrome";
 import { loadCommit } from "@/lib/commitments";
 import { DAILY_CATS, MONTHS_AR, budgetOf, catLabel, cycleLabel, cycleOf, inCycle, loadDaily, moneyAr, monthPlan, opsAr, paceAr, planTxs, riyadhNow, spentByCat, spentIn, spentUntil, type DailyCat } from "@/lib/daily";
 import { boardOf } from "@/lib/money-manager";
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
-import { usePageMeta } from "@/lib/page-meta";
 import { useSaved, v4Do, v4Edit } from "@/v4/host";
 import "@/v4/v4.css";
 
@@ -54,8 +51,13 @@ function Running({ days, dayNo, sums, budget }: { days: number; dayNo: number; s
   );
 }
 
-export default function V4Insights() {
-  usePageMeta({ title: "تحليلات صرفك", description: "صرفك هذا الشهر مقابل ميزانيتك، وين راح، وكم ضاع عليك بالبطاقة الغلط.", noindex: true });
+/**
+ * 6 Dec 2026 (Renad: «ندمج لوحتي والتحليلات ونخليهم فيتشر وحدة اسمها لوحتي… باي شارت فوق يوضح الفئات وباقي الأشياء
+ * تحت»): the board's analysis, drawn inside «لوحتي» (v4/dash.tsx). The ring of kinds is first; the board's own blocks
+ * (`lead`: the lost riyal and its plan; `rail`: the next payments and the months) sit between the analysis blocks.
+ * What the two pages both said is said once: the month's spend (kept in the running sum) and the list of purchases.
+ */
+export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
   const ver = useSaved();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const state = useMemo(loadDaily, [ver]);
@@ -107,34 +109,34 @@ export default function V4Insights() {
 
   const nothing = !state.set && board.month == null && own.length === 0;
 
-  return (
-    <V4App current="insights" title="التحليلات" testId="v4-insights">
-      <header className="v4-page-head">
-        <div>
-          <h1 className="v4-h1">تحليلات صرفك</h1>
-          <p className="v4-dek" data-testid="v4-insights-when">{cycleLabel(cycle)} · اليوم <span className="v4-num">{cycle.dayNo}</span> من <span className="v4-num">{cycle.days}</span></p>
-        </div>
-        <div className="v4-acts">
-          <div className="v4-seg" role="group" aria-label="المدة">
-            <button type="button" aria-pressed="true">شهر</button>
-            <button type="button" aria-pressed="false" disabled title="قريباً">3 شهور</button>
-            <button type="button" aria-pressed="false" disabled title="قريباً">سنة</button>
-          </div>
-          <button type="button" className="v4-btn v4-btn--second" data-testid="v4-insights-link-budget" onClick={v4Do("budget")}><SlidersHorizontal aria-hidden />تعديل الميزانية</button>
-        </div>
-      </header>
+  if (nothing) return <>{lead}{rail}</>;
 
-      {nothing ? (
-        <div className="v4-mod v4-empty" data-testid="v4-insights-empty">
-          <h2 className="v4-title">ما عندنا صرف نحلّله بعد</h2>
-          <p className="v4-dek">ابدأ بكشف حسابك ونقرأ صرفك منه، أو حدّد ميزانيتك وسجّل مصاريفك.</p>
-          <div className="v4-acts">
-            <Link href={V4_START} className="v4-btn" data-testid="v4-insights-link-start">ابدأ بكشف حسابك</Link>
-            <button type="button" className="v4-btn v4-btn--second" data-testid="v4-insights-link-budget-first" onClick={v4Do("budget")}>حدّد ميزانيتك</button>
-          </div>
-        </div>
-      ) : (
-        <>
+  return (
+    <>
+            <section className="v4-mod v4-ringbox" data-testid="v4-insights-ring" aria-labelledby="v4-ring-title">
+              <h2 id="v4-ring-title" className="v4-h3">توزيع صرف {board.month?.short ?? monthName}</h2>
+              {board.analysis && kinds.length > 0 ? (
+                <>
+                  <div className="v4-ring-body">
+                    <div className="v4-ring" style={css({ "--ring": ring })} role="img" aria-label={`مجموع الصرف ${num(board.analysis.total)} ريال`}>
+                      <span><b className="v4-num">{num(board.analysis.total)}</b><span className="v4-label">ر.س</span></span>
+                    </div>
+                    <ul className="v4-ring-keys">
+                      {kinds.map((k, i) => <li key={k.key}><i className="v4-sq" style={css({ "--c": RING[i % RING.length] })} aria-hidden /><span>{catLabel(k.key)}</span><b className="v4-num">{k.share}٪</b></li>)}
+                    </ul>
+                  </div>
+                  <p className="v4-ring-foot">
+                    {over
+                      ? <><span className="v4-small">{catLabel(over.key)} فوق ميزانيتها</span><span className="v4-tag v4-tag--lost">{`تجاوز ${num(over.by)} ر.س`}</span></>
+                      : <span className="v4-small">{opsAr(board.analysis.count)} · متوسط العملية <span className="v4-num">{num(board.analysis.average)}</span> ر.س</span>}
+                  </p>
+                </>
+              ) : (
+                <p className="v4-small" data-testid="v4-insights-ring-none">ما في عمليات نوزّعها بعد.</p>
+              )}
+            </section>
+
+      {lead}
           <section className="v4-mod v4-fore" data-testid="v4-insights-forecast" aria-label="وضعك هذا الشهر">
             <span className="v4-icon v4-icon--tile" aria-hidden><BarChart3 /></span>
             <div className="v4-row-main">
@@ -174,32 +176,6 @@ export default function V4Insights() {
                 </dl>
               )}
             </section>
-
-            <section className="v4-mod v4-ringbox" data-testid="v4-insights-ring" aria-labelledby="v4-ring-title">
-              <h2 id="v4-ring-title" className="v4-h3">توزيع صرف {board.month?.short ?? monthName}</h2>
-              {board.analysis && kinds.length > 0 ? (
-                <>
-                  <div className="v4-ring-body">
-                    <div className="v4-ring" style={css({ "--ring": ring })} role="img" aria-label={`مجموع الصرف ${num(board.analysis.total)} ريال`}>
-                      <span><b className="v4-num">{num(board.analysis.total)}</b><span className="v4-label">ر.س</span></span>
-                    </div>
-                    <ul className="v4-ring-keys">
-                      {kinds.map((k, i) => <li key={k.key}><i className="v4-sq" style={css({ "--c": RING[i % RING.length] })} aria-hidden /><span>{catLabel(k.key)}</span><b className="v4-num">{k.share}٪</b></li>)}
-                    </ul>
-                  </div>
-                  <p className="v4-ring-foot">
-                    {over
-                      ? <><span className="v4-small">{catLabel(over.key)} فوق ميزانيتها</span><span className="v4-tag v4-tag--lost">{`تجاوز ${num(over.by)} ر.س`}</span></>
-                      : <span className="v4-small">{opsAr(board.analysis.count)} · متوسط العملية <span className="v4-num">{num(board.analysis.average)}</span> ر.س</span>}
-                  </p>
-                </>
-              ) : (
-                <p className="v4-small" data-testid="v4-insights-ring-none">ما في عمليات نوزّعها بعد.</p>
-              )}
-            </section>
-          </div>
-
-          <div className="v4-budnotes">
             <section className="v4-mod v4-bud" data-testid="v4-insights-budget" aria-labelledby="v4-bud-title">
               <div className="v4-bud-top"><h2 id="v4-bud-title" className="v4-h3">الميزانية حسب البند</h2>{state.set && <span className="v4-small">المتوقع حتى اليوم <span className="v4-num">{Math.round((cycle.dayNo / cycle.days) * 100)}</span>٪</span>}</div>
               {!state.set ? (
@@ -221,14 +197,15 @@ export default function V4Insights() {
                 </ul>
               )}
             </section>
+          </div>
 
             <div className="v4-notes" data-testid="v4-insights-notes">
               {notes.length === 0
                 ? <section className="v4-mod v4-note2"><h2>ما في ملاحظات على هذا الشهر</h2><p className="v4-small">تطلع هنا لو تكرر مبلغ، أو زاد عليك التزام، أو ضاع عليك عائد ببطاقة.</p></section>
                 : notes.map((n) => <section className="v4-mod v4-note2" key={n.key} data-testid={`v4-insights-note-${n.key}`}><h2>{n.title}</h2><p className="v4-small">{n.text}</p></section>)}
             </div>
-          </div>
 
+      {rail}
           <section className="v4-mod v4-ops" data-testid="v4-insights-ops" aria-labelledby="v4-ops-title">
             <div className="v4-ops-top">
               <h2 id="v4-ops-title" className="v4-h3">عمليات {listedName}</h2>
@@ -268,8 +245,6 @@ export default function V4Insights() {
               </ul>
             )}
           </section>
-        </>
-      )}
-    </V4App>
+    </>
   );
 }

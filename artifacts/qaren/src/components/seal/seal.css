@@ -17,23 +17,23 @@
 :root {
   /* 25 Nov 2026 (the owner's pick of the greens): «أخضر الغابة». A forest-green plate with depth, one mint action,
      a warm accent for money on the plate, white tiles on a pale green page. */
-  --seal-plate: #0B3D2E;        /* the engraved plate */
-  --seal-plate-2: #115240;      /* a raised part of the plate */
-  --seal-plate-line: #1F6B55;   /* a quiet line on the plate */
-  --seal-gold: #7CF0B8;         /* the plate's line and its one action */
-  --seal-gold-2: #A5F7CF;
-  --seal-bronze: #0A7A50;       /* gold's place on paper, dark enough to read */
-  --seal-mint: #F2D88E;         /* money on the plate */
-  --seal-cream: #F3FBF6;        /* words on the plate */
-  --seal-cream-2: #C5DDD0;
-  --seal-paper: #F2F7F4;        /* the page */
+  --seal-plate: var(--o-0b3d2e, #0B3D2E);        /* the engraved plate */
+  --seal-plate-2: var(--o-115240, #115240);      /* a raised part of the plate */
+  --seal-plate-line: var(--o-1f6b55, #1F6B55);   /* a quiet line on the plate */
+  --seal-gold: var(--o-7cf0b8, #7CF0B8);         /* the plate's line and its one action */
+  --seal-gold-2: var(--o-a5f7cf, #A5F7CF);
+  --seal-bronze: var(--o-0a7a50, #0A7A50);       /* gold's place on paper, dark enough to read */
+  --seal-mint: var(--o-f2d88e, #F2D88E);         /* money on the plate */
+  --seal-cream: var(--o-f3fbf6, #F3FBF6);        /* words on the plate */
+  --seal-cream-2: var(--o-c5ddd0, #C5DDD0);
+  --seal-paper: var(--o-f2f7f4, #F2F7F4);        /* the page */
   --seal-note: #FFFFFF;         /* a tile on the page */
-  --seal-note-2: #E3F0E8;       /* a soft tile */
-  --seal-ink: #0B3D2E;
-  --seal-ink-2: #3A5A4C;
-  --seal-line: #CBDDD2;
-  --seal-line-2: #94B3A3;
-  --seal-money: #0A7A50;        /* riyals back, on paper */
+  --seal-note-2: var(--o-e3f0e8, #E3F0E8);       /* a soft tile */
+  --seal-ink: var(--o-0b3d2e, #0B3D2E);
+  --seal-ink-2: var(--o-3a5a4c, #3A5A4C);
+  --seal-line: var(--o-cbddd2, #CBDDD2);
+  --seal-line-2: var(--o-94b3a3, #94B3A3);
+  --seal-money: var(--o-0a7a50, #0A7A50);        /* riyals back, on paper */
   /* 25 Nov 2026 (the owner: «خط مناسب لمنصة مالية ذكية»): one sans face for reading and for headings, IBM Plex Sans
      Arabic, whose figures line up in tables. The same evening the «ريال+» wordmark took it too: bold, cream, with a
      mint plus. */
@@ -57,7 +57,7 @@
   --k-page: var(--seal-paper);
   --k-surface: var(--seal-note);
   --k-soft: var(--seal-note-2);
-  --k-chosen: #D5EBDF;
+  --k-chosen: var(--o-d5ebdf, #D5EBDF);
   --k-label-bg: #DCEBE2;
   --k-label-text: var(--seal-ink-2);
   --k-font: var(--seal-text);
@@ -76,8 +76,8 @@
   --rp-green-600: var(--seal-money);
   --rp-green-500: var(--seal-money);
   --rp-green-300: var(--seal-mint);
-  --rp-green-100: #D5EBDF;
-  --rp-green-50: #E9F3ED;
+  --rp-green-100: var(--o-d5ebdf, #D5EBDF);
+  --rp-green-50: var(--o-e9f3ed, #E9F3ED);
   --rp-ink-900: var(--seal-ink);
   --rp-ink-700: var(--seal-ink-2);
   --rp-ink-500: var(--seal-ink-2);
@@ -87,7 +87,7 @@
   --rp-canvas: var(--seal-paper);
   --rp-surface: var(--seal-note);
   --rp-surface-2: var(--seal-note-2);
-  --rp-mint: #E3F0E8;
+  --rp-mint: var(--o-e3f0e8, #E3F0E8);
   --rp-lime: var(--seal-gold);
   --rp-paper: var(--seal-note);
   --rp-focus: var(--seal-money);

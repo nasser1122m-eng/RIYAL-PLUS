@@ -24,7 +24,6 @@ import { Shell } from "@/components/layout/shell";
 import V4Home from "@/v4/home";
 import V4Cards from "@/v4/cards";
 import V4Subs from "@/v4/subs";
-import V4Insights from "@/v4/insights";
 import V4Shops from "@/v4/shops";
 import V4Dash from "@/v4/dash";
 import V4Profile from "@/v4/profile";
@@ -312,7 +311,6 @@ function Router() {
   if (here === "/v4" || (V4_HOME && here === "/")) return <RoutedErrorBoundary><V4Home /></RoutedErrorBoundary>;
   if (here === "/v4/cards") return <RoutedErrorBoundary><V4Cards /></RoutedErrorBoundary>;
   if (here === "/v4/subscriptions") return <RoutedErrorBoundary><V4Subs /></RoutedErrorBoundary>;
-  if (here === "/v4/insights") return <RoutedErrorBoundary><V4Insights /></RoutedErrorBoundary>;
   if (here === "/v4/shops") return <RoutedErrorBoundary><V4Shops /></RoutedErrorBoundary>;
   if (here === "/v4/dashboard") return <RoutedErrorBoundary><V4Dash /></RoutedErrorBoundary>;
   if (here === "/v4/profile") return <RoutedErrorBoundary><V4Profile /></RoutedErrorBoundary>;

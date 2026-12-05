@@ -1094,3 +1094,96 @@ html.v4-on .v4-old, html.v4-on .v4-old .k, html.v4-on .v4-old .seal, html.v4-on 
   --seal-paper: #F5F6F7; --seal-note-2: #EEF0F2; --seal-ink: #0B0F14; --seal-ink-2: #5E6875; --seal-line: #E4E7EB; --seal-line-2: #CDD3DA; --seal-money: #067647; --seal-action: #0B0F14;
   --seal-logo: "Readex Pro", "IBM Plex Sans Arabic", system-ui, sans-serif; --seal-display: "Readex Pro", "IBM Plex Sans Arabic", system-ui, sans-serif; --seal-text: "Readex Pro", "IBM Plex Sans Arabic", system-ui, sans-serif;
 }
+
+/* 6 Dec 2026 (Renad: «اجعل كل الصفحات مثل تصميم وثيم الصفحة الرئيسية»): the older pages' own colours, each written in
+   their sheets as var(--o-<its old value>, <its old value>), take the home page's here: the green plates become ink,
+   the soft greens the grey canvas, gold and mint the one green of money. Without this mark (the admin) nothing changes. */
+html.v4-on {
+  --o-0b3d2e: #0B0F14;
+  --o-0f5a44: #0B0F14;
+  --o-115240: #1A2029;
+  --o-11574a: #1A2029;
+  --o-0f5a42: #0B0F14;
+  --o-0b4433: #0B0F14;
+  --o-062219: #05070A;
+  --o-07261d: #05070A;
+  --o-0a2a20: #05070A;
+  --o-073b2b: #0B0F14;
+  --o-0a4d37: #0B0F14;
+  --o-0d6a48: #0B0F14;
+  --o-1f6b55: #2A313B;
+  --o-0a7a50: #067647;
+  --o-0a6b48: #067647;
+  --o-0e8f62: #067647;
+  --o-12805a: #067647;
+  --o-1a9a6c: #067647;
+  --o-7cf0b8: #3CCB8A;
+  --o-7ee8b8: #3CCB8A;
+  --o-a5f7cf: #7EE0B5;
+  --o-93d5b4: #CDD3DA;
+  --o-f2d88e: #3CCB8A;
+  --o-d9a441: #12B76A;
+  --o-e6c66e: #3CCB8A;
+  --o-3a5a4c: #5E6875;
+  --o-3b4a43: #5E6875;
+  --o-2f463c: #5E6875;
+  --o-10201a: #0B0F14;
+  --o-f3fbf6: #FFFFFF;
+  --o-e3f0e8: #EEF0F2;
+  --o-f2f7f4: #F5F6F7;
+  --o-f1f6f2: #F5F6F7;
+  --o-eaf7f0: #E9FBF1;
+  --o-eef2e9: #F5F6F7;
+  --o-e7ede9: #EEF0F2;
+  --o-fafbf6: #FFFFFF;
+  --o-e6f4ec: #EEF0F2;
+  --o-d8efe3: #EEF0F2;
+  --o-e9f5ee: #EEF0F2;
+  --o-d5ebdf: #EEF0F2;
+  --o-e9f3ed: #F5F6F7;
+  --o-e4f3eb: #EEF0F2;
+  --o-f1f9f4: #F5F6F7;
+  --o-f6f8f7: #F5F6F7;
+  --o-cbddd2: #E4E7EB;
+  --o-94b3a3: #CDD3DA;
+  --o-c5ddd0: #AEB4BD;
+  --o-dce5df: #E4E7EB;
+  --o-c9d6cf: #CDD3DA;
+  --o-c3cfc7: #CDD3DA;
+  --o-e0e7e3: #E4E7EB;
+  --o-a8b6ae: #AEB4BD;
+  --k-r-pill: 10px; --k-r-card: 16px; --k-r-tile: 12px;
+}
+html.v4-on body, html.v4-on .v4-old :is(button, input, select, textarea) { font-family: "Readex Pro", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+
+/* Old pages' title band, drawn like the new pages' heading: white, ink text, no dark panel or texture. */
+html.v4-on:not(#_):not(#_):not(#_) .rp-public .rp-shell-band { background: #FFFFFF !important; color: #0B0F14; border: 0; border-bottom: 1px solid #E4E7EB; box-shadow: none; padding-block: 20px 22px; }
+html.v4-on:not(#_):not(#_):not(#_) .rp-public .rp-shell-band::before,
+html.v4-on:not(#_):not(#_):not(#_) .rp-public .rp-shell-band::after { display: none !important; }
+html.v4-on:not(#_):not(#_):not(#_) .rp-public .rp-shell-band :is(h1, a, button) { color: #0B0F14 !important; }
+html.v4-on:not(#_):not(#_):not(#_) .rp-public .rp-shell-band :is(.rp-shell-dek, .rp-shell-meta, p, nav, ol, li, li a, li span) { color: #5E6875 !important; }
+html.v4-on:not(#_):not(#_):not(#_) .rp-public .rp-shell-band .rp-shell-meta > button { color: #067647 !important; }
+html.v4-on:not(#_):not(#_):not(#_) .rp-public .rp-shell-band .rp-shell-disclosure { background: #F5F6F7; color: #0B0F14; }
+html.v4-on:not(#_):not(#_):not(#_) .rp-public .rp-shell-band :is(a, button):focus-visible { outline-color: #0B0F14; }
+html.v4-on:not(#_):not(#_):not(#_) .rp-public .rp-shell-band-art::before,
+html.v4-on:not(#_):not(#_):not(#_) .rp-public .rp-shell-band-art::after { display: none; }
+html.v4-on:not(#_):not(#_):not(#_) .rp-public .rp-shell-band li:last-child :is(a, span) { color: #0B0F14 !important; }
+/* The older pages' corners and button words, as the home page draws them. */
+html.v4-on:not(#_):not(#_) :is(.rp-public, .rp-public-portal, .v4-old) {
+  --rp-r-1: 8px; --rp-r-2: 12px; --rp-r-3: 16px; --rp-r-pill: 10px;
+  --seal-r-pill: 10px; --seal-r-card: 16px; --seal-r-tile: 12px; --seal-r-small: 8px;
+  --rp-btn-fg: #FFFFFF; --rp-shadow-1: 0 1px 2px rgb(11 15 20 / .05);
+}
+
+/* 6 Dec 2026 (Renad): «لوحتي» and «التحليلات» are one page: the ring of kinds first, then the rest in one column. */
+.v4 .v4-board { display: grid; gap: 24px; min-width: 0; }
+.v4 .v4-board > section:not(.v4-mod), .v4 .v4-board-pair > section { display: grid; gap: 16px; align-content: start; min-width: 0; padding: 24px; border: 1px solid var(--v4-line); border-radius: 16px; background: var(--v4-surface, #fff); }
+.v4 .v4-board-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.v4 .v4-board .v4-ringbox .v4-ring-body { justify-content: center; gap: 32px; }
+.v4 .v4-board .v4-notes { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.v4 .v4-board .v4-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 900px) {
+  .v4 .v4-board, .v4 .v4-board-pair, .v4 .v4-board .v4-charts { gap: 16px; }
+  .v4 .v4-board-pair, .v4 .v4-board .v4-charts { grid-template-columns: minmax(0, 1fr); }
+  .v4 .v4-board > section:not(.v4-mod), .v4 .v4-board-pair > section { padding: 20px; }
+}

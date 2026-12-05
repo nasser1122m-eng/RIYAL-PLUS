@@ -11,8 +11,7 @@ import { CardsPicker, HeldLine } from "@/components/rp/wallet-quick";
 import { KButton, KSheet } from "@/components/kit";
 import { SAMPLE_EVENT, clearSampleFill, sampleFilled } from "@/lib/guest";
 import { WALLET_CATS, WALLET_GUESS, WALLET_MAX_CARDS, cardsAr, effectiveTotal, listAr, loadAsked, loadChoice, num, saveChoice, spendFrom, type HoldingsReply, type WalletChoice } from "@/lib/my-wallet";
-import { WALLET } from "@/lib/site-tabs";
-import { V4App, V4_START } from "./chrome";
+import { V4App, V4_ASK, V4_START } from "./chrome";
 import "./v4.css";
 
 /**
@@ -155,7 +154,7 @@ function SampleNote() {
   return (
     <aside className="v4-mod v4-samplenote" role="note" data-testid="v4-sample-note">
       <p><b className="v4-strong">تجربة:</b> هذي أرقام الكشف التجريبي، مو أرقامك.</p>
-      <button type="button" className="v4-btn v4-btn--second" onClick={() => { trackEvent("statement_sample_own", { from: "bar" }); clearSampleFill(); window.location.assign(WALLET); }} data-testid="v4-button-sample-own">ابدأ بكشفي أنا</button>
+      <button type="button" className="v4-btn v4-btn--second" onClick={() => { trackEvent("statement_sample_own", { from: "bar" }); clearSampleFill(); window.location.assign(V4_START); }} data-testid="v4-button-sample-own">ابدأ بكشفي أنا</button>
     </aside>
   );
 }
@@ -328,8 +327,8 @@ export default function V4Cards() {
                 <Amount value={num(spend.monthlyTotal)} />
               </div>
               {asked
-                ? <Link href={V4_START} className="v4-btn v4-btn--second" data-testid="v4-cards-link-edit"><Pencil aria-hidden />عدّل صرفك</Link>
-                : <Link href={V4_START} className="v4-btn" data-testid="v4-cards-button-start"><Plus aria-hidden />جاوب عن صرفك</Link>}
+                ? <Link href={V4_ASK} className="v4-btn v4-btn--second" data-testid="v4-cards-link-edit"><Pencil aria-hidden />عدّل صرفك</Link>
+                : <Link href={V4_ASK} className="v4-btn" data-testid="v4-cards-button-start"><Plus aria-hidden />جاوب عن صرفك</Link>}
             </div>
             <div className="v4-split" aria-hidden>{parts.map((p, i) => <i key={p.label} style={css({ "--c": SPLIT[i % SPLIT.length], "--f": p.value })} />)}</div>
             <ul className="v4-spend-keys">{parts.map((p, i) => <li key={p.label}><i className="v4-sq" style={css({ "--c": SPLIT[i % SPLIT.length] })} aria-hidden /><span>{p.label}</span><b className="v4-num">{num(p.value)}</b></li>)}</ul>
@@ -375,7 +374,7 @@ export default function V4Cards() {
               <section className="v4-mod v4-wallet v4-wallet--plan" data-testid="v4-cards-wallet" aria-labelledby="v4-best-title">
                 <div className="v4-wallet-top">
                   <h2 id="v4-best-title" className="v4-h3">المحفظة المقترحة {yours}</h2>
-                  <Link href={V4_START} className="v4-textbtn" data-testid="v4-cards-link-design">صمّم محفظتي</Link>
+                  <Link href={V4_ASK} className="v4-textbtn" data-testid="v4-cards-link-design">صمّم محفظتي</Link>
                 </div>
                 <ul className="v4-wcards">{planRows.map((r) => <WalletCard key={r.key} row={r} testId={`v4-wallet-row-${r.key}`} />)}</ul>
                 {planIdle.map((c) => (

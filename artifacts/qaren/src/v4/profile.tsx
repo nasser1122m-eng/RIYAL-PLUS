@@ -61,7 +61,7 @@ export default function V4Profile() {
           <h1 className="v4-h1">حسابي</h1>
           <p className="v4-dek">بياناتك وبطاقاتك وتنبيهاتك في مكان واحد.</p>
         </div>
-        {SIGN_IN_OPEN && isSignedIn && <Link href="/account" className="v4-btn v4-btn--second" data-testid="v4-profile-link-account">إعدادات الحساب</Link>}
+        {SIGN_IN_OPEN && isSignedIn && <Link href="/account?edit=1" className="v4-btn v4-btn--second" data-testid="v4-profile-link-account">إعدادات الحساب</Link>}
       </header>
 
       <section className="v4-mod v4-ident" data-testid="v4-profile-ident" aria-label="من أنت عندنا">

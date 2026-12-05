@@ -21,7 +21,7 @@
 }
 .ry-top > div { flex: 1; min-width: 0; }
 .ry-top h1 { font-size: 17px; font-weight: 800; line-height: 1.2; margin: 0; color: var(--rp-ink-900); }
-.ry-top p { margin: 1px 0 0; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--rp-green-800, #0f5a42); line-height: 1.4; }
+.ry-top p { margin: 1px 0 0; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--rp-green-800, var(--o-0f5a42, #0f5a42)); line-height: 1.4; }
 .ry-online { width: 8px; height: 8px; border-radius: var(--seal-r-pill, 999px); background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .18); flex: none; }
 .ry-restart {
   width: 36px; height: 36px; border-radius: var(--seal-r-pill, 999px); border: 1px solid var(--rp-line);
@@ -67,7 +67,7 @@
 .ry-chips::-webkit-scrollbar { display: none; }
 .ry-chip {
   flex: none; min-height: 40px; padding: 6px 14px; border-radius: var(--seal-r-pill, 999px);
-  border: 1.5px solid var(--rp-line-strong, #c9d6cf); background: var(--rp-surface);
+  border: 1.5px solid var(--rp-line-strong, var(--o-c9d6cf, #c9d6cf)); background: var(--rp-surface);
   font-size: 14px; font-weight: 700; color: var(--rp-ink-900); cursor: pointer; white-space: nowrap;
 }
 .ry-chip:hover:not(:disabled) { border-color: var(--rp-green-700, #157a59); }
@@ -95,14 +95,14 @@
 .ry-go:disabled { opacity: .45; cursor: default; }
 .ry-ghost {
   min-height: 40px; padding: 0 14px; border-radius: var(--seal-r-tile, 10px);
-  border: 1.5px solid var(--rp-line-strong, #c9d6cf); background: transparent;
+  border: 1.5px solid var(--rp-line-strong, var(--o-c9d6cf, #c9d6cf)); background: transparent;
   font-size: 14px; font-weight: 700; color: var(--rp-ink-900); cursor: pointer;
 }
 
 .ry-input { display: flex; gap: 6px; }
 .ry-input input {
   flex: 1; min-width: 0; height: 42px; padding: 0 12px; border-radius: var(--seal-r-pill, 999px);
-  border: 1.5px solid var(--rp-line-strong, #c9d6cf); background: var(--rp-canvas);
+  border: 1.5px solid var(--rp-line-strong, var(--o-c9d6cf, #c9d6cf)); background: var(--rp-canvas);
   font-size: 15px; color: var(--rp-ink-900);
 }
 .ry-input input:focus { outline: 2px solid var(--rp-green-700, #157a59); outline-offset: 1px; }
@@ -131,7 +131,7 @@
 .ry-card-name h3 { margin: 2px 0 0; font-size: 15px; font-weight: 800; line-height: 1.35; color: var(--rp-ink-900); }
 .ry-card-name p { margin: 0; font-size: 13px; font-weight: 600; color: var(--rp-ink-700); }
 .ry-badge { display: inline-block; background: var(--rp-lime); color: var(--rp-green-900); font-size: 13px; font-weight: 800; padding: 1px 8px; border-radius: var(--seal-r-pill, 999px); }
-.ry-rank { font-size: 13px; font-weight: 700; color: var(--rp-green-800, #0f5a42); }
+.ry-rank { font-size: 13px; font-weight: 700; color: var(--rp-green-800, var(--o-0f5a42, #0f5a42)); }
 
 .ry-figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; background: var(--rp-mint); border-radius: var(--seal-r-tile, 10px); padding: 8px 10px; }
 .ry-figure b { font-size: 22px; font-weight: 800; color: var(--rp-green-ink); line-height: 1.2; }
@@ -143,7 +143,7 @@
 .ry-missing { color: var(--rp-amber-700, #8a5a00) !important; }
 
 .ry-more-box { border-top: 1px solid var(--rp-line); padding-top: 6px; }
-.ry-more-box summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--rp-green-800, #0f5a42); list-style: none; padding: 4px 0; }
+.ry-more-box summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--rp-green-800, var(--o-0f5a42, #0f5a42)); list-style: none; padding: 4px 0; }
 .ry-more-box summary::-webkit-details-marker { display: none; }
 .ry-more-box summary::after { content: " ▾"; }
 .ry-more-box[open] summary::after { content: " ▴"; }
@@ -161,7 +161,7 @@
   font-size: 14px; font-weight: 800; text-decoration: none;
 }
 .ry-apply { background: var(--rp-lime); color: var(--rp-green-900); }
-.ry-more { border: 1.5px solid var(--rp-line-strong, #c9d6cf); color: var(--rp-ink-900); }
+.ry-more { border: 1.5px solid var(--rp-line-strong, var(--o-c9d6cf, #c9d6cf)); color: var(--rp-ink-900); }
 
 @media (min-width: 768px) {
   .ry-page { padding-top: 20px; padding-bottom: 28px; }
@@ -189,7 +189,7 @@
 .ry-wallet-job b { font-weight: 800; color: var(--rp-green-ink); }
 .ry-wallet-value { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.6; color: var(--rp-ink-700); }
 .ry-wallet-actions { display: flex; gap: 12px; margin-top: 2px; }
-.ry-wallet-actions a { font-size: 14px; font-weight: 800; color: var(--rp-green-800, #0f5a42); text-decoration: underline; text-underline-offset: 3px; }
+.ry-wallet-actions a { font-size: 14px; font-weight: 800; color: var(--rp-green-800, var(--o-0f5a42, #0f5a42)); text-decoration: underline; text-underline-offset: 3px; }
 .ry-wallet-total { margin: 0; font-size: 14px; line-height: 1.7; color: var(--rp-ink-900); border-top: 1px solid var(--rp-line); padding-top: 8px; }
 .ry-wallet-total b { font-weight: 800; color: var(--rp-green-ink); }
 /* Where to pay with each card, and what each kind of spending earns on it. */

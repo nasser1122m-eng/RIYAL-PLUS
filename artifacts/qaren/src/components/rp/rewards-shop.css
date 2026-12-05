@@ -15,11 +15,11 @@
 @media (min-width: 1100px) { :root:not(#_) .rws-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 :root:not(#_) .rws-item {
   display: flex; flex-direction: column; gap: var(--k-s1, 4px); min-width: 0; margin: 0; padding: var(--k-s3, 12px);
-  border: 1px solid var(--k-line, #DCE5DF); border-radius: var(--k-r-tile, 14px); background: var(--k-surface, #FFFFFF); color: var(--k-ink, #10201A);
+  border: 1px solid var(--k-line, var(--o-dce5df, #DCE5DF)); border-radius: var(--k-r-tile, 14px); background: var(--k-surface, #FFFFFF); color: var(--k-ink, var(--o-10201a, #10201A));
 }
 :root:not(#_) .rws-logo { display: block; margin-bottom: var(--k-s1, 4px); }
 :root:not(#_) .rws-name { font-size: 15px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
-:root:not(#_) .rws-value { font-size: 20px; font-weight: 700; line-height: 1.3; color: var(--k-ink, #10201A); }
+:root:not(#_) .rws-value { font-size: 20px; font-weight: 700; line-height: 1.3; color: var(--k-ink, var(--o-10201a, #10201A)); }
 :root:not(#_) .rws-cost { display: flex; align-items: center; gap: 6px; color: var(--k-points-text, #4A2E00); font-size: 16px; }
 :root:not(#_) .rws-cost .k-points-coin { width: 18px; height: 18px; }
 :root:not(#_) .rws-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-s2, 8px) var(--k-s3, 12px); }
@@ -27,11 +27,11 @@
 @media (min-width: 768px) { :root:not(#_) .rws-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 :root:not(#_) .rws-steps li {
   counter-increment: rws; display: flex; flex-direction: column; gap: 2px; margin: 0; padding: var(--k-s3, 12px) var(--k-s3, 12px) var(--k-s3, 12px) var(--k-s3, 12px);
-  border-radius: var(--k-r-tile, 14px); background: var(--k-surface, #FFFFFF); border: 1px solid var(--k-line, #DCE5DF); font-size: 15px; line-height: 1.55;
+  border-radius: var(--k-r-tile, 14px); background: var(--k-surface, #FFFFFF); border: 1px solid var(--k-line, var(--o-dce5df, #DCE5DF)); font-size: 15px; line-height: 1.55;
 }
 :root:not(#_) .rws-steps li::before {
   content: counter(rws); display: grid; place-items: center; width: 28px; height: 28px; margin-bottom: 4px; border-radius: 50%;
-  background: var(--k-soft, #F1F6F2); color: var(--k-ink, #10201A); font-weight: 700; font-size: 15px;
+  background: var(--k-soft, var(--o-f1f6f2, #F1F6F2)); color: var(--k-ink, var(--o-10201a, #10201A)); font-weight: 700; font-size: 15px;
 }
 :root:not(#_) .rws-steps b { font-size: 16px; }
 :root:not(#_) .rws-wrap .k-points--stores { margin: 0; }

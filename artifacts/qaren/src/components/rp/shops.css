@@ -69,7 +69,7 @@
 .sh-split dd { margin: 0; flex: none; font-weight: 700; }
 /* 18 Nov 2026 (release A2): the bank's line says its last day and «حسب شروط البنك», and «افتح العرض» is one named way in. */
 .sh-offer-when { display: block; margin-top: 2px; font-size: 13px; color: var(--rp-ink-700); }
-.sh-terms { display: flex; align-items: center; gap: 4px; width: fit-content; min-height: 44px; font-size: 15px; font-weight: 700; color: var(--k-action, var(--seal-action, #0F5A44)); text-decoration: none; }
+.sh-terms { display: flex; align-items: center; gap: 4px; width: fit-content; min-height: 44px; font-size: 15px; font-weight: 700; color: var(--k-action, var(--seal-action, var(--o-0f5a44, #0F5A44))); text-decoration: none; }
 .sh-terms > svg { width: 16px; height: 16px; flex: none; }
 .sh-terms:focus-visible { outline: 2px solid var(--rp-ink-900); outline-offset: 2px; border-radius: var(--seal-r-small, 6px); }
 .sh-card-link { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--rp-ink-900); text-decoration: none; }
