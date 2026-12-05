@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowLeft, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, Fuel, Info, Play, Plus, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
+import { ArrowDown, ArrowLeft, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, Fuel, Info, ListChecks, PieChart, Play, Plus, Route, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { useHoldings } from "@/components/rp/wallet-phone";
 import { num } from "@/lib/my-wallet";
@@ -64,7 +64,7 @@ const DUES: { icon: ReactNode; name: string; when: string; tag?: [string, string
   { icon: <Play />, name: "البث الترفيهي", when: "يتجدد 12 رجب", tag: ["warn", "ما زلت تستخدمه؟"], amount: "56" },
 ];
 const CATS: [string, string, string, boolean][] = [["المطاعم", "285 من 1,200", "23.75%", true], ["البقالة", "450 من 2,200", "20.45%", false], ["التسوق أونلاين", "325 من 1,800", "18.06%", false], ["الوقود", "140 من 600", "23.33%", false]];
-const STEPS: [string, string, string][] = [["01", "جاوب عن صرفك", "أربع ضغطات، بدون تسجيل."], ["02", "شوف كم ضاع ووين", "رقم واحد، وتحته الأسباب."], ["03", "امشِ على الخطة", "كل خطوة صفحة وحدة وزر واحد."]];
+const STEPS: [string, ReactNode, string, string][] = [["1", <ListChecks />, "جاوب عن صرفك", "أربع ضغطات، بدون تسجيل."], ["2", <PieChart />, "شوف كم ضاع ووين", "رقم واحد، وتحته الأسباب."], ["3", <Route />, "امشِ على الخطة", "كل خطوة صفحة وحدة وزر واحد."]];
 
 // The answers are the site's own (the older home's «أسئلة تتكرر», the statement sheet's promise), each cut to a line.
 const FAQ: [string, string][] = [
@@ -133,7 +133,7 @@ function CardsScene() {
               </>
             )}
         </div>
-        <div className="v4-mod-head v4-mod-head--slim"><h3 className="v4-title">أي بطاقة تدفع بها لكل فئة</h3><span className="v4-tags"><Example /><span className="v4-tag v4-only-desk">حسب صرفك</span></span></div>
+        <div className="v4-mod-head v4-mod-head--slim"><h3 className="v4-title">المحفظة المقترحة</h3><span className="v4-tags"><Example /></span></div>
         {BEST.map((r, i) => {
           const picked = step > i;
           const row = real?.rows[i];
@@ -282,7 +282,7 @@ export default function V4Home() {
         <section className="v4-on-ink" aria-labelledby="v4-eq-title">
           <div className="v4-wrap">
             <p className="v4-label" style={{ marginBottom: 12 }}>مثال على صرف 8,000 ر.س في الشهر</p>
-            <h2 id="v4-eq-title" className="v4-section" style={{ marginBottom: "clamp(24px, 3.9vw, 56px)" }}>ثلاث تسريبات. <span className="v4-tone v4-break-phone">ريال+ يسدّها.</span></h2>
+            <h2 id="v4-eq-title" className="v4-section" style={{ marginBottom: "clamp(24px, 3.9vw, 56px)" }}>ثلاث تسريبات. <span className="v4-break-phone"><span className="v4-brand">ريال+</span> <span className="v4-tone">يسدّها.</span></span></h2>
             <div className="v4-mod v4-eq" data-testid="v4-equation">
               <div className="v4-fall">
                 {LEAKS.map((l, i) => (
@@ -335,7 +335,7 @@ export default function V4Home() {
         <section className="v4-on-ink" aria-labelledby="v4-spend-title">
           <div className="v4-wrap">
             <div className="v4-intro">
-              <div><Eyebrow num="03" label="لوحتي · الصرف اليومي" /><h2 id="v4-spend-title" className="v4-section">تعرف وضعك المالي<br /><span className="v4-tone">أول بأول.</span></h2></div>
+              <div><Eyebrow num="03" label="لوحتي" /><h2 id="v4-spend-title" className="v4-section">تعرف وضعك المالي<br /><span className="v4-tone">أول بأول.</span></h2></div>
               <div className="v4-intro-side"><p className="v4-lead">لوحتك تتابع صرفك وتنبّهك لما تتجاوز الميزانية.</p><Link href="/daily" className="v4-btn v4-btn--inverse" data-testid="v4-link-daily"><Plus aria-hidden />افتح لوحتي</Link></div>
             </div>
             <SpendScene />
@@ -347,14 +347,21 @@ export default function V4Home() {
           <div className="v4-wrap">
             <Eyebrow num="04" label="كيف يعمل" />
             <h2 id="v4-how-title" className="v4-section" style={{ marginBottom: "clamp(24px, 5vw, 72px)" }}>ثلاث خطوات.</h2>
-            <ol className="v4-steps">{STEPS.map(([n, t, s]) => <li key={n}><b className="v4-num v4-stat-l">{n}</b><span style={{ display: "grid", gap: 8 }}><b className="v4-title">{t}</b><span className="v4-small" style={{ fontSize: 16 }}>{s}</span></span></li>)}</ol>
+            <ol className="v4-steps2" data-testid="v4-steps">
+              {STEPS.map(([n, icon, t, s]) => (
+                <li key={n}>
+                  <span className="v4-steps2-mark"><b className="v4-num">{n}</b></span>
+                  <div className="v4-steps2-card"><span className="v4-icon" aria-hidden>{icon}</span><b className="v4-title">{t}</b><span className="v4-small">{s}</span></div>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
         {/* 5 Dec 2026 (Renad: «لا ننسى نحط الأسئلة في نهاية الصفحة»): the questions people ask, each answered in a line. */}
         <section className="v4-on-canvas" aria-labelledby="v4-faq-title">
           <div className="v4-wrap v4-faq-wrap">
-            <div><Eyebrow num="05" label="الأسئلة" /><h2 id="v4-faq-title" className="v4-section">أسئلة تتكرر.</h2></div>
+            <div><Eyebrow num="05" label="الأسئلة" /><h2 id="v4-faq-title" className="v4-section">الأسئلة المتكررة.</h2></div>
             <div className="v4-faq" data-testid="v4-faq">
               {FAQ.map(([q, a]) => <details key={q}><summary>{q}<Plus aria-hidden /></summary><p>{a}</p></details>)}
             </div>
