@@ -1480,6 +1480,9 @@ html.v4-on .k-sheet .v4-cancel { display: grid; gap: 12px; font-size: 15px; line
 .v4 .v4d-add-sum { font-size: 14px; color: var(--v4-ink-2); }
 .v4 .v4d-add-sum b { font-size: 16px; }
 /* An unnamed charge: the way to name it. */
-.v4 .v4d-name-it { color: #175CD3; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; min-height: 32px; display: inline-flex; align-items: center; }
+.v4 .v4d-name-it { color: #175CD3; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; }
 .v4 .v4d-cards-net { display: grid; justify-items: end; }
 @media (max-width: 860px) { .v4 .v4d-tx-sum .v4-tag { white-space: nowrap; max-width: none; } }
+
+/* Landing on the purchases from «لوحتي»: the heading and its filter clear the sticky top bar. */
+.v4 #v4-ops-title, .v4 .v4-ops { scroll-margin-top: 88px; }

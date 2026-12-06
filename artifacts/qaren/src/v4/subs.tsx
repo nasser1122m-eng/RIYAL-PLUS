@@ -220,7 +220,7 @@ export default function V4Subs() {
   };
 
   const status = (r: Row) => {
-    if (r.best) return <button type="button" className="v4-tag v4-tag--gain v4-tag--press" onClick={() => setAltId(r.c.id)} data-testid={`v4-subs-open-alt-${r.c.id}`}>{`فيه أرخص · ${num(wholeRiyals(r.best.yearly ?? 0))} بالسنة`}</button>;
+    if (r.best) return <button type="button" className="v4-tag v4-tag--gain v4-tag--press" onClick={() => setAltId(r.c.id)} data-testid={`v4-subs-open-alt-${r.c.id}`}>{`فيه أرخص · ${num(wholeRiyals(r.best.yearly ?? 0))} ر.س بالسنة`}</button>;
     if (r.fixed) return <span className="v4-tag v4-tag--quiet">ثابت</span>;
     if (r.talk) return <button type="button" className="v4-tag v4-tag--warn v4-tag--press" onClick={() => openTalk(r.c, "row")} data-testid={`v4-subs-open-talk-${r.c.id}`}>فيه مجال تفاوض</button>;
     // Its kind is not known (a name from his statement, or one he typed): there is no published price to set it against.
@@ -286,15 +286,15 @@ export default function V4Subs() {
                 <p className="v4-amount v4-month-sum"><b className="v4-num">{num(sum.month)}</b><span className="v4-unit">ر.س</span></p>
                 <p className="v4-month-line">
                   {canSave > 0 && <span className="v4-tag v4-tag--gain-ink" data-testid="v4-subs-cansave">{`ممكن توفّر ${num(canSave)} ر.س بالسنة`}</span>}
-                  <span className="v4-small">≈ <span className="v4-num">{num(sum.year)}</span> بالسنة</span>
+                  <span className="v4-small">≈ <span className="v4-num">{num(sum.year)}</span> ر.س بالسنة</span>
                 </p>
               </div>
               <div className="v4-split" aria-hidden>{parts.map((p) => <i key={p.key} style={css({ "--c": p.color, "--f": p.value })} />)}</div>
-              <ul className="v4-month-keys">{parts.map((p) => <li key={p.key}><i className="v4-sq" style={css({ "--c": p.color })} aria-hidden /><span>{p.label}</span><b className="v4-num">{num(p.value)}</b></li>)}</ul>
+              <ul className="v4-month-keys">{parts.map((p) => <li key={p.key}><i className="v4-sq" style={css({ "--c": p.color })} aria-hidden /><span>{p.label}</span><b><span className="v4-num">{num(p.value)}</span> ر.س</b></li>)}</ul>
               {saveParts.length > 0 && (
                 <details className="v4-saveparts" data-testid="v4-subs-saveparts">
-                  <summary>من وين {`${num(canSave)}`} بالسنة؟</summary>
-                  <ul>{saveParts.map((x) => <li key={x.id}><span>{x.name} <span className="v4-small">· {x.how}</span></span><b className="v4-num">{num(x.yearly)}</b></li>)}</ul>
+                  <summary>من وين {`${num(canSave)}`} ر.س بالسنة؟</summary>
+                  <ul>{saveParts.map((x) => <li key={x.id}><span>{x.name} <span className="v4-small">· {x.how}</span></span><b><span className="v4-num">{num(x.yearly)}</span> ر.س</b></li>)}</ul>
                 </details>
               )}
             </section>

@@ -27,7 +27,7 @@ export function signOf(ref: Commitment["ref"] | undefined, source?: string, name
   return null;
 }
 /** A name's first letter for its mark: past «اشتراك عبر» and an Arabic «ال», so «السعودية» is «س», never an «ا». */
-const letterOf = (name: string): string => name.trim().replace(/^اشتراك\s+(?:عبر\s+)?/, "").replace(/^ال(?=\S{2})/, "").slice(0, 1);
+const letterOf = (name: string): string => name.trim().replace(/^اشتراك\s+(?:(?:ثاني|ثالث)\s+)?(?:عبر\s+)?/, "").replace(/^ال(?=\S{2})/, "").slice(0, 1);
 /** A company's sign: its own logo where the site holds it, its name's first letter otherwise. */
 export function BrandSign({ sign, name, size = 44 }: { sign: Sign | null; name: string; size?: number }) {
   // A logo that does not load gives way to the letter, never to a broken picture.
@@ -50,7 +50,7 @@ export function AltWindow({ item, all, today, onClose, onMove, onTalk }: { item:
   const his = operatorOf(item);
   const porting = item.ref?.type === "mobile" && list.some((a) => a.apply?.ref?.type === "mobile" && MOBILE_PLANS.find((p) => p.id === (a.apply?.ref as { plan: string }).plan)?.brand !== his);
   return (
-    <KSheet open onOpenChange={(v) => !v && onClose()} title={`بدائل أرخص: ${item.name}`} line={`تدفع الحين ${money(Math.round(yearlyOf(item)))} ريال بالسنة.`}>
+    <KSheet open onOpenChange={(v) => !v && onClose()} title={`بدائل أرخص: ${item.name}`} line={`تدفع الحين ${money(Math.round(yearlyOf(item)))} ر.س بالسنة.`}>
       <ul className="v4a-list" data-testid="v4-alt-list">
         {list.map((a) => (
           <li key={a.key} className="v4a-item" data-testid={`v4-alt-${a.key}`}>
@@ -58,7 +58,7 @@ export function AltWindow({ item, all, today, onClose, onMove, onTalk }: { item:
               <BrandSign sign={signOf(a.apply?.ref, a.source)} name={a.titleAr} />
               <div className="v4a-what">
                 <b>{a.titleAr}</b>
-                {a.yearly != null && a.yearly >= 1 ? <span className="v4a-save">وفّر {money(wholeRiyals(a.yearly))} ريال بالسنة</span> : null}
+                {a.yearly != null && a.yearly >= 1 ? <span className="v4a-save">وفّر {money(wholeRiyals(a.yearly))} ر.س بالسنة</span> : null}
               </div>
             </div>
             <p>{a.lineAr}</p>

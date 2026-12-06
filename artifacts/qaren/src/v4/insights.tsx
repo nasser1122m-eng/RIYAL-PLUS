@@ -128,7 +128,7 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
       if (new URLSearchParams(window.location.search).get("focus") !== "lost") return;
       window.history.replaceState(null, "", window.location.pathname);
       setFocus("lost"); setAll(true);
-      window.setTimeout(() => document.getElementById("v4-ops-title")?.scrollIntoView({ block: "start" }), 900);
+      window.setTimeout(() => document.querySelector('[data-testid="v4-insights-ops"]')?.scrollIntoView({ block: "start" }), 900);
     } catch { /* no address to read: the page as it is */ }
   }, []);
   const rows = all ? ops : ops.slice(0, SHOWN);
@@ -263,10 +263,10 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
                       </span>
                       <span className="v4-oprow-day v4-small">{dayAr(t.at)}</span>
                       <span className="v4-oprow-card v4-small">{t.cardId != null ? cardName(t.cardId) : t.debit ? "بطاقة الحساب (مدى)" : "غير محددة"}</span>
-                      <b className="v4-oprow-sum v4-num">{two(t.amount)}</b>
+                      <b className="v4-oprow-sum"><span className="v4-num">{two(t.amount)}</span> ر.س</b>
                       <span className="v4-oprow-fx">
                         {v?.lostSar != null && v.lostSar > 0
-                          ? <span className="v4-tag v4-tag--lost">{`ضاع ${moneyAr(v.lostSar)}`}</span>
+                          ? <span className="v4-tag v4-tag--lost">{`ضاع ${moneyAr(v.lostSar)} ر.س`}</span>
                           : v?.paid?.sar != null && v.paid.sar > 0
                             ? <span className="v4-tag v4-tag--gain">{`رجع ${moneyAr(v.paid.sar)}`}</span>
                             : t.cardId == null && !t.debit && t.amount > 0

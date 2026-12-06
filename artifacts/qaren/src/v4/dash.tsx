@@ -184,7 +184,8 @@ export default function V4Dash() {
             ) : (
               <p className="v4-small" data-testid="v4-dash-lost-none">{asked || commits.length > 0 ? "ما لقينا شي ترجّعه على صرفك والتزاماتك الحين." : "جاوب عن صرفك أو أضف التزاماتك ونحسبه لك."}</p>
             )}
-            {movedYearly >= 1 && <p className="v4d-back-moved">نقلت لأسعار أرخص: <b className="v4-num v4-gain">{num(movedYearly)}</b> بالسنة</p>}
+            {/* What he has already done counts: the riyals he keeps since he moved to a cheaper price. */}
+            {movedYearly >= 1 && <p className="v4d-back-moved" data-testid="v4-dash-moved">رجّعت لك <b className="v4-num v4-gain">{num(movedYearly)}</b> ر.س بالسنة من اللي نقلته لأسعار أرخص</p>}
             {parts.length > 0 && (
               // «كيف حسبناها؟» opens here: one line under each part's name, its numbers said once (the critic, round 2).
               <details className="v4-saveparts v4d-how" data-testid="v4-dash-link-method">
@@ -226,13 +227,14 @@ export default function V4Dash() {
                   const tag = tagOf(r.item);
                   return (
                     <li key={r.key}>
-                      <Link href={saves.get(r.item.id)?.href ?? `/v4/subscriptions?open=${encodeURIComponent(r.item.id)}`} className={`v4-mod v4d-soon-card${tag ? " v4d-soon--flag" : ""}`}>
+                      <Link href={saves.get(r.item.id)?.href ?? `/v4/subscriptions?${UNNAMED.test(r.item.name) ? "edit" : "open"}=${encodeURIComponent(r.item.id)}`} className={`v4-mod v4d-soon-card${tag ? " v4d-soon--flag" : ""}`}>
                         <BrandSign sign={signOf(r.item.ref, undefined, r.item.name)} name={r.item.name} size={36} />
                         {/* Its name under its mark: a letter alone said nothing (the owner, 6 Dec: «اشياء مجهوله»). */}
                         <b className="v4d-soon-name">{r.item.name}</b>
                         <span className="v4-small">{inDaysAr(r.daysLeft)}</span>
                         <b><span className="v4-num">{num(amountOf(r.item))}</span> ر.س</b>
                         {r.item.variable && <span className="v4-small">تقريباً</span>}
+                        {UNNAMED.test(r.item.name) && <span className="v4d-name-it">سمّه</span>}
                         {tag && <span className={`v4d-tag ${tag.cls}`}>{tag.text}</span>}
                       </Link>
                     </li>
@@ -243,7 +245,7 @@ export default function V4Dash() {
           )}
 
           <section className="v4-mod v4d-list" data-testid="v4-dash-plan" aria-labelledby="v4d-subs-title">
-            <div className="v4d-head"><h2 id="v4d-subs-title" className="v4-h3">اشتراكاتك وفواتيرك</h2><Link href="/v4/subscriptions" className="v4d-link">الكل</Link></div>
+            <div className="v4d-head"><h2 id="v4d-subs-title" className="v4-h3">{subs.some(billLike) ? "اشتراكاتك والجوال" : "اشتراكاتك"}</h2><Link href="/v4/subscriptions" className="v4d-link">الكل</Link></div>
             {subs.length === 0 ? (
               <p className="v4-small" data-testid="v4-dash-plan-none">ما أضفت اشتراكات بعد. <Link href="/v4/subscriptions" className="v4d-link">أضف اشتراك</Link></p>
             ) : (
@@ -262,7 +264,7 @@ export default function V4Dash() {
                       {s && (
                         <div className={`v4d-save${s.done ? " v4d-save--done" : s.act === "فاوض" ? " v4d-save--talk" : ""}`}>
                           <span className="v4d-save-text">
-                            {s.yearly >= 1 && <b>{s.done && <Check aria-hidden />}توفّر <span className="v4-num">{num(s.yearly)}</span> ر.س بالسنة<span className="v4d-save-month">، يعني <span className="v4-num">{num(s.yearly / 12)}</span> ر.س بالشهر</span></b>}
+                            {s.yearly >= 1 && <b>{s.done && <Check aria-hidden />}توفّر <span className="v4-num">{num(s.yearly)}</span> ر.س بالسنة{!/بالشهر/.test(s.line) && <span className="v4d-save-month">، يعني <span className="v4-num">{Math.floor(s.yearly / 12).toLocaleString("en-US")}</span> ر.س بالشهر</span>}</b>}
                             <span>{s.line}</span>
                           </span>
                           {s.done ? <span className="v4-tag">تم</span> : <Link href={s.href} className="v4-btn v4d-act" data-testid={`v4-dash-act-${c.id}`}>{s.act}</Link>}
@@ -303,7 +305,7 @@ export default function V4Dash() {
                       <span className="v4-small">{a.categoriesAr.length ? `ادفع فيها: ${a.categoriesAr.slice(0, 2).join("، ")}` : "حسب صرفك"}</span>
                       {/* What it adds to his wallet (the critic: its own net beside «الفرق» read as a bigger gain). */}
                       {(added.length === 1 ? gapYear : a.gain) >= 1 && <span className="v4d-add-sum"><b className="v4-num v4-gain">+{num(added.length === 1 ? gapYear : a.gain)}</b> ر.س لمحفظتك بالسنة · حسب شروط البنك</span>}
-                      <Link href="/v4/cards" className="v4-btn v4d-act" data-testid={`v4-dash-add-${a.cardId}`}>شوف البطاقة</Link>
+                      <Link href={byId.get(a.cardId)?.slug ? `/cards/${byId.get(a.cardId)!.slug}` : "/v4/cards"} className="v4-btn v4d-act" data-testid={`v4-dash-add-${a.cardId}`}>شوف البطاقة</Link>
                     </span>
                   </li>
                 ))}
@@ -325,7 +327,7 @@ export default function V4Dash() {
                       <span className="v4d-tx-sum">
                         <b><span className="v4-num">{two(t.amount)}</span> ر.س</b>
                         {v?.lostSar != null && v.lostSar >= SHOW_FROM && v.best
-                          ? <span className="v4-tag v4d-tag--talk">{`${BANK_SHORT_AR[byId.get(v.best.cardId)?.bank?.slug ?? ""] ?? "بطاقتك الثانية"} أكثر بـ${moneyAr(v.lostSar)}\u00a0ر.س`}</span>
+                          ? <span className="v4-tag v4d-tag--talk">{`ب${BANK_SHORT_AR[byId.get(v.best.cardId)?.bank?.slug ?? ""] ?? "بطاقتك الثانية"} ترجع ${moneyAr(v.lostSar)}\u00a0ر.س أكثر`}</span>
                           : v?.paid?.sar != null && v.paid.sar > 0 ? <span className="v4-tag">البطاقة الصح</span> : null}
                       </span>
                     </li>
