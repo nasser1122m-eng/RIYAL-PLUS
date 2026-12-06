@@ -1,6 +1,6 @@
 import { useMemo, type CSSProperties } from "react";
 import { Link } from "wouter";
-import { Check } from "lucide-react";
+import { Check, ChevronLeft } from "lucide-react";
 import { useListCards } from "@workspace/api-client-react";
 import { lostOf, useValues } from "@/components/rp/purchase-values";
 import { useHoldings } from "@/components/rp/wallet-phone";
@@ -48,9 +48,11 @@ const KINDS = 4;
 /** «بعد 3 أيام», «بعد 12 يوم»: the count's own word. */
 const inDaysAr = (n: number): string => (n <= 0 ? "اليوم" : n === 1 ? "بكرة" : n === 2 ? "بعد يومين" : n <= 10 ? `بعد ${n} أيام` : `بعد ${n} يوم`);
 /** The engine's kind of spending in the words the cards page and the spend use («أونلاين وتوصيل», «باقي مصاريفك»). */
-const kindAr = (key: string, fallback: string): string => WALLET_CATS.find((k) => k.key === key)?.label ?? (key === "other" ? "باقي مصاريفك" : fallback);
+const kindAr = (key: string, fallback: string): string => WALLET_CATS.find((k) => k.key === key)?.label ?? (key === "other" ? catLabel("other") : fallback);
 /** A purchase's value shown only from a riyal: under that it is noise. */
 const SHOW_FROM = 1;
+/** A charge through a store that he has not named («اشتراك عبر آبل»). */
+const UNNAMED = /^اشتراك (?:ثاني |ثالث )?عبر (?:آبل|قوقل)$/;
 
 /** Rent, bills that cannot be brought down, insurance and instalments: followed on «الاشتراكات», never offered a step here. */
 const FIXED = /تأمين|تامين|insurance|قسط|اقساط|أقساط|تقسيط|installment|instalment|تمويل|قرض|loan|tabby|tamara|تابي|تمارا|إيجار|ايجار|rent|كهرباء|مياه|water|electric/i;
@@ -72,6 +74,12 @@ export default function V4Dash() {
   const { data: catalogue = [] } = useListCards({ limit: 250 });
   const byId = useMemo(() => new Map(catalogue.map((c) => [c.id, c])), [catalogue]);
   const cardName = (id: number): string => { const c = byId.get(id); return c ? shortCardName(c.nameAr, c.bank?.slug) : "بطاقة"; };
+  // On a purchase, the bank says which card, unless he holds two of one bank (the critic: the full name took two lines).
+  const payName = (id: number): string => {
+    const bank = byId.get(id)?.bank?.slug;
+    const short = bank ? BANK_SHORT_AR[bank] : undefined;
+    return short && wallet.ids.filter((x) => byId.get(x)?.bank?.slug === bank).length <= 1 ? short : cardName(id);
+  };
   const { reply } = useHoldings(asked ? wallet.ids : [], effectiveTotal(wallet), wallet.amounts, wallet.pref, false, asked, wallet.compare === "islamic", wallet.cards === "own");
 
   // What each commitment keeps him: a cheaper published price, else what a talk is sure to keep (the price he can move to).
@@ -95,9 +103,9 @@ export default function V4Dash() {
 
   const cards = cardsBack(reply, wallet.ids.length);
   const parts = [
-    { key: "own", label: "ادفع ببطاقتك الصح من بطاقاتك", monthly: misuse, c: "var(--v4-own)", how: `اللي ضاع في مشترياتك في ${board.month?.short ?? "شهر الكشف"} لأنك دفعت ببطاقة ترجع أقل من غيرها عندك.` },
-    { key: "cards", label: cards?.over ? "نقترح بطاقات ترجع أكثر" : "نقترح بطاقة تناسب صرفك", monthly: (cards?.yearly ?? 0) / 12, c: "var(--v4-sky)", how: `المحفظة المقترحة ترجع ${num(cards?.yearly ?? 0)} ر.س بالسنة زيادة على محفظتك، حسب شروط البنك.` },
-    { key: "subs", label: "اشتراكات والتزامات فيها أرخص", monthly: subsYearly / 12, c: "var(--v4-amber)", how: `بدائل أرخص أو اشتراك مكرر: ${num(subsYearly)} ر.س بالسنة.` },
+    { key: "own", label: "ادفع ببطاقتك الصح من بطاقاتك", monthly: misuse, c: "var(--v4-own)", to: "/v4/spending?focus=lost", how: `اللي ضاع في مشترياتك في ${board.month?.short ?? "شهر الكشف"} لأنك دفعت ببطاقة ترجع أقل من غيرها عندك.` },
+    { key: "cards", label: (reply?.suggested?.added?.length ?? 0) > 1 ? "نقترح بطاقات ترجع أكثر" : cards?.over ? "نقترح بطاقة ترجع أكثر" : "نقترح بطاقة تناسب صرفك", monthly: (cards?.yearly ?? 0) / 12, c: "var(--v4-sky)", to: "#v4d-cards-title", how: `المحفظة المقترحة ترجع ${num(cards?.yearly ?? 0)} ر.س بالسنة زيادة على محفظتك، حسب شروط البنك.` },
+    { key: "subs", label: "اشتراكات والتزامات فيها أرخص", monthly: subsYearly / 12, c: "var(--v4-amber)", to: "#v4d-subs-title", how: `بدائل أرخص أو اشتراك مكرر: ${num(subsYearly)} ر.س بالسنة.` },
   ].filter((p) => p.monthly >= 1);
   const monthly = Math.floor(parts.reduce((t, p) => t + p.monthly, 0));
 
@@ -154,7 +162,7 @@ export default function V4Dash() {
           <section className="v4d-back v4-on-ink" data-testid="v4-dash-lost" aria-labelledby="v4d-back-title">
             <div className="v4d-back-top">
               <div>
-                <h1 id="v4d-back-title" className="v4-label">تقدر ترجّع كل شهر</h1>
+                <h1 id="v4d-back-title" className="v4-label">تقدر ترجّع كل شهر{board.month ? `، من كشف ${board.month.short}` : ""}</h1>
                 <p className="v4d-back-sum"><b className="v4-num">{num(monthly)}</b><span className="v4-unit">ر.س</span></p>
               </div>
               {monthly >= 1 && <span className="v4d-pill" data-testid="v4-dash-lost-year"><span className="v4-num">{num(monthly * 12)}</span> ر.س بالسنة</span>}
@@ -163,7 +171,14 @@ export default function V4Dash() {
               <>
                 <div className="v4d-split" aria-hidden>{parts.map((p) => <i key={p.key} style={css({ "--c": p.c, "--f": p.monthly })} />)}</div>
                 <ul className="v4d-parts">
-                  {parts.map((p) => <li key={p.key} data-testid={`v4-dash-part-${p.key}`}><i style={css({ "--c": p.c })} aria-hidden /><span>{p.label}</span><b><span className="v4-num">+{num(p.monthly)}</span> ر.س</b></li>)}
+                  {/* Each part is a way into what makes it (the critic, round 3: the page's headline had no door). */}
+                  {parts.map((p) => (
+                    <li key={p.key} data-testid={`v4-dash-part-${p.key}`}>
+                      <a href={p.to} onClick={(e) => { if (!p.to.startsWith("#")) return; e.preventDefault(); document.querySelector(p.to)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+                        <i style={css({ "--c": p.c })} aria-hidden /><span>{p.label}</span><b><span className="v4-num">+{num(p.monthly)}</span> ر.س</b><ChevronLeft aria-hidden />
+                      </a>
+                    </li>
+                  ))}
                 </ul>
               </>
             ) : (
@@ -186,7 +201,7 @@ export default function V4Dash() {
             {board.analysis && kinds.length > 0 ? (
               <>
                 <p className="v4d-spend-sum">
-                  <b className="v4-num">{num(board.analysis.total)}</b><span className="v4-unit">ر.س</span>
+                  <b className="v4-num">{num(board.analysis.total)}</b><span className="v4-unit">ر.س مشتريات</span>
                   {cmp && Math.abs(cmp.by) >= 1 && <span className={`v4-tag ${cmp.by < 0 ? "" : "v4-tag--lost"}`} data-testid="v4-dash-spend-compare">{`${cmp.by < 0 ? "أقل" : "أكثر"} من ${cmp.before} بـ${num(Math.abs(cmp.by))}\u00a0ر.س`}</span>}
                 </p>
                 <ul className="v4d-kinds">
@@ -205,7 +220,7 @@ export default function V4Dash() {
 
           {next.length > 0 && (
             <section className="v4d-soon" data-testid="v4-dash-next" aria-labelledby="v4d-soon-title">
-              <div className="v4d-head"><h2 id="v4d-soon-title" className="v4-h3">يتجدد قريب</h2><Link href="/v4/subscriptions" className="v4d-link">الكل</Link></div>
+              <div className="v4d-head"><h2 id="v4d-soon-title" className="v4-h3">قريب تدفعه</h2><Link href="/v4/subscriptions" className="v4d-link">الكل</Link></div>
               <ul>
                 {next.map((r) => {
                   const tag = tagOf(r.item);
@@ -215,8 +230,9 @@ export default function V4Dash() {
                         <BrandSign sign={signOf(r.item.ref, undefined, r.item.name)} name={r.item.name} size={36} />
                         {/* Its name under its mark: a letter alone said nothing (the owner, 6 Dec: «اشياء مجهوله»). */}
                         <b className="v4d-soon-name">{r.item.name}</b>
-                        <span className="v4-small">{billLike(r.item) ? `تستحق ${inDaysAr(r.daysLeft)}` : `يتجدد ${inDaysAr(r.daysLeft)}`}</span>
-                        <b><span className="v4-num">{num(amountOf(r.item))}</span> ر.س{r.item.variable ? <span className="v4-small"> تقريباً</span> : null}</b>
+                        <span className="v4-small">{inDaysAr(r.daysLeft)}</span>
+                        <b><span className="v4-num">{num(amountOf(r.item))}</span> ر.س</b>
+                        {r.item.variable && <span className="v4-small">تقريباً</span>}
                         {tag && <span className={`v4d-tag ${tag.cls}`}>{tag.text}</span>}
                       </Link>
                     </li>
@@ -227,7 +243,7 @@ export default function V4Dash() {
           )}
 
           <section className="v4-mod v4d-list" data-testid="v4-dash-plan" aria-labelledby="v4d-subs-title">
-            <div className="v4d-head"><h2 id="v4d-subs-title" className="v4-h3">اشتراكاتك</h2><Link href="/v4/subscriptions" className="v4d-link">الكل</Link></div>
+            <div className="v4d-head"><h2 id="v4d-subs-title" className="v4-h3">اشتراكاتك وفواتيرك</h2><Link href="/v4/subscriptions" className="v4d-link">الكل</Link></div>
             {subs.length === 0 ? (
               <p className="v4-small" data-testid="v4-dash-plan-none">ما أضفت اشتراكات بعد. <Link href="/v4/subscriptions" className="v4d-link">أضف اشتراك</Link></p>
             ) : (
@@ -238,8 +254,10 @@ export default function V4Dash() {
                     <li key={c.id} data-testid={`v4-dash-step-${c.id}`} data-done={s?.done ? "1" : undefined}>
                       <div className="v4d-sub">
                         <BrandSign sign={signOf(c.ref, undefined, c.name)} name={c.name} size={44} />
-                        <span className="v4-row-main"><b>{c.name}</b><span className="v4-small">{everyLabel(c.every)}{c.next ? ` · ${billLike(c) ? "تستحق" : "يتجدد"} ${dayAr(c.next)}` : ""}</span></span>
-                        <span className="v4d-cards-net"><b className="v4-num">{num(c.amount)}</b><span className="v4-small">ر.س</span></span>
+                        <span className="v4-row-main"><b>{c.name}</b>{UNNAMED.test(c.name)
+                          ? <Link href={`/v4/subscriptions?edit=${encodeURIComponent(c.id)}`} className="v4d-name-it">ما عرفنا وش هو · سمّه</Link>
+                          : <span className="v4-small">{everyLabel(c.every)}{c.next ? ` · ${billLike(c) ? "تستحق" : "يتجدد"} ${dayAr(c.next)}` : ""}</span>}</span>
+                        <span className="v4d-cards-net"><b className="v4-num">{num(c.amount)}</b><span className="v4-small">ر.س</span>{c.variable && <span className="v4-small">تقريباً</span>}</span>
                       </div>
                       {s && (
                         <div className={`v4d-save${s.done ? " v4d-save--done" : s.act === "فاوض" ? " v4d-save--talk" : ""}`}>
@@ -280,9 +298,13 @@ export default function V4Dash() {
                 {added.slice(0, 2).map((a) => (
                   <li key={`add-${a.cardId}`} className="v4d-cards-add" data-testid="v4-dash-step-cards">
                     <CardFace card={byId.get(a.cardId)} />
-                    <span className="v4-row-main"><b>نقترح تضيف: {cardName(a.cardId)}</b><span className="v4-small">{a.categoriesAr.length ? `ادفع فيها: ${a.categoriesAr.slice(0, 2).join("، ")} · ` : ""}حسب شروط البنك</span></span>
-                    {/* What it adds to his wallet (the critic: its own net beside «الفرق» read as a bigger gain). */}
-                    {(added.length === 1 ? gapYear : a.gain) >= 1 && <span className="v4d-cards-net"><b className="v4-num v4-gain">+{num(added.length === 1 ? gapYear : a.gain)}</b><span className="v4-small">ر.س لمحفظتك بالسنة</span></span>}
+                    <span className="v4-row-main">
+                      <b>نقترح تضيف: {cardName(a.cardId)}</b>
+                      <span className="v4-small">{a.categoriesAr.length ? `ادفع فيها: ${a.categoriesAr.slice(0, 2).join("، ")}` : "حسب صرفك"}</span>
+                      {/* What it adds to his wallet (the critic: its own net beside «الفرق» read as a bigger gain). */}
+                      {(added.length === 1 ? gapYear : a.gain) >= 1 && <span className="v4d-add-sum"><b className="v4-num v4-gain">+{num(added.length === 1 ? gapYear : a.gain)}</b> ر.س لمحفظتك بالسنة · حسب شروط البنك</span>}
+                      <Link href="/v4/cards" className="v4-btn v4d-act" data-testid={`v4-dash-add-${a.cardId}`}>شوف البطاقة</Link>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -299,11 +321,11 @@ export default function V4Dash() {
                   return (
                     <li key={t.id} className="v4d-tx" data-testid={`v4-dash-op-${t.id}`}>
                       <CatTile cat={t.cat} size={40} />
-                      <span className="v4-row-main"><b>{t.merchant || "عملية"}</b><span className="v4-small">{t.cardId != null ? cardName(t.cardId) : t.debit ? "مدى" : "بدون بطاقة"} · {dayAr(t.at)}</span></span>
+                      <span className="v4-row-main"><b>{t.merchant || "عملية"}</b><span className="v4-small">{t.cardId != null ? payName(t.cardId) : t.debit ? "مدى" : "بدون بطاقة"} · {dayAr(t.at)}</span></span>
                       <span className="v4d-tx-sum">
                         <b><span className="v4-num">{two(t.amount)}</span> ر.س</b>
                         {v?.lostSar != null && v.lostSar >= SHOW_FROM && v.best
-                          ? <span className="v4-tag v4d-tag--talk">{`ب${BANK_SHORT_AR[byId.get(v.best.cardId)?.bank?.slug ?? ""] ?? "بطاقتك الثانية"} يرجع ${moneyAr(v.lostSar)}\u00a0ر.س أكثر`}</span>
+                          ? <span className="v4-tag v4d-tag--talk">{`${BANK_SHORT_AR[byId.get(v.best.cardId)?.bank?.slug ?? ""] ?? "بطاقتك الثانية"} أكثر بـ${moneyAr(v.lostSar)}\u00a0ر.س`}</span>
                           : v?.paid?.sar != null && v.paid.sar > 0 ? <span className="v4-tag">البطاقة الصح</span> : null}
                       </span>
                     </li>

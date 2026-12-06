@@ -109,8 +109,8 @@ export function commitmentsFrom(rows: Recurring[], have: Commitment[], today: st
     const saidName = said && "name" in said ? said.name.replace(/\s+/g, " ").trim().slice(0, 40) : saidService && !saidPlan ? saidService.nameAr : "";
     // A store's charge he did not name says only whose store it went through (6 Dec 2026, the owner: «اشياء مجهوله»):
     // «APPLE.COM/BILL» reads as «اشتراك عبر آبل».
-    // Two unnamed charges through one store are told apart by their amounts, never by «2».
-    const via = (store: string) => `اشتراك عبر ${store} بـ${Math.round(r.amount)} ر.س`;
+    // Two unnamed charges through one store: «اشتراك ثاني عبر آبل», never «… 2».
+    const via = (store: string) => { const first = `اشتراك عبر ${store}`; return !names.has(first) ? first : !names.has(`اشتراك ثاني عبر ${store}`) ? `اشتراك ثاني عبر ${store}` : `اشتراك ثالث عبر ${store}`; };
     const storeName = (n: string): string => (/apple\.com|itunes/i.test(n) ? via("آبل") : /google\s*\*?\s*(?:play|storage)|play\.google/i.test(n) ? via("قوقل") : /national\s*water/i.test(n) ? "المياه الوطنية" : /saudi\s*electric/i.test(n) ? "السعودية للكهرباء" : n);
     const found = saidName.length >= 2 ? saidName : storeName(commitName(r));
     // The plan it is in the catalogue, when its name and its amount say so with nothing guessed; then it carries the

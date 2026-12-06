@@ -175,12 +175,14 @@ export default function V4Subs() {
   useEffect(() => {
     try {
       const q = new URLSearchParams(window.location.search);
-      const alt = q.get("alt"), talk = q.get("talk"), open = q.get("open");
+      const alt = q.get("alt"), talk = q.get("talk"), open = q.get("open"), edit = q.get("edit");
       if (open && state.items.some((x) => x.id === open)) setSeenId(open);
+      const named = edit ? state.items.find((x) => x.id === edit) : undefined;
+      if (named) { setEditing(named); setAdding(true); }
       const c = state.items.find((x) => x.id === (alt ?? talk));
       if (c && alt) setAltId(c.id);
       else if (c && talk) openTalk(c, "dashboard");
-      if (alt || talk || open) window.history.replaceState(null, "", window.location.pathname);
+      if (alt || talk || open || edit) window.history.replaceState(null, "", window.location.pathname);
     } catch { /* no address to read: the page as it is */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -359,7 +361,7 @@ export default function V4Subs() {
                         <span className="v4-row-main"><b>{r.c.name}</b><span className="v4-small">{everyLabel(r.c.every)} · {billOf(r.c)?.nameAr ?? KINDS[kindOf(r.c)].label}{r.c.next && <span className="v4-only-phone"> · {dayAr(r.c.next < today ? today : r.c.next)}</span>}</span></span>
                       </span>
                       <span className="v4-obrow-next v4-small">{r.c.next ? dayAr(r.c.next < today ? today : r.c.next) : "بدون موعد"}</span>
-                      <b className="v4-obrow-sum v4-num">{num(monthlyOf(r.c))}</b>
+                      <b className="v4-obrow-sum"><span className="v4-num">{num(monthlyOf(r.c))}</span> ر.س{r.c.variable && <span className="v4-small"> تقريباً</span>}</b>
                       <span className="v4-obrow-state">{status(r)}<span className="v4-obrow-acts">{!r.fixed && <button type="button" className="v4-textbtn v4-obrow-cancel" onClick={() => setCancelId(r.c.id)} data-testid={`v4-subs-cancel-${r.c.id}`}>إلغاء</button>}<button type="button" className="v4-iconbtn v4-iconbtn--quiet" aria-label={`عدّل ${r.c.name}`} onClick={() => { setEditing(r.c); setAdding(true); }} data-testid={`v4-subs-edit-${r.c.id}`}><Pencil aria-hidden /></button></span></span>
                     </li>
                   );

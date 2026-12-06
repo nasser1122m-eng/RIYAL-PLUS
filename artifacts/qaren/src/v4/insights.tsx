@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { BarChart3, ListFilter } from "lucide-react";
 import { useListCards } from "@workspace/api-client-react";
 import { lostOf, useValues } from "@/components/rp/purchase-values";
@@ -122,6 +122,15 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
   const ops = useMemo(() => [...listed].sort((a, b) => (a.at < b.at ? 1 : -1)).filter(inFocus), [listed, focus, values, twiceKeys]); // eslint-disable-line react-hooks/exhaustive-deps
   const FOCUS_AR: Record<Exclude<Focus, null>, string> = { lost: "اللي ضاع فيها", twice: "المكررة", small: `أقل من ${SMALL_UNDER} ريال` };
   const open = (f: Focus) => { setFocus(f); setAll(true); window.setTimeout(() => document.getElementById("v4-ops-title")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); };
+  // «لوحتي» sends him here on «ادفع ببطاقتك الصح» with «?focus=lost»: the purchases where he lost, listed.
+  useEffect(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get("focus") !== "lost") return;
+      window.history.replaceState(null, "", window.location.pathname);
+      setFocus("lost"); setAll(true);
+      window.setTimeout(() => document.getElementById("v4-ops-title")?.scrollIntoView({ block: "start" }), 900);
+    } catch { /* no address to read: the page as it is */ }
+  }, []);
   const rows = all ? ops : ops.slice(0, SHOWN);
 
   const nothing = !state.set && board.month == null && own.length === 0;

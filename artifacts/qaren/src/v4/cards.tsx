@@ -287,7 +287,7 @@ export default function V4Cards() {
   });
   const planIdle = (wallet?.cards ?? []).filter((c) => !wallet!.guide.some((g) => g.cardId === c.cardId && g.monthly > 0));
   const parts = spend
-    ? [...WALLET_CATS.map((c) => ({ label: c.label, value: spend[c.key] ?? 0, c: catLook(c.key).c })), { label: "باقي مصاريفك", value: Math.max(0, spend.monthlyTotal - WALLET_CATS.reduce((t, c) => t + (spend[c.key] ?? 0), 0)), c: catLook("other").c }].filter((p) => p.value > 0).sort((a, b) => b.value - a.value)
+    ? [...WALLET_CATS.map((c) => ({ label: c.label, value: spend[c.key] ?? 0, c: catLook(c.key).c })), { label: "أخرى", value: Math.max(0, spend.monthlyTotal - WALLET_CATS.reduce((t, c) => t + (spend[c.key] ?? 0), 0)), c: catLook("other").c }].filter((p) => p.value > 0).sort((a, b) => b.value - a.value)
     : [];
 
   return (
@@ -312,7 +312,7 @@ export default function V4Cards() {
           <section className="v4-mod v4-spend" data-testid="v4-cards-spend" aria-label={asked ? "صرفك الشهري بالبطاقة" : "صرف نموذجي بالشهر"}>
             <div className="v4-spend-top">
               <div>
-                <p className="v4-label">{asked ? "متوسط صرفك بالشهر بالبطاقة، مع اشتراكاتك وفواتيرك" : <>صرف نموذجي بالشهر، مو صرفك <span className="v4-tag" data-testid="v4-cards-example">مثال</span></>}</p>
+                <p className="v4-label">{asked ? "متوسط صرفك بالشهر بالبطاقة، مع اشتراكاتك" : <>صرف نموذجي بالشهر، مو صرفك <span className="v4-tag" data-testid="v4-cards-example">مثال</span></>}</p>
                 <Amount value={num(spend.monthlyTotal)} />
               </div>
               {asked
