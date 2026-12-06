@@ -54,7 +54,7 @@ const KINDS: Record<Kind, { label: string; color: string; Icon: LucideIcon }> = 
  */
 const HOME_WORDS = /إيجار|ايجار|rent|كهرباء|electric|مياه|water|غاز|gas/i;
 const POWER = /كهرباء|electric/i, WATER = /مياه|water/i, RENT = /إيجار|ايجار|rent/i, GYM = /fitness|gym|نادي|جيم|نادى/i;
-const SUBS_WORDS = /netflix|shahid|شاهد|osn|disney|spotify|anghami|أنغامي|youtube|apple|icloud|chatgpt|openai|amazon prime|prime video|starzplay|tod\b|gym|fitness|نادي/i;
+const SUBS_WORDS = /netflix|shahid|شاهد|osn|disney|spotify|anghami|أنغامي|youtube|apple|آبل|قوقل|icloud|chatgpt|openai|amazon prime|prime video|starzplay|tod\b|gym|fitness|نادي|اشتراك/i;
 const kindOf = (c: Pick<Commitment, "ref" | "name">): Kind => {
   if (c.ref?.type === "mobile") return "mobile";
   if (c.ref?.type === "service") return "subs";
@@ -142,6 +142,12 @@ export default function V4Subs() {
   }), [active, state.items, today]);
   const sum = useMemo(() => totals(state.items), [state.items]);
   const canSave = useMemo(() => canSaveOf(state.items, today), [state.items, today]);
+  // Where «ممكن توفّر» comes from, one line each (the same parts canSaveOf adds up), so the figure is never a mystery.
+  const saveParts = useMemo(() => activeFirst(state.items).flatMap((c) => {
+    const best = alternativesOf(c, state.items, today).find((a) => a.yearly != null && a.yearly >= 1);
+    const y = wholeRiyals(best?.yearly ?? talkOf(c, state.items, today)?.sure ?? 0);
+    return y >= 1 ? [{ id: c.id, name: c.name, yearly: y, how: best ? "بديل أرخص" : "لو رفضوا التفاوض" }] : [];
+  }).sort((a, b) => b.yearly - a.yearly), [state.items, today]);
   const parts = useMemo(() => {
     const by = new Map<Kind, number>();
     for (const c of active) by.set(kindOf(c), (by.get(kindOf(c)) ?? 0) + monthlyOf(c));
@@ -244,6 +250,12 @@ export default function V4Subs() {
               </div>
               <div className="v4-split" aria-hidden>{parts.map((p) => <i key={p.key} style={css({ "--c": p.color, "--f": p.value })} />)}</div>
               <ul className="v4-month-keys">{parts.map((p) => <li key={p.key}><i className="v4-sq" style={css({ "--c": p.color })} aria-hidden /><span>{p.label}</span><b className="v4-num">{num(p.value)}</b></li>)}</ul>
+              {saveParts.length > 0 && (
+                <details className="v4-saveparts" data-testid="v4-subs-saveparts">
+                  <summary>من وين {`${num(canSave)}`} بالسنة؟</summary>
+                  <ul>{saveParts.map((x) => <li key={x.id}><span>{x.name} <span className="v4-small">· {x.how}</span></span><b className="v4-num">{num(x.yearly)}</b></li>)}</ul>
+                </details>
+              )}
             </section>
 
             <section className="v4-mod v4-cal" data-testid="v4-subs-calendar" aria-label={`تقويم ${MONTHS[cal.month]}`}>

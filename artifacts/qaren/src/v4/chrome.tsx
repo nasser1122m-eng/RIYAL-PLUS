@@ -5,7 +5,8 @@ import { CreditCard, LayoutGrid, PieChart, Plus, Repeat, SlidersHorizontal, User
 import { SAMPLE_OFFERED, V4_HOME, isClosed } from "@/lib/features";
 import { SAMPLE_EVENT, clearSampleFill, guestStartsOver, sampleFilled } from "@/lib/guest";
 import { trackEvent } from "@/lib/analytics";
-import { loadCommit } from "@/lib/commitments";
+import { loadCommit, saveCommit } from "@/lib/commitments";
+import { serviceRefOf } from "@/lib/statement-commitments";
 import { loadDaily } from "@/lib/daily";
 import { loadAsked } from "@/lib/my-wallet";
 import { AddSpendSheet } from "./forms";
@@ -35,11 +36,34 @@ export const SIGN_IN_OPEN = !isClosed("/sign-in");
 export function hasStarted(): boolean {
   try {
     if (!SAMPLE_OFFERED && sampleFilled()) clearSampleFill();
+    yearlyKept();
     return loadAsked() || loadCommit().items.length > 0 || loadDaily().txs.length > 0;
   } catch {
     return false;
   }
 }
+/**
+ * 6 Dec 2026 (the owner's phone: a year of Disney+, 449.90 paid once, followed as 449.90 a month, in «التزاماتك
+ * الشهرية» and «يتجدد قريب … اليوم»). What an older reading of a statement kept that way is read again, once: a payment
+ * with no plan that is no plan of the catalogue a month but is one a year (lib/statement-commitments.ts serviceRefOf)
+ * is that year's plan. A statement read today is already kept so (yearPaidOnce).
+ */
+function yearlyKept(): void {
+  const st = loadCommit();
+  let changed = false;
+  const items = st.items.map((c) => {
+    if (c.ref || c.every !== "month" || c.status !== "active") return c;
+    if (serviceRefOf(c.name, c.amount, "month") != null) return c;
+    const ref = serviceRefOf(c.name, c.amount, "year");
+    if (!ref) return c;
+    changed = true;
+    // Its next payment was a month after the one paid; a year's plan comes back eleven months after that.
+    const next = c.next ? (() => { const [y, m, d] = c.next!.split("-").map(Number); const t = new Date(Date.UTC(y!, m! - 1 + 11, 1)); const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}-${String(Math.min(d!, last)).padStart(2, "0")}`; })() : c.next;
+    return { ...c, every: "year" as const, ref, next };
+  });
+  if (changed) saveCommit({ ...st, items });
+}
+
 export function useStarted(): boolean {
   const [on, setOn] = useState(false);
   useEffect(() => { setOn(hasStarted()); }, []);

@@ -294,7 +294,10 @@ export function StatementSheet({
   // «التزاماتي» then still asks him («سؤال واحد ونشوف لك الأرخص»), as it does for any line it knows nothing of.
   const keptOf = (r: Recurring): Recurring => {
     const line = lines.find((l) => l.key === r.key);
-    return line && (line.his || line.to) ? { ...mainOf(r), needGb: line.needGb } : mainOf(r);
+    // 6 Dec 2026 (the owner, on «ممكن توفّر 3,071»: «خطا … ما صلحتها»): a need we guessed is not his. Of 3,071 a
+    // year, 2,520 was a phone line moved to a cheaper plan at the internet we supposed he uses. Only a need he chose
+    // goes on; without it «التزاماتي» asks him first, and counts no saving for the line until he answers.
+    return line && line.his ? { ...mainOf(r), needGb: line.needGb } : mainOf(r);
   };
   // The ticked rows as they go on to «التزاماتي»: each, and after it what he said its bill carries besides the line.
   const tickedOf = (rows: Recurring[]): Recurring[] => rows.filter((r) => picked.includes(r.key)).flatMap((r) => [keptOf(r), ...partsOf(r)]);
