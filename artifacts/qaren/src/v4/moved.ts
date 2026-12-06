@@ -9,7 +9,8 @@ export function v4For(here: string): string | null {
   if (at("/my-wallet/subscriptions") || at("/commitments")) return "/v4/subscriptions";
   if (at("/my-wallet") || at("/harvest")) return loadAsked() ? "/v4/dashboard" : "/v4/start";
   // 6 Dec 2026 (Renad): «التحليلات» is inside «لوحتي»; the shops and «عروضي» come later, so their addresses open the home.
-  if (at("/daily") || at("/v4/insights")) return "/v4/dashboard";
+  // 6 Dec 2026 (the owner): «المصروفات» is its own tab again, and the older addresses of the spending open it.
+  if (at("/daily") || at("/v4/insights")) return "/v4/spending";
   if (at("/deals") || at("/shops") || at("/v4/shops")) return "/";
   return null;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "wouter";
-import { CreditCard, LayoutGrid, Plus, Repeat, SlidersHorizontal, User } from "lucide-react";
+import { CreditCard, LayoutGrid, PieChart, Plus, Repeat, SlidersHorizontal, User } from "lucide-react";
 import { V4_HOME, isClosed } from "@/lib/features";
 import { SAMPLE_EVENT, clearSampleFill, guestStartsOver, sampleFilled } from "@/lib/guest";
 import { trackEvent } from "@/lib/analytics";
@@ -40,6 +40,7 @@ export function V4Nav({ current }: { current?: "cards" }) {
           <Link href="/v4/cards" aria-current={current === "cards" ? "page" : undefined}>البطاقات</Link>
           <Link href="/v4/subscriptions">الاشتراكات</Link>
           <Link href="/v4/dashboard">لوحتي</Link>
+          <Link href="/v4/spending">المصروفات</Link>
           <Link href="/how-we-compare">كيف نحسب؟</Link>
         </nav>
         <div className="v4-nav-acts">
@@ -57,7 +58,7 @@ export function V4Foot() {
       <div className="v4-wrap">
         <div className="v4-foot-top">
           <div className="v4-foot-brand"><V4Logo /><p className="v4-small">ريال+ منصة معلومات ومقارنة، وليست بنكاً أو مستشاراً مالياً.</p></div>
-          <ul><li>المنتج</li><li><Link href="/v4/cards">البطاقات</Link></li><li><Link href="/v4/subscriptions">الاشتراكات</Link></li><li><Link href="/v4/dashboard">لوحتي</Link></li></ul>
+          <ul><li>المنتج</li><li><Link href="/v4/cards">البطاقات</Link></li><li><Link href="/v4/subscriptions">الاشتراكات</Link></li><li><Link href="/v4/dashboard">لوحتي</Link></li><li><Link href="/v4/spending">المصروفات</Link></li></ul>
           <ul><li>ريال+</li><li><Link href="/about">من نحن</Link></li><li><Link href="/how-we-compare">كيف نحسب؟</Link></li><li><Link href="/contact">تواصل معنا</Link></li></ul>
           <ul><li>قانوني</li><li><Link href="/privacy">سياسة الخصوصية</Link></li><li><Link href="/terms">شروط الاستخدام</Link></li></ul>
         </div>
@@ -75,11 +76,13 @@ export function V4Foot() {
  * Two things the drawing has and the site does not: «ارفع فاتورة» (no such service yet: drawn, marked «قريباً», and
  * it does nothing) and a name with a city under it (the site asks for neither: it reads «حسابي», or «دخول»).
  */
-export type V4Page = "dashboard" | "cards" | "shops" | "subs" | "insights" | "profile";
+export type V4Page = "dashboard" | "cards" | "shops" | "subs" | "insights" | "spending" | "profile";
 const MENU: { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid }[] = [
   { key: "dashboard", label: "لوحتي", href: "/v4/dashboard", Icon: LayoutGrid },
   { key: "cards", label: "البطاقات", href: "/v4/cards", Icon: CreditCard },
   { key: "subs", label: "الاشتراكات", href: "/v4/subscriptions", Icon: Repeat },
+  // 6 Dec 2026, the owner: «ضيف قسم اضافي خليه ادارة المصروفات».
+  { key: "spending", label: "المصروفات", href: "/v4/spending", Icon: PieChart },
 ];
 
 /**

@@ -66,9 +66,15 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
   const today = riyadhNow().slice(0, 10);
   const { data: catalogue = [] } = useListCards({ limit: 250 });
 
-  // The plan: this month, his budget, what he records himself.
-  const cycle = useMemo(() => cycleOf(today, state.startDay), [today, state.startDay]);
-  const own = useMemo(() => planTxs(state.txs), [state.txs]);
+  // The month read as a whole: the one the older board opens on.
+  const board = useMemo(() => boardOf({ txs: state.txs, startDay: state.startDay, today, commitments }), [state.txs, state.startDay, today, commitments]);
+  // The plan: this month, his budget, what he records himself. 6 Dec 2026 (the owner, 12:30: «صفحة ادارة المصروفات
+  // مره مو مرتبه»): with nothing recorded this month yet, the plan reads his statement's month whole, so the page
+  // never opens on a month of zeros.
+  const nowCycle = useMemo(() => cycleOf(today, state.startDay), [today, state.startDay]);
+  const back = useMemo(() => board.month != null && !board.month.current && !planTxs(state.txs).some((t) => inCycle(t, nowCycle)), [board.month, state.txs, nowCycle]);
+  const cycle = back && board.month ? { ...board.month.cycle, dayNo: board.month.cycle.days } : nowCycle;
+  const own = useMemo(() => (back ? state.txs : planTxs(state.txs)), [state.txs, back]);
   const budget = state.set ? budgetOf(state.limits) : null;
   const spent = useMemo(() => spentIn(own, cycle), [own, cycle]);
   const plan = budget != null ? monthPlan(budget, spent, cycle.days, cycle.dayNo) : null;
@@ -82,8 +88,6 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
   const sums = useMemo(() => Array.from({ length: cycle.dayNo }, (_, i) => spentUntil(own, cycle, i + 1)), [own, cycle]);
   const monthName = MONTHS_AR[Number(cycle.start.slice(5, 7)) - 1];
 
-  // The month read as a whole: the one the older board opens on.
-  const board = useMemo(() => boardOf({ txs: state.txs, startDay: state.startDay, today, commitments }), [state.txs, state.startDay, today, commitments]);
   // The list of purchases is this month's when he has any in it (as drawn), else the month the board reads.
   const monthTxs = useMemo(() => state.txs.filter((t) => inCycle(t, cycle)), [state.txs, cycle]);
   const listed = monthTxs.length > 0 ? monthTxs : board.txs;
@@ -145,7 +149,7 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
               {plan ? (
                 <>
                   <b>صرفت <span className="v4-num">{num(plan.spent)}</span> ر.س من ميزانية <span className="v4-num">{num(plan.budget)}</span>: {paceAr(plan)}</b>
-                  <span className="v4-small">{fastest ? `${catLabel(fastest.key)}: زايد ${moneyAr(fastest.gap)} ريال عن خطته حتى اليوم.` : "كل البنود على خطتها حتى اليوم."}</span>
+                  <span className="v4-small">{fastest ? `${catLabel(fastest.key)}: زايد ${moneyAr(fastest.gap)} ريال عن خطته${back ? " في الشهر" : " حتى اليوم"}.` : back ? "كل البنود على خطتها في الشهر." : "كل البنود على خطتها حتى اليوم."}</span>
                 </>
               ) : (
                 <>
@@ -154,7 +158,7 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
                 </>
               )}
             </div>
-            {fastest && <span className="v4-tag v4-tag--lost" data-testid="v4-insights-fast">{`${catLabel(fastest.key)} أسرع من المعدل`}</span>}
+            {fastest && <span className="v4-tag v4-tag--lost" data-testid="v4-insights-fast">{back ? `${catLabel(fastest.key)} فوق ميزانيتها` : `${catLabel(fastest.key)} أسرع من المعدل`}</span>}
             <button type="button" className="v4-btn v4-btn--second" data-testid="v4-insights-link-cap" onClick={() => setBudgeting(true)}>{fastest ? `اضبط سقف ${catLabel(fastest.key)}` : plan ? "تعديل الميزانية" : "حدّد ميزانيتك"}</button>
           </section>
 
@@ -164,7 +168,7 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
                 <div>
                   <h2 id="v4-cum-title" className="v4-h3">الصرف التراكمي في {monthName}</h2>
                   <p className="v4-amount"><b className="v4-num v4-figure">{num(spent)}</b><span className="v4-unit">ر.س</span></p>
-                  <p className="v4-small">حتى اليوم <span className="v4-num">{cycle.dayNo}</span>{plan ? <> · {plan.left >= 0 ? "باقي لك" : "تجاوزت ميزانيتك بـ"} <span className="v4-num">{num(Math.abs(plan.left))}</span> من <span className="v4-num">{num(plan.budget)}</span></> : null}</p>
+                  <p className="v4-small">{back ? "الشهر كامل" : <>حتى اليوم <span className="v4-num">{cycle.dayNo}</span></>}{plan ? <> · {plan.left >= 0 ? "باقي لك" : "تجاوزت ميزانيتك بـ"} <span className="v4-num">{num(Math.abs(plan.left))}</span> من <span className="v4-num">{num(plan.budget)}</span></> : null}</p>
                 </div>
                 <p className="v4-cum-keys" aria-hidden><span><i data-k="line" />فعلي</span>{budget != null && <span><i data-k="pace" />وتيرة الميزانية</span>}</p>
               </div>
@@ -179,7 +183,7 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
               )}
             </section>
             <section className="v4-mod v4-bud" data-testid="v4-insights-budget" aria-labelledby="v4-bud-title">
-              <div className="v4-bud-top"><h2 id="v4-bud-title" className="v4-h3">الميزانية حسب البند</h2>{state.set && <span className="v4-small">المتوقع حتى اليوم <span className="v4-num">{Math.round((cycle.dayNo / cycle.days) * 100)}</span>٪</span>}</div>
+              <div className="v4-bud-top"><h2 id="v4-bud-title" className="v4-h3">الميزانية حسب البند</h2>{state.set && !back && <span className="v4-small">المتوقع حتى اليوم <span className="v4-num">{Math.round((cycle.dayNo / cycle.days) * 100)}</span>٪</span>}</div>
               {!state.set ? (
                 <p className="v4-small" data-testid="v4-insights-budget-none">ما حدّدت ميزانية لكل بند. <button type="button" className="v4-textbtn" onClick={() => setBudgeting(true)}>حدّد ميزانيتك</button></p>
               ) : (
@@ -189,7 +193,7 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
                     return (
                       <li key={l.key} data-testid={`v4-insights-bud-${l.key}`} data-fast={l.fast ? "1" : undefined}>
                         <p>
-                          <span className="v4-bud-name"><I aria-hidden /><b>{catLabel(l.key)}</b>{l.fast && <span className="v4-tag v4-tag--lost">أسرع من المعدل</span>}</span>
+                          <span className="v4-bud-name"><I aria-hidden /><b>{catLabel(l.key)}</b>{l.fast && <span className="v4-tag v4-tag--lost">{back ? "فوق ميزانيتها" : "أسرع من المعدل"}</span>}</span>
                           <span className="v4-small"><b className="v4-num">{num(l.spent)}</b> من <span className="v4-num">{num(l.limit)}</span></span>
                         </p>
                         <span className="v4-track" aria-hidden><i style={css({ "--w": `${l.limit > 0 ? Math.min(100, (l.spent / l.limit) * 100) : 100}%` })} /></span>
