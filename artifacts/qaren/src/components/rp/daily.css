@@ -347,6 +347,9 @@
 :root:not(#_):not(#_):not(#_) .st-pitch-figure small { flex-basis: 100%; color: var(--seal-cream, var(--o-f3fbf6, #f3fbf6)); font-size: 18px; font-weight: 700; line-height: 1.5; }
 :root:not(#_):not(#_):not(#_) .st-pitch-coin { flex: none; width: 36px; height: 36px; color: var(--seal-mint, var(--o-f2d88e, #f2d88e)); }
 :root:not(#_):not(#_):not(#_) .st-pitch-month { color: var(--seal-cream, var(--o-f3fbf6, #f3fbf6)); font-size: 20px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_) .st-pitch-plus { display: none; }
+:root:not(#_):not(#_):not(#_) .st-pitch-figure small svg { display: inline-block; width: 26px; height: 26px; vertical-align: middle; }
+:root:not(#_):not(#_):not(#_) .st-pitch-month svg { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; }
 :root:not(#_):not(#_):not(#_) .st-pitch-month b { color: var(--seal-mint, var(--o-f2d88e, #f2d88e)); font-size: 26px; font-variant-numeric: tabular-nums; }
 :root:not(#_):not(#_):not(#_) .st-pitch-how { margin-top: 12px; padding-top: 12px; width: 100%; border-top: 1px solid rgb(243 251 246 / .18); color: var(--seal-cream, var(--o-f3fbf6, #f3fbf6)); font-size: 23px; font-weight: 700; line-height: 1.45; text-wrap: balance; }
 :root:not(#_):not(#_):not(#_) .st-pitch-parts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }

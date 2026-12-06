@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { SaudiRiyal, ShieldCheck } from "lucide-react";
 
 import { useCountUp, useHoldings } from "@/components/rp/wallet-phone";
 import { trackEvent } from "@/lib/analytics";
@@ -118,14 +118,17 @@ export function StatementPitch({
 
   return (
     <section className="st-pitch" aria-label="كم تقدر توفّر" data-testid="statement-pitch">
-      <p className="st-pitch-lead">تقدر توفّر لغاية</p>
+      <p className="st-pitch-lead">تقدر توفّر بالشهر لغاية</p>
+      {/* 6 Dec 2026 (a team member: «حط علامة الريال السعودي الجديد… وعلى يمين الرقم علامة زائد من ريال بلس»): the
+          site's plus, the figure, and the riyal's sign in place of the word. */}
       <p className="st-pitch-figure" data-testid="statement-pitch-monthly" data-value={pitch.monthly}>
         <BackCoin />
+        <span className="st-pitch-plus" aria-hidden>+</span>
         <b>{moneyAr(shown)}</b>
-        <small>ريال بالشهر</small>
+        <small><SaudiRiyal role="img" aria-label="ريال" /></small>
       </p>
       <p className="st-pitch-month" data-testid="statement-pitch-yearly" data-value={pitch.yearly}>
-        <b>{moneyAr(pitch.yearly)}</b> ريال بالسنة
+        <b>{moneyAr(pitch.yearly)}</b> <SaudiRiyal role="img" aria-label="ريال" /> بالسنة
       </p>
       {!how && pitch.cards > 0 && pitch.subs > 0 ? (
         <ul className="st-pitch-parts" data-testid="statement-pitch-parts">
