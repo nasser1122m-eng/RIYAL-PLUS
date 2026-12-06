@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, Copy, CreditCard, Droplets, Dumbbell, HelpCircle, Home, Pencil, Plus, Smartphone, Tv, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Copy, CreditCard, Droplets, Dumbbell, HelpCircle, Home, Landmark, Pencil, Plus, Smartphone, Tv, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
+import { KButton, KSheet } from "@/components/kit";
 import { V4App, V4_START } from "@/v4/chrome";
 import { AddCommitSheet } from "@/v4/forms";
 import { AltWindow, BrandSign, signOf } from "@/v4/alt";
@@ -10,7 +11,7 @@ import { trackEvent } from "@/lib/analytics";
 import "@/components/rp/commitments.css";
 import { activeFirst, advance, alternativesOf, amountOf, everyLabel, isOver, loadCommit, monthlyOf, saveCommit, totals, type Alternative, type Commitment } from "@/lib/commitments";
 import { riyadhNow } from "@/lib/daily";
-import { backed, canSaveOf, talkKind, talkOf } from "@/lib/negotiate";
+import { backed, canSaveOf, operatorOf, talkKind, talkOf } from "@/lib/negotiate";
 import { usePageMeta } from "@/lib/page-meta";
 import { BILL_TYPES, wholeRiyals } from "@/lib/subs-catalog";
 import "@/v4/v4.css";
@@ -37,18 +38,47 @@ const WEEK = ["ح", "ن", "ث", "ر", "خ", "ج", "س"];
 const dayAr = (iso: string): string => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
 
 /** What a commitment is, as the older page groups them (components/rp/commitments.tsx); the colours are the new look's, none of them green. */
-type Kind = "home" | "mobile" | "subs" | "card" | "other";
+type Kind = "home" | "mobile" | "subs" | "loan" | "card" | "other";
 const KINDS: Record<Kind, { label: string; color: string; Icon: LucideIcon }> = {
   home: { label: "فواتير البيت", color: "var(--v4-sky)", Icon: Home },
-  mobile: { label: "الجوال", color: "var(--v4-violet)", Icon: Smartphone },
+  mobile: { label: "الجوال والإنترنت", color: "var(--v4-violet)", Icon: Smartphone },
   subs: { label: "الاشتراكات", color: "var(--v4-amber)", Icon: Tv },
+  loan: { label: "أقساط وتأمين", color: "#6172F3", Icon: Landmark },
   card: { label: "رسوم البطاقات", color: "#98A1AE", Icon: CreditCard },
   other: { label: "أخرى", color: "var(--v4-inv-3)", Icon: Wallet },
 };
-const kindOf = (c: Pick<Commitment, "ref">): Kind => (c.ref?.type === "mobile" ? "mobile" : c.ref?.type === "service" ? "subs" : c.ref?.type === "bill" ? "home" : c.ref?.type === "card" ? "card" : "other");
+/**
+ * 6 Dec 2026 (the owner: «اشياء مجهوله»): a payment read from his statement carries no plan, so it was «أخرى» though
+ * its name says what it is. By its plan when it has one, else by its name: a phone company, a bill of the house, an
+ * instalment or insurance, a gym or a streaming service.
+ */
+const HOME_WORDS = /إيجار|ايجار|rent|كهرباء|electric|مياه|water|غاز|gas/i;
+const POWER = /كهرباء|electric/i, WATER = /مياه|water/i, RENT = /إيجار|ايجار|rent/i, GYM = /fitness|gym|نادي|جيم|نادى/i;
+const SUBS_WORDS = /netflix|shahid|شاهد|osn|disney|spotify|anghami|أنغامي|youtube|apple|icloud|chatgpt|openai|amazon prime|prime video|starzplay|tod\b|gym|fitness|نادي/i;
+const kindOf = (c: Pick<Commitment, "ref" | "name">): Kind => {
+  if (c.ref?.type === "mobile") return "mobile";
+  if (c.ref?.type === "service") return "subs";
+  if (c.ref?.type === "bill") return "home";
+  if (c.ref?.type === "card") return "card";
+  if (NEVER.test(c.name)) return "loan";
+  if (operatorOf({ ref: c.ref, name: c.name }) != null) return "mobile";
+  if (HOME_WORDS.test(c.name)) return "home";
+  if (SUBS_WORDS.test(c.name)) return "subs";
+  return "other";
+};
 const BILL_ICON: Record<string, LucideIcon> = { rent: Home, power: Zap, water: Droplets, gym: Dumbbell, help: Users };
 const billOf = (c: Commitment) => (c.ref?.type === "bill" ? (BILL_TYPES.find((b) => b.id === (c.ref as { bill: string }).bill) ?? null) : null);
-const iconOf = (c: Commitment): LucideIcon => (c.ref?.type === "bill" ? (BILL_ICON[c.ref.bill] ?? Home) : c.ref ? KINDS[kindOf(c)].Icon : HelpCircle);
+const iconOf = (c: Commitment): LucideIcon => {
+  if (c.ref?.type === "bill") return BILL_ICON[c.ref.bill] ?? Home;
+  if (POWER.test(c.name)) return Zap;
+  if (WATER.test(c.name)) return Droplets;
+  if (RENT.test(c.name)) return Home;
+  if (GYM.test(c.name)) return Dumbbell;
+  const k = kindOf(c);
+  return k === "other" ? HelpCircle : KINDS[k].Icon;
+};
+/** A bill of the house (by its plan or its name): drawn by its own icon, never by a letter. */
+const houseBill = (c: Commitment): boolean => !!billOf(c) || POWER.test(c.name) || WATER.test(c.name) || RENT.test(c.name);
 /** Insurance and instalments, by the words such a commitment is named with (lib/negotiate.ts keeps the same list): followed, nothing suggested. */
 const NEVER = /تأمين|تامين|insurance|قسط|اقساط|أقساط|تقسيط|installment|instalment|تمويل|قرض|loan|tabby|tamara|تابي|تمارا/i;
 
@@ -95,6 +125,10 @@ export default function V4Subs() {
     setState(next);
   };
   const [altId, setAltId] = useState<string | null>(null);
+  // 6 Dec 2026 (the owner: «ما يمدي الغي اشتراكتي من التطبيق»): the site cancels nothing for him (his rule since
+  // 29 Nov); the window says where he cancels it, and «ألغيته» takes it out of what he pays each month.
+  const [cancelId, setCancelId] = useState<string | null>(null);
+  const cancelling = cancelId ? (state.items.find((c) => c.id === cancelId) ?? null) : null;
   const [talkId, setTalkId] = useState<string | null>(null);
   const today = riyadhNow().slice(0, 10);
   const active = useMemo(() => activeFirst(state.items), [state.items]);
@@ -158,6 +192,14 @@ export default function V4Subs() {
       </header>
       {/* What he adds is read when the page opens: it opens again. */}
       <AddCommitSheet open={adding} onOpenChange={setAdding} onSaved={() => window.location.reload()} item={editing} />
+      <KSheet open={cancelling != null} onOpenChange={(v) => !v && setCancelId(null)} title={cancelling ? `إلغاء ${cancelling.name}` : "إلغاء"}>
+        <div className="v4-cancel" data-testid="v4-subs-cancel-sheet">
+          <p>ريال+ ما يلغي عنك ولا يدخل حساباتك. ألغه بنفسك من تطبيق الشركة أو موقعها، ولو اشتركت من متجر التطبيقات فمن إعدادات الاشتراكات في جوالك.</p>
+          <p>بعد ما تلغيه اضغط «ألغيته»: ينشال من التزاماتك ومن مجموع الشهر.</p>
+          <KButton block onClick={() => { if (cancelling) change(cancelling.id, (x) => ({ ...x, status: "cancelled" })); setCancelId(null); }} testId="v4-subs-cancel-done">ألغيته</KButton>
+          <KButton variant="secondary" block onClick={() => setCancelId(null)} testId="v4-subs-cancel-back">لسا</KButton>
+        </div>
+      </KSheet>
       <AltWindow
         item={alting}
         all={state.items}
@@ -262,12 +304,12 @@ export default function V4Subs() {
                   return (
                     <li className="v4-obrow" key={r.c.id} data-testid={`v4-subs-row-${r.c.id}`}>
                       <span className="v4-obrow-what">
-                        {signOf(r.c.ref, undefined, r.c.name) || !billOf(r.c) ? <BrandSign sign={signOf(r.c.ref, undefined, r.c.name)} name={r.c.name} size={40} /> : <span className="v4-icon v4-icon--tile v4-icon--bill" aria-hidden><I /></span>}
+                        {signOf(r.c.ref, undefined, r.c.name) || !houseBill(r.c) ? <BrandSign sign={signOf(r.c.ref, undefined, r.c.name)} name={r.c.name} size={40} /> : <span className="v4-icon v4-icon--tile v4-icon--bill" aria-hidden><I /></span>}
                         <span className="v4-row-main"><b>{r.c.name}</b><span className="v4-small">{everyLabel(r.c.every)} · {billOf(r.c)?.nameAr ?? KINDS[kindOf(r.c)].label}{r.c.next && <span className="v4-only-phone"> · {dayAr(r.c.next < today ? today : r.c.next)}</span>}</span></span>
                       </span>
                       <span className="v4-obrow-next v4-small">{r.c.next ? dayAr(r.c.next < today ? today : r.c.next) : "بدون موعد"}</span>
                       <b className="v4-obrow-sum v4-num">{num(monthlyOf(r.c))}</b>
-                      <span className="v4-obrow-state">{status(r)}<button type="button" className="v4-iconbtn v4-iconbtn--quiet" aria-label={`عدّل ${r.c.name}`} onClick={() => { setEditing(r.c); setAdding(true); }} data-testid={`v4-subs-edit-${r.c.id}`}><Pencil aria-hidden /></button></span>
+                      <span className="v4-obrow-state">{status(r)}<span className="v4-obrow-acts">{!r.fixed && <button type="button" className="v4-textbtn v4-obrow-cancel" onClick={() => setCancelId(r.c.id)} data-testid={`v4-subs-cancel-${r.c.id}`}>إلغاء</button>}<button type="button" className="v4-iconbtn v4-iconbtn--quiet" aria-label={`عدّل ${r.c.name}`} onClick={() => { setEditing(r.c); setAdding(true); }} data-testid={`v4-subs-edit-${r.c.id}`}><Pencil aria-hidden /></button></span></span>
                     </li>
                   );
                 })}

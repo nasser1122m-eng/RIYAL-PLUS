@@ -1430,3 +1430,7 @@ html.v4-on:not(#_):not(#_) :is(.rp-public, .rp-public-portal, .v4-old) {
 .v4 .v4d-kinds p > span .v4-cattile { border-radius: 8px; }
 .v4 .v4-spend + .v4-textbtn, .v4 .v4-spend .v4-textbtn { justify-self: start; }
 .v4 .v4-gate { max-width: 560px; display: grid; gap: 12px; justify-items: start; padding: 28px; }
+.v4 .v4-obrow-acts { display: inline-flex; align-items: center; gap: 4px; }
+.v4 .v4-obrow-cancel { font-size: 14px; color: #B42318; text-decoration: none; padding-inline: 8px; }
+html.v4-on .k-sheet .v4-cancel { display: grid; gap: 12px; font-size: 15px; line-height: 1.7; }
+.v4 .v4d-soon li b.v4d-soon-name { font-size: 14px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -20,6 +20,7 @@ import { applyBudget, applyCommitments, applyOps, applyWallet } from "@/lib/stat
 import { hasContent, readLocalSaved } from "@/lib/saved-sync";
 import { sampleGrid } from "@/lib/statement-sample";
 import { opsFrom, type PaidWith } from "@/lib/statement-ops";
+import { paidMap } from "@/lib/statement-cards";
 import { cardsMonthly, lineBrand, linesBack, needAr, startNeed } from "@/lib/statement-pitch";
 import { BILLER_AR, COMMON_VIA, EXTRA_PICKS, billerOf, extraRows, extrasSum, guessesFor, knownVia, loadVia, newExtra, repick, saveVia, servicesVia, shown, splits, whatAr, whatOf, type Biller, type Extra } from "@/lib/statement-via";
 import { nextOf, yearPaidOnce } from "@/lib/statement-commitments";
@@ -163,7 +164,7 @@ export function StatementSheet({
      * `monthly` is his month of purchases (the budget of «صرفي»). `forCards` is what his cards are worked out on: the
      * same with the repeating payments a card pays for, the spending the figure on the sheet counted.
      */
-    onNext: (monthly: Record<DailyCat, number>, ticked: Recurring[], ops: DailyTx[], forCards: Record<DailyCat, number>) => void;
+    onNext: (monthly: Record<DailyCat, number>, ticked: Recurring[], ops: DailyTx[], forCards: Record<DailyCat, number>, cards?: { ids: number[]; mada: string[] }) => void;
     /** A file we could not read must not be the end of the way: the questions, in place of the statement. */
     onSkip?: () => void;
   };
@@ -444,7 +445,7 @@ export function StatementSheet({
     trackEvent("statement_next", {});
     const ticked = tickedOf(sum.recurring);
     // `pitchRows`: the rows the figure above is worked out on, with what he said of each.
-    next.onNext(sum.monthly, ticked, plan?.add ?? [], cardsMonthly(sum.monthly, pitchRows));
+    next.onNext(sum.monthly, ticked, plan?.add ?? [], cardsMonthly(sum.monthly, pitchRows), named ? namedCards : undefined);
     onOpenChange(false);
     reset();
   };
@@ -470,22 +471,31 @@ export function StatementSheet({
   // among his. A statement that prints a balance after each row is an account's; one card in his wallet is the likely
   // one for a card's statement.
   const heldIds = useMemo(() => (open ? loadChoice().ids : []), [open]);
-  const { data: catalog = [] } = useListCards({ limit: 250 }, { query: { enabled: open && heldIds.length > 0, queryKey: getListCardsQueryKey({ limit: 250 }) } });
+  const { data: catalog = [] } = useListCards({ limit: 250 }, { query: { enabled: open, queryKey: getListCardsQueryKey({ limit: 250 }) } });
+  // 6 Dec 2026 (the owner: «كل عملية تبيّن بأي بطاقة»): a statement that names the card on each row says which card
+  // paid each purchase, and the cards he pays with are his cards: nothing is asked of him about either.
+  const byCard = useMemo(() => paidMap(span?.txs.map((t) => t.card) ?? [], catalog), [span, catalog]);
+  const named = !!span && byCard.size > 0 && span.txs.filter((t) => t.card && byCard.has(t.card)).length >= span.txs.length * 0.5;
+  const namedCards = useMemo(() => {
+    const ids = new Set<number>(); const mada = new Set<string>();
+    for (const p of byCard.values()) { if ("cardId" in p) ids.add(p.cardId); else if (p.mada) mada.add(p.mada); }
+    return { ids: [...ids], mada: [...mada] };
+  }, [byCard]);
   const myCards = useMemo(() => heldIds.flatMap((id) => catalog.filter((c) => c.id === id).map((c) => ({ id, name: shortCardName(c.nameAr, c.bank?.slug) }))), [heldIds, catalog]);
   const [paidPick, setPaidPick] = useState<string | null>(null);
   // With several cards of his and no balance in the statement, it cannot be known: he is asked, once, before the
   // purchases are added (a wrong card would make every lost riyal wrong, and no card would show none). As a step of
   // «بطاقاتي» nothing waits on it: «صرفي» asks there, when his cards are known.
-  const paidGuess = proof ? "debit" : myCards.length === 1 ? String(myCards[0]!.id) : myCards.length === 0 || next ? "other" : "";
+  const paidGuess = named ? "other" : proof ? "debit" : myCards.length === 1 ? String(myCards[0]!.id) : myCards.length === 0 || next ? "other" : "";
   const paidKey = paidPick != null && (paidPick === "debit" || paidPick === "other" || myCards.some((c) => String(c.id) === paidPick)) ? paidPick : paidGuess;
   const leave = useMemo(() => new Set((sum?.recurring ?? []).filter((r) => picked.includes(r.key)).map((r) => r.key.replace(/ #\d+$/, ""))), [sum, picked]);
   const plan = useMemo(() => {
     if (!span || !sum) return null;
     const paid: PaidWith = paidKey === "debit" ? "debit" : paidKey === "other" || paidKey === "" ? null : { cardId: Number(paidKey) };
-    return opsFrom(span.txs, { answered, stores: known, verdicts, paid, leave, have: loadDaily().txs });
+    return opsFrom(span.txs, { answered, stores: known, verdicts, paid, leave, have: loadDaily().txs, byCard: named ? byCard : undefined });
     // `done.ops`: once they are added, «صرفي» holds them, and the count to add is read again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [span, sum, answered, known, verdicts, paidKey, leave, done.ops]);
+  }, [span, sum, answered, known, verdicts, paidKey, leave, done.ops, named, byCard]);
   const privacy = (
     <p className="st-private">
       <ShieldCheck aria-hidden />
@@ -599,7 +609,9 @@ export function StatementSheet({
     <section key="ops" className="st-part" aria-labelledby="st-o" data-testid="statement-ops">
       <h3 id="st-o">عملياتك في «صرفي»</h3>
       <p className="st-note">نضيف مشترياتك لشهورك في «صرفي»: كل شهر بتحليله، وكل عملية ومعها كم ضاع عليك فيها.</p>
-      {plan.add.length > 0 || done.ops != null ? (
+      {named ? (
+        <p className="st-note" data-testid="statement-paid-named">كل عملية انحسبت على البطاقة المكتوبة جنبها في الكشف.</p>
+      ) : plan.add.length > 0 || done.ops != null ? (
         <label className="st-paid">
           <span>دفعتها بـ</span>
           <select value={paidKey} onChange={(e) => setPaidPick(e.target.value)} disabled={done.ops != null} data-testid="select-statement-paid">

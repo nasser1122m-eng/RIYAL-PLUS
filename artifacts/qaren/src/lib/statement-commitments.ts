@@ -107,7 +107,10 @@ export function commitmentsFrom(rows: Recurring[], have: Commitment[], today: st
     const saidService = said && "service" in said ? SERVICES.find((s) => s.id === said.service) : undefined;
     const saidPlan = said && "service" in said && said.plan ? saidService?.plans.find((p) => p.id === said.plan) : undefined;
     const saidName = said && "name" in said ? said.name.replace(/\s+/g, " ").trim().slice(0, 40) : saidService && !saidPlan ? saidService.nameAr : "";
-    const found = saidName.length >= 2 ? saidName : commitName(r);
+    // A store's charge he did not name says only whose store it went through (6 Dec 2026, the owner: «اشياء مجهوله»):
+    // «APPLE.COM/BILL» reads as «اشتراك عبر آبل».
+    const storeName = (n: string): string => (/apple\.com|itunes/i.test(n) ? "اشتراك عبر آبل" : /google\s*\*?\s*(?:play|storage)|play\.google/i.test(n) ? "اشتراك عبر قوقل" : n);
+    const found = saidName.length >= 2 ? saidName : storeName(commitName(r));
     // The plan it is in the catalogue, when its name and its amount say so with nothing guessed; then it carries the
     // catalogue's own name, as one added from the ready list does.
     const service: Extract<Ref, { type: "service" }> | null = saidService && saidPlan ? { type: "service", service: saidService.id, plan: saidPlan.id } : r.kind === "sub" && !r.person && !said ? serviceRefOf(found, r.amount, r.every) : null;

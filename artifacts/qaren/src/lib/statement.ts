@@ -47,6 +47,8 @@ export interface StatementTx {
    * and `amount` stays what the shop took (see foldFees).
    */
   fee?: number;
+  /** The words of the statement's own card column («البطاقة», «Card»), when it has one: which card paid (lib/statement-cards.ts). */
+  card?: string;
 }
 
 export interface StatementRead {
@@ -213,6 +215,8 @@ const MCC = /\bMCC\s*[-:]?\s*(\d{4})\b/i;
 const ABROAD = /((?:شراء|مشتريات)[^،,]{0,25}دولي|international\s+(?:purchase|pos|transaction)|\bintl\b|\b(?:USD|EUR|GBP|AED|KWD|BHD|QAR|OMR|EGP|JOD|TRY|INR|CHF|JPY|CNY|CAD|AUD)\s*:\s*\d)/i;
 /** A column that names the money each row was paid in. */
 const HEAD_CURRENCY = /^(?:currency|ccy|العملة|عملة)$/i;
+/** A column that names the card each purchase was paid with (6 Dec 2026). */
+const HEAD_CARD = /^(?:البطاقة|بطاقة|بطاقة الدفع|اسم البطاقة|card|card name|paid with)$/i;
 const RIYALS = /^(?:SAR|SR|ر\.?\s?س\.?|ريال|﷼)?$/i;
 /**
  * The statement's own lines inside its table: a balance carried over, a total. Never a payment. (The Arabic for an
@@ -382,6 +386,8 @@ interface Row {
   balance: number | null;
   /** The money the row was paid in, from a column that names it; empty when the statement has none. */
   cur: string;
+  /** The card column's words; empty when the statement has none. */
+  card: string;
 }
 
 /** The statement's rows, once the file is a table: a header when it has one, then a date, a description and an amount in each row. */
@@ -450,7 +456,8 @@ export function readRows(grid: Grid): StatementRead {
   // The description. A table may hold several columns of words (a kind of transaction, the shop, a channel): the
   // shop is the one whose words change most from row to row, unless the header's own description does about as
   // well. A column of references changes on every row and says nothing, so it is never the one.
-  const taken = new Set([cDate, cOut, cIn, cAmount, cBalance, cWay, cCur, ...amounts]);
+  const cCard = head ? head.findIndex((c, i) => i !== cWay && HEAD_CARD.test(c.trim())) : -1;
+  const taken = new Set([cDate, cOut, cIn, cAmount, cBalance, cWay, cCur, cCard, ...amounts]);
   const wordy = (i: number): boolean => {
     const cells = filled(i);
     return cells.length > 0 && cells.filter((c) => dateOf(c) == null && amountOf(c) == null).length >= cells.length * 0.5 && !(head && HEAD_DATE.test(head[i] ?? ""));
@@ -486,7 +493,7 @@ export function readRows(grid: Grid): StatementRead {
     const text = (cText >= 0 ? r[cText] : undefined) || [...loose].sort((a, b) => b.length - a.length)[0] || "";
     const words = (head ? textCols.map((i) => r[i] ?? "").filter((c) => c && !isCode(c)) : loose).join(" ");
     const way = cWay >= 0 ? (WAY_OUT.test(r[cWay] ?? "") ? "out" : WAY_IN.test(r[cWay] ?? "") ? "in" : null) : null;
-    const row: Row = { date, text, words: words || text, way, out: null, inn: null, amount: null, balance: cBalance >= 0 ? balanceOf(r[cBalance] ?? "") : null, cur: cCur >= 0 ? (r[cCur] ?? "").trim() : "" };
+    const row: Row = { date, text, words: words || text, way, out: null, inn: null, amount: null, balance: cBalance >= 0 ? balanceOf(r[cBalance] ?? "") : null, cur: cCur >= 0 ? (r[cCur] ?? "").trim() : "", card: cCard >= 0 ? (r[cCard] ?? "").trim() : "" };
     if (cOut >= 0) {
       row.out = amountOf(r[cOut] ?? "")?.value ?? null;
       row.inn = cIn >= 0 ? (amountOf(r[cIn] ?? "")?.value ?? null) : null;
@@ -624,7 +631,7 @@ export function readRows(grid: Grid): StatementRead {
     if ((BANK_FEE.test(x.words) && !BOUGHT.test(x.words)) || CASH_KIND.test(x.words) || (mccKind(mcc) === "own" && !LOAN_NAMES.test(x.words))) return void out.ignored++;
     const abroad = !RIYALS.test(x.cur) || ABROAD.test(x.words);
     feeSaid.push(FEE_WORD.test(x.words) && !BOUGHT.test(x.words));
-    out.txs.push({ date: x.date, merchant: shopOf(x.text), amount, ...(MOVE.test(x.words) ? { move: true } : {}), ...(PERSON.test(x.words) ? { person: true } : {}), ...(ONLINE.test(x.words) ? { online: true } : {}), ...(abroad ? { abroad: true } : {}), ...(mcc ? { mcc } : {}) });
+    out.txs.push({ date: x.date, merchant: shopOf(x.text), amount, ...(MOVE.test(x.words) ? { move: true } : {}), ...(PERSON.test(x.words) ? { person: true } : {}), ...(ONLINE.test(x.words) ? { online: true } : {}), ...(abroad ? { abroad: true } : {}), ...(mcc ? { mcc } : {}), ...(x.card ? { card: x.card } : {}) });
   });
   if (own > 0) out.own = own;
   // A purchase's fee printed on its own row goes with its purchase (foldFees).

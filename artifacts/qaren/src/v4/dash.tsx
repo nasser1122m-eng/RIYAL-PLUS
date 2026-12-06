@@ -182,6 +182,8 @@ export default function V4Dash() {
                   return (
                     <li key={r.key} className={`v4-mod${tag ? " v4d-soon--flag" : ""}`}>
                       <BrandSign sign={signOf(r.item.ref, undefined, r.item.name)} name={r.item.name} size={36} />
+                      {/* Its name under its mark: a letter alone said nothing (the owner, 6 Dec: «اشياء مجهوله»). */}
+                      <b className="v4d-soon-name">{r.item.name}</b>
                       <span className="v4-small">{r.daysLeft <= 0 ? "اليوم" : r.daysLeft === 1 ? "بكرة" : `بعد ${r.daysLeft} يوم`}</span>
                       <b><span className="v4-num">{num(amountOf(r.item))}</span> ر.س</b>
                       {tag && <span className={`v4d-tag ${tag.cls}`}>{tag.text}</span>}
