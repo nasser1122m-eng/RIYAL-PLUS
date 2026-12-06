@@ -103,11 +103,23 @@ export default function V4Dash() {
   }, [commits, saves]);
 
   const guide = reply?.holdings?.guide ?? [];
+  // 6 Dec 2026 (the owner: «بطاقاتك كم ترجع لك في لوحتي مختلف عن الأرقام الموجودة في صفحة بطاقاتي»): every card
+  // figure here is the cards page's own (v4/cards.tsx), in its unit, a year: his wallet's return (holdings.net), each
+  // card's (its net in that wallet), the suggested wallet's and the difference (suggested.gap). A suggested card is
+  // shown with its net in the suggested wallet, as that page lists it, never with the engine's `gain`.
   const held = (reply?.holdings?.cards ?? []).filter((c) => wallet.ids.includes(c.cardId)).map((c) => ({
     id: c.cardId,
+    net: c.priced ? c.net : null,
     uses: guide.filter((g) => g.cardId === c.cardId && g.monthly > 0).sort((a, b) => b.monthly - a.monthly).map((g) => g.categoryAr),
   }));
-  const added = reply?.suggested?.added ?? [];
+  const sw = reply?.suggested?.holdings ?? null;
+  const added = (reply?.suggested?.added ?? []).map((a) => {
+    const c = sw?.cards.find((x) => x.cardId === a.cardId);
+    return { ...a, net: c && c.priced ? c.net : null };
+  });
+  const heldNet = reply?.holdings?.net ?? null;
+  const bestNet = reply?.suggested?.net ?? null;
+  const gapYear = cards?.yearly ?? 0;
   const recent = useMemo(() => [...board.txs].filter((t) => t.amount > 0).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, RECENT), [board.txs]);
 
   const nothing = !asked && commits.length === 0 && daily.txs.length === 0 && !daily.set;
@@ -227,21 +239,30 @@ export default function V4Dash() {
             {held.length === 0 && added.length === 0 ? (
               <p className="v4-small">اختر بطاقاتك ونقول لك وين تدفع بكل وحدة. <Link href="/v4/cards" className="v4d-link">اختر بطاقاتك</Link></p>
             ) : (
+              <>
+              {heldNet != null && (
+                <p className="v4d-cards-sum" data-testid="v4-dash-cards-sum">
+                  محفظتك ترجع لك <b className="v4-num">{num(heldNet)}</b> بالسنة
+                  {bestNet != null && gapYear >= 1 && <>، والمقترحة <b className="v4-num">{num(bestNet)}</b>: الفرق <b className="v4-num v4-gain">{num(gapYear)}</b> بالسنة</>}
+                </p>
+              )}
               <ul className="v4d-cards">
                 {held.map((h) => (
                   <li key={h.id}>
                     <CardFace card={byId.get(h.id)} />
                     <span className="v4-row-main"><b>{cardName(h.id)}</b><span className="v4-small">{h.uses.length ? `ادفع فيها: ${h.uses.slice(0, 3).join("، ")}` : "بدون دور على صرفك"}</span></span>
+                    {h.net != null && <span className="v4d-cards-net"><b className="v4-num">{h.net >= 0 ? "+" : "−"}{num(Math.abs(h.net))}</b><span className="v4-small">بالسنة</span></span>}
                   </li>
                 ))}
                 {added.slice(0, 2).map((a) => (
                   <li key={`add-${a.cardId}`} className="v4d-cards-add" data-testid="v4-dash-step-cards">
                     <CardFace card={byId.get(a.cardId)} />
                     <span className="v4-row-main"><b>نقترح تضيف: {cardName(a.cardId)}</b><span className="v4-small">{a.categoriesAr.length ? `لـ${a.categoriesAr.slice(0, 2).join(" و")} · ` : ""}حسب شروط البنك</span></span>
-                    {a.gain >= 12 && <b className="v4-num v4-gain">+{num(a.gain / 12)}</b>}
+                    {a.net != null && <span className="v4d-cards-net"><b className="v4-num v4-gain">+{num(a.net)}</b><span className="v4-small">بالسنة</span></span>}
                   </li>
                 ))}
               </ul>
+              </>
             )}
           </section>
 

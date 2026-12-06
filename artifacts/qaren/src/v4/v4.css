@@ -1434,3 +1434,8 @@ html.v4-on:not(#_):not(#_) :is(.rp-public, .rp-public-portal, .v4-old) {
 .v4 .v4-obrow-cancel { font-size: 14px; color: #B42318; text-decoration: none; padding-inline: 8px; }
 html.v4-on .k-sheet .v4-cancel { display: grid; gap: 12px; font-size: 15px; line-height: 1.7; }
 .v4 .v4d-soon li b.v4d-soon-name { font-size: 14px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v4 .v4d-cards-sum { font-size: 14px; color: var(--v4-ink-2); }
+.v4 .v4d-cards-sum b { color: var(--v4-ink); font-weight: 500; }
+.v4 .v4d-cards-sum b.v4-gain { color: var(--v4-gain); }
+.v4 .v4d-cards-net { display: grid; justify-items: end; flex: none; }
+.v4 .v4d-cards-net b { font-size: 16px; font-weight: 500; }
