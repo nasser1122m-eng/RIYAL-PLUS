@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, Copy, CreditCard, Droplets, Dumbbell, HelpCircle, Home, Landmark, Pencil, Plus, Smartphone, Tv, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Copy, CreditCard, Droplets, Dumbbell, HelpCircle, Home, Landmark, Pencil, Plus, Smartphone, Tv, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
 import { KButton, KSheet } from "@/components/kit";
 import { V4App, V4_START } from "@/v4/chrome";
 import { AddCommitSheet } from "@/v4/forms";
@@ -9,7 +9,7 @@ import { TalkSheet } from "@/components/rp/commit-talk";
 import { trackEvent } from "@/lib/analytics";
 // The talk's window is the older page's own part: its parts are drawn by that page's style file.
 import "@/components/rp/commitments.css";
-import { activeFirst, advance, alternativesOf, amountOf, everyLabel, isOver, loadCommit, monthlyOf, saveCommit, totals, type Alternative, type Commitment } from "@/lib/commitments";
+import { activeFirst, advance, alternativesOf, amountOf, commitsIcs, everyLabel, isOver, loadCommit, monthlyOf, saveCommit, totals, type Alternative, type Commitment } from "@/lib/commitments";
 import { riyadhNow } from "@/lib/daily";
 import { backed, canSaveOf, operatorOf, talkKind, talkOf } from "@/lib/negotiate";
 import { usePageMeta } from "@/lib/page-meta";
@@ -25,7 +25,9 @@ import "@/v4/v4.css";
  * page for now (SUBS); this page reads.
  *
  * What the drawing has and the site does not, said on the page and not made up:
- *  - reminders before a renewal and when a cheaper price appears: drawn, marked «قريباً», not switches yet;
+ *  - a reminder when a cheaper price appears: drawn, marked «قريباً», not a switch yet. The reminder before a renewal
+ *    is his own phone's calendar (6 Dec 2026, a team member: «خلي يربطه بالكالندر حق جواله»): a calendar file of his
+ *    commitments, each repeating and alerting three days ahead; the site itself sends nothing;
  *  - «هل تستخدمها؟»: the site does not know what he uses, so no row carries it.
  * The older page's rules hold: for the rent, electricity, water, domestic help's pay, insurance and instalments the
  * amount and the date are followed and nothing is suggested («ثابت»); nothing is cancelled for him.
@@ -183,6 +185,21 @@ export default function V4Subs() {
   const alting = state.items.find((c) => c.id === altId) ?? null;
   const talking = state.items.find((c) => c.id === talkId) ?? null;
   const [copied, setCopied] = useState(false);
+  // «ذكّرني قبل التجديد»: his own phone's calendar. The file is made on his device and goes nowhere else.
+  const calendarFile = useMemo(() => commitsIcs(state.items, today), [state.items, today]);
+  const [inCalendar, setInCalendar] = useState(false);
+  const toCalendar = () => {
+    if (!calendarFile) return;
+    const url = URL.createObjectURL(new Blob([calendarFile], { type: "text/calendar;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "riyalplus.ics";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    setInCalendar(true);
+  };
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Commitment | null>(null);
   const copy = () => {
@@ -362,8 +379,8 @@ export default function V4Subs() {
 
               <section className="v4-mod v4-remind2" data-testid="v4-subs-reminders" aria-label="التنبيهات">
                 <div className="v4-remind2-row">
-                  <span className="v4-row-main"><b>ذكّرني قبل التجديد</b><span className="v4-small">قبل كل تجديد بثلاث أيام</span></span>
-                  <span className="v4-tag">قريباً</span>
+                  <span className="v4-row-main"><b>ذكّرني قبل التجديد</b><span className="v4-small">{inCalendar ? "نزل ملف التقويم: افتحه واضغط «إضافة الكل»" : "تنبيه من تقويم جوالك قبل كل تجديد بثلاث أيام"}</span></span>
+                  <button type="button" className="v4-btn v4-btn--second v4-remind2-add" onClick={toCalendar} disabled={!calendarFile} data-testid="v4-subs-remind-calendar"><CalendarPlus aria-hidden />أضف للتقويم</button>
                 </div>
                 <div className="v4-remind2-row">
                   <span className="v4-row-main"><b>نبّهني لو طلع أرخص</b><span className="v4-small">بنفس مستوى الخدمة</span></span>
