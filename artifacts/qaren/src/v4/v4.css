@@ -7,7 +7,7 @@
   --v4-ink: #0B0F14; --v4-ink-2: #5E6875; --v4-line: #E4E7EB; --v4-line-2: #D0D5DC;
   --v4-canvas: #F5F6F7; --v4-subtle: #EEF0F2; --v4-surface: #FFFFFF;
   --v4-brand: #12B76A; --v4-gain: #067647; --v4-gain-soft: #E9FBF1; --v4-gain-on-ink: #3CCB8A; --v4-gain-ink-bg: rgb(18 183 106 / .16);
-  --v4-amber: #FDB022; --v4-warn: #B54708; --v4-warn-soft: #FFF6E5; --v4-violet: #9B8AFB; --v4-sky: #53C1F9; --v4-indigo: #3730A3;
+  --v4-amber: #FDB022; --v4-warn: #B54708; --v4-warn-soft: #FFF6E5; --v4-violet: #9B8AFB; --v4-sky: #53C1F9; --v4-own: #6172F3; --v4-indigo: #3730A3;
   --v4-inv-2: rgb(255 255 255 / .72); --v4-inv-3: rgb(255 255 255 / .6); --v4-line-inv: rgb(255 255 255 / .16); --v4-ovl: rgb(255 255 255 / .08);
   --v4-pad: clamp(20px, 8.33vw, 120px);
   direction: rtl; background: var(--v4-surface); color: var(--v4-ink);
@@ -1365,7 +1365,7 @@ html.v4-on:not(#_):not(#_) :is(.rp-public, .rp-public-portal, .v4-old) {
 .v4 .v4d-parts li { display: flex; align-items: center; gap: 8px; }
 .v4 .v4d-parts li > i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex: none; }
 .v4 .v4d-parts li > span { flex: 1; }
-.v4 .v4d-parts b { font-weight: 500; }
+.v4 .v4d-parts b { font-weight: 500; white-space: nowrap; }
 .v4 .v4d-back-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 10px; border-top: 1px solid var(--v4-line-inv); font-size: 14px; color: var(--v4-inv-2); }
 .v4 .v4d-back-foot .v4d-link { white-space: nowrap; color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 .v4 .v4d-box { display: grid; gap: 12px; padding: 16px; border-radius: 20px; }
@@ -1457,3 +1457,13 @@ html.v4-on .k-sheet .v4-cancel { display: grid; gap: 12px; font-size: 15px; line
 /* 6 Dec 2026 (a team member: «ذكّرني قبل التجديد… خلي يربطه بالكالندر حق جواله»): the button that gives the calendar file. */
 .v4 .v4-remind2-add { flex: none; min-height: 40px; padding-inline: 12px; font-size: 13.5px; }
 .v4 .v4-remind2-add svg { width: 16px; height: 16px; }
+
+/* «كيف حسبناها؟»: a mark that turns when it opens (the critic, round 2: it read as a link that leaves); one line per part. */
+.v4 .v4d-how summary { list-style: none; gap: 8px; }
+.v4 .v4d-how summary::-webkit-details-marker { display: none; }
+.v4 .v4d-how summary::after { content: ""; width: 8px; height: 8px; border-inline-end: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); margin-top: -4px; transition: transform .2s; }
+.v4 .v4d-how[open] summary::after { transform: rotate(135deg); margin-top: 4px; }
+.v4 .v4d-how li { display: block; line-height: 1.6; }
+.v4 .v4d-how li b { color: #fff; font-weight: 500; }
+/* A commitment «لوحتي» opened: in view and marked a moment. */
+.v4 .v4-obrow--seen { background: #EFF8FF; transition: background .6s; }

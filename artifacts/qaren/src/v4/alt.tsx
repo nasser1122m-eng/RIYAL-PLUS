@@ -26,6 +26,8 @@ export function signOf(ref: Commitment["ref"] | undefined, source?: string, name
   if (h) { const b = [...MOBILE_BRANDS, ...SERVICES].find((x) => x.source && host(x.source) === h); if (b) return { nameAr: b.nameAr, logo: b.logo }; }
   return null;
 }
+/** A name's first letter for its mark: past «اشتراك عبر» and an Arabic «ال», so «السعودية» is «س», never an «ا». */
+const letterOf = (name: string): string => name.trim().replace(/^اشتراك\s+(?:عبر\s+)?/, "").replace(/^ال(?=\S{2})/, "").slice(0, 1);
 /** A company's sign: its own logo where the site holds it, its name's first letter otherwise. */
 export function BrandSign({ sign, name, size = 44 }: { sign: Sign | null; name: string; size?: number }) {
   // A logo that does not load gives way to the letter, never to a broken picture.
@@ -35,7 +37,7 @@ export function BrandSign({ sign, name, size = 44 }: { sign: Sign | null; name: 
   const tint = tintOf(sign?.nameAr ?? name);
   return (
     <span className={`v4-brand${logo ? "" : " v4-brand--letter"}`} style={{ width: size, height: size, ...(logo ? {} : { background: tint.soft, color: tint.c, borderColor: "transparent" }) }} aria-hidden>
-      {logo ? <img src={sign!.logo!} alt="" width={size} height={size} loading="lazy" decoding="async" onError={() => setBroken(true)} /> : <b>{(sign?.nameAr ?? name).trim().slice(0, 1)}</b>}
+      {logo ? <img src={sign!.logo!} alt="" width={size} height={size} loading="lazy" decoding="async" onError={() => setBroken(true)} /> : <b>{letterOf(sign?.nameAr ?? name)}</b>}
     </span>
   );
 }

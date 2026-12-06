@@ -127,6 +127,7 @@ export default function V4Subs() {
     setState(next);
   };
   const [altId, setAltId] = useState<string | null>(null);
+  const [seenId, setSeenId] = useState<string | null>(null);
   // 6 Dec 2026 (the owner: «ما يمدي الغي اشتراكتي من التطبيق»): the site cancels nothing for him (his rule since
   // 29 Nov); the window says where he cancels it, and «ألغيته» takes it out of what he pays each month.
   const [cancelId, setCancelId] = useState<string | null>(null);
@@ -174,14 +175,22 @@ export default function V4Subs() {
   useEffect(() => {
     try {
       const q = new URLSearchParams(window.location.search);
-      const alt = q.get("alt"), talk = q.get("talk");
+      const alt = q.get("alt"), talk = q.get("talk"), open = q.get("open");
+      if (open && state.items.some((x) => x.id === open)) setSeenId(open);
       const c = state.items.find((x) => x.id === (alt ?? talk));
       if (c && alt) setAltId(c.id);
       else if (c && talk) openTalk(c, "dashboard");
-      if (alt || talk) window.history.replaceState(null, "", window.location.pathname);
+      if (alt || talk || open) window.history.replaceState(null, "", window.location.pathname);
     } catch { /* no address to read: the page as it is */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // «?open=<id>» (a renewal on «لوحتي» with no step to take): that commitment's row, in view and marked a moment.
+  useEffect(() => {
+    if (!seenId) return;
+    document.querySelector(`[data-testid="v4-subs-row-${seenId}"]`)?.scrollIntoView({ block: "center" });
+    const t = window.setTimeout(() => setSeenId(null), 2500);
+    return () => window.clearTimeout(t);
+  }, [seenId]);
   const alting = state.items.find((c) => c.id === altId) ?? null;
   const talking = state.items.find((c) => c.id === talkId) ?? null;
   const [copied, setCopied] = useState(false);
@@ -344,7 +353,7 @@ export default function V4Subs() {
                 {rows.map((r) => {
                   const I = iconOf(r.c);
                   return (
-                    <li className="v4-obrow" key={r.c.id} data-testid={`v4-subs-row-${r.c.id}`}>
+                    <li className={`v4-obrow${seenId === r.c.id ? " v4-obrow--seen" : ""}`} key={r.c.id} data-testid={`v4-subs-row-${r.c.id}`}>
                       <span className="v4-obrow-what">
                         {signOf(r.c.ref, undefined, r.c.name) || !houseBill(r.c) ? <BrandSign sign={signOf(r.c.ref, undefined, r.c.name)} name={r.c.name} size={40} /> : <span className="v4-icon v4-icon--tile v4-icon--bill" aria-hidden><I /></span>}
                         <span className="v4-row-main"><b>{r.c.name}</b><span className="v4-small">{everyLabel(r.c.every)} · {billOf(r.c)?.nameAr ?? KINDS[kindOf(r.c)].label}{r.c.next && <span className="v4-only-phone"> · {dayAr(r.c.next < today ? today : r.c.next)}</span>}</span></span>

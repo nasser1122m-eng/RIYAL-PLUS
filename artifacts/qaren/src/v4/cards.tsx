@@ -312,7 +312,7 @@ export default function V4Cards() {
           <section className="v4-mod v4-spend" data-testid="v4-cards-spend" aria-label={asked ? "صرفك الشهري بالبطاقة" : "صرف نموذجي بالشهر"}>
             <div className="v4-spend-top">
               <div>
-                <p className="v4-label">{asked ? "متوسط صرفك بالشهر بالبطاقة" : <>صرف نموذجي بالشهر، مو صرفك <span className="v4-tag" data-testid="v4-cards-example">مثال</span></>}</p>
+                <p className="v4-label">{asked ? "متوسط صرفك بالشهر بالبطاقة، مع اشتراكاتك وفواتيرك" : <>صرف نموذجي بالشهر، مو صرفك <span className="v4-tag" data-testid="v4-cards-example">مثال</span></>}</p>
                 <Amount value={num(spend.monthlyTotal)} />
               </div>
               {asked
