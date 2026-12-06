@@ -5,6 +5,7 @@ import { alternativesOf, oldestRead, yearlyOf, type Alternative, type Commitment
 import { formatDate } from "@/lib/format";
 import { PORTING, PORTING_NOTE_AR, operatorOf, talkKind } from "@/lib/negotiate";
 import { MOBILE_BRANDS, MOBILE_PLANS, SERVICES, money, wholeRiyals } from "@/lib/subs-catalog";
+import { tintOf } from "@/v4/look";
 
 /**
  * V4: the cheaper alternatives of one commitment, and each company's own sign (5 Dec 2026, the owner: «الfunctions مثل
@@ -29,9 +30,12 @@ export function signOf(ref: Commitment["ref"] | undefined, source?: string, name
 export function BrandSign({ sign, name, size = 44 }: { sign: Sign | null; name: string; size?: number }) {
   // A logo that does not load gives way to the letter, never to a broken picture.
   const [broken, setBroken] = useState(false);
+  const logo = !!sign?.logo && !broken;
+  // No logo on the site: the name's first letter on a tile of its own colour (v4/look.tsx).
+  const tint = tintOf(sign?.nameAr ?? name);
   return (
-    <span className="v4-brand" style={{ width: size, height: size }} aria-hidden>
-      {sign?.logo && !broken ? <img src={sign.logo} alt="" width={size} height={size} loading="lazy" decoding="async" onError={() => setBroken(true)} /> : <b>{(sign?.nameAr ?? name).trim().slice(0, 1)}</b>}
+    <span className={`v4-brand${logo ? "" : " v4-brand--letter"}`} style={{ width: size, height: size, ...(logo ? {} : { background: tint.soft, color: tint.c, borderColor: "transparent" }) }} aria-hidden>
+      {logo ? <img src={sign!.logo!} alt="" width={size} height={size} loading="lazy" decoding="async" onError={() => setBroken(true)} /> : <b>{(sign?.nameAr ?? name).trim().slice(0, 1)}</b>}
     </span>
   );
 }

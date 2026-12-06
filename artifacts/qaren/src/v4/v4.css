@@ -1408,3 +1408,24 @@ html.v4-on:not(#_):not(#_) :is(.rp-public, .rp-public-portal, .v4-old) {
   .v4 .v4d-tx-sum .v4-tag { white-space: normal; text-align: end; max-width: 150px; }
 }
 .v4 .v4-spend-add { margin-bottom: 4px; }
+
+/* The shared look of the app pages, 6 Dec 2026 («بطريقة روكيت ماني … البساطه و تلوين كويس … صور الشركات»): v4/look.tsx. */
+.v4 .v4-cattile { flex: none; display: grid; place-items: center; width: var(--s); height: var(--s); border-radius: 12px; background: var(--soft); color: var(--c); }
+.v4 .v4-cattile svg { width: 55%; height: 55%; }
+.v4 .v4-brand--letter b, html.v4-on .k-sheet .v4-brand--letter b { color: inherit; font-weight: 600; }
+.v4 .v4-icon--bill { background: #EFF8FF; color: #175CD3; }
+.v4 .v4-tag--quiet { background: transparent; padding-inline: 0; color: var(--v4-ink-2); font-weight: 400; }
+/* «الاشتراكات»: the calendar marks a day of renewals with a soft dot, not a black square. */
+.v4 .v4-cal-grid > span[data-due] { background: #FFFAEB; color: #93370D; box-shadow: inset 0 0 0 1.5px #FEC84B; }
+.v4 .v4-cal-grid > span[data-due][data-today] { box-shadow: inset 0 0 0 2px #F79009; }
+.v4 .v4-cal-keys i[data-due] { background: #FFFAEB; box-shadow: inset 0 0 0 1.5px #FEC84B; }
+@media (max-width: 860px) {
+  /* A row in a phone: the company, its amount, and on one line under it the day it renews and what it is. */
+  .v4 .v4-obrow { grid-template-areas: "what sum" "state state"; padding: 12px 16px; gap: 6px 12px; }
+  .v4 .v4-obrow-next { display: none; }
+  .v4 .v4-obrow-state { padding-inline-start: 52px; min-height: 0; }
+  .v4 .v4-obrow-state .v4-iconbtn { width: 40px; height: 40px; }
+}
+.v4 .v4-bud-name .v4-cattile svg { width: 55%; height: 55%; color: var(--c); }
+.v4 .v4d-kinds p > span .v4-cattile { border-radius: 8px; }
+.v4 .v4-spend + .v4-textbtn, .v4 .v4-spend .v4-textbtn { justify-self: start; }

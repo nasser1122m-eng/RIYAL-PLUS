@@ -1,13 +1,14 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { BarChart3, Fuel, Globe, ListFilter, Package, Plane, ShoppingBag, ShoppingCart, SlidersHorizontal, Utensils, type LucideIcon } from "lucide-react";
+import { BarChart3, ListFilter } from "lucide-react";
 import { useListCards } from "@workspace/api-client-react";
 import { lostOf, useValues } from "@/components/rp/purchase-values";
 import { loadCommit } from "@/lib/commitments";
-import { DAILY_CATS, MONTHS_AR, budgetOf, catLabel, cycleLabel, cycleOf, inCycle, loadDaily, moneyAr, monthPlan, opsAr, paceAr, planTxs, riyadhNow, spentByCat, spentIn, spentUntil, type DailyCat } from "@/lib/daily";
+import { DAILY_CATS, MONTHS_AR, budgetOf, catLabel, cycleLabel, cycleOf, inCycle, loadDaily, moneyAr, monthPlan, opsAr, paceAr, planTxs, riyadhNow, spentByCat, spentIn, spentUntil } from "@/lib/daily";
 import { boardOf } from "@/lib/money-manager";
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { BudgetSheet } from "@/v4/forms";
+import { CatTile, catLook } from "@/v4/look";
 import "@/v4/v4.css";
 
 /**
@@ -27,9 +28,6 @@ const css = (vars: Record<string, string | number>) => vars as CSSProperties;
 const num = (n: number): string => Math.round(n).toLocaleString("en-US");
 const two = (n: number): string => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dayAr = (iso: string): string => `${Number(iso.slice(8, 10))} ${MONTHS_AR[Number(iso.slice(5, 7)) - 1]}`;
-const CAT_ICON: Record<DailyCat, LucideIcon> = { dining: Utensils, groceries: ShoppingCart, shopping: ShoppingBag, fuel: Fuel, online: Globe, travel: Plane, international: Plane, other: Package };
-/** The ring's colours, largest part first. No green: green is for riyals that come back. */
-const RING = ["var(--v4-ink)", "var(--v4-line-2)", "var(--v4-violet)", "var(--v4-amber)", "var(--v4-sky)", "var(--v4-ink-2)", "var(--v4-indigo)", "#98A1AE"];
 const SHOWN = 5;
 
 /** The running sum of the month, day 1 on the right as the page reads, with the budget's own pace beside it. */
@@ -98,7 +96,7 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
   const lostCount = board.txs.filter((t) => (values[t.id]?.lostSar ?? 0) > 0).length;
   const kinds = board.analysis?.kinds ?? [];
   const over = useMemo(() => (state.set ? kinds.map((k) => ({ key: k.key, by: k.sum - (state.limits[k.key] ?? 0), limit: state.limits[k.key] ?? 0 })).filter((k) => k.limit > 0 && k.by >= 1).sort((a, b) => b.by - a.by)[0] ?? null : null), [state, kinds]);
-  const ring = useMemo(() => { let at = 0; return kinds.map((k, i) => { const from = at; at += k.share; return `${RING[i % RING.length]} ${from}% ${at}%`; }).join(", "); }, [kinds]);
+  const ring = useMemo(() => { let at = 0; return kinds.map((k, i) => { const from = at; at += k.share; return `${catLook(k.key).c} ${from}% ${at}%`; }).join(", "); }, [kinds]);
   const notes = [
     ...(lost.total > 0 ? [{ key: "lost", title: opsAr(lostCount), text: `دفعتها ببطاقة ترجع لك أقل من غيرها عندك، وضاع فيها ${moneyAr(lost.total)} ر.س.` }] : []),
     ...board.insights,
@@ -128,7 +126,7 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
                       <span><b className="v4-num">{num(board.analysis.total)}</b><span className="v4-label">ر.س</span></span>
                     </div>
                     <ul className="v4-ring-keys">
-                      {kinds.map((k, i) => <li key={k.key}><i className="v4-sq" style={css({ "--c": RING[i % RING.length] })} aria-hidden /><span>{catLabel(k.key)}</span><b className="v4-num">{k.share}٪</b></li>)}
+                      {kinds.map((k) => <li key={k.key}><i className="v4-sq" style={css({ "--c": catLook(k.key).c })} aria-hidden /><span>{catLabel(k.key)}</span><b className="v4-num">{k.share}٪</b></li>)}
                     </ul>
                   </div>
                   <p className="v4-ring-foot">
@@ -189,14 +187,13 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
               ) : (
                 <ul className="v4-bud-list">
                   {lines.map((l) => {
-                    const I = CAT_ICON[l.key];
                     return (
                       <li key={l.key} data-testid={`v4-insights-bud-${l.key}`} data-fast={l.fast ? "1" : undefined}>
                         <p>
-                          <span className="v4-bud-name"><I aria-hidden /><b>{catLabel(l.key)}</b>{l.fast && <span className="v4-tag v4-tag--lost">{back ? "فوق ميزانيتها" : "أسرع من المعدل"}</span>}</span>
+                          <span className="v4-bud-name"><CatTile cat={l.key} size={32} /><b>{catLabel(l.key)}</b>{l.fast && <span className="v4-tag v4-tag--lost">{back ? "فوق ميزانيتها" : "أسرع من المعدل"}</span>}</span>
                           <span className="v4-small"><b className="v4-num">{num(l.spent)}</b> من <span className="v4-num">{num(l.limit)}</span></span>
                         </p>
-                        <span className="v4-track" aria-hidden><i style={css({ "--w": `${l.limit > 0 ? Math.min(100, (l.spent / l.limit) * 100) : 100}%` })} /></span>
+                        <span className="v4-track" aria-hidden><i style={css({ "--w": `${l.limit > 0 ? Math.min(100, (l.spent / l.limit) * 100) : 100}%`, "--c": catLook(l.key).c })} /></span>
                       </li>
                     );
                   })}
@@ -230,7 +227,7 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
                   return (
                     <li className="v4-oprow" key={t.id} data-testid={`v4-insights-op-${t.id}`}>
                       <span className="v4-oprow-what">
-                        <span className="v4-mark" aria-hidden>{(t.merchant.trim()[0] ?? "؟").toUpperCase()}</span>
+                        <CatTile cat={t.cat} size={36} />
                         <span className="v4-row-main"><b>{t.merchant || "عملية"}</b><span className="v4-small">{catLabel(t.cat)}<span className="v4-only-phone"> · {dayAr(t.at)}</span></span></span>
                       </span>
                       <span className="v4-oprow-day v4-small">{dayAr(t.at)}</span>

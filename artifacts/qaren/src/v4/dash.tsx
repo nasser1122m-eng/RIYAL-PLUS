@@ -6,11 +6,8 @@ import { lostOf, useValues } from "@/components/rp/purchase-values";
 import { useHoldings } from "@/components/rp/wallet-phone";
 import { V4App, V4_START } from "@/v4/chrome";
 import { BrandSign, signOf } from "@/v4/alt";
-import { CardRender } from "@/components/rp/primitives";
-import { keptCardPic } from "@/v4/card-pics";
 import { BANK_SHORT_AR } from "@/lib/card-names";
 import { BILL_TYPES } from "@/lib/subs-catalog";
-import type { CreditCard } from "@workspace/api-client-react";
 import { activeFirst, alternativesOf, amountOf, dateAr, everyLabel, loadCommit, upcoming, type Commitment } from "@/lib/commitments";
 import { MONTHS_AR, catLabel, loadDaily, moneyAr, riyadhNow } from "@/lib/daily";
 import { boardOf } from "@/lib/money-manager";
@@ -20,6 +17,7 @@ import { shortCardName } from "@/lib/offer-words";
 import { usePageMeta } from "@/lib/page-meta";
 import { cardsBack } from "@/lib/statement-pitch";
 import { wholeRiyals } from "@/lib/subs-catalog";
+import { CardFace, CatTile, catLook } from "@/v4/look";
 import "@/v4/v4.css";
 
 /**
@@ -51,11 +49,6 @@ const KINDS = 4;
 /** Rent, bills that cannot be brought down, insurance and instalments: followed on «الاشتراكات», never offered a step here. */
 const FIXED = /تأمين|تامين|insurance|قسط|اقساط|أقساط|تقسيط|installment|instalment|تمويل|قرض|loan|tabby|tamara|تابي|تمارا|إيجار|ايجار|rent|كهرباء|مياه|water|electric/i;
 const fixedOf = (c: Commitment): boolean => (c.ref?.type === "bill" && !!BILL_TYPES.find((b) => b.id === (c.ref as { bill: string }).bill)?.followOnly) || FIXED.test(c.name) || c.left != null || c.ref?.type === "card";
-/** A card's picture as the home draws it: its own picture where the site keeps one, its drawing otherwise. */
-function CardPic({ card }: { card: CreditCard | undefined }) {
-  if (!card) return <span className="v4-face v4-face--s"><i className="v4-art v4-art--s" aria-hidden /></span>;
-  return <span className="v4-face v4-face--s"><CardRender size="sm" color={card.cardArtColor} bankName={card.bank.nameAr} bank={card.bank} cardName={card.nameAr} imageUrl={card.imageUrl || keptCardPic(card.slug)} network={card.network} tier={card.tier} /></span>;
-}
 
 type Save = { yearly: number; line: string; act: string; done?: boolean };
 
@@ -169,8 +162,8 @@ export default function V4Dash() {
                 <ul className="v4d-kinds">
                   {kinds.map((k) => (
                     <li key={k.key}>
-                      <p><span>{catLabel(k.key)}{cmp?.kind?.key === k.key && cmp.kind.by >= 1 && <span className="v4-tag v4-tag--lost">+{num(cmp.kind.by)} عن {cmp.before}</span>}</span><b className="v4-num">{num(k.sum)}</b></p>
-                      <span className="v4-track" aria-hidden><i style={css({ "--w": `${(k.sum / kindTop) * 100}%` })} /></span>
+                      <p><span><CatTile cat={k.key} size={28} />{catLabel(k.key)}{cmp?.kind?.key === k.key && cmp.kind.by >= 1 && <span className="v4-tag v4-tag--lost">+{num(cmp.kind.by)} عن {cmp.before}</span>}</span><b className="v4-num">{num(k.sum)}</b></p>
+                      <span className="v4-track" aria-hidden><i style={css({ "--w": `${(k.sum / kindTop) * 100}%`, "--c": catLook(k.key).c })} /></span>
                     </li>
                   ))}
                 </ul>
@@ -235,13 +228,13 @@ export default function V4Dash() {
               <ul className="v4d-cards">
                 {held.map((h) => (
                   <li key={h.id}>
-                    <CardPic card={byId.get(h.id)} />
+                    <CardFace card={byId.get(h.id)} />
                     <span className="v4-row-main"><b>{cardName(h.id)}</b><span className="v4-small">{h.uses.length ? `ادفع فيها: ${h.uses.slice(0, 3).join("، ")}` : "بدون دور على صرفك"}</span></span>
                   </li>
                 ))}
                 {added.slice(0, 2).map((a) => (
                   <li key={`add-${a.cardId}`} className="v4d-cards-add" data-testid="v4-dash-step-cards">
-                    <CardPic card={byId.get(a.cardId)} />
+                    <CardFace card={byId.get(a.cardId)} />
                     <span className="v4-row-main"><b>نقترح تضيف: {cardName(a.cardId)}</b><span className="v4-small">{a.categoriesAr.length ? `لـ${a.categoriesAr.slice(0, 2).join(" و")} · ` : ""}حسب شروط البنك</span></span>
                     {a.gain >= 12 && <b className="v4-num v4-gain">+{num(a.gain / 12)}</b>}
                   </li>
@@ -258,7 +251,7 @@ export default function V4Dash() {
                   const v = values[t.id];
                   return (
                     <li key={t.id} className="v4d-tx" data-testid={`v4-dash-op-${t.id}`}>
-                      <span className="v4-mark" aria-hidden>{(t.merchant.trim()[0] ?? "؟").toUpperCase()}</span>
+                      <CatTile cat={t.cat} size={40} />
                       <span className="v4-row-main"><b>{t.merchant || "عملية"}</b><span className="v4-small">{catLabel(t.cat)} · {t.cardId != null ? cardName(t.cardId) : t.debit ? "مدى" : "بدون بطاقة"} · {dayAr(t.at)}</span></span>
                       <span className="v4d-tx-sum">
                         <b className="v4-num">{two(t.amount)}</b>

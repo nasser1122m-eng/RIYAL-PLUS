@@ -140,11 +140,11 @@ export default function V4Subs() {
 
   const status = (r: Row) => {
     if (r.best) return <button type="button" className="v4-tag v4-tag--gain v4-tag--press" onClick={() => setAltId(r.c.id)} data-testid={`v4-subs-open-alt-${r.c.id}`}>{`فيه أرخص · ${num(wholeRiyals(r.best.yearly ?? 0))} بالسنة`}</button>;
-    if (r.fixed) return <span className="v4-tag">ثابت</span>;
+    if (r.fixed) return <span className="v4-tag v4-tag--quiet">ثابت</span>;
     if (r.talk) return <button type="button" className="v4-tag v4-tag--warn v4-tag--press" onClick={() => openTalk(r.c, "row")} data-testid={`v4-subs-open-talk-${r.c.id}`}>فيه مجال تفاوض</button>;
     // Its kind is not known (a name from his statement, or one he typed): there is no published price to set it against.
-    if (!r.c.ref) return <span className="v4-tag v4-tag--line" data-testid={`v4-subs-pick-${r.c.id}`}>ما قارنّاه</span>;
-    return <span className="v4-tag v4-tag--line">سعر مناسب</span>;
+    if (!r.c.ref) return <span className="v4-tag v4-tag--quiet" data-testid={`v4-subs-pick-${r.c.id}`}>ما قارنّاه</span>;
+    return <span className="v4-tag v4-tag--quiet">سعر مناسب</span>;
   };
 
   return (
@@ -262,8 +262,8 @@ export default function V4Subs() {
                   return (
                     <li className="v4-obrow" key={r.c.id} data-testid={`v4-subs-row-${r.c.id}`}>
                       <span className="v4-obrow-what">
-                        {signOf(r.c.ref, undefined, r.c.name) ? <BrandSign sign={signOf(r.c.ref, undefined, r.c.name)} name={r.c.name} size={40} /> : <span className="v4-icon v4-icon--tile" aria-hidden><I /></span>}
-                        <span className="v4-row-main"><b>{r.c.name}</b><span className="v4-small">{everyLabel(r.c.every)} · {billOf(r.c)?.nameAr ?? KINDS[kindOf(r.c)].label}</span></span>
+                        {signOf(r.c.ref, undefined, r.c.name) || !billOf(r.c) ? <BrandSign sign={signOf(r.c.ref, undefined, r.c.name)} name={r.c.name} size={40} /> : <span className="v4-icon v4-icon--tile v4-icon--bill" aria-hidden><I /></span>}
+                        <span className="v4-row-main"><b>{r.c.name}</b><span className="v4-small">{everyLabel(r.c.every)} · {billOf(r.c)?.nameAr ?? KINDS[kindOf(r.c)].label}{r.c.next && <span className="v4-only-phone"> · {dayAr(r.c.next < today ? today : r.c.next)}</span>}</span></span>
                       </span>
                       <span className="v4-obrow-next v4-small">{r.c.next ? dayAr(r.c.next < today ? today : r.c.next) : "بدون موعد"}</span>
                       <b className="v4-obrow-sum v4-num">{num(monthlyOf(r.c))}</b>
