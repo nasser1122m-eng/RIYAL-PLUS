@@ -80,7 +80,8 @@ export function StatementPitch({
   // A line still on the typical use: the working says whose figure that is.
   const typical = counted.some((l) => !l.his && l.needGb === TYPICAL_NEED);
   const pitch = settled ? pitchOf(state === "done" ? cardsBack(reply, held.length) : null, subs) : null;
-  const shown = useCountUp(pitch?.yearly ?? 0);
+  // The month first (6 Dec 2026, a team member: «ابدأ بالتوفير الشهري»): the big figure is the month, the year under it.
+  const shown = useCountUp(pitch?.monthly ?? 0);
   const offer = pitch != null && worthOffering(pitch.monthly);
   const [asked, setAsked] = useState(false);
   const [how, setHow] = useState(false);
@@ -118,13 +119,13 @@ export function StatementPitch({
   return (
     <section className="st-pitch" aria-label="كم تقدر توفّر" data-testid="statement-pitch">
       <p className="st-pitch-lead">تقدر توفّر لغاية</p>
-      <p className="st-pitch-figure" data-testid="statement-pitch-yearly" data-value={pitch.yearly}>
+      <p className="st-pitch-figure" data-testid="statement-pitch-monthly" data-value={pitch.monthly}>
         <BackCoin />
         <b>{moneyAr(shown)}</b>
-        <small>ريال بالسنة</small>
+        <small>ريال بالشهر</small>
       </p>
-      <p className="st-pitch-month" data-testid="statement-pitch-monthly" data-value={pitch.monthly}>
-        <b>{moneyAr(pitch.monthly)}</b> ريال بالشهر
+      <p className="st-pitch-month" data-testid="statement-pitch-yearly" data-value={pitch.yearly}>
+        <b>{moneyAr(pitch.yearly)}</b> ريال بالسنة
       </p>
       <p className="st-pitch-how">بدون ما تغيّر أسلوب حياتك</p>
       {!how && pitch.cards > 0 && pitch.subs > 0 ? (
