@@ -4,7 +4,7 @@ import { useListCards } from "@workspace/api-client-react";
 import { lostOf, useValues } from "@/components/rp/purchase-values";
 import { loadCommit } from "@/lib/commitments";
 import { DAILY_CATS, MONTHS_AR, budgetOf, catLabel, cycleLabel, cycleOf, inCycle, loadDaily, moneyAr, monthPlan, opsAr, paceAr, planTxs, riyadhNow, spentByCat, spentIn, spentUntil } from "@/lib/daily";
-import { boardOf } from "@/lib/money-manager";
+import { SMALL_UNDER, boardOf } from "@/lib/money-manager";
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { BudgetSheet } from "@/v4/forms";
@@ -103,10 +103,25 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
   ].slice(0, 3);
   const cardName = (id: number): string => { const c = catalogue.find((x) => x.id === id); return c ? shortCardName(c.nameAr, c.bank?.slug) : "بطاقة"; };
   const [budgeting, setBudgeting] = useState(false);
-  const [onlyLost, setOnlyLost] = useState(false);
+  // 6 Dec 2026 (the owner, on «115 عملية … ضاع فيها»: «ليش ما تطلع لي»): a note is a door to the purchases it speaks
+  // of. Pressed, the list under it shows those purchases (all of them), and the page goes to it.
+  type Focus = "lost" | "twice" | "small" | null;
+  const [focus, setFocus] = useState<Focus>(null);
   const [all, setAll] = useState(false);
   const listedLost = listed.filter((t) => (values[t.id]?.lostSar ?? 0) > 0).length;
-  const ops = useMemo(() => [...listed].sort((a, b) => (a.at < b.at ? 1 : -1)).filter((t) => !onlyLost || (values[t.id]?.lostSar ?? 0) > 0), [listed, onlyLost, values]);
+  const twiceKeys = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const t of listed) { const k = `${t.at.slice(0, 10)}|${Math.round(t.amount * 100)}|${t.merchant.trim().toLowerCase()}`; n.set(k, (n.get(k) ?? 0) + 1); }
+    return n;
+  }, [listed]);
+  const inFocus = (t: (typeof listed)[number]): boolean =>
+    focus === "lost" ? (values[t.id]?.lostSar ?? 0) > 0
+      : focus === "small" ? t.amount > 0 && t.amount < SMALL_UNDER
+        : focus === "twice" ? (twiceKeys.get(`${t.at.slice(0, 10)}|${Math.round(t.amount * 100)}|${t.merchant.trim().toLowerCase()}`) ?? 0) >= 2
+          : true;
+  const ops = useMemo(() => [...listed].sort((a, b) => (a.at < b.at ? 1 : -1)).filter(inFocus), [listed, focus, values, twiceKeys]); // eslint-disable-line react-hooks/exhaustive-deps
+  const FOCUS_AR: Record<Exclude<Focus, null>, string> = { lost: "اللي ضاع فيها", twice: "المكررة", small: `أقل من ${SMALL_UNDER} ريال` };
+  const open = (f: Focus) => { setFocus(f); setAll(true); window.setTimeout(() => document.getElementById("v4-ops-title")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); };
   const rows = all ? ops : ops.slice(0, SHOWN);
 
   const nothing = !state.set && board.month == null && own.length === 0;
@@ -205,7 +220,14 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
             <div className="v4-notes" data-testid="v4-insights-notes">
               {notes.length === 0
                 ? <section className="v4-mod v4-note2"><h2>ما في ملاحظات على هذا الشهر</h2><p className="v4-small">تطلع هنا لو تكرر مبلغ، أو زاد عليك التزام، أو ضاع عليك عائد ببطاقة.</p></section>
-                : notes.map((n) => <section className="v4-mod v4-note2" key={n.key} data-testid={`v4-insights-note-${n.key}`}><h2>{n.title}</h2><p className="v4-small">{n.text}</p></section>)}
+                : notes.map((n) => {
+                  const f: Focus = n.key === "lost" ? "lost" : n.key === "twice" ? "twice" : n.key === "small" ? "small" : null;
+                  return (
+                    <button type="button" className="v4-mod v4-note2 v4-note2--open" key={n.key} onClick={() => open(f)} data-testid={`v4-insights-note-${n.key}`}>
+                      <h2>{n.title}</h2><p className="v4-small">{n.text}</p><span className="v4-note2-go">{f ? "ورّني إياها" : "ورّني عملياتي"}</span>
+                    </button>
+                  );
+                })}
             </div>
 
       {rail}
@@ -213,7 +235,7 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
             <div className="v4-ops-top">
               <h2 id="v4-ops-title" className="v4-h3">عمليات {listedName}</h2>
               <div className="v4-acts">
-                {listedLost > 0 && <button type="button" className="v4-btn v4-btn--second" aria-pressed={onlyLost} onClick={() => setOnlyLost(!onlyLost)} data-testid="v4-insights-button-filter"><ListFilter aria-hidden />{onlyLost ? "تصفية: اللي ضاع فيها" : "تصفية"}</button>}
+                {(listedLost > 0 || focus) && <button type="button" className="v4-btn v4-btn--second" aria-pressed={focus != null} onClick={() => setFocus(focus ? null : "lost")} data-testid="v4-insights-button-filter"><ListFilter aria-hidden />{focus ? `تصفية: ${FOCUS_AR[focus]} (إلغاء)` : "تصفية"}</button>}
                 {!all && ops.length > SHOWN && <button type="button" className="v4-btn v4-btn--ghost" onClick={() => setAll(true)} data-testid="v4-insights-button-all">عرض الكل</button>}
               </div>
             </div>

@@ -1444,3 +1444,6 @@ html.v4-on .k-sheet .v4-cancel { display: grid; gap: 12px; font-size: 15px; line
 .v4 .v4-saveparts ul { display: grid; gap: 8px; padding-top: 4px; }
 .v4 .v4-saveparts li { display: flex; justify-content: space-between; gap: 12px; }
 .v4 .v4-saveparts li b { color: var(--v4-gain-on-ink); font-weight: 500; }
+.v4 .v4-note2--open { width: 100%; text-align: start; font: inherit; color: inherit; cursor: pointer; }
+.v4 .v4-note2--open:hover { background: var(--v4-canvas); }
+.v4 .v4-note2-go { justify-self: start; margin-top: 4px; font-size: 14px; font-weight: 500; color: #175CD3; }
