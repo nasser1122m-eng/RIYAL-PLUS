@@ -270,22 +270,50 @@ export default function V4Home() {
       <V4Nav />
 
       <main>
-        <section className="v4-hero v4-hero--plain" aria-labelledby="v4-hero-title">
-          <div className="v4-wrap">
-            <div className="v4-hero-top">
-              <h1 id="v4-hero-title" className="v4-display"><span className="v4-tone">وين يضيع</span><br />ريالك؟</h1>
-              <div className="v4-hero-side">
-                <p className="v4-lead">بطاقاتك واشتراكاتك وصرفك في مكان واحد، ونوريك كم تقدر توفّر كل شهر.</p>
-                <div className="v4-hero-acts">
-                  <Link href={START} className="v4-btn" onClick={startFromHome("hero")} data-testid="v4-button-hero-start"><Plus aria-hidden />احسب ريالك الضائع</Link>
-                  <a href="#v4-how" className="v4-btn v4-btn--second v4-only-desk">شوف كيف يعمل</a>
+        {/* 6 Dec 2026 (the owner: «the idea of the phone and dashboard i loved it… elaborate more on what we actually do»):
+            the question, then the three things the site does, shown on «لوحتي» in a phone. On a phone the screen stands
+            between the line and the button; on a computer it stands beside the words. Its figures are the home's own
+            example (a month of 8,000) and say «مثال». */}
+        <section className="v4-hero v4-hero--plain v4-hero--phone" aria-labelledby="v4-hero-title">
+          <div className="v4-wrap v4-hp">
+            <h1 id="v4-hero-title" className="v4-display v4-hp-head"><span className="v4-tone">وين يضيع</span><br className="v4-only-desk" /> ريالك؟</h1>
+            <p className="v4-lead v4-hp-lead">ارفع كشف حسابك مرة وحدة، ونقولك:</p>
+            <ul className="v4-hp-list" data-testid="v4-hero-three">
+              <li><i style={css({ "--c": "var(--v4-sky)" })} aria-hidden /><span><b>بأي بطاقة تدفع</b> عشان يرجع لك أكثر</span></li>
+              <li><i style={css({ "--c": "var(--v4-amber)" })} aria-hidden /><span><b>أي اشتراك فيه أرخص</b> لنفس الخدمة</span></li>
+              <li><i style={css({ "--c": "var(--v4-violet)" })} aria-hidden /><span><b>وين تصرف فوق ميزانيتك</b> قبل آخر الشهر</span></li>
+            </ul>
+            <div className="v4-hp-phone" data-testid="v4-hero-phone">
+              <div className="v4-hp-frame" role="img" aria-label="مثال من لوحتي: ريالك الضائع 611 ريال بالشهر، ومن وين يرجع">
+                <div className="v4-hp-screen" aria-hidden>
+                  <p className="v4-hp-top"><b>لوحتي</b><span>مثال</span></p>
+                  <div className="v4-hp-lost"><span>ريالك الضائع</span><b><span className="v4-num">611</span> <small>ر.س بالشهر</small></b></div>
+                  <div className="v4-hp-block" style={css({ "--c": "var(--v4-sky)", "--t": "#175CD3" })}>
+                    <span className="v4-hp-kind">البطاقة الصح لكل شراء</span>
+                    <span className="v4-hp-what"><i className="v4-hp-card" />البقالة بكاش باك 5%</span>
+                    <b className="v4-hp-gain">يرجع لك +150 بالشهر</b>
+                  </div>
+                  <div className="v4-hp-block" style={css({ "--c": "var(--v4-amber)", "--t": "#B54708" })}>
+                    <span className="v4-hp-kind">اشتراك أرخص لنفس الخدمة</span>
+                    <span className="v4-hp-what">اشتراك البث فيه باقة أرخص</span>
+                    <b className="v4-hp-gain">توفّر +261 بالشهر</b>
+                  </div>
+                  <div className="v4-hp-block" style={css({ "--c": "var(--v4-violet)", "--t": "#5925DC" })}>
+                    <span className="v4-hp-kind">ميزانيتك تحت عينك</span>
+                    <span className="v4-hp-what">المطاعم: صرفت 80% من ميزانيتها</span>
+                    <span className="v4-hp-bar"><i /></span>
+                  </div>
                 </div>
-                <ul className="v4-trust" data-testid="v4-trust">
-                  <li><LockKeyhole aria-hidden />خصوصيتك أولاً</li>
-                  <li><CardIcon aria-hidden />بدون أرقام بطاقات</li>
-                </ul>
               </div>
             </div>
+            <div className="v4-hero-acts v4-hp-acts">
+              <Link href={START} className="v4-btn" onClick={startFromHome("hero")} data-testid="v4-button-hero-start"><Plus aria-hidden />احسب ريالك الضائع</Link>
+              <a href="#v4-how" className="v4-btn v4-btn--second v4-only-desk">شوف كيف يعمل</a>
+            </div>
+            <ul className="v4-trust v4-hp-trust" data-testid="v4-trust">
+              <li><LockKeyhole aria-hidden />الكشف ما يطلع من جهازك</li>
+              <li><CardIcon aria-hidden />بدون أرقام بطاقات</li>
+            </ul>
           </div>
         </section>
 
