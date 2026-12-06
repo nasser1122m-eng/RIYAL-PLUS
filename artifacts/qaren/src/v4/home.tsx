@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, FileUp, Fuel, Info, LockKeyhole, PieChart, Play, Plus, Route, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
+import { ArrowDown, ArrowLeft, CheckCircle2, ChevronDown, CreditCard as CardIcon, Dumbbell, FileUp, Fuel, Info, LockKeyhole, PieChart, Play, Plus, Route, ShoppingBag, ShoppingCart, Smartphone, TrendingDown, Utensils, Wifi } from "lucide-react";
 import { useListCards, type CreditCard } from "@workspace/api-client-react";
 import { useHoldings } from "@/components/rp/wallet-phone";
 import { CardRender } from "@/components/rp/primitives";
@@ -277,30 +277,25 @@ export default function V4Home() {
         <section className="v4-hero v4-hero--plain v4-hero--phone" aria-labelledby="v4-hero-title">
           <div className="v4-wrap v4-hp">
             <h1 id="v4-hero-title" className="v4-display v4-hp-head"><span className="v4-tone">وين يضيع</span><br className="v4-only-desk" /> ريالك؟</h1>
-            <p className="v4-lead v4-hp-lead">ارفع كشف حسابك مرة وحدة، ونقولك:</p>
-            <ul className="v4-hp-list" data-testid="v4-hero-three">
-              <li><i style={css({ "--c": "var(--v4-sky)" })} aria-hidden /><span><b>بأي بطاقة تدفع</b> عشان يرجع لك أكثر</span></li>
-              <li><i style={css({ "--c": "var(--v4-amber)" })} aria-hidden /><span><b>أي اشتراك فيه أرخص</b> لنفس الخدمة</span></li>
-              <li><i style={css({ "--c": "var(--v4-violet)" })} aria-hidden /><span><b>وين تصرف فوق ميزانيتك</b> قبل آخر الشهر</span></li>
-            </ul>
             <div className="v4-hp-phone" data-testid="v4-hero-phone">
               <div className="v4-hp-frame" role="img" aria-label="مثال من لوحتي: ريالك الضائع 611 ريال بالشهر، ومن وين يرجع">
                 <div className="v4-hp-screen" aria-hidden>
                   <p className="v4-hp-top"><b>لوحتي</b><span>مثال</span></p>
                   <div className="v4-hp-lost"><span>ريالك الضائع</span><b><span className="v4-num">611</span> <small>ر.س بالشهر</small></b></div>
-                  <div className="v4-hp-block" style={css({ "--c": "var(--v4-sky)", "--t": "#175CD3" })}>
-                    <span className="v4-hp-kind">البطاقة الصح لكل شراء</span>
-                    <span className="v4-hp-what"><i className="v4-hp-card" />البقالة بكاش باك 5%</span>
-                    <b className="v4-hp-gain">يرجع لك +150 بالشهر</b>
+                  <div className="v4-hp-row" style={css({ "--c": "var(--v4-sky)", "--soft": "#EFF8FF", "--t": "#175CD3" })}>
+                    <span className="v4-hp-pic"><i className="v4-hp-card" /></span>
+                    <span className="v4-hp-kind">البطاقة الصح</span>
+                    <b className="v4-hp-gain v4-num">+150</b>
                   </div>
-                  <div className="v4-hp-block" style={css({ "--c": "var(--v4-amber)", "--t": "#B54708" })}>
-                    <span className="v4-hp-kind">اشتراك أرخص لنفس الخدمة</span>
-                    <span className="v4-hp-what">اشتراك البث فيه باقة أرخص</span>
-                    <b className="v4-hp-gain">توفّر +261 بالشهر</b>
+                  <div className="v4-hp-row" style={css({ "--c": "var(--v4-amber)", "--soft": "#FFFAEB", "--t": "#B54708" })}>
+                    <span className="v4-hp-pic"><ArrowDown /></span>
+                    <span className="v4-hp-kind">اشتراك أرخص</span>
+                    <b className="v4-hp-gain v4-num">+261</b>
                   </div>
-                  <div className="v4-hp-block" style={css({ "--c": "var(--v4-violet)", "--t": "#5925DC" })}>
-                    <span className="v4-hp-kind">ميزانيتك تحت عينك</span>
-                    <span className="v4-hp-what">المطاعم: صرفت 80% من ميزانيتها</span>
+                  <div className="v4-hp-row" style={css({ "--c": "var(--v4-violet)", "--soft": "#F4F3FF", "--t": "#5925DC" })}>
+                    <span className="v4-hp-pic"><PieChart /></span>
+                    <span className="v4-hp-kind">ميزانيتك</span>
+                    <b className="v4-num">80%</b>
                     <span className="v4-hp-bar"><i /></span>
                   </div>
                 </div>
