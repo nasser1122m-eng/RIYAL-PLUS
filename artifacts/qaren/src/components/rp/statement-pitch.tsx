@@ -127,7 +127,6 @@ export function StatementPitch({
       <p className="st-pitch-month" data-testid="statement-pitch-yearly" data-value={pitch.yearly}>
         <b>{moneyAr(pitch.yearly)}</b> ريال بالسنة
       </p>
-      <p className="st-pitch-how">بدون ما تغيّر أسلوب حياتك</p>
       {!how && pitch.cards > 0 && pitch.subs > 0 ? (
         <ul className="st-pitch-parts" data-testid="statement-pitch-parts">
           <li data-value={pitch.cards}>

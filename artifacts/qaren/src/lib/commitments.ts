@@ -370,7 +370,8 @@ export function commitIcs(c: Commitment, today: string): string | null {
     `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${start.replace(/-/g, "")}`,
     `DTEND;VALUE=DATE:${addDays(start, 1).replace(/-/g, "")}`,
-    `RRULE:${RRULE[c.every]}`,
+    // An instalment plan stops with its last payment.
+    `RRULE:${RRULE[c.every]}${c.left != null && c.left > 0 ? `;COUNT=${c.left}` : ""}`,
     `SUMMARY:${summary}`,
     "BEGIN:VALARM",
     "ACTION:DISPLAY",
@@ -713,3 +714,18 @@ export function nextFromDate(last: string, every: Every, today: string): string 
 
 /** The payment after `date` on the same day of the month (the month's last day when it has none). */
 export const paymentAfter = (date: string, every: Every): string => advance(date, every);
+
+/**
+ * «ذكّرني قبل التجديد» (6 Dec 2026, a team member: «خلي يربطه بالكالندر حق جواله»): one calendar file for his own
+ * phone with every active commitment that has a day, each repeating as it does and alerting three days ahead. Null
+ * when none has a day yet.
+ */
+export function commitsIcs(items: Commitment[], today: string): string | null {
+  const events = items
+    .filter((c) => c.status === "active" && !isOver(c))
+    .map((c) => commitIcs(c, today))
+    .filter((t): t is string => t != null)
+    .map((t) => t.slice(t.indexOf("BEGIN:VEVENT"), t.indexOf("END:VCALENDAR")).trimEnd());
+  if (events.length === 0) return null;
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Riyal+//Commitments//AR", "CALSCALE:GREGORIAN", ...events, "END:VCALENDAR"].join("\r\n");
+}

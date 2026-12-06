@@ -1306,3 +1306,5 @@ html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-parts li { padding: 6px 12
 html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-cta { margin-top: 18px; min-height: 52px; font-size: 16px; font-weight: 600; }
 html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-guard { margin-top: 12px; border-color: rgb(255 255 255 / .16); border-radius: 14px; font-size: 14px; }
 html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-basis { color: rgb(255 255 255 / .6); font-size: 12.5px; }
+.v4 .v4-remind2-add { flex: none; min-height: 40px; padding-inline: 12px; font-size: 13.5px; }
+.v4 .v4-remind2-add svg { width: 16px; height: 16px; }

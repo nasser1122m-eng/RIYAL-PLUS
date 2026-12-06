@@ -18,7 +18,7 @@ import { lastMonths, namesToAsk, readRows, readStatement, splitPayOf, summarize,
 import { aiOn, secondOpinion } from "@/lib/statement-ai";
 import { applyBudget, applyCommitments, applyOps, applyWallet } from "@/lib/statement-apply";
 import { hasContent, readLocalSaved } from "@/lib/saved-sync";
-import { sampleGrid } from "@/lib/statement-sample";
+import { sampleGrid, sampleNowGrid } from "@/lib/statement-sample";
 import { opsFrom, type PaidWith } from "@/lib/statement-ops";
 import { cardsMonthly, lineBrand, linesBack, needAr, startNeed } from "@/lib/statement-pitch";
 import { BILLER_AR, COMMON_VIA, EXTRA_PICKS, billerOf, extraRows, extrasSum, guessesFor, knownVia, loadVia, newExtra, repick, saveVia, servicesVia, shown, splits, whatAr, whatOf, type Biller, type Extra } from "@/lib/statement-via";
@@ -434,6 +434,10 @@ export function StatementSheet({
     const ticked = tickedOf(sum.recurring);
     if (ticked.length > 0) applyCommitments(ticked);
     applyOps(plan?.add ?? []);
+    // And this month so far, as purchases he recorded himself: they are what the month's plan counts (the running
+    // sum, the budget by kind), which a statement's own rows never fill (lib/statement-sample.ts sampleNowGrid).
+    const now = opsFrom(readRows(sampleNowGrid(riyadhNow().slice(0, 10))).txs, { answered: {}, stores: [], verdicts: {}, paid: null, leave: new Set(), have: [] }).add;
+    applyOps(now.map(({ key: _key, ...t }) => ({ ...t, src: "manual" as const })));
     applyWallet(cardsMonthly(sum.monthly, pitchRows));
     window.location.assign(WALLET);
   };

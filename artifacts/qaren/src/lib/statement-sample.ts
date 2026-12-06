@@ -92,3 +92,20 @@ export function sampleGrid(today: string): Grid {
   }
   return rows;
 }
+
+/**
+ * This month so far (6 Dec 2026, a team member: the statement for trying «ما يعبي… الصرف التراكمي بديسمبر واللي
+ * تحته»): a statement is a look back and is no part of the month's plan (lib/daily.ts planTxs), so on its own it
+ * leaves the running sum and the budget by kind at zero. With the statement for trying go the purchases he would have
+ * recorded himself this month up to today: the same shops, two days earlier so the month's first days have some, and
+ * at half the sum so the month runs under its budget and one kind at most is ahead of its pace.
+ */
+export function sampleNowGrid(today: string): Grid {
+  const ym = today.slice(0, 7);
+  const upTo = Number(today.slice(8, 10));
+  const rows: Grid = [["Date", "Details", "Amount"]];
+  for (const [day, name, amount] of BUYS.map(([d, n, a]): [number, string, number] => [Math.max(1, d - 2), n, Math.round(a * 0.5 * 100) / 100]).sort((a, b) => a[0] - b[0])) {
+    if (day <= upTo) rows.push([`${ym}-${pad(day)}`, name, `-${amount.toFixed(2)}`]);
+  }
+  return rows;
+}
