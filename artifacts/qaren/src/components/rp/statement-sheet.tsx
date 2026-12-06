@@ -10,7 +10,7 @@ import { StatementPitch } from "@/components/rp/statement-pitch";
 import { countViaName, trackEvent } from "@/lib/analytics";
 import { LEFT_MAX, dateAr, lastFrom } from "@/lib/commitments";
 import { DAILY_CATS, budgetOf, loadDaily, moneyAr, riyadhNow, type DailyCat, type DailyTx, type KnownStore } from "@/lib/daily";
-import { SAMPLE_FIRST } from "@/lib/features";
+import { SAMPLE_FIRST, SAMPLE_OFFERED } from "@/lib/features";
 import { askSampleStart, clearSampleFill, noteGuestStatement, noteSampleFill, sampleFilled, wasSignedIn } from "@/lib/guest";
 import { loadAsked, loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
@@ -985,7 +985,7 @@ export function StatementSheet({
       open={open}
       onOpenChange={(v) => (onOpenChange(v), !v && reset())}
       title={sum ? (sample ? "كشف تجريبي" : "كشف حسابك") : SAMPLE_FIRST ? "كشف الحساب" : "ارفع كشف حسابك"}
-      line={sum ? undefined : "تجريبي: كشف واحد يعبّي عنك بطاقاتك والتزاماتك وصرفك."}
+      line={sum ? undefined : "كشف واحد يعبّي عنك بطاقاتك والتزاماتك وصرفك."}
       foot={
         look && sum ? (
           // After the try, his choice (4 Dec 2026, the owner: «يجيب خيار: تحب تجرب بكشف حسابك ولا تعبي بنفسك صرفك»،
@@ -1104,10 +1104,14 @@ export function StatementSheet({
                   <FileUp aria-hidden />
                   {busy ? "نقرأ الملف…" : "اختر ملف الكشف (PDF أو Excel أو CSV)"}
                 </KButton>
-                <KButton variant="secondary" block disabled={busy} onClick={trySample} testId="button-statement-sample">
-                  جرّب بكشف تجريبي
-                </KButton>
-                <p className="st-or st-sample-line">ما تبي ترفع كشفك الحين؟ شوف وش يطلع على كشف بأرقام وهمية.</p>
+                {SAMPLE_OFFERED && (
+                  <>
+                    <KButton variant="secondary" block disabled={busy} onClick={trySample} testId="button-statement-sample">
+                      جرّب بكشف تجريبي
+                    </KButton>
+                    <p className="st-or st-sample-line">ما تبي ترفع كشفك الحين؟ شوف وش يطلع على كشف بأرقام وهمية.</p>
+                  </>
+                )}
               </>
             )}
             {pasting ? (

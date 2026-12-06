@@ -246,7 +246,7 @@ export function QuickEntry({
             }}
             data-testid="button-wallet-start-statement"
           >
-            <span className="wq-start-tag">تجريبي</span>
+            {SAMPLE_FIRST && <span className="wq-start-tag">تجريبي</span>}
             <span className="wq-start-art" aria-hidden>
               <FileUp />
             </span>

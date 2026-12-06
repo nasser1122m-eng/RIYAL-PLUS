@@ -2,9 +2,12 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "wouter";
 import { CreditCard, LayoutGrid, PieChart, Plus, Repeat, SlidersHorizontal, User } from "lucide-react";
-import { V4_HOME, isClosed } from "@/lib/features";
+import { SAMPLE_OFFERED, V4_HOME, isClosed } from "@/lib/features";
 import { SAMPLE_EVENT, clearSampleFill, guestStartsOver, sampleFilled } from "@/lib/guest";
 import { trackEvent } from "@/lib/analytics";
+import { loadCommit } from "@/lib/commitments";
+import { loadDaily } from "@/lib/daily";
+import { loadAsked } from "@/lib/my-wallet";
 import { AddSpendSheet } from "./forms";
 
 /**
@@ -22,6 +25,27 @@ export const startFromHome = (from: string) => () => { guestStartsOver(); trackE
 /** Where sign-in is not set up (lib/features.ts), no page offers it: the same rule the older menus follow. */
 export const SIGN_IN_OPEN = !isClosed("/sign-in");
 
+/**
+ * 6 Dec 2026 (the owner: «ابي الخيارات الاساسي الي تحت ما تظهر الا بعد ما يضغط الزر الاساسي الي بالهوم بيج بالاسود و
+ * يرفع كشف الحساب», and «شيل اي ارقام مالها داعي داخل الداشبورد اترك الي بالهوم بيج كمثال»): the app's pages and their
+ * menus open once something of his is kept here: his statement read (or his answers), a commitment, a purchase. Before
+ * that, a page shows only the way to start, and the home's example is the one place with figures.
+ * The statement for trying is no longer offered (lib/features.ts SAMPLE_OFFERED): what it left in a browser goes.
+ */
+export function hasStarted(): boolean {
+  try {
+    if (!SAMPLE_OFFERED && sampleFilled()) clearSampleFill();
+    return loadAsked() || loadCommit().items.length > 0 || loadDaily().txs.length > 0;
+  } catch {
+    return false;
+  }
+}
+export function useStarted(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => { setOn(hasStarted()); }, []);
+  return on;
+}
+
 export function V4Logo() {
   return (
     <Link href={V4_ROOT} className="v4-logo" aria-label="ريال+" data-testid="v4-logo">
@@ -32,15 +56,18 @@ export function V4Logo() {
 }
 
 export function V4Nav({ current }: { current?: "cards" }) {
+  const started = useStarted();
   return (
     <header className="v4-nav">
       <div className="v4-wrap">
         <V4Logo />
         <nav className="v4-nav-links" aria-label="أقسام الموقع">
-          <Link href="/v4/cards" aria-current={current === "cards" ? "page" : undefined}>البطاقات</Link>
-          <Link href="/v4/subscriptions">الاشتراكات</Link>
-          <Link href="/v4/dashboard">لوحتي</Link>
-          <Link href="/v4/spending">المصروفات</Link>
+          {started && <>
+            <Link href="/v4/dashboard">لوحتي</Link>
+            <Link href="/v4/cards" aria-current={current === "cards" ? "page" : undefined}>البطاقات</Link>
+            <Link href="/v4/subscriptions">الاشتراكات</Link>
+            <Link href="/v4/spending">المصروفات</Link>
+          </>}
           <Link href="/how-we-compare">كيف نحسب؟</Link>
         </nav>
         <div className="v4-nav-acts">
@@ -91,6 +118,8 @@ const MENU: { key: V4Page; label: string; href: string; Icon: typeof LayoutGrid 
  * no way to the pages but the buttons far down the home. Same five items, same marks as the app pages' own bar.
  */
 export function V4Tabs() {
+  const started = useStarted();
+  if (!started) return null;
   return (
     <nav className="v4-tabbar" aria-label="القائمة" data-testid="v4-home-tabs">
       {MENU.map(({ key, label, href, Icon }) => <Link key={key} href={href} data-testid={`v4-tabs-${key}`}><Icon aria-hidden /><span>{label}</span></Link>)}
@@ -121,19 +150,23 @@ function SampleNote() {
 
 export function V4App({ current, title, testId, children }: { current: V4Page; title: string; testId: string; children: ReactNode }) {
   const [adding, setAdding] = useState(false);
+  // null while this browser's keeping is read; «حسابي» stays open (what is kept, and its clearing).
+  const [started, setStarted] = useState<boolean | null>(null);
+  useEffect(() => { setStarted(current === "profile" || hasStarted()); }, [current]);
+  const shut = started === false;
   // Windows that open over the page (the statement, his cards) are drawn outside it: this mark lets them take the page's look.
   useEffect(() => { const root = document.documentElement; root.classList.add("v4-on"); return () => root.classList.remove("v4-on"); }, []);
   const menu = (where: "side" | "tabs") => MENU.map(({ key, label, href, Icon }) => (
     <Link key={key} href={href} aria-current={key === current ? "page" : undefined} data-testid={`v4-${where}-${key}`}><Icon aria-hidden /><span>{label}</span></Link>
   ));
   return (
-    <div className="v4 v4-app" dir="rtl" data-testid={testId}>
+    <div className={`v4 v4-app${shut ? " v4-app--shut" : ""}`} dir="rtl" data-testid={testId}>
       <aside className="v4-side">
        <div className="v4-side-in">
         <div className="v4-side-brand"><V4Logo /></div>
         <nav className="v4-side-nav" aria-label="القائمة">
           <p className="v4-label">القائمة</p>
-          {menu("side")}
+          {!shut && menu("side")}
         </nav>
         <div className="v4-side-foot">
           {/* «حسابي» is the V4 page of what this browser keeps for him: it is open to a visitor too, so it shows where sign-in is closed. */}
@@ -152,12 +185,20 @@ export function V4App({ current, title, testId, children }: { current: V4Page; t
             {/* On a phone the menu at the side is not shown: «حسابي» is reached from here (the drawing keeps it at the top of the phone's dashboard). */}
             <Link href="/v4/profile" className="v4-iconbtn v4-only-phone" aria-label="حسابي" aria-current={current === "profile" ? "page" : undefined} data-testid="v4-link-profile"><User aria-hidden /></Link>
             {/* A purchase by his hand: a window on this page (v4/forms.tsx). On a phone, where the drawing has no such button, it is the one way to add one. */}
-            <button type="button" className="v4-btn v4-only-desk" onClick={() => setAdding(true)} data-testid="v4-link-add-spend"><Plus aria-hidden />أضف مصروف</button>
+            {!shut && <button type="button" className="v4-btn v4-only-desk" onClick={() => setAdding(true)} data-testid="v4-link-add-spend"><Plus aria-hidden />أضف مصروف</button>}
           </div>
         </header>
-        <main className="v4-content"><SampleNote />{children}</main>
+        <main className="v4-content">
+          {shut ? (
+            <div className="v4-mod v4-empty v4-gate" data-testid="v4-gate">
+              <h1 className="v4-title">ارفع كشف حسابك أول</h1>
+              <p className="v4-dek">نقرأه على جهازك، وتطلع لك هنا أرقامك أنت: كم ترجّع، وبطاقاتك، واشتراكاتك، ومصروفاتك.</p>
+              <Link href={V4_START} className="v4-btn" onClick={startFromHome("app-gate")} data-testid="v4-gate-start">احسب ريالك الضائع</Link>
+            </div>
+          ) : started ? <><SampleNote />{children}</> : null}
+        </main>
       </div>
-      <nav className="v4-tabbar" aria-label="القائمة">{menu("tabs")}</nav>
+      {!shut && <nav className="v4-tabbar" aria-label="القائمة">{menu("tabs")}</nav>}
       {/* What he adds is read by the page under it when it opens: it opens again. */}
       <AddSpendSheet open={adding} onOpenChange={setAdding} onSaved={() => window.location.reload()} />
     </div>

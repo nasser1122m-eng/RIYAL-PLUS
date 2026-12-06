@@ -1429,3 +1429,4 @@ html.v4-on:not(#_):not(#_) :is(.rp-public, .rp-public-portal, .v4-old) {
 .v4 .v4-bud-name .v4-cattile svg { width: 55%; height: 55%; color: var(--c); }
 .v4 .v4d-kinds p > span .v4-cattile { border-radius: 8px; }
 .v4 .v4-spend + .v4-textbtn, .v4 .v4-spend .v4-textbtn { justify-self: start; }
+.v4 .v4-gate { max-width: 560px; display: grid; gap: 12px; justify-items: start; padding: 28px; }
