@@ -72,3 +72,10 @@ test("where they went: counted by his own month", () => {
   assert.deepEqual(opsByMonth(ops, (day) => cycleOf(day, 1).start), [{ start: "2026-11-01", count: 2 }, { start: "2026-10-01", count: 2 }, { start: "2026-09-01", count: 1 }]);
   assert.deepEqual(opsByMonth(ops, (day) => cycleOf(day, 27).start), [{ start: "2026-10-27", count: 3 }, { start: "2026-09-27", count: 2 }]);
 });
+
+test("an instalment (a finance company, تابي، تمارا) is no purchase of the month, ticked or not", () => {
+  const txs = [tx("2026-10-25", "قسط تمويل شخصي", 1150), tx("2026-10-14", "ONLINE PURCHASE - TABBY", 137.5), tx("2026-10-20", "بنده", 300)];
+  const plan = opsFrom(txs, base);
+  assert.deepEqual(plan.add.map((t) => t.merchant), ["بنده"]);
+  assert.equal(plan.left, 2);
+});

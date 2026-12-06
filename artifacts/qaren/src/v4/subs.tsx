@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { ArrowLeft, Copy, CreditCard, Droplets, Dumbbell, HelpCircle, Home, Landmark, Pencil, Plus, Smartphone, Tv, Users, Wallet, Zap, type LucideIcon } from "lucide-react";
 import { KButton, KSheet } from "@/components/kit";
@@ -167,6 +167,19 @@ export default function V4Subs() {
     return null;
   }, [active, state.items, today]);
   const openTalk = (c: Commitment, from: string) => { setAltId(null); setTalkId(c.id); trackEvent("talk_open", { kind: talkKind(c) ?? "", from }); };
+  // 6 Dec 2026 (the critic of «لوحتي»: every «شوف البديل» landed at the top of this page, on another subscription's
+  // alternative): «لوحتي» links here with «?alt=<id>» or «?talk=<id>», and that commitment's own window opens.
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      const alt = q.get("alt"), talk = q.get("talk");
+      const c = state.items.find((x) => x.id === (alt ?? talk));
+      if (c && alt) setAltId(c.id);
+      else if (c && talk) openTalk(c, "dashboard");
+      if (alt || talk) window.history.replaceState(null, "", window.location.pathname);
+    } catch { /* no address to read: the page as it is */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const alting = state.items.find((c) => c.id === altId) ?? null;
   const talking = state.items.find((c) => c.id === talkId) ?? null;
   const [copied, setCopied] = useState(false);

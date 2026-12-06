@@ -1,5 +1,5 @@
 import { merchantKey, newId, type DailyCat, type DailyTx, type KnownStore } from "./daily";
-import { catOf, type StatementTx, type Verdict } from "./statement";
+import { catOf, instalmentOf, type StatementTx, type Verdict } from "./statement";
 import type { PaidBy } from "./statement-cards";
 
 /**
@@ -67,7 +67,8 @@ export function opsFrom(txs: StatementTx[], o: OpsOptions): OpsPlan {
   for (const t of txs) {
     if (t.move || t.person || !(t.amount > 0)) continue;
     const name = merchantKey(t.merchant);
-    if (o.leave.has(name)) {
+    // An instalment is followed in «التزاماتي» (amount and date), ticked or not: it is no purchase of the month.
+    if (o.leave.has(name) || instalmentOf(t.merchant)) {
       plan.left++;
       continue;
     }

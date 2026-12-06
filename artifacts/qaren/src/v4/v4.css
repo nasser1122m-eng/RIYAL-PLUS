@@ -1377,8 +1377,9 @@ html.v4-on:not(#_):not(#_) :is(.rp-public, .rp-public-portal, .v4-old) {
 .v4 .v4d-kinds .v4-track { height: 8px; }
 .v4 .v4d-soon { display: grid; gap: 10px; }
 .v4 .v4d-soon ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.v4 .v4d-soon li { display: grid; gap: 6px; justify-items: start; padding: 12px; border-radius: 18px; }
-.v4 .v4d-soon li b { font-size: 16px; font-weight: 500; }
+.v4 .v4d-soon li { display: grid; min-width: 0; }
+.v4 .v4d-soon-card { display: grid; gap: 6px; justify-items: start; align-content: start; padding: 12px; border-radius: 18px; color: inherit; text-decoration: none; min-height: 44px; }
+.v4 .v4d-soon-card b { font-size: 16px; font-weight: 500; }
 .v4 .v4d-soon--flag { border: 1.5px solid var(--v4-amber); }
 .v4 .v4d-tag { padding: 2px 8px; border-radius: 999px; font-size: 13px; font-weight: 500; }
 .v4 .v4d-tag--alt { background: #FEF0C7; color: #93370D; }
@@ -1394,7 +1395,12 @@ html.v4-on:not(#_):not(#_) :is(.rp-public, .rp-public-portal, .v4-old) {
 .v4 .v4d-save svg { width: 16px; height: 16px; vertical-align: -3px; margin-inline-end: 4px; }
 .v4 .v4d-save--talk { background: #EFF8FF; color: #1849A9; }
 .v4 .v4d-save--done { background: var(--v4-subtle); color: var(--v4-ink-2); }
-.v4 .v4d-act { min-height: 40px; padding: 0 14px; }
+.v4 .v4d-act { min-height: 44px; padding: 0 16px; flex-shrink: 0; }
+.v4 .v4d-save-text { display: grid; gap: 2px; }
+.v4 .v4d-save-text > b { font-weight: 600; font-size: 15px; }
+.v4 .v4d-save-month { font-weight: 400; }
+.v4 .v4d-back-moved { font-size: 14px; color: var(--v4-inv-2); }
+.v4 .v4d .v4-h3 { font-size: 18px; font-weight: 600; }
 .v4 .v4d-cards { display: grid; gap: 12px; }
 .v4 .v4d-cards li { display: flex; align-items: center; gap: 12px; }
 .v4 .v4d-cards .v4-face--s { width: 64px; }
@@ -1404,7 +1410,7 @@ html.v4-on:not(#_):not(#_) :is(.rp-public, .rp-public-portal, .v4-old) {
 .v4 .v4d-tx-sum b { font-size: 15px; font-weight: 500; }
 @media (max-width: 420px) {
   .v4 .v4d-soon ul { gap: 6px; }
-  .v4 .v4d-soon li { padding: 10px; }
+  .v4 .v4d-soon-card { padding: 10px; }
   .v4 .v4d-tx-sum .v4-tag { white-space: normal; text-align: end; max-width: 150px; }
 }
 .v4 .v4-spend-add { margin-bottom: 4px; }
@@ -1433,7 +1439,7 @@ html.v4-on:not(#_):not(#_) :is(.rp-public, .rp-public-portal, .v4-old) {
 .v4 .v4-obrow-acts { display: inline-flex; align-items: center; gap: 4px; }
 .v4 .v4-obrow-cancel { font-size: 14px; color: #B42318; text-decoration: none; padding-inline: 8px; }
 html.v4-on .k-sheet .v4-cancel { display: grid; gap: 12px; font-size: 15px; line-height: 1.7; }
-.v4 .v4d-soon li b.v4d-soon-name { font-size: 14px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v4 .v4d-soon-card b.v4d-soon-name { font-size: 14px; font-weight: 500; max-width: 100%; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .v4 .v4d-cards-sum { font-size: 14px; color: var(--v4-ink-2); }
 .v4 .v4d-cards-sum b { color: var(--v4-ink); font-weight: 500; }
 .v4 .v4d-cards-sum b.v4-gain { color: var(--v4-gain); }

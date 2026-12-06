@@ -794,6 +794,12 @@ const ONLY_BILLS = /(\bstc\b|mobily|موبايلي|\bzain\b|virgin mobile|lebara
  * لاحقاً»): one payment says what it is, as one to a company that only sends bills does.
  */
 const ONLY_LOANS = /(\btabby\b|تابي|\btamara\b|تمارا)/i;
+/**
+ * A payment of an instalment or a loan (a finance company, تابي، تمارا): money owed for something bought before, never
+ * a purchase of the month. «لوحتي» and «المصروفات» left it in the month's spend when he had not ticked it as a
+ * commitment, and the cards page did not (6 Dec 2026, the critic: 1,288 between the two).
+ */
+export const instalmentOf = (name: string): boolean => LOAN_NAMES.test(name);
 /** The company a row's instalments are paid through, as people call it; null when it is none of these. */
 export const splitPayOf = (name: string): string | null => (/(\btabby\b|تابي)/i.test(name) ? "تابي" : /(\btamara\b|تمارا)/i.test(name) ? "تمارا" : null);
 
