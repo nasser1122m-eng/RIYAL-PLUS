@@ -224,11 +224,16 @@ const clerkAppearance = {
 // appearance. Direct public auth entries use the public palette below.
 const adminAuthEntry = stripBase(window.location.pathname).startsWith("/admin");
 
+/** The public forms' own colours: the new look's ink and white where it is on (7 Dec 2026), else the older green. */
+const publicAuthLook = V4_HOME
+  ? { variables: { colorPrimary: "#0B0F14", colorForeground: "#0B0F14", colorMutedForeground: "#5E6875", colorDanger: "#B42318", colorBackground: "#ffffff", colorInput: "#ffffff", colorInputForeground: "#0B0F14", colorNeutral: "#0B0F14", borderRadius: "12px", fontFamily: "'Readex Pro', 'IBM Plex Sans Arabic', system-ui, sans-serif" } }
+  : { variables: { colorPrimary: "#0b3d2e", colorForeground: "#15302a", colorMutedForeground: "#56675f", colorDanger: "#b3261e", colorBackground: "#ffffff", colorInput: "#ffffff", colorInputForeground: "#15302a", colorNeutral: "#15302a", borderRadius: "8px" } };
+
 /** PDPL: the privacy policy must be reachable before an account (and its saved data) is created. */
 function AuthPrivacyNote() {
-  const link = "font-semibold text-[var(--rp-green-700)] underline underline-offset-4";
+  const link = V4_HOME ? "font-medium text-[#0B0F14] underline underline-offset-4" : "font-semibold text-[var(--rp-green-700)] underline underline-offset-4";
   return (
-    <p className="max-w-[440px] text-center text-[15px] leading-7 text-[var(--rp-ink-700)]" data-testid="text-auth-privacy">
+    <p className={`max-w-[440px] text-center leading-7 ${V4_HOME ? "text-[13.5px] text-[#5E6875]" : "text-[15px] text-[var(--rp-ink-700)]"}`} data-testid="text-auth-privacy">
       بإنشاء حساب أو تسجيل الدخول فإنك توافق على <Link href="/terms" className={link}>شروط الاستخدام</Link>، وتقرّ بأنك قرأت{" "}
       <Link href="/privacy" className={link}>سياسة الخصوصية</Link> التي تشرح ما نحفظه عنك وكيف تحذفه.
     </p>
@@ -238,7 +243,7 @@ function SignInPage() {
   return (
     <AuthFrame mode="in" note={!adminAuthEntry ? <AuthPrivacyNote /> : undefined}>
       <SignIn
-        appearance={adminAuthEntry ? undefined : { variables: { colorPrimary: "#0b3d2e", colorForeground: "#15302a", colorMutedForeground: "#56675f", colorDanger: "#b3261e", colorBackground: "#ffffff", colorInput: "#ffffff", colorInputForeground: "#15302a", colorNeutral: "#15302a", borderRadius: "8px" } }}
+        appearance={adminAuthEntry ? undefined : publicAuthLook}
         routing="path"
         path={`${basePath}/sign-in`}
         signUpUrl={`${basePath}/sign-up`}
@@ -251,7 +256,7 @@ function SignUpPage() {
   return (
     <AuthFrame mode="up" note={<AuthPrivacyNote />}>
       <SignUp
-        appearance={adminAuthEntry ? undefined : { variables: { colorPrimary: "#0b3d2e", colorForeground: "#15302a", colorMutedForeground: "#56675f", colorDanger: "#b3261e", colorBackground: "#ffffff", colorInput: "#ffffff", colorInputForeground: "#15302a", colorNeutral: "#15302a", borderRadius: "8px" } }}
+        appearance={adminAuthEntry ? undefined : publicAuthLook}
         routing="path"
         path={`${basePath}/sign-up`}
         signInUrl={`${basePath}/sign-in`}

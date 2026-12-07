@@ -86,3 +86,63 @@
   :root:not(#_):not(#_):not(#_) .af-switch { text-align: start; }
 }
 @media (min-width: 900px) { :root:not(#_):not(#_):not(#_) .af .af-form > .af-back { justify-self: center; width: min(100%, 440px); } }
+
+/* 7 Dec 2026 (a team member: «عدل صفحة تسجيل الدخول بالثيم الجديد»): the frame and the service's form in the new
+ * look. Ink and white, Readex Pro, the site's green only on the plus; the side lists the new app's four sections. */
+:root:not(#_):not(#_):not(#_):not(#_) .af--new { background: #F5F6F7; color: #0B0F14; font-family: "Readex Pro", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-side { gap: 12px; padding: 28px 22px; background: #0B0F14; color: #fff; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new.af--inline .af-side { border-radius: 20px; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-logo { display: inline-flex; align-items: center; gap: 6px; color: #fff; font-size: 24px; font-weight: 700; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-logo span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: #3CCB8A; color: #0B0F14; font-size: 20px; font-weight: 500; line-height: 1; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-side h1 { margin-top: 10px; color: #fff; font-size: clamp(24px, 6vw, 34px); font-weight: 600; line-height: 1.35; letter-spacing: 0; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-line { color: rgb(255 255 255 / .72); font-size: 15.5px; line-height: 1.8; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-side ul.af-opens { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-side .af-opens li { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 12px; border: 1px solid rgb(255 255 255 / .12); border-radius: 14px; background: rgb(255 255 255 / .06); color: #fff; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-side .af-opens li > span { width: 36px; height: 36px; border-radius: 10px; background: rgb(255 255 255 / .1); color: #fff; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-side .af-opens li svg { width: 18px; height: 18px; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-side .af-opens li b { font-size: 15px; font-weight: 600; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-side .af-opens li small { color: rgb(255 255 255 / .64); font-size: 12.5px; line-height: 1.6; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-back { color: #0B0F14; font-size: 14.5px; font-weight: 500; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-back:hover { color: #5E6875; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-switch { color: #5E6875; font-size: 14.5px; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new [data-testid="text-auth-privacy"] { font-weight: 400; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-switch a { color: #0B0F14; font-weight: 600; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-btn { min-height: 52px; border: 1px solid #E4E7EB; border-radius: 14px; background: #fff; color: #0B0F14; font-size: 16px; font-weight: 600; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-btn:hover { background: #F5F6F7; color: #0B0F14; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-btn--fill { border-color: #0B0F14; background: #0B0F14; color: #fff; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-btn--fill:hover { background: #1A2029; color: #fff; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-btn:focus-visible, :root:not(#_):not(#_):not(#_):not(#_) .af--new .af-back:focus-visible, :root:not(#_):not(#_):not(#_):not(#_) .af--new .af-switch a:focus-visible { outline: 2px solid #0B0F14; outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-late { border: 1px solid #E4E7EB; border-radius: 16px; background: #fff; color: #0B0F14; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-late b { font-size: 16px; font-weight: 600; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .af-late span { color: #5E6875; font-size: 14px; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .rp-clerk-card { border: 1px solid #E4E7EB; border-radius: 20px; box-shadow: none; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-header { padding: 26px 26px 4px; background: #fff; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-header::before { content: none; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-headerTitle { color: #0B0F14; font-size: 22px; font-weight: 600; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-headerSubtitle { color: #5E6875; font-size: 14.5px; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-main { padding: 20px 26px 24px; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-formFieldLabel { color: #0B0F14; font-size: 14px; font-weight: 500; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-formFieldInput { min-height: 50px; border: 1px solid #E4E7EB; border-radius: 12px; color: #0B0F14; font-size: 16px; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-formFieldInput:focus { border-color: #0B0F14; box-shadow: 0 0 0 3px rgb(11 15 20 / .12); }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-formFieldInput::placeholder { color: #98A1AE; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-formButtonPrimary { min-height: 52px; border-radius: 14px; background: #0B0F14; color: #fff; font-size: 16px; font-weight: 600; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-formButtonPrimary:hover { background: #1A2029; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-formButtonPrimary:focus-visible { outline: 2px solid #0B0F14; outline-offset: 2px; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-socialButtonsBlockButton { min-height: 48px; border: 1px solid #E4E7EB; border-radius: 12px; background: #fff; color: #0B0F14; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-socialButtonsBlockButton:hover { background: #F5F6F7; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-dividerLine { background: #E4E7EB; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-dividerText { color: #5E6875; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new[data-testid="auth-up"] .cl-main::after { color: #5E6875; font-size: 13.5px; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-footer { background: #F5F6F7; border-top: 1px solid #E4E7EB; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-footerActionText { color: #5E6875; font-size: 14.5px; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-footerActionLink { color: #0B0F14; font-size: 14.5px; font-weight: 600; }
+@media (min-width: 900px) {
+  :root:not(#_):not(#_):not(#_):not(#_) .af--new .af-side { padding: 56px 48px; gap: 14px; }
+  :root:not(#_):not(#_):not(#_):not(#_) .af--new.af--inline .af-side { padding: 36px 32px; }
+}
+@media (max-width: 899px) {
+  :root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-header { padding-inline: 20px; }
+  :root:not(#_):not(#_):not(#_):not(#_) .af--new:not(.af--inline) .af-side ul.af-opens { display: none; }
+  :root:not(#_):not(#_):not(#_):not(#_) .af--new:not(.af--inline) { grid-template-rows: auto minmax(0, 1fr); }
+  :root:not(#_):not(#_):not(#_):not(#_) .af--new [data-testid="text-auth-privacy"] { font-weight: 400; }
+}

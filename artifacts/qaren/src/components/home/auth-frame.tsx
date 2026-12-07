@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "wouter";
-import { ArrowRight, BadgePercent } from "lucide-react";
+import { ArrowRight, BadgePercent, CreditCard, LayoutGrid, PieChart, Repeat, type LucideIcon } from "lucide-react";
 
 import { StationArt } from "@/components/home/home-top";
 
 import { useAuth } from "@/lib/auth";
+import { V4_HOME } from "@/lib/features";
 import { usePageMeta } from "@/lib/page-meta";
 
 import "./auth-frame.css";
@@ -22,6 +23,18 @@ const OPENS: { key: TileKey; title: string; words: string }[] = [
   { key: "deals", title: "عروضي", words: "عروض بطاقاتك" },
 ];
 
+/**
+ * 7 Dec 2026 (a team member: «عدل صفحة تسجيل الدخول بالثيم الجديد»): with the new look on, the frame wears it: ink
+ * and white, the site's green only on the plus, and the four sections the new app has, each by its own mark.
+ */
+const FRESH: { title: string; words: string; Icon: LucideIcon }[] = [
+  { title: "لوحتي", words: "ريالك الضائع وخطة ترجّعه", Icon: LayoutGrid },
+  { title: "البطاقات", words: "أنسب بطاقات لصرفك", Icon: CreditCard },
+  { title: "الاشتراكات", words: "نفس الخدمة بأقل", Icon: Repeat },
+  { title: "المصروفات", words: "وين راح صرفك", Icon: PieChart },
+];
+const NEW = V4_HOME ? " af--new" : "";
+
 /** What an account opens, as four pictures with a word or two each; they light up in turn, and under his finger. */
 export function AuthBenefits({ title, line }: { title: string; line: string }) {
   const [on, setOn] = useState(0);
@@ -31,6 +44,28 @@ export function AuthBenefits({ title, line }: { title: string; line: string }) {
     const t = window.setInterval(() => setOn((i) => (i + 1) % OPENS.length), 2200);
     return () => window.clearInterval(t);
   }, [held]);
+  if (V4_HOME) {
+    return (
+      <div className="af-side">
+        <Link href="/" className="af-logo" aria-label="ريال+، الرئيسية">
+          ريال<span>+</span>
+        </Link>
+        <h1>{title}</h1>
+        <p className="af-line">{line}</p>
+        <ul className="af-opens">
+          {FRESH.map(({ title: name, words, Icon }) => (
+            <li key={name}>
+              <span aria-hidden><Icon /></span>
+              <div>
+                <b>{name}</b>
+                <small>{words}</small>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   return (
     <div className="af-side">
       <Link href="/" className="af-logo" aria-label="ريال+، الرئيسية">
@@ -65,7 +100,7 @@ export function AuthFrame({ mode, children, note }: { mode: "in" | "up"; childre
     return () => window.clearTimeout(t);
   }, [isLoaded]);
   return (
-    <div dir="rtl" className="rp-public af" data-testid={`auth-${mode}`}>
+    <div dir="rtl" className={`rp-public af${NEW}`} data-testid={`auth-${mode}`}>
       <AuthBenefits
         title={mode === "in" ? "أهلاً برجعتك. كمّل من وين وقفت." : "أنشئ حسابك، وابدأ إدارة أموالك بذكاء."}
         line={mode === "in" ? "سجّل دخولك وتلقى بطاقاتك والتزاماتك وصرفك مثل ما تركتها." : "الحساب مجاني وياخذ دقيقة. بدون رقم بطاقة وبدون ربط بنكي."}
@@ -110,7 +145,7 @@ export function AuthFrame({ mode, children, note }: { mode: "in" | "up"; childre
  */
 export function AuthSoon() {
   return (
-    <div dir="rtl" className="rp-public af" data-testid="auth-soon">
+    <div dir="rtl" className={`rp-public af${NEW}`} data-testid="auth-soon">
       <AuthBenefits title="الحسابات تنفتح قريب" line="تسجيل الدخول يشتغل أول ما ينربط ريال+ بدومينه. لين ذاك الوقت كل الخدمات مفتوحة لك بدون حساب." />
       <div className="af-form">
         <Link href="/" className="af-back">
@@ -133,7 +168,7 @@ export function MembersOnly({ path }: { path: string }) {
   const back = `?redirect_url=${encodeURIComponent(path)}`;
   const name = path.startsWith("/daily") ? "صرفي" : path.startsWith("/deals") ? "عروضي" : "التزاماتي";
   return (
-    <div dir="rtl" className="af af--inline" data-testid="members-only">
+    <div dir="rtl" className={`af af--inline${NEW}`} data-testid="members-only">
       <AuthBenefits title={`«${name}» تفتح بحسابك`} line="سجّل دخولك أو أنشئ حساب مجاني، ونرجّعك لهالصفحة على طول." />
       <div className="af-form af-form--gate">
         <Link href={`/sign-up${back}`} className="af-btn af-btn--fill" data-testid="link-gate-sign-up">
