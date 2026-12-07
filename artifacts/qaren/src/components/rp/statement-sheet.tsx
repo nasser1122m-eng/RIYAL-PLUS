@@ -10,7 +10,7 @@ import { StatementPitch } from "@/components/rp/statement-pitch";
 import { countViaName, trackEvent } from "@/lib/analytics";
 import { LEFT_MAX, dateAr, lastFrom } from "@/lib/commitments";
 import { DAILY_CATS, budgetOf, loadDaily, moneyAr, riyadhNow, type DailyCat, type DailyTx, type KnownStore } from "@/lib/daily";
-import { SAMPLE_FIRST, SAMPLE_OFFERED } from "@/lib/features";
+import { SAMPLE_FIRST, SAMPLE_OFFERED, V4_HOME } from "@/lib/features";
 import { askSampleStart, clearSampleFill, noteGuestStatement, noteSampleFill, sampleFilled, wasSignedIn } from "@/lib/guest";
 import { loadAsked, loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
@@ -18,7 +18,7 @@ import { lastMonths, namesToAsk, readRows, readStatement, splitPayOf, summarize,
 import { aiOn, secondOpinion } from "@/lib/statement-ai";
 import { applyBudget, applyCommitments, applyOps, applyWallet } from "@/lib/statement-apply";
 import { hasContent, readLocalSaved } from "@/lib/saved-sync";
-import { sampleGrid } from "@/lib/statement-sample";
+import { sampleGrid, sampleNowGrid } from "@/lib/statement-sample";
 import { opsFrom, type PaidWith } from "@/lib/statement-ops";
 import { paidMap } from "@/lib/statement-cards";
 import { cardsMonthly, lineBrand, linesBack, needAr, startNeed } from "@/lib/statement-pitch";
@@ -133,6 +133,7 @@ export function StatementSheet({
   lead,
   next,
   startSample = false,
+  startFile = null,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -170,6 +171,8 @@ export function StatementSheet({
   };
   /** Opened on the statement for trying (5 Dec 2026, the start of «بطاقاتي»): its reading is on the sheet at once. */
   startSample?: boolean;
+  /** A file he picked on the page itself (7 Dec 2026: one press to the picker): read as the sheet opens. */
+  startFile?: File | null;
 }) {
   const [read, setRead] = useState<StatementRead | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -308,6 +311,15 @@ export function StatementSheet({
     [sum, picked, edits],
   );
 
+  // The rows that go on with him, for the figure's commitments part: counted as «الاشتراكات» will count them.
+  // The whole reading under the figure, opened by his press (on the way from the start it is closed at first).
+  const [more, setMore] = useState(false);
+  const keptRows = useMemo(
+    () => (sum ? tickedOf(sum.recurring) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sum, picked, edits, lines],
+  );
+
   const take = (result: StatementRead, source: "file" | "paste" | "sample", kind: string) => {
     const mine = ++turn.current;
     setSample(source === "sample");
@@ -372,6 +384,7 @@ export function StatementSheet({
     setDone({ budget: false, commits: 0 });
     setPaidPick(null);
     setSure(false);
+    setMore(false);
   };
   // Closed by the page itself (its purchases were taken into «صرفي», say): the next opening starts from the file.
   useEffect(() => {
@@ -409,6 +422,10 @@ export function StatementSheet({
     if (open && startSample && sampleMayFill()) trySample();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, startSample]);
+  useEffect(() => {
+    if (open && startFile) onFile(startFile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, startFile]);
   // From the offer to his cards: his spending by kind becomes the answers of «بطاقاتي» (the page's own way of
   // taking them when it has one), and «بطاقاتي» opens on them. On «بطاقاتي» itself that is the next step in place.
   // As a step of «بطاقاتي»: everything the statement read goes on with him, and the sheet closes.
@@ -438,6 +455,10 @@ export function StatementSheet({
     const ticked = tickedOf(sum.recurring);
     if (ticked.length > 0) applyCommitments(ticked);
     applyOps(plan?.add ?? []);
+    // And this month so far, as purchases he recorded himself: they are what the month's plan counts (the running
+    // sum, the budget by kind), which a statement's own rows never fill (lib/statement-sample.ts sampleNowGrid).
+    const now = opsFrom(readRows(sampleNowGrid(riyadhNow().slice(0, 10))).txs, { answered: {}, stores: [], verdicts: {}, paid: null, leave: new Set(), have: [] }).add;
+    applyOps(now.map(({ key: _key, ...t }) => ({ ...t, src: "manual" as const })));
     applyWallet(cardsMonthly(sum.monthly, pitchRows));
     window.location.assign(WALLET);
   };
@@ -554,7 +575,7 @@ export function StatementSheet({
               <span>
                 {Icon ? <Icon aria-hidden /> : null} {label}
               </span>
-              <b>{moneyAr(sum.monthly[key])} ريال</b>
+              <b>{moneyAr(sum.monthly[key])} ر.س</b>
             </li>
           );
         })}
@@ -602,7 +623,7 @@ export function StatementSheet({
             <Check aria-hidden /> صارت ميزانيتك
           </>
         ) : (
-          `اعتمدها ميزانيتي: ${moneyAr(budgetOf(sum.monthly))} ريال بالشهر`
+          `اعتمدها ميزانيتي: ${moneyAr(budgetOf(sum.monthly))} ر.س بالشهر`
         )}
       </KButton>
       )}
@@ -610,8 +631,8 @@ export function StatementSheet({
   );
   const opsPart = !sum ? null : plan && plan.add.length + plan.held > 0 ? (
     <section key="ops" className="st-part" aria-labelledby="st-o" data-testid="statement-ops">
-      <h3 id="st-o">عملياتك في «صرفي»</h3>
-      <p className="st-note">نضيف مشترياتك لشهورك في «صرفي»: كل شهر بتحليله، وكل عملية ومعها كم ضاع عليك فيها.</p>
+      <h3 id="st-o">عملياتك في «المصروفات»</h3>
+      <p className="st-note">نضيف مشترياتك لشهورك في «المصروفات»: كل شهر بتحليله، وكل عملية ومعها كم ضاع عليك فيها.</p>
       {named ? (
         <p className="st-note" data-testid="statement-paid-named">كل عملية انحسبت على البطاقة المكتوبة جنبها في الكشف.</p>
       ) : plan.add.length > 0 || done.ops != null ? (
@@ -742,7 +763,7 @@ export function StatementSheet({
                     </span>
                     <em>
                       {r.varies ? "حوالي " : ""}
-                      {moneyAr(r.amount)} ريال{r.usage ? <small> بالشهر</small> : null}
+                      {moneyAr(r.amount)} ر.س{r.usage ? <small> بالشهر</small> : null}
                       {r.fee ? <small data-testid={`statement-fee-${slug}`}>+ {moneyAr(r.fee)} رسوم البنك</small> : null}
                     </em>
                   </button>
@@ -884,7 +905,7 @@ export function StatementSheet({
                       </label>
                       {line.to ? (
                         <p className="st-line-back" data-testid={`statement-line-back-${slug}`}>
-                          وفّر لغاية <b>{moneyAr(line.to.yearly)}</b> ريال بالسنة: {line.to.name}
+                          وفّر لغاية <b>{moneyAr(line.to.yearly)}</b> ر.س بالسنة: {line.to.name}
                         </p>
                       ) : (
                         <p className="st-line-flat" data-testid={`statement-line-flat-${slug}`}>
@@ -1042,7 +1063,7 @@ export function StatementSheet({
     >
       <div ref={body} className={look ? "st is-sample" : "st"} data-testid="statement-sheet" data-sample={sample ? (fills ? "fills" : "1") : undefined}>
         {/* The walk through the reading: drawn inside the sheet, once the reading (and the shops' second opinion) is in. */}
-        <Tour id="statement" steps={STATEMENT_TOUR} when={open && !!sum && !asking && !doubtful && !sample} within={sheetEl} />
+        <Tour id="statement" steps={STATEMENT_TOUR} when={open && !!sum && !asking && !doubtful && !sample && !V4_HOME} within={sheetEl} />
         {!sum ? (
           <>
             {privacy}
@@ -1062,13 +1083,13 @@ export function StatementSheet({
                   <CalendarClock aria-hidden />
                   <span>
                     <b>اشتراكاتك تنضاف لحالها</b>
-                    <small>نلقى الدفعات المتكررة ونحطها في «التزاماتي»، ونشوف وين أرخص.</small>
+                    <small>نلقى الدفعات المتكررة ونحطها في «الاشتراكات»، ونشوف وين أرخص.</small>
                   </span>
                 </li>
                 <li>
                   <ReceiptText aria-hidden />
                   <span>
-                    <b>ميزانية جاهزة في «صرفي»</b>
+                    <b>ميزانية جاهزة في «المصروفات»</b>
                     <small>متوسط صرفك بالشهر على كل بند يصير حدودك، وتتابع كم باقي لك.</small>
                   </span>
                 </li>
@@ -1179,7 +1200,7 @@ export function StatementSheet({
                 <>
                   <p className="st-head-l">صرفك بالشهر</p>
                   <p className="st-head-n" data-testid="statement-spend" data-value={budgetOf(sum.monthly)}>
-                    <b>{moneyAr(budgetOf(sum.monthly))}</b> ريال
+                    <b>{moneyAr(budgetOf(sum.monthly))}</b> ر.س
                   </p>
                 </>
               ) : null}
@@ -1199,12 +1220,19 @@ export function StatementSheet({
               </p>
             ) : null}
             {/* What the same spending would have brought back, and the subscription beside it. Not for a reading the balance does not bear out. */}
-            {!doubtful ? <StatementPitch monthly={sum.monthly} recurring={pitchRows} lines={lines} onCards={toCards} onAgain={reset} /> : null}
+            {!doubtful ? <StatementPitch monthly={sum.monthly} recurring={pitchRows} lines={lines} kept={keptRows} onCards={toCards} onAgain={reset} /> : null}
 
             {/* 5 Dec 2026 (the owner: «فيه كلام كثير، مو يطلع بالداشبورد»): the statement for trying that fills shows the
                 figure and its one button, and nothing of the long reading: what it read is seen in the three sections
                 themselves. His own statement, and the look, keep the whole reading. */}
-            {sample && fills ? null : (
+            {sample && fills ? null : V4_HOME && next && !more ? (
+              // 7 Dec 2026 (a team member: «رحلة العميل سهله وبسيطه واحترافية»): on the way from the start the
+              // reading was some seven phone screens between the figure and the next step. The figure and the
+              // button stand alone; the whole reading is one press away, and what was ticked goes on as it was.
+              <button type="button" className="k k-link st-more" onClick={() => setMore(true)} data-testid="button-statement-more">
+                {sum.recurring.length > 0 ? `راجع وش لقينا في كشفك: ${countAr(sum.recurring.length, "التزام واحد", "التزامين", "التزامات", "التزام")} وعملياتك` : "راجع وش لقينا في كشفك"}
+              </button>
+            ) : (
               <>
                 {(lead === "commitments" || (next && !lead) ? ["rec", "ops", "kinds"] : lead === "ops" ? ["ops", "kinds", "rec"] : ["kinds", "ops", "rec"]).map((part) => (part === "kinds" ? kindsPart : part === "ops" ? opsPart : recPart))}
                 <section className="st-part" aria-labelledby="st-r">

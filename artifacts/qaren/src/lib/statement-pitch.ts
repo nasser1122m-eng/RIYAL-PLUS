@@ -1,4 +1,4 @@
-import { fromReady, matchCommitment, readyList } from "./commitments";
+import { activeFirst, alternativesOf, fromReady, matchCommitment, readyList } from "./commitments";
 import { merchantKey, type DailyCat } from "./daily";
 import { WALLET_CATS, type HoldingsReply, type WalletChoice } from "./my-wallet";
 import { operatorOf, talkOf } from "./negotiate";
@@ -274,3 +274,20 @@ export const worthOffering = (monthlyBack: number): boolean => monthlyBack >= PL
  */
 export type NoPitch = "error" | "none";
 export const noPitchWhy = (asked: boolean, engine: "idle" | "loading" | "done" | "error"): NoPitch => (asked && engine === "error" ? "error" : "none");
+
+/**
+ * The commitments' part of the figure as «الاشتراكات» and «لوحتي» will count it once these rows are kept (7 Dec 2026, a
+ * team member, on the first screen saying one sum and «لوحتي» another: «نخلي رحلة العميل سهله وبسيطه واحترافية»).
+ * The rows are the ones that go on with him (ticked, each with what he said of it), made into commitments the same
+ * way, and counted the same way as lib/negotiate.ts canSaveOf: a cheaper alternative's saving, or with none the price
+ * a talk stands on. One sum, whichever screen he reads it on.
+ */
+export function keptBack(rows: Recurring[], today: string): SubsBack {
+  const items = commitmentsFrom(rows, [], today);
+  const ways: Way[] = activeFirst(items).flatMap((c) => {
+    const best = alternativesOf(c, items, today).find((a) => a.yearly != null && a.yearly >= 1);
+    const yearly = wholeRiyals(best?.yearly ?? talkOf(c, items, today)?.sure ?? 0);
+    return yearly >= 1 ? [{ key: `k:${c.id}`, titleAr: best ? `${c.name}: ${best.titleAr}` : `${c.name}: سعر أقل بالتفاوض`, yearly }] : [];
+  });
+  return { yearly: ways.reduce((t, w) => t + w.yearly, 0), count: ways.length, ways };
+}

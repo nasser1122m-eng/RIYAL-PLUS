@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { CreditCard, LayoutGrid, PieChart, Plus, Repeat, SlidersHorizontal, User } from "lucide-react";
 import { SAMPLE_OFFERED, V4_HOME, isClosed } from "@/lib/features";
 import { SAMPLE_EVENT, clearSampleFill, guestStartsOver, sampleFilled } from "@/lib/guest";
@@ -81,6 +81,9 @@ export function V4Logo() {
 
 export function V4Nav({ current }: { current?: "cards" }) {
   const started = useStarted();
+  // On the start itself the bar offers no second way to the start (7 Dec 2026: a button that opens the page he is on).
+  const [here] = useLocation();
+  const onStart = here === V4_START;
   return (
     <header className="v4-nav">
       <div className="v4-wrap">
@@ -96,7 +99,7 @@ export function V4Nav({ current }: { current?: "cards" }) {
         </nav>
         <div className="v4-nav-acts">
           {SIGN_IN_OPEN && <Link href="/sign-in" data-testid="v4-link-sign-in">دخول</Link>}
-          <Link href={V4_START} className="v4-btn" onClick={startFromHome("nav")} data-testid="v4-link-start">ابدأ مجاناً</Link>
+          {onStart ? <Link href="/" className="v4-btn v4-btn--second" data-testid="v4-link-home">الرئيسية</Link> : <Link href={V4_START} className="v4-btn" onClick={startFromHome("nav")} data-testid="v4-link-start">ابدأ مجاناً</Link>}
         </div>
       </div>
     </header>

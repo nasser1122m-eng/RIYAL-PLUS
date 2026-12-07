@@ -51,7 +51,7 @@ export function AddSpendSheet({ open, onOpenChange, onSaved }: { open: boolean; 
     <KSheet open={open} onOpenChange={onOpenChange} title="أضف مصروف" line="المبلغ والمحل والبند، والبطاقة لو تبي نحسب لك كم ضاع."
       foot={<KButton block disabled={sar == null} onClick={save} testId="v4-spend-save">أضف المصروف</KButton>}>
       <div className="v4f" data-testid="v4-spend-form">
-        <Field label="المبلغ (ريال)"><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" data-testid="v4-spend-amount" /></Field>
+        <Field label="المبلغ (ر.س)"><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" data-testid="v4-spend-amount" /></Field>
         <Field label="المحل"><input value={merchant} onChange={(e) => setMerchant(e.target.value)} maxLength={60} placeholder="مثال: بقالة الحي" data-testid="v4-spend-merchant" /></Field>
         <Field label="البند"><select value={cat} onChange={(e) => setCat(e.target.value as DailyCat)} data-testid="v4-spend-cat">{DAILY_CATS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select></Field>
         <Field label="دفعت بـ"><select value={cardId ?? ""} onChange={(e) => setCardId(e.target.value ? Number(e.target.value) : null)} data-testid="v4-spend-card"><option value="">ما أحدد</option>{cards.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
@@ -77,7 +77,7 @@ export function BudgetSheet({ open, onOpenChange, onSaved }: { open: boolean; on
   };
   return (
     <KSheet open={open} onOpenChange={onOpenChange} title="تعديل الميزانية" line="حدّ لكل بند بالشهر. مجموعها هو ميزانيتك."
-      foot={<><p className="v4f-sum" data-testid="v4-budget-total">ميزانية الشهر: <b>{num(total)}</b> ريال</p><KButton block disabled={total <= 0} onClick={save} testId="v4-budget-save">احفظ الميزانية</KButton></>}>
+      foot={<><p className="v4f-sum" data-testid="v4-budget-total">ميزانية الشهر: <b>{num(total)}</b> ر.س</p><KButton block disabled={total <= 0} onClick={save} testId="v4-budget-save">احفظ الميزانية</KButton></>}>
       <div className="v4f v4f--two" data-testid="v4-budget-form">
         {DAILY_CATS.map((c) => <Field key={c.key} label={c.label}><input inputMode="numeric" value={limits[c.key] ?? ""} onChange={(e) => setLimits((now) => ({ ...now, [c.key]: e.target.value }))} placeholder="0" data-testid={`v4-budget-${c.key}`} /></Field>)}
         {failed && <p className="v4f-warn" role="alert">ما قدرنا نحفظها على هذا الجهاز.</p>}
@@ -127,7 +127,7 @@ export function AddCommitSheet({ open, onOpenChange, onSaved, item }: { open: bo
       foot={<><KButton block disabled={!ready} onClick={save} testId="v4-commit-save">{item ? "احفظ التعديل" : "أضف الاشتراك"}</KButton>{item && <KButton variant="secondary" block onClick={remove} testId="v4-commit-remove">{sure ? "متأكد؟ اضغط مرة ثانية وينشال من قائمتك" : "شيله من قائمتي"}</KButton>}</>}>
       <div className="v4f" data-testid="v4-commit-form">
         <Field label="الاسم"><input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="مثال: اشتراك النادي" data-testid="v4-commit-name" /></Field>
-        <Field label="المبلغ (ريال)"><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" data-testid="v4-commit-amount" /></Field>
+        <Field label="المبلغ (ر.س)"><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" data-testid="v4-commit-amount" /></Field>
         <Field label="يتكرر"><select value={every} onChange={(e) => setEvery(e.target.value as Every)} data-testid="v4-commit-every">{shown.map((e) => <option key={e.key} value={e.key}>{e.label}</option>)}</select></Field>
         <Field label="الدفعة الجاية (اختياري)"><input type="date" value={next} onChange={(e) => setNext(e.target.value)} data-testid="v4-commit-next" /></Field>
         {item && <p className="v4f-note">ينشال من قائمتك هنا فقط. إلغاء الاشتراك نفسه عند الشركة بيدك.</p>}

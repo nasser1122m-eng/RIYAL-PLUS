@@ -37,3 +37,15 @@ describe("the statement for trying", () => {
     assert.equal(Math.round((sums("2026-11") - 1810.44) * 100) / 100, 8137.5);
   });
 });
+
+describe("this month so far, with the statement for trying", () => {
+  it("has purchases from the month's first days up to today, all read, none after today", async () => {
+    const { sampleNowGrid } = await import("./statement-sample");
+    for (const today of ["2026-12-01", "2026-12-06", "2027-02-28"]) {
+      const read = readRows(sampleNowGrid(today));
+      assert.equal(read.unread, 0);
+      assert.ok(read.txs.length >= 1, today);
+      assert.ok(read.txs.every((t) => t.date.slice(0, 7) === today.slice(0, 7) && t.date <= today), today);
+    }
+  });
+});

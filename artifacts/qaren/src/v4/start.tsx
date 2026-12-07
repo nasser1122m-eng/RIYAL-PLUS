@@ -1,6 +1,5 @@
 import { useEffect, useMemo } from "react";
 import { useLocation } from "wouter";
-import { Lock } from "lucide-react";
 import { useListCards } from "@workspace/api-client-react";
 import { countHeldCards, trackEvent } from "@/lib/analytics";
 import { QuickEntry } from "@/components/rp/wallet-quick";
@@ -49,7 +48,6 @@ export default function V4Start() {
         <section className="v4-mod v4-setup" aria-label="ابدأ بكشف حسابك">
           <QuickEntry cards={personal} initialIds={saved.ids} initialMada={saved.mada} onDone={finish} onDetailed={() => undefined} doneLabel="رتّب بطاقاتي" />
         </section>
-        <p className="v4-startnote"><Lock aria-hidden />الكشف ينقرأ على جهازك وما يطلع منه. ما نطلب كلمة سر البنك أبداً.</p>
       </main>
     </div>
   );

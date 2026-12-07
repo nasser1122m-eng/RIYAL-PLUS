@@ -1281,6 +1281,35 @@ html.v4-on:not(#_):not(#_) :is(.rp-public, .rp-public-portal, .v4-old) {
 .v4 .v4-wcard-acts .v4-btn svg { width: 16px; height: 16px; flex: none; }
 @media (min-width: 901px) { .v4 .v4-wcard-acts { grid-template-columns: repeat(2, max-content); justify-content: start; padding-inline-start: 66px; } .v4 .v4-wcard-acts .v4-btn { padding-inline: 18px; } }
 
+/* 6 Dec 2026 (a team member, of the sheet that shows the statement's figure: «ضبط الشكل والفورمات»): the month is the
+   big figure with its unit beside it, the year a quiet pill under it; the note for the statement for trying is a
+   grey line and not a framed box; the reading has room above it and the card is not cut at the sheet's foot. */
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet > button.absolute:focus { box-shadow: none; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet > button.absolute:focus-visible { box-shadow: 0 0 0 2px #0B0F14; border-radius: 10px; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-sample { margin-top: 10px; padding: 8px 14px; border: 0; border-radius: 10px; background: #F5F6F7; color: #5E6875; font-size: 13.5px; line-height: 1.7; text-align: center; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-sample b { color: #0B0F14; font-weight: 600; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-head { gap: 2px; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-head-l { color: #5E6875; font-size: 14px; font-weight: 500; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-head-n { color: #5E6875; font-size: 15px; font-weight: 500; line-height: 1.2; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-head-n b { color: #0B0F14; font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch { gap: 0; padding: 26px 20px 20px; border-radius: 20px; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-lead { color: rgb(255 255 255 / .72); font-size: 15px; font-weight: 500; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-figure { direction: rtl; flex-wrap: nowrap; align-items: center; justify-content: center; column-gap: 12px; width: 100%; margin-top: 8px; line-height: 1; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-figure b { font-size: clamp(52px, 16vw, 68px); font-weight: 600; letter-spacing: -.01em; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-figure small { flex: none; display: grid; place-items: center; color: #3CCB8A; line-height: 1; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-figure small svg { width: 40px; height: 40px; stroke-width: 2.4; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-plus { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #3CCB8A; color: #0B0F14; font-size: 28px; font-weight: 500; line-height: 1; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-month svg { flex: none; width: 16px; height: 16px; color: #3CCB8A; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet :is(.st-pitch, .st-head, .st-sample) { text-align: center; justify-items: center; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-coin { display: none; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-month { display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; padding: 7px 16px; border-radius: 999px; background: rgb(255 255 255 / .08); color: rgb(255 255 255 / .8); font-size: 14.5px; font-weight: 500; line-height: 1.5; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-month b { font-size: 16px; font-weight: 600; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-how { margin-top: 18px; padding-top: 16px; border-top-color: rgb(255 255 255 / .12); font-size: 18px; font-weight: 600; line-height: 1.5; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-parts { gap: 8px; margin-top: 12px; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-parts li { padding: 6px 12px; background: rgb(255 255 255 / .08); color: rgb(255 255 255 / .8); font-size: 13.5px; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-cta { margin-top: 18px; min-height: 52px; font-size: 16px; font-weight: 600; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-guard { grid-template-columns: auto auto; justify-content: center; text-align: center; margin-top: 12px; border-color: rgb(255 255 255 / .16); border-radius: 14px; font-size: 14px; }
+html.v4-on:not(#_):not(#_):not(#_) .k-sheet .st-pitch-basis { color: rgb(255 255 255 / .6); font-size: 12.5px; }
 /* 6 Dec 2026: the first screen shows what the site does (v4/home.tsx, «v4-hero--phone»): the question, the three things,
    and «لوحتي» in a phone. A computer has the words beside the phone; a phone has the screen between the line and the
    button, with the three things on the screen itself. */

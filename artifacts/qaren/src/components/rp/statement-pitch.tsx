@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { SaudiRiyal, ShieldCheck } from "lucide-react";
 
 import { useCountUp, useHoldings } from "@/components/rp/wallet-phone";
 import { trackEvent } from "@/lib/analytics";
 import { moneyAr, riyadhNow, type DailyCat } from "@/lib/daily";
 import { loadChoice } from "@/lib/my-wallet";
-import { PLUS_PRICE, cardsBack, cardsMonthly, commitsBack, needAr, noPitchWhy, pitchOf, spendForCards, subsBack, worthOffering, type LineBack } from "@/lib/statement-pitch";
+import { PLUS_PRICE, cardsBack, cardsMonthly, commitsBack, keptBack, needAr, noPitchWhy, pitchOf, spendForCards, subsBack, worthOffering, type LineBack } from "@/lib/statement-pitch";
 import type { Recurring } from "@/lib/statement";
 import { TYPICAL_NEED, TYPICAL_USE } from "@/lib/subs-catalog";
 
@@ -54,6 +54,8 @@ export function StatementPitch({
   lines = [],
   onCards,
   onAgain,
+  nobody = false,
+  kept,
 }: {
   monthly: Record<DailyCat, number>;
   recurring: Recurring[];
@@ -61,23 +63,31 @@ export function StatementPitch({
   lines?: LineBack[];
   onCards: (monthly: Record<DailyCat, number>) => void;
   onAgain: () => void;
+  /** The statement for trying is nobody's: the figure is worked out as for a person who holds no card. */
+  nobody?: boolean;
+  /** The rows that go on with him to «الاشتراكات»: with them the commitments' part is counted as that page counts it. */
+  kept?: Recurring[];
 }) {
-  const held = useMemo(() => loadChoice().ids, []);
+  const held = useMemo(() => (nobody ? [] : loadChoice().ids), [nobody]);
   const spend = useMemo(() => spendForCards(monthly, recurring), [monthly, recurring]);
   const enough = spend.total >= 500;
   // «اللي يرجع لي أكثر بالريال»: the engine's own most, and the figure «بطاقاتي» shows him when he goes on.
   const { state, reply } = useHoldings(enough ? held : [], enough ? spend.total : 0, spend.amounts, "best", false, enough);
   const settled = !enough || state === "done" || state === "error";
   // The commitments' part: the subscriptions and the gym, and each phone line that has a published plan under it.
-  const subs = useMemo(() => commitsBack(subsBack(recurring, riyadhNow().slice(0, 10)), lines), [recurring, lines]);
+  // 7 Dec 2026: a phone line counts only at the internet he chose himself. A need we supposed is not his, and
+  // «الاشتراكات» counts nothing for it (6 Dec, the owner), so the figure here must not either: the first screen
+  // promised more than «لوحتي» then showed.
+  const subs = useMemo(() => (kept ? keptBack(kept, riyadhNow().slice(0, 10)) : commitsBack(subsBack(recurring, riyadhNow().slice(0, 10)), lines.filter((l) => l.his))), [recurring, lines, kept]);
   // The lines the figure counts, and the internet they were worked out on: said on the figure's own line.
-  const counted = lines.filter((l) => l.to);
+  const counted = lines.filter((l) => l.to && l.his);
   const oneNeed = counted.length > 0 && counted.every((l) => l.needGb === counted[0]!.needGb);
   const linesAr = counted.length === 0 ? "" : oneNeed ? `، و${counted.length === 1 ? "خط الجوال" : "خطوط الجوال"} على ${needAr(counted[0]!.needGb)} بالشهر` : "، وكل خط جوال على الإنترنت المكتوب عند فاتورته";
   // A line still on the typical use: the working says whose figure that is.
   const typical = counted.some((l) => !l.his && l.needGb === TYPICAL_NEED);
   const pitch = settled ? pitchOf(state === "done" ? cardsBack(reply, held.length) : null, subs) : null;
-  const shown = useCountUp(pitch?.yearly ?? 0);
+  // The month first (6 Dec 2026, a team member: «ابدأ بالتوفير الشهري»): the big figure is the month, the year under it.
+  const shown = useCountUp(pitch?.monthly ?? 0);
   const offer = pitch != null && worthOffering(pitch.monthly);
   const [asked, setAsked] = useState(false);
   const [how, setHow] = useState(false);
@@ -114,16 +124,18 @@ export function StatementPitch({
 
   return (
     <section className="st-pitch" aria-label="كم تقدر توفّر" data-testid="statement-pitch">
-      <p className="st-pitch-lead">تقدر توفّر لغاية</p>
-      <p className="st-pitch-figure" data-testid="statement-pitch-yearly" data-value={pitch.yearly}>
+      <p className="st-pitch-lead">تقدر توفّر بالشهر لغاية</p>
+      {/* 6 Dec 2026 (a team member: «حط علامة الريال السعودي الجديد… وعلى يمين الرقم علامة زائد من ريال بلس»): the
+          site's plus, the figure, and the riyal's sign in place of the word. */}
+      <p className="st-pitch-figure" data-testid="statement-pitch-monthly" data-value={pitch.monthly}>
         <BackCoin />
+        <span className="st-pitch-plus" aria-hidden>+</span>
         <b>{moneyAr(shown)}</b>
-        <small>ريال بالسنة</small>
+        <small><SaudiRiyal role="img" aria-label="ريال" /></small>
       </p>
-      <p className="st-pitch-month" data-testid="statement-pitch-monthly" data-value={pitch.monthly}>
-        <b>{moneyAr(pitch.monthly)}</b> ريال بالشهر
+      <p className="st-pitch-month" data-testid="statement-pitch-yearly" data-value={pitch.yearly}>
+        <b>{moneyAr(pitch.yearly)}</b> <SaudiRiyal role="img" aria-label="ريال" /> بالسنة
       </p>
-      <p className="st-pitch-how">بدون ما تغيّر أسلوب حياتك</p>
       {!how && pitch.cards > 0 && pitch.subs > 0 ? (
         <ul className="st-pitch-parts" data-testid="statement-pitch-parts">
           <li data-value={pitch.cards}>
@@ -194,7 +206,7 @@ export function StatementPitch({
         </button>
       ) : null}
       <p className="st-pitch-basis" data-testid="statement-pitch-basis">
-        تقدير من كشفك{pitch.over ? "، فوق اللي ترجّعه بطاقاتك اليوم" : ""}
+        تقدير من {nobody ? "الكشف الوهمي" : "كشفك"}{pitch.over ? "، فوق اللي ترجّعه بطاقاتك اليوم" : ""}
         {linesAr}، حسب شروط البنوك والشركات.
       </p>
     </section>
