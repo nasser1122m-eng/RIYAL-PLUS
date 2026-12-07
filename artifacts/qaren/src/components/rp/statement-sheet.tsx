@@ -10,7 +10,7 @@ import { StatementPitch } from "@/components/rp/statement-pitch";
 import { countViaName, trackEvent } from "@/lib/analytics";
 import { LEFT_MAX, dateAr, lastFrom } from "@/lib/commitments";
 import { DAILY_CATS, budgetOf, loadDaily, moneyAr, riyadhNow, type DailyCat, type DailyTx, type KnownStore } from "@/lib/daily";
-import { SAMPLE_FIRST, SAMPLE_OFFERED } from "@/lib/features";
+import { SAMPLE_FIRST, SAMPLE_OFFERED, V4_HOME } from "@/lib/features";
 import { askSampleStart, clearSampleFill, noteGuestStatement, noteSampleFill, sampleFilled, wasSignedIn } from "@/lib/guest";
 import { loadAsked, loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
@@ -614,8 +614,8 @@ export function StatementSheet({
   );
   const opsPart = !sum ? null : plan && plan.add.length + plan.held > 0 ? (
     <section key="ops" className="st-part" aria-labelledby="st-o" data-testid="statement-ops">
-      <h3 id="st-o">عملياتك في «صرفي»</h3>
-      <p className="st-note">نضيف مشترياتك لشهورك في «صرفي»: كل شهر بتحليله، وكل عملية ومعها كم ضاع عليك فيها.</p>
+      <h3 id="st-o">عملياتك في «المصروفات»</h3>
+      <p className="st-note">نضيف مشترياتك لشهورك في «المصروفات»: كل شهر بتحليله، وكل عملية ومعها كم ضاع عليك فيها.</p>
       {named ? (
         <p className="st-note" data-testid="statement-paid-named">كل عملية انحسبت على البطاقة المكتوبة جنبها في الكشف.</p>
       ) : plan.add.length > 0 || done.ops != null ? (
@@ -1046,7 +1046,7 @@ export function StatementSheet({
     >
       <div ref={body} className={look ? "st is-sample" : "st"} data-testid="statement-sheet" data-sample={sample ? (fills ? "fills" : "1") : undefined}>
         {/* The walk through the reading: drawn inside the sheet, once the reading (and the shops' second opinion) is in. */}
-        <Tour id="statement" steps={STATEMENT_TOUR} when={open && !!sum && !asking && !doubtful && !sample} within={sheetEl} />
+        <Tour id="statement" steps={STATEMENT_TOUR} when={open && !!sum && !asking && !doubtful && !sample && !V4_HOME} within={sheetEl} />
         {!sum ? (
           <>
             {privacy}
@@ -1066,13 +1066,13 @@ export function StatementSheet({
                   <CalendarClock aria-hidden />
                   <span>
                     <b>اشتراكاتك تنضاف لحالها</b>
-                    <small>نلقى الدفعات المتكررة ونحطها في «التزاماتي»، ونشوف وين أرخص.</small>
+                    <small>نلقى الدفعات المتكررة ونحطها في «الاشتراكات»، ونشوف وين أرخص.</small>
                   </span>
                 </li>
                 <li>
                   <ReceiptText aria-hidden />
                   <span>
-                    <b>ميزانية جاهزة في «صرفي»</b>
+                    <b>ميزانية جاهزة في «المصروفات»</b>
                     <small>متوسط صرفك بالشهر على كل بند يصير حدودك، وتتابع كم باقي لك.</small>
                   </span>
                 </li>

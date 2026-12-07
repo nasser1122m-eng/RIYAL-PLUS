@@ -72,9 +72,12 @@ export function StatementPitch({
   const { state, reply } = useHoldings(enough ? held : [], enough ? spend.total : 0, spend.amounts, "best", false, enough);
   const settled = !enough || state === "done" || state === "error";
   // The commitments' part: the subscriptions and the gym, and each phone line that has a published plan under it.
-  const subs = useMemo(() => commitsBack(subsBack(recurring, riyadhNow().slice(0, 10)), lines), [recurring, lines]);
+  // 7 Dec 2026: a phone line counts only at the internet he chose himself. A need we supposed is not his, and
+  // «الاشتراكات» counts nothing for it (6 Dec, the owner), so the figure here must not either: the first screen
+  // promised more than «لوحتي» then showed.
+  const subs = useMemo(() => commitsBack(subsBack(recurring, riyadhNow().slice(0, 10)), lines.filter((l) => l.his)), [recurring, lines]);
   // The lines the figure counts, and the internet they were worked out on: said on the figure's own line.
-  const counted = lines.filter((l) => l.to);
+  const counted = lines.filter((l) => l.to && l.his);
   const oneNeed = counted.length > 0 && counted.every((l) => l.needGb === counted[0]!.needGb);
   const linesAr = counted.length === 0 ? "" : oneNeed ? `، و${counted.length === 1 ? "خط الجوال" : "خطوط الجوال"} على ${needAr(counted[0]!.needGb)} بالشهر` : "، وكل خط جوال على الإنترنت المكتوب عند فاتورته";
   // A line still on the typical use: the working says whose figure that is.

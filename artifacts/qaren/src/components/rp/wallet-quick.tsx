@@ -229,13 +229,13 @@ export function QuickEntry({
           <p className="k-text-2">كشف واحد يعبّي عنك:</p>
           <ul className="wq-start-fills">
             <li>
-              <CardIcon aria-hidden /> بطاقاتي
+              <CardIcon aria-hidden /> البطاقات
             </li>
             <li>
-              <CalendarClock aria-hidden /> التزاماتي
+              <CalendarClock aria-hidden /> الاشتراكات
             </li>
             <li>
-              <ReceiptText aria-hidden /> صرفي
+              <ReceiptText aria-hidden /> المصروفات
             </li>
           </ul>
           <button
