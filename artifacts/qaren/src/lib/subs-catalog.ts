@@ -599,15 +599,15 @@ export function serviceTips(picked: Record<string, string>): ServiceTip[] {
     const now = s.plans.find((p) => p.id === picked[s.id]);
     if (!now) continue;
     if (withMusic && youtube && s.kind === "music") {
-      tips.push({ service: s.id, titleAr: `${s.nameAr}: يغنيك عنه YouTube Music`, lineAr: `اشتراكك في YouTube Premium يشمل YouTube Music. لو يكفيك، تستغني عن ${s.nameAr} وتوفّر ${money(now.price)} ريال بالشهر.`, yearly: now.price * 12, source: youtube.source });
+      tips.push({ service: s.id, titleAr: `${s.nameAr}: يغنيك عنه YouTube Music`, lineAr: `اشتراكك في YouTube Premium يشمل YouTube Music. لو يكفيك، تستغني عن ${s.nameAr}.`, yearly: now.price * 12, source: youtube.source });
       continue;
     }
     const savesYearly = now.yearly != null ? now.price * 12 - now.yearly : 0;
     const swap = now.swap ? s.plans.find((p) => p.id === now.swap!.to) : undefined;
     const down = now.down ? s.plans.find((p) => p.id === now.down!.to) : undefined;
-    if (now.yearly != null && savesYearly >= 1) tips.push({ service: s.id, titleAr: `ادفع ${s.nameAr} سنوي`, lineAr: `${money(now.yearly)} ريال بالسنة بدل ${money(now.price * 12)} على الشهري.`, yearly: savesYearly, source: s.source });
-    else if (swap && swap.price < now.price) tips.push({ service: s.id, titleAr: `${s.nameAr}: بدّل إلى ${swap.name}`, lineAr: `${money(swap.price)} ريال بالشهر بدل ${money(now.price)}. ${now.swap!.noteAr}.`, yearly: (now.price - swap.price) * 12, source: s.source });
-    else if (down) tips.push({ service: s.id, titleAr: `${s.nameAr}: انزل إلى ${down.name}`, lineAr: `${money(down.price)} ريال بالشهر بدل ${money(now.price)}. ${now.down!.lossAr}.`, yearly: (now.price - down.price) * 12, source: s.source });
+    if (now.yearly != null && savesYearly >= 1) tips.push({ service: s.id, titleAr: `ادفع ${s.nameAr} سنوي`, lineAr: `${money(now.yearly)} ر.س بالسنة بدل ${money(now.price * 12)} ر.س على الشهري.`, yearly: savesYearly, source: s.source });
+    else if (swap && swap.price < now.price) tips.push({ service: s.id, titleAr: `${s.nameAr}: بدّل إلى ${swap.name}`, lineAr: `${money(swap.price)} ر.س بالشهر بدل ${money(now.price)} ر.س. ${now.swap!.noteAr}.`, yearly: (now.price - swap.price) * 12, source: s.source });
+    else if (down) tips.push({ service: s.id, titleAr: `${s.nameAr}: انزل إلى ${down.name}`, lineAr: `${money(down.price)} ر.س بالشهر بدل ${money(now.price)} ر.س. ${now.down!.lossAr}.`, yearly: (now.price - down.price) * 12, source: s.source });
   }
   const inBundle = BUNDLE.members.filter((id) => picked[id]);
   if (inBundle.length >= 2) tips.push({ service: "shahid", titleAr: "باقة الثلاثة من شاهد", lineAr: `${BUNDLE.textAr} السعر في صفحة شاهد.`, yearly: null, source: BUNDLE.source });

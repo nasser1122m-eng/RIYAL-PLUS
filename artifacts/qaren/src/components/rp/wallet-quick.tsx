@@ -195,7 +195,9 @@ export function QuickEntry({
   // cards are worked out on `forCards`, the spending the sheet's figure counted for them (his purchases and the
   // repeating payments a card pays for), so the page after the sheet shows for his cards the very part the total
   // carried. The budget of «صرفي» stays his purchases alone.
-  const takeStatement = (monthly: Record<DailyCat, number>, ticked: Recurring[], ops: DailyTx[], forCards: Record<DailyCat, number>) => {
+  const takeStatement = (monthly: Record<DailyCat, number>, ticked: Recurring[], ops: DailyTx[], forCards: Record<DailyCat, number>, cards?: { ids: number[]; mada: string[] }) => {
+    // A statement that names its cards (lib/statement-cards.ts): they are his cards, ticked for him on the next step.
+    if (cards && (cards.ids.length > 0 || cards.mada.length > 0)) { setIds(cards.ids.slice(0, WALLET_MAX_CARDS)); setMada(cards.mada); }
     // For a visitor without an account they are part of his try, and go with it (lib/guest.ts): only when nothing
     // was kept in either before his statement.
     const nothingKept = !SAVED_KINDS.some((kind) => hasContent(kind, readLocalSaved(kind)?.data));
@@ -246,7 +248,7 @@ export function QuickEntry({
             }}
             data-testid="button-wallet-start-statement"
           >
-            <span className="wq-start-tag">تجريبي</span>
+            {SAMPLE_FIRST && <span className="wq-start-tag">تجريبي</span>}
             <span className="wq-start-art" aria-hidden>
               <FileUp />
             </span>

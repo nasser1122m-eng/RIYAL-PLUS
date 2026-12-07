@@ -11,6 +11,7 @@ import { CardsPicker, HeldLine } from "@/components/rp/wallet-quick";
 import { KButton, KSheet } from "@/components/kit";
 import { WALLET_CATS, WALLET_GUESS, WALLET_MAX_CARDS, cardsAr, effectiveTotal, listAr, loadAsked, loadChoice, num, saveChoice, spendFrom, type HoldingsReply, type WalletChoice } from "@/lib/my-wallet";
 import { V4App, V4_START } from "./chrome";
+import { CardFace, catLook } from "./look";
 import "./v4.css";
 
 /**
@@ -25,8 +26,6 @@ import "./v4.css";
  */
 
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;
-/** The split bar's colours, largest part first. No green: green is for riyals that come back. */
-const SPLIT = ["var(--v4-ink)", "var(--v4-line-2)", "var(--v4-violet)", "var(--v4-amber)", "var(--v4-sky)", "var(--v4-ink-2)", "var(--v4-indigo)", "#98A1AE"];
 const SHOWN = 5;
 
 type State = { at: "loading" } | { at: "failed" } | { at: "done"; reply: HoldingsReply };
@@ -80,11 +79,9 @@ function ratesAr(r: CardRecommendation): string {
  * name stands beside it, so the picture says nothing more to a screen reader. The colour block stands in for a card
  * the catalogue has no picture of, or when the picture does not load.
  */
-function CardPic({ card, small = false }: { card: Pick<CreditCard, "imageUrl" | "cardArtColor"> | undefined; small?: boolean }) {
-  const [failed, setFailed] = useState(false);
-  const cls = `v4-art${small ? " v4-art--s" : ""}`;
-  if (!card?.imageUrl || failed) return <i className={cls} style={css({ "--bank": card?.cardArtColor || "var(--v4-ink)" })} aria-hidden />;
-  return <img className={`${cls} v4-art--pic`} src={card.imageUrl} alt="" width={small ? 52 : 72} height={small ? 33 : 45} loading="lazy" decoding="async" onError={() => setFailed(true)} data-testid="v4-card-pic" />;
+function CardPic({ card, small = false }: { card: CreditCard | undefined; small?: boolean }) {
+  // 6 Dec 2026: the card's own picture where the site keeps one (v4/look.tsx), as on the home, never a plain block.
+  return <CardFace card={card} size={small ? 64 : 88} />;
 }
 
 type WalletUse = { category: string; categoryAr: string; monthly: number; ratePct: number | null };
@@ -247,6 +244,8 @@ export default function V4Cards() {
   // removed, with its ticks. The list keeps one use, the next best cards for a visitor who does not want a card we
   // suggest (or wants only cards with no fee, or miles): it stays, closed, behind one line.
   const [listOpen, setListOpen] = useState(false);
+  // Simpler at first sight: the four largest kinds, the rest behind one line.
+  const [allKinds, setAllKinds] = useState(false);
 
   const heldIds = useMemo(() => new Set(choice.ids), [choice]);
   const listed = useMemo(() => {
@@ -288,7 +287,7 @@ export default function V4Cards() {
   });
   const planIdle = (wallet?.cards ?? []).filter((c) => !wallet!.guide.some((g) => g.cardId === c.cardId && g.monthly > 0));
   const parts = spend
-    ? [...WALLET_CATS.map((c) => ({ label: c.label, value: spend[c.key] ?? 0 })), { label: "باقي مصاريفك", value: Math.max(0, spend.monthlyTotal - WALLET_CATS.reduce((t, c) => t + (spend[c.key] ?? 0), 0)) }].filter((p) => p.value > 0).sort((a, b) => b.value - a.value)
+    ? [...WALLET_CATS.map((c) => ({ label: c.label, value: spend[c.key] ?? 0, c: catLook(c.key).c })), { label: "أخرى", value: Math.max(0, spend.monthlyTotal - WALLET_CATS.reduce((t, c) => t + (spend[c.key] ?? 0), 0)), c: catLook("other").c }].filter((p) => p.value > 0).sort((a, b) => b.value - a.value)
     : [];
 
   return (
@@ -313,15 +312,16 @@ export default function V4Cards() {
           <section className="v4-mod v4-spend" data-testid="v4-cards-spend" aria-label={asked ? "صرفك الشهري بالبطاقة" : "صرف نموذجي بالشهر"}>
             <div className="v4-spend-top">
               <div>
-                <p className="v4-label">{asked ? "صرفك الشهري بالبطاقة" : <>صرف نموذجي بالشهر، مو صرفك <span className="v4-tag" data-testid="v4-cards-example">مثال</span></>}</p>
+                <p className="v4-label">{asked ? "متوسط صرفك بالشهر بالبطاقة، مع اشتراكاتك" : <>صرف نموذجي بالشهر، مو صرفك <span className="v4-tag" data-testid="v4-cards-example">مثال</span></>}</p>
                 <Amount value={num(spend.monthlyTotal)} />
               </div>
               {asked
                 ? <Link href={V4_START} className="v4-btn v4-btn--second" data-testid="v4-cards-link-edit"><Pencil aria-hidden />عدّل صرفك</Link>
                 : <Link href={V4_START} className="v4-btn" data-testid="v4-cards-button-start"><Plus aria-hidden />جاوب عن صرفك</Link>}
             </div>
-            <div className="v4-split" aria-hidden>{parts.map((p, i) => <i key={p.label} style={css({ "--c": SPLIT[i % SPLIT.length], "--f": p.value })} />)}</div>
-            <ul className="v4-spend-keys">{parts.map((p, i) => <li key={p.label}><i className="v4-sq" style={css({ "--c": SPLIT[i % SPLIT.length] })} aria-hidden /><span>{p.label}</span><b className="v4-num">{num(p.value)}</b></li>)}</ul>
+            <div className="v4-split" aria-hidden>{parts.map((p) => <i key={p.label} style={css({ "--c": p.c, "--f": p.value })} />)}</div>
+            <ul className="v4-spend-keys">{(allKinds ? parts : parts.slice(0, 4)).map((p) => <li key={p.label}><i className="v4-sq" style={css({ "--c": p.c })} aria-hidden /><span>{p.label}</span><b className="v4-num">{num(p.value)}</b></li>)}</ul>
+            {parts.length > 4 && <button type="button" className="v4-textbtn" aria-expanded={allKinds} onClick={() => setAllKinds(!allKinds)} data-testid="v4-cards-kinds-more">{allKinds ? "أقل" : `كل البنود (${parts.length})`}</button>}
           </section>
 
           {/* 6 Dec 2026 (Renad): what each wallet returns is said once, at the head of that wallet, not in boxes above it too. */}

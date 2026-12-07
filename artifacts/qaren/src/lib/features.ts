@@ -202,8 +202,12 @@ export const ACCOUNTS_OPEN = !isFriendsPreview();
  * خيار اضافي صغير تحته اذا يبي يجرب حقه»): the statement for trying (lib/statement-sample.ts) is what the statement's
  * step offers, with his own statement as a small choice under it. False puts his own statement first again, with the
  * statement for trying as the second button, as it was on 4 Dec.
+ * 6 Dec 2026 (the owner: «ابي تشيل الكشف الحساب التجريبي»): off. His own statement is the start, and the statement for
+ * trying is no longer offered anywhere (SAMPLE_OFFERED); testers get a made-up statement file to upload instead.
  */
-export const SAMPLE_FIRST = true;
+export const SAMPLE_FIRST = false;
+/** Whether any page offers the statement for trying. */
+export const SAMPLE_OFFERED = false;
 
 /**
  * V4 (5 Dec 2026): the design the owner picked in Figma («الهجين»), built as new pages under src/v4, apart from the

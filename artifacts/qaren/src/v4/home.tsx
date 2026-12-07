@@ -259,6 +259,49 @@ function SpendScene() {
 }
 
 
+/**
+ * 6 Dec 2026 (the owner: «the phone why it looks like that… product manager or marketing manager… how can we improve
+ * it»): the first screen's phone shows the result first (what comes back, out of what is lost), then real things a
+ * visitor knows at a glance: a real card's own picture (one of the home example's cards, from the catalogue), the logos
+ * of services the site prices, a budget filling up. Figures are the home's own example (a month of 8,000), «مثال».
+ */
+const HERO_SERVICES = [{ logo: "/brands/netflix.png", name: "Netflix" }, { logo: "/brands/shahid.png", name: "شاهد" }, { logo: "/brands/osn.png", name: "OSN+" }];
+function HeroPhone() {
+  const { data: catalogue = [] } = useListCards({ limit: 250 });
+  const card = useMemo(() => catalogue.find((c) => c.slug === EXAMPLE_CARDS[2]) ?? catalogue.find((c) => EXAMPLE_NAMES[2]!.test(`${c.bank?.slug ?? ""} ${c.nameAr}`)), [catalogue]);
+  return (
+    <div className="v4-hp-phone" data-testid="v4-hero-phone">
+      <div className="v4-hp-frame" role="img" aria-label="مثال من لوحتي: ترجّع 450 ريال كل شهر من 611 تضيع، بالبطاقة الصح واشتراكات أرخص وميزانية تحت عينك">
+        <span className="v4-hp-island" aria-hidden />
+        <div className="v4-hp-screen" aria-hidden>
+          <p className="v4-hp-top"><b>لوحتي</b><span>مثال</span></p>
+          <div className="v4-hp-lost">
+            <span>ترجّع لك كل شهر</span>
+            <b><span className="v4-num">450</span> <small>ر.س</small></b>
+            <span className="v4-hp-of">من <span className="v4-num">611</span> ر.س تضيع</span>
+          </div>
+          <div className="v4-hp-row">
+            <span className="v4-hp-pic v4-hp-pic--card">{card ? <CardPic card={card} small /> : <i className="v4-hp-card" />}</span>
+            <span className="v4-hp-kind">البطاقة الصح لصرفك</span>
+            <b className="v4-hp-gain"><span className="v4-num">+150</span></b>
+          </div>
+          <div className="v4-hp-row">
+            <span className="v4-hp-logos">{HERO_SERVICES.map((x) => <img key={x.name} src={x.logo} alt="" width={28} height={28} loading="lazy" decoding="async" />)}</span>
+            <span className="v4-hp-kind">نفس الاشتراك، أرخص</span>
+            <b className="v4-hp-gain"><span className="v4-num">+261</span></b>
+          </div>
+          <div className="v4-hp-row" style={css({ "--c": "var(--v4-violet)" })}>
+            <span className="v4-hp-pic v4-hp-pic--food"><Utensils /></span>
+            <span className="v4-hp-kind">المطاعم: <span className="v4-num">80%</span> من ميزانيتها</span>
+            <span className="v4-hp-bar"><i /></span>
+          </div>
+        </div>
+      </div>
+      <span className="v4-hp-toast" aria-hidden><CheckCircle2 />بدّلت لباقة أرخص</span>
+    </div>
+  );
+}
+
 export default function V4Home() {
   // As the site's home it takes the site's own title and description, as the older home did. While it is only at /v4
   // for the owner to look at, search engines leave it.
@@ -270,22 +313,22 @@ export default function V4Home() {
       <V4Nav />
 
       <main>
-        <section className="v4-hero v4-hero--plain" aria-labelledby="v4-hero-title">
-          <div className="v4-wrap">
-            <div className="v4-hero-top">
-              <h1 id="v4-hero-title" className="v4-display"><span className="v4-tone">وين يضيع</span><br />ريالك؟</h1>
-              <div className="v4-hero-side">
-                <p className="v4-lead">بطاقاتك واشتراكاتك وصرفك في مكان واحد، ونوريك كم تقدر توفّر كل شهر.</p>
-                <div className="v4-hero-acts">
-                  <Link href={START} className="v4-btn" onClick={startFromHome("hero")} data-testid="v4-button-hero-start"><Plus aria-hidden />احسب ريالك الضائع</Link>
-                  <a href="#v4-how" className="v4-btn v4-btn--second v4-only-desk">شوف كيف يعمل</a>
-                </div>
-                <ul className="v4-trust" data-testid="v4-trust">
-                  <li><LockKeyhole aria-hidden />خصوصيتك أولاً</li>
-                  <li><CardIcon aria-hidden />بدون أرقام بطاقات</li>
-                </ul>
-              </div>
+        {/* 6 Dec 2026 (the owner: «the idea of the phone and dashboard i loved it… elaborate more on what we actually do»):
+            the question, then the three things the site does, shown on «لوحتي» in a phone. On a phone the screen stands
+            between the line and the button; on a computer it stands beside the words. Its figures are the home's own
+            example (a month of 8,000) and say «مثال». */}
+        <section className="v4-hero v4-hero--plain v4-hero--phone" aria-labelledby="v4-hero-title">
+          <div className="v4-wrap v4-hp">
+            <h1 id="v4-hero-title" className="v4-display v4-hp-head"><span className="v4-tone">وين يضيع</span><br className="v4-only-desk" /> ريالك؟</h1>
+            <HeroPhone />
+            <div className="v4-hero-acts v4-hp-acts">
+              <Link href={START} className="v4-btn" onClick={startFromHome("hero")} data-testid="v4-button-hero-start"><Plus aria-hidden />احسب ريالك الضائع</Link>
+              <a href="#v4-how" className="v4-btn v4-btn--second v4-only-desk">شوف كيف يعمل</a>
             </div>
+            <ul className="v4-trust v4-hp-trust" data-testid="v4-trust">
+              <li><LockKeyhole aria-hidden />الكشف ما يطلع من جهازك</li>
+              <li><CardIcon aria-hidden />بدون أرقام بطاقات</li>
+            </ul>
           </div>
         </section>
 

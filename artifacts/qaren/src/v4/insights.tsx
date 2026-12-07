@@ -1,13 +1,14 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { BarChart3, Fuel, Globe, ListFilter, Package, Plane, ShoppingBag, ShoppingCart, SlidersHorizontal, Utensils, type LucideIcon } from "lucide-react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { BarChart3, ListFilter } from "lucide-react";
 import { useListCards } from "@workspace/api-client-react";
 import { lostOf, useValues } from "@/components/rp/purchase-values";
 import { loadCommit } from "@/lib/commitments";
-import { DAILY_CATS, MONTHS_AR, budgetOf, catLabel, cycleLabel, cycleOf, inCycle, loadDaily, moneyAr, monthPlan, opsAr, paceAr, planTxs, riyadhNow, spentByCat, spentIn, spentUntil, type DailyCat } from "@/lib/daily";
-import { boardOf } from "@/lib/money-manager";
+import { DAILY_CATS, MONTHS_AR, budgetOf, catLabel, cycleLabel, cycleOf, inCycle, loadDaily, moneyAr, monthPlan, opsAr, paceAr, planTxs, riyadhNow, spentByCat, spentIn, spentUntil } from "@/lib/daily";
+import { SMALL_UNDER, boardOf } from "@/lib/money-manager";
 import { loadChoice } from "@/lib/my-wallet";
 import { shortCardName } from "@/lib/offer-words";
 import { BudgetSheet } from "@/v4/forms";
+import { CatTile, catLook } from "@/v4/look";
 import "@/v4/v4.css";
 
 /**
@@ -27,9 +28,6 @@ const css = (vars: Record<string, string | number>) => vars as CSSProperties;
 const num = (n: number): string => Math.round(n).toLocaleString("en-US");
 const two = (n: number): string => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dayAr = (iso: string): string => `${Number(iso.slice(8, 10))} ${MONTHS_AR[Number(iso.slice(5, 7)) - 1]}`;
-const CAT_ICON: Record<DailyCat, LucideIcon> = { dining: Utensils, groceries: ShoppingCart, shopping: ShoppingBag, fuel: Fuel, online: Globe, travel: Plane, international: Plane, other: Package };
-/** The ring's colours, largest part first. No green: green is for riyals that come back. */
-const RING = ["var(--v4-ink)", "var(--v4-line-2)", "var(--v4-violet)", "var(--v4-amber)", "var(--v4-sky)", "var(--v4-ink-2)", "var(--v4-indigo)", "#98A1AE"];
 const SHOWN = 5;
 
 /** The running sum of the month, day 1 on the right as the page reads, with the budget's own pace beside it. */
@@ -66,9 +64,15 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
   const today = riyadhNow().slice(0, 10);
   const { data: catalogue = [] } = useListCards({ limit: 250 });
 
-  // The plan: this month, his budget, what he records himself.
-  const cycle = useMemo(() => cycleOf(today, state.startDay), [today, state.startDay]);
-  const own = useMemo(() => planTxs(state.txs), [state.txs]);
+  // The month read as a whole: the one the older board opens on.
+  const board = useMemo(() => boardOf({ txs: state.txs, startDay: state.startDay, today, commitments }), [state.txs, state.startDay, today, commitments]);
+  // The plan: this month, his budget, what he records himself. 6 Dec 2026 (the owner, 12:30: «صفحة ادارة المصروفات
+  // مره مو مرتبه»): with nothing recorded this month yet, the plan reads his statement's month whole, so the page
+  // never opens on a month of zeros.
+  const nowCycle = useMemo(() => cycleOf(today, state.startDay), [today, state.startDay]);
+  const back = useMemo(() => board.month != null && !board.month.current && !planTxs(state.txs).some((t) => inCycle(t, nowCycle)), [board.month, state.txs, nowCycle]);
+  const cycle = back && board.month ? { ...board.month.cycle, dayNo: board.month.cycle.days } : nowCycle;
+  const own = useMemo(() => (back ? state.txs : planTxs(state.txs)), [state.txs, back]);
   const budget = state.set ? budgetOf(state.limits) : null;
   const spent = useMemo(() => spentIn(own, cycle), [own, cycle]);
   const plan = budget != null ? monthPlan(budget, spent, cycle.days, cycle.dayNo) : null;
@@ -82,8 +86,6 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
   const sums = useMemo(() => Array.from({ length: cycle.dayNo }, (_, i) => spentUntil(own, cycle, i + 1)), [own, cycle]);
   const monthName = MONTHS_AR[Number(cycle.start.slice(5, 7)) - 1];
 
-  // The month read as a whole: the one the older board opens on.
-  const board = useMemo(() => boardOf({ txs: state.txs, startDay: state.startDay, today, commitments }), [state.txs, state.startDay, today, commitments]);
   // The list of purchases is this month's when he has any in it (as drawn), else the month the board reads.
   const monthTxs = useMemo(() => state.txs.filter((t) => inCycle(t, cycle)), [state.txs, cycle]);
   const listed = monthTxs.length > 0 ? monthTxs : board.txs;
@@ -94,17 +96,41 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
   const lostCount = board.txs.filter((t) => (values[t.id]?.lostSar ?? 0) > 0).length;
   const kinds = board.analysis?.kinds ?? [];
   const over = useMemo(() => (state.set ? kinds.map((k) => ({ key: k.key, by: k.sum - (state.limits[k.key] ?? 0), limit: state.limits[k.key] ?? 0 })).filter((k) => k.limit > 0 && k.by >= 1).sort((a, b) => b.by - a.by)[0] ?? null : null), [state, kinds]);
-  const ring = useMemo(() => { let at = 0; return kinds.map((k, i) => { const from = at; at += k.share; return `${RING[i % RING.length]} ${from}% ${at}%`; }).join(", "); }, [kinds]);
+  const ring = useMemo(() => { let at = 0; return kinds.map((k, i) => { const from = at; at += k.share; return `${catLook(k.key).c} ${from}% ${at}%`; }).join(", "); }, [kinds]);
   const notes = [
     ...(lost.total > 0 ? [{ key: "lost", title: opsAr(lostCount), text: `دفعتها ببطاقة ترجع لك أقل من غيرها عندك، وضاع فيها ${moneyAr(lost.total)} ر.س.` }] : []),
     ...board.insights,
   ].slice(0, 3);
   const cardName = (id: number): string => { const c = catalogue.find((x) => x.id === id); return c ? shortCardName(c.nameAr, c.bank?.slug) : "بطاقة"; };
   const [budgeting, setBudgeting] = useState(false);
-  const [onlyLost, setOnlyLost] = useState(false);
+  // 6 Dec 2026 (the owner, on «115 عملية … ضاع فيها»: «ليش ما تطلع لي»): a note is a door to the purchases it speaks
+  // of. Pressed, the list under it shows those purchases (all of them), and the page goes to it.
+  type Focus = "lost" | "twice" | "small" | null;
+  const [focus, setFocus] = useState<Focus>(null);
   const [all, setAll] = useState(false);
   const listedLost = listed.filter((t) => (values[t.id]?.lostSar ?? 0) > 0).length;
-  const ops = useMemo(() => [...listed].sort((a, b) => (a.at < b.at ? 1 : -1)).filter((t) => !onlyLost || (values[t.id]?.lostSar ?? 0) > 0), [listed, onlyLost, values]);
+  const twiceKeys = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const t of listed) { const k = `${t.at.slice(0, 10)}|${Math.round(t.amount * 100)}|${t.merchant.trim().toLowerCase()}`; n.set(k, (n.get(k) ?? 0) + 1); }
+    return n;
+  }, [listed]);
+  const inFocus = (t: (typeof listed)[number]): boolean =>
+    focus === "lost" ? (values[t.id]?.lostSar ?? 0) > 0
+      : focus === "small" ? t.amount > 0 && t.amount < SMALL_UNDER
+        : focus === "twice" ? (twiceKeys.get(`${t.at.slice(0, 10)}|${Math.round(t.amount * 100)}|${t.merchant.trim().toLowerCase()}`) ?? 0) >= 2
+          : true;
+  const ops = useMemo(() => [...listed].sort((a, b) => (a.at < b.at ? 1 : -1)).filter(inFocus), [listed, focus, values, twiceKeys]); // eslint-disable-line react-hooks/exhaustive-deps
+  const FOCUS_AR: Record<Exclude<Focus, null>, string> = { lost: "اللي ضاع فيها", twice: "المكررة", small: `أقل من ${SMALL_UNDER} ريال` };
+  const open = (f: Focus) => { setFocus(f); setAll(true); window.setTimeout(() => document.getElementById("v4-ops-title")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); };
+  // «لوحتي» sends him here on «ادفع ببطاقتك الصح» with «?focus=lost»: the purchases where he lost, listed.
+  useEffect(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get("focus") !== "lost") return;
+      window.history.replaceState(null, "", window.location.pathname);
+      setFocus("lost"); setAll(true);
+      window.setTimeout(() => document.querySelector('[data-testid="v4-insights-ops"]')?.scrollIntoView({ block: "start" }), 900);
+    } catch { /* no address to read: the page as it is */ }
+  }, []);
   const rows = all ? ops : ops.slice(0, SHOWN);
 
   const nothing = !state.set && board.month == null && own.length === 0;
@@ -124,7 +150,7 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
                       <span><b className="v4-num">{num(board.analysis.total)}</b><span className="v4-label">ر.س</span></span>
                     </div>
                     <ul className="v4-ring-keys">
-                      {kinds.map((k, i) => <li key={k.key}><i className="v4-sq" style={css({ "--c": RING[i % RING.length] })} aria-hidden /><span>{catLabel(k.key)}</span><b className="v4-num">{k.share}٪</b></li>)}
+                      {kinds.map((k) => <li key={k.key}><i className="v4-sq" style={css({ "--c": catLook(k.key).c })} aria-hidden /><span>{catLabel(k.key)}</span><b className="v4-num">{k.share}٪</b></li>)}
                     </ul>
                   </div>
                   <p className="v4-ring-foot">
@@ -145,7 +171,7 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
               {plan ? (
                 <>
                   <b>صرفت <span className="v4-num">{num(plan.spent)}</span> ر.س من ميزانية <span className="v4-num">{num(plan.budget)}</span>: {paceAr(plan)}</b>
-                  <span className="v4-small">{fastest ? `${catLabel(fastest.key)}: زايد ${moneyAr(fastest.gap)} ريال عن خطته حتى اليوم.` : "كل البنود على خطتها حتى اليوم."}</span>
+                  <span className="v4-small">{fastest ? `${catLabel(fastest.key)}: زايد ${moneyAr(fastest.gap)} ريال عن خطته${back ? " في الشهر" : " حتى اليوم"}.` : back ? "كل البنود على خطتها في الشهر." : "كل البنود على خطتها حتى اليوم."}</span>
                 </>
               ) : (
                 <>
@@ -154,7 +180,7 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
                 </>
               )}
             </div>
-            {fastest && <span className="v4-tag v4-tag--lost" data-testid="v4-insights-fast">{`${catLabel(fastest.key)} أسرع من المعدل`}</span>}
+            {fastest && <span className="v4-tag v4-tag--lost" data-testid="v4-insights-fast">{back ? `${catLabel(fastest.key)} فوق ميزانيتها` : `${catLabel(fastest.key)} أسرع من المعدل`}</span>}
             <button type="button" className="v4-btn v4-btn--second" data-testid="v4-insights-link-cap" onClick={() => setBudgeting(true)}>{fastest ? `اضبط سقف ${catLabel(fastest.key)}` : plan ? "تعديل الميزانية" : "حدّد ميزانيتك"}</button>
           </section>
 
@@ -164,7 +190,7 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
                 <div>
                   <h2 id="v4-cum-title" className="v4-h3">الصرف التراكمي في {monthName}</h2>
                   <p className="v4-amount"><b className="v4-num v4-figure">{num(spent)}</b><span className="v4-unit">ر.س</span></p>
-                  <p className="v4-small">حتى اليوم <span className="v4-num">{cycle.dayNo}</span>{plan ? <> · {plan.left >= 0 ? "باقي لك" : "تجاوزت ميزانيتك بـ"} <span className="v4-num">{num(Math.abs(plan.left))}</span> من <span className="v4-num">{num(plan.budget)}</span></> : null}</p>
+                  <p className="v4-small">{back ? "الشهر كامل" : <>حتى اليوم <span className="v4-num">{cycle.dayNo}</span></>}{plan ? <> · {plan.left >= 0 ? "باقي لك" : "تجاوزت ميزانيتك بـ"} <span className="v4-num">{num(Math.abs(plan.left))}</span> من <span className="v4-num">{num(plan.budget)}</span></> : null}</p>
                 </div>
                 <p className="v4-cum-keys" aria-hidden><span><i data-k="line" />فعلي</span>{budget != null && <span><i data-k="pace" />وتيرة الميزانية</span>}</p>
               </div>
@@ -179,20 +205,19 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
               )}
             </section>
             <section className="v4-mod v4-bud" data-testid="v4-insights-budget" aria-labelledby="v4-bud-title">
-              <div className="v4-bud-top"><h2 id="v4-bud-title" className="v4-h3">الميزانية حسب البند</h2>{state.set && <span className="v4-small">المتوقع حتى اليوم <span className="v4-num">{Math.round((cycle.dayNo / cycle.days) * 100)}</span>٪</span>}</div>
+              <div className="v4-bud-top"><h2 id="v4-bud-title" className="v4-h3">الميزانية حسب البند</h2>{state.set && !back && <span className="v4-small">المتوقع حتى اليوم <span className="v4-num">{Math.round((cycle.dayNo / cycle.days) * 100)}</span>٪</span>}</div>
               {!state.set ? (
                 <p className="v4-small" data-testid="v4-insights-budget-none">ما حدّدت ميزانية لكل بند. <button type="button" className="v4-textbtn" onClick={() => setBudgeting(true)}>حدّد ميزانيتك</button></p>
               ) : (
                 <ul className="v4-bud-list">
                   {lines.map((l) => {
-                    const I = CAT_ICON[l.key];
                     return (
                       <li key={l.key} data-testid={`v4-insights-bud-${l.key}`} data-fast={l.fast ? "1" : undefined}>
                         <p>
-                          <span className="v4-bud-name"><I aria-hidden /><b>{catLabel(l.key)}</b>{l.fast && <span className="v4-tag v4-tag--lost">أسرع من المعدل</span>}</span>
+                          <span className="v4-bud-name"><CatTile cat={l.key} size={32} /><b>{catLabel(l.key)}</b>{l.fast && <span className="v4-tag v4-tag--lost">{back ? "فوق ميزانيتها" : "أسرع من المعدل"}</span>}</span>
                           <span className="v4-small"><b className="v4-num">{num(l.spent)}</b> من <span className="v4-num">{num(l.limit)}</span></span>
                         </p>
-                        <span className="v4-track" aria-hidden><i style={css({ "--w": `${l.limit > 0 ? Math.min(100, (l.spent / l.limit) * 100) : 100}%` })} /></span>
+                        <span className="v4-track" aria-hidden><i style={css({ "--w": `${l.limit > 0 ? Math.min(100, (l.spent / l.limit) * 100) : 100}%`, "--c": catLook(l.key).c })} /></span>
                       </li>
                     );
                   })}
@@ -204,7 +229,14 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
             <div className="v4-notes" data-testid="v4-insights-notes">
               {notes.length === 0
                 ? <section className="v4-mod v4-note2"><h2>ما في ملاحظات على هذا الشهر</h2><p className="v4-small">تطلع هنا لو تكرر مبلغ، أو زاد عليك التزام، أو ضاع عليك عائد ببطاقة.</p></section>
-                : notes.map((n) => <section className="v4-mod v4-note2" key={n.key} data-testid={`v4-insights-note-${n.key}`}><h2>{n.title}</h2><p className="v4-small">{n.text}</p></section>)}
+                : notes.map((n) => {
+                  const f: Focus = n.key === "lost" ? "lost" : n.key === "twice" ? "twice" : n.key === "small" ? "small" : null;
+                  return (
+                    <button type="button" className="v4-mod v4-note2 v4-note2--open" key={n.key} onClick={() => open(f)} data-testid={`v4-insights-note-${n.key}`}>
+                      <h2>{n.title}</h2><p className="v4-small">{n.text}</p><span className="v4-note2-go">{f ? "ورّني إياها" : "ورّني عملياتي"}</span>
+                    </button>
+                  );
+                })}
             </div>
 
       {rail}
@@ -212,7 +244,7 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
             <div className="v4-ops-top">
               <h2 id="v4-ops-title" className="v4-h3">عمليات {listedName}</h2>
               <div className="v4-acts">
-                {listedLost > 0 && <button type="button" className="v4-btn v4-btn--second" aria-pressed={onlyLost} onClick={() => setOnlyLost(!onlyLost)} data-testid="v4-insights-button-filter"><ListFilter aria-hidden />{onlyLost ? "تصفية: اللي ضاع فيها" : "تصفية"}</button>}
+                {(listedLost > 0 || focus) && <button type="button" className="v4-btn v4-btn--second" aria-pressed={focus != null} onClick={() => setFocus(focus ? null : "lost")} data-testid="v4-insights-button-filter"><ListFilter aria-hidden />{focus ? `تصفية: ${FOCUS_AR[focus]} (إلغاء)` : "تصفية"}</button>}
                 {!all && ops.length > SHOWN && <button type="button" className="v4-btn v4-btn--ghost" onClick={() => setAll(true)} data-testid="v4-insights-button-all">عرض الكل</button>}
               </div>
             </div>
@@ -226,15 +258,15 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
                   return (
                     <li className="v4-oprow" key={t.id} data-testid={`v4-insights-op-${t.id}`}>
                       <span className="v4-oprow-what">
-                        <span className="v4-mark" aria-hidden>{(t.merchant.trim()[0] ?? "؟").toUpperCase()}</span>
+                        <CatTile cat={t.cat} size={36} />
                         <span className="v4-row-main"><b>{t.merchant || "عملية"}</b><span className="v4-small">{catLabel(t.cat)}<span className="v4-only-phone"> · {dayAr(t.at)}</span></span></span>
                       </span>
                       <span className="v4-oprow-day v4-small">{dayAr(t.at)}</span>
                       <span className="v4-oprow-card v4-small">{t.cardId != null ? cardName(t.cardId) : t.debit ? "بطاقة الحساب (مدى)" : "غير محددة"}</span>
-                      <b className="v4-oprow-sum v4-num">{two(t.amount)}</b>
+                      <b className="v4-oprow-sum"><span className="v4-num">{two(t.amount)}</span> ر.س</b>
                       <span className="v4-oprow-fx">
                         {v?.lostSar != null && v.lostSar > 0
-                          ? <span className="v4-tag v4-tag--lost">{`ضاع ${moneyAr(v.lostSar)}`}</span>
+                          ? <span className="v4-tag v4-tag--lost">{`ضاع ${moneyAr(v.lostSar)} ر.س`}</span>
                           : v?.paid?.sar != null && v.paid.sar > 0
                             ? <span className="v4-tag v4-tag--gain">{`رجع ${moneyAr(v.paid.sar)}`}</span>
                             : t.cardId == null && !t.debit && t.amount > 0

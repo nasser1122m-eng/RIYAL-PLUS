@@ -510,7 +510,7 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string):
         out.push({
           key: p.id,
           titleAr: `${brandName(p.brand)} ${p.name}`,
-          lineAr: `${money(p.price)} ريال ${perOfPlan(p)} بدل ${money(now.price)}. ${p.dataGb == null ? "إنترنت بلا حدود" : `${p.dataGb} جيجا`}، ${p.minutesAr}.${p.was ? ` سعر مخفّض من ${money(p.was)} حسب صفحة الشركة.` : ""}`,
+          lineAr: `${money(p.price)} ر.س ${perOfPlan(p)} بدل ${money(now.price)} ر.س. ${p.dataGb == null ? "إنترنت بلا حدود" : `${p.dataGb} جيجا`}، ${p.minutesAr}.${p.was ? ` سعر مخفّض من ${money(p.was)} حسب صفحة الشركة.` : ""}`,
           // Over a year as each is sold: a plan by thirty days is paid 365/30 times, not twelve (lib/subs-catalog.ts).
           yearly: Math.round((yearOfPlan(now) - yearOfPlan(p)) * 100) / 100,
           term: "short",
@@ -550,7 +550,7 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string):
         out.push({
           key: `${r.alt.id}:${r.plan.id}`,
           titleAr: `${r.alt.nameAr}: ${r.plan.nameAr}`,
-          lineAr: `${r.plan.from ? "من " : ""}${money(r.price)} ريال ${perAr}${r.plan.per === "visit" ? "، محسوبة زيارتين بالأسبوع" : ""}${r.onOffer ? `. ${r.plan.offer?.ar ?? ""}` : ""}${r.plan.lineAr ? `. ${r.plan.lineAr}` : ""}`,
+          lineAr: `${r.plan.from ? "من " : ""}${money(r.price)} ر.س ${perAr}${r.plan.per === "visit" ? "، محسوبة زيارتين بالأسبوع" : ""}${r.onOffer ? `. ${r.plan.offer?.ar ?? ""}` : ""}${r.plan.lineAr ? `. ${r.plan.lineAr}` : ""}`,
           yearly: r.saves,
           term: r.plan.per === "year" ? "long" : "short",
           source: r.alt.source,

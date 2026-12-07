@@ -25,6 +25,7 @@ import V4Home from "@/v4/home";
 import V4Cards from "@/v4/cards";
 import V4Subs from "@/v4/subs";
 import V4Dash from "@/v4/dash";
+import V4Spending from "@/v4/spending";
 import V4Profile from "@/v4/profile";
 import V4Start from "@/v4/start";
 import { v4For } from "@/v4/moved";
@@ -314,6 +315,7 @@ function Router() {
   if (here === "/v4/cards") return <RoutedErrorBoundary><V4Cards /></RoutedErrorBoundary>;
   if (here === "/v4/subscriptions") return <RoutedErrorBoundary><V4Subs /></RoutedErrorBoundary>;
   if (here === "/v4/dashboard") return <RoutedErrorBoundary><V4Dash /></RoutedErrorBoundary>;
+  if (here === "/v4/spending") return <RoutedErrorBoundary><V4Spending /></RoutedErrorBoundary>;
   if (here === "/v4/profile") return <RoutedErrorBoundary><V4Profile /></RoutedErrorBoundary>;
   if (here === "/v4/start") return <RoutedErrorBoundary><V4Start /></RoutedErrorBoundary>;
   return (

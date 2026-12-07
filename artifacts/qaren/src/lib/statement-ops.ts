@@ -1,5 +1,6 @@
 import { merchantKey, newId, type DailyCat, type DailyTx, type KnownStore } from "./daily";
-import { catOf, type StatementTx, type Verdict } from "./statement";
+import { catOf, instalmentOf, type StatementTx, type Verdict } from "./statement";
+import type { PaidBy } from "./statement-cards";
 
 /**
  * A statement's purchases as operations of «صرفي» (30 Nov 2026, the owner: «كشف الحساب في صرفي ما يطلع العمليات
@@ -38,6 +39,8 @@ export interface OpsOptions {
   leave: Set<string>;
   /** What «صرفي» holds already. */
   have: DailyTx[];
+  /** Each card text the statement prints, as read against the catalogue (lib/statement-cards.ts paidMap). */
+  byCard?: Map<string, PaidBy>;
 }
 
 export interface OpsPlan {
@@ -64,7 +67,8 @@ export function opsFrom(txs: StatementTx[], o: OpsOptions): OpsPlan {
   for (const t of txs) {
     if (t.move || t.person || !(t.amount > 0)) continue;
     const name = merchantKey(t.merchant);
-    if (o.leave.has(name)) {
+    // An instalment is followed in «التزاماتي» (amount and date), ticked or not: it is no purchase of the month.
+    if (o.leave.has(name) || instalmentOf(t.merchant)) {
       plan.left++;
       continue;
     }
@@ -83,7 +87,10 @@ export function opsFrom(txs: StatementTx[], o: OpsOptions): OpsPlan {
       plan.held++;
       continue;
     }
-    const cardId = o.paid && o.paid !== "debit" ? o.paid.cardId : null;
+    // The row's own card, when the statement names it (lib/statement-cards.ts), before the one said for all its rows.
+    const own = t.card ? o.byCard?.get(t.card) : undefined;
+    const debit = own ? "mada" in own : o.paid === "debit";
+    const cardId = own ? ("cardId" in own ? own.cardId : null) : o.paid && o.paid !== "debit" ? o.paid.cardId : null;
     plan.add.push({
       id: newId(),
       // With the bank's own fee on it, when the statement printed one: that is what the purchase cost him.
@@ -93,7 +100,7 @@ export function opsFrom(txs: StatementTx[], o: OpsOptions): OpsPlan {
       at: `${t.date}T12:00`,
       cat: catOf(t, o.answered, o.stores, o.verdicts) ?? "other",
       cardId,
-      ...(o.paid === "debit" ? { debit: true } : {}),
+      ...(debit ? { debit: true } : {}),
       src: "statement",
       key,
     });
