@@ -128,7 +128,7 @@
 :root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-formButtonPrimary { min-height: 52px; border-radius: 14px; background: #0B0F14; color: #fff; font-size: 16px; font-weight: 600; }
 :root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-formButtonPrimary:hover { background: #1A2029; }
 :root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-formButtonPrimary:focus-visible { outline: 2px solid #0B0F14; outline-offset: 2px; }
-:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-socialButtonsBlockButton { min-height: 48px; border: 1px solid #E4E7EB; border-radius: 12px; background: #fff; }
+:root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-socialButtonsBlockButton { min-height: 48px; border: 1px solid #E4E7EB; border-radius: 12px; background: #fff; color: #0B0F14; }
 :root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-socialButtonsBlockButton:hover { background: #F5F6F7; }
 :root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-dividerLine { background: #E4E7EB; }
 :root:not(#_):not(#_):not(#_):not(#_) .af--new .cl-dividerText { color: #5E6875; }
