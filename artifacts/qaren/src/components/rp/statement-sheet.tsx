@@ -133,6 +133,7 @@ export function StatementSheet({
   lead,
   next,
   startSample = false,
+  startFile = null,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -170,6 +171,8 @@ export function StatementSheet({
   };
   /** Opened on the statement for trying (5 Dec 2026, the start of «بطاقاتي»): its reading is on the sheet at once. */
   startSample?: boolean;
+  /** A file he picked on the page itself (7 Dec 2026: one press to the picker): read as the sheet opens. */
+  startFile?: File | null;
 }) {
   const [read, setRead] = useState<StatementRead | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -308,6 +311,15 @@ export function StatementSheet({
     [sum, picked, edits],
   );
 
+  // The rows that go on with him, for the figure's commitments part: counted as «الاشتراكات» will count them.
+  // The whole reading under the figure, opened by his press (on the way from the start it is closed at first).
+  const [more, setMore] = useState(false);
+  const keptRows = useMemo(
+    () => (sum ? tickedOf(sum.recurring) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sum, picked, edits, lines],
+  );
+
   const take = (result: StatementRead, source: "file" | "paste" | "sample", kind: string) => {
     const mine = ++turn.current;
     setSample(source === "sample");
@@ -372,6 +384,7 @@ export function StatementSheet({
     setDone({ budget: false, commits: 0 });
     setPaidPick(null);
     setSure(false);
+    setMore(false);
   };
   // Closed by the page itself (its purchases were taken into «صرفي», say): the next opening starts from the file.
   useEffect(() => {
@@ -409,6 +422,10 @@ export function StatementSheet({
     if (open && startSample && sampleMayFill()) trySample();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, startSample]);
+  useEffect(() => {
+    if (open && startFile) onFile(startFile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, startFile]);
   // From the offer to his cards: his spending by kind becomes the answers of «بطاقاتي» (the page's own way of
   // taking them when it has one), and «بطاقاتي» opens on them. On «بطاقاتي» itself that is the next step in place.
   // As a step of «بطاقاتي»: everything the statement read goes on with him, and the sheet closes.
@@ -558,7 +575,7 @@ export function StatementSheet({
               <span>
                 {Icon ? <Icon aria-hidden /> : null} {label}
               </span>
-              <b>{moneyAr(sum.monthly[key])} ريال</b>
+              <b>{moneyAr(sum.monthly[key])} ر.س</b>
             </li>
           );
         })}
@@ -606,7 +623,7 @@ export function StatementSheet({
             <Check aria-hidden /> صارت ميزانيتك
           </>
         ) : (
-          `اعتمدها ميزانيتي: ${moneyAr(budgetOf(sum.monthly))} ريال بالشهر`
+          `اعتمدها ميزانيتي: ${moneyAr(budgetOf(sum.monthly))} ر.س بالشهر`
         )}
       </KButton>
       )}
@@ -746,7 +763,7 @@ export function StatementSheet({
                     </span>
                     <em>
                       {r.varies ? "حوالي " : ""}
-                      {moneyAr(r.amount)} ريال{r.usage ? <small> بالشهر</small> : null}
+                      {moneyAr(r.amount)} ر.س{r.usage ? <small> بالشهر</small> : null}
                       {r.fee ? <small data-testid={`statement-fee-${slug}`}>+ {moneyAr(r.fee)} رسوم البنك</small> : null}
                     </em>
                   </button>
@@ -888,7 +905,7 @@ export function StatementSheet({
                       </label>
                       {line.to ? (
                         <p className="st-line-back" data-testid={`statement-line-back-${slug}`}>
-                          وفّر لغاية <b>{moneyAr(line.to.yearly)}</b> ريال بالسنة: {line.to.name}
+                          وفّر لغاية <b>{moneyAr(line.to.yearly)}</b> ر.س بالسنة: {line.to.name}
                         </p>
                       ) : (
                         <p className="st-line-flat" data-testid={`statement-line-flat-${slug}`}>
@@ -1183,7 +1200,7 @@ export function StatementSheet({
                 <>
                   <p className="st-head-l">صرفك بالشهر</p>
                   <p className="st-head-n" data-testid="statement-spend" data-value={budgetOf(sum.monthly)}>
-                    <b>{moneyAr(budgetOf(sum.monthly))}</b> ريال
+                    <b>{moneyAr(budgetOf(sum.monthly))}</b> ر.س
                   </p>
                 </>
               ) : null}
@@ -1203,12 +1220,19 @@ export function StatementSheet({
               </p>
             ) : null}
             {/* What the same spending would have brought back, and the subscription beside it. Not for a reading the balance does not bear out. */}
-            {!doubtful ? <StatementPitch monthly={sum.monthly} recurring={pitchRows} lines={lines} onCards={toCards} onAgain={reset} /> : null}
+            {!doubtful ? <StatementPitch monthly={sum.monthly} recurring={pitchRows} lines={lines} kept={keptRows} onCards={toCards} onAgain={reset} /> : null}
 
             {/* 5 Dec 2026 (the owner: «فيه كلام كثير، مو يطلع بالداشبورد»): the statement for trying that fills shows the
                 figure and its one button, and nothing of the long reading: what it read is seen in the three sections
                 themselves. His own statement, and the look, keep the whole reading. */}
-            {sample && fills ? null : (
+            {sample && fills ? null : V4_HOME && next && !more ? (
+              // 7 Dec 2026 (a team member: «رحلة العميل سهله وبسيطه واحترافية»): on the way from the start the
+              // reading was some seven phone screens between the figure and the next step. The figure and the
+              // button stand alone; the whole reading is one press away, and what was ticked goes on as it was.
+              <button type="button" className="k k-link st-more" onClick={() => setMore(true)} data-testid="button-statement-more">
+                {sum.recurring.length > 0 ? `راجع وش لقينا في كشفك: ${countAr(sum.recurring.length, "التزام واحد", "التزامين", "التزامات", "التزام")} وعملياتك` : "راجع وش لقينا في كشفك"}
+              </button>
+            ) : (
               <>
                 {(lead === "commitments" || (next && !lead) ? ["rec", "ops", "kinds"] : lead === "ops" ? ["ops", "kinds", "rec"] : ["kinds", "ops", "rec"]).map((part) => (part === "kinds" ? kindsPart : part === "ops" ? opsPart : recPart))}
                 <section className="st-part" aria-labelledby="st-r">

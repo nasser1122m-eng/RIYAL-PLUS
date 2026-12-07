@@ -120,7 +120,7 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
         : focus === "twice" ? (twiceKeys.get(`${t.at.slice(0, 10)}|${Math.round(t.amount * 100)}|${t.merchant.trim().toLowerCase()}`) ?? 0) >= 2
           : true;
   const ops = useMemo(() => [...listed].sort((a, b) => (a.at < b.at ? 1 : -1)).filter(inFocus), [listed, focus, values, twiceKeys]); // eslint-disable-line react-hooks/exhaustive-deps
-  const FOCUS_AR: Record<Exclude<Focus, null>, string> = { lost: "اللي ضاع فيها", twice: "المكررة", small: `أقل من ${SMALL_UNDER} ريال` };
+  const FOCUS_AR: Record<Exclude<Focus, null>, string> = { lost: "اللي ضاع فيها", twice: "المكررة", small: `أقل من ${SMALL_UNDER} ر.س` };
   const open = (f: Focus) => { setFocus(f); setAll(true); window.setTimeout(() => document.getElementById("v4-ops-title")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); };
   // «لوحتي» sends him here on «ادفع ببطاقتك الصح» with «?focus=lost»: the purchases where he lost, listed.
   useEffect(() => {
@@ -171,7 +171,7 @@ export function Board({ lead, rail }: { lead: ReactNode; rail: ReactNode }) {
               {plan ? (
                 <>
                   <b>صرفت <span className="v4-num">{num(plan.spent)}</span> ر.س من ميزانية <span className="v4-num">{num(plan.budget)}</span>: {paceAr(plan)}</b>
-                  <span className="v4-small">{fastest ? `${catLabel(fastest.key)}: زايد ${moneyAr(fastest.gap)} ريال عن خطته${back ? " في الشهر" : " حتى اليوم"}.` : back ? "كل البنود على خطتها في الشهر." : "كل البنود على خطتها حتى اليوم."}</span>
+                  <span className="v4-small">{fastest ? `${catLabel(fastest.key)}: زايد ${moneyAr(Math.round(fastest.gap))} ر.س عن خطته${back ? " في الشهر" : " حتى اليوم"}.` : back ? "كل البنود على خطتها في الشهر." : "كل البنود على خطتها حتى اليوم."}</span>
                 </>
               ) : (
                 <>

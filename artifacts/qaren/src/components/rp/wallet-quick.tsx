@@ -3,7 +3,7 @@ import type { CreditCard } from "@workspace/api-client-react";
 import { CardArt } from "@/components/rp/wallet-phone";
 import { categoryIcon } from "@/components/rp/category-icon";
 import { KBar, KButton, KCardRow, KSteps, KTile } from "@/components/kit";
-import { SAMPLE_FIRST } from "@/lib/features";
+import { SAMPLE_FIRST, V4_HOME } from "@/lib/features";
 import { CalendarClock, CreditCard as CardIcon, FileUp, ReceiptText, ShieldCheck, Wallet } from "lucide-react";
 import "./wallet-split.css";
 import { StatementSheet } from "@/components/rp/statement-sheet";
@@ -125,6 +125,9 @@ export function QuickEntry({
   // «التزاماتي» and «صرفي»), so only his cards are asked after it. «ما عندي كشف الحين» keeps the three questions.
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
   const [sheet, setSheet] = useState(false);
+  // The file he picked from the start itself, handed to the statement's window to read.
+  const pickHere = useRef<HTMLInputElement>(null);
+  const [hisFile, setHisFile] = useState<File | null>(null);
   // 5 Dec 2026 (the owner: «الكشف التجريبي هو بس الموجود اليوم، مع خيار اضافي صغير تحته اذا يبي يجرب حقه»): the start
   // is the statement for trying, read at once when the sheet opens; his own statement is the small choice under it.
   const [sheetSample, setSheetSample] = useState(false);
@@ -243,6 +246,9 @@ export function QuickEntry({
             className="wq-start-drop"
             onClick={() => {
               trackEvent("wallet_start", { way: SAMPLE_FIRST ? "sample" : "statement" });
+              // 7 Dec 2026 (a team member: «رحلة العميل سهله وبسيطه»): one press opens his files. The window that
+              // said what a statement is for stood between the button and the picker; the page says it already.
+              if (V4_HOME && !SAMPLE_FIRST) return pickHere.current?.click();
               setSheetSample(SAMPLE_FIRST);
               setSheet(true);
             }}
@@ -353,9 +359,25 @@ export function QuickEntry({
         <SpendSplit key={filled ? "statement" : "guess"} total={total ?? 8000} initial={filled} doneLabel={doneLabel} onDone={doneSplit} />
       )}
 
+      <input
+        ref={pickHere}
+        type="file"
+        accept=".pdf,.xlsx,.xls,.csv,.txt,.tsv,.htm,.html,application/pdf,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (!f) return;
+          setSheetSample(false);
+          setHisFile(f);
+          setSheet(true);
+        }}
+        data-testid="input-wallet-start-file"
+      />
       <StatementSheet
         open={sheet}
-        onOpenChange={setSheet}
+        onOpenChange={(on) => { setSheet(on); if (!on) setHisFile(null); }}
+        startFile={hisFile}
         answered={{}}
         stores={[]}
         onBudget={applyBudget}

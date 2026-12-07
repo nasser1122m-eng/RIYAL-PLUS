@@ -377,7 +377,7 @@ export function insightsOf(d: Pick<ManagerData, "txs" | "startDay" | "today" | "
     out.push({
       key: "twice",
       title: "نفس المبلغ مرتين في يوم واحد",
-      text: `${moneyAr(t.amount)} ريال عند ${t.merchant} يوم ${dateAr(t.day)}${t.times > 2 ? `، ${t.times} مرات` : ""}. تأكد إنه مو خصم مكرر.${twice.length > 1 ? ` ومثله ${twice.length - 1} غيره.` : ""}`,
+      text: `${moneyAr(t.amount)} ر.س عند ${t.merchant} يوم ${dateAr(t.day)}${t.times > 2 ? `، ${t.times} مرات` : ""}. تأكد إنه مو خصم مكرر.${twice.length > 1 ? ` ومثله ${twice.length - 1} غيره.` : ""}`,
     });
   }
   const rise = risesOf(d).find((r) => r.month === month.cycle.start);
@@ -390,7 +390,7 @@ export function insightsOf(d: Pick<ManagerData, "txs" | "startDay" | "today" | "
     out.push({
       key: more ? "more" : "less",
       title: `${more ? "أكبر زيادة" : "أكبر نزول"}: ${catLabel(compare.kind.key)}`,
-      text: `${more ? "زاد" : "نزل"} ${riyals(compare.kind.by)} ريال عن ${span}.`,
+      text: `${more ? "زاد" : "نزل"} ${riyals(compare.kind.by)} ر.س عن ${span}.`,
     });
   }
   const top = analysis.kinds[0];

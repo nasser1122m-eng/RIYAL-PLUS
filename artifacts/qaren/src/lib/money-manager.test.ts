@@ -183,10 +183,10 @@ test("the notes of a month: what to check first, three at most, each in his word
   const board = boardOf(d, "2026-11-01");
   assert.equal(board.insights.length, INSIGHTS_MAX);
   assert.deepEqual(board.insights.map((i) => i.key), ["twice", "rise", "more"]);
-  assert.deepEqual(board.insights[0], { key: "twice", title: "نفس المبلغ مرتين في يوم واحد", text: "164.3 ريال عند مطعم السنبلة التجريبي يوم 6/11. تأكد إنه مو خصم مكرر." });
+  assert.deepEqual(board.insights[0], { key: "twice", title: "نفس المبلغ مرتين في يوم واحد", text: "164.3 ر.س عند مطعم السنبلة التجريبي يوم 6/11. تأكد إنه مو خصم مكرر." });
   assert.deepEqual(board.insights[1], { key: "rise", title: "مبلغ زاد عليك", text: "بث الواحة التجريبي: كان 41.5 وصار 53.75 ريال." });
   // The plate says how the month stands against October; the note adds the kind behind it and does not say the total again.
-  assert.deepEqual(board.insights[2], { key: "more", title: "أكبر زيادة: مطاعم وكافيهات", text: `زاد ${Math.round(164.3 * 2 + 912.4 + 12 * 17.75 - 96.4).toLocaleString("en-US")} ريال عن أكتوبر.` });
+  assert.deepEqual(board.insights[2], { key: "more", title: "أكبر زيادة: مطاعم وكافيهات", text: `زاد ${Math.round(164.3 * 2 + 912.4 + 12 * 17.75 - 96.4).toLocaleString("en-US")} ر.س عن أكتوبر.` });
   // Without the first three, the next two take their place: the kind that took most of the month, and the small ones.
   const calm = november.filter((t) => t.merchant !== "بث الواحة التجريبي" && !(t.at.startsWith("2026-11-06") && t.id === november[2]!.id));
   const alone = { ...d, txs: calm };
@@ -203,11 +203,11 @@ test("the notes of a month: what to check first, three at most, each in his word
 test("the note against the month before: the same days for today's month, a fall as well as a rise, and nothing without a kind", () => {
   // Today's month, against the first two days of November.
   const d = data({ txs: [...october, ...november, tx("2026-11-01", 80, "مطعم السنبلة التجريبي", "dining"), tx("2026-12-01", 420.5, "مطعم السنبلة التجريبي", "dining", { src: "manual" })] });
-  assert.deepEqual(boardOf(d, "2026-12-01").insights.find((i) => i.key === "more"), { key: "more", title: "أكبر زيادة: مطاعم وكافيهات", text: "زاد 341 ريال عن نفس الأيام من نوفمبر." });
+  assert.deepEqual(boardOf(d, "2026-12-01").insights.find((i) => i.key === "more"), { key: "more", title: "أكبر زيادة: مطاعم وكافيهات", text: "زاد 341 ر.س عن نفس الأيام من نوفمبر." });
   // October against a dearer September.
   const september = [tx("2026-09-02", 900, "سوق الواحة التجريبي", "groceries"), tx("2026-09-27", 500, "مطعم السنبلة التجريبي", "dining")];
   const fell = data({ txs: [...september, ...october] });
-  assert.deepEqual(boardOf(fell, "2026-10-01").insights.find((i) => i.key === "less"), { key: "less", title: "أكبر نزول: مطاعم وكافيهات", text: "نزل 404 ريال عن سبتمبر." });
+  assert.deepEqual(boardOf(fell, "2026-10-01").insights.find((i) => i.key === "less"), { key: "less", title: "أكبر نزول: مطاعم وكافيهات", text: "نزل 404 ر.س عن سبتمبر." });
   // A comparison with no kind behind it adds nothing to what the plate says.
   const [, nov] = managerMonths(data());
   const bare = insightsOf(data(), nov!, boardOf(data(), "2026-11-01").analysis!, { before: "أكتوبر", now: 2000, then: 1000, by: 1000, sameDay: false, kind: null });

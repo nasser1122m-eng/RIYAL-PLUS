@@ -494,7 +494,7 @@ export const newId = (): string => `${Date.now().toString(36)}${Math.random().to
 
 /** The pace against the plan, in his words. Past the whole budget, the big number says so itself («تجاوزت ميزانيتك بـ…»). */
 export function paceAr(p: MonthPlan): string {
-  if (p.gap > 0) return `زايد ${moneyAr(p.gap)} ريال عن خطتك`;
-  if (p.gap < 0) return `أقل من خطتك بـ${moneyAr(-p.gap)} ريال`;
+  if (p.gap > 0) return `زايد ${moneyAr(Math.round(p.gap))} ر.س عن خطتك`;
+  if (p.gap < 0) return `أقل من خطتك بـ${moneyAr(Math.round(-p.gap))} ر.س`;
   return "ماشي على خطتك";
 }

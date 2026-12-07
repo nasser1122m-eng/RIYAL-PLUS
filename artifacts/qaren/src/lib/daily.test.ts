@@ -10,7 +10,7 @@ test("the brief's own example: 4,000 a month, 30 days, day 12, 1,900 spent", () 
   assert.equal(p.due, 1600);
   assert.equal(p.gap, 300);
   assert.equal(p.pace, "near");
-  assert.equal(paceAr(p), "زايد 300 ريال عن خطتك");
+  assert.equal(paceAr(p), "زايد 300 ر.س عن خطتك");
 });
 
 test("green at or under the plan, yellow up to a tenth of the budget over it, red beyond", () => {
@@ -19,7 +19,7 @@ test("green at or under the plan, yellow up to a tenth of the budget over it, re
   assert.equal(monthPlan(4000, 2000, 30, 12).pace, "near");
   assert.equal(monthPlan(4000, 2001, 30, 12).pace, "over");
   assert.equal(paceAr(monthPlan(4000, 1600, 30, 12)), "ماشي على خطتك");
-  assert.equal(paceAr(monthPlan(4000, 1000, 30, 12)), "أقل من خطتك بـ600 ريال");
+  assert.equal(paceAr(monthPlan(4000, 1000, 30, 12)), "أقل من خطتك بـ600 ر.س");
 });
 
 test("past the budget the figure stays, negative, and a day's share is zero", () => {
@@ -27,7 +27,7 @@ test("past the budget the figure stays, negative, and a day's share is zero", ()
   assert.equal(p.left, -250);
   assert.equal(p.perDay, 0);
   assert.equal(p.pace, "over");
-  assert.equal(paceAr(p), "زايد 1,583 ريال عن خطتك");
+  assert.equal(paceAr(p), "زايد 1,583 ر.س عن خطتك");
 });
 
 test("the last day still has one day left", () => {

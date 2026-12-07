@@ -5,7 +5,7 @@ import { useCountUp, useHoldings } from "@/components/rp/wallet-phone";
 import { trackEvent } from "@/lib/analytics";
 import { moneyAr, riyadhNow, type DailyCat } from "@/lib/daily";
 import { loadChoice } from "@/lib/my-wallet";
-import { PLUS_PRICE, cardsBack, cardsMonthly, commitsBack, needAr, noPitchWhy, pitchOf, spendForCards, subsBack, worthOffering, type LineBack } from "@/lib/statement-pitch";
+import { PLUS_PRICE, cardsBack, cardsMonthly, commitsBack, keptBack, needAr, noPitchWhy, pitchOf, spendForCards, subsBack, worthOffering, type LineBack } from "@/lib/statement-pitch";
 import type { Recurring } from "@/lib/statement";
 import { TYPICAL_NEED, TYPICAL_USE } from "@/lib/subs-catalog";
 
@@ -55,6 +55,7 @@ export function StatementPitch({
   onCards,
   onAgain,
   nobody = false,
+  kept,
 }: {
   monthly: Record<DailyCat, number>;
   recurring: Recurring[];
@@ -64,6 +65,8 @@ export function StatementPitch({
   onAgain: () => void;
   /** The statement for trying is nobody's: the figure is worked out as for a person who holds no card. */
   nobody?: boolean;
+  /** The rows that go on with him to «الاشتراكات»: with them the commitments' part is counted as that page counts it. */
+  kept?: Recurring[];
 }) {
   const held = useMemo(() => (nobody ? [] : loadChoice().ids), [nobody]);
   const spend = useMemo(() => spendForCards(monthly, recurring), [monthly, recurring]);
@@ -75,7 +78,7 @@ export function StatementPitch({
   // 7 Dec 2026: a phone line counts only at the internet he chose himself. A need we supposed is not his, and
   // «الاشتراكات» counts nothing for it (6 Dec, the owner), so the figure here must not either: the first screen
   // promised more than «لوحتي» then showed.
-  const subs = useMemo(() => commitsBack(subsBack(recurring, riyadhNow().slice(0, 10)), lines.filter((l) => l.his)), [recurring, lines]);
+  const subs = useMemo(() => (kept ? keptBack(kept, riyadhNow().slice(0, 10)) : commitsBack(subsBack(recurring, riyadhNow().slice(0, 10)), lines.filter((l) => l.his))), [recurring, lines, kept]);
   // The lines the figure counts, and the internet they were worked out on: said on the figure's own line.
   const counted = lines.filter((l) => l.to && l.his);
   const oneNeed = counted.length > 0 && counted.every((l) => l.needGb === counted[0]!.needGb);
