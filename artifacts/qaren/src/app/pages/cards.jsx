@@ -1,18 +1,20 @@
-// Adapted for ريال+: wording only (a statement is uploaded and read on the device; no bank is linked).
-import { useState } from "react";
+// Adapted for ريال+ (9 Dec 2026, the owner's order of the page): his cards with what is available and when to pay,
+// then where to pay with each of them, then the wallet ريال+ suggests, on his last 90 days or on his budget.
+// A card's limit, what is owed on it and its payment day are typed by him: a statement does not say them.
+import { useEffect, useState } from "react";
 import { Link, createFileRoute } from "@/app/shim/router";
-import { CreditCard, Info, Search, Sparkles } from "lucide-react";
+import { CalendarClock, CreditCard, Info, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import CardTile from "@/app/components/cards/CardTile";
 import WalletDialog from "@/app/components/cards/WalletDialog";
-import WalletPanel from "@/app/components/cards/WalletPanel";
 import EmptyState from "@/app/components/EmptyState";
 import PageHeader from "@/app/components/PageHeader";
 import { base44 } from "@/app/api/base44Client";
+import { Button } from "@/app/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
 import { useServerData } from "@/app/hooks/useServerData";
-import { CATEGORIES, categoryMeta } from "@/app/lib/categories";
-import { money } from "@/app/lib/format";
-import { recommendCards } from "@/app/lib/server-fns";
-import { getCardWallet } from "@/app/lib/wallet-fns";
+import { getCardsPage } from "@/app/lib/cards-page-fns";
+import { categoryMeta } from "@/app/lib/categories";
+import { fmtDate, money } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 
 export const Route = createFileRoute("/_authed/cards")({
@@ -21,223 +23,339 @@ export const Route = createFileRoute("/_authed/cards")({
   component: CardsPage,
 });
 
+const daysText = (days) => (days === 0 ? "اليوم" : days === 1 ? "بكرة" : `بعد ${days} يوم`);
+
+/** The card's own picture; a card the catalogue has no picture for shows its bank's colour. */
+function Pic({ card, className }) {
+  if (card.image) return <img src={card.image} alt={`صورة ${card.name}`} loading="lazy" className={cn("w-auto rounded-[7px]", className)} />;
+  return <span aria-hidden="true" className={cn("inline-block aspect-[520/328] rounded-[7px]", className)} style={{ background: `linear-gradient(135deg, ${card.color} 0%, ${card.color}b3 100%)` }} />;
+}
+
+function DetailsDialog({ card, onClose, onSave }) {
+  const [limit, setLimit] = useState("");
+  const [owed, setOwed] = useState("");
+  const [dueDay, setDueDay] = useState("");
+  useEffect(() => {
+    if (!card) return;
+    setLimit(card.limit ? String(card.limit) : "");
+    setOwed(card.owed ? String(card.owed) : "");
+    setDueDay(card.dueDay ? String(card.dueDay) : "");
+  }, [card]);
+  const field = "h-12 w-full rounded-full border border-transparent bg-[#FFF4EC] px-4 text-[14px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
+  const day = Number(dueDay);
+  const dayOk = dueDay === "" || (Number.isInteger(day) && day >= 1 && day <= 31);
+  return (
+    <Dialog open={Boolean(card)} onOpenChange={(value) => !value && onClose()}>
+      <DialogContent className="rounded-[26px] sm:max-w-[420px]">
+        <DialogHeader>
+          <DialogTitle className="text-[18px] font-extrabold tracking-tight">{card?.name}</DialogTitle>
+          <DialogDescription className="text-[12.5px] leading-relaxed">
+            هذي الأرقام تكتبها أنت من تطبيق بنكك، وتنحفظ في جهازك. كشف الحساب ما يذكرها.
+          </DialogDescription>
+        </DialogHeader>
+        <label className="mt-1 block text-[12px] font-bold text-ink-soft">
+          حد البطاقة (ر.س)
+          <input inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^\d]/g, ""))} className={cn(field, "mt-1.5")} data-testid="card-limit" />
+        </label>
+        <label className="block text-[12px] font-bold text-ink-soft">
+          عليك الحين (ر.س)
+          <input inputMode="numeric" value={owed} onChange={(e) => setOwed(e.target.value.replace(/[^\d]/g, ""))} className={cn(field, "mt-1.5")} data-testid="card-owed" />
+        </label>
+        <label className="block text-[12px] font-bold text-ink-soft">
+          يوم السداد من كل شهر (1 إلى 31)
+          <input inputMode="numeric" value={dueDay} onChange={(e) => setDueDay(e.target.value.replace(/[^\d]/g, "").slice(0, 2))} className={cn(field, "mt-1.5")} data-testid="card-due" />
+        </label>
+        {!dayOk && <p className="rounded-xl bg-rose-soft px-3 py-2 text-[11.5px] font-semibold text-rose">اكتب يوم من 1 إلى 31.</p>}
+        <div className="mt-2 flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>إلغاء</Button>
+          <Button
+            disabled={!dayOk}
+            onClick={() => onSave(card.slug, { limit: Number(limit || 0), owed: Number(owed || 0), dueDay: dueDay === "" ? null : day, at: new Date().toISOString() })}
+            className="rounded-full px-5"
+            data-testid="card-save"
+          >
+            احفظ
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function CardsPage() {
-  const { data, loading } = useServerData(recommendCards);
-  const [tab, setTab] = useState("mix");
+  const [basis, setBasis] = useState("spend");
+  const { data, loading, reload } = useServerData(getCardsPage, { basis });
+  const [tab, setTab] = useState("mine");
   const [query, setQuery] = useState("");
-  const [preference, setPreference] = useState(null);
   const [walletOpen, setWalletOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
 
-  const wallet = useServerData(getCardWallet, preference ? { preference } : {});
-  const activePreference = preference || wallet.data?.preference || "value";
-
-  const mix = wallet.data?.recommendation ?? data?.mix;
   const catalog = data?.catalog ?? [];
-  const hasMix = (mix?.cards?.length ?? 0) > 0;
-
-  const choosePreference = async (value) => {
-    setPreference(value);
-    try {
-      await base44.auth.updateMe({ card_preference: value });
-    } catch {
-      /* remembered next visit when it saves */
-    }
-  };
+  const cards = data?.cards ?? [];
+  const nameOf = (slug) => cards.find((card) => card.slug === slug);
 
   const saveWallet = async (slugs) => {
     await base44.auth.updateMe({ card_wallet: slugs });
-    await wallet.reload();
+    await reload();
+  };
+  const removeCard = (slug) => saveWallet((data?.walletSlugs ?? []).filter((value) => value !== slug));
+  const saveDetails = async (slug, details) => {
+    const me = await base44.auth.me();
+    await base44.auth.updateMe({ card_details: { ...(me.card_details || {}), [slug]: details } });
+    setEditing(null);
+    await reload();
   };
 
-  const removeCard = (slug) => saveWallet((wallet.data?.walletSlugs ?? []).filter((value) => value !== slug));
-
   const needle = query.trim();
-  const filteredCatalog = needle
-    ? catalog.filter((card) => `${card.name} ${card.issuer} ${card.bank_slug}`.includes(needle))
-    : catalog;
+  const filteredCatalog = needle ? catalog.filter((card) => `${card.name} ${card.issuer} ${card.bank_slug}`.includes(needle)) : catalog;
   const bankCount = new Set(catalog.map((card) => card.issuer)).size;
-
-  const cardForCategory = (key) => (mix?.cards ?? []).find((card) => card.assigned.includes(key));
+  const suggestion = data?.suggestion;
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="مستشار البطاقات"
-        subtitle="نقرأ بطاقاتك من كشوفك، ونقارن محفظتك الحالية بأفضل محفظة لإنفاقك — كاش باك أو أميال أو نقاط أو أعلى قيمة."
-      />
+      <PageHeader title="مستشار البطاقات" />
 
-      <p className="rounded-[20px] bg-[#FFE9B8] px-4 py-3 text-[12.5px] font-semibold leading-[1.8] text-[#8A5A00]">
-        الأرقام تقديرية: محسوبة من نِسب كل بطاقة المنشورة على صرفك، بدون سقوف الكاش باك الشهرية وشروط الحد الأدنى. العائد
-        الفعلي حسب شروط البنك.
-      </p>
-
-      {wallet.data && (
-        <WalletPanel
-          data={wallet.data}
-          preference={activePreference}
-          onPreference={choosePreference}
-          onAdd={() => setWalletOpen(true)}
-          onRemove={removeCard}
-        />
-      )}
-
-      <WalletDialog
-        open={walletOpen}
-        onOpenChange={setWalletOpen}
-        catalog={catalog}
-        selected={wallet.data?.walletSlugs ?? []}
-        onSave={saveWallet}
-      />
-
-      <div className="flex gap-1.5">
-        {[
-          { key: "mix", label: "التوزيع المثالي" },
-          { key: "catalog", label: `الكتالوج · ${catalog.length}` },
-        ].map((option) => (
-          <button
-            key={option.key}
-            type="button"
-            onClick={() => setTab(option.key)}
-            className={cn(
-              "rounded-full px-5 py-2.5 text-[13px] font-bold transition-colors",
-              tab === option.key
-                ? "bg-brand text-white shadow-[0_8px_20px_rgba(243,107,79,0.3)]"
-                : "bg-white text-ink-soft hover:bg-[#FFF0E6] hover:text-ink",
-            )}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-
-      {loading && (
-        <div className="grid gap-4 lg:grid-cols-3">
-          {[0, 1, 2].map((row) => (
-            <div key={row} className="h-[220px] animate-pulse rounded-[26px] bg-white/70" />
-          ))}
+      {loading && !data && (
+        <div className="space-y-4">
+          <div className="h-[220px] animate-pulse rounded-[30px] bg-white/70" />
+          <div className="h-[220px] animate-pulse rounded-[30px] bg-white/70" />
         </div>
       )}
 
-      {!loading && tab === "mix" && !hasMix && (wallet.data?.recommendation?.totalSpend ?? 0) > 0 && (
-        <div className="panel p-6">
-          <p className="text-[13px] font-bold text-ink">لا بطاقة في هذا التفضيل تتفوّق على أساس 1% لفئاتك</p>
-          <p className="mt-1 text-[12px] leading-[1.8] text-ink-soft">
-            الفرق مقابل محفظتك الحالية ظاهر أعلاه — جرّب «أعلى قيمة» أو «كاش باك» لترى مزيج الفئات.
-          </p>
-        </div>
-      )}
-
-      {!loading && tab === "mix" && !hasMix && (wallet.data?.recommendation?.totalSpend ?? 0) === 0 && (
-        <EmptyState
-          icon={CreditCard}
-          title="نحتاج بعض الإنفاق لنبدأ"
-          body="ارفع كشف حسابك، ونقيّم كل بطاقات الكتالوج مقابل صرفك الفعلي."
-          action={
-            <Link to="/accounts" className="rounded-full bg-brand px-5 py-2.5 text-[12.5px] font-semibold text-white">
-              ارفع كشف حسابك
-            </Link>
-          }
-        />
-      )}
-
-      {!loading && tab === "mix" && hasMix && (
+      {data && tab === "mine" && (
         <>
-          <section className="relative overflow-hidden rounded-[34px] bg-ink p-7 text-white shadow-[0_20px_50px_rgba(56,45,54,0.28)] sm:p-8">
-            <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-60 w-60 rounded-full bg-brand/40 blur-3xl" />
-            <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -left-16 h-56 w-56 rounded-full bg-[#FFD98A]/20 blur-3xl" />
-            <div className="relative flex flex-wrap items-end justify-between gap-5">
-              <div>
-                <p className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-[0.04em] text-[#FFD98A]">
-                  <Sparkles className="h-3.5 w-3.5" /> محفظتك المثالية
-                </p>
-                <p className="num mt-2 text-[46px] font-black leading-[1.1] sm:text-[52px]">{money(mix.savings)}</p>
-                <p className="mt-1.5 text-[12.5px] leading-[1.7] text-white/70">
-                  عائد إضافي سنوياً عن بطاقة 1% ثابتة، بعد {money(mix.fees)} رسوم سنوية
-                </p>
+          {/* 1 — his cards */}
+          <section data-testid="my-cards">
+            {cards.length === 0 && (
+              <button type="button" onClick={() => setWalletOpen(true)} className="panel focus-ring flex w-full items-center gap-4 p-6 text-start" data-testid="add-card">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand text-white"><Plus className="h-5 w-5" /></span>
+                <span>
+                  <span className="block text-[14px] font-bold text-ink">أضف بطاقاتك</span>
+                  <span className="mt-1 block text-[12.5px] leading-[1.8] text-ink-soft">نوريك وين تستخدم كل وحدة، ونذكّرك بموعد سدادها.</span>
+                </span>
+              </button>
+            )}
+
+            {cards.length > 0 && (
+              <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:px-0">
+                {cards.map((card) => {
+                  const pct = card.limit > 0 ? Math.min(100, Math.round((card.owed / card.limit) * 100)) : 0;
+                  const filled = card.limit > 0 || card.due;
+                  return (
+                    <article key={card.slug} className={cn("relative shrink-0 snap-center overflow-hidden rounded-[30px] bg-ink p-5 text-white shadow-[0_20px_50px_rgba(56,45,54,0.28)] sm:w-[360px]", "w-[86%]")}>
+                      <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full bg-brand/40 blur-3xl" />
+                      <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-10 h-48 w-48 rounded-full bg-[#FFD98A]/20 blur-3xl" />
+                      <div className="relative flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-[14.5px] font-bold">{card.name}</p>
+                          <p className="text-[11px] text-white/55">{card.issuer}</p>
+                        </div>
+                        <Pic card={card} className="h-[62px] shrink-0 -rotate-6 drop-shadow-[0_10px_14px_rgba(0,0,0,0.45)]" />
+                      </div>
+
+                      {card.limit > 0 ? (
+                        <>
+                          <p className="relative mt-4 text-[10.5px] font-bold text-white/50">المتاح</p>
+                          <p className="num relative mt-1 text-[38px] font-black leading-none">{money(card.available)}</p>
+                          <div className="relative mt-4 h-[9px] overflow-hidden rounded-full bg-white/15">
+                            <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
+                          </div>
+                          <div className="relative mt-2 flex justify-between text-[11px] text-white/60">
+                            <span>عليك <b className="num text-white">{money(card.owed)}</b></span>
+                            <span>الحد <span className="num">{money(card.limit)}</span></span>
+                          </div>
+                        </>
+                      ) : (
+                        <p className="relative mt-5 text-[12.5px] leading-[1.8] text-white/70">اكتب حد البطاقة ويوم سدادها، ونعرض لك المتاح ونذكّرك بالموعد.</p>
+                      )}
+
+                      <div className="relative mt-4 flex flex-wrap items-center gap-2">
+                        {card.due && (
+                          <span className={cn("chip", card.due.days <= 7 ? "bg-[#FDE0E4] text-[#B32348]" : "bg-[#FFE9B8] text-[#8A5A00]")}>
+                            <CalendarClock className="h-3.5 w-3.5" /> سدّد قبل {fmtDate(card.due.date)} · {daysText(card.due.days)}
+                          </span>
+                        )}
+                        <button type="button" onClick={() => setEditing(card)} className="focus-ring inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-white/15 px-3.5 text-[12px] font-bold text-white" data-testid="edit-card">
+                          <Pencil className="h-3.5 w-3.5" /> {filled ? "عدّل" : "اكتب الأرقام"}
+                        </button>
+                        <button type="button" onClick={() => removeCard(card.slug)} className="focus-ring grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white/70" aria-label={`شيل ${card.name} من بطاقاتك`}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      {card.limit > 0 && card.savedAt && <p className="relative mt-2 text-[10.5px] text-white/45">حسب ما كتبته {fmtDate(card.savedAt)}</p>}
+                    </article>
+                  );
+                })}
+                <button type="button" onClick={() => setWalletOpen(true)} className="focus-ring flex w-[120px] shrink-0 snap-center flex-col items-center justify-center gap-2 rounded-[30px] border-2 border-dashed border-ink/15 bg-white/60 text-[12.5px] font-bold text-ink-soft" data-testid="add-card">
+                  <span className="grid h-11 w-11 place-items-center rounded-full bg-brand text-white"><Plus className="h-5 w-5" /></span>
+                  أضف بطاقة
+                </button>
               </div>
-              <div className="space-y-1 text-[11.5px] text-white/70">
-                <p>
-                  <span className="font-semibold text-white">{money(mix.totalSpend)}</span> إنفاق مُحلَّل سنوياً
-                </p>
-                <p>
-                  <span className="font-semibold text-white">{money(mix.gross)}</span> إجمالي المكافآت المكتسبة
-                </p>
-                <p>
-                  <span className="font-semibold text-white">{money(mix.baseline)}</span> من بطاقة 1% يومية
-                </p>
-              </div>
-            </div>
+            )}
           </section>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {mix.cards.map((card) => (
-              <article key={card.id} className="rounded-[26px] border border-ink/[0.06] bg-white p-4 shadow-[0_10px_28px_rgba(56,45,54,0.08)]">
-                <div
-                  className="flex h-[96px] flex-col justify-between rounded-[20px] p-4 text-white"
-                  style={{ background: `linear-gradient(135deg, ${card.color || "#F36B4F"} 0%, ${card.color || "#F36B4F"}b3 100%)` }}
-                >
-                  <div>
-                    <p className="text-[12.5px] font-bold leading-tight">{card.name}</p>
-                    <p className="text-[10px] text-white/70">{card.issuer}</p>
-                  </div>
-                  <p className="num text-[11px] font-semibold text-white/85">+{money(card.rewards)} بالسنة</p>
-                </div>
-                <p className="mt-3 text-[10px] font-bold text-ink-faint">استخدمها في</p>
-                <div className="mt-1.5 flex flex-wrap gap-1">
-                  {card.assigned.map((key) => {
-                    const meta = categoryMeta(key);
+          {!data.hasSpend && (
+            <EmptyState
+              icon={CreditCard}
+              title="نحتاج كشف حسابك لنحسب"
+              body="ارفع كشف حسابك، ونوريك وين تستخدم كل بطاقة وأي محفظة أنسب لصرفك."
+              action={
+                <Link to="/accounts" className="btn-coral focus-ring">
+                  ارفع كشف حسابك
+                </Link>
+              }
+            />
+          )}
+
+          {/* 2 — where to pay with each of his cards */}
+          {data.hasSpend && cards.length > 0 && data.use.rows.length > 0 && (
+            <section className="panel overflow-hidden" data-testid="use-cards">
+              <div className="relative overflow-hidden bg-brand px-7 py-6 text-white">
+                <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-16 h-44 w-44 rounded-full bg-[#FFD98A]/40 blur-3xl" />
+                <p className="relative flex items-center gap-1.5 text-[11px] font-extrabold text-white/85">
+                  <Sparkles className="h-3.5 w-3.5" /> بنفس بطاقاتك، بدون ما تطلع بطاقة جديدة
+                </p>
+                <p className="num relative mt-1.5 text-[44px] font-black leading-[1.1]">{money(data.use.total)}</p>
+                <p className="relative mt-1 text-[12.5px] text-white/85">ترجع لك بالشهر تقريباً، لو دفعت كل بند بالبطاقة الأنسب له</p>
+                {data.use.fees > 0 && (
+                  <p className="relative mt-2 text-[12px] font-bold text-white/90" data-testid="use-net">
+                    بعد رسومها السنوية ({money(data.use.fees)} بالشهر): <span className="num">{money(Math.max(0, data.use.net))}</span>
+                  </p>
+                )}
+              </div>
+              <div className="px-6 pb-6 pt-5">
+                <h2 className="text-[19px] font-extrabold text-ink">وين تستخدم كل بطاقة</h2>
+                <div className="mt-3 space-y-2">
+                  {data.use.rows.map((row) => {
+                    const category = categoryMeta(row.key);
+                    const Icon = category.Icon;
+                    const card = nameOf(row.slug);
                     return (
-                      <span key={key} className="chip" style={{ background: meta.tint, color: meta.ink }}>
-                        {meta.label}
-                      </span>
+                      <div key={row.key} className="flex items-center gap-3 rounded-[20px] bg-[#FFF4EC] px-3.5 py-3">
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full" style={{ background: category.tint }}>
+                          <Icon className="h-4 w-4" style={{ color: category.ink }} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[13px] font-bold text-ink">{category.label}</p>
+                          <p className="truncate text-[11px] text-ink-faint">{card?.name}</p>
+                        </div>
+                        <span className="num text-[11.5px] font-bold text-brand-deep">{row.gain} ر.س</span>
+                        <span className="chip bg-white text-[#8A5A00]">{row.rate}%</span>
+                        {card && <Pic card={card} className="h-[30px] shrink-0 drop-shadow-[0_3px_5px_rgba(56,45,54,0.25)]" />}
+                      </div>
                     );
                   })}
                 </div>
-                <p className="mt-3 text-[10.5px] text-ink-faint">
-                  {card.annual_fee ? `رسوم سنوية ${money(card.annual_fee)}` : "بدون رسوم سنوية"}
+                <p className="mt-3 text-[11px] leading-[1.8] text-ink-faint">
+                  على صرفك في آخر {data.days} يوم من كشفك{data.through ? ` (لين ${fmtDate(data.through)})` : ""}.
+                  {data.use.capped.length > 0 ? " وصلت بطاقة لسقف الكاش باك الشهري، وحسبناه." : ""}
                 </p>
-              </article>
-            ))}
-          </div>
+              </div>
+            </section>
+          )}
 
-          <section className="panel p-7">
-            <h2 className="text-[19px] font-extrabold text-ink">أين تُمرّر البطاقة</h2>
-            <p className="mt-1 text-[12.5px] leading-[1.7] text-ink-soft">طابق الفئة لا المتجر — كل بطاقة في التوزيع تستحق مكانها.</p>
-            <div className="mt-4 divide-y divide-ink/[0.05]">
-              {CATEGORIES.map((category) => {
-                const card = cardForCategory(category.key);
-                const Icon = category.Icon;
-                return (
-                  <div key={category.key} className="flex items-center gap-3 py-2.5">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: category.tint }}>
-                      <Icon className="h-3.5 w-3.5" style={{ color: category.ink }} />
-                    </span>
-                    <p className="flex-1 text-[12.5px] font-semibold text-ink">{category.label}</p>
-                    <p className="text-end text-[11.5px] text-ink-soft">
-                      {card ? (
-                        <>
-                          <span className="font-semibold text-ink">{card.name}</span>
-                          <span className="block text-[10px] text-ink-faint">{card.issuer}</span>
-                        </>
-                      ) : (
-                        <span className="text-ink-faint">أي بطاقة · أساس 1%</span>
-                      )}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-            <p className="mt-4 flex items-start gap-2 rounded-[20px] bg-[#FFF4EC] px-4 py-3.5 text-[12px] leading-[1.8] text-ink-soft">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-              محسوبة على {data?.days} يوماً من الإنفاق المصنّف، مُحوّلة إلى أساس سنوي. تُخصم الرسوم، ولا تُسند إلا الفئات التي
-              تتفوّق فيها البطاقة على بطاقة 1% العادية.
-            </p>
-          </section>
+          {/* 3 — the wallet ريال+ suggests */}
+          {data.hasSpend && suggestion.cards.length > 0 && (
+            <section className="panel p-6" data-testid="suggested-wallet">
+              <h2 className="text-[19px] font-extrabold text-ink">المحفظة اللي يقترحها ريال+</h2>
+              <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-full bg-[#FFF4EC] p-1.5 text-center">
+                {[
+                  { key: "spend", label: "صرفك آخر 90 يوم" },
+                  { key: "budget", label: "ميزانيتك" },
+                ].map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    disabled={option.key === "budget" && !data.hasBudget}
+                    onClick={() => setBasis(option.key)}
+                    className={cn(
+                      "min-h-[44px] rounded-full text-[13px] font-bold transition-colors disabled:opacity-45",
+                      data.basis === option.key ? "bg-brand text-white shadow-[0_8px_20px_rgba(243,107,79,0.3)]" : "text-ink-soft",
+                    )}
+                    data-testid={`basis-${option.key}`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              {!data.hasBudget && (
+                <p className="mt-2 text-[11px] text-ink-faint">
+                  ما حطيت ميزانية بعد. <Link to="/budgets" className="font-bold text-brand-deep underline underline-offset-4">حط ميزانيتك</Link> ونحسب عليها.
+                </p>
+              )}
+
+              <div className="mt-4 grid grid-cols-2 items-end gap-3 rounded-[24px] bg-ink p-5 text-white">
+                <div>
+                  <p className="text-[10.5px] font-bold text-white/50">بطاقاتك اليوم</p>
+                  <p className="num mt-1 whitespace-nowrap text-[20px] font-black text-white/70">{money(Math.max(0, suggestion.mineNet))}</p>
+                </div>
+                <div>
+                  <p className="flex items-center gap-1 text-[10.5px] font-bold text-[#FFD98A]">
+                    <Sparkles className="h-3 w-3" /> مع المقترحة
+                  </p>
+                  <p className="num mt-1 whitespace-nowrap text-[26px] font-black leading-none">{money(Math.max(0, suggestion.net))}</p>
+                </div>
+                <div className="col-span-2 flex h-[9px] gap-1 overflow-hidden rounded-full">
+                  <i className="rounded-full bg-white/35" style={{ flex: Math.max(1, suggestion.mineNet) }} />
+                  {suggestion.better && <i className="rounded-full bg-brand" style={{ flex: suggestion.net - Math.max(0, suggestion.mineNet) }} />}
+                </div>
+                <p className="col-span-2 text-[11px] text-white/55">بالشهر تقريباً · بعد الرسوم السنوية وسقف الكاش باك الشهري</p>
+              </div>
+
+              {!suggestion.better && cards.length > 0 && (
+                <p className="mt-3 rounded-[20px] bg-[#FFE9B8] px-4 py-3 text-[12.5px] font-bold text-[#8A5A00]">بطاقاتك الحالية هي الأنسب لصرفك. ما نقترح تغيير.</p>
+              )}
+
+              <div className="mt-3 space-y-2.5">
+                {suggestion.cards.map((card) => (
+                  <article key={card.slug} className="flex items-center gap-3.5 rounded-[24px] border border-ink/[0.06] bg-white p-3.5 shadow-[0_10px_28px_rgba(56,45,54,0.08)]">
+                    <div className="grid h-[76px] w-[108px] shrink-0 place-items-center rounded-[18px] bg-[#FFF4EC]">
+                      <Pic card={card} className="h-[56px] drop-shadow-[0_6px_10px_rgba(56,45,54,0.2)]" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={cn("chip", card.keep ? "bg-[#FFF4EC] text-ink-soft" : "bg-brand text-white")}>{card.keep ? "خلّها" : "أضفها"}</span>
+                        <b className="num text-[13px] text-brand-deep">{card.gain} ر.س بالشهر</b>
+                      </div>
+                      <p className="mt-1.5 truncate text-[13.5px] font-bold text-ink">{card.name}</p>
+                      <div className="mt-1.5 flex flex-wrap gap-1">
+                        {card.cats.slice(0, 4).map((key) => {
+                          const meta = categoryMeta(key);
+                          return (
+                            <span key={key} className="chip !px-2.5 !py-0.5 !text-[11px]" style={{ background: meta.tint, color: meta.ink }}>
+                              {meta.label}
+                            </span>
+                          );
+                        })}
+                      </div>
+                      <p className="mt-1.5 text-[10.5px] text-ink-faint">
+                        {card.annual_fee ? `رسوم سنوية ${money(card.annual_fee)}` : "بدون رسوم سنوية"}
+                        {card.capped ? " · وصلت السقف الشهري" : ""}
+                      </p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+              <p className="mt-4 flex items-start gap-2 rounded-[20px] bg-[#FFF4EC] px-4 py-3.5 text-[12px] leading-[1.8] text-ink-soft">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                أرقام تقديرية: نِسب كل بطاقة المنشورة على {data.basis === "budget" ? "ميزانيتك" : "صرفك الفعلي"}. شروط الحد الأدنى للصرف ما نحسبها، والعائد الفعلي حسب شروط البنك.
+              </p>
+            </section>
+          )}
         </>
       )}
 
-      {!loading && tab === "catalog" && (
+      {data && tab === "mine" && (
+        <button type="button" onClick={() => setTab("catalog")} className="btn-soft focus-ring min-h-[44px] w-full" data-testid="open-catalog">
+          تصفّح كل البطاقات · {catalog.length}
+        </button>
+      )}
+
+      {data && tab === "catalog" && (
         <>
+          <button type="button" onClick={() => setTab("mine")} className="btn-soft focus-ring min-h-[44px]">
+            رجوع لبطاقاتي
+          </button>
           <div className="panel p-5">
             <div className="relative">
               <Search className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
@@ -252,26 +370,17 @@ function CardsPage() {
               {filteredCatalog.length} بطاقة من أصل {catalog.length} · {bankCount} جهة إصدار
             </p>
           </div>
-
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredCatalog.map((card) => (
               <CardTile key={card.id} card={card} />
             ))}
           </div>
-
-          {filteredCatalog.length === 0 && (
-            <EmptyState
-              icon={CreditCard}
-              title="لا بطاقة بهذا الاسم"
-              body="جرّب اسم بنك أو جزءاً من اسم البطاقة — الكتالوج يغطي 21 جهة إصدار سعودية."
-            />
-          )}
-
-          <p className="px-1 text-[11px] leading-relaxed text-ink-faint">
-            النقاط والأميال مُحوّلة إلى نسبة كاش باك فعلية حتى تُقارن البطاقات بعدل، والرسوم السنوية تُخصم في التوزيع.
-          </p>
+          {filteredCatalog.length === 0 && <EmptyState icon={CreditCard} title="لا بطاقة بهذا الاسم" body="جرّب اسم بنك أو جزءاً من اسم البطاقة." />}
         </>
       )}
+
+      <WalletDialog open={walletOpen} onOpenChange={setWalletOpen} catalog={catalog} selected={data?.walletSlugs ?? []} onSave={saveWallet} />
+      <DetailsDialog card={editing} onClose={() => setEditing(null)} onSave={saveDetails} />
     </div>
   );
 }
