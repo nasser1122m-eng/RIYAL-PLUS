@@ -1,42 +1,25 @@
 // The site's front page: what ريال+ does, said simply, and one way in: «جرّب ريال+». The app is the next layer
 // (/app). The figures in the phone are the sample statement's own results, and say they are an example.
-import { ArrowLeft, CreditCard, FileUp, LockKeyhole, PieChart, Plus, Repeat, Sparkles, UserRoundX } from "lucide-react";
+import { ArrowLeft, FileUp, ListChecks, LockKeyhole, PieChart, Plus, Repeat, Sparkles, UserRoundX } from "lucide-react";
 import { Link } from "wouter";
 
 const APP = "/app";
 
-const Bars = () => (
-  <div className="space-y-2">
-    {[["بقالة", "88%"], ["تسوق", "64%"], ["مطاعم", "36%"]].map(([name, w]) => (
-      <div key={name} className="flex items-center gap-2 text-[11px] font-semibold text-ink-soft">
-        <span className="w-10 shrink-0">{name}</span>
-        <span className="h-2 flex-1 overflow-hidden rounded-full bg-white"><i className="block h-full rounded-full bg-brand" style={{ width: w }} /></span>
-      </div>
-    ))}
-  </div>
-);
-const Swap = () => (
-  <div className="space-y-1.5 text-[11.5px] font-semibold">
-    <div className="flex items-center justify-between rounded-2xl bg-white px-3 py-2 text-ink-soft"><span>Netflix Premium</span><span className="num line-through">71 ر.س</span></div>
-    <div className="flex items-center justify-between rounded-2xl bg-white px-3 py-2 text-ink"><span>Netflix Standard</span><span className="num rounded-full bg-[#FFE9B8] px-2 py-0.5 text-[#8A5A00]">يوفّر 264 بالسنة</span></div>
-  </div>
-);
-const Pick = () => (
-  <div className="space-y-1.5 text-[11.5px] font-semibold">
-    {[["بقالة", "بطاقة البقالة"], ["مطاعم", "بطاقة المطاعم"], ["بنزين", "بطاقة البنزين"]].map(([cat, card]) => (
-      <div key={cat} className="flex items-center justify-between rounded-2xl bg-white px-3 py-2">
-        <span className="text-ink-soft">{cat}</span>
-        <span className="flex items-center gap-1.5 text-ink"><i className="h-3 w-5 rounded-[4px] bg-ink" />{card}</span>
-      </div>
-    ))}
-  </div>
-);
-
-const DOES = [
-  { Icon: PieChart, title: "وين تروح فلوسك", body: "صرفك مرتّب حسب البند، وميزانية لكل بند.", Show: Bars },
-  { Icon: Repeat, title: "اشتراكاتك وفواتيرك", body: "كل دفعة تتكرر، ومعها خطة أرخص من أسعار الشركة نفسها.", Show: Swap },
-  { Icon: CreditCard, title: "البطاقة الأنسب لصرفك", body: "صرفك الفعلي مقابل 156 بطاقة، حسب شروط كل بنك.", Show: Pick },
+// The main things the app does, each shown by a picture of the app itself (taken with the sample statement).
+const FEATURES = [
+  { Icon: PieChart, title: "تعرف وين تروح فلوسك", body: "صرف الشهر مقسّم حسب البند، ومقارنة مع الأشهر اللي قبله. وتحط ميزانية لكل بند.", shot: "/landing/app-spend.jpg", alt: "صورة من التطبيق: صرف الشهر حسب البند" },
+  { Icon: Repeat, title: "اشتراكاتك، وخطة أرخص لكل واحد", body: "نطلّع كل دفعة تتكرر في كشفك، ومعها خطة أرخص من أسعار الشركة نفسها، وكم توفّر بالسنة.", shot: "/landing/app-subs.jpg", alt: "صورة من التطبيق: خطة أرخص لكل اشتراك" },
+  { Icon: ListChecks, title: "كل عملية في بندها", body: "عملياتك مصنّفة جاهزة: بقالة، مطاعم، بنزين، تسوق. وتغيّر بند أي عملية بضغطة.", shot: "/landing/app-tx.jpg", alt: "صورة من التطبيق: العمليات مصنّفة" },
 ];
+
+function Shot({ src, alt }) {
+  return (
+    <div className="relative mx-auto w-[264px] overflow-hidden rounded-[40px] border-[7px] border-ink bg-[#FFF4EC] shadow-[0_30px_60px_rgba(56,45,54,0.2)]">
+      <img src={src} alt={alt} width="390" height="630" loading="lazy" decoding="async" className="block h-auto w-full" />
+      <span className="absolute bottom-3 left-3 rounded-full bg-ink px-2.5 py-1 text-[10.5px] font-bold text-white">مثال من كشف تجريبي</span>
+    </div>
+  );
+}
 
 const STEPS = [
   { Icon: FileUp, title: "ارفع كشف حسابك", body: "PDF أو Excel من تطبيق بنكك. أو جرّب بكشف تجريبي." },
@@ -159,16 +142,23 @@ export default function Landing() {
         <section className="bg-white py-14 lg:py-20">
           <div className="mx-auto w-full max-w-[1080px] px-5">
             <h2 className="text-[28px] font-bold sm:text-[36px]">وش يسوي لك ريال+</h2>
-            <div className="mt-8 grid gap-4 md:grid-cols-3">
-              {DOES.map(({ Icon, title, body, Show }) => (
-                <article key={title} className="flex flex-col rounded-[28px] bg-[#FFF4EC] p-6">
-                  <span className="grid h-11 w-11 place-items-center rounded-[15px] bg-white text-brand"><Icon className="h-5 w-5" /></span>
-                  <h3 className="mt-4 text-[18px] font-bold">{title}</h3>
-                  <p className="mt-2 text-[14px] leading-[1.9] text-ink-soft">{body}</p>
-                  <div className="mt-auto pt-5" aria-hidden><Show /></div>
+            <div className="mt-10 space-y-14 lg:space-y-20">
+              {FEATURES.map(({ Icon, title, body, shot, alt }, index) => (
+                <article key={title} className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
+                  <div className={index % 2 ? "lg:order-2" : ""}>
+                    <span className="grid h-12 w-12 place-items-center rounded-[16px] bg-[#FFF4EC] text-brand"><Icon className="h-5 w-5" /></span>
+                    <h3 className="mt-4 text-[24px] font-bold leading-[1.3] sm:text-[30px]">{title}</h3>
+                    <p className="mt-3 max-w-[40ch] text-[15.5px] leading-[1.9] text-ink-soft">{body}</p>
+                  </div>
+                  <div className="rounded-[36px] bg-[#FFF4EC] px-4 py-10">
+                    <Shot src={shot} alt={alt} />
+                  </div>
                 </article>
               ))}
             </div>
+            <p className="mt-10 rounded-[22px] bg-[#FFF4EC] px-5 py-4 text-[14px] leading-[1.9] text-ink-soft">
+              <b className="text-ink">وبعد:</b> مستشار البطاقات يقارن صرفك مع 156 بطاقة في السوق السعودي، حسب شروط كل بنك.
+            </p>
           </div>
         </section>
 

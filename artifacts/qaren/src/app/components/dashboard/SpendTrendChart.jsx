@@ -75,7 +75,7 @@ function TrendArea({ rows }) {
         preserveAspectRatio="none"
         className="h-full w-full touch-pan-y"
         role="img"
-        aria-label="الإنفاق في كل شهر من آخر 6 أشهر"
+        aria-label="الإنفاق في كل شهر"
         onPointerMove={pick}
         onPointerDown={pick}
         onPointerLeave={() => setActive(null)}
@@ -148,7 +148,10 @@ function TrendArea({ rows }) {
 }
 
 export default function SpendTrendChart({ series }) {
-  const rows = series ?? [];
+  // Months before the first statement have no rows: they are not months he spent nothing, so they are left out.
+  const all = series ?? [];
+  const first = all.findIndex((row) => row.spent > 0);
+  const rows = first < 0 ? [] : all.slice(first);
   const last = rows[rows.length - 1]?.spent ?? 0;
   const previous = rows[rows.length - 2]?.spent ?? 0;
   const change = previous ? Math.round(((last - previous) / previous) * 100) : 0;
@@ -160,7 +163,7 @@ export default function SpendTrendChart({ series }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="eyebrow">اتجاه الإنفاق</p>
-          <h2 className="mt-1 text-[18px] font-extrabold text-ink">آخر 6 أشهر</h2>
+          <h2 className="mt-1 text-[18px] font-extrabold text-ink">{rows.length > 1 ? `آخر ${rows.length} أشهر` : "هذا الشهر"}</h2>
         </div>
         {previous > 0 && (
           <span
