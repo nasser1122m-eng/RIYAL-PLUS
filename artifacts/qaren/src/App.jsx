@@ -5,6 +5,7 @@ import AppShell from "@/app/components/AppShell";
 import { MonthProvider } from "@/app/components/MonthProvider";
 import { Toaster } from "@/app/components/ui/sonner";
 import NotFound from "@/app/components/NotFound";
+import Landing from "@/app/pages/landing";
 import { Route as Home } from "@/app/pages/index";
 import { Route as Engine } from "@/app/pages/engine";
 import { Route as Transactions } from "@/app/pages/transactions";
@@ -26,7 +27,7 @@ function Page({ page }) {
   return <Component />;
 }
 
-export default function App() {
+function TheApp() {
   // A new page opens at its top (the router keeps the scroll where it was).
   const [pathname] = useLocation();
   useEffect(() => {
@@ -47,7 +48,28 @@ export default function App() {
           </Route>
         </Switch>
       </AppShell>
-      <Toaster position="top-center" dir="rtl" />
     </MonthProvider>
+  );
+}
+
+// The front page is the first layer; the app is the second, under /app (its own links are written from there).
+export default function App() {
+  return (
+    <>
+      <Switch>
+        <Route path="/">
+          <Landing />
+        </Route>
+        <Route path="/app" nest>
+          <TheApp />
+        </Route>
+        <Route>
+          <div className="min-h-screen bg-[#FFF4EC] px-5 py-16">
+            <NotFound />
+          </div>
+        </Route>
+      </Switch>
+      <Toaster position="top-center" dir="rtl" />
+    </>
   );
 }
