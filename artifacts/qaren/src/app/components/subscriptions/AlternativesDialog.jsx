@@ -1,0 +1,200 @@
+import { useCallback, useEffect, useState } from "react";
+import { useServerFn } from "@/app/shim/start";
+import { ArrowLeft, CheckCircle2, Loader2, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/app/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
+import { money } from "@/app/lib/format";
+import { suggestAlternatives, switchToAlternative } from "@/app/lib/server-fns";
+
+export default function AlternativesDialog({ subscription, open, onOpenChange, onSwitched }) {
+  const suggest = useServerFn(suggestAlternatives);
+  const switchFn = useServerFn(switchToAlternative);
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [alternatives, setAlternatives] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [step, setStep] = useState("list");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!subscription) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await suggest({ data: { subscriptionId: subscription.id } });
+      setAlternatives(res?.alternatives ?? []);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [suggest, subscription?.id]);
+
+  useEffect(() => {
+    if (!open || !subscription) return;
+    setStep("list");
+    setSelected(null);
+    setAlternatives([]);
+    load();
+  }, [open, subscription?.id, load]);
+
+  const confirmSwitch = async () => {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      await switchFn({ data: { alternativeId: selected.id } });
+      setStep("done");
+      toast.success(`تم التحويل إلى ${selected.name}`, {
+        description: `أغلقنا ${subscription.name} ونتابع الخطة الجديدة.`,
+      });
+      onSwitched?.();
+    } catch (err) {
+      toast.error("تعذّر إتمام التحويل", { description: err?.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const currentPrice = Number(subscription?.amount || 0);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-[26px] sm:max-w-[520px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-[18px] font-extrabold tracking-tight">
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-soft">
+              <Sparkles className="h-4 w-4 text-brand" />
+            </span>
+            أرخص من {subscription?.name}
+          </DialogTitle>
+          <DialogDescription className="text-[12.5px] leading-relaxed">
+            تدفع {money(currentPrice, { decimals: 2 })} {subscription?.cycle === "yearly" ? "سنوياً" : "شهرياً"}. هذه بدائل
+            تغطي الحاجة نفسها بسعر أقل.
+          </DialogDescription>
+        </DialogHeader>
+
+        {step === "list" && (
+          <div className="mt-1">
+            {loading && (
+              <div className="flex flex-col items-center gap-2 py-10 text-ink-soft">
+                <Loader2 className="h-5 w-5 animate-spin text-brand" />
+                <p className="text-[12px]">نقارن الخطط في سوقك…</p>
+              </div>
+            )}
+
+            {!loading && error && (
+              <div className="rounded-2xl bg-rose-soft px-4 py-3 text-[12px] text-rose">
+                تعذّر تحميل البدائل.{" "}
+                <button type="button" onClick={load} className="font-semibold underline">
+                  حاول مرة أخرى
+                </button>
+              </div>
+            )}
+
+            {!loading && !error && alternatives.length === 0 && (
+              <div className="rounded-2xl bg-canvas px-4 py-6 text-center">
+                <p className="text-[12.5px] font-semibold text-ink">لم نجد بديلاً أرخص</p>
+                <p className="mt-1 text-[11.5px] text-ink-soft">
+                  أنت على سعر تنافسي بالفعل. قد يبقى الإلغاء مجدياً.
+                </p>
+                <Button variant="outline" onClick={load} className="mt-3 rounded-full">
+                  افحص مجدداً
+                </Button>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              {alternatives.map((alt) => (
+                <div key={alt.id} className="rounded-2xl border border-ink/[0.07] p-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-bold text-ink">{alt.name}</p>
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-ink-soft">{alt.reason}</p>
+                    </div>
+                    <div className="shrink-0 text-end">
+                      <p className="num text-[13px] font-bold text-ink">{money(alt.price, { decimals: 2 })}</p>
+                      <p className="text-[10px] text-ink-faint">شهرياً</p>
+                    </div>
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between">
+                    <span className="chip bg-mint-soft text-mint">يوفّر {money(alt.savings_per_year)}/سنة</span>
+                    <Button
+                      size="sm"
+                      className="rounded-full px-3.5 text-[11.5px]"
+                      onClick={() => {
+                        setSelected(alt);
+                        setStep("confirm");
+                      }}
+                    >
+                      تحويل
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {step === "confirm" && selected && (
+          <div className="mt-1">
+            <div className="rounded-2xl bg-canvas p-4">
+              <div className="flex items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-bold text-ink-faint">إلغاء</p>
+                  <p className="truncate text-[13px] font-semibold text-ink">{subscription.name}</p>
+                  <p className="num text-[11px] text-ink-soft">{money(currentPrice, { decimals: 2 })} / شهر</p>
+                </div>
+                <ArrowLeft className="h-4 w-4 shrink-0 text-ink-faint" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-bold text-mint">بدء</p>
+                  <p className="truncate text-[13px] font-semibold text-ink">{selected.name}</p>
+                  <p className="num text-[11px] text-ink-soft">{money(selected.price, { decimals: 2 })} / شهر</p>
+                </div>
+              </div>
+            </div>
+
+            <ol className="mt-3 space-y-2 text-[11.5px] text-ink-soft">
+              <li className="flex gap-2">
+                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-brand" />
+                نعلّم {subscription.name} كملغى ونتوقف عن احتسابه في تكلفتك الشهرية.
+              </li>
+              <li className="flex gap-2">
+                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-brand" />
+                تُضاف {selected.name} إلى قائمة اشتراكاتك، حتى لا تفقد أثرها.
+              </li>
+              <li className="flex gap-2">
+                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-brand" />
+                أكمل الإلغاء من تطبيق المزوّد — ونوضّح لك أي مزوّد بالضبط.
+              </li>
+            </ol>
+
+            <div className="mt-4 flex justify-between gap-2">
+              <Button variant="ghost" onClick={() => setStep("list")} disabled={busy}>
+                رجوع
+              </Button>
+              <Button onClick={confirmSwitch} disabled={busy} className="rounded-full px-5">
+                {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null} تأكيد التحويل
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {step === "done" && (
+          <div className="mt-2 flex flex-col items-center py-6 text-center">
+            <CheckCircle2 className="h-10 w-10 text-mint" />
+            <p className="mt-3 text-[15px] font-bold text-ink">تم تتبّع التحويل</p>
+            <p className="mt-1 max-w-[34ch] text-[12px] leading-relaxed text-ink-soft">
+              أُغلق {subscription.name} وأصبحت {selected?.name} في قائمتك، بتوفير{" "}
+              {money(selected?.savings_per_year || 0)} سنوياً.
+            </p>
+            <Button onClick={() => onOpenChange(false)} className="mt-4 rounded-full px-5">
+              تم
+            </Button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

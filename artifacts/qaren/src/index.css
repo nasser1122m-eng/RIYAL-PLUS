@@ -1,1282 +1,216 @@
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap");
-@layer theme, base, clerk, components, utilities;
+/* ريال+ — the look brought from the owner's own design (9 Dec 2026): a warm canvas, coral for the one
+   action, ink for text, and soft round panels. One stylesheet; the pages style themselves with utilities. */
 @import "tailwindcss";
 @import "tw-animate-css";
-@plugin "@tailwindcss/typography";
+
 @custom-variant dark (&:is(.dark *));
+
 @theme inline {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-card-border: hsl(var(--card-border));
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-  --color-popover-border: hsl(var(--popover-border));
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-primary-border: var(--primary-border);
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-  --color-secondary-border: var(--secondary-border);
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-muted-border: var(--muted-border);
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  --color-accent-border: var(--accent-border);
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-destructive-border: var(--destructive-border);
-  --font-sans: var(--app-font-sans);
-  --font-serif: var(--app-font-serif);
-  --font-mono: var(--app-font-mono);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-}
-:root {
-  --rp-green-900: var(--o-073b2b, #073b2b);
-  --rp-green-ink: var(--o-073b2b, #073b2b);
-  --rp-green-800: var(--o-0a4d37, #0a4d37);
-  --rp-green-700: var(--o-0d6a48, #0d6a48);
-  --rp-green-600: var(--o-12805a, #12805a);
-  --rp-green-500: var(--o-1a9a6c, #1a9a6c);
-  --rp-green-100: var(--o-e4f3eb, #e4f3eb);
-  --rp-green-50: var(--o-f1f9f4, #f1f9f4);
-  --rp-ink-900: #1a1a1a;
-  --rp-ink-700: #3d3d3d;
-  --rp-ink-500: #6b6b6b;
-  --rp-ink-300: #bdbdbd;
-  --rp-line: #e3e3e3;
-  --rp-line-strong: #cfcfcf;
-  --rp-surface: #fff;
-  --rp-surface-2: #f5f5f5;
-  --rp-link: #0b5cad;
-  --rp-amber-700: #b45309;
-  --rp-amber-50: #fef3e2;
-  --rp-red-600: #c0392b;
-  --background: 0 0% 100%;
-  --foreground: 0 0% 10%;
-  --border: 0 0% 89%;
-  --input: 0 0% 89%;
-  --card: 0 0% 100%;
-  --card-foreground: 0 0% 10%;
-  --card-border: 0 0% 89%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 10%;
-  --popover-border: 0 0% 89%;
-  --primary: 153 75% 29%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 0 0% 96%;
-  --secondary-foreground: 153 78% 23%;
-  --muted: 0 0% 96%;
-  --muted-foreground: 0 0% 42%;
-  --accent: 145 44% 97%;
-  --accent-foreground: 153 78% 23%;
-  --destructive: 5 59% 46%;
-  --destructive-foreground: 0 0% 100%;
-  --ring: 153 70% 35%;
-  --radius: 0.5rem;
-  --app-font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
-  --app-font-serif: "IBM Plex Sans Arabic", serif;
-  --app-font-mono: ui-monospace, monospace;
-  --primary-border: var(--o-0d6a48, #0d6a48);
-  --secondary-border: #e3e3e3;
-  --muted-border: #e3e3e3;
-  --accent-border: #e3e3e3;
-  --destructive-border: #c0392b;
-}
-.dark {
-  --background: 0 0% 100%;
-  --foreground: 0 0% 10%;
-  --border: 0 0% 89%;
-  --input: 0 0% 89%;
-  --card: 0 0% 100%;
-  --card-foreground: 0 0% 10%;
-  --card-border: 0 0% 89%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 10%;
-  --popover-border: 0 0% 89%;
-  --primary: 153 75% 29%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 0 0% 96%;
-  --secondary-foreground: 153 78% 23%;
-  --muted: 0 0% 96%;
-  --muted-foreground: 0 0% 42%;
-  --accent: 145 44% 97%;
-  --accent-foreground: 153 78% 23%;
-  --destructive: 5 59% 46%;
-  --destructive-foreground: 0 0% 100%;
-  --ring: 153 70% 35%;
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
 }
 
-/*
- * ════ Riyal+ public design tokens — the ONLY token block for public pages ════
- * Spec: artifacts/qaren/DESIGN.md §1. `:root` above is the frozen admin palette;
- * public pages (shell root .rp-public) and their Radix portals (.rp-public-portal)
- * read everything from here. Component CSS consumes these tokens only.
- * Unlayered on purpose so no layered rule can override a token.
- */
-.rp-public,
-.rp-public-portal {
-  /* Greens — one 5-step family in our own hues */
-  --rp-green-900: var(--o-0b3d2e, #0b3d2e);
-  --rp-green-ink: var(--o-10201a, #10201a);
-  /* 17 Nov 2026 (owner: the dark look does not fit): green is for riyals back only, so the old «primary green»
-     becomes the ink of buttons, links and chosen states; the deep green stays for the hero, footer and bands. */
-  --rp-green-700: var(--o-10201a, #10201a);
-  --rp-green-500: var(--o-0a7a50, #0a7a50);
-  --rp-green-300: var(--o-93d5b4, #93d5b4);
-  --rp-green-100: var(--o-d8efe3, #d8efe3);
-  /* Ink */
-  --rp-ink-900: var(--o-10201a, #10201a);
-  --rp-ink-700: var(--o-3b4a43, #3b4a43);
-  /* Nov 2026 review: the light grey text is gone from the public site — «muted» reads in the secondary ink. */
-  --rp-ink-500: var(--o-3b4a43, #3b4a43);
-  --rp-ink-300: var(--o-a8b6ae, #a8b6ae);
-  /* Lines */
-  --rp-line: var(--o-e0e7e3, #e0e7e3);
-  --rp-line-strong: var(--o-c3cfc7, #c3cfc7);
-  /* Surfaces, mint, lime, paper */
-  --rp-canvas: var(--o-f6f8f7, #f6f8f7);
-  --rp-surface: #ffffff;
-  --rp-surface-2: var(--o-f1f6f2, #f1f6f2);
-  --rp-mint: var(--o-e9f5ee, #e9f5ee);
-  --rp-lime: #d8ec74;
-  --rp-paper: #fffdf6;
-  /* Two more hues for the card groups (points, miles) — same lightness family as the greens */
-  --rp-indigo-700: #4a46b5;
-  --rp-indigo-100: #e7e6f8;
-  --rp-sky-700: #0f6a8a;
-  --rp-sky-100: #dff0f7;
-  /* Semantic */
-  --rp-amber-700: #96560b;
-  --rp-amber-100: #fbeed6;
-  --rp-red-600: #b3261e;
-  --rp-red-100: #fbe5e2;
-  --rp-link: var(--rp-green-700);
-  --rp-focus: var(--rp-green-500);
-  --rp-focus-on-dark: var(--rp-lime);
-  --rp-on-dark: #ffffff;
-  --rp-on-dark-2: rgb(255 255 255 / .86);
-  --rp-scrim: rgb(11 59 45 / .92);
-  --rp-scrim-soft: rgb(11 59 45 / .45);
-  --rp-overlay: rgb(21 48 42 / .45);
-  /* Radius: 4 / 8 / 12, pills for chips only */
-  --rp-r-1: 4px;
-  --rp-r-2: 8px;
-  --rp-r-3: 12px;
-  --rp-r-pill: 999px;
-  /* Spacing — 4px grid */
-  --rp-sp-1: 4px;
-  --rp-sp-2: 8px;
-  --rp-sp-3: 12px;
-  --rp-sp-4: 16px;
-  --rp-sp-5: 20px;
-  --rp-sp-6: 24px;
-  --rp-sp-8: 32px;
-  --rp-sp-10: 40px;
-  --rp-sp-12: 48px;
-  --rp-sp-14: 56px;
-  --rp-sp-16: 64px;
-  --rp-sp-20: 80px;
-  --rp-sp-24: 96px;
-  --rp-section: 56px;
-  --rp-gutter: 16px;
-  --rp-container: 1200px;
-  --rp-container-wide: 1320px;
-  --rp-measure: 68ch;
-  /* Type scale (phone values; desktop below) */
-  --rp-fs-display: 34px;
-  --rp-fs-h1: 30px;
-  --rp-fs-h2: 28px;
-  --rp-fs-h3: 22px;
-  --rp-fs-h4: 18px;
-  --rp-fs-figure: 28px;
-  --rp-fs-lead: 16px;
-  --rp-fs-body: 16px;
-  --rp-fs-small: 14px;
-  --rp-fs-micro: 13px;
-  /* Elevation */
-  --rp-shadow-1: 0 1px 2px rgb(21 48 42 / .06);
-  --rp-shadow-2: 0 12px 32px -10px rgb(21 48 42 / .24), 0 2px 6px rgb(21 48 42 / .05);
-  --rp-shadow-paper: 0 1px 0 rgb(21 48 42 / .05), 0 18px 32px -18px rgb(21 48 42 / .38);
-  /* Motion */
-  --rp-ease: cubic-bezier(.2, .7, .2, 1);
-  --rp-dur-1: 150ms;
-  --rp-dur-2: 250ms;
-  --rp-dur-3: 450ms;
-  /* shadcn variables re-mapped to the public palette (HSL triplets) */
-  --background: 90 20% 98%;
-  --foreground: 167 39% 14%;
-  --card: 0 0% 100%;
-  --card-foreground: 167 39% 14%;
-  --card-border: 140 15% 88%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 167 39% 14%;
-  --popover-border: 140 15% 88%;
-  --primary: 161 80% 23%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 132 22% 95%;
-  --secondary-foreground: 163 69% 14%;
-  --muted: 132 22% 95%;
-  --muted-foreground: 159 14% 27%;
-  --accent: 145 38% 94%;
-  --accent-foreground: 163 69% 14%;
-  --destructive: 3 71% 41%;
-  --destructive-foreground: 0 0% 100%;
-  --border: 140 15% 88%;
-  --input: 146 15% 75%;
-  --ring: 159 65% 35%;
-  --radius: 0.5rem;
-  --primary-border: var(--rp-green-700);
-  --secondary-border: var(--rp-line);
-  --muted-border: var(--rp-line);
-  --accent-border: var(--rp-line);
-  --destructive-border: var(--rp-red-600);
-  /* Legacy aliases — resolve to the family above; do not use in new code */
-  --rp-green-800: var(--rp-green-700);
-  --rp-green-600: var(--rp-green-700);
-  --rp-green-50: var(--rp-mint);
-  --rp-accent: var(--rp-green-300);
-  --rp-amber-50: var(--rp-amber-100);
-  --rp-surface-3: var(--rp-surface-2);
-  --rp-radius-card: var(--rp-r-3);
-  --rp-radius-control: var(--rp-r-1);
-  --rp-shadow-card: var(--rp-shadow-1);
-  --rp-shadow-hover: var(--rp-shadow-2);
-  --rp-shadow-panel: var(--rp-shadow-2);
-}
-@media (min-width: 768px) {
-  .rp-public,
-  .rp-public-portal {
-    --rp-section: 96px;
-    --rp-gutter: 24px;
-    --rp-fs-display: 52px;
-    --rp-fs-h1: 44px;
-    --rp-fs-h2: 40px;
-    --rp-fs-h3: 28px;
-    --rp-fs-h4: 20px;
-    --rp-fs-figure: 36px;
-    --rp-fs-lead: 18px;
-  }
+@theme {
+  --color-canvas: #fff4ec;
+  --color-ink: #382d36;
+  --color-ink-soft: #6b5a64;
+  --color-ink-faint: #a08e98;
+  --color-brand: #f36b4f;
+  --color-brand-deep: #b8381c;
+  --color-brand-soft: #ffe1d8;
+  --color-brand-tint: #fff4ec;
+  --color-mint: #8a5a00;
+  --color-mint-soft: #ffe9b8;
+  --color-sun: #8a5a00;
+  --color-sun-soft: #ffe9b8;
+  --color-rose: #b32348;
+  --color-rose-soft: #fde0e4;
+
+  --font-heading: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-soft: 0 10px 30px rgba(56, 45, 54, 0.08);
+  --shadow-lift: 0 20px 50px rgba(243, 107, 79, 0.35);
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 }
 
 @layer base {
+  :root {
+    --background: 25 100% 96%;
+    --foreground: 311 11% 20%;
+    --card: 0 0% 100%;
+    --card-foreground: 311 11% 20%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 311 11% 20%;
+    --primary: 10 87% 63%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 26 100% 93%;
+    --secondary-foreground: 311 11% 20%;
+    --muted: 26 100% 95%;
+    --muted-foreground: 325 9% 39%;
+    --accent: 24 100% 94%;
+    --accent-foreground: 11 74% 42%;
+    --destructive: 345 67% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 24 54% 88%;
+    --input: 24 54% 88%;
+    --ring: 10 87% 63%;
+    --radius: 1.25rem;
+  }
+
   * {
     @apply border-border;
   }
+
   html {
-    font-size: 16px;
+    -webkit-tap-highlight-color: transparent;
   }
+
   body {
-    @apply font-sans bg-background text-foreground antialiased;
-    direction: rtl;
-    line-height: 1.7;
+    @apply bg-background font-body text-foreground antialiased;
+    text-rendering: optimizeLegibility;
   }
-  button,
-  a,
-  input,
-  select {
-    outline-offset: 2px;
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
-  button:focus-visible,
-  a:focus-visible,
-  input:focus-visible,
-  select:focus-visible {
-    outline: 2px solid var(--rp-green-500);
+
+  /* Arabic script must not be letter-spaced: it breaks the joins between letters. */
+  html[dir="rtl"] * {
+    letter-spacing: normal !important;
   }
-  a {
-    color: var(--rp-link);
-  }
-  a:hover {
-    text-decoration: underline;
-  }
-  /* Public buttons centre their label. Zero specificity in the base layer, so any
-     utility (`hidden`, `flex`, `w-full`, `gap-*`) or component rule still wins;
-     without it a link button laid out as a flex item showed its label at the top. */
-  :where(.rp-public) :where(.btn-primary, .btn-secondary, .btn-outline) {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-  }
-}
-@layer utilities {
-  .rp-container {
-    width: 100%;
-    max-width: 1200px;
-    margin-inline: auto;
-    padding-inline: 1.5rem;
-  }
-  .tabular-nums {
-    font-feature-settings: "tnum";
-  }
-  :where(.rp-admin-shell) .btn-primary {
-    height: 44px;
-    padding-inline: 20px;
-    background: var(--rp-green-600);
-    color: white;
-    border-radius: 4px;
-    font-size: 15px;
-    font-weight: 700;
-  }
-  :where(.rp-admin-shell) .btn-primary:hover {
-    background: var(--rp-green-700);
-    text-decoration: none;
-  }
-  :where(.rp-admin-shell) .btn-outline {
-    height: 44px;
-    padding-inline: 20px;
-    background: white;
-    color: var(--rp-ink-900);
-    border: 1px solid var(--rp-line-strong);
-    border-radius: 4px;
-    font-size: 15px;
-    font-weight: 700;
-  }
-  :where(.rp-admin-shell) .btn-secondary {
-    height: 44px;
-    padding-inline: 20px;
-    background: var(--rp-surface-2);
-    color: var(--rp-green-700);
-    border-radius: 4px;
-    font-size: 15px;
-    font-weight: 700;
+
+  ::selection {
+    background: #f36b4f;
+    color: #fff;
   }
 }
 
-/* Shared header navigation (also used by the admin shell and the portalled mobile sheet). */
-@layer utilities {
-  :where(.rp-admin-shell) .rp-nav-link {
-    display: inline-flex; align-items: center;
-    min-height: 40px;
-    border-radius: var(--seal-r-small, 8px);
-    padding: 6px 10px;
-    color: var(--rp-ink-700);
-    transition: color .15s ease, background-color .15s ease;
-  }
-  :where(.rp-admin-shell) .rp-nav-link:hover { color: var(--rp-ink-900); background: var(--rp-surface-2); text-decoration: none; }
-  :where(.rp-admin-shell) .rp-nav-link[aria-current="page"] { color: var(--rp-green-700); box-shadow: inset 0 -2px 0 var(--rp-green-700); border-radius: 0; }
-}
-
-/*
- * Public experience — "Ivory Ledger"
- * A light, paper-like canvas with one deep green, white cards, hairline
- * structure and an editorial type scale. Scoped under .rp-public so the
- * admin console and shared shadcn controls keep their own presentation.
- */
-@layer utilities {
-  .rp-public {
-    background: var(--rp-canvas);
-    color: var(--rp-ink-900);
-    -webkit-font-smoothing: auto;
-    -moz-osx-font-smoothing: auto;
-  }
-  /* Type floor: nothing on the public site renders below 13px, and small
-     text is never lighter than 600 so Arabic glyphs keep their strokes. */
-  .rp-public :is(.text-xs, .text-\[12px\], .text-\[12\.5px\]) { font-size: 13px; }
-  /* «اللمسة», touch 5 (19 Nov 2026): 13 px stays 13, the kit's smallest size (it was raised to 14). */
-  .rp-public :is(.text-\[13px\], .text-\[13\.5px\]) { font-size: 13px; }
-  .rp-public .text-\[14px\] { font-size: 15px; }
-  .rp-public :is(.text-xs, .text-\[12px\], .text-\[12\.5px\], .text-\[13px\], .text-\[13\.5px\]):not(.font-bold) { font-weight: 600; }
-  .rp-public .font-medium { font-weight: 600; }
-  .rp-public a.btn-primary { color: var(--rp-surface); }
-  .rp-public a.btn-secondary { color: var(--rp-green-ink); }
-  .rp-public a.btn-outline { color: var(--rp-ink-900); }
-  .rp-public .text-\[var\(--rp-amber-700\)\] { color: var(--rp-amber-700); }
-
-  /* ---- type scale ---- */
-  .rp-public .rp-eyebrow {
-    display: inline-flex; align-items: center; gap: 10px;
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--rp-green-800);
-  }
-  .rp-public .rp-eyebrow::before { content: ""; width: 22px; height: 3px; border-radius: var(--rp-r-1); background: var(--rp-green-800); }
-  .rp-public .rp-section-desc { margin-top: 8px; max-width: 42rem; font-size: 16px; line-height: 1.75; color: var(--rp-ink-700); }
-
-  /* ---- buttons ---- */
-  .rp-public .btn-primary,
-  .rp-public .btn-secondary,
-  .rp-public .btn-outline {
-    height: 48px;
-    padding-inline: 20px;
-    font-size: 16px;
-    font-weight: 700;
-    border-radius: var(--rp-r-1);
-    white-space: nowrap;
-    transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease;
-  }
-  .rp-public .btn-primary {
-    background: var(--rp-green-800);
-    color: var(--rp-surface);
-  }
-  .rp-public .btn-primary:hover { background: var(--rp-green-900); }
-  .rp-public .btn-sm { height: 40px; padding-inline: 16px; font-size: 15px; }
-  .rp-public .btn-secondary {
-    background: var(--rp-green-50);
-    color: var(--rp-green-ink);
-    border: 1px solid var(--rp-green-100);
-  }
-  .rp-public .btn-secondary:hover { background: var(--rp-green-100); }
-  .rp-public .btn-outline {
-    background: var(--rp-surface);
-    color: var(--rp-ink-900);
-    border: 1px solid var(--rp-line-strong);
-  }
-  .rp-public .btn-outline:hover { border-color: var(--rp-ink-700); background: var(--rp-surface); }
-  .rp-public button:not(:disabled):active,
-  .rp-public .btn-primary:active { transform: translateY(1px); }
-
-  /* ---- controls ---- */
-  .rp-public input,
-  .rp-public select,
-  .rp-public textarea {
-    background: var(--rp-surface);
-    border-color: var(--rp-line-strong);
-    color: var(--rp-ink-900);
-    border-radius: var(--rp-radius-control);
-    transition: border-color .15s ease, box-shadow .15s ease;
-  }
-  .rp-public input[type="checkbox"],
-  .rp-public input[type="radio"],
-  .rp-public input[type="range"] { border-radius: var(--rp-r-1); }
-  .rp-public input::placeholder { color: var(--rp-ink-500); }
-  .rp-public :is(input, textarea, select):focus-visible {
-    outline: 2px solid var(--rp-green-500);
-    outline-offset: 2px;
-    border-color: var(--rp-green-500);
-  }
-  .rp-public [role="slider"] { transition: transform .15s ease-out, box-shadow .15s ease-out; }
-  @media (hover: hover) { .rp-public [role="slider"]:hover { transform: scale(1.12); } }
-  .rp-public [role="alert"] {
-    background: var(--rp-red-100);
-    border-color: var(--rp-red-600);
-    color: var(--rp-red-600);
-    border-radius: var(--rp-radius-card);
+@layer components {
+  .panel {
+    @apply rounded-[30px] border border-ink/[0.06] bg-white shadow-soft;
   }
 
-  /* ---- header / footer ---- */
-  .rp-public header {
-    background: var(--rp-surface);
-    border-color: var(--rp-line);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-  }
-  .rp-public header .rp-container { min-height: 72px; }
-  .rp-public .rp-site-header { transition: box-shadow .25s ease-out, background-color .25s ease-out; }
-  .rp-public .rp-site-header-scrolled { background: var(--rp-surface); box-shadow: var(--rp-shadow-1); }
-  .rp-public .rp-site-wordmark { transform-origin: right center; transition: transform .25s ease-out; }
-  .rp-public .rp-site-header-scrolled .rp-site-wordmark { transform: scale(.9); }
-  .rp-public .rp-nav-link {
-    position: relative;
-    border-radius: var(--rp-r-3);
-    padding: 8px 14px;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--rp-ink-900);
-    box-shadow: none;
-    transition: color .15s ease, background-color .15s ease;
-  }
-  .rp-public .rp-nav-link:hover { color: var(--rp-ink-900); background: var(--rp-surface-2); text-decoration: none; }
-  .rp-public .rp-nav-link[aria-current="page"] { color: var(--rp-green-800); background: var(--rp-green-50); box-shadow: none; border-radius: var(--rp-r-3); }
-  .rp-public .rp-icon-btn {
-    display: grid; place-items: center;
-    height: 40px; width: 40px;
-    border-radius: var(--rp-r-pill);
-    color: var(--rp-ink-700);
-    transition: background-color .15s ease, color .15s ease;
-  }
-  .rp-public .rp-icon-btn:hover { background: var(--rp-surface-2); color: var(--rp-ink-900); }
-  .rp-public footer { background: var(--rp-green-900); color: var(--rp-on-dark-2); }
-  .rp-public footer a { color: var(--rp-on-dark-2); }
-  .rp-public footer a:hover { color: var(--rp-on-dark-2); }
-  .rp-public .rp-mobile-nav,
-  .rp-public .fixed.bottom-0 { background: var(--rp-surface); backdrop-filter: blur(14px); border-color: var(--rp-line); }
-
-  /* ---- bordered containers share the card radius ---- */
-  .rp-public :is(div, aside, section, ol, ul, dl).border.border-\[var\(--rp-line\)\], .rp-public :is(div, aside, section).border.border-\[var\(--rp-line-strong\)\] { border-radius: var(--rp-radius-card); }
-  .rp-public :is(div, aside, section).border.border-\[var\(--rp-line\)\] > .divide-y > *:first-child, .rp-public :is(div, aside, section).border.border-\[var\(--rp-line\)\].overflow-hidden { border-radius: inherit; }
-  .rp-public label.border { border-radius: var(--rp-radius-control); }
-
-  /* ---- cards / rows ---- */
-  .rp-public article,
-  .rp-public .rp-card {
-    background: var(--rp-surface);
-    border-color: var(--rp-line);
-    border-radius: var(--rp-r-2);
-    box-shadow: none;
-    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
-  }
-  .rp-public article:hover,
-  .rp-public .rp-card-hover:hover { border-color: var(--rp-line-strong); box-shadow: none; }
-  .rp-public .rp-product-row:hover,
-  .rp-public .rp-offer-row:hover,
-  .rp-public .rp-platform-row:hover { }
-  .rp-public .rp-tile {
-    background: var(--rp-surface);
-    border-radius: var(--rp-r-2);
-    box-shadow: none;
-    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
-  }
-  .rp-public .rp-tile:hover { box-shadow: none; border-color: var(--rp-line-strong); }
-  /* Deep-green colour block used for the calculator promise and page bands. */
-  .rp-public .rp-green-band {
-    background: var(--rp-green-900);
-    color: var(--rp-surface);
-    border-radius: var(--rp-r-3);
-  }
-  .rp-public .rp-green-band .rp-h2, .rp-public .rp-green-band h2, .rp-public .rp-green-band h3 { color: var(--rp-surface); }
-  .rp-public .rp-green-band .rp-eyebrow { color: var(--rp-accent); }
-  .rp-public .rp-green-band .rp-eyebrow::before { background: var(--rp-accent); }
-  .rp-public .rp-green-band .btn-primary { background: var(--rp-surface); color: var(--rp-green-ink); box-shadow: none; }
-  .rp-public .rp-green-band .btn-primary:hover { background: var(--rp-mint); }
-  .rp-public .rp-green-band .rp-band-muted { color: var(--rp-on-dark-2); }
-
-  /* Listing pages read as one centred column; filters live in the drawer. */
-  .rp-public .rp-list-page { max-width: 1040px; }
-  .rp-public .rp-chip.rp-chip-active:hover { background: var(--rp-green-900); border-color: var(--rp-green-900); color: var(--rp-surface); }
-
-  /* ---- progressive disclosure ---- */
-  .rp-public .rp-expander > summary {
-    display: inline-flex; align-items: center; gap: 8px;
-    min-height: 44px; padding-inline: 4px;
-    cursor: pointer; list-style: none;
-    font-size: 15px; font-weight: 700; color: var(--rp-green-800);
-  }
-  .rp-public .rp-expander > summary::-webkit-details-marker { display: none; }
-  .rp-public .rp-expander > summary::after {
-    content: ""; width: 8px; height: 8px;
-    border-inline-end: 2px solid currentColor; border-bottom: 2px solid currentColor;
-    transform: translateY(-2px) rotate(45deg); transition: transform .18s ease;
-  }
-  .rp-public .rp-expander[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
-  .rp-public .rp-expander > summary:hover { text-decoration: underline; text-underline-offset: 4px; }
-  .rp-public .rp-keyfacts dd { word-break: break-word; }
-  /* Row lead: the one number that decides, then the one cost line under it. */
-  .rp-public .rp-row-lead { margin-top: 14px; }
-  .rp-public .rp-row-benefit {
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
-    font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: 0;
-    color: var(--rp-green-800); font-variant-numeric: tabular-nums;
-  }
-  .rp-public .rp-row-benefit small { font-size: 15px; font-weight: 600; color: var(--rp-ink-500); letter-spacing: 0; }
-  .rp-public .rp-row-fee { margin-top: 4px; font-size: 15px; line-height: 1.6; color: var(--rp-ink-700); }
-  .rp-public .rp-row-title:hover { text-decoration: none; }
-  @media (min-width: 768px) { }
-  .rp-public .rp-card-art { filter: none; }
-  .rp-public .rp-account-header { background: var(--rp-surface); border: 1px solid var(--rp-line); border-radius: var(--rp-radius-card); padding: 1.5rem; }
-  .rp-public .rp-public-card-face { width: 100%; aspect-ratio: 1.586; }
-  .rp-public .rp-public-card-face img { width: 100%; height: 100%; object-fit: contain; }
-  .rp-public .rp-chip {
-    display: inline-flex; align-items: center; gap: 6px;
-    height: 36px; padding-inline: 14px;
-    border: 1px solid var(--rp-line-strong);
-    border-radius: var(--rp-r-pill);
-    background: var(--rp-surface);
-    font-size: 14px; font-weight: 600;
-    color: var(--rp-ink-700);
-    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
-  }
-  .rp-public .rp-chip:hover { border-color: var(--rp-ink-700); color: var(--rp-ink-900); text-decoration: none; }
-  .rp-public .rp-chip[aria-pressed="true"],
-  .rp-public .rp-chip-active { background: var(--rp-green-800); border-color: var(--rp-green-800); color: var(--rp-surface); }
-
-  /* ---- hero ---- */
-  .rp-public .rp-hero {
-    background: var(--rp-green-900);
-    color: var(--rp-surface);
-    border-bottom: 0;
-    overflow: hidden;
-  }
-  .rp-public .rp-hero .rp-eyebrow { color: var(--rp-accent); }
-  .rp-public .rp-hero .rp-eyebrow::before { background: var(--rp-accent); }
-  .rp-public .rp-hero h1 { color: var(--rp-surface); }
-  .rp-public .rp-hero .rp-hero-dek { color: var(--rp-on-dark-2); }
-  .rp-public .rp-hero .btn-primary { background: var(--rp-surface); color: var(--rp-green-ink); box-shadow: none; }
-  .rp-public .rp-hero .btn-primary:hover { background: var(--rp-mint); box-shadow: var(--rp-shadow-2); }
-  .rp-public .rp-hero .btn-outline { background: transparent; color: var(--rp-surface); border-color: var(--rp-surface); }
-  .rp-public .rp-hero .btn-outline:hover { background: var(--rp-surface); border-color: var(--rp-surface); }
-  .rp-public .rp-hero form .btn-primary { background: var(--rp-green-800); color: var(--rp-surface); }
-  .rp-public .rp-hero form .btn-primary:hover { background: var(--rp-green-900); }
-  .rp-public .rp-hero .rp-card-art { filter: none; }
-  /* Soft accent glow behind the card fan; breathes slowly, frozen under reduced motion. */
-  @keyframes rp-hero-glow-breathe {
-    0%, 100% { transform: scale(1); opacity: .75; }
-    50% { transform: scale(1.07); opacity: 1; }
-  }
-  /* Pointer glare on the front card (desktop tilt only). */
-  /* ---- Decision layer: answer card, details ---- */
-  .rp-public .rp-answer {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px;
-    padding: 26px 28px; border-radius: var(--rp-r-3);
-  }
-  .rp-public .rp-answer-light { background: var(--rp-green-50); border: 1px solid var(--rp-green-100); color: var(--rp-ink-900); }
-  .rp-public .rp-answer-dark { background: var(--rp-green-800); color: var(--rp-surface); }
-  .rp-public .rp-answer-q { font-size: 14px; font-weight: 700; color: var(--rp-green-700); }
-  .rp-public .rp-answer-dark .rp-answer-q { color: var(--rp-accent); }
-  .rp-public .rp-answer-title { margin-top: 6px; font-size: 28px; font-weight: 700; line-height: 1.25; letter-spacing: 0; }
-  .rp-public .rp-answer-title a { color: inherit; }
-  .rp-public .rp-answer-reason { margin-top: 8px; max-width: 36rem; font-size: 17px; line-height: 1.7; color: var(--rp-ink-700); }
-  .rp-public .rp-answer-dark .rp-answer-reason { color: var(--rp-on-dark-2); }
-  .rp-public .rp-answer-facts { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 16px 0 0; }
-  .rp-public .rp-answer-facts dt { font-size: 13px; font-weight: 600; color: var(--rp-ink-500); }
-  .rp-public .rp-answer-dark .rp-answer-facts dt { color: var(--rp-on-dark-2); }
-  .rp-public .rp-answer-facts dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .rp-public .rp-answer-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-  .rp-public .rp-answer-media { display: flex; justify-content: center; }
-  .rp-public .rp-details { border-top: 1px solid var(--rp-line); }
-  .rp-public .rp-details-summary {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer;
-    padding: 16px 0; font-size: 16px; font-weight: 700; color: var(--rp-green-700);
-  }
-  .rp-public .rp-details-summary::-webkit-details-marker { display: none; }
-  .rp-public .rp-details-chevron { transition: transform .18s ease; }
-  .rp-public .rp-details[open] > .rp-details-summary .rp-details-chevron { transform: rotate(180deg); }
-  .rp-public .rp-details-body { padding-bottom: 20px; }
-  .rp-public .rp-list-kicker { margin: 6px 0 -6px; font-size: 15px; font-weight: 700; color: var(--rp-ink-500); }
-  /* Three documented promises under the buttons. */
-  .rp-public .rp-hero .animate-pulse { background: var(--rp-surface); border-radius: var(--rp-r-3); }
-  /* Hero CTAs: two bright accent buttons and one ghost button on the green band. */
-  @media (prefers-reduced-motion: reduce) {
+  .panel-quiet {
+    @apply rounded-[30px] border border-ink/[0.06] bg-white/70;
   }
 
-  /* ---- tables ---- */
-  .rp-public table { color: var(--rp-ink-900); }
-  .rp-public thead tr, .rp-public tr.bg-\[var\(--rp-surface-2\)\] { background: var(--rp-surface-2); }
-  .rp-public .rp-compare-table th, .rp-public .rp-compare-table td { min-width: 245px; }
-  .rp-public .rp-compare-table th:first-child, .rp-public .rp-compare-table td:first-child { min-width: 170px; }
-
-  /* ---- Clerk stays a bright island; tokens already match ---- */
-  .rp-public .rp-clerk-card {
-    background: var(--rp-surface);
-    color: var(--rp-ink-900);
-    border-color: var(--rp-line);
-    box-shadow: var(--rp-shadow-1);
-    border-radius: var(--rp-radius-card);
+  .panel-dark {
+    @apply rounded-[30px] bg-ink text-white;
   }
-  /*
-   * SheetContent is rendered by Radix in a portal. This class is attached only
-   * by public callsites so admin sheets keep their default styling.
-   */
-  .rp-public-portal {
-    background: var(--rp-surface);
-    color: var(--rp-ink-900);
-    border-color: var(--rp-line);
-    box-shadow: var(--rp-shadow-2);
+
+  .eyebrow {
+    @apply text-[11px] font-extrabold tracking-[0.04em] text-ink-faint;
   }
-  .rp-public-portal .rp-nav-link { color: var(--rp-ink-700); }
-  .rp-public-portal .rp-nav-link:hover { color: var(--rp-ink-900); background: var(--rp-mint); text-decoration: none; }
-  .rp-public-portal .rp-nav-link[aria-current="page"] { color: var(--rp-green-ink); background: var(--rp-mint); }
-  .rp-public-portal .bg-\[var\(--rp-surface-2\)\] { background-color: var(--rp-mint); }
-  .rp-public-portal .text-\[var\(--rp-green-700\)\] { color: var(--rp-green-700); }
-  .rp-public-portal .btn-outline { border-radius: var(--rp-r-1); }
-  .rp-public-portal .btn-primary { background: var(--rp-green-700); color: var(--rp-surface); border-radius: var(--rp-r-1); }
-  .rp-public-portal .btn-primary:hover { background: var(--rp-green-900); }
-  .rp-public-portal .btn-secondary:hover { background: var(--rp-green-100); }
-  .rp-public-portal .btn-outline:hover { border-color: var(--rp-ink-700); }
-  .rp-public-portal.rp-menu {
-    border: 1px solid var(--rp-line);
-    border-radius: var(--rp-r-2);
-    box-shadow: var(--rp-shadow-2);
+
+  .num {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
   }
-  .rp-public-portal.rp-menu [role="menuitem"] {
-    border-radius: var(--rp-r-1); min-height: 44px; padding-inline: 12px;
-    font-size: 15px; font-weight: 600; color: var(--rp-ink-900); cursor: pointer;
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold;
   }
-  .rp-public-portal.rp-menu [role="menuitem"]:focus,
-  .rp-public-portal.rp-menu [role="menuitem"][data-highlighted] { background: var(--rp-mint); color: var(--rp-green-ink); outline: none; }
-  .rp-public-portal.rp-menu [role="menuitem"] a { color: inherit; text-decoration: none; display: flex; width: 100%; align-items: center; gap: 10px; }
-  .rp-public-portal.rp-menu [role="separator"] { background: var(--rp-line); margin-block: 6px; }
 
-  /*
-   * Travel hub («جاهز للسفر»). The trip result is a boarding pass: the card on
-   * the main leaf, the trip summary on a stub behind a perforated edge. The
-   * notches are the page canvas showing through, not decoration layered on.
-   */
-  .rp-public .rp-pass-stub::before,
-  .rp-public .rp-pass-stub::after {
-    content: ""; position: absolute; height: 22px; width: 22px; border-radius: var(--rp-r-pill);
-    background: var(--rp-canvas); border: 1px solid var(--rp-line);
+  .btn-coral {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 text-[14px] font-bold text-white shadow-[0_8px_20px_rgba(243,107,79,0.35)] transition-[background-color,box-shadow,transform] duration-200 hover:bg-[#e55a3d] hover:shadow-[0_10px_26px_rgba(243,107,79,0.45)] active:bg-[#d14d32] disabled:opacity-60;
   }
-  .rp-public .rp-pass-stub::before { top: -11px; inset-inline-start: -11px; }
-  .rp-public .rp-pass-stub::after { top: -11px; inset-inline-end: -11px; }
-  @media (min-width: 768px) {
-    .rp-public .rp-pass-stub::before { top: -11px; inset-inline-start: -11px; inset-inline-end: auto; }
-    .rp-public .rp-pass-stub::after { top: auto; bottom: -11px; inset-inline-start: -11px; inset-inline-end: auto; }
+
+  .btn-dark {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink px-6 py-3 text-[14px] font-bold text-white transition-colors hover:bg-ink/85 disabled:opacity-60;
   }
-  .rp-public .rp-travel .rp-trip-form .rp-expander > summary { font-size: 15px; }
 
-  @media (max-width: 767px) {
-    .rp-public .rp-answer { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 20px 18px; border-radius: var(--rp-r-3); }
-    .rp-public .rp-answer-media { order: -1; }
-    .rp-public .rp-answer-media > * { max-width: 200px; }
-    .rp-public .rp-row-benefit { font-size: 22px; }
-    .rp-public .rp-answer-title { font-size: 23px; }
-    .rp-public .rp-answer-reason { font-size: 16px; }
-    .rp-public .rp-answer-facts { gap: 8px 20px; }
-    .rp-public .rp-answer-actions .btn-primary, .rp-public .rp-answer-actions .btn-outline { flex: 1 1 auto; justify-content: center; }
-    .rp-container { padding-inline: 1rem; }
-    .rp-public { }
-    .rp-public .rp-product-row { padding: 1rem; }
-    .rp-public .rp-green-band { border-radius: var(--rp-r-3); }
-
-    /*
-     * Phone home page (.rp-home). Desktop markup is untouched; these rules only
-     * re-set type, spacing and row behaviour below 768px so the same six
-     * sections read like a native app screen instead of a shrunken desktop page.
-     */
-
-    /* Hero on phones: 13px promises, smaller glow. */
-
-    /* Hero: full-width primary action, search beneath it, the catalogue link as quiet text. */
-
-    /* Edge-to-edge horizontal rows: picks / offers / articles, the brand strip. */
-
-    /*
-     * Supporting copy at 14px/400. The site-wide type floor maps the text-[14px]
-     * utility to 15px, so phone sizes for desktop-400 text are set here instead
-     * of through a 13px utility (which would also force weight 600 everywhere).
-     */
-
-    /* Travel hub on phones: tighter pass type and edge-to-edge partner strip. */
-    .rp-public .rp-travel .rp-display { font-size: 34px; }
-    .rp-public .rp-travel .rp-section-title { font-size: 24px; line-height: 1.2; }
-    .rp-public .rp-travel .rp-pass-facts dd { font-size: 16px; }
-    .rp-public .rp-travel .rp-partner-strip ul { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; width: calc(100% + 2rem); }
-    .rp-public .rp-travel .rp-partner-strip ul::-webkit-scrollbar { display: none; }
-    .rp-public .rp-travel .rp-partner-strip li { flex: 0 0 auto; }
-
-    /* Bands: smaller display type and a lighter stat scale. */
+  .btn-soft {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#FFF4EC] px-4 py-2.5 text-[12.5px] font-bold text-ink-soft transition-colors hover:bg-[#FFE9B8] hover:text-[#8A5A00];
   }
-  @media (prefers-reduced-motion: reduce) {
-    .rp-public *, .rp-public *::before, .rp-public *::after { transition-duration: .01ms; animation-duration: .01ms; }
-    .rp-admin-shell *, .rp-admin-shell *::before, .rp-admin-shell *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
-    /* Portalled menus and toast notices live outside either shell. */
-    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+
+  .focus-ring {
+    @apply outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink;
   }
 }
-@layer utilities {
-  .rp-public .rp-container { max-width: var(--rp-container); padding-inline: var(--rp-gutter); }
-  .rp-public .rp-display { font-size: var(--rp-fs-display); line-height: 1.3; font-weight: 600; }
-  .rp-public .rp-h1 { font-size: var(--rp-fs-h1); line-height: 1.3; font-weight: 700; }
-  .rp-public .rp-h2, .rp-public .rp-section-title--major { font-size: var(--rp-fs-h2); line-height: 1.3; font-weight: 700; }
-  .rp-public .rp-h3, .rp-public .rp-section-title { font-size: var(--rp-fs-h3); line-height: 1.4; font-weight: 700; }
-  .rp-public .rp-h4 { font-size: var(--rp-fs-h4); line-height: 1.5; font-weight: 700; }
-  .rp-public .rp-figure { font-size: var(--rp-fs-figure); line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .rp-public .rp-dek { font-size: var(--rp-fs-lead); line-height: 1.75; font-weight: 400; color: var(--rp-ink-700); }
-  .rp-public .rp-card { border: 1px solid var(--rp-line); }
-  .rp-public-portal :is(.btn-primary,.btn-secondary,.btn-outline,.btn-ghost) { height: 48px; padding-inline: 20px; border-radius: var(--rp-r-1); font-size: 16px; font-weight: 700; }
-  .rp-public-portal .btn-sm { height: 40px; padding-inline: 16px; font-size: 15px; }
-  .rp-public-portal .btn-secondary { background: var(--rp-mint); color: var(--rp-green-ink); }
-  .rp-public-portal .btn-outline { background: var(--rp-surface); border: 1px solid var(--rp-line-strong); color: var(--rp-ink-900); }
-  .rp-public :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible,.rp-public-portal :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
-  .rp-public :is(.rp-hero,.rp-green-band,.rp-title-band,footer) :focus-visible { outline-color: var(--rp-focus-on-dark); }
-}@keyframes hf-shimmer { to { background-position: -150% 0; } }@keyframes hf-fade { from { opacity: 0; } }@keyframes nr-load { to { opacity: .5; } }@layer utilities {
-  .rp-public .rp-section-title--major { font-size: var(--rp-fs-h2); line-height: 1.3; }
-  .rp-public .btn-ghost { height: 48px; padding-inline: 20px; font-size: 16px; font-weight: 700; border-radius: var(--rp-r-1); background: transparent; color: var(--rp-green-700); }
-  .rp-public .btn-ghost.btn-sm { height: 40px; padding-inline: 16px; font-size: 15px; }
-}
 
-/* Preserve the original shared status/error colours in admin only. */
-@layer utilities {
-  .rp-admin-shell .bg-\[var\(--rp-red-100\)\] { background-color: #FDECEA; }
-  .rp-admin-shell .border-\[var\(--rp-red-600\)\].bg-\[var\(--rp-red-100\)\] { border-color: #F1C2BD; }
-}
-
-/* ---- Phone swipe row (Nov 2026) ----
-   On a phone, a group that would pile up (platforms of one kind, loan offers, cards an offer works with, tips…) sits
-   in one row the finger drags sideways, like the cards page groups. The next item peeks so it is clear there is more.
-   Tablet and desktop keep each block's own layout. Width of an item: --swipe-w (default 84%). */
-@media (max-width: 767px) {
-  .rp-public .rp-swipe {
-    display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: stretch; gap: 10px;
-    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
-    margin-inline: calc(-1 * var(--swipe-bleed, var(--rp-gutter))); padding: 2px var(--swipe-bleed, var(--rp-gutter)) 8px;
-    scroll-padding-inline: var(--swipe-bleed, var(--rp-gutter)); scrollbar-width: none;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
   }
-  .rp-public .rp-swipe::-webkit-scrollbar { display: none; }
-  .rp-public .rp-swipe > * { flex: 0 0 var(--swipe-w, 84%); width: var(--swipe-w, 84%); max-width: none; min-width: 0; margin-block: 0; scroll-snap-align: start; }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-/* ---------- A TRIAL of a dark look (owner, 14 Nov 2026: «نجرب بس») ----------
-   On only for a browser that opened the site with «?theme=dark» (see main.tsx). The public tokens are given night
-   values; the pieces that used a dark green as text on a light surface are named one by one for the home page and
-   «محفظتي». Other pages are not reviewed in this look. */
-html[data-rp-theme="dark"] .rp-public,
-html[data-rp-theme="dark"] .rp-public-portal {
-  color-scheme: dark;
-  --rp-canvas: #07140f;
-  --rp-surface: #0f231c;
-  --rp-surface-2: #16302a;
-  --rp-mint: #133529;
-  --rp-paper: #0f231c;
-  --rp-ink-900: #f5f6f8;
-  --rp-ink-700: #c6cad2;
-  --rp-ink-500: #c6cad2;
-  --rp-ink-300: #6c8076;
-  --rp-line: #213b32;
-  --rp-line-strong: #454956;
-  --rp-green-700: #f0f1f4;
-  --rp-green-500: #3fb98c;
-  --rp-green-100: #17392d;
-  --rp-indigo-100: #22224a;
-  --rp-sky-100: #0e3040;
-  --rp-amber-100: #3a2a0f;
-  --rp-red-100: #3d1714;
-  --rp-indigo-700: #a7a3f7;
-  --rp-sky-700: #5fc3e6;
-  --rp-amber-700: #f1b75b;
-  --rp-red-600: #ff8a80;
-  --rp-link: #f0f1f4;
-  background: #07140f;
-  color: #f5f6f8;
-}
-/* The night stage keeps its own light: the colours it mixes stay as they were. */
-html[data-rp-theme="dark"] .mw-hero,
-html[data-rp-theme="dark"] .mw-band,
-html[data-rp-theme="dark"] .mw-home-inner {
-  --rp-indigo-700: #4a46b5;
-  --rp-sky-700: #0f6a8a;
-  --rp-amber-700: #96560b;
-  --rp-green-500: #1f936a;
-}
-/* The bars. */
-html[data-rp-theme="dark"] .rp-public header,
-html[data-rp-theme="dark"] .rp-mobile-nav { background: #0a1a14 !important; border-color: #213b32 !important; color: #f5f6f8; }
-html[data-rp-theme="dark"] .rp-public header :is(a, button, span, svg),
-html[data-rp-theme="dark"] .rp-mobile-nav :is(a, span, svg) { color: #c6cad2; }
-html[data-rp-theme="dark"] .rp-mobile-nav a[aria-current="page"] :is(span, svg),
-html[data-rp-theme="dark"] .rp-mobile-nav a[aria-current="page"] { color: #f0f1f4; }
-/* Buttons keep a deep green under white words. */
-html[data-rp-theme="dark"] .rp-public .btn-primary { background: #f5f6f8; border-color: #f5f6f8; color: #fff; }
-html[data-rp-theme="dark"] .rp-public .btn-outline { background: transparent; border-color: #454956; color: #f5f6f8; }
-/* Dark green used as words on a light surface: light green on the night surface. */
-html[data-rp-theme="dark"] :is(.mw-get-figure b, .mw-pay b, .mw-offer-pct, .mw-perk-icon, .mw-get-have, .mw-tile-have, .mw-say.is-best .mw-say-k) { color: #f5f6f8; }
-html[data-rp-theme="dark"] .mw-say.is-best { background: #0b0c10; }
-html[data-rp-theme="dark"] .mw-phone .mw-screen { background: #0f231c; }
-
-/* Dark look, second pass (it is now the site's look on every screen). Two habits of the light look needed naming:
-   white words written as «the surface colour» on a dark green fill, and dark green used as words on a light
-   surface. Found by scanning the main pages for text with contrast under 3. */
-html[data-rp-theme="dark"] .rp-shell-band,
-html[data-rp-theme="dark"] .rp-shell-band a,
-html[data-rp-theme="dark"] .rp-shell-band button { color: #f5f6f8; }
-html[data-rp-theme="dark"] .rp-shell-footer,
-html[data-rp-theme="dark"] .rp-public footer,
-html[data-rp-theme="dark"] .ct-tags,
-html[data-rp-theme="dark"] .ct-art { --rp-surface: #f4f8f5; }
-html[data-rp-theme="dark"] :is(.cp-kvl, .cp-kv, .cp-role, .cp-nm-t, .ry-chip, .ry-slider, .cg-more, .ryp-bubble),
-html[data-rp-theme="dark"] :is(.cp-kvl, .cp-kv, .cp-role, .cp-nm-t, .ry-chip, .ry-slider, .cg-more, .ryp-bubble) :is(b, strong, span, i, dd, dt, p, a, button) { color: #f5f6f8; }
-html[data-rp-theme="dark"] :is(.cp-verdict, .cp-money, .cp-cta--ghost, .cp-go),
-html[data-rp-theme="dark"] .cp-verdict :is(b, strong, span, i, p),
-html[data-rp-theme="dark"] .cp-money * { color: #f5f6f8; }
-/* Small labels come on mint and on lime: dark words on a light fill reads on both. */
-html[data-rp-theme="dark"] .cg-tag, html[data-rp-theme="dark"] .cg-tag * { color: #0b0c10; }
-html[data-rp-theme="dark"] .cg-tag { background-color: #f5f6f8; }
-html[data-rp-theme="dark"] .cp-cta--ghost { border-color: #454956; }
-
-/* ---------- The night look, one step lighter (owner, 15 Nov 2026: «the dark mode is too dark») ----------
-   The canvas was near black (#07140f). Every night surface moves up the same green scale, so the page reads as deep
-   green rather than black; the words, the greens and the lime stay as they were, and every pair keeps its contrast. */
-html[data-rp-theme="dark"] .rp-public,
-html[data-rp-theme="dark"] .rp-public-portal {
-  --rp-canvas: #183428;
-  --rp-surface: #204236;
-  --rp-surface-2: #2a4f42;
-  --rp-mint: #265244;
-  --rp-paper: #204236;
-  --rp-line: #36594b;
-  --rp-line-strong: #55796b;
-  --rp-green-100: #265244;
-  background: #183428;
-}
-html[data-rp-theme="dark"] body { background: #183428; }
-html[data-rp-theme="dark"] .rp-public header,
-html[data-rp-theme="dark"] .rp-mobile-nav { background: #14301f !important; border-color: #36594b !important; }
-html[data-rp-theme="dark"] .rp-public .mw-band,
-html[data-rp-theme="dark"] .mw-home:not(.mw-hero) .mw-home-inner,
-html[data-rp-theme="dark"] .mw-hero { background: #123b2d; }
-html[data-rp-theme="dark"] .mw-phone .mw-screen { background: #1b3a2f; }
-/* The compare table's pinned first column and headers were white under light words in the night look. */
-html[data-rp-theme="dark"] .rp-compare-table :is(.bg-white, th, thead td) { background-color: var(--rp-surface); }
-html[data-rp-theme="dark"] .rp-compare .bg-white { background-color: var(--rp-surface); }
-html[data-rp-theme="dark"] .rp-compare-table tr[class*="surface-2"] th { color: #f5f6f8; background-color: var(--rp-surface-2); }
-
-/* Older Safari (before 15) has no aspect-ratio, so the card picture boxes collapsed to zero height. */
-@supports not (aspect-ratio: 1) {
-  .aspect-\[1\.586\], .cbar-card, .cbar-empty { height: 0 !important; padding-top: 63.05%; }
-  .aspect-\[1\.586\] > *, .cbar-card > img { position: absolute !important; inset: 0; width: 100%; height: 100%; }
+@keyframes drift {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(30px, 24px);
+  }
 }
 
-/* ---------- Black glass (owner, 15 Nov 2026: «design the whole website like this»: his black screen with glass
-   tiles, white pill buttons and pill tabs) ----------
-   One look for every page: a near-black canvas, tiles a shade lighter with a hairline edge and big round corners,
-   white words, and white as the one accent (the main button, the chosen tab, the figure). The greens and the lime
-   of the earlier night look become neutral, so nothing on the page is green. */
-html[data-rp-theme="dark"] .rp-public,
-html[data-rp-theme="dark"] .rp-public-portal {
-  --rp-canvas: #08090c;
-  --rp-surface: #13151a;
-  --rp-surface-2: #1b1e25;
-  --rp-surface-3: #242830;
-  --rp-mint: #1b1e25;
-  --rp-paper: #13151a;
-  --rp-ink-900: #f5f6f8;
-  --rp-ink-700: #c6cad2;
-  --rp-ink-500: #b4b9c3;
-  --rp-ink-300: #737986;
-  --rp-line: #282b34;
-  --rp-line-strong: #454956;
-  --rp-green-900: #13151a;
-  --rp-green-ink: #f5f6f8;
-  --rp-green-800: #f0f1f4;
-  --rp-green-700: #f0f1f4;
-  --rp-green-600: #dfe2e8;
-  --rp-green-500: #c6cad2;
-  --rp-green-300: #8d93a0;
-  --rp-green-100: #1b1e25;
-  --rp-green-50: #1b1e25;
-  --rp-lime: #f5f6f8;
-  --rp-link: #f5f6f8;
-  --rp-focus-on-dark: #ffffff;
-  --rp-r-1: 12px;
-  --rp-r-2: 16px;
-  --rp-r-3: 24px;
-  --rp-radius-control: 14px;
-  background: #08090c;
-  color: #f5f6f8;
-}
-html[data-rp-theme="dark"] body { background: #08090c; }
-html[data-rp-theme="dark"] .rp-public header,
-html[data-rp-theme="dark"] .rp-mobile-nav { background: rgb(8 9 12 / .86) !important; border-color: #23262e !important; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
-html[data-rp-theme="dark"] .rp-public header :is(a, button, span, svg),
-html[data-rp-theme="dark"] .rp-mobile-nav :is(a, span, svg) { color: #b4b9c3; }
-html[data-rp-theme="dark"] .rp-mobile-nav a[aria-current="page"],
-html[data-rp-theme="dark"] .rp-mobile-nav a[aria-current="page"] :is(span, svg) { color: #ffffff; }
-/* The main button is the white pill; the second one is glass with a hairline. */
-html[data-rp-theme="dark"] .rp-public :is(.btn-primary, a.btn-primary) { background: #f5f6f8; border-color: #f5f6f8; color: #0b0c10; border-radius: var(--seal-r-pill, 999px); font-weight: 800; }
-html[data-rp-theme="dark"] .rp-public :is(.btn-primary, a.btn-primary) :is(span, svg, b) { color: #0b0c10; }
-html[data-rp-theme="dark"] .rp-public .btn-primary:hover { background: #ffffff; }
-html[data-rp-theme="dark"] .rp-public :is(.btn-outline, .btn-secondary, a.btn-outline, a.btn-secondary) { background: rgb(255 255 255 / .05); border: 1px solid #454956; color: #f5f6f8; border-radius: var(--seal-r-pill, 999px); }
-html[data-rp-theme="dark"] .rp-public .mw-band,
-html[data-rp-theme="dark"] .mw-home:not(.mw-hero) .mw-home-inner,
-html[data-rp-theme="dark"] .mw-hero { background: #0d0f13; }
-html[data-rp-theme="dark"] .mw-phone .mw-screen { background: #13151a; }
-html[data-rp-theme="dark"] .mw-say.is-best { background: #1b1e25; }
-html[data-rp-theme="dark"] .rp-compare-table tr[class*="surface-2"] th { color: #f5f6f8; }
-
-/* The chosen chip or tab is the white pill, everywhere. */
-html[data-rp-theme="dark"] .rp-public :is(.hco-tab.is-on, .dbx-chips button[aria-pressed="true"], .hm-tabs button.is-on, .gc-pill.is-on, .mw-chip.is-on, .mw-tabs button[aria-pressed="true"], .pm-chip.is-on, .crow-chip.is-on, .wd-chip.is-on, .wz-pick.is-on) { background: #f5f6f8; border-color: #f5f6f8; color: #0b0c10; }
-html[data-rp-theme="dark"] .rp-public :is(.hco-tab.is-on, .dbx-chips button[aria-pressed="true"], .hm-tabs button.is-on, .gc-pill.is-on, .mw-chip.is-on, .mw-tabs button[aria-pressed="true"], .pm-chip.is-on, .crow-chip.is-on, .wd-chip.is-on, .wz-pick.is-on) :is(span, b, svg) { color: #0b0c10; }
-/* Tailwind's white boxes are glass tiles here. */
-html[data-rp-theme="dark"] .rp-public .bg-white { background-color: var(--rp-surface); }
-html[data-rp-theme="dark"] .rp-home .gh a.gh-cta { color: #0b0c10; }
-html[data-rp-theme="dark"] .rp-home .gh a.gh-link { color: #f5f6f8; white-space: nowrap; }
-/* The stage behind «محفظتي» had blue, violet and amber light; here it is the same black with a grey glow. */
-html[data-rp-theme="dark"] .mw-hero,
-html[data-rp-theme="dark"] .mw-band,
-html[data-rp-theme="dark"] .mw-home-inner { --rp-indigo-700: #2a2d36; --rp-sky-700: #23262e; --rp-amber-700: #1b1e25; --rp-green-500: #2a2d36; }
-html[data-rp-theme="dark"] .rp-public :is(.cp-cta, .cp-go, .mw-cta, .wz-next) { border-radius: var(--seal-r-pill, 999px); }
-
-/* ---------- Black glass, the finishing pass (owner, 15 Nov 2026: «finalize the design, delete any unnecessary
-   thing, upgrade anything that could be upgraded») ----------
-   What is left of the green look goes: the «+» field on bands and the footer, the grey slope behind page titles,
-   tinted percent tiles, amber on every date, white pills on section headings (they read as buttons) and dashed
-   edges. One accent stays: white. Amber stays only on an offer that ends within a week. */
-html[data-rp-theme="dark"] .rp-public .rp-shell-band::after,
-html[data-rp-theme="dark"] .rp-public .rp-shell-band::before,
-html[data-rp-theme="dark"] .rp-public .rp-shell-footer::before { content: none; }
-html[data-rp-theme="dark"] .rp-public .rp-shell-band { background: #08090c; border-bottom: 1px solid #1c1f26; }
-html[data-rp-theme="dark"] .rp-public .rp-shell-footer { background: #0b0c10; border-top: 1px solid #1c1f26; padding-top: 40px; }
-/* Section headings: words and an icon, no pill. */
-html[data-rp-theme="dark"] .rp-public .cg-tag { min-height: 0; padding: 0; border-radius: 0; background: none; font-size: 19px; font-weight: 800; }
-html[data-rp-theme="dark"] .rp-public .cg-tag, html[data-rp-theme="dark"] .rp-public .cg-tag * { color: #f5f6f8; }
-/* The card page's summary box: a hairline, like every other tile. */
-html[data-rp-theme="dark"] .rp-public .cp-box--win { border: 1px solid #3a3e49; }
-/* No dashed edges. */
-html[data-rp-theme="dark"] .rp-public :is(.crow-acts button, .crow-acts a, .cp-kv, .cp-calc, [class*="border-dashed"]) { border-style: solid; }
-/* Offer tiles: neutral percent tile, neutral date; amber only when the offer ends within a week. */
-html[data-rp-theme="dark"] .rp-public .mw-offer .mw-offer-pct,
-html[data-rp-theme="dark"] .rp-public .mw-offer:is(.is-travel, .is-dine, .is-shop) .mw-offer-pct { width: auto; min-width: 52px; height: 40px; padding: 0 10px; border-radius: var(--seal-r-tile, 12px); background: #f5f6f8; color: #0b0c10; font-size: 16px; }
-/* The shop's picture as its bank shows it: a white plate, so every logo sits on the ground it was drawn for. */
-.mw-offer-pic { display: grid; place-items: center; width: 100%; aspect-ratio: 400 / 219; overflow: hidden; border-radius: var(--seal-r-tile, 12px); background: #fff; color: #0b0c10; font-size: 26px; font-weight: 800; }
-.mw-offer-pic img { width: 100%; height: 100%; object-fit: contain; }
-.mw-offer-pic.is-letter { background: #23262e; color: #f5f6f8; }
-html[data-rp-theme="dark"] .rp-public .mw-offer .mw-offer-title { color: #c6cad2; }
-html[data-rp-theme="dark"] .rp-public .mw-offer { position: relative; border-radius: var(--seal-r-card, 22px); }
-/* The whole tile opens the offer; the button shrinks to a round arrow at its side. */
-html[data-rp-theme="dark"] .rp-public .mw-offer a.mw-offer-go { position: absolute; inset: 0; grid-area: auto; z-index: 1; justify-self: stretch; align-self: stretch; width: 100%; height: 100%; max-width: none; min-height: 0; padding: 0; border: 0; border-radius: inherit; background: none; opacity: 0; }
-html[data-rp-theme="dark"] .rp-public .mw-offer a.mw-offer-go::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-html[data-rp-theme="dark"] .rp-public .mw-offer { grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; }
-html[data-rp-theme="dark"] .rp-public .mw-offer > .mw-offer-pic { grid-column: 1; grid-row: 1; }
-html[data-rp-theme="dark"] .rp-public .mw-offer > .mw-offer-main { grid-column: 2; grid-row: 1; }
-html[data-rp-theme="dark"] .rp-public .mw-offer > .mw-offer-pct { grid-column: 3; grid-row: 1; }
-html[data-rp-theme="dark"] .rp-public .rp-template-summary { border-inline-start: 1px solid var(--rp-line); }
-.mw-offer-go-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-html[data-rp-theme="dark"] .rp-public .mw-offer:hover { border-color: #454956; }
-html[data-rp-theme="dark"] .rp-public .mw-offer:focus-within { outline: 2px solid #f5f6f8; outline-offset: 2px; }
-html[data-rp-theme="dark"] .rp-public .mw-offer a.mw-offer-go:focus-visible { outline: none; }
-@media (min-width: 900px) { html[data-rp-theme="dark"] .rp-public .mw-offer { grid-template-columns: 124px minmax(0, 1fr) auto; } }
-
-/* ---------- Black glass, a shade of grey (owner, 15 Nov 2026: «pure black… mix it with glass grey a little») ----------
-   The canvas moves from near black to a dark graphite with a soft grey light at the top of each page, and the
-   tiles and lines move up with it. Words and the white accent stay as they were. */
-html[data-rp-theme="dark"] .rp-public,
-html[data-rp-theme="dark"] .rp-public-portal {
-  --rp-canvas: #111318;
-  --rp-surface: #1b1e24;
-  --rp-surface-2: #24272f;
-  --rp-surface-3: #2d313a;
-  --rp-mint: #24272f;
-  --rp-paper: #1b1e24;
-  --rp-line: #31353e;
-  --rp-line-strong: #4d525e;
-  --rp-green-900: #1b1e24;
-  --rp-green-100: #24272f;
-  --rp-green-50: #24272f;
-}
-html[data-rp-theme="dark"] .rp-public { background: radial-gradient(1100px 520px at 88% -120px, rgb(150 158 175 / .22), transparent 70%), radial-gradient(900px 600px at -10% 420px, rgb(120 128 145 / .12), transparent 70%), #111318; }
-html[data-rp-theme="dark"] body { background: #111318; }
-html[data-rp-theme="dark"] .rp-public header,
-html[data-rp-theme="dark"] .rp-mobile-nav { background: rgb(17 19 24 / .78) !important; border-color: #2b2f37 !important; }
-html[data-rp-theme="dark"] .rp-public .rp-shell-band { background: transparent; border-bottom-color: #2b2f37; }
-html[data-rp-theme="dark"] .rp-public .rp-shell-footer { background: #0d0f13; border-top-color: #2b2f37; }
-html[data-rp-theme="dark"] .rp-public .mw-band,
-html[data-rp-theme="dark"] .mw-home:not(.mw-hero) .mw-home-inner,
-html[data-rp-theme="dark"] .mw-hero { background: transparent; }
-html[data-rp-theme="dark"] .hco-steps li { border-color: #31353e; background: linear-gradient(180deg, #20232a, #181a20); }
-html[data-rp-theme="dark"] .hco-tab { background: #1b1e24; border-color: #4d525e; }
-.gh-tile { border-color: #3a3e48; background: radial-gradient(120% 90% at 0% 0%, #343842 0%, #1d2026 46%, #14161b 100%); }
-
-/* ---------- Colour with one meaning each (owner, 17 Nov 2026: «نعتمد الألوان») ----------
-   The graphite base stays. Two colours join it, and each means one thing on every page:
-   green = riyals that come back (bank discount, cashback, a card's value, points in riyals);
-   gold = «نقاط ريال+» and its rewards, nothing else; white = buttons only, so a figure is never a white pill.
-   Colour sits on numbers, not on words or decoration. Warnings are not gold. */
-:root {
-  --rp-money: var(--o-0a7a50, #0a7a50); --rp-money-bg: #e3f4ea;
-  --rp-points: #a15f00; --rp-points-fill: #f4b740; --rp-points-bg: #fff4d9; --rp-points-line: #efd08a;
-  --rp-btn-bg: var(--o-10201a, #10201a); --rp-btn-fg: #ffffff; --rp-btn-hover: #24382f;
-  --rp-track: #e3eae6; --rp-error: #b3261e;
-}
-html[data-rp-theme="dark"] .rp-public,
-html[data-rp-theme="dark"] .rp-public-portal,
-html[data-rp-theme="dark"] body {
-  --rp-money: var(--o-7ee8b8, #7ee8b8); --rp-money-bg: rgb(126 232 184 / .1);
-  --rp-points: #f6c86b; --rp-points-fill: #f6c86b; --rp-points-bg: rgb(246 200 107 / .08); --rp-points-line: rgb(246 200 107 / .38);
-  --rp-btn-bg: #f5f6f8; --rp-btn-fg: #0b0c10; --rp-btn-hover: #ffffff;
-  --rp-track: rgb(255 255 255 / .1); --rp-error: #ffb4a8;
-}
-.rp-logo-plus { color: var(--rp-money); }
-.crow dd.is-money,
-.cp-money dd,
-.mw-total-figure,
-.rp-money { color: var(--rp-money); }
-.rp-points { color: var(--rp-points); }
-html[data-rp-theme="dark"] .rp-public .mw-offer-pct,
-html[data-rp-theme="dark"] .rp-public .mw-offer.is-travel .mw-offer-pct,
-html[data-rp-theme="dark"] .rp-public .mw-offer.is-dine .mw-offer-pct,
-html[data-rp-theme="dark"] .rp-public .mw-offer.is-shop .mw-offer-pct { background: var(--rp-surface-2); color: var(--rp-money); box-shadow: inset 0 0 0 1px var(--rp-line-strong); }
-html[data-rp-theme="dark"] .rp-public .bo-line.is-warn { color: var(--rp-ink-900); }
-html .rp-shell-logo span,
-html .rp-shell-footer .rp-shell-logo span { color: var(--rp-money); }
-html[data-rp-theme="dark"] .rp-shell-logo span,
-html[data-rp-theme="dark"] .rp-public header .rp-shell-logo span,
-html[data-rp-theme="dark"] .rp-shell-footer .rp-shell-logo span { color: var(--o-7ee8b8, #7ee8b8); }
-html[data-rp-theme="dark"] .rp-public .hco-pts-text h2,
-html[data-rp-theme="dark"] .rp-public .rw-soon h2 { color: var(--rp-points); }
-
-/* ---------- The light look, v2 (owner, 17 Nov 2026: «the dark grey and the black doesn't fit what we provide») ----------
-   What Riyal+ gives is money back, so the pages are light, open and easy to read in the sun: white tiles on a soft
-   green-grey canvas, ink for words and buttons, green only for riyals back, gold only for «نقاط ريال+». The deep green
-   is kept for the one bold place (the home hero) and the footer. Title bands are light, not dark green. */
-html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band { background: linear-gradient(180deg, #e8f3ec 0%, var(--rp-canvas) 100%); color: var(--rp-ink-900); border-bottom: 1px solid var(--rp-line); }
-html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band :is(h1, a, button) { color: var(--rp-ink-900); }
-html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band :is(.rp-shell-dek, .rp-shell-meta, .rp-shell-meta span) { color: var(--rp-ink-700); }
-html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band .rp-shell-meta > button[data-testid="button-band-disclosure"] { color: var(--rp-ink-900); text-decoration: underline; text-underline-offset: 5px; }
-html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band nav[aria-label="مسار التصفح"] :is(a, span, li, ol) { color: var(--rp-ink-700) !important; }
-html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band nav[aria-label="مسار التصفح"] [aria-current="page"] { color: var(--rp-ink-900) !important; }
-html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band :is(a, button):focus-visible { outline-color: var(--rp-ink-900); }
-
-/* The home hero: the deep green panel with the cards, the site's one dark moment. */
-html:not([data-rp-theme="dark"]) .rp-home .gh-tile { border-color: #0f5240; background: radial-gradient(120% 90% at 0% 0%, var(--seal-action, var(--o-0f5a44, #0F5A44)) 0%, var(--o-0b4433, #0b4433) 46%, #082c22 100%); }
-html:not([data-rp-theme="dark"]) .rp-home .gh :is(.gh-hook, .gh-note) { color: #d8ebe1 !important; }
-html:not([data-rp-theme="dark"]) .rp-home .gh-tile::before { border-color: rgb(255 255 255 / .14); }
-html:not([data-rp-theme="dark"]) .rp-home .gh-copy p { color: #d3e6dc; }
-
-/* Footer: the plus stays light on the deep green. */
-html:not([data-rp-theme="dark"]) .rp-shell-footer .rp-shell-logo span,
-html:not([data-rp-theme="dark"]) .rp-public footer .rp-shell-logo span { color: var(--o-7ee8b8, #7ee8b8); }
-
-/* «وش بتشتري اليوم؟»: each shelf has its own soft colour, so shopping looks like shopping. */
-html:not([data-rp-theme="dark"]) .hco-shelves li a svg { box-sizing: content-box; padding: 10px; border-radius: var(--seal-r-tile, 14px); }
-html:not([data-rp-theme="dark"]) .hco-shelves li:nth-child(1) a svg { background: #fde8ef; color: #a8204f; }
-html:not([data-rp-theme="dark"]) .hco-shelves li:nth-child(2) a svg { background: #e5edfb; color: #1f4fa3; }
-html:not([data-rp-theme="dark"]) .hco-shelves li:nth-child(3) a svg { background: #efe6fa; color: #6d35a8; }
-html:not([data-rp-theme="dark"]) .hco-shelves li:nth-child(4) a svg { background: #e0f1f7; color: #0d6585; }
-html:not([data-rp-theme="dark"]) .hco-shelves li:nth-child(5) a svg { background: #ffeddc; color: #a24a07; }
-html:not([data-rp-theme="dark"]) .hco-shelves li:nth-child(6) a svg { background: #ebf0e1; color: #4a6519; }
-/* The hero's second button sits on the deep green: light words. */
-html:not([data-rp-theme="dark"]) .rp-home .gh a.gh-second,
-html:not([data-rp-theme="dark"]) .rp-home .gh a.gh-second :is(span, svg) { color: #ffffff; }
-html:not([data-rp-theme="dark"]) .rp-home .gh a.gh-second b.gh-cash { color: var(--o-7ee8b8, #7ee8b8); }
-/* The wallet's title band is light like every other band; its colour wash belongs to the dark look. */
-html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band.mw-band { background: linear-gradient(180deg, #e8f3ec 0%, var(--rp-canvas) 100%); }
-html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band.mw-band::before { display: none; }
-/* Gold means «نقاط ريال+» only, so cautions and «ينتهي قريب» move from amber to a clear red. */
-html:not([data-rp-theme="dark"]) .rp-public,
-html:not([data-rp-theme="dark"]) .rp-public-portal { --rp-amber-700: #b3261e; --rp-amber-100: #fbe5e2; }
-html:not([data-rp-theme="dark"]) .rp-public .bo-line.is-warn { color: var(--rp-ink-900); font-weight: 700; }
-html:not([data-rp-theme="dark"]) .rp-public :is(.mw-band, .rp-shell-band, .mw-intro) .mw-private { color: var(--rp-ink-700); }
-
-/* ---------- Brand review (17 Nov 2026, owner: «branding senior expert will review the whole website») ----------
-   One action colour. Every button and every chosen chip is the brand's deep green var(--seal-action, var(--o-0f5a44, #0F5A44)) with white words (8:1).
-   It replaces the last black on the site (ink buttons, near-black chosen chips, black letter tiles) and the old lime
-   buttons, which washed out on white. Bright green var(--o-0a7a50, #0a7a50) stays for riyals back, gold for «نقاط ريال+»: a filled
-   button and a green figure never look alike. Decoration is neutral, so the colours keep their meaning. */
-:root { --rp-btn-bg: var(--seal-action, var(--o-0f5a44, #0F5A44)); --rp-btn-fg: #ffffff; --rp-btn-hover: #0b4a38; }
-html:not([data-rp-theme="dark"]) .rp-public,
-html:not([data-rp-theme="dark"]) .rp-public-portal { --rp-action: var(--seal-action, var(--o-0f5a44, #0F5A44)); --rp-action-hover: #0b4a38; }
-/* Buttons painted with the old ink (their own rules read --rp-green-700, and --rp-green-900 on hover). */
-html:not([data-rp-theme="dark"]) .rp-public :is(.btn-primary, .cp-cta:not(.cp-cta--ghost), .cb-apply, .ob-apply, .ib-apply, .lb-apply, .cs-apply, .wd-cta, .wb-apply, .lf-go, .lrow-apply, .bp-cta, .hco-pts-go, .rw-btn, .rp-shell-signup, .tr-open, .dh-pb-cta, .hf-cta-solid, .hf-product-link),
-html:not([data-rp-theme="dark"]) .rp-public-portal .btn-primary { --rp-green-700: var(--rp-action); --rp-green-900: var(--rp-action-hover); }
-/* Chosen chips and tabs (they read --rp-green-900). */
-html:not([data-rp-theme="dark"]) .rp-public :is(.hco-tab.is-on, .dbx-chips button[aria-pressed="true"], .hm-tabs button.is-on, .gc-pill.is-on, .mw-chip.is-on, .mw-tabs button[aria-pressed="true"], .pm-chip.is-on, .crow-chip.is-on, .wd-chip.is-on, .wz-pick.is-on) { --rp-green-900: var(--rp-action); --rp-green-700: var(--rp-action); }
-/* The old lime buttons and chips become the same green button. */
-html:not([data-rp-theme="dark"]) .rp-public :is(.ct-apply, .wc-apply, .wz-next, .wz-open, .ry-apply, a.ry-go.ry-go-link, .mw-home-go, .mw-say.is-best button, .hm-go, .hm-wallet-cta, .od-cta, .otl-cta, .br-cta, .cb-btn--lime, .save-go, .ry-chip.is-on, .mw-spend .mw-chip.is-on, .mw-hero .mw-chip.is-on) { background: var(--rp-action); border-color: var(--rp-action); color: #ffffff; filter: none; }
-html:not([data-rp-theme="dark"]) .rp-public :is(.ct-apply, .wc-apply, .wz-next, .wz-open, .ry-apply, a.ry-go.ry-go-link, .mw-home-go, .mw-say.is-best button, .hm-go, .hm-wallet-cta, .od-cta, .otl-cta, .br-cta, .cb-btn--lime, .save-go):hover { background: var(--rp-action-hover); color: #ffffff; }
-html:not([data-rp-theme="dark"]) .rp-public :is(.ct-apply, .wc-apply, .wz-next, .wz-open, .ry-apply, a.ry-go.ry-go-link, .mw-home-go, .mw-say.is-best button, .hm-go, .hm-wallet-cta, .od-cta, .otl-cta, .br-cta, .cb-btn--lime, .save-go, .ry-chip.is-on, .mw-spend .mw-chip.is-on, .mw-hero .mw-chip.is-on) :is(span, b, svg) { color: inherit; }
-/* A store or offer without a logo: a soft tile with its first letter, not a black square. */
-html:not([data-rp-theme="dark"]) .rp-public .mw-offer-pic.is-letter { background: var(--rp-surface-2); color: var(--rp-ink-900); box-shadow: inset 0 0 0 1px var(--rp-line); }
-/* A discount is riyals back: every offer percent is green, whatever the shelf (dining showed red after gold left cautions). */
-html:not([data-rp-theme="dark"]) .rp-public :is(.mw-offer-pct, .mw-offer.is-travel .mw-offer-pct, .mw-offer.is-dine .mw-offer-pct, .mw-offer.is-shop .mw-offer-pct) { background: var(--rp-money-bg); color: var(--rp-money); }
-/* Card page section heads: one calm style, so red, violet, sky and lime stop competing with the figures. */
-html:not([data-rp-theme="dark"]) .rp-public .cg-title[class*="cp-tint--"] { --cg-tint: var(--rp-surface-2); --cg-ink: var(--rp-ink-900); }
-/* «مثال» on a reward card: a white label, not a black one. */
-html:not([data-rp-theme="dark"]) .rp-public .rw-tag { background: #ffffff; color: var(--rp-ink-900); box-shadow: 0 0 0 1px rgb(16 32 26 / .12); }
-/* The footer carries the promise under the logo, instead of a stray methodology link. */
-.rp-shell-footer .rp-shell-footer-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.rp-shell-footer .rp-shell-footer-brand .rp-shell-footer-line { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.6; color: #d8ebe1; }
-/* The hero button's little icon tile: brand green with a white wallet, not a black tile. */
-html:not([data-rp-theme="dark"]) .rp-home .gh a.gh-cta .gh-app { background: linear-gradient(160deg, #157a5b, var(--o-0b4433, #0b4433)); box-shadow: none; }
-html:not([data-rp-theme="dark"]) .rp-home .gh a.gh-cta .gh-app svg { color: #ffffff; }
-/* «كيف نشتغل؟» numbers: the action green with white figures (the lime was the old accent). */
-html:not([data-rp-theme="dark"]) .hco-step-num { background: var(--rp-action); color: #ffffff; }
-/* Card tiles (alternatives, wallet result): the card sits on a light panel, its figure is a green number on white,
-   and «قيمتها لك» is a green-tinted row, not a dark green block with lime. */
-html:not([data-rp-theme="dark"]) .rp-public .ct-art { background: var(--rp-surface-2); box-shadow: inset 0 0 0 1px var(--rp-line); }
-html:not([data-rp-theme="dark"]) .rp-public .ct-art .rp-art,
-html:not([data-rp-theme="dark"]) .rp-public .ct-art .rp-public-card-face { filter: drop-shadow(0 8px 14px rgb(16 32 26 / .22)); }
-html:not([data-rp-theme="dark"]) .rp-public .ct-tags em { background: #ffffff; color: var(--rp-ink-900); box-shadow: 0 0 0 1px var(--rp-line); backdrop-filter: none; }
-html:not([data-rp-theme="dark"]) .rp-public .ct-tags em.is-money { color: var(--rp-money); }
-html:not([data-rp-theme="dark"]) .rp-public .ct-value { background: var(--rp-money-bg); color: var(--rp-ink-900); }
-html:not([data-rp-theme="dark"]) .rp-public .ct-value :is(span, small) { color: var(--rp-ink-700); }
-html:not([data-rp-theme="dark"]) .rp-public .ct-value b { color: var(--rp-money); }
-/* The header marks the page you are on with the brand green. */
-html:not([data-rp-theme="dark"]) .rp-public :is(.rp-mega-trigger[data-state=open], .rp-mega-trigger[aria-current=page]) { border-bottom-color: var(--rp-action); }
-/* The wallet result in the light look: the answers line is ink in a white box with the amount in green, and the
-   yearly total on the dark green panel is light mint (it was green on green). */
-html:not([data-rp-theme="dark"]) .rp-public .mw-asked { background: #ffffff; box-shadow: inset 0 0 0 1px var(--rp-line); }
-html:not([data-rp-theme="dark"]) .rp-public .mw-asked p { color: var(--rp-ink-900); }
-html:not([data-rp-theme="dark"]) .rp-public .mw-asked b { color: var(--rp-money); }
-html:not([data-rp-theme="dark"]) .rp-public .mw-total:not(.is-minus) .mw-total-figure { color: var(--o-7ee8b8, #7ee8b8); }
-/* The hero title keeps «بطاقتين أو ثلاث» on one line. */
-#dh-hero-title .gh-cash { white-space: nowrap; }
-
-/* ---------- Design pass (17 Nov 2026, approved «agree») ---------- */
-/* Focus mode while answering the wallet questions: only the logo stays; the menus, search and phone bar wait. */
-/* 20 Nov 2026 (Nasser's builder prompt): the same three tabs on every page, the questions included. Focus mode still
-   puts away the header's other controls and the floating helper. */
-html.rp-focus .rp-public .rp-shell-actions,
-html.rp-focus .ryp { display: none !important; }
-/* The phone hero keeps one idea; the rest of the line stays on wider screens. */
-@media (max-width: 699px) { .rp-home .gh .gh-more { display: none; } }
-/* The explore pill in the light look: a white pill with ink words. */
-html:not([data-rp-theme="dark"]) .rp-public .mw-cue { background: #ffffff; color: var(--rp-ink-900); box-shadow: 0 10px 28px rgb(16 32 26 / .22), 0 0 0 1px var(--rp-line); }
-/* 18 Nov 2026: the explore cue is a pill on phones too (Design: every button is a pill), floating just above the menu. */
-@media (max-width: 899px) {
-  :root:not(#_) .rp-public .mw-cue { inset-inline: var(--k-s3); width: auto; bottom: calc(4rem + env(safe-area-inset-bottom) + var(--k-s2)); border-radius: var(--k-r-pill); }
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
-/* ---------- 17 Nov 2026 (loop 1): offer tiles in the light look ----------
-   The dark look made the whole tile the link and hid the button's words; in the light look the button stays, so it
-   says what it does («افتح العرض»). A shop without a logo shows its first letter on a square, not a cut strip. */
-html:not([data-rp-theme="dark"]) .rp-public .mw-offer-go-t { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
-html:not([data-rp-theme="dark"]) .rp-public .mw-offer-pic.is-letter { aspect-ratio: 1; font-size: 24px; line-height: 1; }
-/* With its words, the button sits under the offer's text on wide screens (the first column only fits the letter). */
-@media (min-width: 900px) {
-  html:not([data-rp-theme="dark"]) .rp-public :is(.ot-list, .mw-results) a.mw-offer-go { grid-column: 2 / -1; justify-self: start; }
+@keyframes bloom {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 217, 138, 0.9);
+  }
+  100% {
+    box-shadow: 0 0 44px 8px rgba(255, 217, 138, 0.35);
+  }
 }
 
-/* ---------- 17 Nov 2026: loop-1 design brief (Head of Design), clean-ups on the pages loop 1 touches ----------
-   Values come from the kit tokens (components/kit/tokens.css). */
-/* §1 (bug): the title band painted every button ink, the questions' main button too: ink on green, 2.1:1. */
-html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band .btn-primary { color: var(--k-on-action); }
-/* (release A, 18 Nov) the same white on hover, and a disabled one reads as a white button with a border. */
-html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band .btn-primary:hover { color: var(--k-on-action); }
-html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band .btn-primary:disabled { background: var(--k-surface); color: var(--k-ink-2); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-control); opacity: 1; }
-html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band .btn-primary.mw-q-next { border-radius: var(--k-r-pill); background: var(--k-action); }
-html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band .btn-primary.mw-q-next:hover { background: var(--k-panel); }
-html:not([data-rp-theme="dark"]) .rp-public .rp-shell-band .btn-primary.mw-q-next:disabled { background: var(--k-surface); color: var(--k-ink-2); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-control); opacity: 1; }
-/* §5 clean-ups on the parts of the wallet that are not on the kit yet (the detailed questions, the wide result, the
-   explore parts). Selectors carry :not(#_) like the kit, so they win over the older rules. */
-:root:not(#_) .mw-band .mw-q-bar { background: var(--k-line); }
-:root:not(#_) .mw-band .mw-q-bar i { background: var(--k-action); }
-:root:not(#_) .mw-band .mw-q-amount:focus-within { border-color: var(--k-action); box-shadow: 0 0 0 var(--k-s1) var(--k-chosen); }
-:root:not(#_) .mw-band .mw-q-choice.is-on { border-color: var(--k-action); background: var(--k-chosen); }
-:root:not(#_) .mw-band .mw-chip.is-on, :root:not(#_) .mw-chip.is-on { border-color: var(--k-action); background: var(--k-action); color: var(--k-on-action); }
-/* Spend is never green or lime: white on the confirm screen's panel, ink on the wide result. */
-:root:not(#_) .mw-q-total b { color: var(--k-on-action); }
-:root:not(#_) .mw-band .mw-asked b { color: var(--k-ink); }
-/* Riyals back on a panel are mint. */
-:root:not(#_) .mw-q-run-net b { color: var(--k-money-on-panel); }
-/* «تقدير»: the neutral label, not a warning. */
-:root:not(#_) .mw-q-guess { background: var(--k-label-bg); color: var(--k-label-text); font-size: var(--k-fs-caption); font-weight: var(--k-w-semi); }
-/* «قدّم الآن» is the action colour everywhere, in a pill. */
-:root:not(#_) .rp-public :is(a.btn-primary.mw-apply, a.mw-tile-apply) { border-radius: var(--k-r-pill); background: var(--k-action); color: var(--k-on-action); }
-:root:not(#_) .rp-public a.btn-outline.mw-apply { border-radius: var(--k-r-pill); }
-/* Every button in the wallet's title band is a pill (the confirm «صمّم محفظتي» had 4 px corners). */
-:root:not(#_) .rp-public .mw-band :is(.btn-primary, .btn-outline, .btn-secondary) { border-radius: var(--k-r-pill); }
-/* The detailed questions on the kit's type scale: 13 · 15 · 17 · 20 · 26 · 32. */
-:root:not(#_) .rp-public .mw-band.mw-ask h1 { font-size: var(--k-fs-title); }
-:root:not(#_) .rp-public .mw-band.mw-ask nav :is(a, span, li) { font-size: var(--k-fs-caption); }
-:root:not(#_) .rp-public .mw-band .mw-q { font-size: var(--k-fs-section); }
-:root:not(#_) .rp-public .mw-band :is(.mw-q-hint, .mw-q-run-net, .mw-q-amount span, .mw-q-sum) { font-size: var(--k-fs-body); }
-:root:not(#_) .rp-public .mw-band .mw-q-amount input { font-size: var(--k-fs-figure); }
-:root:not(#_) .rp-public .mw-q-total b { font-size: var(--k-fs-figure); }
-/* The result's explore parts on the type scale too. */
-:root:not(#_) .rp-public .mw-results :is(dt, .mw-basis, .mw-kinds dd span) { font-size: var(--k-fs-caption); }
-:root:not(#_) .rp-public .mw-results :is(#mw-explore-title, .mw-tile2 strong, .mw-part-title, .mw-part-title b) { font-size: var(--k-fs-section); }
-:root:not(#_) .rp-public .mw-results .mw-disclaimer { font-size: var(--k-fs-caption); }
-:root:not(#_) .rp-public .mw-results .mw-kinds dd b { font-size: var(--k-fs-section); }
-:root:not(#_) .rp-public .mw-results .mw-card :is(.mw-card-role, .mw-card-bank, .mw-pay b, .mw-pay i, .mw-card-line, .mw-card-links a, .mw-card-links button) { font-size: var(--k-fs-caption); }
-:root:not(#_) .rp-public .mw-results .mw-card h3 { font-size: var(--k-fs-strong); }
-:root:not(#_) .rp-public .mw-results .mw-shops-link b { font-size: var(--k-fs-strong); }
-:root:not(#_) .rp-public .mw-results :is(.mw-verdict, .mw-perk-k, .mw-perk-tags span, .mw-perk-source, .mw-perk-source a, .mw-perk-source span, .mw-card-bank) { font-size: var(--k-fs-caption); }
-:root:not(#_) .rp-public .mw-results .mw-perk-stats b { font-size: var(--k-fs-section); }
-:root:not(#_) .rp-public .mw-results .mw-perk-card h3 { font-size: var(--k-fs-strong); }
-/* No lime on the wide result either: the figures floating by the phone are ink on white; the «مقترحة» tag is the label. */
-:root:not(#_) .rp-public .mw-float { background: var(--k-surface); box-shadow: inset 0 0 0 var(--k-line-w) var(--k-line); }
-:root:not(#_) .rp-public .mw-float span { color: var(--k-ink-2); }
-:root:not(#_) .rp-public .mw-float b { color: var(--k-ink); }
-:root:not(#_) .rp-public .mw-screen-head b i { background: var(--k-label-bg); color: var(--k-label-text); }
-
-/* Menu pages (/offers, /cards): on phones the menu bar says where you are, so the trail shows on computers only
-   (Design, 18 Nov 2026). Store and card pages keep their way back. */
-@media (max-width: 899px) {
-  .rp-crumbs-wide { display: none; }
+@keyframes seal-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-/* 28 Nov 2026: the sign-in form drew broken on the live site (its title squeezed beside its fields). The form's own
- * parts are named «cl-card», «cl-main»… and so are the rows of our cards list (card-line.css), whose rules are
- * unlayered and so beat the form's layered ones. Inside the form, those names go back to the form's own styles. */
-.rp-clerk-card :is(.cl-card, .cl-main, .cl-actions, .cl-table, .cl-section, .cl-sections, .cl-panel, .cl-label, .cl-item, .cl-cell, .cl-close, .cl-more, .cl-tools, .cl-toggle, .cl-id, .cl-art, .cl-cta, .cl-fee, .cl-best, .cl-offer, .cl-reward, .cl-lead, .cl-site, .cl-kind, .cl-sort, .cl-flag, .cl-chev, .cl-fav, .cl-apply, .cl-compare, .cl-facts, .cl-points, .cl-ribbon) {
-  all: revert-layer;
+.rise {
+  animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.seal-spin {
+  animation: seal-spin 40s linear infinite;
+}
+
+.fill-bar {
+  transform-origin: right;
+  animation: fill 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .fill-bar {
+    animation: none;
+  }
 }

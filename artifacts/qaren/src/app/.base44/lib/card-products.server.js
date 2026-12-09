@@ -1,0 +1,94 @@
+/**
+ * The card catalog is a curated list of real Saudi card products.
+ * The advisor works on percentages, so points and miles are converted to an
+ * effective cashback percentage before a product enters the mix.
+ */
+
+const BANK_COLORS = {
+  alrajhi: "#1F6F5C",
+  snb: "#2E5AAC",
+  riyad: "#8C2F39",
+  sab: "#1B4F72",
+  bsf: "#6B4E9B",
+  alinma: "#0F6E6E",
+  alinmapay: "#14707A",
+  albilad: "#2C3E50",
+  anb: "#9A6B12",
+  aljazira: "#3B5B8C",
+  enbd: "#7A1F2B",
+  saib: "#4A5D23",
+  amex: "#2B2B2B",
+  stcbank: "#B03A2E",
+  mobilypay: "#1D6FA5",
+};
+
+// App category → column in the catalog.
+const RATE_MAP = {
+  groceries: "earn_groceries",
+  dining: "earn_dining",
+  transport: "earn_fuel",
+  entertainment: "earn_online",
+  bills: "earn_other",
+  shopping: "earn_shopping",
+  travel: "earn_travel",
+  other: "earn_other",
+};
+
+const MILE_VALUE = 0.02; // SAR per mile, a conservative airline-mile value
+const UNKNOWN_POINT_VALUE = 0.003; // SAR per point when the catalog has no valuation
+
+/**
+ * Points and miles cards publish one conversion per card, while their category
+ * numbers are quoted in points — not percentages — so a single valued rate is
+ * used for the whole card instead of overstating any category.
+ */
+function programRate(product) {
+  if (product.miles_program) {
+    const miles = Number(product.miles_per_riyal || 0);
+    return miles > 0 ? Math.round(miles * MILE_VALUE * 100 * 100) / 100 : null;
+  }
+  if (product.points_program) {
+    const points = Number(product.points_per_riyal || 0);
+    if (points <= 0) return null;
+    const value = Number(product.point_value_sar || 0) || UNKNOWN_POINT_VALUE;
+    return Math.round(points * value * 100 * 100) / 100;
+  }
+  return null;
+}
+
+/** Maps a stored catalog product onto the shape the advisor expects. */
+export function toAdvisorCard(product) {
+  const card = {
+    id: product.id,
+    slug: product.slug,
+    miles_program: product.miles_program || null,
+    points_program: product.points_program || null,
+    name: product.name_ar || product.name_en || product.slug,
+    issuer: product.bank_ar || product.bank_en || "",
+    network: product.network || null,
+    annual_fee: Number(product.annual_fee || 0),
+    color: BANK_COLORS[product.bank_slug] || "#F36B4F",
+    perks: product.summary_ar || "",
+    is_active: product.status !== "discontinued",
+    bank_slug: product.bank_slug,
+    card_type: product.card_type,
+    rating: product.rating,
+    lounge_access: Boolean(product.lounge_access),
+    cashback_rate: product.cashback_rate,
+    categories: product.categories ?? [],
+    apply_url: product.apply_url,
+    image_url: product.image_url || null,
+  };
+  const flat = programRate(product);
+  for (const [key, field] of Object.entries(RATE_MAP)) {
+    card[`reward_${key}`] = flat ?? Number(product[field] || 0);
+  }
+  return card;
+}
+
+/** Reads the whole catalog (one page covers it) and maps it for the advisor. */
+export async function loadCardCatalog(base44) {
+  const page = await base44.entities.CardProduct.list({ sort: "-net_value", limit: 400 });
+  const items = Array.isArray(page) ? page : page?.items ?? [];
+  return items.map(toAdvisorCard);
+}

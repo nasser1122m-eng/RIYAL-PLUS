@@ -1,0 +1,116 @@
+import { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/app/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
+import { Input } from "@/app/components/ui/input";
+import { base44 } from "@/app/api/base44Client";
+import { cn } from "@/app/lib/utils";
+
+const CYCLES = [
+  { value: "monthly", label: "شهري" },
+  { value: "yearly", label: "سنوي" },
+  { value: "weekly", label: "أسبوعي" },
+];
+
+export default function SubscriptionEditDialog({ subscription, open, onOpenChange, onSaved }) {
+  const [amount, setAmount] = useState("");
+  const [cycle, setCycle] = useState("monthly");
+  const [renewal, setRenewal] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!subscription) return;
+    setAmount(String(subscription.amount ?? ""));
+    setCycle(subscription.cycle || "monthly");
+    setRenewal(subscription.next_renewal || "");
+  }, [subscription?.id, open]);
+
+  const save = async () => {
+    const price = Number(amount);
+    if (!Number.isFinite(price) || price <= 0) {
+      toast.error("أدخل مبلغاً أكبر من صفر");
+      return;
+    }
+    setBusy(true);
+    try {
+      await base44.entities.Subscription.update(subscription.id, {
+        amount: price,
+        cycle,
+        next_renewal: renewal || undefined,
+      });
+      toast.success(`تم تحديث ${subscription.name}`);
+      onOpenChange(false);
+      onSaved?.();
+    } catch (error) {
+      toast.error("تعذّر التحديث", { description: error?.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="rounded-[26px] sm:max-w-[420px]">
+        <DialogHeader>
+          <DialogTitle className="text-[18px] font-extrabold tracking-tight">{subscription?.name}</DialogTitle>
+          <DialogDescription className="text-[12.5px]">
+            صحّح ما يظهر في كشف بنكك لتبقى حسابات التوفير دقيقة.
+          </DialogDescription>
+        </DialogHeader>
+
+        <label className="block">
+          <span className="eyebrow">المبلغ (ر.س)</span>
+          <Input
+            type="number"
+            step="0.01"
+            inputMode="decimal"
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+            className="mt-2 h-11 rounded-2xl font-semibold"
+          />
+        </label>
+
+        <div className="mt-3">
+          <span className="eyebrow">دورة الفوترة</span>
+          <div className="mt-2 flex gap-2">
+            {CYCLES.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setCycle(option.value)}
+                className={cn(
+                  "flex-1 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold transition-all",
+                  cycle === option.value
+                    ? "border-brand bg-brand text-white"
+                    : "border-ink/[0.08] bg-white text-ink-soft hover:border-ink/20",
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <label className="mt-3 block">
+          <span className="eyebrow">التجديد القادم</span>
+          <Input
+            type="date"
+            value={renewal}
+            onChange={(event) => setRenewal(event.target.value)}
+            className="mt-2 h-11 rounded-2xl"
+          />
+        </label>
+
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
+            إلغاء
+          </Button>
+          <Button onClick={save} disabled={busy} className="rounded-full px-5">
+            {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null} حفظ
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

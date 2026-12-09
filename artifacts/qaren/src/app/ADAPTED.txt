@@ -1,0 +1,5 @@
+# Files changed by hand after the import (scripts/import-base44-look.mjs leaves them alone).
+components/dashboard/SpendTrendChart.jsx
+components/dashboard/CategoryDonut.jsx
+components/ui/image.jsx
+components/NotFound.jsx
