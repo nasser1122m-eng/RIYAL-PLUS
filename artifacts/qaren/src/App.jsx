@@ -6,6 +6,7 @@ import { MonthProvider } from "@/app/components/MonthProvider";
 import { Toaster } from "@/app/components/ui/sonner";
 import NotFound from "@/app/components/NotFound";
 import Landing from "@/app/pages/landing";
+import { Privacy, Terms } from "@/app/pages/legal";
 import { Route as Home } from "@/app/pages/index";
 import { Route as Engine } from "@/app/pages/engine";
 import { Route as Transactions } from "@/app/pages/transactions";
@@ -59,6 +60,12 @@ export default function App() {
       <Switch>
         <Route path="/">
           <Landing />
+        </Route>
+        <Route path="/privacy">
+          <Privacy />
+        </Route>
+        <Route path="/terms">
+          <Terms />
         </Route>
         <Route path="/app" nest>
           <TheApp />

@@ -194,6 +194,11 @@ function AccountsPage() {
         </div>
       </section>
 
+      <p className="flex justify-center gap-5 text-[12.5px] text-ink-faint">
+        <a href="/privacy" className="inline-flex min-h-[44px] items-center underline underline-offset-4">الخصوصية</a>
+        <a href="/terms" className="inline-flex min-h-[44px] items-center underline underline-offset-4">الشروط</a>
+      </p>
+
       <ImportCsvDialog open={csvOpen} onOpenChange={setCsvOpen} onImported={load} />
 
       <Dialog open={asking != null} onOpenChange={(value) => !value && setAsking(null)}>

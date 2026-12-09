@@ -19,7 +19,7 @@ export default function EngineHero({ savings, cardSavings, subscriptionSavings, 
         </p>
         <p className="num mt-2 text-[44px] font-black leading-[1.05] sm:text-[54px]">{money(savings)}</p>
         <p className="mt-1.5 text-[12.5px] leading-[1.7] text-white/70">
-          توفير سنوي ممكن إن اتّبعت توصيات المحرك
+          توفير سنوي تقديري إن اتّبعت التوصيات · عوائد البطاقات حسب شروط البنك
         </p>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">

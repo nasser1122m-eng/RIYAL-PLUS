@@ -198,6 +198,10 @@ export default function Landing() {
           <h2 className="text-[34px] font-bold leading-[1.2] sm:text-[48px]">يطلع منك ريال…<br />يرجع لك <span className="text-brand">ريال+</span></h2>
           <div className="mt-7 flex justify-center"><Try /></div>
           <p className="mt-4 text-[13px] text-white/55">مجاناً · بدون تسجيل · كشفك ما يطلع من جوالك</p>
+          <p className="mt-8 flex justify-center gap-5 text-[13px] text-white/55">
+            <Link href="/privacy" className="inline-flex min-h-[44px] items-center underline underline-offset-4">الخصوصية</Link>
+            <Link href="/terms" className="inline-flex min-h-[44px] items-center underline underline-offset-4">الشروط</Link>
+          </p>
         </section>
       </main>
     </div>

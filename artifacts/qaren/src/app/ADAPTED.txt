@@ -23,3 +23,5 @@ pages/subscriptions.jsx
 pages/transactions.jsx
 components/MonthProvider.jsx
 components/subscriptions/SavingsOpportunities.jsx
+components/engine/EngineHero.jsx
+components/dashboard/SavingsOpportunities.jsx

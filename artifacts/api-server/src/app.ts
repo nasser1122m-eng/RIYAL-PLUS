@@ -172,12 +172,15 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
     ["/rayyan", "/my-wallet"],
     ["/v2", "/"],
   ];
+  const knownNow = new Set(["", "app", "privacy", "terms"]);
   app.get(/^(?!\/api(\/|$)).*/, (req, res, next) => {
-    const to = moved.find(([from]) => req.path === from || req.path.startsWith(`${from}/`))?.[1];
-    if (to) return res.redirect(301, to);
-    if (hidden.some((h) => req.path === h || req.path.startsWith(`${h}/`))) return res.redirect(302, "/browse");
-    const old = retired.find(([from]) => req.path === from || req.path.startsWith(`${from}/`))?.[1];
-    if (old) return res.redirect(302, old);
+    // 9 Dec 2026 (the owner: the new site replaces the old one): the site is now a front page and the app under
+    // «/app». Every address of the older site opens the front page, with a temporary redirect.
+    void moved;
+    void hidden;
+    void retired;
+    const first = req.path.split("/").filter(Boolean)[0] ?? "";
+    if (first && !first.includes(".") && !knownNow.has(first) && knownFirst.has(first)) return res.redirect(302, "/");
     next();
   });
   // An address that leads to no page answers 404 (the website still shows its own «الصفحة غير موجودة» page), so
@@ -219,7 +222,7 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
   app.get(/^(?!\/api(\/|$)).*/, async (req, res, next) => {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
     const parts = req.path.split("/").filter(Boolean);
-    let missing = !knownFirst.has(parts[0] ?? "");
+    let missing = !knownNow.has(parts[0] ?? "");
     if (!missing && parts[0] === "cards" && parts.length === 2 && parts[1] !== "compare") {
       try {
         const slug = decodeURIComponent(parts[1]);

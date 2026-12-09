@@ -103,11 +103,15 @@ export interface SitemapRecords {
   marketIndexMonths: { month: string; publishedAt?: Date | string | null }[];
 }
 
+const NEW_SITE = true;
+
 export function isPrivatePath(path: string): boolean {
   return PRIVATE_PATH_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
 }
 
 export function sitemapEntries(records: SitemapRecords): SitemapEntry[] {
+  // 9 Dec 2026: the new site has a front page, the app, and its two legal pages. The older site's pages are gone.
+  if (NEW_SITE) return ["/", "/app", "/privacy", "/terms"].map((path) => ({ path }));
   const seg = (s: string | number) => encodeURIComponent(String(s));
   const entries: SitemapEntry[] = [
     ...STATIC_PUBLIC_PATHS.map((path) => ({ path })),

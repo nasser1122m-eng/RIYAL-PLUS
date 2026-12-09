@@ -56,7 +56,7 @@ export default function SavingsOpportunities({ cardMix, subscriptions }) {
         <>
           <p className="num relative mt-2 text-[40px] font-black leading-[1.1]">{money(total)}</p>
           <p className="relative mt-1.5 text-[12.5px] leading-[1.7] text-white/85">
-            توفير سنوي ممكن مقابل ما تدفعه اليوم
+            توفير سنوي تقديري · عوائد البطاقات حسب شروط البنك
           </p>
         </>
       ) : (
