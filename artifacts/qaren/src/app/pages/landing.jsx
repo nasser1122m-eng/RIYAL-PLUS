@@ -1,14 +1,41 @@
 // The site's front page: what ريال+ does, said simply, and one way in: «جرّب ريال+». The app is the next layer
 // (/app). The figures in the phone are the sample statement's own results, and say they are an example.
-import { ArrowLeft, CreditCard, FileUp, LockKeyhole, PieChart, Repeat, Sparkles, UserRoundX } from "lucide-react";
+import { ArrowLeft, CreditCard, FileUp, LockKeyhole, PieChart, Plus, Repeat, Sparkles, UserRoundX } from "lucide-react";
 import { Link } from "wouter";
 
 const APP = "/app";
 
+const Bars = () => (
+  <div className="space-y-2">
+    {[["بقالة", "88%"], ["تسوق", "64%"], ["مطاعم", "36%"]].map(([name, w]) => (
+      <div key={name} className="flex items-center gap-2 text-[11px] font-semibold text-ink-soft">
+        <span className="w-10 shrink-0">{name}</span>
+        <span className="h-2 flex-1 overflow-hidden rounded-full bg-white"><i className="block h-full rounded-full bg-brand" style={{ width: w }} /></span>
+      </div>
+    ))}
+  </div>
+);
+const Swap = () => (
+  <div className="space-y-1.5 text-[11.5px] font-semibold">
+    <div className="flex items-center justify-between rounded-2xl bg-white px-3 py-2 text-ink-soft"><span>Netflix Premium</span><span className="num line-through">71 ر.س</span></div>
+    <div className="flex items-center justify-between rounded-2xl bg-white px-3 py-2 text-ink"><span>Netflix Standard</span><span className="num rounded-full bg-[#FFE9B8] px-2 py-0.5 text-[#8A5A00]">يوفّر 264 بالسنة</span></div>
+  </div>
+);
+const Pick = () => (
+  <div className="space-y-1.5 text-[11.5px] font-semibold">
+    {[["بقالة", "بطاقة البقالة"], ["مطاعم", "بطاقة المطاعم"], ["بنزين", "بطاقة البنزين"]].map(([cat, card]) => (
+      <div key={cat} className="flex items-center justify-between rounded-2xl bg-white px-3 py-2">
+        <span className="text-ink-soft">{cat}</span>
+        <span className="flex items-center gap-1.5 text-ink"><i className="h-3 w-5 rounded-[4px] bg-ink" />{card}</span>
+      </div>
+    ))}
+  </div>
+);
+
 const DOES = [
-  { Icon: PieChart, title: "وين تروح فلوسك", body: "صرفك مرتّب حسب البند: بقالة، مطاعم، بنزين، تسوق. وتحط ميزانية لكل بند." },
-  { Icon: Repeat, title: "اشتراكاتك وفواتيرك", body: "نطلّع لك كل دفعة تتكرر، ومعها خطة أرخص من أسعار الشركات نفسها إن وُجدت." },
-  { Icon: CreditCard, title: "البطاقة الأنسب لصرفك", body: "نقارن صرفك الفعلي مع 156 بطاقة في السوق السعودي، حسب شروط كل بنك." },
+  { Icon: PieChart, title: "وين تروح فلوسك", body: "صرفك مرتّب حسب البند، وميزانية لكل بند.", Show: Bars },
+  { Icon: Repeat, title: "اشتراكاتك وفواتيرك", body: "كل دفعة تتكرر، ومعها خطة أرخص من أسعار الشركة نفسها.", Show: Swap },
+  { Icon: CreditCard, title: "البطاقة الأنسب لصرفك", body: "صرفك الفعلي مقابل 156 بطاقة، حسب شروط كل بنك.", Show: Pick },
 ];
 
 const STEPS = [
@@ -44,7 +71,7 @@ function Phone() {
           <i className="flex-[18] bg-[#FFD98A]" />
           <i className="flex-[30] bg-white/25" />
         </div>
-        <p className="mt-2 text-[10px] text-white/55">تسوق · بقالة · اشتراكات · باقي البنود</p>
+        <p className="mt-2 text-[10px] text-white/55">مقسّم حسب البند</p>
       </div>
       <div className="mt-2.5 rounded-[22px] bg-brand p-4 text-white">
         <p className="text-[10px] font-bold text-white/75">تقدر توفّر</p>
@@ -53,7 +80,7 @@ function Phone() {
       <div className="mt-2.5 space-y-2 rounded-[22px] bg-white p-3.5">
         {[
           ["Netflix: انزل إلى Standard", "264"],
-          ["Spotify: يكفيك YouTube Music", "288"],
+          ["Spotify: يكفيك YouTube", "288"],
           ["شاهد: الباقة الأرخص", "384"],
         ].map(([name, saves]) => (
           <div key={name} className="flex items-center justify-between gap-2 text-[10.5px]">
@@ -74,8 +101,12 @@ const Try = ({ className = "" }) => (
 
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-[#FFF4EC] text-ink">
-      <header className="mx-auto flex w-full max-w-[1080px] items-center justify-between px-5 py-5">
+    <div className="relative min-h-screen overflow-x-clip bg-[#FFF4EC] text-ink">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[760px] overflow-hidden" aria-hidden>
+        <i className="absolute -top-24 right-[-90px] h-[420px] w-[420px] rounded-full bg-[radial-gradient(#ffb59f,transparent_70%)] opacity-55 blur-[70px] [animation:drift_9s_ease-in-out_infinite_alternate]" />
+        <i className="absolute left-[-120px] top-[240px] h-[460px] w-[460px] rounded-full bg-[radial-gradient(#ffd98a,transparent_70%)] opacity-50 blur-[70px] [animation:drift_11s_ease-in-out_infinite_alternate-reverse]" />
+      </div>
+      <header className="relative mx-auto flex w-full max-w-[1080px] items-center justify-between px-5 py-5">
         <span className="flex items-center gap-2.5 text-[19px] font-bold">
           <span className="grid h-10 w-10 place-items-center rounded-[14px] bg-brand text-white shadow-[0_8px_20px_rgba(243,107,79,0.35)]">
             <Sparkles className="h-[18px] w-[18px]" />
@@ -88,9 +119,9 @@ export default function Landing() {
       </header>
 
       <main>
-        <section className="mx-auto grid w-full max-w-[1080px] items-center gap-10 px-5 pb-16 pt-8 lg:grid-cols-2 lg:pb-24 lg:pt-16">
+        <section className="relative mx-auto grid w-full max-w-[1080px] items-center gap-12 px-5 pb-16 pt-8 lg:grid-cols-2 lg:pb-24 lg:pt-16">
           <div>
-            <h1 className="text-[44px] font-bold leading-[1.15] sm:text-[60px]">
+            <h1 className="text-[48px] font-bold leading-[1.12] sm:text-[68px]">
               <span className="text-brand">وين يضيع</span> ريالك؟
             </h1>
             <p className="mt-4 max-w-[30ch] text-[17px] leading-[1.8] text-ink-soft">
@@ -105,18 +136,36 @@ export default function Landing() {
               <li className="flex items-center gap-1.5"><UserRoundX className="h-4 w-4 text-brand" />بدون كلمة مرور البنك</li>
             </ul>
           </div>
-          <Phone />
+          <div className="relative mx-auto">
+            <Phone />
+            <span className="rise absolute -left-3 top-[46%] flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-[12px] font-bold text-ink shadow-[0_14px_30px_rgba(56,45,54,0.16)] sm:-left-10">
+              <Sparkles className="h-3.5 w-3.5 text-brand" /> لقينا 12 دفعة تتكرر
+            </span>
+          </div>
+        </section>
+
+        <section className="relative mx-auto w-full max-w-[1080px] px-5 pb-14">
+          <div className="grid grid-cols-3 divide-x divide-x-reverse divide-white/10 rounded-[30px] bg-ink px-2 py-6 text-center text-white">
+            {[["115", "عملية انقرت"], ["12", "دفعة تتكرر"], ["936", "ر.س توفير بالسنة"]].map(([n, label]) => (
+              <div key={label} className="px-2">
+                <p className="num text-[28px] font-bold leading-none sm:text-[40px]">{n}</p>
+                <p className="mt-2 text-[11.5px] text-white/60 sm:text-[13px]">{label}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-center text-[12px] text-ink-faint">مثال: نتيجة الكشف التجريبي اللي تقدر تجرّبه بنفسك.</p>
         </section>
 
         <section className="bg-white py-14 lg:py-20">
           <div className="mx-auto w-full max-w-[1080px] px-5">
             <h2 className="text-[28px] font-bold sm:text-[36px]">وش يسوي لك ريال+</h2>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
-              {DOES.map(({ Icon, title, body }) => (
-                <article key={title} className="rounded-[28px] bg-[#FFF4EC] p-6">
+              {DOES.map(({ Icon, title, body, Show }) => (
+                <article key={title} className="flex flex-col rounded-[28px] bg-[#FFF4EC] p-6">
                   <span className="grid h-11 w-11 place-items-center rounded-[15px] bg-white text-brand"><Icon className="h-5 w-5" /></span>
                   <h3 className="mt-4 text-[18px] font-bold">{title}</h3>
                   <p className="mt-2 text-[14px] leading-[1.9] text-ink-soft">{body}</p>
+                  <div className="mt-auto pt-5" aria-hidden><Show /></div>
                 </article>
               ))}
             </div>
@@ -141,21 +190,24 @@ export default function Landing() {
         <section className="bg-white py-14 lg:py-20">
           <div className="mx-auto w-full max-w-[720px] px-5">
             <h2 className="text-[28px] font-bold sm:text-[36px]">الأسئلة المتكررة</h2>
-            <dl className="mt-6 divide-y divide-ink/[0.07]">
-              {FAQ.map(([q, a]) => (
-                <div key={q} className="py-5">
-                  <dt className="text-[16px] font-bold">{q}</dt>
-                  <dd className="mt-1.5 text-[14px] leading-[1.9] text-ink-soft">{a}</dd>
-                </div>
+            <div className="mt-6 space-y-2.5">
+              {FAQ.map(([q, a], index) => (
+                <details key={q} open={index === 0} className="group rounded-[22px] bg-[#FFF4EC] px-5 py-1">
+                  <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 text-[15.5px] font-bold [&::-webkit-details-marker]:hidden">
+                    {q}
+                    <Plus className="h-4 w-4 shrink-0 text-brand transition-transform group-open:rotate-45" />
+                  </summary>
+                  <p className="pb-4 text-[14px] leading-[1.9] text-ink-soft">{a}</p>
+                </details>
               ))}
-            </dl>
+            </div>
           </div>
         </section>
 
         <section className="bg-ink px-5 py-16 text-center text-white lg:py-24">
           <h2 className="text-[34px] font-bold leading-[1.2] sm:text-[48px]">يطلع منك ريال…<br />يرجع لك <span className="text-brand">ريال+</span></h2>
           <div className="mt-7 flex justify-center"><Try /></div>
-          <p className="mt-4 text-[13px] text-white/55">مجاناً · بدون تسجيل</p>
+          <p className="mt-4 text-[13px] text-white/55">مجاناً · بدون تسجيل · كشفك ما يطلع من جوالك</p>
         </section>
       </main>
     </div>
