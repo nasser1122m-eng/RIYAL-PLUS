@@ -1,3 +1,5 @@
+// Adapted for ريال+: the rows come from statements, so a visit opens on the latest month that has rows (the
+// calendar month is often still empty), unless he picked a month himself.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@/app/shim/start";
 import { monthKey } from "@/app/lib/format";
@@ -15,10 +17,20 @@ export function MonthProvider({ children }) {
   const [month, setMonthState] = useState(() => monthKey());
   const [months, setMonths] = useState([]);
 
+  const picked = useRef(false);
+
   const refreshMonths = useCallback(async () => {
     try {
       const result = await fnRef.current();
-      setMonths(result?.months ?? []);
+      const list = result?.months ?? [];
+      setMonths(list);
+      setMonthState((current) => {
+        const filled = list.filter((row) => row.count > 0).map((row) => row.month).sort();
+        if (!filled.length || filled.includes(current)) return current;
+        // A month he chose stays, unless its rows are gone (a statement was removed).
+        if (picked.current && current === monthKey()) return current;
+        return filled[filled.length - 1];
+      });
     } catch {
       /* the selector falls back to the calendar month */
     }
@@ -27,7 +39,10 @@ export function MonthProvider({ children }) {
   useEffect(() => {
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY);
-      if (stored && /^\d{4}-\d{2}$/.test(stored)) setMonthState(stored);
+      if (stored && /^\d{4}-\d{2}$/.test(stored)) {
+        setMonthState(stored);
+        picked.current = true;
+      }
     } catch {
       /* storage can be blocked */
     }
@@ -36,6 +51,7 @@ export function MonthProvider({ children }) {
 
   const setMonth = useCallback((value) => {
     if (!value) return;
+    picked.current = true;
     setMonthState(value);
     try {
       window.localStorage.setItem(STORAGE_KEY, value);

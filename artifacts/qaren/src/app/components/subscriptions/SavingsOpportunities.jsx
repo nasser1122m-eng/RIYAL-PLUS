@@ -1,3 +1,5 @@
+// Adapted for ريال+: on a phone each name takes its own line (a catalogue plan's name is a sentence, and two
+// names side by side were cut to a few letters).
 import { ArrowLeft, Loader2, Sparkles } from "lucide-react";
 import { money } from "@/app/lib/format";
 import { monthlyOf } from "@/app/lib/subscription-metrics";
@@ -36,18 +38,20 @@ export default function SavingsOpportunities({ rows, savingTotal, onFindCheaper,
           {rows.slice(0, 5).map(({ sub, best }) => (
             <div
               key={sub.id}
-              className="flex flex-wrap items-center gap-4 rounded-[22px] bg-[#FFF4EC] px-4 py-4 sm:flex-nowrap"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-[22px] bg-[#FFF4EC] px-4 py-4 sm:flex-nowrap sm:gap-4"
             >
-              <div className="min-w-0 flex-1">
-                <b className="block truncate text-[14px] font-extrabold text-ink">{sub.name}</b>
+              <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
+                <b className="block text-[14px] font-extrabold text-ink sm:truncate">{sub.name}</b>
                 <small className="num text-[12px] text-ink-faint">
                   {money(monthlyOf(sub), { decimals: 2 })} / شهر حالياً
                 </small>
               </div>
               <ArrowLeft className="hidden h-[22px] w-[22px] shrink-0 text-brand sm:block" strokeWidth={2.6} />
-              <div className="min-w-0 flex-1">
-                <b className="block truncate text-[14px] font-extrabold text-brand-deep">{best.name}</b>
-                <small className="num text-[12px] text-ink-faint">{money(best.price, { decimals: 2 })} / شهر</small>
+              <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
+                <b className="block text-[14px] font-extrabold text-brand-deep sm:truncate">{best.name}</b>
+                <small className="num text-[12px] text-ink-faint">
+                  {Number(best.price) > 0 ? `${money(best.price, { decimals: 2 })} / شهر` : "بدون دفع إضافي"}
+                </small>
               </div>
               <span className="chip shrink-0 bg-[#FFE9B8] text-[#8A5A00]">
                 يوفّر {money(best.savings_per_year)}/سنة

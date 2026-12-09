@@ -10,7 +10,7 @@
 //
 // A file listed in ADAPTED was changed by hand after the first import: the script leaves it alone and
 // says so, so a later import cannot undo that work without someone looking.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -26,7 +26,7 @@ const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "artifacts", "qa
 const UI = ["button.jsx", "dialog.jsx", "input.jsx", "popover.jsx", "dropdown-menu.jsx", "image.jsx", "image-helpers.js", "sonner.jsx"];
 const LIB = [
   "banks.js", "card-advisor.server.js", "card-products.server.js", "cashback-fns.js", "cashback-meta.js", "categories.js",
-  "csv.js", "engine-fns.js", "engine.server.js", "format.js", "geo.js", "import-fns.js", "savings-fns.js", "server-fns.js",
+  "engine-fns.js", "engine.server.js", "format.js", "geo.js", "import-fns.js", "savings-fns.js", "server-fns.js",
   "spend.server.js", "subscription-metrics.js", "utils.js", "wallet-fns.js",
 ];
 const SKIP_COMPONENTS = new Set(["auth", "ui", "DefaultCatchBoundary.jsx", "NotFound.jsx"]);
@@ -46,14 +46,18 @@ const rewrite = (code) =>
     .replaceAll('"@tanstack/react-router"', '"@/app/shim/router"')
     .replaceAll('"@tanstack/react-start"', '"@/app/shim/start"');
 
+// Designed, but not on the site yet: partner cashback needs partners (and a map package the site does not carry).
+// Their files are kept as the design tool wrote them under src/app/.base44/, ready for the day there are partners.
+const PARKED = (rel) => /^pages\/(cashback|partners)\.jsx$/.test(rel) || rel.startsWith("components/cashback/") || /^lib\/(cashback-fns|cashback-meta|geo)\.js$/.test(rel);
+
 let copied = 0;
 const kept = [];
 function bring(srcFile, outRel) {
-  if (ADAPTED.has(outRel)) {
+  if (ADAPTED.has(outRel) || PARKED(outRel)) {
     const fresh = rewrite(readFileSync(srcFile, "utf8"));
     const basis = join(OUT, ".base44", outRel);
     const changedUpstream = existsSync(basis) && readFileSync(basis, "utf8") !== fresh;
-    if (changedUpstream) kept.push(outRel);
+    if (changedUpstream && !PARKED(outRel)) kept.push(outRel);
     mkdirSync(dirname(basis), { recursive: true });
     writeFileSync(basis, fresh);
     return;
@@ -91,4 +95,3 @@ if (kept.length) {
   console.log("\nChanged in the Base44 app since the last import, but adapted by hand here (compare with src/app/.base44/…):");
   for (const f of kept) console.log("  " + f);
 }
-void cpSync;

@@ -1,6 +1,6 @@
 import { monthlyOf } from "@/app/lib/subscription-metrics";
 
-const DISCRETIONARY = ["dining", "entertainment", "shopping", "travel"];
+const DISCRETIONARY = ["dining", "online", "shopping", "travel"];
 
 /**
  * The habit profile the engine reasons from: how much the user spends each month,

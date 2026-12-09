@@ -1,3 +1,5 @@
+// Adapted for ريال+: this page lists the statements he uploaded, by bank. They are read and kept on his device:
+// no balance is read, nothing is "synced", and removing a bank here removes its rows too.
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
 import { FileUp, Landmark, Loader2, ShieldCheck, Trash2 } from "lucide-react";
@@ -5,9 +7,12 @@ import { toast } from "sonner";
 import ImportCsvDialog from "@/app/components/accounts/ImportCsvDialog";
 import EmptyState from "@/app/components/EmptyState";
 import PageHeader from "@/app/components/PageHeader";
-import { base44 } from "@/app/api/base44Client";
-import { fmtDateTime, money } from "@/app/lib/format";
-
+import { useMonth } from "@/app/components/MonthProvider";
+import { base44, clearDeviceData } from "@/app/api/base44Client";
+import { Button } from "@/app/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
+import { fmtDate, fmtDateTime, money } from "@/app/lib/format";
+import { detectSubscriptions } from "@/app/lib/server-fns";
 
 export const Route = createFileRoute("/_authed/accounts")({
   ssr: false,
@@ -22,14 +27,30 @@ function AccountsPage() {
   const [loading, setLoading] = useState(true);
   const [csvOpen, setCsvOpen] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  const [asking, setAsking] = useState(null); // an account to remove, or "all"
+  const { refreshMonths } = useMonth();
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const page = await base44.entities.BankAccount.list({ sort: "-created_date", limit: 20 });
-      setAccounts(page?.items ?? []);
+      const [list, rows] = await Promise.all([
+        base44.entities.BankAccount.list({ sort: "-created_date", limit: 20 }),
+        base44.entities.Transaction.list({ sort: "date", limit: 0 }),
+      ]);
+      setAccounts(
+        list.map((account) => {
+          const own = rows.filter((tx) => tx.account_id === account.id);
+          return {
+            ...account,
+            count: own.length,
+            spent: own.filter((tx) => tx.type !== "income").reduce((sum, tx) => sum + Number(tx.amount || 0), 0),
+            from: own[0]?.date ?? null,
+            to: own[own.length - 1]?.date ?? null,
+          };
+        }),
+      );
     } catch (error) {
-      toast.error("تعذّر تحميل الحسابات", { description: error?.message });
+      toast.error("تعذّر تحميل الكشوف", { description: error?.message });
     } finally {
       setLoading(false);
     }
@@ -39,29 +60,42 @@ function AccountsPage() {
     load();
   }, [load]);
 
-  const disconnect = async (account) => {
+  const remove = async (account) => {
     setBusyId(account.id);
     try {
+      await base44.entities.Transaction.deleteMany({ account_id: account.id });
+      await base44.entities.Statement.deleteMany({ institution: account.institution });
       await base44.entities.BankAccount.delete(account.id);
-      toast.success(`تم فصل ${account.institution}`);
+      // What repeats is worked out again from the rows that are left.
+      await base44.entities.Alternative.deleteMany({});
+      await base44.entities.Subscription.deleteMany({});
+      await detectSubscriptions();
+      toast.success(`مسحنا كشوف ${account.institution} من جهازك`);
+      refreshMonths?.();
       await load();
     } catch (error) {
-      toast.error("تعذّر الفصل", { description: error?.message });
+      toast.error("ما قدرنا نمسح", { description: error?.message });
     } finally {
       setBusyId(null);
+      setAsking(null);
     }
   };
 
-  const total = accounts.reduce((sum, account) => sum + Number(account.balance || 0), 0);
+  const removeAll = () => {
+    clearDeviceData();
+    setAsking(null);
+    toast.success("مسحنا كل بياناتك من هذا الجهاز");
+    refreshMonths?.();
+    load();
+  };
+
+  const total = accounts.reduce((sum, account) => sum + account.count, 0);
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="الحسابات"
-        subtitle="ارفع كشف حسابك من تطبيق بنكك — CSV أو PDF أو صورة — ويقرأه الذكاء الاصطناعي، يصنّف العمليات ويحلّلها، دون مشاركة بيانات دخولك."
-      >
+      <PageHeader title="الحسابات" subtitle="كشوف حسابك اللي رفعتها. نقرأها في جوالك وتنحفظ فيه، وتقدر تمسحها متى ما تبي.">
         <button type="button" onClick={() => setCsvOpen(true)} className="btn-coral focus-ring">
-          <FileUp className="h-4 w-4" /> استيراد كشف حساب
+          <FileUp className="h-4 w-4" /> ارفع كشف حساب
         </button>
       </PageHeader>
 
@@ -74,11 +108,11 @@ function AccountsPage() {
 
       {!loading && accounts.length === 0 && (
         <EmptyState
-          title="لا يوجد كشف مستورد بعد"
-          body="ارفع كشف حسابك كما هو — CSV أو PDF أو صورة من تطبيق بنكك — ويقرأه الذكاء الاصطناعي، نصنّف العمليات، ونبدأ التحليل."
+          title="ما رفعت كشف لين الحين"
+          body="نزّل كشف حسابك من تطبيق بنكك (PDF أو Excel أو CSV) وارفعه. نقرأه في جوالك، نصنّف عملياتك، ونبدأ التحليل."
           action={
             <button type="button" onClick={() => setCsvOpen(true)} className="btn-coral focus-ring">
-              <FileUp className="h-4 w-4" /> استيراد كشف حساب
+              <FileUp className="h-4 w-4" /> ارفع كشف حساب
             </button>
           }
         />
@@ -88,11 +122,13 @@ function AccountsPage() {
         <>
           <section className="flex flex-wrap items-center justify-between gap-3 rounded-[34px] border border-ink/[0.06] bg-white p-7 shadow-soft">
             <div>
-              <p className="text-[11px] font-extrabold text-ink-faint">الإجمالي في كل الحسابات</p>
-              <p className="num mt-1 text-[34px] font-black leading-none text-ink">{money(total)}</p>
+              <p className="text-[11px] font-extrabold text-ink-faint">المحفوظ في جهازك</p>
+              <p className="num mt-1 text-[34px] font-black leading-none text-ink">
+                {total.toLocaleString("en-US")} <span className="text-[16px] font-bold text-ink-soft">عملية</span>
+              </p>
             </div>
             <span className="chip bg-[#FFE9B8] text-[#8A5A00]">
-              <ShieldCheck className="h-3.5 w-3.5" /> كشوف CSV · قراءة فقط
+              <ShieldCheck className="h-3.5 w-3.5" /> قراءة فقط · على جهازك
             </span>
           </section>
 
@@ -110,23 +146,25 @@ function AccountsPage() {
                     <div className="min-w-0">
                       <p className="truncate text-[13.5px] font-bold text-ink">{account.institution}</p>
                       <p className="truncate text-[11px] text-ink-faint">
-                        {TYPE_LABEL[account.account_type] || "حساب"} ···· {account.mask}
+                        {TYPE_LABEL[account.account_type] || "حساب"} · {account.count} عملية
                       </p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => disconnect(account)}
+                    onClick={() => setAsking(account)}
                     disabled={busyId === account.id}
-                    className="rounded-full p-2 text-ink-faint transition-colors hover:bg-rose-soft hover:text-rose"
-                    aria-label="فصل الحساب"
+                    className="grid h-11 w-11 place-items-center rounded-full text-ink-faint transition-colors hover:bg-rose-soft hover:text-rose"
+                    aria-label={`امسح كشوف ${account.institution}`}
                   >
-                    {busyId === account.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                    {busyId === account.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                   </button>
                 </div>
-                <p className="num mt-4 text-[24px] font-black text-ink">{money(account.balance)}</p>
+                <p className="mt-4 text-[10.5px] font-bold text-ink-faint">مجموع الصرف في الكشوف</p>
+                <p className="num mt-1 text-[24px] font-black text-ink">{money(account.spent)}</p>
                 <p className="mt-1 text-[10.5px] text-ink-faint">
-                  {account.last_synced ? `آخر مزامنة ${fmtDateTime(account.last_synced)}` : "لم تتم المزامنة بعد"}
+                  {account.from ? `من ${fmtDate(account.from, { year: "numeric" })} إلى ${fmtDate(account.to, { year: "numeric" })} · ` : ""}
+                  {account.last_synced ? `آخر رفع ${fmtDateTime(account.last_synced)}` : ""}
                 </p>
               </article>
             ))}
@@ -139,16 +177,47 @@ function AccountsPage() {
           <Landmark className="h-4 w-4 text-brand" />
         </span>
         <div>
-          <p className="text-[13px] font-extrabold text-ink">كيف يعمل الاستيراد</p>
+          <p className="text-[13px] font-extrabold text-ink">كيف نقرأ كشفك</p>
           <p className="mt-1 max-w-[62ch] text-[12px] leading-[1.9] text-ink-soft">
-            ارفع كشف الحساب من تطبيق بنكك — CSV أو PDF أو صورة — ونطابق الأعمدة تلقائياً (التاريخ، الوصف، المبلغ أو مدين/دائن)،
-            أو يقرأه الذكاء الاصطناعي حين تكون الأعمدة غير معتادة. نستورد حتى 500 عملية ونصنّفها تلقائياً. لا نطلب كلمة مرورك ولا نصل إلى
-            حسابك، ويمكنك حذف الحساب من هنا في أي وقت.
+            الملف ينفتح وينقرا في متصفحك، وما ينرفع لأي خادم. نحسب عمليات الشراء والفواتير، ونترك الإيداعات والتحويلات. ما نطلب
+            كلمة مرورك ولا نوصل لحسابك. أسماء المتاجر اللي ما نعرفها نسأل عنها خادمنا بالاسم فقط، بدون مبالغ ولا تواريخ.
           </p>
+          {accounts.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setAsking("all")}
+              className="focus-ring mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-4 text-[12px] font-bold text-rose transition-colors hover:bg-rose-soft"
+            >
+              <Trash2 className="h-3.5 w-3.5" /> امسح كل بياناتي من هذا الجهاز
+            </button>
+          )}
         </div>
       </section>
 
       <ImportCsvDialog open={csvOpen} onOpenChange={setCsvOpen} onImported={load} />
+
+      <Dialog open={asking != null} onOpenChange={(value) => !value && setAsking(null)}>
+        <DialogContent className="rounded-[26px] sm:max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle className="text-[18px] font-extrabold tracking-tight">
+              {asking === "all" ? "تمسح كل بياناتك؟" : `تمسح كشوف ${asking?.institution ?? ""}؟`}
+            </DialogTitle>
+            <DialogDescription className="text-[12.5px] leading-relaxed">
+              {asking === "all"
+                ? "تنمسح كل العمليات والميزانيات والاشتراكات المحفوظة في هذا الجهاز. ما نقدر نرجّعها بعد المسح."
+                : "تنمسح عمليات هذا البنك من جهازك، ونعيد حساب اشتراكاتك من الباقي. ما نقدر نرجّعها بعد المسح."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="mt-2 flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setAsking(null)}>
+              خلّها
+            </Button>
+            <Button onClick={() => (asking === "all" ? removeAll() : remove(asking))} className="rounded-full bg-rose px-5 text-white hover:bg-rose/90">
+              امسح
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

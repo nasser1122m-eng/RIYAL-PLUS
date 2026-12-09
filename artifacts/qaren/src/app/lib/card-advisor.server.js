@@ -1,11 +1,14 @@
+// Adapted for ريال+: the kinds of spending a statement is read into (lib/categories.js).
 export const RATE_KEYS = [
   "groceries",
   "dining",
-  "transport",
-  "entertainment",
-  "bills",
+  "fuel",
+  "online",
   "shopping",
   "travel",
+  "international",
+  "subscriptions",
+  "bills",
   "other",
 ];
 

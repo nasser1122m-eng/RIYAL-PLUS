@@ -1,3 +1,4 @@
+// Adapted for ريال+: the card shows what the statement shows (the month's spending). No balance is read.
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Landmark } from "lucide-react";
 import { money } from "@/app/lib/format";
@@ -5,7 +6,7 @@ import { cn } from "@/app/lib/utils";
 
 const TYPE_LABEL = { current: "حساب جارٍ", savings: "حساب توفير", credit: "بطاقة ائتمانية" };
 
-export default function AccountSwitcher({ accounts = [] }) {
+export default function AccountSwitcher({ accounts = [], monthTitle = "" }) {
   const [index, setIndex] = useState(0);
   const count = accounts.length;
 
@@ -57,9 +58,9 @@ export default function AccountSwitcher({ accounts = [] }) {
       </div>
 
       <p className="relative mt-4 text-[10.5px] font-bold text-white/45">
-        الرصيد{account.mask ? ` · ••${account.mask}` : ""}
+        صرفك{monthTitle ? ` في ${monthTitle}` : ""} · {account.rows} عملية
       </p>
-      <p className="num relative mt-1.5 text-[42px] font-black leading-none sm:text-[52px]">{money(account.balance)}</p>
+      <p className="num relative mt-1.5 text-[42px] font-black leading-none sm:text-[52px]">{money(account.spent)}</p>
 
       <div className="relative mt-5 flex items-center justify-between gap-3">
         <div className="flex items-center gap-1.5">
@@ -74,7 +75,7 @@ export default function AccountSwitcher({ accounts = [] }) {
           ))}
         </div>
         <p className="text-[10.5px] text-white/45">
-          {count === 1 ? "حساب واحد مرتبط" : `${count} حسابات مرتبطة`}
+          {count === 1 ? "من كشف حسابك" : `من كشوف ${count} حسابات`}
         </p>
       </div>
     </section>

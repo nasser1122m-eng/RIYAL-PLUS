@@ -22,15 +22,18 @@ const BANK_COLORS = {
   mobilypay: "#1D6FA5",
 };
 
-// App category → column in the catalog.
+// App category → column in the catalog. (Adapted for ريال+: each kind is read from the rate the bank publishes
+// for it; a subscription is paid online, and a bill earns what "everything else" earns.)
 const RATE_MAP = {
   groceries: "earn_groceries",
   dining: "earn_dining",
-  transport: "earn_fuel",
-  entertainment: "earn_online",
-  bills: "earn_other",
+  fuel: "earn_fuel",
+  online: "earn_online",
   shopping: "earn_shopping",
   travel: "earn_travel",
+  international: "earn_international",
+  subscriptions: "earn_online",
+  bills: "earn_other",
   other: "earn_other",
 };
 

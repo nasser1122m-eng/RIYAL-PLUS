@@ -1,7 +1,11 @@
 import { createServerFn } from "@/app/shim/start";
 import { z } from "zod";
 import { requireUser } from "@/app/lib/auth-middleware";
-import { buildCardMix } from "@/app/lib/card-advisor.server";
+import { buildCardMix, RATE_KEYS } from "@/app/lib/card-advisor.server";
+import { alternativesCatalog, alternativesFor, subscriptionsFrom } from "@/app/lib/our-engine";
+import { namesToAsk, summarize } from "@/lib/statement";
+import { aiOn, secondOpinion } from "@/lib/statement-ai";
+import { merchantKey } from "@/lib/daily";
 import { loadCardCatalog } from "@/app/lib/card-products.server";
 import {
   annualSpendFrom,
@@ -18,7 +22,7 @@ import { addMonths, daysUntil, monthKey, monthRange, monthTitle } from "@/app/li
 
 const MONTH = z.string().regex(/^\d{4}-\d{2}$/);
 
-const CATEGORY_KEYS = ["groceries", "dining", "transport", "entertainment", "bills", "shopping", "travel", "other"];
+const CATEGORY_KEYS = RATE_KEYS;
 
 const itemsOf = (page) => (Array.isArray(page) ? page : page?.items ?? []);
 
@@ -76,6 +80,9 @@ export const getDashboard = createServerFn({ method: "GET" })
             spentToday: daySpend(transactions, todayISO()),
           }),
           series: recentDays(transactions, 7),
+          // Adapted for ريال+: the rows come from a statement, so "today" is the last day the statement reaches.
+          spent: Math.round(budgetSpent),
+          asOf: transactions.reduce((latest, tx) => (String(tx.date || "") > latest ? String(tx.date) : latest), ""),
         }
       : {
           limit: budgetLimit,
@@ -167,6 +174,13 @@ export const getDashboard = createServerFn({ method: "GET" })
         mask: account.mask,
         balance: Number(account.balance || 0),
         color: account.color,
+        // Adapted for ريال+: what the statement shows for this account in the month (no balance is read).
+        spent: Math.round(
+          transactions
+            .filter((tx) => tx.account_id === account.id && tx.type !== "income" && String(tx.date || "").startsWith(key))
+            .reduce((sum, tx) => sum + Number(tx.amount || 0), 0),
+        ),
+        rows: transactions.filter((tx) => tx.account_id === account.id && String(tx.date || "").startsWith(key)).length,
       })),
       totals: {
         balance: Math.round(balance),
@@ -214,52 +228,28 @@ export const getDashboard = createServerFn({ method: "GET" })
 /* AI categorisation                                                  */
 /* ------------------------------------------------------------------ */
 
+// Adapted for ريال+: a row is given its kind when the statement is read (lib/our-engine.js). This asks once more
+// about the rows still without one: the names of shops only go to our server, never an amount or a date.
 export const smartCategorize = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
     const pending = itemsOf(
-      await base44.entities.Transaction.filter({ category: "uncategorized" }, { sort: "-date", limit: 80 }),
+      await base44.entities.Transaction.filter({ category: "uncategorized" }, { sort: "-date", limit: 200 }),
     );
     if (!pending.length) return { updated: 0 };
 
-    const merchants = [...new Set(pending.map((tx) => tx.merchant).filter(Boolean))].slice(0, 60);
-    if (!merchants.length) return { updated: 0 };
-
-    const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
-      prompt: `You categorise bank transactions for a Saudi personal finance app.
-Assign each merchant below to exactly one of these categories: ${CATEGORY_KEYS.join(", ")}.
-Merchants are real Saudi and international brands; reason about what they sell.
-groceries = supermarkets and food shops, dining = restaurants, cafes and food delivery,
-transport = ride-hailing, fuel and parking, entertainment = streaming, cinema and events,
-bills = telecom, utilities and insurance, shopping = retail and e-commerce,
-travel = flights and hotels, other = anything else (pharmacy, gym, government fees).
-Merchants: ${JSON.stringify(merchants)}`,
-      response_json_schema: {
-        type: "object",
-        properties: {
-          assignments: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: { merchant: { type: "string" }, category: { type: "string" } },
-              required: ["merchant", "category"],
-            },
-          },
-        },
-        required: ["assignments"],
-      },
-    });
-
-    const allowed = new Set(CATEGORY_KEYS);
-    const lookup = new Map();
-    for (const entry of result?.assignments ?? []) {
-      if (entry?.merchant && allowed.has(entry.category)) lookup.set(String(entry.merchant), entry.category);
+    const asTx = pending.map((tx) => ({ date: tx.date, merchant: tx.merchant, amount: Number(tx.amount || 0) }));
+    let verdicts = {};
+    try {
+      if (await aiOn()) verdicts = await secondOpinion(namesToAsk(asTx, {}, []));
+    } catch {
+      verdicts = {};
     }
-
+    const allowed = new Set(CATEGORY_KEYS);
     const updates = pending
-      .filter((tx) => lookup.has(tx.merchant))
-      .map((tx) => ({ id: tx.id, category: lookup.get(tx.merchant) }));
+      .map((tx) => ({ id: tx.id, category: verdicts[merchantKey(tx.merchant)]?.cat }))
+      .filter((row) => row.category && allowed.has(row.category));
 
     if (updates.length) await base44.entities.Transaction.bulkUpdate(updates);
     return { updated: updates.length };
@@ -390,78 +380,27 @@ export const recommendCards = createServerFn({ method: "GET" })
 /* Subscriptions                                                      */
 /* ------------------------------------------------------------------ */
 
+// Adapted for ريال+: what repeats is found by the statement's own reading (lib/statement.ts): the same name once
+// a month for about the same amount, or a company that only sells a subscription or only sends bills.
 export const detectSubscriptions = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
 
     const [expensesPage, existingPage] = await Promise.all([
-      base44.entities.Transaction.filter({ type: "expense" }, { sort: "-date", limit: 400 }),
-      base44.entities.Subscription.list({ limit: 100 }),
+      base44.entities.Transaction.filter({ type: "expense" }, { sort: "-date", limit: 2000 }),
+      base44.entities.Subscription.list({ limit: 200 }),
     ]);
 
-    const expenses = itemsOf(expensesPage);
     const existing = itemsOf(existingPage);
-    const known = new Set(existing.map((sub) => String(sub.name || "").toLowerCase()));
+    const txs = itemsOf(expensesPage)
+      .filter((tx) => tx.merchant && Number(tx.amount || 0) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(tx.date || "")))
+      .map((tx) => ({ date: tx.date, merchant: tx.merchant, amount: Number(tx.amount), ...(tx.card ? { card: tx.card } : {}) }));
+    if (!txs.length) return { created: 0, total: existing.length };
 
-    const groups = new Map();
-    for (const tx of expenses) {
-      if (!tx.merchant) continue;
-      const list = groups.get(tx.merchant) || [];
-      list.push(tx);
-      groups.set(tx.merchant, list);
-    }
-
-    const created = [];
-    for (const [merchant, list] of groups) {
-      if (known.has(merchant.toLowerCase())) continue;
-      if (list.length < 2) continue;
-
-      const sorted = [...list]
-        .filter((tx) => Number(tx.amount || 0) > 0)
-        .sort((a, b) => String(a.date).localeCompare(String(b.date)));
-      if (sorted.length < 2) continue;
-
-      // The recurring price is the amount that repeats most often; a subscription must
-      // charge that price at least twice and for at least 40% of its charges.
-      let level = null;
-      for (const candidate of sorted) {
-        const price = Number(candidate.amount || 0);
-        const group = sorted.filter((tx) => Math.abs(Number(tx.amount || 0) - price) <= price * 0.03);
-        if (!level || group.length > level.group.length) level = { price, group };
-      }
-      if (!level || level.group.length < 2) continue;
-      if (level.group.length / sorted.length < 0.4) continue;
-
-      const span = daysBetween(level.group[0].date, level.group[level.group.length - 1].date);
-      if (span < 18) continue;
-
-      // The current price is the newest charge close to that level, so an increase is caught.
-      const nearLevel = sorted.filter(
-        (tx) => Math.abs(Number(tx.amount || 0) - level.price) <= level.price * 0.3,
-      );
-      const latest = nearLevel[nearLevel.length - 1];
-      const current = Number(latest.amount || 0);
-      if (current <= 0) continue;
-
-      const increase = ((current - Number(level.group[0].amount || 0)) / Number(level.group[0].amount || 1)) * 100;
-      if (increase > 60) continue;
-
-      const usage = sorted.filter((tx) => Math.abs(Number(tx.amount || 0) - current) > current * 0.2);
-
-      created.push({
-        name: merchant,
-        merchant,
-        amount: current,
-        cycle: "monthly",
-        next_renewal: nextRenewalFrom(latest.date),
-        category: latest.category && latest.category !== "uncategorized" ? latest.category : "other",
-        status: "active",
-        confirmed: false,
-        price_increase_pct: increase > 2 ? Math.round(increase) : 0,
-        last_used_date: usage.length ? usage[usage.length - 1].date : null,
-      });
-    }
+    const recurring = summarize(txs, {}, [], {}).recurring.filter((row) => row.sure);
+    const names = new Set(existing.map((sub) => String(sub.merchant || sub.name || "").toLowerCase()));
+    const created = subscriptionsFrom(recurring, existing).filter((sub) => !names.has(String(sub.merchant).toLowerCase()));
 
     if (created.length) await base44.entities.Subscription.bulkCreate(created);
     return { created: created.length, total: existing.length + created.length };
@@ -534,57 +473,17 @@ export const answerReview = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// Adapted for ريال+: a cheaper plan comes only from the prices we read ourselves from each company's page
+// (lib/subs-catalog.ts). When the catalogue holds none for this payment, none is shown: no price is guessed.
 export const suggestAlternatives = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ subscriptionId: z.string().min(1) }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const subscription = await base44.entities.Subscription.get(data.subscriptionId);
+    const all = itemsOf(await base44.entities.Subscription.list({ limit: 200 })).filter((sub) => sub.status === "active");
 
-    const cycleLabel = subscription.cycle === "yearly" ? "per year" : subscription.cycle === "weekly" ? "per week" : "per month";
-
-    const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
-      prompt: `A user in Saudi Arabia pays for "${subscription.name}" (category: ${subscription.category}) at ${subscription.amount} SAR ${cycleLabel}.
-Suggest 2 or 3 genuinely cheaper alternatives available in Saudi Arabia that cover the same need.
-Rules:
-- Only real, currently available services or plans (global or regional), with realistic SAR prices.
-- Each alternative must be cheaper than the current ${subscription.amount} SAR ${cycleLabel}.
-- "price" is the monthly-equivalent price in SAR as a number.
-- "reason" is one short sentence (max 90 characters) explaining the saving or the trade-off.
-- Never suggest cancelling without a replacement.
-Return JSON only.`,
-      response_json_schema: {
-        type: "object",
-        properties: {
-          alternatives: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                name: { type: "string" },
-                price: { type: "number" },
-                reason: { type: "string" },
-              },
-              required: ["name", "price", "reason"],
-            },
-          },
-        },
-        required: ["alternatives"],
-      },
-    });
-
-    const currentMonthly = monthlyEquivalent(subscription);
-    const rows = (result?.alternatives ?? [])
-      .filter((alt) => alt?.name && Number(alt.price) > 0 && Number(alt.price) < currentMonthly)
-      .slice(0, 3)
-      .map((alt) => ({
-        subscription_id: subscription.id,
-        name: String(alt.name).slice(0, 80),
-        price: Math.round(Number(alt.price) * 100) / 100,
-        cycle: "monthly",
-        savings_per_year: Math.round((currentMonthly - Number(alt.price)) * 12),
-        reason: String(alt.reason || "").slice(0, 200),
-      }));
+    const rows = alternativesFor(subscription, all).map((alt) => ({ ...alt, subscription_id: subscription.id }));
 
     await base44.entities.Alternative.deleteMany({ subscription_id: subscription.id });
     const alternatives = rows.length ? await base44.entities.Alternative.bulkCreate(rows) : [];
@@ -601,20 +500,24 @@ export const switchToAlternative = createServerFn({ method: "POST" })
 
     await base44.entities.Subscription.update(previous.id, {
       status: "switched",
-      notes: `Switched to ${alternative.name} — saves ${alternative.savings_per_year} SAR a year`,
+      notes: `انتقلت إلى ${alternative.name} · توفير ${alternative.savings_per_year} ر.س بالسنة`,
     });
 
+    // Adapted for ريال+: the new row keeps what the catalogue says it is, so its own cheaper plans can be found.
+    const commit = previous.commit && alternative.apply ? { ...previous.commit, ...alternative.apply } : undefined;
     const created = await base44.entities.Subscription.create({
       name: alternative.name,
       merchant: alternative.name,
       amount: Number(alternative.price || 0),
       cycle: alternative.cycle || "monthly",
-      next_renewal: nextRenewalFrom(todayISO()),
+      next_renewal: previous.next_renewal || nextRenewalFrom(todayISO()),
       category: previous.category || "other",
+      kind: previous.kind,
       status: "active",
       confirmed: true,
       price_increase_pct: 0,
-      notes: `Replaced ${previous.name}`,
+      notes: `بدل ${previous.name}`,
+      ...(commit ? { commit } : {}),
     });
 
     return { subscription: created, previous: previous.name };
@@ -706,13 +609,7 @@ export const listTransactions = createServerFn({ method: "GET" })
 /* Market alternatives catalog                                        */
 /* ------------------------------------------------------------------ */
 
-const ALTERNATIVES_CATALOG_URL =
-  "https://base44.app/api/apps/6b17b3249fca6de3620282aa/files/mp/public/6b17b3249fca6de3620282aa/5f6fdbbbdba245ad8954948c54ab57e7_alternatives-catalog.json";
-
+// Adapted for ريال+: the catalogue is the site's own file of published prices (lib/subs-catalog.ts).
 export const getAlternativesCatalog = createServerFn({ method: "GET" })
   .middleware([requireUser])
-  .handler(async () => {
-    const response = await fetch(ALTERNATIVES_CATALOG_URL);
-    if (!response.ok) throw new Error("تعذّر تحميل دليل البدائل");
-    return response.json();
-  });
+  .handler(async () => alternativesCatalog());

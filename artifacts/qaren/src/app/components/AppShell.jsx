@@ -1,17 +1,20 @@
+// Adapted for ريال+: there is no sign-in, so nothing here signs out (that button erased nothing a visitor expects).
+// The round button opens «الحسابات», where the statements kept on the device are listed and can be removed.
 import { Link, useRouterState } from "@/app/shim/router";
 import {
   CreditCard,
   Gauge,
   Landmark,
   LayoutDashboard,
-  LogOut,
   ReceiptText,
+  ShieldCheck,
   Repeat,
   Sparkles,
   Target,
-  Wallet,
+  UserRound,
 } from "lucide-react";
 import RenewalBell from "@/app/components/notifications/RenewalBell";
+import SampleBar from "@/app/components/SampleBar";
 import { useAuth } from "@/app/lib/AuthContext";
 import { initials } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
@@ -22,15 +25,14 @@ const NAV = [
   { to: "/transactions", label: "العمليات", short: "عمليات", Icon: ReceiptText },
   { to: "/budgets", label: "الميزانيات", short: "ميزانيات", Icon: Target },
   { to: "/cards", label: "مستشار البطاقات", short: "بطاقات", Icon: CreditCard },
-  { to: "/cashback", label: "الكاش باك", short: "كاش", Icon: Wallet },
   { to: "/subscriptions", label: "الاشتراكات", short: "اشتراكات", Icon: Repeat },
   { to: "/accounts", label: "الحسابات", short: "حسابات", Icon: Landmark },
 ];
 
 export default function AppShell({ children }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { user, logout } = useAuth();
-  const name = user?.full_name || "حسابك";
+  const { user } = useAuth();
+  const name = user?.full_name || "زائر";
   const isActive = (to) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
 
   return (
@@ -80,16 +82,15 @@ export default function AppShell({ children }) {
             </span>
             <div className="min-w-0">
               <p className="truncate text-[12.5px] font-bold text-ink">{name}</p>
-              <p className="truncate text-[11px] text-ink-faint">{user?.email}</p>
+              <p className="truncate text-[11px] text-ink-faint">بدون تسجيل دخول</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => logout()}
+          <Link
+            to="/accounts"
             className="focus-ring mt-3 flex w-full items-center gap-2 rounded-full px-2 py-1.5 text-[11.5px] font-bold text-ink-soft transition-colors hover:bg-white hover:text-ink"
           >
-            <LogOut className="h-3.5 w-3.5" /> تسجيل الخروج
-          </button>
+            <ShieldCheck className="h-3.5 w-3.5" /> بياناتك محفوظة في جهازك
+          </Link>
         </div>
       </aside>
 
@@ -99,20 +100,22 @@ export default function AppShell({ children }) {
           <Brand />
           <div className="flex items-center gap-2">
             <RenewalBell />
-            <button
-              type="button"
-              onClick={() => logout()}
-              className="grid h-9 w-9 place-items-center rounded-full bg-white text-[11px] font-bold text-brand shadow-soft"
-              aria-label="تسجيل الخروج"
+            <Link
+              to="/accounts"
+              className="grid h-11 w-11 place-items-center rounded-full bg-white text-brand shadow-soft"
+              aria-label="الحسابات وبياناتك"
             >
-              {initials(name) || "SW"}
-            </button>
+              <UserRound className="h-[18px] w-[18px]" />
+            </Link>
           </div>
         </div>
       </header>
 
       <main className="relative z-10 lg:pr-[252px]">
-        <div className="mx-auto w-full max-w-[1180px] px-4 pb-28 pt-6 sm:px-6 lg:px-9 lg:pb-16 lg:pt-12">{children}</div>
+        <div className="mx-auto w-full max-w-[1180px] px-4 pb-28 pt-6 sm:px-6 lg:px-9 lg:pb-16 lg:pt-12">
+          <SampleBar />
+          {children}
+        </div>
       </main>
 
       {/* Mobile bottom nav */}

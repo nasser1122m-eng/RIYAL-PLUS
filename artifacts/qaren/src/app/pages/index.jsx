@@ -1,4 +1,9 @@
-import { Link, createFileRoute } from "@/app/shim/router";
+// Adapted for ريال+: no sign-in, a statement in any format, and a statement for trying on the first visit.
+import { useState } from "react";
+import { createFileRoute } from "@/app/shim/router";
+import ImportCsvDialog from "@/app/components/accounts/ImportCsvDialog";
+import { useMonth } from "@/app/components/MonthProvider";
+import MonthSelector from "@/app/components/MonthSelector";
 import { Target } from "lucide-react";
 import AccountSwitcher from "@/app/components/dashboard/AccountSwitcher";
 import CategoryDonut from "@/app/components/dashboard/CategoryDonut";
@@ -19,9 +24,11 @@ export const Route = createFileRoute("/_authed/")({
 
 function DashboardPage() {
   const { user } = useAuth();
-  const { data, loading, error, reload } = useServerData(getDashboard, {});
+  const { month, refreshMonths } = useMonth();
+  const { data, loading, error, reload } = useServerData(getDashboard, { month });
 
   const firstName = (user?.full_name || "بك").split(" ")[0];
+  const [uploadOpen, setUploadOpen] = useState(false);
   const today = new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", {
     weekday: "long",
     day: "numeric",
@@ -37,12 +44,16 @@ function DashboardPage() {
           <p className="mt-2 text-[13.5px] text-ink-soft">{today} · أموالك، مُحسّنة بهدوء</p>
         </div>
         {data?.hasAccounts && (
-          <Link
-            to="/accounts"
-            className="focus-ring flex items-center gap-2 rounded-full bg-white px-5 py-3 text-[13px] font-bold text-ink shadow-soft transition-colors hover:bg-[#FFF0E6]"
-          >
-            استيراد كشف CSV
-          </Link>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <MonthSelector className="min-w-0 flex-1 sm:w-[220px] sm:flex-none" />
+            <button
+              type="button"
+              onClick={() => setUploadOpen(true)}
+              className="focus-ring flex min-h-[44px] items-center gap-2 rounded-full bg-white px-5 text-[13px] font-bold text-ink shadow-soft transition-colors hover:bg-[#FFF0E6]"
+            >
+              ارفع كشف جديد
+            </button>
+          </div>
         )}
       </header>
 
@@ -65,12 +76,12 @@ function DashboardPage() {
       {data && !data.hasAccounts && (
         <EmptyState
           icon={Target}
-          title="أضف عملياتك الأولى"
-          body="صدّر كشف حسابك من تطبيق بنكك بصيغة CSV وارفعه — نقرأ العمليات، نصنّفها، ونبدأ في إيجاد التوفير خلال ثوانٍ."
+          title="ابدأ بكشف حسابك"
+          body="نزّل كشف حسابك من تطبيق بنكك وارفعه هنا. نقرأه في جوالك، نصنّف عملياتك، ونطلع لك وين تروح فلوسك ووين تقدر توفّر."
           action={
-            <Link to="/accounts" className="btn-coral focus-ring">
-              استيراد كشف CSV
-            </Link>
+            <button type="button" onClick={() => setUploadOpen(true)} className="btn-coral focus-ring" data-testid="start-upload">
+              ارفع كشف حسابك
+            </button>
           }
         />
       )}
@@ -79,7 +90,7 @@ function DashboardPage() {
         <div className="space-y-5">
           {data.accounts?.length > 0 && (
             <div className="rise">
-              <AccountSwitcher accounts={data.accounts} />
+              <AccountSwitcher accounts={data.accounts} monthTitle={data.monthTitle} />
             </div>
           )}
 
@@ -106,6 +117,14 @@ function DashboardPage() {
           </div>
         </div>
       )}
+      <ImportCsvDialog
+        open={uploadOpen}
+        onOpenChange={setUploadOpen}
+        onImported={() => {
+          refreshMonths?.();
+          reload();
+        }}
+      />
     </div>
   );
 }

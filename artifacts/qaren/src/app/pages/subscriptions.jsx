@@ -1,3 +1,4 @@
+// Adapted for ريال+: wording only (a statement is uploaded and read on the device; no bank is linked).
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
 import { useServerFn } from "@/app/shim/start";
@@ -140,7 +141,7 @@ function SubscriptionsPage() {
     <div className="space-y-5">
       <PageHeader
         title="الاشتراكات"
-        subtitle="خصومات متكررة نكتشفها من عملياتك، مسعّرة ومؤرّخة ومفحوصة من الهدر — مع خطة أرخص جاهزة إن وُجدت."
+        subtitle="الدفعات اللي تتكرر في كشفك: اشتراكات وفواتير وأقساط. ومعها خطة أرخص من أسعار الشركات نفسها، إن وُجدت."
       >
         <button
           type="button"
@@ -250,7 +251,7 @@ function SubscriptionsPage() {
           body={
             filter === "flagged"
               ? "كل اشتراك مكتشف ما زال مستخدماً وبسعره السابق. سننبّهك لأي تغيير."
-              : "اربط بنكاً وشغّل الفحص — نجد الخصومات المتكررة التي ربما نسيتها."
+              : "ارفع كشف حسابك وشغّل الفحص، ونلقى لك الدفعات المتكررة اللي يمكن نسيتها."
           }
           action={
             <button

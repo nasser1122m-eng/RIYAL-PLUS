@@ -1,6 +1,6 @@
 // ريال+ — the whole site: the pages of the owner's design, inside one shell.
 import { useEffect } from "react";
-import { Route, Switch } from "wouter";
+import { Route, Switch, useLocation } from "wouter";
 import AppShell from "@/app/components/AppShell";
 import { MonthProvider } from "@/app/components/MonthProvider";
 import { Toaster } from "@/app/components/ui/sonner";
@@ -10,12 +10,10 @@ import { Route as Engine } from "@/app/pages/engine";
 import { Route as Transactions } from "@/app/pages/transactions";
 import { Route as Budgets } from "@/app/pages/budgets";
 import { Route as Cards } from "@/app/pages/cards";
-import { Route as Cashback } from "@/app/pages/cashback";
-import { Route as Partners } from "@/app/pages/partners";
 import { Route as Subscriptions } from "@/app/pages/subscriptions";
 import { Route as Accounts } from "@/app/pages/accounts";
 
-const PAGES = [Home, Engine, Transactions, Budgets, Cards, Cashback, Partners, Subscriptions, Accounts];
+const PAGES = [Home, Engine, Transactions, Budgets, Cards, Subscriptions, Accounts];
 // A page file names its address as the design tool did ("/_authed/engine"); the site's address is the rest.
 const pathOf = (page) => page.path.replace(/^\/_authed/, "") || "/";
 
@@ -29,6 +27,12 @@ function Page({ page }) {
 }
 
 export default function App() {
+  // A new page opens at its top (the router keeps the scroll where it was).
+  const [pathname] = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
   return (
     <MonthProvider>
       <AppShell>

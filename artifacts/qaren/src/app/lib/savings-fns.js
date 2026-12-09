@@ -1,10 +1,11 @@
 import { createServerFn } from "@/app/shim/start";
+import { alternativesFor } from "@/app/lib/our-engine";
 import { requireUser } from "@/app/lib/auth-middleware";
 import { monthlyEquivalent } from "@/app/lib/spend.server";
 
 const itemsOf = (page) => (Array.isArray(page) ? page : page?.items ?? []);
 
-const MAX_CHECKED = 3;
+const MAX_CHECKED = 40; // the catalogue is on the device: every payment is looked up
 
 /** Ranked so the most expensive and most suspicious services are compared first. */
 function priority(sub) {
@@ -38,61 +39,11 @@ export const suggestSavings = createServerFn({ method: "POST" })
 
     if (!candidates.length) return { created: 0, savings: 0, checked: 0 };
 
-    const priced = candidates.map((sub) => ({
-      service: sub.name,
-      category: sub.category || "other",
-      monthly_sar: Math.round(monthlyEquivalent(sub) * 100) / 100,
-    }));
-
-    const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
-      prompt: `A user in Saudi Arabia pays for these recurring services:
-${JSON.stringify(priced)}
-
-For each service, suggest ONE genuinely cheaper alternative available in Saudi Arabia that covers the same need.
-Rules:
-- Only real, currently available services or plans, with realistic SAR prices.
-- The alternative must cost less per month than the service's monthly_sar.
-- "service" must repeat the given service name exactly.
-- "reason" is one short sentence (max 90 characters) about the saving or the trade-off.
-- Never suggest simply cancelling; only a replacement plan.
-Return JSON only.`,
-      response_json_schema: {
-        type: "object",
-        properties: {
-          suggestions: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                service: { type: "string" },
-                alternative: { type: "string" },
-                price: { type: "number" },
-                reason: { type: "string" },
-              },
-              required: ["service", "alternative", "price", "reason"],
-            },
-          },
-        },
-        required: ["suggestions"],
-      },
-    });
-
-    const byName = new Map(candidates.map((sub) => [String(sub.name).toLowerCase(), sub]));
+    // Adapted for ريال+: a cheaper plan comes only from the prices we read ourselves (lib/subs-catalog.ts).
     const rows = [];
-    for (const entry of result?.suggestions ?? []) {
-      const sub = byName.get(String(entry?.service || "").toLowerCase());
-      const price = Number(entry?.price || 0);
-      if (!sub || price <= 0) continue;
-      const current = monthlyEquivalent(sub);
-      if (price >= current) continue;
-      rows.push({
-        subscription_id: sub.id,
-        name: String(entry.alternative).slice(0, 80),
-        price: Math.round(price * 100) / 100,
-        cycle: "monthly",
-        savings_per_year: Math.round((current - price) * 12),
-        reason: String(entry.reason || "").slice(0, 200),
-      });
+    for (const sub of candidates) {
+      const [best] = alternativesFor(sub, active);
+      if (best) rows.push({ ...best, subscription_id: sub.id });
     }
 
     if (rows.length) await base44.entities.Alternative.bulkCreate(rows);

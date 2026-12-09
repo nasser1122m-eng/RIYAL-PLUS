@@ -98,7 +98,12 @@ function sorted(rows, sort) {
 const optionsOf = (first, second) =>
   first && typeof first === "object" ? first : { sort: typeof first === "string" ? first : undefined, limit: second };
 
-const cut = (rows, limit) => (Number(limit) > 0 ? rows.slice(0, Number(limit)) : rows);
+// A list answers both ways the pages read one: as the rows themselves, and as a page with `.items`.
+const cut = (rows, limit) => {
+  const page = Number(limit) > 0 ? rows.slice(0, Number(limit)) : rows;
+  Object.defineProperty(page, "items", { value: page, enumerable: false });
+  return page;
+};
 
 function localEntity(name) {
   const stamp = (data) => ({ ...data, id: newId(), created_date: now(), updated_date: now(), created_by_id: "me" });

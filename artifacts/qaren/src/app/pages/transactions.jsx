@@ -1,3 +1,4 @@
+// Adapted for ريال+: wording only (a statement is uploaded and read on the device; no bank is linked).
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, LayoutGrid, Search } from "lucide-react";
@@ -80,7 +81,7 @@ function TransactionsPage() {
     <div className="space-y-5">
       <PageHeader
         title="العمليات"
-        subtitle="كل مبلغ يُصنَّف في فئته لحظة وصوله — ويعيد الذكاء الاصطناعي ترتيبه عندما يكون المتجر جديداً."
+        subtitle="كل عملية في كشفك مصنّفة في بندها. وتقدر تغيّر بند أي عملية بنفسك."
       >
         <MonthSelector className="w-full sm:w-[248px]" />
       </PageHeader>

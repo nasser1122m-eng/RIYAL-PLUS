@@ -1,3 +1,4 @@
+// Adapted for ريال+: wording only (a statement is uploaded and read on the device; no bank is linked).
 import { useState } from "react";
 import { Link, createFileRoute } from "@/app/shim/router";
 import { CreditCard, Info, Search, Sparkles } from "lucide-react";
@@ -125,10 +126,10 @@ function CardsPage() {
         <EmptyState
           icon={CreditCard}
           title="نحتاج بعض الإنفاق لنبدأ"
-          body="استورد كشف حسابك بصيغة CSV وسيقيّم ريال+ كل بطاقات الكتالوج مقابل فئاتك الفعلية خلال ثوانٍ."
+          body="ارفع كشف حسابك، ونقيّم كل بطاقات الكتالوج مقابل صرفك الفعلي."
           action={
             <Link to="/accounts" className="rounded-full bg-brand px-5 py-2.5 text-[12.5px] font-semibold text-white">
-              استيراد كشف CSV
+              ارفع كشف حسابك
             </Link>
           }
         />
@@ -174,7 +175,7 @@ function CardsPage() {
                     <p className="text-[12.5px] font-bold leading-tight">{card.name}</p>
                     <p className="text-[10px] text-white/70">{card.issuer}</p>
                   </div>
-                  <p className="num text-[11px] font-semibold text-white/85">+{money(card.rewards)} / year</p>
+                  <p className="num text-[11px] font-semibold text-white/85">+{money(card.rewards)} بالسنة</p>
                 </div>
                 <p className="mt-3 text-[10px] font-bold text-ink-faint">استخدمها في</p>
                 <div className="mt-1.5 flex flex-wrap gap-1">

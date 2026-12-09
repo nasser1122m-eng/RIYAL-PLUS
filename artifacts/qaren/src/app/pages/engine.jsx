@@ -1,3 +1,4 @@
+// Adapted for ريال+: wording only (a statement is uploaded and read on the device; no bank is linked).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, createFileRoute } from "@/app/shim/router";
 import { useServerFn } from "@/app/shim/start";
@@ -69,10 +70,10 @@ function EnginePage() {
         <EmptyState
           icon={Gauge}
           title="المحرك يحتاج إنفاقك ليبدأ"
-          body="اربط حساباً بنكياً وسيقرأ ريال+ عملياتك، يحلّل عادتك، ثم يوصي بالبطاقات والخطط الأرخص تلقائياً."
+          body="ارفع كشف حسابك، ونقرأ عملياتك ونحلّل عادتك، ثم نقترح لك البطاقات والخطط الأرخص."
           action={
             <Link to="/accounts" className="btn-coral focus-ring">
-              اربط بنكاً
+              ارفع كشف حسابك
             </Link>
           }
         />
