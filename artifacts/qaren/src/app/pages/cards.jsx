@@ -346,6 +346,11 @@ function CardsPage() {
                         </p>
                       </div>
                     </div>
+                    {card.welcome && (
+                      <p className="mt-3 rounded-[16px] bg-[#FFE9B8] px-3.5 py-2.5 text-[11px] font-bold leading-[1.8] text-[#8A5A00]" data-testid="welcome">
+                        هدية ترحيبية حسب البنك: <span className="font-semibold">{card.welcome}</span> <span className="font-normal">ما حسبناها ضمن العائد الشهري.</span>
+                      </p>
+                    )}
                     {card.note && (
                       <p className="mt-3 rounded-[16px] bg-[#FFF4EC] px-3.5 py-2.5 text-[11px] leading-[1.8] text-ink-soft">
                         {card.note} <span className="text-ink-faint">قرأناها من صفحة البنك {fmtDate(card.readOn)}.</span>

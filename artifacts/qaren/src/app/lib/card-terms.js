@@ -6,7 +6,35 @@
 //   tiers     for `tierKeys`, the rate by what is spent on the card in a month (under the first tier: nothing)
 //   caps      the most a kind pays back in a month, in riyals
 //   zero      kinds the bank pays nothing for
+//   tiers[].cap / .total   the cap a kind and the cap on the whole card that go with that tier
+//   choose    the card lets him pick kinds for higher rates: `rates` go to `keys` by how much he spends on each
+//   noTotal   the catalogue's monthly cap on the whole card does not apply (the bank caps a kind instead)
 export const CARD_TERMS = {
+  "riyad-visa-signature-cashback-islamic": {
+    readOn: "2026-12-10",
+    source: "https://www.riyadbank.com/personal-banking/credit-cards/cashback-visa-signature",
+    tierKeys: ["dining", "groceries", "fuel"],
+    tiers: [
+      { min: 2500, rate: 5, cap: 100, total: 500 },
+      { min: 7500, rate: 7, cap: 150, total: 750 },
+      { min: 15000, rate: 10, cap: 200, total: 1000 },
+    ],
+    noteAr: "الكاش باك على المطاعم والبقالة والوقود (والترفيه والصيدليات) فقط، ويبدأ من صرف 2,500 ر.س بالشهر على البطاقة: 5% بسقف 100 ر.س لكل فئة و500 للبطاقة، ويرتفع مع الصرف.",
+  },
+  "alrajhi-platinum-cashback-plus": {
+    readOn: "2026-12-10",
+    source: "https://www.alrajhibank.com.sa/en/Personal/Cards/Cashback-Cards/Platinum-Cashback-Plus-Card",
+    caps: { dining: 200, groceries: 200 },
+    noteAr: "5% على المطاعم والسوبرماركت و10% على تطبيقات توصيل الطعام، بسقف 200 ر.س بالشهر لكل فئة و500 للبطاقة. حسبنا التوصيل ضمن الأونلاين بـ0.5%، فعائدك ممكن يكون أعلى.",
+  },
+  "bsf-lifestyle-cashback": {
+    readOn: "2026-12-10",
+    source: "https://bsf.sa/english/personal/cards/credit/lifestyle-credit-card/lifestyle",
+    choose: { keys: ["dining", "groceries", "travel"], rates: [10, 3, 3] },
+    caps: { dining: 250, groceries: 250, travel: 250 },
+    noTotal: true,
+    noteAr: "تختار كل شهر فئة بـ10% وفئتين بـ3% وفئتين بـ2% (من: مطاعم، بقالة، سفر، علاج، تعليم) بسقف 250 ر.س للفئة، و0.5% على الباقي. حسبناها على أعلى صرفك: الأعلى 10% والاثنتين بعدها 3%.",
+  },
   "enbd-mazeed-platinum": {
     readOn: "2026-12-10",
     source: "https://www.emiratesnbd.com.sa/en/cards/credit-cards/mazeed-platinum-credit-card",
@@ -26,6 +54,12 @@ export const CARD_TERMS = {
     ],
     caps: { dining: 200, groceries: 100, fuel: 100 },
     noteAr: "نسبة المطاعم والبقالة والبنزين تبدأ من صرف 2,000 ر.س بالشهر على البطاقة (تحتها 0%). سقف 200 مطاعم و100 بقالة و100 بنزين بالشهر.",
+  },
+  "alinma-alfursan-infinite": {
+    readOn: "2026-12-10",
+    source: "https://alinma.com/en/Retail/Cards/AlFursan-Credit-Card/AlFursanInfiniteCard",
+    zero: ["fuel", "bills"],
+    noteAr: "ميل لكل 2.5 ر.س محلياً وميل لكل ريال دولياً. أميال المشتريات المحلية بالشهر لحد حدّك الائتماني، والوقود والفواتير الحكومية تعطي أميال قليلة جداً فما حسبناها.",
   },
 };
 

@@ -28,15 +28,26 @@ function nextDue(day) {
   return { date: `${due.getFullYear()}-${pad(due.getMonth() + 1)}-${pad(due.getDate())}`, days: Math.round((due - today) / 86400000) };
 }
 
+const tierOf = (terms, onCard) => (terms?.tiers ? terms.tiers.reduce((found, tier) => (onCard >= tier.min ? tier : found), null) : null);
+
+/** For a card that lets him pick kinds for higher rates: the rate of each kind, the highest going to where he spends most. */
+function chosenRates(card, monthly) {
+  const choose = termsOf(card.slug)?.choose;
+  if (!choose) return null;
+  const ranked = choose.keys.filter((key) => Number(monthly[key] || 0) > 0).sort((a, b) => Number(monthly[b]) - Number(monthly[a]));
+  return Object.fromEntries(ranked.map((key, index) => [key, choose.rates[index] ?? 0]).filter(([, rate]) => rate > 0));
+}
+
 /** What a card pays for a kind, in percent, when `onCard` riyals a month are spent on it. */
-function rateOn(card, key, onCard) {
+function rateOn(card, key, onCard, monthly) {
   if (!card.riyal_known) return 0;
   const terms = termsOf(card.slug);
   if (!terms) return rateOf(card, key);
   if (terms.zero?.includes(key)) return 0;
   if (terms.minSpend && onCard < terms.minSpend) return 0;
-  if (terms.tiers && terms.tierKeys.includes(key)) return terms.tiers.reduce((rate, tier) => (onCard >= tier.min ? tier.rate : rate), 0);
-  return rateOf(card, key);
+  if (terms.tiers && terms.tierKeys.includes(key)) return tierOf(terms, onCard)?.rate ?? 0;
+  const chosen = terms.choose ? chosenRates(card, monthly)?.[key] : null;
+  return chosen ?? rateOf(card, key);
 }
 
 /**
@@ -59,7 +70,7 @@ function allocate(cards, monthly, caps) {
       let best = null;
       for (const card of counted) {
         const total = pick[key] === card.slug || pass === 0 ? on[card.slug] : on[card.slug] + spend;
-        const rate = rateOn(card, key, total);
+        const rate = rateOn(card, key, total, monthly);
         if (!best || rate > best.rate || (rate === best.rate && pick[key] === card.slug)) best = { slug: card.slug, rate };
       }
       next[key] = best.slug;
@@ -71,11 +82,14 @@ function allocate(cards, monthly, caps) {
   const rows = [];
   for (const key of keys) {
     const card = counted.find((one) => one.slug === pick[key]);
-    const rate = rateOn(card, key, on[card.slug]);
+    const rate = rateOn(card, key, on[card.slug], monthly);
     if (rate <= 0) continue;
     const spend = Number(monthly[key]);
     let gain = (spend * rate) / 100;
-    const kindCap = Number(termsOf(card.slug)?.caps?.[key] || 0);
+    const terms = termsOf(card.slug);
+    const tier = tierOf(terms, on[card.slug]);
+    // The cap of a kind: the tier's when the kind is one of the tier's, else the card's own for that kind.
+    const kindCap = Number((tier?.cap && terms.tierKeys.includes(key) ? tier.cap : terms?.caps?.[key]) || 0);
     if (kindCap > 0 && gain > kindCap) {
       gain = kindCap;
       capped.add(card.slug);
@@ -83,7 +97,8 @@ function allocate(cards, monthly, caps) {
     rows.push({ key, spend: round(spend), slug: card.slug, rate, gain });
   }
   for (const card of counted) {
-    const cap = Number(caps[card.slug] || 0);
+    const terms = termsOf(card.slug);
+    const cap = Number(tierOf(terms, on[card.slug])?.total || (terms?.noTotal ? 0 : caps[card.slug]) || 0);
     const own = rows.filter((row) => row.slug === card.slug);
     const total = own.reduce((sum, row) => sum + row.gain, 0);
     if (cap > 0 && total > cap) {
@@ -175,6 +190,8 @@ export const getCardsPage = createServerFn({ method: "GET" })
     const mineCounted = mine.filter((card) => card.riyal_known);
     const mineNet = round(use.total - feesMonthly(mineCounted));
 
+    const raw = new Map(itemsOf(products).map((product) => [product.slug, product]));
+
     /** The best wallet of one kind of return that is counted in riyals, as the page shows it. */
     const walletOf = (kind) => {
       const picked = suggestWallet(catalog, monthly, caps, kind);
@@ -192,6 +209,7 @@ export const getCardsPage = createServerFn({ method: "GET" })
             cats: one.cats.map((cat) => cat.key),
             capped: used.capped.includes(card.slug),
             program: card.points_program || null,
+            welcome: raw.get(card.slug)?.welcome_bonus_ar || null,
             note: terms?.noteAr ?? null,
             readOn: terms?.readOn ?? null,
           };
@@ -202,8 +220,7 @@ export const getCardsPage = createServerFn({ method: "GET" })
 
     // Miles are counted in miles: what a card collects a month on his spending, by the rate its bank publishes
     // a kind. They are not turned into riyals, and one card is shown at a time (miles of two programs do not add up).
-    const raw = new Map(itemsOf(products).map((product) => [product.slug, product]));
-    const milesOf = (card) => RATE_KEYS.reduce((sum, key) => sum + Number(monthly[key] || 0) * Number(raw.get(card.slug)?.[RATE_MAP[key]] || 0), 0);
+    const milesOf = (card) => RATE_KEYS.reduce((sum, key) => sum + (termsOf(card.slug)?.zero?.includes(key) ? 0 : Number(monthly[key] || 0) * Number(raw.get(card.slug)?.[RATE_MAP[key]] || 0)), 0);
     const milesCards = catalog
       .filter((card) => card.reward_kind === "miles" && card.is_active !== false)
       .map((card) => ({ card, miles: milesOf(card) }))
@@ -220,8 +237,9 @@ export const getCardsPage = createServerFn({ method: "GET" })
         cats: [],
         capped: false,
         program: card.miles_program || null,
-        note: null,
-        readOn: null,
+        welcome: raw.get(card.slug)?.welcome_bonus_ar || null,
+        note: termsOf(card.slug)?.noteAr ?? null,
+        readOn: termsOf(card.slug)?.readOn ?? null,
       })),
       net: round(milesCards[0]?.miles || 0),
       mine: round(mineMiles?.miles || 0),
