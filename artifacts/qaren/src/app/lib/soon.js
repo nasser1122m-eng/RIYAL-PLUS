@@ -1,10 +1,14 @@
 // ريال+: the sections that are shown but not opened yet, while the site is tried on its two engines
 // (cards and cheaper plans). To open one again, take its line out of SOON: nothing else changes.
-export const SOON = {
-  "/engine": { label: "المحرك", about: "يجمع لك كل فرص التوفير في مكان واحد." },
-  "/transactions": { label: "العمليات", about: "كل عملية في كشفك، مرتبة ومصنّفة." },
-  "/budgets": { label: "الميزانيات", about: "سقف لكل بند، وكم باقي لك كل يوم." },
-};
+//
+// 10 Dec 2026, the owner's word for the trial: the engine and the transactions pages are hidden altogether
+// (out of the menu, their addresses answer «not found»); budgets is open again. Their code stays.
+// To bring one back, take it out of HIDDEN; to show one as «قريباً», give it a line in SOON.
+export const SOON = {};
+
+export const HIDDEN = ["/engine", "/transactions"];
+
+export const isHidden = (path) => HIDDEN.some((key) => path === key || path.startsWith(`${key}/`));
 
 export const isSoon = (path) => Object.keys(SOON).some((key) => path === key || path.startsWith(`${key}/`));
 

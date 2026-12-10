@@ -264,12 +264,14 @@ export const getBudgets = createServerFn({ method: "GET" })
   .validator(z.object({ month: MONTH.optional() }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
-    const key = data.month || monthKey();
-
     const [budgetsPage, transactions] = await Promise.all([
       base44.entities.Budget.list({ limit: 50 }),
       loadTransactions(base44, { sinceMonths: 12, limit: 600 }),
     ]);
+    // Adapted for ريال+: the rows come from statements, so with no month asked for the page opens on the latest
+    // month that has rows. The calendar month is often still empty, and every figure would read zero.
+    const latest = transactions.map((row) => String(row.date || "").slice(0, 7)).filter((value) => /^\d{4}-\d{2}$/.test(value)).sort().pop();
+    const key = data.month || latest || monthKey();
 
     const budgets = itemsOf(budgetsPage);
     const { byCategory, total } = monthSpend(transactions, key);
@@ -294,7 +296,9 @@ export const getBudgets = createServerFn({ method: "GET" })
 
     return {
       rows,
-      totals: { spent: Math.round(total), limit },
+      // Adapted for ريال+: what is spent is set against the limits he gave, kind for kind. Spending in a kind
+      // with no limit is not his budget's overrun (one limit of 2,500 beside 9,948 of all spending read 398%).
+      totals: { spent: limit ? rows.filter((row) => row.limit > 0).reduce((sum, row) => sum + row.spent, 0) : Math.round(total), limit },
       month: key,
       monthTitle: monthTitle(key),
       daily:

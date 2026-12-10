@@ -6,7 +6,7 @@ import { MonthProvider } from "@/app/components/MonthProvider";
 import { Toaster } from "@/app/components/ui/sonner";
 import NotFound from "@/app/components/NotFound";
 import { PeekBar, SoonPage, usePeeked } from "@/app/components/Soon";
-import { isSoon } from "@/app/lib/soon";
+import { isHidden, isSoon } from "@/app/lib/soon";
 import Landing from "@/app/pages/landing";
 import { Privacy, Terms } from "@/app/pages/legal";
 import { Route as Home } from "@/app/pages/index";
@@ -44,7 +44,9 @@ function TheApp() {
         <Switch>
           {PAGES.map((page) => (
             <Route key={page.path} path={pathOf(page)}>
-              {!isSoon(pathOf(page)) ? (
+              {isHidden(pathOf(page)) ? (
+                <NotFound />
+              ) : !isSoon(pathOf(page)) ? (
                 <Page page={page} />
               ) : peeked.includes(pathOf(page)) ? (
                 <>

@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import SampleBar from "@/app/components/SampleBar";
 import { SoonDialog, usePeeked } from "@/app/components/Soon";
-import { isSoon } from "@/app/lib/soon";
+import { isHidden, isSoon } from "@/app/lib/soon";
 import { useAuth } from "@/app/lib/AuthContext";
 import { initials } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
@@ -30,7 +30,7 @@ const NAV = [
   { to: "/cards", label: "مستشار البطاقات", short: "بطاقات", Icon: CreditCard },
   { to: "/subscriptions", label: "الاشتراكات", short: "اشتراكات", Icon: Repeat },
   { to: "/accounts", label: "الحسابات", short: "حسابات", Icon: Landmark },
-];
+].filter((item) => !isHidden(item.to));
 
 export default function AppShell({ children }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
