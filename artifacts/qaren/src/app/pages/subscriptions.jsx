@@ -2,12 +2,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
 import { useServerFn } from "@/app/shim/start";
-import { Loader2, Repeat, ScanSearch } from "lucide-react";
+import { Loader2, Plus, Repeat, ScanSearch } from "lucide-react";
 import { toast } from "sonner";
 import EmptyState from "@/app/components/EmptyState";
 import PageHeader from "@/app/components/PageHeader";
 import AlternativesDialog from "@/app/components/subscriptions/AlternativesDialog";
 import ReviewDialog from "@/app/components/subscriptions/ReviewDialog";
+import SubscriptionAddDialog from "@/app/components/subscriptions/SubscriptionAddDialog";
 import SubscriptionEditDialog from "@/app/components/subscriptions/SubscriptionEditDialog";
 import SubscriptionRow from "@/app/components/subscriptions/SubscriptionRow";
 import SavingsOpportunities from "@/app/components/subscriptions/SavingsOpportunities";
@@ -37,6 +38,7 @@ function SubscriptionsPage() {
   const [cheaperFor, setCheaperFor] = useState(null);
   const [editing, setEditing] = useState(null);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const scan = useServerFn(detectSubscriptions);
   const find = useServerFn(suggestSavings);
   const review = useServerData(getReviewQueue, {});
@@ -93,9 +95,9 @@ function SubscriptionsPage() {
     try {
       const result = await find();
       toast.success(
-        result.created ? `وجدنا ${result.created} ${result.created === 1 ? "خطة أرخص" : "خطط أرخص"}` : "لم نجد خططاً أرخص",
+        result.found ? `وجدنا ${result.found} ${result.found === 1 ? "خطة أرخص" : "خطط أرخص"}` : "لم نجد خططاً أرخص",
         {
-          description: result.created
+          description: result.found
             ? `التحويل يوفّر حتى ${money(result.savings)} سنوياً.`
             : "فحصنا خدماتك الأغلى — أنت على أسعار تنافسية بالفعل.",
         },
@@ -143,6 +145,9 @@ function SubscriptionsPage() {
         title="الاشتراكات"
         subtitle="الدفعات اللي تتكرر في كشفك: اشتراكات وفواتير وأقساط. ومعها خطة أرخص من أسعار الشركات نفسها، إن وُجدت."
       >
+        <button type="button" onClick={() => setAdding(true)} className="btn-soft focus-ring" data-testid="add-sub">
+          <Plus className="h-4 w-4" /> أضف التزام
+        </button>
         <button
           type="button"
           onClick={runScan}
@@ -309,6 +314,19 @@ function SubscriptionsPage() {
         open={Boolean(cheaperFor)}
         onOpenChange={(value) => !value && setCheaperFor(null)}
         onSwitched={load}
+      />
+      <SubscriptionAddDialog
+        open={adding}
+        onOpenChange={setAdding}
+        onSaved={async () => {
+          // What he typed is looked up in the catalogue at once.
+          try {
+            await find();
+          } catch {
+            // the row is saved; the button on the page looks again
+          }
+          load();
+        }}
       />
       <SubscriptionEditDialog
         subscription={editing}

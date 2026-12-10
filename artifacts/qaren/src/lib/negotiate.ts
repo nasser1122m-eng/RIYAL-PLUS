@@ -126,7 +126,7 @@ export function operatorOf(c: Pick<Commitment, "ref" | "name">): string | null {
  * The company a home internet line is with, when its name says so and its fibre prices are among the ones read. Here
  * a company's letters inside the name are enough («إنترنت stc», «Mobily Fiber»): the name already says it is internet.
  */
-const netBrandOf = (name: string): "stc" | "mobily" | null => (/\bstc\b|اس تي سي|بيتي/i.test(name) ? "stc" : /mobily|موبايلي/i.test(name) ? "mobily" : null);
+export const netBrandOf = (name: string): "stc" | "mobily" | null => (/\bstc\b|اس تي سي|بيتي/i.test(name) ? "stc" : /mobily|موبايلي/i.test(name) ? "mobily" : null);
 
 /** What kind of talk a commitment allows, or null when there is nothing to negotiate (or we never suggest for it). */
 export function talkKind(c: Pick<Commitment, "ref" | "name" | "status">): TalkKind | null {

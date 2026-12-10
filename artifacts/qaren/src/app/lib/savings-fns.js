@@ -30,10 +30,12 @@ export const suggestSavings = createServerFn({ method: "POST" })
     ]);
 
     const active = itemsOf(subsPage).filter((sub) => sub.status === "active");
-    const covered = new Set(itemsOf(altsPage).map((alt) => alt.subscription_id));
+    // Adapted for ريال+: the catalogue is on the device and changes with each reading of the companies' pages,
+    // so every active payment is looked up again and what was stored for it is replaced.
+    const before = new Set(itemsOf(altsPage).map((alt) => alt.subscription_id));
 
     const candidates = active
-      .filter((sub) => !covered.has(sub.id) && Number(sub.amount || 0) > 0)
+      .filter((sub) => Number(sub.amount || 0) > 0)
       .sort((a, b) => priority(b) - priority(a))
       .slice(0, MAX_CHECKED);
 
@@ -46,9 +48,11 @@ export const suggestSavings = createServerFn({ method: "POST" })
       if (best) rows.push({ ...best, subscription_id: sub.id });
     }
 
+    for (const sub of candidates) if (before.has(sub.id)) await base44.entities.Alternative.deleteMany({ subscription_id: sub.id });
     if (rows.length) await base44.entities.Alternative.bulkCreate(rows);
     return {
-      created: rows.length,
+      created: rows.filter((row) => !before.has(row.subscription_id)).length,
+      found: rows.length,
       checked: candidates.length,
       savings: rows.reduce((sum, row) => sum + row.savings_per_year, 0),
     };

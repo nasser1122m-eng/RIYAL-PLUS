@@ -5,10 +5,11 @@
 // cheaper plan comes only from the catalogue of prices we read ourselves from each company's page
 // (lib/subs-catalog.ts) — never a guessed price.
 import { merchantKey } from "@/lib/daily";
-import { alternativesOf } from "@/lib/commitments";
+import { alternativesOf, blank } from "@/lib/commitments";
+import { cheapestAtHis, cheapestElsewhere, netBrandOf, operatorOf, talkKind } from "@/lib/negotiate";
 import { catOf, namesToAsk, readRows, summarize } from "@/lib/statement";
 import { aiOn, secondOpinion } from "@/lib/statement-ai";
-import { commitmentsFrom } from "@/lib/statement-commitments";
+import { SERVICE_WORDS, commitmentsFrom } from "@/lib/statement-commitments";
 import { FileError, fileGrid } from "@/lib/statement-file";
 import { sampleGrid } from "@/lib/statement-sample";
 import {
@@ -25,6 +26,10 @@ import {
   READ_ON,
   SERVICES,
   SUB_KINDS,
+  TYPICAL_NEED,
+  monthOfPlan,
+  netPlansFor,
+  yearOfPlan,
 } from "@/lib/subs-catalog";
 
 const round2 = (n) => Math.round(Number(n) * 100) / 100;
@@ -131,25 +136,135 @@ export function subscriptionsFrom(recurring, have = []) {
   return out;
 }
 
-/** Cheaper ways to pay for one row of «الاشتراكات», from the prices we read ourselves. Empty when we know none. */
+/** Another company is offered only when the move keeps him this much a year: changing company is work. */
+export const SWITCH_MIN_YEARLY = 300;
+
+const brandAr = (id) => MOBILE_BRANDS.find((brand) => brand.id === id)?.nameAr ?? id;
+const planLine = (plan) => `${plan.dataGb == null ? "إنترنت بلا حدود" : `${plan.dataGb} جيجا`}، ${plan.minutesAr}`;
+
+/**
+ * A phone line or home internet whose plan the statement does not say: what the catalogue has for less.
+ * The phone line is weighed on the typical use the regulator publishes until he says his own; home internet
+ * on the speed under the one his price is published for (the regular prices are the same at every company).
+ */
+function lineAlternatives(commit, monthly) {
+  const kind = talkKind(commit);
+  const out = [];
+  if (kind === "mobile" && commit.ref?.type !== "mobile") {
+    const brand = operatorOf(commit);
+    const need = commit.needGb === undefined ? TYPICAL_NEED : commit.needGb;
+    const basis = commit.needGb === undefined ? ` محسوبة على ${TYPICAL_NEED} جيجا بالشهر، متوسط الاستخدام حسب هيئة الاتصالات.` : "";
+    const row = (plan, same) => ({
+      titleAr: `${brandAr(plan.brand)} ${plan.name}`,
+      lineAr: `${same ? "نفس شركتك، باقة أقل" : "شركة ثانية، ورقمك يبقى معك"}: ${planLine(plan)}.${basis}`,
+      yearly: Math.round(monthly * 12 - yearOfPlan(plan)),
+      monthly: monthOfPlan(plan),
+      same,
+      source: plan.source ?? MOBILE_BRANDS.find((b) => b.id === plan.brand)?.source ?? "",
+      readOn: MOBILE_BRANDS.find((b) => b.id === plan.brand)?.readOn ?? READ_ON,
+      apply: { name: `${brandAr(plan.brand)} ${plan.name}`, amount: plan.price, every: "month", ref: { type: "mobile", plan: plan.id } },
+    });
+    const same = brand ? cheapestAtHis(brand, need, monthly, null) : null;
+    const other = cheapestElsewhere(need, monthly, brand);
+    if (same) out.push(row(same, true));
+    if (other) out.push(row(other, false));
+  }
+  if (kind === "internet") {
+    const brand = netBrandOf(commit.name);
+    const his = NET_PLANS.filter((plan) => Math.abs(plan.price - monthly) < 1 && (!brand || plan.brand === brand)).sort((a, b) => b.mbps - a.mbps)[0];
+    const lower = his ? NET_SPEEDS.filter((speed) => speed < his.mbps).sort((a, b) => b - a) : [];
+    // The speed under his own where his own company has a cheaper plan; failing that, where any company has.
+    const need =
+      commit.needMbps ??
+      lower.find((speed) => netPlansFor(speed, monthly, brand, 3).some((plan) => plan.brand === brand)) ??
+      lower.find((speed) => netPlansFor(speed, monthly, brand, 1).length > 0);
+    if (need != null) {
+      for (const plan of netPlansFor(need, monthly, brand, 3)) {
+        const same = plan.brand === brand;
+        const terms = [plan.forNew ? "للمشترك الجديد" : "", plan.tie ? `التزام ${plan.tie} شهر` : ""].filter(Boolean).join("، ");
+        out.push({
+          titleAr: `${brandAr(plan.brand)} ${plan.name}`,
+          lineAr: `${same ? "نفس شركتك، سرعة أقل" : "شركة ثانية"}: ${plan.mbps} ميجا${his && !commit.needMbps ? ` بدل ${his.mbps}` : ""}، لو تكفي بيتك.${terms ? ` ${terms}.` : ""}${same ? "" : " التوفر حسب تغطية الألياف في عنوانك."}`,
+          yearly: Math.round((monthly - plan.price) * 12),
+          monthly: plan.price,
+          same,
+          source: plan.source,
+          readOn: NET_READ_ON,
+          apply: { name: `إنترنت ${brandAr(plan.brand)} ${plan.name}`, amount: plan.price, every: "month" },
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Cheaper ways to pay for one row of «الاشتراكات», from the prices we read ourselves. Empty when we know none.
+ * The same company comes first; another company only when the move is worth the work.
+ */
 export function alternativesFor(subscription, all = []) {
   const commit = subscription?.commit;
   if (!commit) return [];
   const others = all.map((sub) => sub.commit).filter(Boolean);
   const monthly = (Number(commit.amount || 0) * (PER_YEAR[commit.every] ?? 12)) / 12;
-  return alternativesOf(commit, others, todayISO())
-    .filter((alt) => alt.yearly != null && alt.yearly > 0)
+  const brandOfPlan = (id) => MOBILE_PLANS.find((plan) => plan.id === id)?.brand;
+  const hisBrand = commit.ref?.type === "mobile" ? brandOfPlan(commit.ref.plan) : null;
+  const known = alternativesOf(commit, others, todayISO()).map((alt) => ({
+    ...alt,
+    // A phone plan of another company is a change of company; everything else in the catalogue is not.
+    same: !(commit.ref?.type === "mobile" && alt.apply?.ref?.type === "mobile" && brandOfPlan(alt.apply.ref.plan) !== hisBrand),
+  }));
+  return [...known, ...lineAlternatives(commit, monthly)]
+    .filter((alt) => alt.yearly != null && alt.yearly > 0 && (alt.same || alt.yearly >= SWITCH_MIN_YEARLY))
+    .sort((a, b) => Number(b.same) - Number(a.same) || b.yearly - a.yearly)
     .slice(0, 3)
     .map((alt) => ({
       name: String(alt.titleAr).slice(0, 80),
-      price: Math.max(0, round2(monthly - alt.yearly / 12)),
+      price: Math.max(0, round2(alt.monthly ?? monthly - alt.yearly / 12)),
       cycle: "monthly",
       savings_per_year: Math.round(alt.yearly),
       reason: String(alt.lineAr || "").slice(0, 300),
       source: alt.source || "",
       read_on: alt.readOn || READ_ON,
+      same_company: alt.same,
       ...(alt.apply ? { apply: alt.apply } : {}),
     }));
+}
+
+/** What he can pick when he adds a commitment by hand: the services and plans whose prices we read. */
+export function commitmentChoices() {
+  const out = [];
+  for (const plan of MOBILE_PLANS) out.push({ key: `m:${plan.id}`, words: `${plan.brand} جوال مفوتر`, group: "جوال", label: `${brandAr(plan.brand)} ${plan.name}`, amount: plan.price, category: "bills", ref: { type: "mobile", plan: plan.id } });
+  for (const plan of NET_PLANS) out.push({ key: `n:${plan.id}`, words: `${plan.brand} fiber فايبر نت`, group: "إنترنت البيت", label: `إنترنت ${brandAr(plan.brand)} ${plan.name}`, amount: plan.price, category: "bills" });
+  for (const service of SERVICES) {
+    const group = SUB_KINDS.find((kind) => kind.id === service.kind)?.nameAr ?? "اشتراك";
+    for (const plan of service.plans) out.push({ key: `s:${service.id}:${plan.id}`, words: `${service.id} ${(SERVICE_WORDS[service.id] ?? []).join(" ")}`, group, label: `${service.nameAr} ${plan.name}`, amount: plan.price, category: "subscriptions", ref: { type: "service", service: service.id, plan: plan.id } });
+  }
+  for (const bill of BILL_TYPES.filter((type) => type.alts)) out.push({ key: `b:${bill.id}`, words: bill.id === "gym" ? "gym جيم نادي fitness" : "خدامه شغاله عامله", group: "البيت", label: bill.nameAr, amount: null, category: "bills", ref: { type: "bill", bill: bill.id } });
+  return out;
+}
+
+const EVERY_OF = { monthly: "month", yearly: "year", weekly: "week" };
+
+/** A commitment he typed himself, as a row of «الاشتراكات». `choice` is one of commitmentChoices(), or null for a name of his own. */
+export function manualSubscription({ name, amount, cycle = "monthly", next = null, choice = null }) {
+  const clean = String(name || "").trim().slice(0, 60);
+  const commit = blank({ name: clean, amount: round2(amount), every: EVERY_OF[cycle] ?? "month", next: next || null, ...(choice?.ref ? { ref: choice.ref } : {}) });
+  return {
+    name: clean,
+    merchant: clean,
+    amount: round2(amount),
+    cycle,
+    next_renewal: next || undefined,
+    category: choice?.category ?? "bills",
+    kind: choice?.category === "subscriptions" ? "sub" : "bill",
+    status: "active",
+    confirmed: true,
+    manual: true,
+    price_increase_pct: 0,
+    last_used_date: null,
+    commit,
+  };
 }
 
 /** The catalogue of published prices, for the page that lists it. */
