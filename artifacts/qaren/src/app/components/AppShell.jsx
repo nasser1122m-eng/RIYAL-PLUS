@@ -1,5 +1,7 @@
 // Adapted for ريال+: there is no sign-in, so nothing here signs out (that button erased nothing a visitor expects).
+// The sections not opened yet (lib/soon.js) are shown faded with «قريباً», and say so when tapped.
 // The round button opens «الحسابات», where the statements kept on the device are listed and can be removed.
+import { useState } from "react";
 import { Link, useRouterState } from "@/app/shim/router";
 import {
   CreditCard,
@@ -13,8 +15,9 @@ import {
   Target,
   UserRound,
 } from "lucide-react";
-import RenewalBell from "@/app/components/notifications/RenewalBell";
 import SampleBar from "@/app/components/SampleBar";
+import { SoonDialog } from "@/app/components/Soon";
+import { isSoon } from "@/app/lib/soon";
 import { useAuth } from "@/app/lib/AuthContext";
 import { initials } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
@@ -34,6 +37,7 @@ export default function AppShell({ children }) {
   const { user } = useAuth();
   const name = user?.full_name || "زائر";
   const isActive = (to) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
+  const [soon, setSoon] = useState(null);
 
   return (
     <div className="relative min-h-screen bg-canvas">
@@ -51,28 +55,37 @@ export default function AppShell({ children }) {
       <aside className="fixed inset-y-0 right-0 z-30 hidden w-[252px] flex-col border-l border-ink/[0.06] bg-white/70 px-5 py-7 backdrop-blur-xl lg:flex">
         <div className="flex items-center justify-between gap-2">
           <Brand />
-          <RenewalBell />
         </div>
 
         <nav className="mt-6 flex flex-1 flex-col gap-1.5">
-          {NAV.map(({ to, label, Icon }) => (
-            <Link
-              key={to}
-              to={to}
-              className={cn(
-                "focus-ring group flex items-center gap-3 rounded-full px-4 py-3 text-[13.5px] font-bold transition-colors",
-                isActive(to)
-                  ? "bg-brand text-white shadow-[0_8px_20px_rgba(243,107,79,0.3)]"
-                  : "text-ink-soft hover:bg-[#FFF0E6] hover:text-ink",
-              )}
-            >
-              <Icon
-                className={cn("h-[18px] w-[18px]", isActive(to) ? "text-white" : "text-ink-faint")}
-                strokeWidth={2.1}
-              />
-              {label}
-            </Link>
-          ))}
+          {NAV.map(({ to, label, Icon }) =>
+            isSoon(to) ? (
+              <button
+                key={to}
+                type="button"
+                onClick={() => setSoon(to)}
+                className="focus-ring flex items-center gap-3 rounded-full px-4 py-3 text-start text-[13.5px] font-bold text-ink-faint/70 transition-colors hover:bg-[#FFF0E6]"
+              >
+                <Icon className="h-[18px] w-[18px] opacity-60" strokeWidth={2.1} />
+                {label}
+                <span className="ms-auto rounded-full bg-[#FFE9B8] px-2 py-0.5 text-[10px] font-extrabold text-[#8A5A00]">قريباً</span>
+              </button>
+            ) : (
+              <Link
+                key={to}
+                to={to}
+                className={cn(
+                  "focus-ring group flex items-center gap-3 rounded-full px-4 py-3 text-[13.5px] font-bold transition-colors",
+                  isActive(to)
+                    ? "bg-brand text-white shadow-[0_8px_20px_rgba(243,107,79,0.3)]"
+                    : "text-ink-soft hover:bg-[#FFF0E6] hover:text-ink",
+                )}
+              >
+                <Icon className={cn("h-[18px] w-[18px]", isActive(to) ? "text-white" : "text-ink-faint")} strokeWidth={2.1} />
+                {label}
+              </Link>
+            ),
+          )}
         </nav>
 
         <div className="rounded-[24px] bg-[#FFF4EC] p-4">
@@ -99,7 +112,6 @@ export default function AppShell({ children }) {
         <div className="flex items-center justify-between">
           <Brand />
           <div className="flex items-center gap-2">
-            <RenewalBell />
             <Link
               to="/accounts"
               className="grid h-11 w-11 place-items-center rounded-full bg-white text-brand shadow-soft"
@@ -121,21 +133,36 @@ export default function AppShell({ children }) {
       {/* Mobile bottom nav */}
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/[0.06] bg-white/90 px-1.5 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
         <div className="flex items-stretch justify-between">
-          {NAV.map(({ to, short, Icon }) => (
-            <Link
-              key={to}
-              to={to}
-              className={cn(
-                "flex min-w-0 flex-1 flex-col items-center gap-1 px-0.5 py-2.5 text-[9.5px] font-bold transition-colors",
-                isActive(to) ? "text-brand" : "text-ink-faint",
-              )}
-            >
-              <Icon className="h-[19px] w-[19px]" strokeWidth={isActive(to) ? 2.4 : 2} />
-              <span className="w-full truncate text-center">{short}</span>
-            </Link>
-          ))}
+          {NAV.map(({ to, short, Icon }) =>
+            isSoon(to) ? (
+              <button
+                key={to}
+                type="button"
+                onClick={() => setSoon(to)}
+                className="relative flex min-w-0 flex-1 flex-col items-center gap-1 px-0.5 py-2.5 text-[9.5px] font-bold text-ink-faint/55"
+                data-testid={`soon-nav-${to.slice(1)}`}
+              >
+                <Icon className="h-[19px] w-[19px] opacity-50" strokeWidth={2} />
+                <span className="w-full truncate text-center">{short}</span>
+                <span className="absolute top-0.5 rounded-full bg-[#FFE9B8] px-1.5 text-[8px] font-extrabold leading-[1.6] text-[#8A5A00]">قريباً</span>
+              </button>
+            ) : (
+              <Link
+                key={to}
+                to={to}
+                className={cn(
+                  "flex min-w-0 flex-1 flex-col items-center gap-1 px-0.5 py-2.5 text-[9.5px] font-bold transition-colors",
+                  isActive(to) ? "text-brand" : "text-ink-faint",
+                )}
+              >
+                <Icon className="h-[19px] w-[19px]" strokeWidth={isActive(to) ? 2.4 : 2} />
+                <span className="w-full truncate text-center">{short}</span>
+              </Link>
+            ),
+          )}
         </div>
       </nav>
+      <SoonDialog path={soon} onClose={() => setSoon(null)} />
     </div>
   );
 }

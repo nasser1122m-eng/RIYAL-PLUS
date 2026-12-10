@@ -1,6 +1,7 @@
 // Adapted for ريال+ (9 Dec 2026, the owner's order of the page): his cards with what is available and when to pay,
 // then where to pay with each of them, then the wallet ريال+ suggests, on his last 90 days or on his budget.
 // A card's limit, what is owed on it and its payment day are typed by him: a statement does not say them.
+import { isSoon } from "@/app/lib/soon";
 import { useEffect, useState } from "react";
 import { Link, createFileRoute } from "@/app/shim/router";
 import { CalendarClock, CreditCard, Info, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react";
@@ -258,6 +259,8 @@ function CardsPage() {
           {data.hasSpend && suggestion.cards.length > 0 && (
             <section className="panel p-6" data-testid="suggested-wallet">
               <h2 className="text-[19px] font-extrabold text-ink">المحفظة اللي يقترحها ريال+</h2>
+              {!isSoon("/budgets") && (
+                <>
               <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-full bg-[#FFF4EC] p-1.5 text-center">
                 {[
                   { key: "spend", label: "صرفك آخر 90 يوم" },
@@ -283,6 +286,9 @@ function CardsPage() {
                   ما حطيت ميزانية بعد. <Link to="/budgets" className="font-bold text-brand-deep underline underline-offset-4">حط ميزانيتك</Link> ونحسب عليها.
                 </p>
               )}
+                </>
+              )}
+              {isSoon("/budgets") && <p className="mt-1 text-[12px] text-ink-faint">على صرفك في آخر 90 يوم من كشفك.</p>}
 
               <div className="mt-4 grid grid-cols-2 items-end gap-3 rounded-[24px] bg-ink p-5 text-white">
                 <div>

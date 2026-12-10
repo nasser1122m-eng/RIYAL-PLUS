@@ -1,4 +1,5 @@
 // Adapted for ريال+: no sign-in, a statement in any format, and a statement for trying on the first visit.
+import { isSoon } from "@/app/lib/soon";
 import { useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
 import ImportCsvDialog from "@/app/components/accounts/ImportCsvDialog";
@@ -94,10 +95,12 @@ function DashboardPage() {
             </div>
           )}
 
-          <div className="grid gap-5 md:grid-cols-2">
-            <div className="rise" style={{ animationDelay: "50ms" }}>
-              <DailyBrief daily={data.daily} />
-            </div>
+          <div className={isSoon("/budgets") ? "grid gap-5" : "grid gap-5 md:grid-cols-2"}>
+            {!isSoon("/budgets") && (
+              <div className="rise" style={{ animationDelay: "50ms" }}>
+                <DailyBrief daily={data.daily} />
+              </div>
+            )}
             <div className="rise" style={{ animationDelay: "90ms" }}>
               <SavingsOpportunities cardMix={data.cardMix} subscriptions={data.subscriptions} />
             </div>

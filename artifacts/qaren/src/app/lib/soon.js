@@ -1,0 +1,29 @@
+// ريال+: the sections that are shown but not opened yet, while the site is tried on its two engines
+// (cards and cheaper plans). To open one again, take its line out of SOON: nothing else changes.
+export const SOON = {
+  "/engine": { label: "المحرك", about: "يجمع لك كل فرص التوفير في مكان واحد." },
+  "/transactions": { label: "العمليات", about: "كل عملية في كشفك، مرتبة ومصنّفة." },
+  "/budgets": { label: "الميزانيات", about: "سقف لكل بند، وكم باقي لك كل يوم." },
+};
+
+export const isSoon = (path) => Object.keys(SOON).some((key) => path === key || path.startsWith(`${key}/`));
+
+const KEY = "rp5.wants";
+
+/** The sections he said he cares about; kept on his device only. */
+export function wants() {
+  try {
+    const list = JSON.parse(localStorage.getItem(KEY) || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+export function want(path) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify([...new Set([...wants(), path])]));
+  } catch {
+    // a device that keeps nothing: the tap is still thanked
+  }
+}
