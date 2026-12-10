@@ -335,27 +335,44 @@ function CardsPage() {
               </div>
               <div className="px-6 pb-6 pt-5">
                 <h2 className="text-[19px] font-extrabold text-ink">وين تستخدم كل بطاقة</h2>
-                <div className="mt-3 space-y-2">
-                  {data.use.rows.map((row) => {
-                    const category = categoryMeta(row.key);
-                    const Icon = category.Icon;
-                    const card = nameOf(row.slug);
+                <div className="mt-3 space-y-2.5">
+                  {data.use.cards.map((one) => {
+                    const card = nameOf(one.slug);
+                    const low = Math.min(...one.cats.map((cat) => cat.rate));
+                    const top = one.cats.filter((cat) => cat.rate > low || one.cats.length <= 2);
+                    const others = one.cats.length - top.length;
                     return (
-                      <div key={row.key} className="flex items-center gap-3 rounded-[20px] bg-[#FFF4EC] px-3.5 py-3">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full" style={{ background: category.tint }}>
-                          <Icon className="h-4 w-4" style={{ color: category.ink }} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[13px] font-bold text-ink">{category.label}</p>
-                          <p className="truncate text-[11px] text-ink-faint">{card?.name}</p>
+                      <div key={one.slug} className="rounded-[22px] bg-[#FFF4EC] px-4 py-3.5" data-testid="use-card">
+                        <div className="flex items-center gap-3">
+                          {card && <Pic card={card} className="h-[34px] shrink-0 drop-shadow-[0_3px_5px_rgba(56,45,54,0.25)]" />}
+                          <p className="min-w-0 flex-1 truncate text-[13.5px] font-bold text-ink">{card?.name}</p>
+                          <b className="num shrink-0 text-[13px] text-brand-deep">{one.gain} ر.س</b>
                         </div>
-                        <span className="num text-[11.5px] font-bold text-brand-deep">{row.gain} ر.س</span>
-                        <span className="chip bg-white text-[#8A5A00]">{row.rate}%</span>
-                        {card && <Pic card={card} className="h-[30px] shrink-0 drop-shadow-[0_3px_5px_rgba(56,45,54,0.25)]" />}
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {top.map((cat) => {
+                            const meta = categoryMeta(cat.key);
+                            return (
+                              <span key={cat.key} className="chip" style={{ background: meta.tint, color: meta.ink }}>
+                                {meta.label} <span className="num">{cat.rate}%</span>
+                              </span>
+                            );
+                          })}
+                          {others > 0 && (
+                            <span className="chip bg-white text-ink-soft">
+                              وباقي مشترياتك <span className="num">{low}%</span>
+                            </span>
+                          )}
+                        </div>
+                        {one.note && <p className="mt-2 text-[11px] leading-[1.8] text-ink-faint">{one.note}</p>}
                       </div>
                     );
                   })}
                 </div>
+                {data.use.unknown.length > 0 && (
+                  <p className="mt-3 rounded-[18px] bg-[#FFE9B8] px-4 py-3 text-[11.5px] font-bold leading-[1.8] text-[#8A5A00]" data-testid="use-unknown">
+                    {data.use.unknown.join("، ")}: {data.use.unknown.length === 1 ? "بطاقة نقاط" : "بطاقات نقاط"}، والبنك ما ينشر قيمة النقطة بالريال، فما حسبنا لها رقم.
+                  </p>
+                )}
                 <p className="mt-3 text-[11px] leading-[1.8] text-ink-faint">
                   {basisText}.
                   {data.use.capped.length > 0 ? " وصلت بطاقة لسقف الكاش باك الشهري، وحسبناه." : ""}
@@ -371,21 +388,25 @@ function CardsPage() {
               <p className="mt-1 text-[12px] text-ink-faint">{basisText}.</p>
 
               <div className="mt-4 grid grid-cols-2 items-end gap-3 rounded-[24px] bg-ink p-5 text-white">
-                <div>
-                  <p className="text-[10.5px] font-bold text-white/50">بطاقاتك اليوم</p>
-                  <p className="num mt-1 whitespace-nowrap text-[20px] font-black text-white/70">{money(Math.max(0, suggestion.mineNet))}</p>
-                </div>
+                {cards.length > 0 && (
+                  <div>
+                    <p className="text-[10.5px] font-bold text-white/50">بطاقاتك اليوم</p>
+                    <p className="num mt-1 whitespace-nowrap text-[20px] font-black text-white/70">{money(Math.max(0, suggestion.mineNet))}</p>
+                  </div>
+                )}
                 <div>
                   <p className="flex items-center gap-1 text-[10.5px] font-bold text-[#FFD98A]">
                     <Sparkles className="h-3 w-3" /> مع المقترحة
                   </p>
                   <p className="num mt-1 whitespace-nowrap text-[26px] font-black leading-none">{money(Math.max(0, suggestion.net))}</p>
                 </div>
-                <div className="col-span-2 flex h-[9px] gap-1 overflow-hidden rounded-full">
-                  <i className="rounded-full bg-white/35" style={{ flex: Math.max(1, suggestion.mineNet) }} />
-                  {suggestion.better && <i className="rounded-full bg-brand" style={{ flex: suggestion.net - Math.max(0, suggestion.mineNet) }} />}
-                </div>
-                <p className="col-span-2 text-[11px] text-white/55">بالشهر تقريباً · بعد الرسوم السنوية وسقف الكاش باك الشهري</p>
+                {cards.length > 0 && (
+                  <div className="col-span-2 flex h-[9px] gap-1 overflow-hidden rounded-full">
+                    <i className="rounded-full bg-white/35" style={{ flex: Math.max(1, suggestion.mineNet) }} />
+                    {suggestion.better && <i className="rounded-full bg-brand" style={{ flex: suggestion.net - Math.max(0, suggestion.mineNet) }} />}
+                  </div>
+                )}
+                <p className="col-span-2 text-[11px] text-white/55">بالشهر تقريباً · بعد الرسوم السنوية والسقوف الشهرية</p>
               </div>
 
               {!suggestion.better && cards.length > 0 && (
@@ -394,37 +415,50 @@ function CardsPage() {
 
               <div className="mt-3 space-y-2.5">
                 {suggestion.cards.map((card) => (
-                  <article key={card.slug} className="flex items-center gap-3.5 rounded-[24px] border border-ink/[0.06] bg-white p-3.5 shadow-[0_10px_28px_rgba(56,45,54,0.08)]">
-                    <div className="grid h-[76px] w-[108px] shrink-0 place-items-center rounded-[18px] bg-[#FFF4EC]">
-                      <Pic card={card} className="h-[56px] drop-shadow-[0_6px_10px_rgba(56,45,54,0.2)]" />
+                  <article key={card.slug} className="rounded-[24px] border border-ink/[0.06] bg-white p-3.5 shadow-[0_10px_28px_rgba(56,45,54,0.08)]" data-testid="suggested-card">
+                    <div className="flex items-center gap-3.5">
+                      <div className="grid h-[76px] w-[108px] shrink-0 place-items-center rounded-[18px] bg-[#FFF4EC]">
+                        <Pic card={card} className="h-[56px] drop-shadow-[0_6px_10px_rgba(56,45,54,0.2)]" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={cn("chip", card.keep ? "bg-[#FFE9B8] text-[#8A5A00]" : "bg-[#FFF4EC] text-ink-soft")}>{card.keep ? "عندك، خلّها" : card.issuer}</span>
+                          <b className="num text-[13px] text-brand-deep">{card.gain} ر.س بالشهر</b>
+                        </div>
+                        <p className="mt-1.5 truncate text-[13.5px] font-bold text-ink">{card.name}</p>
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {card.cats.slice(0, 4).map((key) => {
+                            const meta = categoryMeta(key);
+                            return (
+                              <span key={key} className="chip !px-2.5 !py-0.5 !text-[11px]" style={{ background: meta.tint, color: meta.ink }}>
+                                {meta.label}
+                              </span>
+                            );
+                          })}
+                        </div>
+                        <p className="mt-1.5 text-[10.5px] text-ink-faint">
+                          {card.annual_fee ? `رسوم سنوية ${money(card.annual_fee)}` : "بدون رسوم سنوية"}
+                          {card.capped ? " · وصلت السقف الشهري" : ""}
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className={cn("chip", card.keep ? "bg-[#FFF4EC] text-ink-soft" : "bg-brand text-white")}>{card.keep ? "خلّها" : "أضفها"}</span>
-                        <b className="num text-[13px] text-brand-deep">{card.gain} ر.س بالشهر</b>
-                      </div>
-                      <p className="mt-1.5 truncate text-[13.5px] font-bold text-ink">{card.name}</p>
-                      <div className="mt-1.5 flex flex-wrap gap-1">
-                        {card.cats.slice(0, 4).map((key) => {
-                          const meta = categoryMeta(key);
-                          return (
-                            <span key={key} className="chip !px-2.5 !py-0.5 !text-[11px]" style={{ background: meta.tint, color: meta.ink }}>
-                              {meta.label}
-                            </span>
-                          );
-                        })}
-                      </div>
-                      <p className="mt-1.5 text-[10.5px] text-ink-faint">
-                        {card.annual_fee ? `رسوم سنوية ${money(card.annual_fee)}` : "بدون رسوم سنوية"}
-                        {card.capped ? " · وصلت السقف الشهري" : ""}
+                    {card.note && (
+                      <p className="mt-3 rounded-[16px] bg-[#FFF4EC] px-3.5 py-2.5 text-[11px] leading-[1.8] text-ink-soft">
+                        {card.note} <span className="text-ink-faint">قرأناها من صفحة البنك {fmtDate(card.readOn)}.</span>
                       </p>
-                    </div>
+                    )}
+                    {!card.note && <p className="mt-3 text-[11px] leading-[1.8] text-ink-faint">محسوبة على نِسبها المنشورة. شروطها التفصيلية ما راجعناها بعد.</p>}
+                    {!card.keep && card.apply_url && (
+                      <a href={card.apply_url} target="_blank" rel="noreferrer" className="btn-soft focus-ring mt-3 min-h-[44px] w-full" data-testid="apply">
+                        شوفها في صفحة البنك
+                      </a>
+                    )}
                   </article>
                 ))}
               </div>
               <p className="mt-4 flex items-start gap-2 rounded-[20px] bg-[#FFF4EC] px-4 py-3.5 text-[12px] leading-[1.8] text-ink-soft">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-                أرقام تقديرية: نِسب كل بطاقة المنشورة على {typed ? "الصرف اللي كتبته" : "صرفك من كشفك"}. شروط الحد الأدنى للصرف ما نحسبها، والعائد الفعلي حسب شروط البنك.
+                أرقام تقديرية على {typed ? "الصرف اللي كتبته" : "صرفك من كشفك"}. نقترح من بطاقات الكاش باك بس، لأن قيمة النقاط بالريال ما تنشرها البنوك. والعائد الفعلي حسب شروط البنك.
               </p>
             </section>
           )}

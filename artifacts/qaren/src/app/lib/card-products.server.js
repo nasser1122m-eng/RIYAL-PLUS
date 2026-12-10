@@ -81,6 +81,9 @@ export function toAdvisorCard(product) {
     categories: product.categories ?? [],
     apply_url: product.apply_url,
     image_url: product.image_url || null,
+    // Adapted for ريال+: a cashback card pays riyals we can count. A points or miles card pays in a unit whose
+    // riyal value the bank's page does not say, so the cards page puts no riyal figure on it.
+    riyal_known: !product.miles_program && !product.points_program,
   };
   const flat = programRate(product);
   for (const [key, field] of Object.entries(RATE_MAP)) {
