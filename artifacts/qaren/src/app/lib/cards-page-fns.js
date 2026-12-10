@@ -219,7 +219,8 @@ export const getCardsPage = createServerFn({ method: "GET" })
         net: round(use.total - feesMonthly(mine.filter((card) => card.riyal_known))),
         capped: use.capped,
       },
-      suggestion: { cards: suggested, net: suggestedNet, mineNet, better: suggestedNet > mineNet },
+      // `counted`: he holds at least one card whose return we can say in riyals, so the two can be compared.
+      suggestion: { cards: suggested, net: suggestedNet, mineNet, counted: mineCounted.length > 0, better: suggestedNet > mineNet },
       catalog,
     };
   });

@@ -381,6 +381,15 @@ function CardsPage() {
             </section>
           )}
 
+          {data.hasSpend && cards.length > 0 && data.use.rows.length === 0 && data.use.unknown.length > 0 && (
+            <section className="rounded-[30px] bg-[#FFE9B8] p-6" data-testid="points-only">
+              <h2 className="text-[17px] font-extrabold text-[#6B4500]">{cards.length === 1 ? "بطاقتك تعطي نقاط، مو ريالات" : "بطاقاتك تعطي نقاط، مو ريالات"}</h2>
+              <p className="mt-1.5 text-[12.5px] leading-[1.9] text-[#8A5A00]">
+                البنك ما ينشر قيمة النقطة بالريال، فما نقدر نقول لك كم ترجّع بالضبط وما نبي نخمّن. تحت بطاقات كاش باك نعرف كم ترجّع على صرفك، وتقدر تقارن بنفسك.
+              </p>
+            </section>
+          )}
+
           {/* 3 — the wallet ريال+ suggests */}
           {data.hasSpend && suggestion.cards.length > 0 && (
             <section className="panel p-6" data-testid="suggested-wallet">
@@ -388,19 +397,19 @@ function CardsPage() {
               <p className="mt-1 text-[12px] text-ink-faint">{basisText}.</p>
 
               <div className="mt-4 grid grid-cols-2 items-end gap-3 rounded-[24px] bg-ink p-5 text-white">
-                {cards.length > 0 && (
+                {suggestion.counted && (
                   <div>
                     <p className="text-[10.5px] font-bold text-white/50">بطاقاتك اليوم</p>
                     <p className="num mt-1 whitespace-nowrap text-[20px] font-black text-white/70">{money(Math.max(0, suggestion.mineNet))}</p>
                   </div>
                 )}
-                <div>
+                <div className={suggestion.counted ? "" : "col-span-2"}>
                   <p className="flex items-center gap-1 text-[10.5px] font-bold text-[#FFD98A]">
-                    <Sparkles className="h-3 w-3" /> مع المقترحة
+                    <Sparkles className="h-3 w-3" /> {suggestion.counted ? "مع المقترحة" : "المحفظة المقترحة ترجّع لك"}
                   </p>
                   <p className="num mt-1 whitespace-nowrap text-[26px] font-black leading-none">{money(Math.max(0, suggestion.net))}</p>
                 </div>
-                {cards.length > 0 && (
+                {suggestion.counted && (
                   <div className="col-span-2 flex h-[9px] gap-1 overflow-hidden rounded-full">
                     <i className="rounded-full bg-white/35" style={{ flex: Math.max(1, suggestion.mineNet) }} />
                     {suggestion.better && <i className="rounded-full bg-brand" style={{ flex: suggestion.net - Math.max(0, suggestion.mineNet) }} />}
@@ -409,7 +418,7 @@ function CardsPage() {
                 <p className="col-span-2 text-[11px] text-white/55">بالشهر تقريباً · بعد الرسوم السنوية والسقوف الشهرية</p>
               </div>
 
-              {!suggestion.better && cards.length > 0 && (
+              {!suggestion.better && suggestion.counted && (
                 <p className="mt-3 rounded-[20px] bg-[#FFE9B8] px-4 py-3 text-[12.5px] font-bold text-[#8A5A00]">بطاقاتك الحالية هي الأنسب لصرفك. ما نقترح تغيير.</p>
               )}
 

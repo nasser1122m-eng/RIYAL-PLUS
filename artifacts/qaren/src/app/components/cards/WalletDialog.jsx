@@ -5,7 +5,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { money } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 
-/** Picks the cards the user already holds from the catalog. */
+/**
+ * Picks the cards the user already holds from the catalog.
+ * Adapted for ريال+: each card shows its own picture and what it pays in, and the fee is named.
+ */
 export default function WalletDialog({ open, onOpenChange, catalog = [], selected = [], onSave }) {
   const [picked, setPicked] = useState(selected);
   const [query, setQuery] = useState("");
@@ -41,9 +44,9 @@ export default function WalletDialog({ open, onOpenChange, catalog = [], selecte
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-[26px] sm:max-w-[520px]">
         <DialogHeader>
-          <DialogTitle className="text-[19px] font-extrabold tracking-tight">بطاقاتك الحالية</DialogTitle>
+          <DialogTitle className="text-[19px] font-extrabold tracking-tight">أضف بطاقاتك</DialogTitle>
           <DialogDescription className="text-[12.5px] leading-relaxed">
-            اختر كل بطاقة تستخدمها — حتى لو لم تظهر في كشفك — لنقارنها بالمحفظة المثالية.
+            اكتب اسم بنكك أو بطاقتك، واختر كل بطاقة عندك. نقارنها بالمحفظة اللي نقترحها.
           </DialogDescription>
         </DialogHeader>
 
@@ -52,7 +55,8 @@ export default function WalletDialog({ open, onOpenChange, catalog = [], selecte
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="ابحث باسم البطاقة أو البنك"
+            placeholder="مثال: الراجحي، الأهلي، كاش باك"
+            data-testid="wallet-search"
             className="h-11 w-full rounded-full border border-transparent bg-[#FFF4EC] pl-4 pr-11 text-[12.5px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-brand/40"
           />
         </div>
@@ -65,7 +69,8 @@ export default function WalletDialog({ open, onOpenChange, catalog = [], selecte
                 key={card.id}
                 type="button"
                 onClick={() => toggle(card.slug)}
-                className="flex w-full items-center gap-3 py-2.5 text-start"
+                className="flex min-h-[52px] w-full items-center gap-3 py-2.5 text-start"
+                data-testid="wallet-row"
               >
                 <span
                   className={cn(
@@ -75,12 +80,16 @@ export default function WalletDialog({ open, onOpenChange, catalog = [], selecte
                 >
                   <Check className="h-3.5 w-3.5" />
                 </span>
+                {card.image_url ? (
+                  <img src={card.image_url} alt="" loading="lazy" className="h-[34px] w-[54px] shrink-0 rounded-[5px] object-cover" />
+                ) : (
+                  <span aria-hidden="true" className="h-[34px] w-[54px] shrink-0 rounded-[5px]" style={{ background: `linear-gradient(135deg, ${card.color} 0%, ${card.color}b3 100%)` }} />
+                )}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[12.5px] font-bold text-ink">{card.name}</span>
-                  <span className="block truncate text-[10.5px] text-ink-faint">{card.issuer}</span>
-                </span>
-                <span className="shrink-0 text-[10.5px] text-ink-soft">
-                  {card.annual_fee ? money(card.annual_fee) : "بدون رسوم"}
+                  <span className="block truncate text-[10.5px] text-ink-faint">
+                    {card.issuer} · {card.riyal_known ? "كاش باك" : card.miles_program ? "أميال" : "نقاط"} · {card.annual_fee ? `رسوم سنوية ${money(card.annual_fee)}` : "بدون رسوم سنوية"}
+                  </span>
                 </span>
               </button>
             );
@@ -94,7 +103,7 @@ export default function WalletDialog({ open, onOpenChange, catalog = [], selecte
           </Button>
           <Button onClick={save} disabled={busy} className="rounded-full px-5">
             {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null}
-            حفظ {picked.length > 0 ? `(${picked.length})` : ""}
+            احفظ {picked.length > 0 ? `(${picked.length})` : ""}
           </Button>
         </div>
       </DialogContent>

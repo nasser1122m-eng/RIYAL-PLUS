@@ -1,11 +1,11 @@
 // Adapted for ريال+: no sign-in, a statement in any format, and a statement for trying on the first visit.
 import { isSoon } from "@/app/lib/soon";
 import { useState } from "react";
-import { createFileRoute } from "@/app/shim/router";
+import { Link, createFileRoute } from "@/app/shim/router";
 import ImportCsvDialog from "@/app/components/accounts/ImportCsvDialog";
 import { useMonth } from "@/app/components/MonthProvider";
 import MonthSelector from "@/app/components/MonthSelector";
-import { Target } from "lucide-react";
+import { CreditCard, Target } from "lucide-react";
 import AccountSwitcher from "@/app/components/dashboard/AccountSwitcher";
 import CategoryDonut from "@/app/components/dashboard/CategoryDonut";
 import DailyBrief from "@/app/components/dashboard/DailyBrief";
@@ -85,6 +85,19 @@ function DashboardPage() {
             </button>
           }
         />
+      )}
+
+      {/* A statement is not a condition: the cards adviser works on what he types. */}
+      {data && !data.hasAccounts && (
+        <Link to="/cards" className="panel focus-ring flex items-center gap-4 p-6" data-testid="start-cards">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#FFE9B8] text-[#8A5A00]">
+            <CreditCard className="h-5 w-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[15px] font-extrabold text-ink">ما تبي ترفع كشف؟</span>
+            <span className="mt-1 block text-[12.5px] leading-[1.8] text-ink-soft">اكتب صرفك الشهري بدقيقة، وشوف أنسب بطاقات لك وكم ترجّع.</span>
+          </span>
+        </Link>
       )}
 
       {data && data.hasAccounts && (
