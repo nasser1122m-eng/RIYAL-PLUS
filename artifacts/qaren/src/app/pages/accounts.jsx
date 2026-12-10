@@ -1,7 +1,7 @@
 // Adapted for ريال+: this page lists the statements he uploaded, by bank. They are read and kept on his device:
 // no balance is read, nothing is "synced", and removing a bank here removes its rows too.
 import { useCallback, useEffect, useState } from "react";
-import { createFileRoute } from "@/app/shim/router";
+import { createFileRoute, useNavigate } from "@/app/shim/router";
 import { FileUp, Landmark, Loader2, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import ImportCsvDialog from "@/app/components/accounts/ImportCsvDialog";
@@ -23,6 +23,7 @@ export const Route = createFileRoute("/_authed/accounts")({
 const TYPE_LABEL = { current: "حساب جارٍ", savings: "حساب توفير", credit: "بطاقة ائتمانية" };
 
 function AccountsPage() {
+  const navigate = useNavigate();
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [csvOpen, setCsvOpen] = useState(false);
@@ -94,7 +95,7 @@ function AccountsPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="الحسابات" subtitle="كشوف حسابك اللي رفعتها. نقرأها في جوالك وتنحفظ فيه، وتقدر تمسحها متى ما تبي.">
-        <button type="button" onClick={() => setCsvOpen(true)} className="btn-coral focus-ring">
+        <button type="button" onClick={() => setCsvOpen(true)} className="btn-coral focus-ring" data-testid="accounts-upload">
           <FileUp className="h-4 w-4" /> ارفع كشف حساب
         </button>
       </PageHeader>
@@ -199,7 +200,15 @@ function AccountsPage() {
         <a href="/terms" className="inline-flex min-h-[44px] items-center underline underline-offset-4">الشروط</a>
       </p>
 
-      <ImportCsvDialog open={csvOpen} onOpenChange={setCsvOpen} onImported={load} />
+      <ImportCsvDialog
+        open={csvOpen}
+        onOpenChange={setCsvOpen}
+        onImported={() => {
+          // The trial has two sections: a statement read leads straight to what it found.
+          load();
+          navigate({ to: "/subscriptions" });
+        }}
+      />
 
       <Dialog open={asking != null} onOpenChange={(value) => !value && setAsking(null)}>
         <DialogContent className="rounded-[26px] sm:max-w-[420px]">

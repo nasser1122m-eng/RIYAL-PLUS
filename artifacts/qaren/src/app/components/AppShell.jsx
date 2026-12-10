@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import SampleBar from "@/app/components/SampleBar";
 import { SoonDialog, usePeeked } from "@/app/components/Soon";
-import { isHidden, isSoon } from "@/app/lib/soon";
+import { HOME, OFF_MENU, isHidden, isSoon } from "@/app/lib/soon";
 import { useAuth } from "@/app/lib/AuthContext";
 import { initials } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
@@ -30,7 +30,7 @@ const NAV = [
   { to: "/cards", label: "مستشار البطاقات", short: "بطاقات", Icon: CreditCard },
   { to: "/subscriptions", label: "الاشتراكات", short: "اشتراكات", Icon: Repeat },
   { to: "/accounts", label: "الحسابات", short: "حسابات", Icon: Landmark },
-].filter((item) => !isHidden(item.to));
+].filter((item) => !isHidden(item.to) && !OFF_MENU.includes(item.to));
 
 export default function AppShell({ children }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -173,7 +173,7 @@ export default function AppShell({ children }) {
 
 function Brand() {
   return (
-    <Link to="/" className="flex items-center gap-2.5">
+    <Link to={HOME} className="flex items-center gap-2.5">
       <span className="grid h-9 w-9 place-items-center rounded-[13px] bg-brand text-white shadow-[0_8px_18px_-8px_rgba(243,107,79,0.9)]">
         <Sparkles className="h-[17px] w-[17px]" strokeWidth={2.3} />
       </span>

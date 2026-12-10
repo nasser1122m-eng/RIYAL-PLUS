@@ -6,7 +6,7 @@ import { MonthProvider } from "@/app/components/MonthProvider";
 import { Toaster } from "@/app/components/ui/sonner";
 import NotFound from "@/app/components/NotFound";
 import { PeekBar, SoonPage, usePeeked } from "@/app/components/Soon";
-import { isHidden, isSoon } from "@/app/lib/soon";
+import { HOME, isHidden, isSoon } from "@/app/lib/soon";
 import Landing from "@/app/pages/landing";
 import { Privacy, Terms } from "@/app/pages/legal";
 import { Route as Home } from "@/app/pages/index";
@@ -30,6 +30,15 @@ function Page({ page }) {
   return <Component />;
 }
 
+/** The app's own front door, while the trial opens on another page. */
+function GoHome() {
+  const [, go] = useLocation();
+  useEffect(() => {
+    go(HOME, { replace: true });
+  }, [go]);
+  return null;
+}
+
 function TheApp() {
   // A new page opens at its top (the router keeps the scroll where it was).
   const [pathname] = useLocation();
@@ -44,7 +53,9 @@ function TheApp() {
         <Switch>
           {PAGES.map((page) => (
             <Route key={page.path} path={pathOf(page)}>
-              {isHidden(pathOf(page)) ? (
+              {pathOf(page) === "/" && HOME !== "/" ? (
+                <GoHome />
+              ) : isHidden(pathOf(page)) ? (
                 <NotFound />
               ) : !isSoon(pathOf(page)) ? (
                 <Page page={page} />

@@ -1,12 +1,21 @@
 // ريال+: the sections that are shown but not opened yet, while the site is tried on its two engines
 // (cards and cheaper plans). To open one again, take its line out of SOON: nothing else changes.
 //
-// 10 Dec 2026, the owner's word for the trial: the engine and the transactions pages are hidden altogether
-// (out of the menu, their addresses answer «not found»); budgets is open again. Their code stays.
-// To bring one back, take it out of HIDDEN; to show one as «قريباً», give it a line in SOON.
+// 10 Dec 2026, the owner's word for the trial: «قسمين لا ثالث لهما». Only the cards adviser and subscriptions
+// are in the menu. The engine, transactions and budgets pages are hidden altogether (their addresses answer
+// «not found»), and the app opens on the cards adviser instead of the overview. Nothing is deleted.
+// The page of his statements and data stays reachable from the round button at the top: it is where a
+// statement is uploaded and removed, not a section.
+// To bring a page back: take it out of HIDDEN (and out of OFF_MENU / set HOME back to "/").
 export const SOON = {};
 
-export const HIDDEN = ["/engine", "/transactions"];
+export const HIDDEN = ["/engine", "/transactions", "/budgets"];
+
+/** Pages that still open but are not in the menu. */
+export const OFF_MENU = ["/", "/accounts"];
+
+/** Where the app opens, and where its mark leads. */
+export const HOME = "/cards";
 
 export const isHidden = (path) => HIDDEN.some((key) => path === key || path.startsWith(`${key}/`));
 

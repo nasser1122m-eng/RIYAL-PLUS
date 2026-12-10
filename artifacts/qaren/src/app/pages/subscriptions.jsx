@@ -2,7 +2,7 @@
 // come first, biggest saving first, each said once; the rest are folded under them. The cheaper plans are looked
 // up when the page opens, so there is no button to ask for them. We suggest; he does the change himself.
 import { useCallback, useEffect, useState } from "react";
-import { createFileRoute } from "@/app/shim/router";
+import { Link, createFileRoute } from "@/app/shim/router";
 import { useServerFn } from "@/app/shim/start";
 import { ArrowLeft, ChevronDown, Loader2, Pencil, Plus, Repeat, ScanSearch, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -164,9 +164,14 @@ function SubscriptionsPage() {
           title="ما عندنا دفعات متكررة لك بعد"
           body="أضف التزاماتك بيدك، أو ارفع كشف حسابك ونلقاها لك."
           action={
-            <button type="button" onClick={() => setAdding(true)} className="btn-coral focus-ring">
-              أضف التزام
-            </button>
+            <span className="flex flex-wrap justify-center gap-2">
+              <button type="button" onClick={() => setAdding(true)} className="btn-coral focus-ring">
+                أضف التزام
+              </button>
+              <Link to="/accounts" className="btn-soft focus-ring" data-testid="subs-upload">
+                ارفع كشف حسابك
+              </Link>
+            </span>
           }
         />
       )}
