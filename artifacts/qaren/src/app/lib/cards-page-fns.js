@@ -8,7 +8,7 @@ import { z } from "zod";
 import { requireUser } from "@/app/lib/auth-middleware";
 import { RATE_KEYS } from "@/app/lib/card-advisor.server";
 import { termsOf } from "@/app/lib/card-terms";
-import { loadCardCatalog } from "@/app/lib/card-products.server";
+import { RATE_MAP, loadCardCatalog } from "@/app/lib/card-products.server";
 import { annualSpendFrom, loadTransactions } from "@/app/lib/spend.server";
 
 const itemsOf = (page) => (Array.isArray(page) ? page : page?.items ?? []);
@@ -97,8 +97,8 @@ function allocate(cards, monthly, caps) {
 const feesMonthly = (list) => list.reduce((sum, card) => sum + Number(card.annual_fee || 0), 0) / 12;
 
 /** Up to three cashback cards that leave him the most a month after their fees, each one earning its place. */
-function suggestWallet(catalog, monthly, caps) {
-  const pool = catalog.filter((card) => card.riyal_known && card.is_active !== false && card.card_type !== "debit" && RATE_KEYS.some((key) => rateOf(card, key) > 0));
+function suggestWallet(catalog, monthly, caps, kind = "cashback") {
+  const pool = catalog.filter((card) => card.reward_kind === kind && card.riyal_known && card.is_active !== false && card.card_type !== "debit" && RATE_KEYS.some((key) => rateOf(card, key) > 0));
   const net = (list) => allocate(list, monthly, caps).total - feesMonthly(list);
   const picked = [];
   for (let i = 0; i < 3; i += 1) {
@@ -171,29 +171,66 @@ export const getCardsPage = createServerFn({ method: "GET" })
     // Where to pay with each of his own cards, on that spending.
     const use = allocate(mine, monthly, caps);
 
-    // The wallet ريال+ suggests, on the same spending: cashback cards only.
-    const picked = suggestWallet(catalog, monthly, caps);
-    const suggestedUse = allocate(picked, monthly, caps);
-    const suggestedNet = round(suggestedUse.total - feesMonthly(picked));
-    // A points card of his has no riyal figure, so its fee is left out of the comparison too.
+    // A card of his with no riyal figure has its fee left out of the comparison too.
     const mineCounted = mine.filter((card) => card.riyal_known);
     const mineNet = round(use.total - feesMonthly(mineCounted));
-    const suggested = byCard(suggestedUse.rows)
-      .map((one) => {
-        const card = picked.find((item) => item.slug === one.slug);
-        const terms = termsOf(card.slug);
-        return {
-          ...face(card),
-          apply_url: /^https:\/\//.test(card.apply_url || "") ? card.apply_url : null,
-          keep: walletSlugs.includes(card.slug),
-          gain: round(one.gain),
-          cats: one.cats.map((cat) => cat.key),
-          capped: suggestedUse.capped.includes(card.slug),
-          note: terms?.noteAr ?? null,
-          readOn: terms?.readOn ?? null,
-        };
-      })
-      .filter((card) => card.gain > 0);
+
+    /** The best wallet of one kind of return that is counted in riyals, as the page shows it. */
+    const walletOf = (kind) => {
+      const picked = suggestWallet(catalog, monthly, caps, kind);
+      const used = allocate(picked, monthly, caps);
+      const net = round(used.total - feesMonthly(picked));
+      const list = byCard(used.rows)
+        .map((one) => {
+          const card = picked.find((item) => item.slug === one.slug);
+          const terms = termsOf(card.slug);
+          return {
+            ...face(card),
+            apply_url: /^https:\/\//.test(card.apply_url || "") ? card.apply_url : null,
+            keep: walletSlugs.includes(card.slug),
+            gain: round(one.gain),
+            cats: one.cats.map((cat) => cat.key),
+            capped: used.capped.includes(card.slug),
+            program: card.points_program || null,
+            note: terms?.noteAr ?? null,
+            readOn: terms?.readOn ?? null,
+          };
+        })
+        .filter((card) => card.gain > 0);
+      return { unit: "sar", cards: list, net, mine: mineNet, counted: mineCounted.length > 0, better: net > mineNet };
+    };
+
+    // Miles are counted in miles: what a card collects a month on his spending, by the rate its bank publishes
+    // a kind. They are not turned into riyals, and one card is shown at a time (miles of two programs do not add up).
+    const raw = new Map(itemsOf(products).map((product) => [product.slug, product]));
+    const milesOf = (card) => RATE_KEYS.reduce((sum, key) => sum + Number(monthly[key] || 0) * Number(raw.get(card.slug)?.[RATE_MAP[key]] || 0), 0);
+    const milesCards = catalog
+      .filter((card) => card.reward_kind === "miles" && card.is_active !== false)
+      .map((card) => ({ card, miles: milesOf(card) }))
+      .filter((row) => row.miles > 0)
+      .sort((a, b) => b.miles - a.miles || a.card.annual_fee - b.card.annual_fee);
+    const mineMiles = mine.filter((card) => card.reward_kind === "miles").map((card) => ({ card, miles: milesOf(card) })).sort((a, b) => b.miles - a.miles)[0] ?? null;
+    const milesBest = {
+      unit: "miles",
+      cards: milesCards.slice(0, 3).map(({ card, miles }) => ({
+        ...face(card),
+        apply_url: /^https:\/\//.test(card.apply_url || "") ? card.apply_url : null,
+        keep: walletSlugs.includes(card.slug),
+        gain: round(miles),
+        cats: [],
+        capped: false,
+        program: card.miles_program || null,
+        note: null,
+        readOn: null,
+      })),
+      net: round(milesCards[0]?.miles || 0),
+      mine: round(mineMiles?.miles || 0),
+      counted: Boolean(mineMiles),
+      better: round(milesCards[0]?.miles || 0) > round(mineMiles?.miles || 0),
+    };
+
+    const best = { cashback: walletOf("cashback"), points: walletOf("points"), miles: milesBest };
+    const count = (kind) => catalog.filter((card) => card.reward_kind === kind && card.is_active !== false).length;
 
     return {
       spend: {
@@ -212,15 +249,18 @@ export const getCardsPage = createServerFn({ method: "GET" })
       use: {
         rows: use.rows,
         cards: byCard(use.rows).map((one) => ({ ...one, gain: round(one.gain), note: termsOf(one.slug)?.noteAr ?? null })),
-        // His cards that pay in points or miles: named, and given no riyal figure.
+        // His cards with no riyal figure (miles, or points with no published value): named.
         unknown: mine.filter((card) => !card.riyal_known).map((card) => card.name),
         total: round(use.total),
         fees: round(feesMonthly(mine.filter((card) => card.riyal_known))),
         net: round(use.total - feesMonthly(mine.filter((card) => card.riyal_known))),
         capped: use.capped,
       },
-      // `counted`: he holds at least one card whose return we can say in riyals, so the two can be compared.
-      suggestion: { cards: suggested, net: suggestedNet, mineNet, counted: mineCounted.length > 0, better: suggestedNet > mineNet },
+      // The best cards for each kind of return he can choose, and how his own compare in the same unit.
+      best,
+      // How many cards of each kind the catalogue holds, and how many points cards have a published point value.
+      kinds: { cashback: count("cashback"), points: count("points"), miles: count("miles"), pointsValued: catalog.filter((card) => card.reward_kind === "points" && card.riyal_known && card.is_active !== false).length },
+      reward: ["cashback", "points", "miles"].includes(user.card_reward) ? user.card_reward : "cashback",
       catalog,
     };
   });

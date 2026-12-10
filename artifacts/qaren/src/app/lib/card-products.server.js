@@ -24,7 +24,7 @@ const BANK_COLORS = {
 
 // App category → column in the catalog. (Adapted for ريال+: each kind is read from the rate the bank publishes
 // for it; a subscription is paid online, and a bill earns what "everything else" earns.)
-const RATE_MAP = {
+export const RATE_MAP = {
   groceries: "earn_groceries",
   dining: "earn_dining",
   fuel: "earn_fuel",
@@ -83,7 +83,10 @@ export function toAdvisorCard(product) {
     image_url: product.image_url || null,
     // Adapted for ريال+: a cashback card pays riyals we can count. A points or miles card pays in a unit whose
     // riyal value the bank's page does not say, so the cards page puts no riyal figure on it.
-    riyal_known: !product.miles_program && !product.points_program,
+    // (A points card whose bank publishes what a point is worth is counted in riyals too.)
+    riyal_known: !product.miles_program && (!product.points_program || Number(product.point_value_sar || 0) > 0),
+    // What the card pays in: the kind of return he chooses between on the cards page.
+    reward_kind: product.miles_program ? "miles" : product.points_program ? "points" : "cashback",
   };
   const flat = programRate(product);
   for (const [key, field] of Object.entries(RATE_MAP)) {
