@@ -51,17 +51,14 @@ function allocate(cards, monthly, caps) {
 
 export const getCardsPage = createServerFn({ method: "GET" })
   .middleware([requireUser])
-  .validator(z.object({ basis: z.enum(["spend", "budget"]).optional() }))
+  .validator(z.object({}).optional())
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const user = context.user || {};
-    const basis = data.basis || "spend";
-
-    const [catalog, products, transactions, budgets] = await Promise.all([
+    const [catalog, products, transactions] = await Promise.all([
       loadCardCatalog(base44),
       base44.entities.CardProduct.list({ limit: 400 }),
       loadTransactions(base44, { sinceMonths: 4, limit: 3000 }),
-      base44.entities.Budget.list({ limit: 50 }),
     ]);
     const caps = Object.fromEntries(itemsOf(products).map((p) => [p.slug, Number(p.cashback_max_monthly || 0)]));
 
@@ -72,11 +69,13 @@ export const getCardsPage = createServerFn({ method: "GET" })
     const windowed = expenses.filter((tx) => tx.date >= from);
     const { annual, days } = annualSpendFrom(windowed);
     const spendMonthly = Object.fromEntries(RATE_KEYS.map((key) => [key, (annual[key] || 0) / 12]));
-    const budgetMonthly = Object.fromEntries(RATE_KEYS.map((key) => [key, 0]));
-    for (const budget of itemsOf(budgets)) if (budget.category in budgetMonthly) budgetMonthly[budget.category] += Number(budget.monthly_limit || 0);
-    const hasBudget = Object.values(budgetMonthly).some((value) => value > 0);
-    const monthly = basis === "budget" && hasBudget ? budgetMonthly : spendMonthly;
-    const hasSpend = Object.values(monthly).some((value) => value > 0);
+    // What he says he spends a month, when he typed it on this page; otherwise what his statement says.
+    const typedRaw = user.card_spend && typeof user.card_spend === "object" ? user.card_spend : null;
+    const typedMonthly = Object.fromEntries(RATE_KEYS.map((key) => [key, Math.max(0, Number(typedRaw?.[key]) || 0)]));
+    const hasTyped = Object.values(typedMonthly).some((value) => value > 0);
+    const hasStatement = Object.values(spendMonthly).some((value) => value > 0);
+    const monthly = hasTyped ? typedMonthly : spendMonthly;
+    const hasSpend = hasTyped || hasStatement;
 
     const walletSlugs = Array.isArray(user.card_wallet) ? user.card_wallet : [];
     const details = user.card_details && typeof user.card_details === "object" ? user.card_details : {};
@@ -91,10 +90,10 @@ export const getCardsPage = createServerFn({ method: "GET" })
     });
     const nearest = cards.filter((card) => card.due).sort((a, b) => a.due.days - b.due.days)[0] ?? null;
 
-    // Where to pay with each of his own cards, on the spending of the last 90 days.
-    const use = allocate(mine, spendMonthly, caps);
+    // Where to pay with each of his own cards, on that spending.
+    const use = allocate(mine, monthly, caps);
 
-    // The wallet ريال+ suggests, on the basis he chose.
+    // The wallet ريال+ suggests, on the same spending.
     const annualOf = Object.fromEntries(RATE_KEYS.map((key) => [key, (monthly[key] || 0) * 12]));
     const mix = buildCardMix(catalog, annualOf, { maxCards: 3, baselineRate: 0 });
     const picked = mix.cards.map((row) => catalog.find((card) => card.id === row.id)).filter(Boolean);
@@ -111,8 +110,13 @@ export const getCardsPage = createServerFn({ method: "GET" })
       .filter((card) => card.cats.length > 0);
 
     return {
-      basis: basis === "budget" && hasBudget ? "budget" : "spend",
-      hasBudget,
+      spend: {
+        source: hasTyped ? "typed" : hasStatement ? "statement" : "none",
+        keys: RATE_KEYS,
+        monthly: Object.fromEntries(RATE_KEYS.map((key) => [key, round(monthly[key])])),
+        statement: hasStatement ? Object.fromEntries(RATE_KEYS.map((key) => [key, round(spendMonthly[key])])) : null,
+        total: round(RATE_KEYS.reduce((sum, key) => sum + (monthly[key] || 0), 0)),
+      },
       hasSpend,
       days,
       through: last || null,

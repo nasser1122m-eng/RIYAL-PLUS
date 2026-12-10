@@ -1,7 +1,7 @@
 // Adapted for ريال+ (9 Dec 2026, the owner's order of the page): his cards with what is available and when to pay,
-// then where to pay with each of them, then the wallet ريال+ suggests, on his last 90 days or on his budget.
+// then what he spends a month (read from his statement, or typed here: a statement is not a condition),
+// then where to pay with each of them, then the wallet ريال+ suggests, all on that same spending.
 // A card's limit, what is owed on it and its payment day are typed by him: a statement does not say them.
-import { isSoon } from "@/app/lib/soon";
 import { useEffect, useState } from "react";
 import { Link, createFileRoute } from "@/app/shim/router";
 import { CalendarClock, CreditCard, Info, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react";
@@ -83,9 +83,76 @@ function DetailsDialog({ card, onClose, onSave }) {
   );
 }
 
+/** What he spends a month on each kind, typed by him. Starts from what the page is counting on now. */
+function SpendDialog({ open, spend, onClose, onSave }) {
+  const [values, setValues] = useState({});
+  useEffect(() => {
+    if (!open || !spend) return;
+    setValues(Object.fromEntries(spend.keys.map((key) => [key, spend.monthly[key] > 0 ? String(spend.monthly[key]) : ""])));
+  }, [open, spend]);
+  const keys = spend?.keys ?? [];
+  const total = keys.reduce((sum, key) => sum + Number(values[key] || 0), 0);
+  return (
+    <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-[26px] sm:max-w-[440px]" data-testid="spend-dialog">
+        <DialogHeader>
+          <DialogTitle className="text-[18px] font-extrabold tracking-tight">كم تصرف بالشهر</DialogTitle>
+          <DialogDescription className="text-[12.5px] leading-relaxed">
+            رقم تقريبي لكل بند بالريال، واترك اللي ما تصرف عليه فاضي. تنحفظ في جهازك.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid grid-cols-2 gap-2.5">
+          {keys.map((key) => {
+            const meta = categoryMeta(key);
+            const Icon = meta.Icon;
+            return (
+              <label key={key} className="block rounded-[20px] bg-[#FFF4EC] px-3.5 py-2.5">
+                <span className="flex items-center gap-1.5 text-[11.5px] font-bold text-ink-soft">
+                  <Icon className="h-3.5 w-3.5" style={{ color: meta.ink }} /> {meta.label}
+                </span>
+                <input
+                  inputMode="numeric"
+                  placeholder="0"
+                  value={values[key] ?? ""}
+                  onChange={(event) => setValues((now) => ({ ...now, [key]: event.target.value.replace(/[^\d]/g, "").slice(0, 6) }))}
+                  className="num mt-1 h-9 w-full bg-transparent text-[18px] font-black text-ink outline-none placeholder:text-ink-faint/50"
+                  data-testid={`spend-${key}`}
+                />
+              </label>
+            );
+          })}
+        </div>
+        <p className="text-[12.5px] font-bold text-ink-soft">
+          المجموع: <span className="num text-ink">{money(total)}</span> بالشهر
+        </p>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+          {spend?.source === "typed" ? (
+            <button type="button" onClick={() => onSave(null)} className="focus-ring min-h-[44px] rounded-full text-[12.5px] font-bold text-brand-deep" data-testid="spend-reset">
+              {spend.statement ? "رجّعها لأرقام كشفي" : "امسح اللي كتبته"}
+            </button>
+          ) : (
+            <span />
+          )}
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={onClose}>إلغاء</Button>
+            <Button
+              disabled={total <= 0}
+              onClick={() => onSave(Object.fromEntries(keys.map((key) => [key, Number(values[key] || 0)])))}
+              className="rounded-full px-5"
+              data-testid="spend-save"
+            >
+              احسب
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function CardsPage() {
-  const [basis, setBasis] = useState("spend");
-  const { data, loading, reload } = useServerData(getCardsPage, { basis });
+  const { data, loading, reload } = useServerData(getCardsPage, {});
+  const [spendOpen, setSpendOpen] = useState(false);
   const [tab, setTab] = useState("mine");
   const [query, setQuery] = useState("");
   const [walletOpen, setWalletOpen] = useState(false);
@@ -106,6 +173,14 @@ function CardsPage() {
     setEditing(null);
     await reload();
   };
+
+  const saveSpend = async (spend) => {
+    await base44.auth.updateMe({ card_spend: spend });
+    setSpendOpen(false);
+    await reload();
+  };
+  const typed = data?.spend?.source === "typed";
+  const basisText = typed ? "على الصرف الشهري اللي كتبته" : `على صرفك في آخر ${data?.days} يوم من كشفك${data?.through ? ` (لين ${fmtDate(data.through)})` : ""}`;
 
   const needle = query.trim();
   const filteredCatalog = needle ? catalog.filter((card) => `${card.name} ${card.issuer} ${card.bank_slug}`.includes(needle)) : catalog;
@@ -195,18 +270,52 @@ function CardsPage() {
             )}
           </section>
 
-          {!data.hasSpend && (
-            <EmptyState
-              icon={CreditCard}
-              title="نحتاج كشف حسابك لنحسب"
-              body="ارفع كشف حسابك، ونوريك وين تستخدم كل بطاقة وأي محفظة أنسب لصرفك."
-              action={
-                <Link to="/accounts" className="btn-coral focus-ring">
-                  ارفع كشف حسابك
+          {/* 2 — what he spends a month: from his statement, or typed here */}
+          <section className="panel p-6" data-testid="spend-box">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-[19px] font-extrabold text-ink">كم تصرف بالشهر</h2>
+                <p className="mt-1 text-[12px] leading-[1.8] text-ink-faint">
+                  {data.spend.source === "typed" && "أرقام كتبتها أنت."}
+                  {data.spend.source === "statement" && "قرأناها من كشفك. عدّلها لو صرفك الجاي غير."}
+                  {data.spend.source === "none" && "اكتب صرفك التقريبي لكل بند، ونحسب لك بدون كشف."}
+                </p>
+              </div>
+              {data.hasSpend && (
+                <button type="button" onClick={() => setSpendOpen(true)} className="btn-soft focus-ring min-h-[44px] shrink-0" data-testid="spend-edit">
+                  <Pencil className="h-3.5 w-3.5" /> عدّل
+                </button>
+              )}
+            </div>
+
+            {data.hasSpend ? (
+              <>
+                <p className="num mt-3 text-[30px] font-black leading-none text-ink" data-testid="spend-total">{money(data.spend.total)}</p>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {data.spend.keys
+                    .filter((key) => data.spend.monthly[key] > 0)
+                    .sort((a, b) => data.spend.monthly[b] - data.spend.monthly[a])
+                    .map((key) => {
+                      const meta = categoryMeta(key);
+                      return (
+                        <span key={key} className="chip" style={{ background: meta.tint, color: meta.ink }}>
+                          {meta.label} <span className="num">{data.spend.monthly[key].toLocaleString("en-US")}</span>
+                        </span>
+                      );
+                    })}
+                </div>
+              </>
+            ) : (
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button type="button" onClick={() => setSpendOpen(true)} className="btn-coral focus-ring" data-testid="spend-type">
+                  اكتب صرفك
+                </button>
+                <Link to="/accounts" className="btn-soft focus-ring">
+                  أو ارفع كشف حسابك
                 </Link>
-              }
-            />
-          )}
+              </div>
+            )}
+          </section>
 
           {/* 2 — where to pay with each of his cards */}
           {data.hasSpend && cards.length > 0 && data.use.rows.length > 0 && (
@@ -248,7 +357,7 @@ function CardsPage() {
                   })}
                 </div>
                 <p className="mt-3 text-[11px] leading-[1.8] text-ink-faint">
-                  على صرفك في آخر {data.days} يوم من كشفك{data.through ? ` (لين ${fmtDate(data.through)})` : ""}.
+                  {basisText}.
                   {data.use.capped.length > 0 ? " وصلت بطاقة لسقف الكاش باك الشهري، وحسبناه." : ""}
                 </p>
               </div>
@@ -259,36 +368,7 @@ function CardsPage() {
           {data.hasSpend && suggestion.cards.length > 0 && (
             <section className="panel p-6" data-testid="suggested-wallet">
               <h2 className="text-[19px] font-extrabold text-ink">المحفظة اللي يقترحها ريال+</h2>
-              {!isSoon("/budgets") && (
-                <>
-              <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-full bg-[#FFF4EC] p-1.5 text-center">
-                {[
-                  { key: "spend", label: "صرفك آخر 90 يوم" },
-                  { key: "budget", label: "ميزانيتك" },
-                ].map((option) => (
-                  <button
-                    key={option.key}
-                    type="button"
-                    disabled={option.key === "budget" && !data.hasBudget}
-                    onClick={() => setBasis(option.key)}
-                    className={cn(
-                      "min-h-[44px] rounded-full text-[13px] font-bold transition-colors disabled:opacity-45",
-                      data.basis === option.key ? "bg-brand text-white shadow-[0_8px_20px_rgba(243,107,79,0.3)]" : "text-ink-soft",
-                    )}
-                    data-testid={`basis-${option.key}`}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-              {!data.hasBudget && (
-                <p className="mt-2 text-[11px] text-ink-faint">
-                  ما حطيت ميزانية بعد. <Link to="/budgets" className="font-bold text-brand-deep underline underline-offset-4">حط ميزانيتك</Link> ونحسب عليها.
-                </p>
-              )}
-                </>
-              )}
-              {isSoon("/budgets") && <p className="mt-1 text-[12px] text-ink-faint">على صرفك في آخر 90 يوم من كشفك.</p>}
+              <p className="mt-1 text-[12px] text-ink-faint">{basisText}.</p>
 
               <div className="mt-4 grid grid-cols-2 items-end gap-3 rounded-[24px] bg-ink p-5 text-white">
                 <div>
@@ -344,7 +424,7 @@ function CardsPage() {
               </div>
               <p className="mt-4 flex items-start gap-2 rounded-[20px] bg-[#FFF4EC] px-4 py-3.5 text-[12px] leading-[1.8] text-ink-soft">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-                أرقام تقديرية: نِسب كل بطاقة المنشورة على {data.basis === "budget" ? "ميزانيتك" : "صرفك الفعلي"}. شروط الحد الأدنى للصرف ما نحسبها، والعائد الفعلي حسب شروط البنك.
+                أرقام تقديرية: نِسب كل بطاقة المنشورة على {typed ? "الصرف اللي كتبته" : "صرفك من كشفك"}. شروط الحد الأدنى للصرف ما نحسبها، والعائد الفعلي حسب شروط البنك.
               </p>
             </section>
           )}
@@ -387,6 +467,7 @@ function CardsPage() {
 
       <WalletDialog open={walletOpen} onOpenChange={setWalletOpen} catalog={catalog} selected={data?.walletSlugs ?? []} onSave={saveWallet} />
       <DetailsDialog card={editing} onClose={() => setEditing(null)} onSave={saveDetails} />
+      <SpendDialog open={spendOpen} spend={data?.spend} onClose={() => setSpendOpen(false)} onSave={saveSpend} />
     </div>
   );
 }
