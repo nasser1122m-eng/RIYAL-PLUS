@@ -241,20 +241,39 @@ export function alternativesFor(subscription, all = []) {
 /** What he can pick when he adds a commitment by hand: the services and plans whose prices we read. */
 export function commitmentChoices() {
   const out = [];
-  for (const plan of MOBILE_PLANS) out.push({ key: `m:${plan.id}`, words: `${plan.brand} جوال مفوتر`, group: "جوال", label: `${brandAr(plan.brand)} ${plan.name}`, amount: plan.price, category: "bills", ref: { type: "mobile", plan: plan.id } });
-  for (const plan of NET_PLANS) out.push({ key: `n:${plan.id}`, words: `${plan.brand} fiber فايبر نت`, group: "إنترنت البيت", label: `إنترنت ${brandAr(plan.brand)} ${plan.name}`, amount: plan.price, category: "bills" });
+  for (const plan of MOBILE_PLANS) out.push({ key: `m:${plan.id}`, kind: "mobile", words: `${plan.brand} جوال مفوتر`, group: "جوال", label: `${brandAr(plan.brand)} ${plan.name}`, amount: plan.price, category: "bills", ref: { type: "mobile", plan: plan.id } });
+  for (const plan of NET_PLANS) out.push({ key: `n:${plan.id}`, kind: "internet", words: `${plan.brand} fiber فايبر نت`, group: "إنترنت البيت", label: `إنترنت ${brandAr(plan.brand)} ${plan.name}`, amount: plan.price, category: "bills" });
   for (const service of SERVICES) {
     const group = SUB_KINDS.find((kind) => kind.id === service.kind)?.nameAr ?? "اشتراك";
-    for (const plan of service.plans) out.push({ key: `s:${service.id}:${plan.id}`, words: `${service.id} ${(SERVICE_WORDS[service.id] ?? []).join(" ")}`, group, label: `${service.nameAr} ${plan.name}`, amount: plan.price, category: "subscriptions", ref: { type: "service", service: service.id, plan: plan.id } });
+    for (const plan of service.plans) out.push({ key: `s:${service.id}:${plan.id}`, kind: service.kind, words: `${service.id} ${(SERVICE_WORDS[service.id] ?? []).join(" ")}`, group, label: `${service.nameAr} ${plan.name}`, amount: plan.price, category: "subscriptions", ref: { type: "service", service: service.id, plan: plan.id } });
   }
-  for (const bill of BILL_TYPES.filter((type) => type.alts)) out.push({ key: `b:${bill.id}`, words: bill.id === "gym" ? "gym جيم نادي fitness" : "خدامه شغاله عامله", group: "البيت", label: bill.nameAr, amount: null, category: "bills", ref: { type: "bill", bill: bill.id } });
+  for (const bill of BILL_TYPES.filter((type) => type.alts)) out.push({ key: `b:${bill.id}`, kind: bill.id, words: bill.id === "gym" ? "gym جيم نادي fitness" : "خدامه شغاله عامله", group: "البيت", label: bill.nameAr, amount: null, category: "bills", ref: { type: "bill", bill: bill.id } });
   return out;
 }
+
+/**
+ * The kinds of commitment he picks from on «الاشتراكات». `priced` says we hold published prices for the kind;
+ * the others are followed with him and offered nothing, and the page says so.
+ */
+export const COMMITMENT_KINDS = [
+  { id: "mobile", label: "فاتورة الجوال", priced: true },
+  { id: "internet", label: "إنترنت البيت", priced: true },
+  { id: "gym", label: "النادي", priced: true },
+  { id: "video", label: "المشاهدة", priced: true },
+  { id: "music", label: "الموسيقى", priced: true },
+  { id: "delivery", label: "التوصيل والعضويات", priced: true },
+  { id: "meals", label: "أكل صحي", priced: false },
+  { id: "help", label: "العمالة المنزلية", priced: true },
+  { id: "cloud", label: "التخزين السحابي", priced: true },
+  { id: "games", label: "الألعاب", priced: true },
+  { id: "apps", label: "البرامج", priced: true },
+  { id: "other", label: "غير ذلك", priced: false },
+];
 
 const EVERY_OF = { monthly: "month", yearly: "year", weekly: "week" };
 
 /** A commitment he typed himself, as a row of «الاشتراكات». `choice` is one of commitmentChoices(), or null for a name of his own. */
-export function manualSubscription({ name, amount, cycle = "monthly", next = null, choice = null }) {
+export function manualSubscription({ name, amount, cycle = "monthly", next = null, choice = null, kind = null }) {
   const clean = String(name || "").trim().slice(0, 60);
   const commit = blank({ name: clean, amount: round2(amount), every: EVERY_OF[cycle] ?? "month", next: next || null, ...(choice?.ref ? { ref: choice.ref } : {}) });
   return {
@@ -268,6 +287,7 @@ export function manualSubscription({ name, amount, cycle = "monthly", next = nul
     status: "active",
     confirmed: true,
     manual: true,
+    picked_kind: kind || choice?.kind || null,
     price_increase_pct: 0,
     last_used_date: null,
     commit,

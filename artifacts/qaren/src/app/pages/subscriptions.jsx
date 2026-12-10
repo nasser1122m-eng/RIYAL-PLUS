@@ -1,15 +1,17 @@
+// 10 Dec 2026, later the same day, the owner's word: very simple. The kinds of commitment are tiles he taps
+// (phone bill, gym, healthy meals, …); under them, how much we can save him, what has a saving and what has not.
 // Adapted for ريال+ (10 Dec 2026, the owner's word «رتّبها»): one list. The payments that have a cheaper plan
 // come first, biggest saving first, each said once; the rest are folded under them. The cheaper plans are looked
 // up when the page opens, so there is no button to ask for them. We suggest; he does the change himself.
 import { useCallback, useEffect, useState } from "react";
 import { Link, createFileRoute } from "@/app/shim/router";
 import { useServerFn } from "@/app/shim/start";
-import { ArrowLeft, ChevronDown, Loader2, Pencil, Plus, Repeat, ScanSearch, Sparkles } from "lucide-react";
+import { AppWindow, ArrowLeft, ChevronDown, Cloud, Dumbbell, Gamepad2, Home, Loader2, MoreHorizontal, Music, Pencil, Salad, ScanSearch, Smartphone, Sparkles, Truck, Tv, Wifi } from "lucide-react";
 import { toast } from "sonner";
-import EmptyState from "@/app/components/EmptyState";
 import PageHeader from "@/app/components/PageHeader";
 import AlternativesDialog from "@/app/components/subscriptions/AlternativesDialog";
 import ReviewDialog from "@/app/components/subscriptions/ReviewDialog";
+import { COMMITMENT_KINDS } from "@/app/lib/our-engine";
 import SubscriptionAddDialog from "@/app/components/subscriptions/SubscriptionAddDialog";
 import SubscriptionEditDialog from "@/app/components/subscriptions/SubscriptionEditDialog";
 import { base44 } from "@/app/api/base44Client";
@@ -34,7 +36,7 @@ function SubscriptionsPage() {
   const [cheaperFor, setCheaperFor] = useState(null);
   const [editing, setEditing] = useState(null);
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(null); // the kind he tapped
   const scan = useServerFn(detectSubscriptions);
   const find = useServerFn(suggestSavings);
   const review = useServerData(getReviewQueue, {});
@@ -113,17 +115,22 @@ function SubscriptionsPage() {
     return days === 0 ? " · يتجدد اليوم" : ` · يتجدد ${fmtDate(sub.next_renewal)}`;
   };
 
+  const KIND_ICON = { mobile: Smartphone, internet: Wifi, gym: Dumbbell, video: Tv, music: Music, delivery: Truck, meals: Salad, help: Home, cloud: Cloud, games: Gamepad2, apps: AppWindow, other: MoreHorizontal };
+  const countOf = (kind) => active.filter((sub) => sub.picked_kind === kind).length;
+  /** Why a payment has no saving: we looked and found none, or we hold no prices for it. */
+  const whyNot = (sub) => (sub.commit?.ref ? "ما لقينا لها أرخص" : "ما عندنا أسعارها بعد");
+
   /** A payment with nothing cheaper known: one quiet line. */
   const quietRow = (sub) => (
-    <div key={sub.id} className="flex items-center gap-3 rounded-[20px] bg-[#FFF4EC] px-4 py-3">
+    <div key={sub.id} className="flex items-center gap-3 rounded-[20px] bg-white px-4 py-3 shadow-[0_6px_18px_rgba(56,45,54,0.05)]">
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13.5px] font-bold text-ink">{sub.name}</p>
         <p className="mt-0.5 text-[11px] text-ink-faint">
-          {sub.status === "switched" ? "بدّلتها" : sub.status === "cancelled" ? "وقّفتها" : `${CYCLE[sub.cycle] || "بالشهر"}${renewalText(sub)}`}
+          {sub.status === "switched" ? "بدّلتها" : sub.status === "cancelled" ? "وقّفتها" : `${CYCLE[sub.cycle] || "بالشهر"} · ${whyNot(sub)}`}
         </p>
       </div>
       <span className="num shrink-0 text-[13.5px] font-black text-ink">{money(sub.amount, { decimals: 2 })}</span>
-      <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-ink-soft">
+      <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FFF4EC] text-ink-soft">
         <Pencil className="h-3.5 w-3.5" />
       </button>
     </div>
@@ -131,11 +138,32 @@ function SubscriptionsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="الاشتراكات" subtitle="الدفعات اللي تتكرر عليك، وأرخص باقة لنفس الخدمة من أسعار الشركات المنشورة.">
-        <button type="button" onClick={() => setAdding(true)} className="btn-coral focus-ring" data-testid="add-sub">
-          <Plus className="h-4 w-4" /> أضف التزام
-        </button>
-      </PageHeader>
+      <PageHeader title="الاشتراكات" subtitle="اختر التزاماتك، ونقول لك كم تقدر توفّر." />
+
+      <section className="panel p-5" data-testid="kinds">
+        <h2 className="text-[16px] font-extrabold text-ink">وش تدفع كل شهر؟</h2>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {COMMITMENT_KINDS.map((kind) => {
+            const Icon = KIND_ICON[kind.id];
+            const count = countOf(kind.id);
+            return (
+              <button
+                key={kind.id}
+                type="button"
+                onClick={() => setAdding(kind)}
+                className="focus-ring relative flex min-h-[86px] flex-col items-center justify-center gap-2 rounded-[20px] bg-[#FFF4EC] px-1.5 py-3 text-center transition-colors hover:bg-[#FFE9DC]"
+                data-testid={`kind-${kind.id}`}
+              >
+                <Icon className="h-[22px] w-[22px] text-brand-deep" strokeWidth={2} />
+                <span className="text-[11.5px] font-bold leading-[1.4] text-ink">{kind.label}</span>
+                {count > 0 && (
+                  <span className="num absolute end-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[10.5px] font-black text-white">{count}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {queue.length > 0 && (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-[30px] border-2 border-[#ffd0c2] bg-[#FFF4EC] p-5">
@@ -156,24 +184,6 @@ function SubscriptionsPage() {
           <div className="h-[170px] animate-pulse rounded-[30px] bg-white/70" />
           <div className="h-[150px] animate-pulse rounded-[30px] bg-white/70" />
         </div>
-      )}
-
-      {!loading && subs.length === 0 && (
-        <EmptyState
-          icon={Repeat}
-          title="ما عندنا دفعات متكررة لك بعد"
-          body="أضف التزاماتك بيدك، أو ارفع كشف حسابك ونلقاها لك."
-          action={
-            <span className="flex flex-wrap justify-center gap-2">
-              <button type="button" onClick={() => setAdding(true)} className="btn-coral focus-ring">
-                أضف التزام
-              </button>
-              <Link to="/accounts" className="btn-soft focus-ring" data-testid="subs-upload">
-                ارفع كشف حسابك
-              </Link>
-            </span>
-          }
-        />
       )}
 
       {active.length > 0 && (
@@ -203,7 +213,9 @@ function SubscriptionsPage() {
 
       {opportunities.length > 0 && (
         <section className="space-y-3" data-testid="subs-cheaper">
-          <h2 className="px-1 text-[19px] font-extrabold text-ink">لها باقة أرخص</h2>
+          <h2 className="px-1 text-[19px] font-extrabold text-ink">
+            فيها توفير <span className="num text-ink-faint">({opportunities.length})</span>
+          </h2>
           {opportunities.map(({ sub, best }) => (
             <article key={sub.id} className="panel p-5">
               <div className="flex items-start justify-between gap-3">
@@ -246,15 +258,12 @@ function SubscriptionsPage() {
       )}
 
       {rest.length > 0 && (
-        <details className="panel group p-5" open={opportunities.length === 0} data-testid="subs-rest">
-          <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-full text-[14px] font-extrabold text-ink [&::-webkit-details-marker]:hidden">
-            <span>
-              <span className="num">{rest.length}</span> {rest.length === 1 ? "دفعة ما لقينا لها" : "دفعات ما لقينا لها"} أرخص
-            </span>
-            <ChevronDown className="h-4 w-4 text-ink-faint transition-transform group-open:rotate-180" />
-          </summary>
-          <div className="mt-3 space-y-2">{rest.map(quietRow)}</div>
-        </details>
+        <section className="space-y-2" data-testid="subs-rest">
+          <h2 className="px-1 text-[19px] font-extrabold text-ink">
+            ما فيها توفير <span className="num text-ink-faint">({rest.length})</span>
+          </h2>
+          {rest.map(quietRow)}
+        </section>
       )}
 
       {closed.length > 0 && (
@@ -269,15 +278,22 @@ function SubscriptionsPage() {
         </details>
       )}
 
-      {subs.length > 0 && (
+      {!loading && (
         <div className="space-y-3 px-1">
-          <p className="text-[11.5px] leading-[1.9] text-ink-faint">
-            أرقام تقديرية من أسعار الشركات المنشورة يوم قرأناها، والسعر والشروط الفعلية عند الشركة. نقترح بس، والتبديل تسويه أنت.
-          </p>
-          <button type="button" onClick={runScan} disabled={scanning} className="btn-soft focus-ring min-h-[44px]">
-            {scanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanSearch className="h-4 w-4" />}
-            {scanning ? "نقرأ كشفك…" : "اقرأ كشفي من جديد"}
-          </button>
+          {subs.length > 0 && (
+            <p className="text-[11.5px] leading-[1.9] text-ink-faint">
+              أرقام تقديرية من أسعار الشركات المنشورة يوم قرأناها، والسعر والشروط الفعلية عند الشركة. نقترح بس، والتبديل تسويه أنت.
+            </p>
+          )}
+          <Link to="/accounts" className="btn-soft focus-ring me-2 min-h-[44px]" data-testid="subs-upload">
+            ارفع كشف حسابك ونلقاها لك
+          </Link>
+          {subs.some((sub) => !sub.manual) && (
+            <button type="button" onClick={runScan} disabled={scanning} className="btn-soft focus-ring min-h-[44px]">
+              {scanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanSearch className="h-4 w-4" />}
+              {scanning ? "نقرأ كشفك…" : "اقرأ كشفي من جديد"}
+            </button>
+          )}
         </div>
       )}
 
@@ -297,11 +313,7 @@ function SubscriptionsPage() {
         onOpenChange={(value) => !value && setCheaperFor(null)}
         onSwitched={refresh}
       />
-      <SubscriptionAddDialog
-        open={adding}
-        onOpenChange={setAdding}
-        onSaved={refresh}
-      />
+      <SubscriptionAddDialog kind={adding} onClose={() => setAdding(null)} onSaved={refresh} />
       <SubscriptionEditDialog
         subscription={editing}
         open={Boolean(editing)}

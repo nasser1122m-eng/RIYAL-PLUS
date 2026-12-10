@@ -1,5 +1,6 @@
-// ريال+: a commitment he types himself. Picked from the catalogue, the engine knows the service and looks for
-// a cheaper plan of the same one; typed freely, it is followed and nothing is offered for it.
+// ريال+: a commitment he adds himself, inside the kind he tapped (phone bill, gym, …).
+// Where we hold published prices for the kind, he picks his plan from them and the engine looks for a cheaper
+// one of the same service. Where we hold none, it is written down and followed, and the sheet says so.
 import { useEffect, useMemo, useState } from "react";
 import { Check, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -19,43 +20,48 @@ const CYCLES = [
 
 const plain = (text) => String(text || "").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/\s+/g, " ").trim();
 
-export default function SubscriptionAddDialog({ open, onOpenChange, onSaved }) {
-  const choices = useMemo(() => commitmentChoices(), []);
-  const [name, setName] = useState("");
+/** `kind` is one of COMMITMENT_KINDS, or null while the sheet is closed. */
+export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
+  const all = useMemo(() => commitmentChoices(), []);
+  const choices = useMemo(() => (kind ? all.filter((row) => row.kind === kind.id) : []), [all, kind]);
+  const single = choices.length === 1 ? choices[0] : null;
+
+  const [query, setQuery] = useState("");
   const [choice, setChoice] = useState(null);
+  const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [cycle, setCycle] = useState("monthly");
-  const [renewal, setRenewal] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
-    setName("");
-    setChoice(null);
+    if (!kind) return;
+    setQuery("");
+    setChoice(single);
+    setName(single ? single.label : "");
     setAmount("");
     setCycle("monthly");
-    setRenewal("");
-  }, [open]);
+  }, [kind, single]);
 
-  const asked = plain(name);
-  const matches = choice || asked.length < 2 ? [] : choices.filter((row) => plain(`${row.label} ${row.group} ${row.words || ""}`).includes(asked)).slice(0, 6);
+  const asked = plain(query);
+  const shown = choices.filter((row) => !asked || plain(`${row.label} ${row.words || ""}`).includes(asked));
+  const picking = choices.length > 1 && !choice;
+  const free = choices.length === 0;
 
   const pick = (row) => {
     setChoice(row);
     setName(row.label);
-    if (row.amount != null) setAmount(String(row.amount));
-    setCycle("monthly");
+    setAmount(row.amount != null ? String(row.amount) : "");
   };
 
   const save = async () => {
     const price = Number(amount);
-    if (name.trim().length < 2) return toast.error("اكتب اسم الالتزام");
+    if (name.trim().length < 2) return toast.error("اكتب الاسم");
     if (!Number.isFinite(price) || price <= 0) return toast.error("أدخل مبلغاً أكبر من صفر");
     setBusy(true);
     try {
-      await base44.entities.Subscription.create(manualSubscription({ name, amount: price, cycle, next: renewal, choice }));
+      await base44.entities.Subscription.create(manualSubscription({ name, amount: price, cycle, choice, kind: kind.id }));
       toast.success(`أضفنا ${name.trim()}`);
-      onOpenChange(false);
+      onClose();
       onSaved?.();
     } catch (error) {
       toast.error("تعذّرت الإضافة", { description: error?.message });
@@ -65,105 +71,90 @@ export default function SubscriptionAddDialog({ open, onOpenChange, onSaved }) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={Boolean(kind)} onOpenChange={(value) => !value && onClose()}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-[26px] sm:max-w-[440px]" data-testid="add-sub-dialog">
         <DialogHeader>
-          <DialogTitle className="text-[18px] font-extrabold tracking-tight">أضف التزام</DialogTitle>
+          <DialogTitle className="text-[18px] font-extrabold tracking-tight">{kind?.label}</DialogTitle>
           <DialogDescription className="text-[12.5px] leading-relaxed">
-            اكتب اسم الخدمة واخترها من القائمة، ونشوف لك إذا عندنا باقة أرخص لنفس الخدمة.
+            {picking && "اختر باقتك من القائمة، ونشوف لك إذا فيه أرخص."}
+            {!picking && !free && "اكتب كم تدفع، ونشوف لك إذا فيه أرخص."}
+            {free && "ما عندنا أسعار لهذا النوع بعد. نكتبه ونتابعه معك، بدون اقتراح بديل."}
           </DialogDescription>
         </DialogHeader>
 
-        <label className="block">
-          <span className="eyebrow">الخدمة</span>
-          <div className="relative mt-2">
-            <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
-            <Input
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-                setChoice(null);
-              }}
-              placeholder="مثال: نتفلكس، stc، النادي"
-              className="h-11 rounded-2xl ps-10 font-semibold"
-              data-testid="add-sub-name"
-            />
-          </div>
-        </label>
+        {picking && (
+          <>
+            {choices.length > 8 && (
+              <div className="relative">
+                <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
+                <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث باسم الشركة أو الباقة" className="h-11 rounded-2xl ps-10 font-semibold" data-testid="add-sub-search" />
+              </div>
+            )}
+            <div className="max-h-[52vh] space-y-1.5 overflow-y-auto" data-testid="add-sub-matches">
+              {shown.map((row) => (
+                <button key={row.key} type="button" onClick={() => pick(row)} className="focus-ring flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl bg-[#FFF4EC] px-3.5 py-2.5 text-start">
+                  <span className="min-w-0 truncate text-[13px] font-bold text-ink">{row.label}</span>
+                  {row.amount != null && <span className="num shrink-0 text-[12.5px] font-bold text-ink-soft">{money(row.amount, { decimals: 2 })}</span>}
+                </button>
+              ))}
+              {shown.length === 0 && <p className="py-5 text-center text-[12px] text-ink-soft">ما لقينا باقة بهذا الاسم.</p>}
+            </div>
+          </>
+        )}
 
-        {matches.length > 0 && (
-          <div className="mt-2 space-y-1.5" data-testid="add-sub-matches">
-            {matches.map((row) => (
-              <button
-                key={row.key}
-                type="button"
-                onClick={() => pick(row)}
-                className="focus-ring flex w-full items-center justify-between gap-3 rounded-2xl bg-[#FFF4EC] px-3.5 py-2.5 text-start"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-[13px] font-bold text-ink">{row.label}</span>
-                  <span className="block text-[11px] text-ink-faint">{row.group}</span>
+        {!picking && (
+          <>
+            {choice && choices.length > 1 && (
+              <button type="button" onClick={() => setChoice(null)} className="focus-ring flex w-full items-center justify-between gap-3 rounded-2xl bg-[#FFF4EC] px-3.5 py-3 text-start" data-testid="add-sub-known">
+                <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-bold text-ink">
+                  <Check className="h-4 w-4 shrink-0 text-[#1F8A5B]" />
+                  <span className="truncate">{choice.label}</span>
                 </span>
-                {row.amount != null && <span className="num shrink-0 text-[12.5px] font-bold text-ink-soft">{money(row.amount, { decimals: 2 })}</span>}
+                <span className="shrink-0 text-[11.5px] font-bold text-brand-deep">غيّر</span>
               </button>
-            ))}
-          </div>
+            )}
+
+            {free && (
+              <label className="block">
+                <span className="eyebrow">الاسم</span>
+                <Input value={name} onChange={(event) => setName(event.target.value)} placeholder={kind?.id === "meals" ? "مثال: اشتراك وجبات صحية" : "مثال: قسط، اشتراك، رسوم"} className="mt-2 h-11 rounded-2xl font-semibold" data-testid="add-sub-name" />
+              </label>
+            )}
+
+            <label className="block">
+              <span className="eyebrow">كم تدفع (ر.س)</span>
+              <Input type="number" step="0.01" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} className="mt-2 h-11 rounded-2xl font-semibold" data-testid="add-sub-amount" />
+            </label>
+
+            <div>
+              <span className="eyebrow">كل كم تدفعه</span>
+              <div className="mt-2 flex gap-2">
+                {CYCLES.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setCycle(option.value)}
+                    className={cn(
+                      "min-h-[40px] flex-1 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold transition-all",
+                      cycle === option.value ? "border-brand bg-brand text-white" : "border-ink/[0.08] bg-white text-ink-soft hover:border-ink/20",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-2 flex justify-end gap-2">
+              <Button variant="ghost" onClick={onClose} disabled={busy}>
+                إلغاء
+              </Button>
+              <Button onClick={save} disabled={busy} className="rounded-full px-5" data-testid="add-sub-save">
+                {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null} أضف
+              </Button>
+            </div>
+          </>
         )}
-
-        {choice && (
-          <p className="mt-2 flex items-center gap-1.5 text-[11.5px] font-bold text-[#1F8A5B]" data-testid="add-sub-known">
-            <Check className="h-3.5 w-3.5" /> نعرف هذي الخدمة، ونقارنها بأسعار الشركة المنشورة.
-          </p>
-        )}
-        {!choice && asked.length >= 2 && matches.length === 0 && (
-          <p className="mt-2 text-[11.5px] leading-[1.8] text-ink-faint">ما عندنا أسعار لهذي الخدمة. نضيفها ونتابعها معك، بدون اقتراح بديل.</p>
-        )}
-
-        <label className="mt-3 block">
-          <span className="eyebrow">المبلغ اللي تدفعه (ر.س)</span>
-          <Input
-            type="number"
-            step="0.01"
-            inputMode="decimal"
-            value={amount}
-            onChange={(event) => setAmount(event.target.value)}
-            className="mt-2 h-11 rounded-2xl font-semibold"
-            data-testid="add-sub-amount"
-          />
-        </label>
-
-        <div className="mt-3">
-          <span className="eyebrow">كل كم تدفعه</span>
-          <div className="mt-2 flex gap-2">
-            {CYCLES.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setCycle(option.value)}
-                className={cn(
-                  "flex-1 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold transition-all",
-                  cycle === option.value ? "border-brand bg-brand text-white" : "border-ink/[0.08] bg-white text-ink-soft hover:border-ink/20",
-                )}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <label className="mt-3 block">
-          <span className="eyebrow">الدفعة الجاية (اختياري)</span>
-          <Input type="date" value={renewal} onChange={(event) => setRenewal(event.target.value)} className="mt-2 h-11 rounded-2xl" />
-        </label>
-
-        <div className="mt-5 flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
-            إلغاء
-          </Button>
-          <Button onClick={save} disabled={busy} className="rounded-full px-5" data-testid="add-sub-save">
-            {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null} أضف
-          </Button>
-        </div>
       </DialogContent>
     </Dialog>
   );
