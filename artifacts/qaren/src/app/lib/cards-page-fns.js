@@ -209,7 +209,7 @@ export const getCardsPage = createServerFn({ method: "GET" })
             cats: one.cats.map((cat) => cat.key),
             capped: used.capped.includes(card.slug),
             program: card.points_program || null,
-            welcome: raw.get(card.slug)?.welcome_bonus_ar || null,
+            welcome: termsOf(card.slug)?.welcomeAr || raw.get(card.slug)?.welcome_bonus_ar || null,
             note: terms?.noteAr ?? null,
             readOn: terms?.readOn ?? null,
           };
@@ -220,7 +220,14 @@ export const getCardsPage = createServerFn({ method: "GET" })
 
     // Miles are counted in miles: what a card collects a month on his spending, by the rate its bank publishes
     // a kind. They are not turned into riyals, and one card is shown at a time (miles of two programs do not add up).
-    const milesOf = (card) => RATE_KEYS.reduce((sum, key) => sum + (termsOf(card.slug)?.zero?.includes(key) ? 0 : Number(monthly[key] || 0) * Number(raw.get(card.slug)?.[RATE_MAP[key]] || 0)), 0);
+    // Miles a riyal for a kind: the bank's page where we read it today, else the catalogue's.
+    const milesRate = (card, key) => {
+      const terms = termsOf(card.slug);
+      if (terms?.zero?.includes(key)) return 0;
+      if (terms?.miles) return key === "international" ? terms.miles.international : terms.miles.local;
+      return Number(raw.get(card.slug)?.[RATE_MAP[key]] || 0);
+    };
+    const milesOf = (card) => RATE_KEYS.reduce((sum, key) => sum + Number(monthly[key] || 0) * milesRate(card, key), 0);
     const milesCards = catalog
       .filter((card) => card.reward_kind === "miles" && card.is_active !== false)
       .map((card) => ({ card, miles: milesOf(card) }))
@@ -237,7 +244,7 @@ export const getCardsPage = createServerFn({ method: "GET" })
         cats: [],
         capped: false,
         program: card.miles_program || null,
-        welcome: raw.get(card.slug)?.welcome_bonus_ar || null,
+        welcome: termsOf(card.slug)?.welcomeAr || raw.get(card.slug)?.welcome_bonus_ar || null,
         note: termsOf(card.slug)?.noteAr ?? null,
         readOn: termsOf(card.slug)?.readOn ?? null,
       })),

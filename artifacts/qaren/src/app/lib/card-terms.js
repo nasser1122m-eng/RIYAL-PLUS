@@ -9,6 +9,8 @@
 //   tiers[].cap / .total   the cap a kind and the cap on the whole card that go with that tier
 //   choose    the card lets him pick kinds for higher rates: `rates` go to `keys` by how much he spends on each
 //   noTotal   the catalogue's monthly cap on the whole card does not apply (the bank caps a kind instead)
+//   miles     miles a riyal as the bank's page gives them today, where the catalogue's figure was wrong
+//   welcomeAr the welcome bonus as the bank's page gives it today, where the catalogue's wording was out of date
 export const CARD_TERMS = {
   "riyad-visa-signature-cashback-islamic": {
     readOn: "2026-12-10",
@@ -60,6 +62,18 @@ export const CARD_TERMS = {
     source: "https://alinma.com/en/Retail/Cards/AlFursan-Credit-Card/AlFursanInfiniteCard",
     zero: ["fuel", "bills"],
     noteAr: "ميل لكل 2.5 ر.س محلياً وميل لكل ريال دولياً. أميال المشتريات المحلية بالشهر لحد حدّك الائتماني، والوقود والفواتير الحكومية تعطي أميال قليلة جداً فما حسبناها.",
+  },
+  "riyad-alfursan-visa-infinite": {
+    readOn: "2026-12-10",
+    source: "https://www.riyadbank.com/personal-banking/credit-cards/alfursan/al-fursan-visa-infinite-credit-card",
+    miles: { local: 1 / 3, international: 1 / 1.5 },
+    welcomeAr: "20,000 ميل عند تفعيل البطاقة، و25,000 ميل إضافي عند إنفاق 20,000 ريال خلال 30 يوماً من التفعيل",
+    noteAr: "ميل لكل 3 ر.س محلياً وميل لكل 1.5 ر.س دولياً. بعض الفئات تعطي ميل لكل 12.5 ر.س، فأميالك الفعلية ممكن تكون أقل.",
+  },
+  "amex-alfursan": {
+    readOn: "2026-12-10",
+    source: "https://www.americanexpress.com.sa/content/alfursan-card",
+    noteAr: "1.5 ميل لكل 3.75 ر.س على المشتريات بالريال والدولار، و2.5 ميل بالعملات الأخرى. الرسوم السنوية بالصفحة 1,078 ر.س شاملة الضريبة.",
   },
 };
 
