@@ -22,6 +22,17 @@ const itemsOf = (page) => (Array.isArray(page) ? page : page?.items ?? []);
 /** The name the statement for trying is filed under. */
 export const SAMPLE_BANK = "كشف تجريبي";
 
+/** Example monthly limits that come with the statement for trying. */
+const SAMPLE_LIMITS = [
+  ["groceries", 3000],
+  ["dining", 1200],
+  ["fuel", 600],
+  ["online", 1500],
+  ["shopping", 2200],
+  ["bills", 2000],
+  ["subscriptions", 500],
+];
+
 /** Takes the statement for trying, and everything worked out from it, off the device. */
 export async function clearSample(base44) {
   const accounts = itemsOf(await base44.entities.BankAccount.filter({ institution: SAMPLE_BANK }));
@@ -31,6 +42,8 @@ export async function clearSample(base44) {
     await base44.entities.BankAccount.delete(account.id);
   }
   await base44.entities.Statement.deleteMany({ institution: SAMPLE_BANK });
+  // The limits set beside the sample, for showing the budgets page, go with it. His own limits stay.
+  await base44.entities.Budget.deleteMany({ sample: true });
   // What repeats was found in the sample's rows: it goes with them.
   await base44.entities.Alternative.deleteMany({});
   await base44.entities.Subscription.deleteMany({});
@@ -97,6 +110,14 @@ export const importBankStatement = createServerFn({ method: "POST" })
       else fresh.push(row);
     }
     if (fresh.length) await base44.entities.Transaction.bulkCreate(fresh.map((row) => ({ ...row, account_id: account.id })));
+
+    // 10 Dec 2026, the owner's word (example data to take pictures of the pages): the statement for trying comes
+    // with example limits, so the overview and the budgets page show what they do. They are marked as the
+    // sample's, the page says the figures are a sample's, and they leave with it. Never beside his own statement,
+    // and never over limits he set himself.
+    if (data.institution === SAMPLE_BANK && itemsOf(await base44.entities.Budget.list({ limit: 50 })).length === 0) {
+      await base44.entities.Budget.bulkCreate(SAMPLE_LIMITS.map(([category, monthly_limit]) => ({ category, monthly_limit, alert_at: 80, sample: true })));
+    }
 
     // The month to open: the latest one the statement really covers (a statement often ends a few days into a month).
     const perMonth = new Map();

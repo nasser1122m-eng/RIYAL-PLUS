@@ -22,21 +22,13 @@ const EXAMPLE_CLAIMS = [
   { id: "c-3", partner_name: "سوبرماركت (مثال)", category: "groceries", total: 520, cashback: 26, destination: "home", status: "paid", created_date: "2026-12-03" },
   { id: "c-4", partner_name: "متجر (مثال)", category: "retail", total: 350, cashback: 70, destination: "car", status: "paid", created_date: "2026-11-29" },
   { id: "c-5", partner_name: "صيدلية (مثال)", category: "pharmacy", total: 125, cashback: 10, destination: "invest", status: "paid", created_date: "2026-11-27" },
+  { id: "c-6", partner_name: "محطة وقود (مثال)", category: "fuel", total: 180, cashback: 9, destination: "car", status: "paid", created_date: "2026-11-24" },
 ];
+
+// For the pictures, the totals read as after a long while of use, so the four goals show some way travelled.
+// They are examples like the rest, and are not the sum of the six bills listed.
+const EXAMPLE_TOTALS = { earned: 12450, count: 96, byDestination: { travel: 4350, home: 3600, car: 2700, invest: 1800 } };
 
 export const getCashbackOverview = createServerFn({ method: "GET" })
   .middleware([requireUser])
-  .handler(async () => {
-    const byDestination = { travel: 0, home: 0, car: 0, invest: 0 };
-    let earned = 0;
-    for (const claim of EXAMPLE_CLAIMS) {
-      earned += claim.cashback;
-      byDestination[claim.destination] += claim.cashback;
-    }
-    return {
-      example: true,
-      partners: EXAMPLE_PARTNERS,
-      claims: EXAMPLE_CLAIMS,
-      totals: { earned, count: EXAMPLE_CLAIMS.length, byDestination },
-    };
-  });
+  .handler(async () => ({ example: true, partners: EXAMPLE_PARTNERS, claims: EXAMPLE_CLAIMS, totals: EXAMPLE_TOTALS }));
