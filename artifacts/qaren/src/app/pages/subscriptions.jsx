@@ -1,8 +1,10 @@
-// Adapted for ريال+: wording only (a statement is uploaded and read on the device; no bank is linked).
+// Adapted for ريال+ (10 Dec 2026, the owner's word «رتّبها»): one list. The payments that have a cheaper plan
+// come first, biggest saving first, each said once; the rest are folded under them. The cheaper plans are looked
+// up when the page opens, so there is no button to ask for them. We suggest; he does the change himself.
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
 import { useServerFn } from "@/app/shim/start";
-import { Loader2, Plus, Repeat, ScanSearch } from "lucide-react";
+import { ArrowLeft, ChevronDown, Loader2, Pencil, Plus, Repeat, ScanSearch, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import EmptyState from "@/app/components/EmptyState";
 import PageHeader from "@/app/components/PageHeader";
@@ -10,16 +12,12 @@ import AlternativesDialog from "@/app/components/subscriptions/AlternativesDialo
 import ReviewDialog from "@/app/components/subscriptions/ReviewDialog";
 import SubscriptionAddDialog from "@/app/components/subscriptions/SubscriptionAddDialog";
 import SubscriptionEditDialog from "@/app/components/subscriptions/SubscriptionEditDialog";
-import SubscriptionRow from "@/app/components/subscriptions/SubscriptionRow";
-import SavingsOpportunities from "@/app/components/subscriptions/SavingsOpportunities";
-import SubscriptionBreakdown from "@/app/components/subscriptions/SubscriptionBreakdown";
-import SubscriptionSummary from "@/app/components/subscriptions/SubscriptionSummary";
 import { base44 } from "@/app/api/base44Client";
-import { daysUntil, money } from "@/app/lib/format";
+import { daysUntil, fmtDate, money } from "@/app/lib/format";
 import { useServerData } from "@/app/hooks/useServerData";
 import { suggestSavings } from "@/app/lib/savings-fns";
 import { detectSubscriptions, getReviewQueue } from "@/app/lib/server-fns";
-import { bestFor, categoryRows, groupAlternatives, isFlagged, monthlyOf, savingsRows } from "@/app/lib/subscription-metrics";
+import { groupAlternatives, monthlyOf, savingsRows } from "@/app/lib/subscription-metrics";
 import { cn } from "@/app/lib/utils";
 
 export const Route = createFileRoute("/_authed/subscriptions")({
@@ -33,8 +31,6 @@ function SubscriptionsPage() {
   const [alternatives, setAlternatives] = useState([]);
   const [loading, setLoading] = useState(true);
   const [scanning, setScanning] = useState(false);
-  const [finding, setFinding] = useState(false);
-  const [filter, setFilter] = useState("active");
   const [cheaperFor, setCheaperFor] = useState(null);
   const [editing, setEditing] = useState(null);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -60,9 +56,19 @@ function SubscriptionsPage() {
     }
   }, []);
 
+  // The cheaper plans are looked up as the page opens: the catalogue is on the device, so it costs nothing.
+  const refresh = useCallback(async () => {
+    try {
+      await find();
+    } catch {
+      // the list still shows; what was found before stays
+    }
+    await load();
+  }, [find, load]);
+
   useEffect(() => {
-    load();
-  }, [load]);
+    refresh();
+  }, [refresh]);
 
   const runScan = async () => {
     setScanning(true);
@@ -72,7 +78,7 @@ function SubscriptionsPage() {
         result.created ? `تم اكتشاف ${result.created} اشتراكات` : "لم نجد أي خصم متكرر جديد",
         { description: result.created ? "راجعها أدناه وأكّد ما ما زلت تستخدمه." : "قائمتك محدّثة." },
       );
-      await load();
+      await refresh();
     } catch (error) {
       toast.error("فشل الفحص", { description: error?.message });
     } finally {
@@ -90,72 +96,44 @@ function SubscriptionsPage() {
     }
   };
 
-  const findSavings = async () => {
-    setFinding(true);
-    try {
-      const result = await find();
-      toast.success(
-        result.found ? `وجدنا ${result.found} ${result.found === 1 ? "خطة أرخص" : "خطط أرخص"}` : "لم نجد خططاً أرخص",
-        {
-          description: result.found
-            ? `التحويل يوفّر حتى ${money(result.savings)} سنوياً.`
-            : "فحصنا خدماتك الأغلى — أنت على أسعار تنافسية بالفعل.",
-        },
-      );
-      await load();
-    } catch (error) {
-      toast.error("تعذّرت مقارنة الخطط", { description: error?.message });
-    } finally {
-      setFinding(false);
-    }
-  };
-
-  const active = subs.filter((sub) => sub.status === "active");
+  const active = subs.filter((sub) => sub.status === "active" || sub.status === "snoozed");
   const monthlyCost = active.reduce((sum, sub) => sum + monthlyOf(sub), 0);
-  const flagged = active.filter(isFlagged);
-  const potential = flagged.reduce((sum, sub) => sum + monthlyOf(sub) * 12, 0);
-  const breakdown = categoryRows(active);
   const bySub = groupAlternatives(alternatives);
   const opportunities = savingsRows(active, bySub);
   const savingTotal = opportunities.reduce((sum, row) => sum + Number(row.best.savings_per_year || 0), 0);
-  const upcoming = active
-    .filter((sub) => sub.next_renewal && daysUntil(sub.next_renewal) >= 0)
-    .sort((a, b) => daysUntil(a.next_renewal) - daysUntil(b.next_renewal))[0];
-  const next = upcoming
-    ? { name: upcoming.name, amount: Number(upcoming.amount || 0), days: daysUntil(upcoming.next_renewal) }
-    : null;
-
-  const counts = {
-    active: subs.filter((sub) => sub.status === "active" || sub.status === "snoozed").length,
-    flagged: flagged.length,
-    closed: subs.filter((sub) => sub.status === "cancelled" || sub.status === "switched").length,
+  const withPlan = new Set(opportunities.map((row) => row.sub.id));
+  const renewalRank = (sub) => (sub.next_renewal && daysUntil(sub.next_renewal) >= 0 ? daysUntil(sub.next_renewal) : 9999);
+  const rest = active.filter((sub) => !withPlan.has(sub.id)).sort((a, b) => monthlyOf(b) - monthlyOf(a));
+  const closed = subs.filter((sub) => sub.status === "cancelled" || sub.status === "switched");
+  const CYCLE = { monthly: "بالشهر", yearly: "بالسنة", weekly: "بالأسبوع" };
+  const renewalText = (sub) => {
+    if (!sub.next_renewal) return "";
+    const days = daysUntil(sub.next_renewal);
+    if (days < 0) return "";
+    return days === 0 ? " · يتجدد اليوم" : ` · يتجدد ${fmtDate(sub.next_renewal)}`;
   };
-  const renewalRank = (sub) => (sub.next_renewal ? daysUntil(sub.next_renewal) : 9999);
-  const visible = subs
-    .filter((sub) => {
-      if (filter === "active") return sub.status === "active" || sub.status === "snoozed";
-      if (filter === "flagged") return isFlagged(sub);
-      return sub.status === "cancelled" || sub.status === "switched";
-    })
-    .sort((a, b) => renewalRank(a) - renewalRank(b));
+
+  /** A payment with nothing cheaper known: one quiet line. */
+  const quietRow = (sub) => (
+    <div key={sub.id} className="flex items-center gap-3 rounded-[20px] bg-[#FFF4EC] px-4 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[13.5px] font-bold text-ink">{sub.name}</p>
+        <p className="mt-0.5 text-[11px] text-ink-faint">
+          {sub.status === "switched" ? "بدّلتها" : sub.status === "cancelled" ? "وقّفتها" : `${CYCLE[sub.cycle] || "بالشهر"}${renewalText(sub)}`}
+        </p>
+      </div>
+      <span className="num shrink-0 text-[13.5px] font-black text-ink">{money(sub.amount, { decimals: 2 })}</span>
+      <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-ink-soft">
+        <Pencil className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="الاشتراكات"
-        subtitle="الدفعات اللي تتكرر في كشفك: اشتراكات وفواتير وأقساط. ومعها خطة أرخص من أسعار الشركات نفسها، إن وُجدت."
-      >
-        <button type="button" onClick={() => setAdding(true)} className="btn-soft focus-ring" data-testid="add-sub">
+      <PageHeader title="الاشتراكات" subtitle="الدفعات اللي تتكرر عليك، وأرخص باقة لنفس الخدمة من أسعار الشركات المنشورة.">
+        <button type="button" onClick={() => setAdding(true)} className="btn-coral focus-ring" data-testid="add-sub">
           <Plus className="h-4 w-4" /> أضف التزام
-        </button>
-        <button
-          type="button"
-          onClick={runScan}
-          disabled={scanning}
-          className="btn-coral focus-ring"
-        >
-          {scanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanSearch className="h-4 w-4" />}
-          {scanning ? "جارٍ الفحص…" : "افحص الاشتراكات"}
         </button>
       </PageHeader>
 
@@ -163,141 +141,140 @@ function SubscriptionsPage() {
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-[30px] border-2 border-[#ffd0c2] bg-[#FFF4EC] p-5">
           <div className="min-w-0">
             <p className="text-[13px] font-extrabold text-[#B8381C]">
-              {queue.length} {queue.length === 1 ? "اشتراك أو فاتورة" : "اشتراكات وفواتير"} بحاجة تأكيد
+              {queue.length} {queue.length === 1 ? "دفعة تحتاج" : "دفعات تحتاج"} تأكيدك
             </p>
-            <p className="mt-1 max-w-[56ch] text-[12px] leading-[1.8] text-ink-soft">
-              اكتشفنا الخصم المتكرر تلقائياً، لكن نحتاج إجابة سؤال أو سؤالين — ثم نقترح بديلاً أرخص إن وُجد.
-              {review.data?.bills?.count > 0 && ` فواتير ${review.data.monthTitle}: ${review.data.bills.count} · ${money(review.data.bills.total)}.`}
-            </p>
+            <p className="mt-1 max-w-[56ch] text-[12px] leading-[1.8] text-ink-soft">جاوب سؤال أو سؤالين، ونشوف لها أرخص.</p>
           </div>
           <button type="button" onClick={() => setReviewOpen(true)} className="btn-coral focus-ring shrink-0">
-            أجب عن الأسئلة
+            جاوب
           </button>
         </section>
       )}
 
-      {subs.length > 0 && (
-        <SubscriptionSummary
-          totals={{
-            monthly: monthlyCost,
-            annual: monthlyCost * 12,
-            count: active.length,
-            flagged: flagged.length,
-            potential,
-            savings: savingTotal,
-          }}
-          next={next}
-        />
-      )}
-
-      {subs.length > 0 && <SubscriptionBreakdown rows={breakdown} total={monthlyCost} />}
-
-      {subs.length > 0 && (
-        <SavingsOpportunities
-          rows={opportunities}
-          savingTotal={savingTotal}
-          onFindCheaper={setCheaperFor}
-          onFindSavings={findSavings}
-          busy={finding}
-        />
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-5">
-        <h2 className="text-[22px] font-black text-ink sm:text-[24px]">
-          اشتراكاتك <span className="num font-semibold text-ink-faint">· {visible.length}</span>
-        </h2>
-        <div className="flex gap-1.5 rounded-full bg-white p-1.5 shadow-[0_4px_14px_rgba(56,45,54,0.08)]">
-          {[
-            { key: "active", label: "النشطة" },
-            { key: "flagged", label: "تحتاج مراجعة" },
-            { key: "closed", label: "المغلقة" },
-          ].map((option) => {
-            const selected = filter === option.key;
-            return (
-              <button
-                key={option.key}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => setFilter(option.key)}
-                className={cn(
-                  "focus-ring flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-bold transition-colors",
-                  selected ? "bg-brand text-white" : "text-ink-soft hover:bg-[#FFF0E6] hover:text-ink",
-                )}
-              >
-                {option.label}
-                {counts[option.key] > 0 && (
-                  <span
-                    className={cn(
-                      "num rounded-full px-2 py-0.5 text-[11px] font-bold",
-                      selected ? "bg-white/[0.28] text-white" : "bg-[#f3e8e1] text-[#8b7a84]",
-                    )}
-                  >
-                    {counts[option.key]}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {loading && (
-        <div className="grid gap-[18px] md:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2].map((row) => (
-            <div key={row} className="h-[196px] animate-pulse rounded-[28px] bg-white/70" />
-          ))}
+      {loading && subs.length === 0 && (
+        <div className="space-y-4">
+          <div className="h-[170px] animate-pulse rounded-[30px] bg-white/70" />
+          <div className="h-[150px] animate-pulse rounded-[30px] bg-white/70" />
         </div>
       )}
 
-      {!loading && visible.length === 0 && (
+      {!loading && subs.length === 0 && (
         <EmptyState
           icon={Repeat}
-          title={filter === "flagged" ? "لا شيء يبدو هدراً" : "لا توجد اشتراكات هنا بعد"}
-          body={
-            filter === "flagged"
-              ? "كل اشتراك مكتشف ما زال مستخدماً وبسعره السابق. سننبّهك لأي تغيير."
-              : "ارفع كشف حسابك وشغّل الفحص، ونلقى لك الدفعات المتكررة اللي يمكن نسيتها."
-          }
+          title="ما عندنا دفعات متكررة لك بعد"
+          body="أضف التزاماتك بيدك، أو ارفع كشف حسابك ونلقاها لك."
           action={
-            <button
-              type="button"
-              onClick={runScan}
-              disabled={scanning}
-              className="btn-coral focus-ring"
-            >
-              {scanning ? "جارٍ الفحص…" : "افحص الآن"}
+            <button type="button" onClick={() => setAdding(true)} className="btn-coral focus-ring">
+              أضف التزام
             </button>
           }
         />
       )}
 
-      {!loading && visible.length > 0 && (
-        <div className="grid gap-[18px] md:grid-cols-2 xl:grid-cols-3">
-          {visible.map((sub) => (
-            <SubscriptionRow
-              key={sub.id}
-              sub={sub}
-              alternative={bestFor(bySub.get(sub.id) || [])}
-              onConfirm={(item) =>
-                update(
-                  item,
-                  { confirmed: true, status: "active" },
-                  item.status === "snoozed" ? `تم استئناف ${item.name}` : `تم تأكيد ${item.name}`,
-                )
-              }
-              onSnooze={(item) => update(item, { status: "snoozed" }, `تم تأجيل ${item.name}`)}
-              onCancel={(item) => update(item, { status: "cancelled" }, `تم تعليم ${item.name} كملغى`)}
-              onFindCheaper={setCheaperFor}
-              onEdit={setEditing}
-            />
-          ))}
-        </div>
+      {active.length > 0 && (
+        <section className="relative overflow-hidden rounded-[30px] bg-brand px-7 py-6 text-white shadow-[0_20px_50px_rgba(243,107,79,0.3)]" data-testid="subs-hero">
+          <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-16 h-44 w-44 rounded-full bg-[#FFD98A]/40 blur-3xl" />
+          {opportunities.length > 0 ? (
+            <>
+              <p className="relative flex items-center gap-1.5 text-[11px] font-extrabold text-white/85">
+                <Sparkles className="h-3.5 w-3.5" /> تقدر توفّر بالسنة تقريباً
+              </p>
+              <p className="num relative mt-1.5 text-[44px] font-black leading-[1.1]" data-testid="subs-saving">{money(savingTotal)}</p>
+              <p className="relative mt-1 text-[12.5px] text-white/85">
+                من {opportunities.length} {opportunities.length === 1 ? "دفعة" : "دفعات"} لها باقة أرخص، لو أخذت اقتراحنا في كل وحدة.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="relative text-[11px] font-extrabold text-white/85">دفعاتك المتكررة</p>
+              <p className="relative mt-1.5 text-[20px] font-black leading-[1.4]">ما لقينا باقة أرخص لدفعاتك من الأسعار اللي عندنا.</p>
+            </>
+          )}
+          <p className="relative mt-3 text-[12px] font-bold text-white/90">
+            تدفع الحين <span className="num">{money(monthlyCost)}</span> بالشهر على {active.length} {active.length === 1 ? "دفعة" : "دفعات"}.
+          </p>
+        </section>
       )}
 
-      <p className="mt-6 px-1 text-[12px] leading-[1.9] text-ink-faint">
-        يعتمد الاكتشاف على تكرار خصم مبلغ مشابه من المتجر نفسه مرتين على الأقل في كشوفك. «غير مستخدم» تعني عدم وجود نشاط مع
-        المزوّد منذ 45 يوماً.
-      </p>
+      {opportunities.length > 0 && (
+        <section className="space-y-3" data-testid="subs-cheaper">
+          <h2 className="px-1 text-[19px] font-extrabold text-ink">لها باقة أرخص</h2>
+          {opportunities.map(({ sub, best }) => (
+            <article key={sub.id} className="panel p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="truncate text-[16px] font-black text-ink">{sub.name}</h3>
+                  <p className="mt-0.5 text-[11.5px] text-ink-faint">
+                    تدفع <span className="num font-bold text-ink-soft">{money(sub.amount, { decimals: 2 })}</span> {CYCLE[sub.cycle] || "بالشهر"}
+                    {renewalText(sub)}
+                  </p>
+                </div>
+                <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FFF4EC] text-ink-soft">
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <div className="mt-3 rounded-[20px] bg-[#FFF4EC] px-4 py-3.5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="flex min-w-0 items-start gap-1.5 text-[13.5px] font-bold leading-[1.6] text-brand-deep">
+                    <ArrowLeft className="mt-1 h-3.5 w-3.5 shrink-0" />
+                    <span>{best.name}</span>
+                  </p>
+                  <span className="num shrink-0 text-[13px] font-black text-ink">
+                    {Number(best.price) > 0 ? money(best.price, { decimals: 2 }) : "بدون دفع إضافي"}
+                  </span>
+                </div>
+                {best.reason && <p className="mt-1.5 text-[11.5px] leading-[1.8] text-ink-soft">{best.reason}</p>}
+              </div>
+
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <span className="chip bg-[#FFE9B8] text-[#8A5A00]">
+                  توفّر <span className="num">{money(best.savings_per_year)}</span> بالسنة
+                </span>
+                <button type="button" onClick={() => setCheaperFor(sub)} className="btn-coral focus-ring min-h-[44px]" data-testid="how">
+                  كيف أسويها
+                </button>
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
+
+      {rest.length > 0 && (
+        <details className="panel group p-5" open={opportunities.length === 0} data-testid="subs-rest">
+          <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-full text-[14px] font-extrabold text-ink [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="num">{rest.length}</span> {rest.length === 1 ? "دفعة ما لقينا لها" : "دفعات ما لقينا لها"} أرخص
+            </span>
+            <ChevronDown className="h-4 w-4 text-ink-faint transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="mt-3 space-y-2">{rest.map(quietRow)}</div>
+        </details>
+      )}
+
+      {closed.length > 0 && (
+        <details className="panel group p-5" data-testid="subs-closed">
+          <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-full text-[14px] font-extrabold text-ink [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="num">{closed.length}</span> بدّلتها أو وقّفتها
+            </span>
+            <ChevronDown className="h-4 w-4 text-ink-faint transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="mt-3 space-y-2">{closed.map(quietRow)}</div>
+        </details>
+      )}
+
+      {subs.length > 0 && (
+        <div className="space-y-3 px-1">
+          <p className="text-[11.5px] leading-[1.9] text-ink-faint">
+            أرقام تقديرية من أسعار الشركات المنشورة يوم قرأناها، والسعر والشروط الفعلية عند الشركة. نقترح بس، والتبديل تسويه أنت.
+          </p>
+          <button type="button" onClick={runScan} disabled={scanning} className="btn-soft focus-ring min-h-[44px]">
+            {scanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanSearch className="h-4 w-4" />}
+            {scanning ? "نقرأ كشفك…" : "اقرأ كشفي من جديد"}
+          </button>
+        </div>
+      )}
 
       <ReviewDialog
         open={reviewOpen}
@@ -313,26 +290,18 @@ function SubscriptionsPage() {
         subscription={cheaperFor}
         open={Boolean(cheaperFor)}
         onOpenChange={(value) => !value && setCheaperFor(null)}
-        onSwitched={load}
+        onSwitched={refresh}
       />
       <SubscriptionAddDialog
         open={adding}
         onOpenChange={setAdding}
-        onSaved={async () => {
-          // What he typed is looked up in the catalogue at once.
-          try {
-            await find();
-          } catch {
-            // the row is saved; the button on the page looks again
-          }
-          load();
-        }}
+        onSaved={refresh}
       />
       <SubscriptionEditDialog
         subscription={editing}
         open={Boolean(editing)}
         onOpenChange={(value) => !value && setEditing(null)}
-        onSaved={load}
+        onSaved={refresh}
       />
     </div>
   );

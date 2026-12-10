@@ -214,7 +214,14 @@ export function alternativesFor(subscription, all = []) {
     // A phone plan of another company is a change of company; everything else in the catalogue is not.
     same: !(commit.ref?.type === "mobile" && alt.apply?.ref?.type === "mobile" && brandOfPlan(alt.apply.ref.plan) !== hisBrand),
   }));
+  // A music app is offered «يغنيك عنه YouTube Music» on the strength of his YouTube Premium: that Premium is
+  // then not offered its plan without the music app, or the two suggestions would undo each other.
+  const musicLeansOnIt =
+    commit.ref?.type === "service" &&
+    commit.ref.service === "youtube" &&
+    others.some((other) => other.ref?.type === "service" && SERVICES.find((service) => service.id === other.ref.service)?.kind === "music");
   return [...known, ...lineAlternatives(commit, monthly)]
+    .filter((alt) => !(musicLeansOnIt && alt.apply?.ref?.plan === "lite"))
     .filter((alt) => alt.yearly != null && alt.yearly > 0 && (alt.same || alt.yearly >= SWITCH_MIN_YEARLY))
     .sort((a, b) => Number(b.same) - Number(a.same) || b.yearly - a.yearly)
     .slice(0, 3)

@@ -26,6 +26,21 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
     setRenewal(subscription.next_renewal || "");
   }, [subscription?.id, open]);
 
+  const stopped = subscription?.status === "cancelled" || subscription?.status === "switched";
+  const toggle = async () => {
+    setBusy(true);
+    try {
+      await base44.entities.Subscription.update(subscription.id, { status: stopped ? "active" : "cancelled" });
+      toast.success(stopped ? `رجّعنا ${subscription.name} لقائمتك` : `علّمنا ${subscription.name} كموقّفة`);
+      onOpenChange(false);
+      onSaved?.();
+    } catch (error) {
+      toast.error("تعذّر التحديث", { description: error?.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const save = async () => {
     const price = Number(amount);
     if (!Number.isFinite(price) || price <= 0) {
@@ -102,13 +117,19 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
           />
         </label>
 
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+          {/* Adapted for ريال+: he tells us he stopped a payment, or took it back. We stop nothing for him. */}
+          <button type="button" onClick={toggle} disabled={busy} className="focus-ring min-h-[44px] rounded-full text-[12.5px] font-bold text-brand-deep" data-testid="sub-toggle">
+            {stopped ? "رجّعها لقائمتي" : "وقّفت هذي الدفعة"}
+          </button>
+          <span className="flex gap-2">
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
             إلغاء
           </Button>
           <Button onClick={save} disabled={busy} className="rounded-full px-5">
             {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null} حفظ
           </Button>
+          </span>
         </div>
       </DialogContent>
     </Dialog>

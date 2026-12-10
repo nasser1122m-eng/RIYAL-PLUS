@@ -46,12 +46,10 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
     try {
       await switchFn({ data: { alternativeId: selected.id } });
       setStep("done");
-      toast.success(`تم التحويل إلى ${selected.name}`, {
-        description: `أغلقنا ${subscription.name} ونتابع الخطة الجديدة.`,
-      });
+      toast.success("حدّثنا قائمتك", { description: `صرنا نتابع ${selected.name} بدل ${subscription.name}.` });
       onSwitched?.();
     } catch (err) {
-      toast.error("تعذّر إتمام التحويل", { description: err?.message });
+      toast.error("تعذّر تحديث القائمة", { description: err?.message });
     } finally {
       setBusy(false);
     }
@@ -70,8 +68,8 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
             أرخص من {subscription?.name}
           </DialogTitle>
           <DialogDescription className="text-[12.5px] leading-relaxed">
-            تدفع {money(currentPrice, { decimals: 2 })} {subscription?.cycle === "yearly" ? "سنوياً" : "شهرياً"}. هذه بدائل
-            تغطي الحاجة نفسها بسعر أقل.
+            تدفع {money(currentPrice, { decimals: 2 })} {subscription?.cycle === "yearly" ? "سنوياً" : "شهرياً"}. هذي اقتراحاتنا من أسعار
+            الشركات المنشورة، والتبديل تسويه أنت.
           </DialogDescription>
         </DialogHeader>
 
@@ -80,7 +78,7 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
             {loading && (
               <div className="flex flex-col items-center gap-2 py-10 text-ink-soft">
                 <Loader2 className="h-5 w-5 animate-spin text-brand" />
-                <p className="text-[12px]">نقارن الخطط في سوقك…</p>
+                <p className="text-[12px]">نقارن بالأسعار المنشورة…</p>
               </div>
             )}
 
@@ -97,7 +95,7 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
               <div className="rounded-2xl bg-canvas px-4 py-6 text-center">
                 <p className="text-[12.5px] font-semibold text-ink">لم نجد بديلاً أرخص</p>
                 <p className="mt-1 text-[11.5px] text-ink-soft">
-                  أنت على سعر تنافسي بالفعل. قد يبقى الإلغاء مجدياً.
+                  ما عندنا سعر منشور أقل لهذي الخدمة.
                 </p>
                 <Button variant="outline" onClick={load} className="mt-3 rounded-full">
                   افحص مجدداً
@@ -128,7 +126,7 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
                         setStep("confirm");
                       }}
                     >
-                      تحويل
+                      كيف أسويها
                     </Button>
                   </div>
                 </div>
@@ -142,13 +140,13 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
             <div className="rounded-2xl bg-canvas p-4">
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold text-ink-faint">إلغاء</p>
+                  <p className="text-[10px] font-bold text-ink-faint">تدفع الحين</p>
                   <p className="truncate text-[13px] font-semibold text-ink">{subscription.name}</p>
                   <p className="num text-[11px] text-ink-soft">{money(currentPrice, { decimals: 2 })} / شهر</p>
                 </div>
                 <ArrowLeft className="h-4 w-4 shrink-0 text-ink-faint" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold text-mint">بدء</p>
+                  <p className="text-[10px] font-bold text-mint">نقترح</p>
                   <p className="truncate text-[13px] font-semibold text-ink">{selected.name}</p>
                   <p className="num text-[11px] text-ink-soft">{money(selected.price, { decimals: 2 })} / شهر</p>
                 </div>
@@ -158,15 +156,23 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
             <ol className="mt-3 space-y-2 text-[11.5px] text-ink-soft">
               <li className="flex gap-2">
                 <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-brand" />
-                نعلّم {subscription.name} كملغى ونتوقف عن احتسابه في تكلفتك الشهرية.
+                افتح تطبيق الشركة أو موقعها، واطلب «{selected.name}» بالاسم.
               </li>
               <li className="flex gap-2">
                 <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-brand" />
-                تُضاف {selected.name} إلى قائمة اشتراكاتك، حتى لا تفقد أثرها.
+                تأكد من السعر والشروط عندهم قبل ما تأكد: الأسعار تتغير.
+                {/^https:\/\//.test(selected.source || "") && (
+                  <>
+                    {" "}
+                    <a href={selected.source} target="_blank" rel="noreferrer" className="font-bold text-brand-deep underline underline-offset-4">
+                      صفحة الشركة
+                    </a>
+                  </>
+                )}
               </li>
               <li className="flex gap-2">
                 <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-brand" />
-                أكمل الإلغاء من تطبيق المزوّد — ونوضّح لك أي مزوّد بالضبط.
+                بعد ما تبدّلها، ارجع واضغط «بدّلتها» ونحدّث قائمتك. احنا ما نبدّل ولا نلغي شي عنك.
               </li>
             </ol>
 
@@ -175,7 +181,7 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
                 رجوع
               </Button>
               <Button onClick={confirmSwitch} disabled={busy} className="rounded-full px-5">
-                {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null} تأكيد التحويل
+                {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null} بدّلتها
               </Button>
             </div>
           </div>
@@ -184,10 +190,10 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
         {step === "done" && (
           <div className="mt-2 flex flex-col items-center py-6 text-center">
             <CheckCircle2 className="h-10 w-10 text-mint" />
-            <p className="mt-3 text-[15px] font-bold text-ink">تم تتبّع التحويل</p>
+            <p className="mt-3 text-[15px] font-bold text-ink">حدّثنا قائمتك</p>
             <p className="mt-1 max-w-[34ch] text-[12px] leading-relaxed text-ink-soft">
-              أُغلق {subscription.name} وأصبحت {selected?.name} في قائمتك، بتوفير{" "}
-              {money(selected?.savings_per_year || 0)} سنوياً.
+              صارت {selected?.name} في قائمتك بدل {subscription.name}، بتوفير تقريبي{" "}
+              {money(selected?.savings_per_year || 0)} بالسنة.
             </p>
             <Button onClick={() => onOpenChange(false)} className="mt-4 rounded-full px-5">
               تم
