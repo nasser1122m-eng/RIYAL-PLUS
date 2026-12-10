@@ -2,7 +2,7 @@
 // The sections not opened yet (lib/soon.js) are shown faded with «قريباً», and say so when tapped.
 // The round button opens «الحسابات», where the statements kept on the device are listed and can be removed.
 import { useState } from "react";
-import { Link, useRouterState } from "@/app/shim/router";
+import { Link, useNavigate, useRouterState } from "@/app/shim/router";
 import {
   CreditCard,
   Gauge,
@@ -16,7 +16,7 @@ import {
   UserRound,
 } from "lucide-react";
 import SampleBar from "@/app/components/SampleBar";
-import { SoonDialog } from "@/app/components/Soon";
+import { SoonDialog, usePeeked } from "@/app/components/Soon";
 import { isSoon } from "@/app/lib/soon";
 import { useAuth } from "@/app/lib/AuthContext";
 import { initials } from "@/app/lib/format";
@@ -38,6 +38,10 @@ export default function AppShell({ children }) {
   const name = user?.full_name || "زائر";
   const isActive = (to) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
   const [soon, setSoon] = useState(null);
+  const peeked = usePeeked();
+  const navigate = useNavigate();
+  // Asked once in a visit: after «خذ نظرة» the place opens straight away, still marked «قريباً».
+  const openSoon = (to) => (peeked.includes(to) ? navigate({ to }) : setSoon(to));
 
   return (
     <div className="relative min-h-screen bg-canvas">
@@ -63,7 +67,7 @@ export default function AppShell({ children }) {
               <button
                 key={to}
                 type="button"
-                onClick={() => setSoon(to)}
+                onClick={() => openSoon(to)}
                 className="focus-ring flex items-center gap-3 rounded-full px-4 py-3 text-start text-[13.5px] font-bold text-ink-faint/70 transition-colors hover:bg-[#FFF0E6]"
               >
                 <Icon className="h-[18px] w-[18px] opacity-60" strokeWidth={2.1} />
@@ -138,7 +142,7 @@ export default function AppShell({ children }) {
               <button
                 key={to}
                 type="button"
-                onClick={() => setSoon(to)}
+                onClick={() => openSoon(to)}
                 className="relative flex min-w-0 flex-1 flex-col items-center gap-1 px-0.5 py-2.5 text-[9.5px] font-bold text-ink-faint/55"
                 data-testid={`soon-nav-${to.slice(1)}`}
               >

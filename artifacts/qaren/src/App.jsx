@@ -5,7 +5,7 @@ import AppShell from "@/app/components/AppShell";
 import { MonthProvider } from "@/app/components/MonthProvider";
 import { Toaster } from "@/app/components/ui/sonner";
 import NotFound from "@/app/components/NotFound";
-import { SoonPage } from "@/app/components/Soon";
+import { PeekBar, SoonPage, usePeeked } from "@/app/components/Soon";
 import { isSoon } from "@/app/lib/soon";
 import Landing from "@/app/pages/landing";
 import { Privacy, Terms } from "@/app/pages/legal";
@@ -33,6 +33,7 @@ function Page({ page }) {
 function TheApp() {
   // A new page opens at its top (the router keeps the scroll where it was).
   const [pathname] = useLocation();
+  const peeked = usePeeked();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -43,7 +44,16 @@ function TheApp() {
         <Switch>
           {PAGES.map((page) => (
             <Route key={page.path} path={pathOf(page)}>
-              {isSoon(pathOf(page)) ? <SoonPage path={pathOf(page)} /> : <Page page={page} />}
+              {!isSoon(pathOf(page)) ? (
+                <Page page={page} />
+              ) : peeked.includes(pathOf(page)) ? (
+                <>
+                  <PeekBar path={pathOf(page)} />
+                  <Page page={page} />
+                </>
+              ) : (
+                <SoonPage path={pathOf(page)} />
+              )}
             </Route>
           ))}
           <Route>
