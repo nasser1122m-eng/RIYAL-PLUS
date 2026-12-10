@@ -1,36 +1,37 @@
 // The site's front page: what ريال+ does, said simply, and one way in: «جرّب ريال+». The app is the next layer
-// (/app). The figures in the phone are the sample statement's own results, and say they are an example.
-import { ArrowLeft, FileUp, ListChecks, LockKeyhole, PieChart, Plus, Repeat, Sparkles, UserRoundX } from "lucide-react";
+// (/app). 10 Dec 2026: the app is two things, the cards adviser and commitments, and neither needs a statement;
+// this page says those two. The figures in the phone and the pictures are what the app itself answered for one
+// example (6,800 riyals a month of spending; three commitments), and say they are an example.
+import { ArrowLeft, CreditCard, LockKeyhole, Pencil, Plus, Repeat, Sparkles, UserRoundX } from "lucide-react";
 import { Link } from "wouter";
 
 const APP = "/app";
 
-// The main things the app does, each shown by a picture of the app itself (taken with the sample statement).
+// The two things the app does, each shown by a picture of the app itself (taken with the example above).
 const FEATURES = [
-  { Icon: PieChart, title: "تعرف وين تروح فلوسك", body: "صرف الشهر مقسّم حسب البند، ومقارنة مع الأشهر اللي قبله. وتحط ميزانية لكل بند.", shot: "/landing/app-spend.jpg", alt: "صورة من التطبيق: صرف الشهر حسب البند" },
-  { Icon: Repeat, title: "اشتراكاتك، وخطة أرخص لكل واحد", body: "نطلّع كل دفعة تتكرر في كشفك، ومعها خطة أرخص من أسعار الشركة نفسها، وكم توفّر بالسنة.", shot: "/landing/app-subs.jpg", alt: "صورة من التطبيق: خطة أرخص لكل اشتراك" },
-  { Icon: ListChecks, title: "كل عملية في بندها", body: "عملياتك مصنّفة جاهزة: بقالة، مطاعم، بنزين، تسوق. وتغيّر بند أي عملية بضغطة.", shot: "/landing/app-tx.jpg", alt: "صورة من التطبيق: العمليات مصنّفة" },
+  { Icon: CreditCard, title: "أفضل بطاقة لصرفك", body: "اكتب كم تصرف بالشهر، واختر العائد اللي تبيه: كاش باك، نقاط، أو أميال. نقارن 156 بطاقة ونطلّع لك الأنسب، وتقارنها مع بطاقاتك وتشوف الفرق.", shot: "/landing/app-cards.jpg", alt: "صورة من التطبيق: اختيار نوع العائد، وأفضل البطاقات ترجّع 281 ريال بالشهر" },
+  { Icon: Repeat, title: "أرخص باقة لكل التزام", body: "اختر التزاماتك: فاتورة الجوال، النت، النادي، الاشتراكات. نقول لك وش فيها توفير وكم، ووش ما فيها، من أسعار الشركات المنشورة.", shot: "/landing/app-commit.jpg", alt: "صورة من التطبيق: توفير 954 ريال بالسنة من التزامين" },
 ];
 
 function Shot({ src, alt }) {
   return (
     <div className="relative mx-auto w-[264px] overflow-hidden rounded-[40px] border-[7px] border-ink bg-[#FFF4EC] shadow-[0_30px_60px_rgba(56,45,54,0.2)]">
       <img src={src} alt={alt} width="390" height="630" loading="lazy" decoding="async" className="block h-auto w-full" />
-      <span className="absolute bottom-3 left-3 rounded-full bg-ink px-2.5 py-1 text-[10.5px] font-bold text-white">مثال من كشف تجريبي</span>
+      <span className="absolute bottom-3 left-3 rounded-full bg-ink px-2.5 py-1 text-[10.5px] font-bold text-white">مثال</span>
     </div>
   );
 }
 
 const STEPS = [
-  { Icon: FileUp, title: "ارفع كشف حسابك", body: "PDF أو Excel من تطبيق بنكك. أو جرّب بكشف تجريبي." },
-  { Icon: PieChart, title: "شوف صرفك", body: "عملياتك مصنّفة، واشتراكاتك مكشوفة، في دقيقة." },
-  { Icon: Sparkles, title: "وفّر", body: "خطوات واضحة: خطة أرخص، أو بطاقة أنسب." },
+  { Icon: Pencil, title: "اكتب صرفك والتزاماتك", body: "أرقام تقريبية تكفي. بدون كشف حساب وبدون تسجيل." },
+  { Icon: CreditCard, title: "اختر اللي يهمك", body: "نوع عائد البطاقة، والالتزامات اللي تدفعها كل شهر." },
+  { Icon: Sparkles, title: "شوف الفرق", body: "كم ترجّع لك أفضل بطاقة، وكم توفّر من التزاماتك." },
 ];
 
 const FAQ = [
   ["هل ريال+ مجاني؟", "نعم. إذا قدّمت على بطاقة من رابطنا قد يدفع لنا البنك عمولة، وهذا ما يغيّر الترتيب ولا الأرقام."],
-  ["لازم أسجّل؟", "لا. تجرّب وتشوف نتيجتك بدون حساب."],
-  ["هل كشف حسابي آمن؟", "ينقرا في جوالك فقط. الملف ما ينرفع لنا، وما نطلب كلمة مرورك."],
+  ["لازم أسجّل أو أرفع كشف حسابي؟", "لا. تكتب صرفك والتزاماتك بيدك وتشوف نتيجتك. وإذا تبي دقة أعلى ترفع كشفك، وينقرا في جوالك فقط: الملف ما ينرفع لنا، وما نطلب كلمة مرورك."],
+  ["هل الأرقام دقيقة؟", "تقديرية. نحسبها من النِّسب والأسعار اللي تنشرها البنوك والشركات، والعائد أو السعر الفعلي حسب شروطهم. والنقاط والأميال ما نحوّلها لريال إلا إذا البنك نشر قيمتها."],
   ["من وين تجيبون الأسعار؟", "من صفحة الشركة أو البنك نفسه، ومع كل سعر مصدره وتاريخ قراءته."],
 ];
 
@@ -39,36 +40,38 @@ function Phone() {
     <div
       className="relative mx-auto w-[270px] rounded-[42px] border-[7px] border-ink bg-[#FFF4EC] p-3.5 shadow-[0_30px_60px_rgba(56,45,54,0.22)]"
       role="img"
-      aria-label="مثال من التطبيق: صرف الشهر 9,948 ريال، وتوفير ممكن 936 ريال بالسنة"
+      aria-label="مثال من التطبيق: أفضل البطاقات ترجّع 281 ريال بالشهر مقابل 171 لبطاقاتك، وتوفير 954 ريال بالسنة من الالتزامات"
     >
       <div className="flex items-center justify-between">
         <span className="text-[13px] font-bold text-ink">ريال+</span>
         <span className="rounded-full bg-[#FFE9B8] px-2 py-0.5 text-[10px] font-bold text-[#8A5A00]">مثال</span>
       </div>
       <div className="mt-3 rounded-[22px] bg-ink p-4 text-white">
-        <p className="text-[10px] font-bold text-white/50">صرفك في نوفمبر</p>
-        <p className="num mt-1 text-[26px] font-bold leading-none">9,948 <span className="text-[12px] font-semibold text-white/60">ر.س</span></p>
+        <p className="text-[10px] font-bold text-white/50">أفضل البطاقات لصرفك</p>
+        <p className="num mt-1 text-[26px] font-bold leading-none">281 <span className="text-[12px] font-semibold text-white/60">ر.س بالشهر</span></p>
         <div className="mt-3 flex h-1.5 gap-0.5 overflow-hidden rounded-full">
-          <i className="flex-[30] bg-brand" />
-          <i className="flex-[22] bg-[#FFB59F]" />
-          <i className="flex-[18] bg-[#FFD98A]" />
-          <i className="flex-[30] bg-white/25" />
+          <i className="flex-[171] bg-white/35" />
+          <i className="flex-[110] bg-brand" />
         </div>
-        <p className="mt-2 text-[10px] text-white/55">مقسّم حسب البند</p>
+        <p className="mt-2 text-[10px] text-white/60">بطاقاتك 171 · الفرق <span className="num font-bold text-[#FFD98A]">+110</span> بالشهر</p>
       </div>
       <div className="mt-2.5 rounded-[22px] bg-brand p-4 text-white">
-        <p className="text-[10px] font-bold text-white/75">تقدر توفّر</p>
-        <p className="num mt-1 text-[22px] font-bold leading-none">936 <span className="text-[11px] font-semibold text-white/75">ر.س بالسنة</span></p>
+        <p className="text-[10px] font-bold text-white/75">ومن التزاماتك تقدر توفّر</p>
+        <p className="num mt-1 text-[22px] font-bold leading-none">954 <span className="text-[11px] font-semibold text-white/75">ر.س بالسنة</span></p>
       </div>
       <div className="mt-2.5 space-y-2 rounded-[22px] bg-white p-3.5">
         {[
+          ["إنترنت البيت: سرعة أقل", "690"],
           ["Netflix: انزل إلى Standard", "264"],
-          ["Spotify: يكفيك YouTube", "288"],
-          ["شاهد: الباقة الأرخص", "384"],
+          ["فاتورة الجوال", null],
         ].map(([name, saves]) => (
           <div key={name} className="flex items-center justify-between gap-2 text-[10.5px]">
             <span className="min-w-0 truncate font-semibold text-ink">{name}</span>
-            <span className="num shrink-0 rounded-full bg-[#FFE9B8] px-2 py-0.5 font-bold text-[#8A5A00]">{saves} ر.س</span>
+            {saves ? (
+              <span className="num shrink-0 rounded-full bg-[#FFE9B8] px-2 py-0.5 font-bold text-[#8A5A00]">{saves} ر.س</span>
+            ) : (
+              <span className="shrink-0 rounded-full bg-[#FFF4EC] px-2 py-0.5 font-bold text-ink-faint">ما فيها توفير</span>
+            )}
           </div>
         ))}
       </div>
@@ -108,35 +111,35 @@ export default function Landing() {
               <span className="text-brand">وين يضيع</span> ريالك؟
             </h1>
             <p className="mt-4 max-w-[30ch] text-[17px] leading-[1.8] text-ink-soft">
-              ارفع كشف حسابك، وريال+ يوريك وين تروح فلوسك ووين تقدر توفّر.
+              اكتب صرفك والتزاماتك، وريال+ يقول لك أفضل بطاقة لك، وأرخص باقة لكل التزام.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Try />
               <span className="text-[13px] text-ink-faint">مجاناً · بدون تسجيل</span>
             </div>
             <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-[13px] font-semibold text-ink-soft">
-              <li className="flex items-center gap-1.5"><LockKeyhole className="h-4 w-4 text-brand" />الكشف ما يطلع من جوالك</li>
+              <li className="flex items-center gap-1.5"><LockKeyhole className="h-4 w-4 text-brand" />بدون كشف حساب</li>
               <li className="flex items-center gap-1.5"><UserRoundX className="h-4 w-4 text-brand" />بدون كلمة مرور البنك</li>
             </ul>
           </div>
           <div className="relative mx-auto">
             <Phone />
             <span className="rise absolute -left-3 top-[46%] flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-[12px] font-bold text-ink shadow-[0_14px_30px_rgba(56,45,54,0.16)] sm:-left-10">
-              <Sparkles className="h-3.5 w-3.5 text-brand" /> لقينا 12 دفعة تتكرر
+              <Sparkles className="h-3.5 w-3.5 text-brand" /> نقارن 156 بطاقة
             </span>
           </div>
         </section>
 
         <section className="relative mx-auto w-full max-w-[1080px] px-5 pb-14">
           <div className="grid grid-cols-3 divide-x divide-x-reverse divide-white/10 rounded-[30px] bg-ink px-2 py-6 text-center text-white">
-            {[["115", "عملية انقرت"], ["12", "دفعة تتكرر"], ["936", "ر.س توفير بالسنة"]].map(([n, label]) => (
+            {[["156", "بطاقة نقارنها"], ["21", "بنك وجهة"], ["91", "باقة بسعرها المنشور"]].map(([n, label]) => (
               <div key={label} className="px-2">
                 <p className="num text-[28px] font-bold leading-none sm:text-[40px]">{n}</p>
                 <p className="mt-2 text-[11.5px] text-white/60 sm:text-[13px]">{label}</p>
               </div>
             ))}
           </div>
-          <p className="mt-3 text-center text-[12px] text-ink-faint">مثال: نتيجة الكشف التجريبي اللي تقدر تجرّبه بنفسك.</p>
+          <p className="mt-3 text-center text-[12px] text-ink-faint">اللي في قاعدتنا اليوم، من صفحات البنوك والشركات نفسها.</p>
         </section>
 
         <section className="bg-white py-14 lg:py-20">
@@ -157,7 +160,7 @@ export default function Landing() {
               ))}
             </div>
             <p className="mt-10 rounded-[22px] bg-[#FFF4EC] px-5 py-4 text-[14px] leading-[1.9] text-ink-soft">
-              <b className="text-ink">وبعد:</b> مستشار البطاقات يقارن صرفك مع 156 بطاقة في السوق السعودي، حسب شروط كل بنك.
+              <b className="text-ink">وإذا تبي دقة أعلى:</b> ارفع كشف حسابك، ونقرأ صرفك والتزاماتك منه بدل ما تكتبها. الكشف ينقرا في جوالك فقط.
             </p>
           </div>
         </section>
@@ -197,7 +200,7 @@ export default function Landing() {
         <section className="bg-ink px-5 py-16 text-center text-white lg:py-24">
           <h2 className="text-[34px] font-bold leading-[1.2] sm:text-[48px]">يطلع منك ريال…<br />يرجع لك <span className="text-brand">ريال+</span></h2>
           <div className="mt-7 flex justify-center"><Try /></div>
-          <p className="mt-4 text-[13px] text-white/55">مجاناً · بدون تسجيل · كشفك ما يطلع من جوالك</p>
+          <p className="mt-4 text-[13px] text-white/55">مجاناً · بدون تسجيل · بدون كشف حساب</p>
           <p className="mt-8 flex justify-center gap-5 text-[13px] text-white/55">
             <Link href="/privacy" className="inline-flex min-h-[44px] items-center underline underline-offset-4">الخصوصية</Link>
             <Link href="/terms" className="inline-flex min-h-[44px] items-center underline underline-offset-4">الشروط</Link>
