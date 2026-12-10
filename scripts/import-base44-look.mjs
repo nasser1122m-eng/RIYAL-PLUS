@@ -48,7 +48,9 @@ const rewrite = (code) =>
 
 // Designed, but not on the site yet: partner cashback needs partners (and a map package the site does not carry).
 // Their files are kept as the design tool wrote them under src/app/.base44/, ready for the day there are partners.
-const PARKED = (rel) => /^pages\/(cashback|partners)\.jsx$/.test(rel) || rel.startsWith("components/cashback/") || /^lib\/(cashback-fns|cashback-meta|geo)\.js$/.test(rel);
+// (10 Dec 2026: the cashback page itself is on the site as a page for showing only, with examples; its page file
+// and data file are adapted by hand and listed in ADAPTED.txt. The map page and its pieces stay parked.)
+const PARKED = (rel) => /^pages\/partners\.jsx$/.test(rel) || /^components\/cashback\/(MapCanvas|PartnerMapPanel|PartnerDirectory|ClaimDialog)\.jsx$/.test(rel);
 
 let copied = 0;
 const kept = [];

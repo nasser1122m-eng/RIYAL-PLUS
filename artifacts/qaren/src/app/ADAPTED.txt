@@ -25,3 +25,5 @@ components/MonthProvider.jsx
 components/subscriptions/SavingsOpportunities.jsx
 components/engine/EngineHero.jsx
 components/dashboard/SavingsOpportunities.jsx
+pages/cashback.jsx
+lib/cashback-fns.js
