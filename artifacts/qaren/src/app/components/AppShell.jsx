@@ -3,18 +3,7 @@
 // The round button opens «الحسابات», where the statements kept on the device are listed and can be removed.
 import { useState } from "react";
 import { Link, useNavigate, useRouterState } from "@/app/shim/router";
-import {
-  CreditCard,
-  Gauge,
-  Landmark,
-  LayoutDashboard,
-  ReceiptText,
-  ShieldCheck,
-  Repeat,
-  Sparkles,
-  Target,
-  UserRound,
-} from "lucide-react";
+import { CreditCard, Gauge, Landmark, LayoutDashboard, ReceiptText, ShieldCheck, Repeat, Sparkles, Target, UserRound, Wallet } from "lucide-react";
 import SampleBar from "@/app/components/SampleBar";
 import { SoonDialog, usePeeked } from "@/app/components/Soon";
 import { HOME, OFF_MENU, isHidden, isSoon } from "@/app/lib/soon";
@@ -29,6 +18,8 @@ const NAV = [
   { to: "/budgets", label: "الميزانيات", short: "ميزانيات", Icon: Target },
   { to: "/cards", label: "مستشار البطاقات", short: "بطاقات", Icon: CreditCard },
   { to: "/subscriptions", label: "الاشتراكات", short: "اشتراكات", Icon: Repeat },
+  // Partners' cashback is a page for showing only: its figures are examples, and it says so at its top.
+  { to: "/cashback", label: "الكاش باك", short: "كاش باك", Icon: Wallet },
   { to: "/accounts", label: "الحسابات", short: "حسابات", Icon: Landmark },
 ].filter((item) => !isHidden(item.to) && !OFF_MENU.includes(item.to));
 

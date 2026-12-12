@@ -7,13 +7,14 @@
 // answer «not found»). Nothing is deleted.
 // The page of his statements and data stays reachable from the round button at the top: it is where a
 // statement is uploaded and removed, not a section.
+// 12 Dec 2026, the owner's word: the cashback page and the accounts page are in the menu too.
 // To bring a page back: take it out of HIDDEN (and out of OFF_MENU).
 export const SOON = {};
 
 export const HIDDEN = ["/engine", "/transactions"];
 
 /** Pages that still open but are not in the menu. */
-export const OFF_MENU = ["/accounts"];
+export const OFF_MENU = [];
 
 /** Where the app opens, and where its mark leads. */
 export const HOME = "/";
