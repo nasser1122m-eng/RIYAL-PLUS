@@ -29,6 +29,9 @@ export const Route = createFileRoute("/_authed/cards")({
 const daysText = (days) => (days === 0 ? "اليوم" : days === 1 ? "بكرة" : `بعد ${days} يوم`);
 
 /** The card's own picture; a card the catalogue has no picture for shows its bank's colour. */
+/** The account page may ask for «بطاقاتي»: kept for the one opening only. */
+export const GOTO_MINE = "rp5.cards.goto";
+
 function Pic({ card, className }) {
   if (card.image) return <img src={card.image} alt={`صورة ${card.name}`} loading="lazy" className={cn("w-auto rounded-[7px]", className)} />;
   return <span aria-hidden="true" className={cn("inline-block aspect-[520/328] rounded-[7px]", className)} style={{ background: `linear-gradient(135deg, ${card.color} 0%, ${card.color}b3 100%)` }} />;
@@ -160,6 +163,18 @@ const REWARDS = [
 ];
 
 function CardsPage() {
+  useEffect(() => {
+    let part = null;
+    try {
+      part = sessionStorage.getItem(GOTO_MINE);
+      sessionStorage.removeItem(GOTO_MINE);
+    } catch {
+      // a device that keeps nothing: the page opens at its top
+    }
+    if (part !== "mine") return undefined;
+    const timer = setTimeout(() => document.getElementById("my-cards")?.scrollIntoView({ block: "start" }), 900);
+    return () => clearTimeout(timer);
+  }, []);
   const { data, loading, reload } = useServerData(getCardsPage, {});
   const [spendOpen, setSpendOpen] = useState(false);
   const [tab, setTab] = useState("mine");
@@ -392,7 +407,7 @@ function CardsPage() {
 
           {/* 4 — compare with his own cards */}
           {data.hasSpend && best && best.cards.length > 0 && (
-            <section className="panel p-6" data-testid="compare">
+            <section id="my-cards" className="panel scroll-mt-24 p-6" data-testid="compare">
               <h2 className="text-[19px] font-extrabold text-ink">قارن مع بطاقاتك</h2>
 
               {cards.length === 0 && (

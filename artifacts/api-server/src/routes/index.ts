@@ -27,6 +27,7 @@ import eventsRouter from "./events";
 import accountWalletRouter from "./account-wallet";
 import accountSavedRouter from "./account-saved";
 import cardChecksRouter from "./card-checks";
+import accountDeleteRouter from "./account-delete";
 
 const router: IRouter = Router();
 
@@ -50,6 +51,7 @@ router.use(cashbackRouter);
 router.use(platformsRouter);
 router.use(emailDigestRouter);
 router.use(loyaltyRouter);
+router.use(accountDeleteRouter);
 router.use(meRouter);
 router.use(adminRouter);
 router.use(insuranceLoansRouter);

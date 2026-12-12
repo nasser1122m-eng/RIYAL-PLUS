@@ -62,7 +62,7 @@ export function AccountProvider({ children }) {
   );
 }
 
-const CLOSED = { open: false, loaded: true, signedIn: false, name: "", email: "", userId: null, signOut: async () => {} };
+const CLOSED = { open: false, loaded: true, signedIn: false, name: "", email: "", userId: null, signOut: async () => {}, setName: async () => {}, deleteAccount: async () => {} };
 
 function useOpenAccount() {
   const { isLoaded, isSignedIn, userId } = useClerkAuth();
@@ -76,6 +76,18 @@ function useOpenAccount() {
     name: user?.fullName || user?.firstName || "",
     email: user?.primaryEmailAddress?.emailAddress || "",
     signOut: () => clerk.signOut({ redirectUrl: "/app" }),
+    setName: async (name) => {
+      await user.update({ firstName: name, lastName: "" });
+    },
+    // Everything kept under the account goes on the server, then the sign-in itself; then this browser signs out.
+    deleteAccount: async () => {
+      const gone = await fetch("/api/me", { method: "DELETE", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ confirm: true }) });
+      if (!gone.ok) {
+        const said = await gone.json().catch(() => null);
+        throw new Error(said?.error || said?.message || "ما قدرنا نحذف الحساب الآن. جرّب مرة ثانية بعد شوي.");
+      }
+      await clerk.signOut({ redirectUrl: "/app" });
+    },
   };
 }
 
