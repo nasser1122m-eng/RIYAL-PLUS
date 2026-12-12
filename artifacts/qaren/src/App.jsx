@@ -13,13 +13,14 @@ import { Route as Home } from "@/app/pages/index";
 import { Route as Engine } from "@/app/pages/engine";
 import { Route as Transactions } from "@/app/pages/transactions";
 import { Route as Budgets } from "@/app/pages/budgets";
+import { Route as Spending } from "@/app/pages/spending";
 import { Route as Cards } from "@/app/pages/cards";
 import { Route as Subscriptions } from "@/app/pages/subscriptions";
 import { Route as Accounts } from "@/app/pages/accounts";
 import { Route as Cashback } from "@/app/pages/cashback";
 
 // (Cashback is a page for showing only, with examples; it is not in the menu.)
-const PAGES = [Home, Engine, Transactions, Budgets, Cards, Subscriptions, Accounts, Cashback];
+const PAGES = [Home, Engine, Spending, Transactions, Budgets, Cards, Subscriptions, Accounts, Cashback];
 // A page file names its address as the design tool did ("/_authed/engine"); the site's address is the rest.
 const pathOf = (page) => page.path.replace(/^\/_authed/, "") || "/";
 

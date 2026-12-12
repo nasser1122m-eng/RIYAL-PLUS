@@ -3,7 +3,7 @@
 // The round button opens «الحسابات», where the statements kept on the device are listed and can be removed.
 import { useState } from "react";
 import { Link, useNavigate, useRouterState } from "@/app/shim/router";
-import { CreditCard, Gauge, Landmark, LayoutDashboard, ReceiptText, ShieldCheck, Repeat, Target, UserRound, Wallet } from "lucide-react";
+import { ChartPie, CreditCard, Gauge, Landmark, ReceiptText, ShieldCheck, Repeat, Target, UserRound, Wallet } from "lucide-react";
 import Logo from "@/app/components/Logo";
 import SampleBar from "@/app/components/SampleBar";
 import { SoonDialog, usePeeked } from "@/app/components/Soon";
@@ -13,8 +13,9 @@ import { initials } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 
 const NAV = [
-  { to: "/", label: "نظرة عامة", short: "نظرة", Icon: LayoutDashboard },
+  { to: "/", label: "حسابي", short: "حسابي", Icon: UserRound },
   { to: "/engine", label: "المحرك", short: "المحرك", Icon: Gauge },
+  { to: "/spending", label: "صرفي", short: "صرفي", Icon: ChartPie },
   { to: "/transactions", label: "العمليات", short: "عمليات", Icon: ReceiptText },
   { to: "/budgets", label: "الميزانيات", short: "ميزانيات", Icon: Target },
   { to: "/cards", label: "مستشار البطاقات", short: "بطاقات", Icon: CreditCard },
@@ -111,9 +112,9 @@ export default function AppShell({ children }) {
             <Link
               to="/accounts"
               className="grid h-11 w-11 place-items-center rounded-full bg-white text-brand shadow-soft"
-              aria-label="الحسابات وبياناتك"
+              aria-label="كشوفي وبياناتي"
             >
-              <UserRound className="h-[18px] w-[18px]" />
+              <Landmark className="h-[18px] w-[18px]" />
             </Link>
           </div>
         </div>
@@ -147,11 +148,11 @@ export default function AppShell({ children }) {
                 key={to}
                 to={to}
                 className={cn(
-                  "flex min-w-0 flex-1 flex-col items-center gap-1 px-0.5 py-2.5 text-[9.5px] font-bold transition-colors",
+                  "flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-2 text-[11px] font-bold transition-colors",
                   isActive(to) ? "text-brand" : "text-ink-faint",
                 )}
               >
-                <Icon className="h-[19px] w-[19px]" strokeWidth={isActive(to) ? 2.4 : 2} />
+                <Icon className="h-[21px] w-[21px]" strokeWidth={isActive(to) ? 2.4 : 2} />
                 <span className="w-full truncate text-center">{short}</span>
               </Link>
             ),

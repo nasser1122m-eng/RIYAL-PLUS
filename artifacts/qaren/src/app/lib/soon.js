@@ -9,13 +9,15 @@
 // statement is uploaded and removed, not a section.
 // 12 Dec 2026, the owner's word: the cashback page, the accounts page and transactions are in the menu too.
 // Only the engine page stays hidden («بدون المحرك»).
+// 12 Dec 2026 (later), asked by the team: the bar is five. «حسابي» is the home, with every section as a tile;
+// budgets and transactions are one page, «صرفي»; and the statements page is reached from «حسابي» only.
 // To bring a page back: take it out of HIDDEN (and out of OFF_MENU).
 export const SOON = {};
 
 export const HIDDEN = ["/engine"];
 
 /** Pages that still open but are not in the menu. */
-export const OFF_MENU = [];
+export const OFF_MENU = ["/budgets", "/transactions", "/accounts"];
 
 /** Where the app opens, and where its mark leads. */
 export const HOME = "/";

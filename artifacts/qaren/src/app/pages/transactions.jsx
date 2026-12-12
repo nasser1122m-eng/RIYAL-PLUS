@@ -58,7 +58,7 @@ function buildGroups(items, sort) {
   }));
 }
 
-function TransactionsPage() {
+export function TransactionsPage({ embedded = false }) {
   const [category, setCategory] = useState("all");
   const [search, setSearch] = useState("");
   const [term, setTerm] = useState("");
@@ -79,12 +79,14 @@ function TransactionsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="العمليات"
-        subtitle="كل عملية في كشفك مصنّفة في بندها. وتقدر تغيّر بند أي عملية بنفسك."
-      >
-        <MonthSelector className="w-full sm:w-[248px]" />
-      </PageHeader>
+      {!embedded && (
+        <PageHeader
+          title="العمليات"
+          subtitle="كل عملية في كشفك مصنّفة في بندها. وتقدر تغيّر بند أي عملية بنفسك."
+        >
+          <MonthSelector className="w-full sm:w-[248px]" />
+        </PageHeader>
+      )}
 
       <div className="panel p-5">
         <div className="relative">

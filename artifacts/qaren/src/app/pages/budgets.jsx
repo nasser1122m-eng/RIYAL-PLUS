@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authed/budgets")({
 
 const TONES = { over: "#B32348", near: "#6B4A2B", ok: "#6B3FA0", none: "#E2D8F3" };
 
-function BudgetsPage() {
+export function BudgetsPage({ embedded = false }) {
   const { data, loading, reload } = useServerData(getBudgets, {});
   const [editing, setEditing] = useState(null);
 
@@ -30,10 +30,12 @@ function BudgetsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="الميزانيات"
-        subtitle="سقف لكل فئة، يُتابع مقابل إنفاق الشهر الفعلي. ننبّهك عند 80% ومرة أخرى عند التجاوز."
-      />
+      {!embedded && (
+        <PageHeader
+          title="الميزانيات"
+          subtitle="سقف لكل فئة، يُتابع مقابل إنفاق الشهر الفعلي. ننبّهك عند 80% ومرة أخرى عند التجاوز."
+        />
+      )}
 
       <section className="flex flex-wrap items-center gap-6 rounded-[34px] border border-ink/[0.06] bg-white p-7 shadow-soft">
         <SpendRing value={overallPct} size={92} stroke={9} tone={overallPct >= 100 ? TONES.over : TONES.ok}>
