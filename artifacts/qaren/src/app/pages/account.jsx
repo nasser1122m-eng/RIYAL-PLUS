@@ -129,7 +129,7 @@ function AccountPage() {
                   <Mark Icon={UserRound} />
                   <div className="min-w-0 flex-1">
                     <p className="text-[12px] font-bold text-ink-soft">الاسم</p>
-                    <p className="mt-0.5 truncate text-[15.5px] font-extrabold text-ink">{account.name || "ما أضفت اسمك"}</p>
+                    <p className="mt-0.5 truncate text-[15.5px] font-extrabold text-ink">{account.name || "غير مضاف"}</p>
                   </div>
                   <button type="button" onClick={startName} className="btn-soft focus-ring min-h-[44px] shrink-0 !px-4" data-testid="account-name-edit">
                     <Pencil className="h-4 w-4" /> {account.name ? "عدّل" : "أضف اسمك"}
@@ -166,7 +166,7 @@ function AccountPage() {
               <Mark Icon={Mail} />
               <div className="min-w-0 flex-1">
                 <p className="text-[12px] font-bold text-ink-soft">البريد الإلكتروني</p>
-                <p className="mt-0.5 truncate text-start text-[15px] font-extrabold text-ink" dir="ltr">{account.email || "—"}</p>
+                <p className="mt-0.5 truncate text-right text-[15px] font-extrabold text-ink" dir="ltr">{account.email || "—"}</p>
               </div>
             </div>
 
