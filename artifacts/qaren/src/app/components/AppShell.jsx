@@ -7,7 +7,7 @@ import { ChartPie, CreditCard, Gauge, House, Landmark, ReceiptText, ShieldCheck,
 import Logo from "@/app/components/Logo";
 import SampleBar from "@/app/components/SampleBar";
 import { SoonDialog, usePeeked } from "@/app/components/Soon";
-import { HOME, OFF_MENU, isHidden, isSoon } from "@/app/lib/soon";
+import { OFF_MENU, isHidden, isSoon } from "@/app/lib/soon";
 import { useAuth } from "@/app/lib/AuthContext";
 import { initials } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
@@ -167,7 +167,8 @@ export default function AppShell({ children }) {
 
 function Brand() {
   return (
-    <Link to={HOME} className="flex items-center" aria-label="ريال+">
+    // The mark leads out of the app to the site's front page ("~" is the router's way out of /app).
+    <Link to="~/" className="flex items-center" aria-label="ريال+: الصفحة الأولى" data-testid="brand-home">
       <Logo className="h-10 w-10" />
     </Link>
   );
