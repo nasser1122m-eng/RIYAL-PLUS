@@ -17,6 +17,8 @@ import { getCardsPage } from "@/app/lib/cards-page-fns";
 import { categoryMeta } from "@/app/lib/categories";
 import { fmtDate, money } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
+import { SIGN_IN, SIGN_UP, useAccount } from "@/app/lib/account";
+import { syncCards } from "@/app/lib/account-sync";
 
 export const Route = createFileRoute("/_authed/cards")({
   ssr: false,
@@ -201,6 +203,26 @@ function CardsPage() {
     base44.auth.updateMe({ card_reward: id }).catch(() => {});
   };
   const best = data?.best?.[reward];
+  // With an account, the best cards on the screen and his own cards are kept with it (12 Dec 2026).
+  const account = useAccount();
+  const [kept, setKept] = useState(null);
+  const planKey = (best?.cards ?? []).map((card) => card.slug).join(",");
+  const mineKey = (data?.walletSlugs ?? []).join(",");
+  useEffect(() => {
+    if (!account.signedIn || !data?.hasSpend || !planKey) return undefined;
+    let alive = true;
+    syncCards({ planSlugs: planKey.split(",") }).then((result) => {
+      if (!alive) return;
+      setKept(result);
+      if (result === "pulled") reload();
+    });
+    return () => {
+      alive = false;
+    };
+    // reload is the page's own and changes with every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account.signedIn, account.userId, data?.hasSpend, planKey, mineKey]);
+  const back = typeof window === "undefined" ? "" : `?redirect_url=${encodeURIComponent(`${window.location.origin}/app/cards`)}`;
   const miles = reward === "miles";
   const unitOf = (value) => (miles ? `${Math.round(value).toLocaleString("en-US")} ميل` : money(value));
 
@@ -457,6 +479,27 @@ function CardsPage() {
                 </>
               )}
             </section>
+          )}
+
+          {/* An account is offered once there is something to keep; it is never asked for before. */}
+          {data.hasSpend && best?.cards?.length > 0 && account.open && account.loaded && !account.signedIn && (
+            <section className="rounded-[30px] border-2 border-[#d9c9f0] bg-[#F6F1FC] p-6" data-testid="save-cards-offer">
+              <h2 className="text-[17px] font-extrabold text-ink">تبي تحفظ هالبطاقات؟</h2>
+              <p className="mt-1.5 text-[13px] leading-[1.9] text-ink-soft">سجّل حساب ونحفظ لك أفضل البطاقات اللي طلعت لك وبطاقاتك، وترجع لها من أي جهاز. مجاني، والموقع يشتغل بدونه.</p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Link to={`~${SIGN_UP}${back}`} className="btn-coral focus-ring min-h-[48px]" data-testid="save-cards-sign-up">
+                  سجّل حساب
+                </Link>
+                <Link to={`~${SIGN_IN}${back}`} className="btn-soft focus-ring min-h-[48px] !bg-white" data-testid="save-cards-sign-in">
+                  عندي حساب
+                </Link>
+              </div>
+            </section>
+          )}
+          {account.signedIn && (kept === "saved" || kept === "none" || kept === "pulled") && (
+            <p className="rounded-[20px] bg-[#F6F1FC] px-4 py-3 text-[12.5px] font-bold leading-[1.8] text-ink-soft" data-testid="save-cards-done">
+              هالبطاقات محفوظة في حسابك.
+            </p>
           )}
 
           {data.hasSpend && (

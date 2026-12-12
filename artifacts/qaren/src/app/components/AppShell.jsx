@@ -9,6 +9,7 @@ import SampleBar from "@/app/components/SampleBar";
 import { SoonDialog, usePeeked } from "@/app/components/Soon";
 import { OFF_MENU, isHidden, isSoon } from "@/app/lib/soon";
 import { useAuth } from "@/app/lib/AuthContext";
+import { useAccount } from "@/app/lib/account";
 import { initials } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 
@@ -28,7 +29,8 @@ const NAV = [
 export default function AppShell({ children }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { user } = useAuth();
-  const name = user?.full_name || "زائر";
+  const account = useAccount();
+  const name = account.name || user?.full_name || "زائر";
   const isActive = (to) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
   const [soon, setSoon] = useState(null);
   const peeked = usePeeked();
@@ -92,12 +94,19 @@ export default function AppShell({ children }) {
             </span>
             <div className="min-w-0">
               <p className="truncate text-[12.5px] font-bold text-ink">{name}</p>
-              <p className="truncate text-[11px] text-ink-faint">بدون تسجيل دخول</p>
+              <p className="truncate text-[11px] text-ink-faint">{account.signedIn ? account.email || "مسجّل دخول" : "بدون تسجيل دخول"}</p>
             </div>
           </div>
           <Link
-            to="/accounts"
+            to="/account"
             className="focus-ring mt-3 flex w-full items-center gap-2 rounded-full px-2 py-1.5 text-[11.5px] font-bold text-ink-soft transition-colors hover:bg-white hover:text-ink"
+            data-testid="side-account"
+          >
+            <UserRound className="h-3.5 w-3.5" /> حسابي
+          </Link>
+          <Link
+            to="/accounts"
+            className="focus-ring flex w-full items-center gap-2 rounded-full px-2 py-1.5 text-[11.5px] font-bold text-ink-soft transition-colors hover:bg-white hover:text-ink"
           >
             <ShieldCheck className="h-3.5 w-3.5" /> بياناتك محفوظة في جهازك
           </Link>
@@ -110,9 +119,9 @@ export default function AppShell({ children }) {
           <Brand />
           <div className="flex items-center gap-2">
             <Link
-              to="/accounts"
+              to="/account"
               className="grid h-11 w-11 place-items-center rounded-full bg-white text-brand shadow-soft"
-              aria-label="حسابي: كشوفي وبياناتي"
+              aria-label="حسابي"
               data-testid="top-account"
             >
               <UserRound className="h-[18px] w-[18px]" />

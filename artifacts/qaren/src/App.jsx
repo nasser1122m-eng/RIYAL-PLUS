@@ -18,9 +18,12 @@ import { Route as Cards } from "@/app/pages/cards";
 import { Route as Subscriptions } from "@/app/pages/subscriptions";
 import { Route as Accounts } from "@/app/pages/accounts";
 import { Route as Cashback } from "@/app/pages/cashback";
+import { Route as Account } from "@/app/pages/account";
+import { SignInPage, SignUpPage } from "@/app/pages/sign";
+import { AccountProvider } from "@/app/lib/account";
 
 // (Cashback is a page for showing only, with examples; it is not in the menu.)
-const PAGES = [Home, Engine, Spending, Transactions, Budgets, Cards, Subscriptions, Accounts, Cashback];
+const PAGES = [Home, Engine, Spending, Transactions, Budgets, Cards, Subscriptions, Accounts, Cashback, Account];
 // A page file names its address as the design tool did ("/_authed/engine"); the site's address is the rest.
 const pathOf = (page) => page.path.replace(/^\/_authed/, "") || "/";
 
@@ -84,7 +87,7 @@ function TheApp() {
 // The front page is the first layer; the app is the second, under /app (its own links are written from there).
 export default function App() {
   return (
-    <>
+    <AccountProvider>
       <Switch>
         <Route path="/">
           <Landing />
@@ -94,6 +97,12 @@ export default function App() {
         </Route>
         <Route path="/terms">
           <Terms />
+        </Route>
+        <Route path="/sign-in/*?">
+          <SignInPage />
+        </Route>
+        <Route path="/sign-up/*?">
+          <SignUpPage />
         </Route>
         <Route path="/app" nest>
           <TheApp />
@@ -105,6 +114,6 @@ export default function App() {
         </Route>
       </Switch>
       <Toaster position="top-center" dir="rtl" />
-    </>
+    </AccountProvider>
   );
 }

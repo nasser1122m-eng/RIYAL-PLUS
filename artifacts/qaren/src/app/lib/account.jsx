@@ -1,0 +1,82 @@
+// An account is a choice, never a condition (12 Dec 2026, asked by the team): the site works without one, and an
+// account keeps his cards so he finds them on any device. Sign-in is the service the site used before the new
+// look (Clerk); the server kept its side. Where sign-in is not set up (no key at build, or the Render address,
+// which has no domain of our own) nothing of it is loaded and every page reads a signed-out visitor.
+import { ClerkProvider, useAuth as useClerkAuth, useClerk, useUser } from "@clerk/react";
+import { arSA } from "@clerk/localizations";
+import { useLocation } from "wouter";
+import { clerkKeyFor } from "@/lib/clerk-key";
+
+const configured = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+const host = typeof window === "undefined" ? "" : window.location.hostname;
+
+export const ACCOUNTS_OPEN = Boolean(configured) && !/\.(trycloudflare\.com|onrender\.com)$/i.test(host);
+
+export const SIGN_IN = "/sign-in";
+export const SIGN_UP = "/sign-up";
+
+const look = {
+  cssLayerName: "clerk",
+  variables: {
+    colorPrimary: "#6B3FA0",
+    colorForeground: "#2B1B4A",
+    colorMutedForeground: "#6E6580",
+    colorDanger: "#B32348",
+    colorBackground: "#ffffff",
+    colorInput: "#ffffff",
+    colorInputForeground: "#2B1B4A",
+    colorNeutral: "#2B1B4A",
+    borderRadius: "14px",
+    fontFamily: "'IBM Plex Sans Arabic', system-ui, sans-serif",
+  },
+};
+
+const words = {
+  ...arSA,
+  formFieldInputPlaceholder__emailAddress: "name@example.com",
+  formFieldInputPlaceholder__emailAddress_username: "name@example.com",
+  formFieldInputPlaceholder__password: "كلمة المرور",
+  formFieldInputPlaceholder__signUpPassword: "اختر كلمة مرور",
+  signIn: { ...arSA.signIn, start: { ...arSA.signIn?.start, title: "أهلاً برجعتك", subtitle: "سجّل دخولك وكمّل من وين وقفت." } },
+  signUp: { ...arSA.signUp, start: { ...arSA.signUp?.start, title: "أنشئ حسابك", subtitle: "مجاني، وياخذ دقيقة." } },
+};
+
+export function AccountProvider({ children }) {
+  const [, go] = useLocation();
+  if (!ACCOUNTS_OPEN) return children;
+  return (
+    <ClerkProvider
+      publishableKey={clerkKeyFor(host, configured)}
+      proxyUrl={import.meta.env.VITE_CLERK_PROXY_URL}
+      appearance={look}
+      localization={words}
+      signInUrl={SIGN_IN}
+      signUpUrl={SIGN_UP}
+      routerPush={(to) => go(to)}
+      routerReplace={(to) => go(to, { replace: true })}
+    >
+      {children}
+    </ClerkProvider>
+  );
+}
+
+const CLOSED = { open: false, loaded: true, signedIn: false, name: "", email: "", userId: null, signOut: async () => {} };
+
+function useOpenAccount() {
+  const { isLoaded, isSignedIn, userId } = useClerkAuth();
+  const { user } = useUser();
+  const clerk = useClerk();
+  return {
+    open: true,
+    loaded: Boolean(isLoaded),
+    signedIn: Boolean(isSignedIn),
+    userId: userId || null,
+    name: user?.fullName || user?.firstName || "",
+    email: user?.primaryEmailAddress?.emailAddress || "",
+    signOut: () => clerk.signOut({ redirectUrl: "/app" }),
+  };
+}
+
+// ACCOUNTS_OPEN never changes while a page is open, so the same hook is called on every render.
+/** Who is here: `open` (sign-in is set up), `loaded`, `signedIn`, his name and e-mail, and `signOut`. */
+export const useAccount = ACCOUNTS_OPEN ? useOpenAccount : () => CLOSED;
