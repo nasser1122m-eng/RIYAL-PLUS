@@ -5,7 +5,7 @@ import { Link, createFileRoute, useNavigate } from "@/app/shim/router";
 import ImportCsvDialog from "@/app/components/accounts/ImportCsvDialog";
 import { useMonth } from "@/app/components/MonthProvider";
 import MonthSelector from "@/app/components/MonthSelector";
-import { ChartPie, CreditCard, FilePlus2, Landmark, ReceiptText, Repeat, Target, Wallet } from "lucide-react";
+import { ChartPie, CreditCard, FilePlus2, Landmark, Pencil, ReceiptText, Repeat, Target, Wallet } from "lucide-react";
 import { GOTO } from "@/app/pages/spending";
 import { isHidden } from "@/app/lib/soon";
 import AccountSwitcher from "@/app/components/dashboard/AccountSwitcher";
@@ -21,7 +21,7 @@ import { getDashboard } from "@/app/lib/server-fns";
 
 export const Route = createFileRoute("/_authed/")({
   ssr: false,
-  head: () => ({ meta: [{ title: "حسابي · ريال+" }] }),
+  head: () => ({ meta: [{ title: "الرئيسية · ريال+" }] }),
   component: DashboardPage,
 });
 
@@ -111,30 +111,23 @@ function DashboardPage() {
         </div>
       )}
 
+      {/* The start is one of two: his statement, or his own figures. A statement is not a condition. */}
       {data && !data.hasAccounts && (
         <EmptyState
           icon={Target}
-          title="ابدأ بكشف حسابك"
-          body="نزّل كشف حسابك من تطبيق بنكك وارفعه هنا. نقرأه في جوالك، نصنّف عملياتك، ونطلع لك وين تروح فلوسك ووين تقدر توفّر."
+          title="ارفع كشفك، أو عبّي بيدك"
+          body="ارفع كشف حسابك ونقرأه في جوالك ونطلّع لك وين تروح فلوسك ووين توفّر. أو اكتب صرفك والتزاماتك بيدك بدقيقة، بدون كشف."
           action={
-            <button type="button" onClick={() => setUploadOpen(true)} className="btn-coral focus-ring" data-testid="start-upload">
-              ارفع كشف حسابك
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button type="button" onClick={() => setUploadOpen(true)} className="btn-coral focus-ring min-h-[48px]" data-testid="start-upload">
+                <FilePlus2 className="h-4 w-4" /> ارفع كشف حسابك
+              </button>
+              <Link to="/cards" className="btn-dark focus-ring min-h-[48px]" data-testid="start-cards">
+                <Pencil className="h-4 w-4" /> عبّي يدوي
+              </Link>
+            </div>
           }
         />
-      )}
-
-      {/* A statement is not a condition: the cards adviser works on what he types. */}
-      {data && !data.hasAccounts && (
-        <Link to="/cards" className="panel focus-ring flex items-center gap-4 p-6" data-testid="start-cards">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#F6E6D9] text-[#6B4A2B]">
-            <CreditCard className="h-5 w-5" />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-[15px] font-extrabold text-ink">ما تبي ترفع كشف؟</span>
-            <span className="mt-1 block text-[12.5px] leading-[1.8] text-ink-soft">اكتب صرفك الشهري بدقيقة، وشوف أنسب بطاقات لك وكم ترجّع.</span>
-          </span>
-        </Link>
       )}
 
       {data && data.hasAccounts && (

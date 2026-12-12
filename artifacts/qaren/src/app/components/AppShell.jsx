@@ -3,7 +3,7 @@
 // The round button opens «الحسابات», where the statements kept on the device are listed and can be removed.
 import { useState } from "react";
 import { Link, useNavigate, useRouterState } from "@/app/shim/router";
-import { ChartPie, CreditCard, Gauge, Landmark, ReceiptText, ShieldCheck, Repeat, Target, UserRound, Wallet } from "lucide-react";
+import { ChartPie, CreditCard, Gauge, House, Landmark, ReceiptText, ShieldCheck, Repeat, Target, UserRound, Wallet } from "lucide-react";
 import Logo from "@/app/components/Logo";
 import SampleBar from "@/app/components/SampleBar";
 import { SoonDialog, usePeeked } from "@/app/components/Soon";
@@ -13,7 +13,7 @@ import { initials } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 
 const NAV = [
-  { to: "/", label: "حسابي", short: "حسابي", Icon: UserRound },
+  { to: "/", label: "الرئيسية", short: "الرئيسية", Icon: House },
   { to: "/engine", label: "المحرك", short: "المحرك", Icon: Gauge },
   { to: "/spending", label: "صرفي", short: "صرفي", Icon: ChartPie },
   { to: "/transactions", label: "العمليات", short: "عمليات", Icon: ReceiptText },
@@ -112,9 +112,10 @@ export default function AppShell({ children }) {
             <Link
               to="/accounts"
               className="grid h-11 w-11 place-items-center rounded-full bg-white text-brand shadow-soft"
-              aria-label="كشوفي وبياناتي"
+              aria-label="حسابي: كشوفي وبياناتي"
+              data-testid="top-account"
             >
-              <Landmark className="h-[18px] w-[18px]" />
+              <UserRound className="h-[18px] w-[18px]" />
             </Link>
           </div>
         </div>

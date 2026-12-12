@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_authed/spending")({
   component: SpendingPage,
 });
 
-/** «حسابي» may ask for the transactions part: it is kept for the one opening only. */
+/** The home may ask for the transactions part: it is kept for the one opening only. */
 export const GOTO = "rp5.spending.goto";
 
 function SpendingPage() {
