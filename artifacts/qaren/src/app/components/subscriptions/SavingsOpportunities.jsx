@@ -6,7 +6,7 @@ import { monthlyOf } from "@/app/lib/subscription-metrics";
 
 export default function SavingsOpportunities({ rows, savingTotal, onFindCheaper, onFindSavings, busy }) {
   return (
-    <section className="rounded-[34px] border-2 border-[#ffd0c2] bg-white p-7 shadow-[0_14px_40px_rgba(243,107,79,0.12)] sm:px-9">
+    <section className="rounded-[34px] border-2 border-[#d9c9f0] bg-white p-7 shadow-[0_14px_40px_rgba(107,63,160,0.12)] sm:px-9">
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div className="min-w-0">
           <p className="text-[11px] font-extrabold text-ink-faint">بدائل أرخص</p>
@@ -17,7 +17,7 @@ export default function SavingsOpportunities({ rows, savingTotal, onFindCheaper,
               : "نقارن كل اشتراك متكرر بخطط أرخص متاحة في السعودية."}
           </p>
           {savingTotal > 0 && (
-            <div className="mt-3 inline-flex items-baseline gap-2 rounded-[20px] bg-[#FFD98A] px-4 py-2 [animation:bloom_2.4s_ease-out_both]">
+            <div className="mt-3 inline-flex items-baseline gap-2 rounded-[20px] bg-[#EDC9AF] px-4 py-2 [animation:bloom_2.4s_ease-out_both]">
               <b className="num text-[26px] font-black leading-[1.1] text-ink">{money(savingTotal)}</b>
               <span className="text-[12.5px] font-bold text-ink">توفير سنوي متاح</span>
             </div>
@@ -30,7 +30,7 @@ export default function SavingsOpportunities({ rows, savingTotal, onFindCheaper,
       </div>
 
       {rows.length === 0 ? (
-        <p className="mt-5 rounded-[20px] bg-[#FFF4EC] px-4 py-4 text-[13px] leading-[1.8] text-ink-soft">
+        <p className="mt-5 rounded-[20px] bg-[#F6F1FC] px-4 py-4 text-[13px] leading-[1.8] text-ink-soft">
           لم تتم أي مقارنة بعد. شغّل الفحص وسنسعّر خططاً أرخص لخدماتك الأغلى.
         </p>
       ) : (
@@ -38,7 +38,7 @@ export default function SavingsOpportunities({ rows, savingTotal, onFindCheaper,
           {rows.slice(0, 5).map(({ sub, best }) => (
             <div
               key={sub.id}
-              className="flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-[22px] bg-[#FFF4EC] px-4 py-4 sm:flex-nowrap sm:gap-4"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-[22px] bg-[#F6F1FC] px-4 py-4 sm:flex-nowrap sm:gap-4"
             >
               <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
                 <b className="block text-[14px] font-extrabold text-ink sm:truncate">{sub.name}</b>
@@ -53,13 +53,13 @@ export default function SavingsOpportunities({ rows, savingTotal, onFindCheaper,
                   {Number(best.price) > 0 ? `${money(best.price, { decimals: 2 })} / شهر` : "بدون دفع إضافي"}
                 </small>
               </div>
-              <span className="chip shrink-0 bg-[#FFE9B8] text-[#8A5A00]">
+              <span className="chip shrink-0 bg-[#F6E6D9] text-[#6B4A2B]">
                 يوفّر {money(best.savings_per_year)}/سنة
               </span>
               <button
                 type="button"
                 onClick={() => onFindCheaper(sub)}
-                className="focus-ring shrink-0 rounded-full bg-white px-4 py-2 text-[12.5px] font-bold text-brand-deep shadow-[0_2px_8px_rgba(56,45,54,0.1)] transition-colors hover:bg-brand hover:text-white active:bg-[#d14d32]"
+                className="focus-ring shrink-0 rounded-full bg-white px-4 py-2 text-[12.5px] font-bold text-brand-deep shadow-[0_2px_8px_rgba(43,27,74,0.1)] transition-colors hover:bg-brand hover:text-white active:bg-[#4f2c7d]"
               >
                 عرض الخيارات
               </button>

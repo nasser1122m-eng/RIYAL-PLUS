@@ -82,8 +82,8 @@ function TrendArea({ rows }) {
       >
         <defs>
           <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#F36B4F" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#F36B4F" stopOpacity="0.02" />
+            <stop offset="0%" stopColor="#6B3FA0" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#6B3FA0" stopOpacity="0.02" />
           </linearGradient>
         </defs>
         {[0, 0.25, 0.5, 0.75, 1].map((step) => (
@@ -93,20 +93,20 @@ function TrendArea({ rows }) {
             x2={W}
             y1={PAD.top + innerH * step}
             y2={PAD.top + innerH * step}
-            stroke="#F1E4DA"
+            stroke="#E6DCF5"
             strokeDasharray="4 6"
             vectorEffect="non-scaling-stroke"
           />
         ))}
         {area && <path d={area} fill={`url(#${fillId})`} />}
-        <path d={line} fill="none" stroke="#F36B4F" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        <path d={line} fill="none" stroke="#6B3FA0" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         {shown && (
           <line
             x1={shown.x}
             x2={shown.x}
             y1={PAD.top}
             y2={floor}
-            stroke="#F36B4F"
+            stroke="#6B3FA0"
             strokeOpacity="0.5"
             strokeDasharray="4 4"
             vectorEffect="non-scaling-stroke"

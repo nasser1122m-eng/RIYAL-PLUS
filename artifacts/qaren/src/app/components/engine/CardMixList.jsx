@@ -21,7 +21,7 @@ export default function CardMixList({ plan }) {
             <div className="flex items-center gap-2.5">
               <span
                 className="h-9 w-9 shrink-0 rounded-[12px]"
-                style={{ background: card.color || "#F36B4F" }}
+                style={{ background: card.color || "#6B3FA0" }}
                 aria-hidden="true"
               />
               <div className="min-w-0 flex-1">

@@ -70,7 +70,7 @@ export function toAdvisorCard(product) {
     issuer: product.bank_ar || product.bank_en || "",
     network: product.network || null,
     annual_fee: Number(product.annual_fee || 0),
-    color: BANK_COLORS[product.bank_slug] || "#F36B4F",
+    color: BANK_COLORS[product.bank_slug] || "#6B3FA0",
     perks: product.summary_ar || "",
     is_active: product.status !== "discontinued",
     bank_slug: product.bank_slug,

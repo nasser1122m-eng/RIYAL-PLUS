@@ -90,7 +90,7 @@ function DashboardPage() {
       {/* A statement is not a condition: the cards adviser works on what he types. */}
       {data && !data.hasAccounts && (
         <Link to="/cards" className="panel focus-ring flex items-center gap-4 p-6" data-testid="start-cards">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#FFE9B8] text-[#8A5A00]">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#F6E6D9] text-[#6B4A2B]">
             <CreditCard className="h-5 w-5" />
           </span>
           <span className="min-w-0">

@@ -65,7 +65,7 @@ export function SoonDialog({ path, onClose }) {
       <DialogContent className="rounded-[26px] sm:max-w-[420px]" data-testid="soon-dialog">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-[18px] font-extrabold tracking-tight">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-[#FFE9B8] text-[#8A5A00]">
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-[#F6E6D9] text-[#6B4A2B]">
               <Hourglass className="h-4 w-4" />
             </span>
             {path ? SOON[path]?.label : ""} · قريباً
@@ -81,7 +81,7 @@ export function SoonDialog({ path, onClose }) {
 export function SoonPage({ path }) {
   return (
     <section className="panel mx-auto max-w-[520px] p-7" data-testid="soon-page">
-      <span className="chip bg-[#FFE9B8] text-[#8A5A00]">قريباً</span>
+      <span className="chip bg-[#F6E6D9] text-[#6B4A2B]">قريباً</span>
       <h1 className="mt-3 text-[28px] font-black leading-[1.2] text-ink">{SOON[path]?.label}</h1>
       <Body path={path} />
     </section>
@@ -91,7 +91,7 @@ export function SoonPage({ path }) {
 /** Above a section he is only looking at. */
 export function PeekBar({ path }) {
   return (
-    <div className="mb-5 flex items-start gap-2.5 rounded-[20px] bg-[#FFE9B8] px-4 py-3 text-[12.5px] font-bold leading-[1.8] text-[#8A5A00]" data-testid="peek-bar">
+    <div className="mb-5 flex items-start gap-2.5 rounded-[20px] bg-[#F6E6D9] px-4 py-3 text-[12.5px] font-bold leading-[1.8] text-[#6B4A2B]" data-testid="peek-bar">
       <Hourglass className="mt-1 h-4 w-4 shrink-0" />
       <span>«{SOON[path]?.label}» قسم تجريبي لسا ما اكتمل. خذ نظرة، وأرقامه لا تعتمد عليها الحين.</span>
     </div>

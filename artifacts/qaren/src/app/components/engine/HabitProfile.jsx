@@ -29,7 +29,7 @@ export default function HabitProfile({ habits, days }) {
 
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((item) => (
-          <div key={item.label} className="rounded-[20px] bg-[#FFF4EC] px-4 py-3">
+          <div key={item.label} className="rounded-[20px] bg-[#F6F1FC] px-4 py-3">
             <p className="text-[11px] font-bold text-ink-faint">{item.label}</p>
             <p className="num mt-0.5 text-[16px] font-black text-ink">{item.value}</p>
           </div>
@@ -50,7 +50,7 @@ export default function HabitProfile({ habits, days }) {
                   {money(row.monthly)} · {pct(row.share)}
                 </span>
               </div>
-              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#FFF4EC]">
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#F6F1FC]">
                 <div
                   className="h-full rounded-full"
                   style={{ width: `${Math.max(4, row.share)}%`, background: meta.ink }}
@@ -66,7 +66,7 @@ export default function HabitProfile({ habits, days }) {
           <p className="text-[11px] font-extrabold text-ink-faint">أكبر بنودك المتكررة</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {habits.topMerchants.map((row) => (
-              <span key={row.merchant} className="chip bg-[#FFF4EC] text-ink-soft">
+              <span key={row.merchant} className="chip bg-[#F6F1FC] text-ink-soft">
                 {row.merchant} · {money(row.total)}
               </span>
             ))}

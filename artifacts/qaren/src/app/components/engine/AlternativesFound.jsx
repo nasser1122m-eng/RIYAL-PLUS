@@ -34,7 +34,7 @@ export default function AlternativesFound({ subscriptions, onSearch, searching }
         ))}
 
         {opportunities.length === 0 && (
-          <p className="rounded-[20px] bg-[#FFF4EC] px-4 py-3.5 text-[12px] leading-[1.8] text-ink-soft">
+          <p className="rounded-[20px] bg-[#F6F1FC] px-4 py-3.5 text-[12px] leading-[1.8] text-ink-soft">
             {pending > 0
               ? "لم نقارن خططك بعد — سيبدأ البحث تلقائياً بعد لحظات."
               : "لا بدائل أرخص معروفة حالياً. سنحدّث المقارنة مع كل اشتراك جديد."}

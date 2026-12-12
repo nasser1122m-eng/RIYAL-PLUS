@@ -2,7 +2,7 @@ import { Landmark } from "lucide-react";
 
 export default function EmptyState({ title, body, action, icon: Icon = Landmark }) {
   return (
-    <div className="flex flex-col items-center rounded-[30px] border border-dashed border-[#f3b8a6] bg-white px-6 py-14 text-center">
+    <div className="flex flex-col items-center rounded-[30px] border border-dashed border-[#c9b5e8] bg-white px-6 py-14 text-center">
       <span className="grid h-[60px] w-[60px] place-items-center rounded-[20px] bg-brand-soft">
         <Icon className="h-7 w-7 text-brand" />
       </span>

@@ -122,7 +122,7 @@ function SubscriptionsPage() {
 
   /** A payment with nothing cheaper known: one quiet line. */
   const quietRow = (sub) => (
-    <div key={sub.id} className="flex items-center gap-3 rounded-[20px] bg-white px-4 py-3 shadow-[0_6px_18px_rgba(56,45,54,0.05)]">
+    <div key={sub.id} className="flex items-center gap-3 rounded-[20px] bg-white px-4 py-3 shadow-[0_6px_18px_rgba(43,27,74,0.05)]">
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13.5px] font-bold text-ink">{sub.name}</p>
         <p className="mt-0.5 text-[11px] text-ink-faint">
@@ -130,7 +130,7 @@ function SubscriptionsPage() {
         </p>
       </div>
       <span className="num shrink-0 text-[13.5px] font-black text-ink">{money(sub.amount, { decimals: 2 })}</span>
-      <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FFF4EC] text-ink-soft">
+      <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#F6F1FC] text-ink-soft">
         <Pencil className="h-3.5 w-3.5" />
       </button>
     </div>
@@ -151,7 +151,7 @@ function SubscriptionsPage() {
                 key={kind.id}
                 type="button"
                 onClick={() => setAdding(kind)}
-                className="focus-ring relative flex min-h-[86px] flex-col items-center justify-center gap-2 rounded-[20px] bg-[#FFF4EC] px-1.5 py-3 text-center transition-colors hover:bg-[#FFE9DC]"
+                className="focus-ring relative flex min-h-[86px] flex-col items-center justify-center gap-2 rounded-[20px] bg-[#F6F1FC] px-1.5 py-3 text-center transition-colors hover:bg-[#E6DCF5]"
                 data-testid={`kind-${kind.id}`}
               >
                 <Icon className="h-[22px] w-[22px] text-brand-deep" strokeWidth={2} />
@@ -166,9 +166,9 @@ function SubscriptionsPage() {
       </section>
 
       {queue.length > 0 && (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[30px] border-2 border-[#ffd0c2] bg-[#FFF4EC] p-5">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[30px] border-2 border-[#d9c9f0] bg-[#F6F1FC] p-5">
           <div className="min-w-0">
-            <p className="text-[13px] font-extrabold text-[#B8381C]">
+            <p className="text-[13px] font-extrabold text-[#4A2A7A]">
               {queue.length} {queue.length === 1 ? "دفعة تحتاج" : "دفعات تحتاج"} تأكيدك
             </p>
             <p className="mt-1 max-w-[56ch] text-[12px] leading-[1.8] text-ink-soft">جاوب سؤال أو سؤالين، ونشوف لها أرخص.</p>
@@ -187,8 +187,8 @@ function SubscriptionsPage() {
       )}
 
       {active.length > 0 && (
-        <section className="relative overflow-hidden rounded-[30px] bg-brand px-7 py-6 text-white shadow-[0_20px_50px_rgba(243,107,79,0.3)]" data-testid="subs-hero">
-          <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-16 h-44 w-44 rounded-full bg-[#FFD98A]/40 blur-3xl" />
+        <section className="relative overflow-hidden rounded-[30px] bg-brand px-7 py-6 text-white shadow-[0_20px_50px_rgba(107,63,160,0.3)]" data-testid="subs-hero">
+          <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-16 h-44 w-44 rounded-full bg-[#EDC9AF]/40 blur-3xl" />
           {opportunities.length > 0 ? (
             <>
               <p className="relative flex items-center gap-1.5 text-[11px] font-extrabold text-white/85">
@@ -226,12 +226,12 @@ function SubscriptionsPage() {
                     {renewalText(sub)}
                   </p>
                 </div>
-                <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FFF4EC] text-ink-soft">
+                <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#F6F1FC] text-ink-soft">
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
               </div>
 
-              <div className="mt-3 rounded-[20px] bg-[#FFF4EC] px-4 py-3.5">
+              <div className="mt-3 rounded-[20px] bg-[#F6F1FC] px-4 py-3.5">
                 <div className="flex items-center justify-between gap-3">
                   <p className="flex min-w-0 items-start gap-1.5 text-[13.5px] font-bold leading-[1.6] text-brand-deep">
                     <ArrowLeft className="mt-1 h-3.5 w-3.5 shrink-0" />
@@ -245,7 +245,7 @@ function SubscriptionsPage() {
               </div>
 
               <div className="mt-3 flex items-center justify-between gap-3">
-                <span className="chip bg-[#FFE9B8] text-[#8A5A00]">
+                <span className="chip bg-[#F6E6D9] text-[#6B4A2B]">
                   توفّر <span className="num">{money(best.savings_per_year)}</span> بالسنة
                 </span>
                 <button type="button" onClick={() => setCheaperFor(sub)} className="btn-coral focus-ring min-h-[44px]" data-testid="how">

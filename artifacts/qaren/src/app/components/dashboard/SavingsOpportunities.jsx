@@ -41,7 +41,7 @@ export default function SavingsOpportunities({ cardMix, subscriptions }) {
   }
 
   return (
-    <section className="relative flex flex-col overflow-hidden rounded-[34px] bg-brand p-7 text-white shadow-[0_20px_50px_rgba(243,107,79,0.3)]">
+    <section className="relative flex flex-col overflow-hidden rounded-[34px] bg-brand p-7 text-white shadow-[0_20px_50px_rgba(107,63,160,0.3)]">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -bottom-[110px] -left-[60px] h-[260px] w-[260px] rounded-full bg-[radial-gradient(#ffd98a88,transparent_70%)]"
@@ -49,7 +49,7 @@ export default function SavingsOpportunities({ cardMix, subscriptions }) {
 
       <div className="relative flex items-start justify-between gap-3">
         <p className="text-[11px] font-extrabold opacity-85">فرص التوفير</p>
-        <Sparkles className="h-4 w-4 text-[#FFD98A]" />
+        <Sparkles className="h-4 w-4 text-[#EDC9AF]" />
       </div>
 
       {total > 0 ? (
@@ -79,7 +79,7 @@ export default function SavingsOpportunities({ cardMix, subscriptions }) {
                 <span className="block truncate text-[12.5px] font-bold text-white">{label}</span>
                 <span className="block truncate text-[11px] text-white/70">{hint}</span>
               </span>
-              {amount ? <span className="num shrink-0 text-[12px] font-extrabold text-[#FFD98A]">+{money(amount)}</span> : null}
+              {amount ? <span className="num shrink-0 text-[12px] font-extrabold text-[#EDC9AF]">+{money(amount)}</span> : null}
               <ChevronLeft className="h-4 w-4 shrink-0 text-white/60" />
             </Link>
           </li>

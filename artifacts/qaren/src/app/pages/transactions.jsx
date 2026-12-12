@@ -93,7 +93,7 @@ function TransactionsPage() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="ابحث عن متجر"
-            className="h-12 rounded-full border-transparent bg-[#FFF4EC] pr-11 text-[13px] focus-visible:ring-brand/40"
+            className="h-12 rounded-full border-transparent bg-[#F6F1FC] pr-11 text-[13px] focus-visible:ring-brand/40"
           />
         </div>
 
@@ -107,7 +107,7 @@ function TransactionsPage() {
                 "focus-ring shrink-0 rounded-full px-4 py-2 text-[12.5px] font-bold transition-colors",
                 category === filter.key
                   ? "bg-brand text-white"
-                  : "bg-[#FFF4EC] text-ink-soft hover:bg-[#FFE9B8] hover:text-[#8A5A00]",
+                  : "bg-[#F6F1FC] text-ink-soft hover:bg-[#F6E6D9] hover:text-[#6B4A2B]",
               )}
             >
               {filter.label}

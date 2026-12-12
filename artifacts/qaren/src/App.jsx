@@ -98,7 +98,7 @@ export default function App() {
           <TheApp />
         </Route>
         <Route>
-          <div className="min-h-screen bg-[#FFF4EC] px-5 py-16">
+          <div className="min-h-screen bg-[#F6F1FC] px-5 py-16">
             <NotFound />
           </div>
         </Route>

@@ -25,7 +25,7 @@ export default function CashbackHero({ earned, count, onClaim }) {
           <button
             type="button"
             onClick={onClaim}
-            className="focus-ring mt-4 inline-flex items-center gap-2 rounded-full bg-brand px-5 py-3 text-[13px] font-bold text-white shadow-[0_10px_24px_rgba(243,107,79,0.4)] transition-colors hover:bg-[#e55a3d]"
+            className="focus-ring mt-4 inline-flex items-center gap-2 rounded-full bg-brand px-5 py-3 text-[13px] font-bold text-white shadow-[0_10px_24px_rgba(107,63,160,0.4)] transition-colors hover:bg-[#5c3490]"
           >
             <ReceiptText className="h-4 w-4" /> ارفع فاتورة
           </button>

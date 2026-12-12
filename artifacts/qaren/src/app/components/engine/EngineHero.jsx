@@ -9,12 +9,12 @@ export default function EngineHero({ savings, cardSavings, subscriptionSavings, 
   ];
 
   return (
-    <section className="relative overflow-hidden rounded-[34px] bg-ink p-7 text-white shadow-[0_20px_50px_rgba(56,45,54,0.28)] sm:p-9">
+    <section className="relative overflow-hidden rounded-[34px] bg-ink p-7 text-white shadow-[0_20px_50px_rgba(43,27,74,0.28)] sm:p-9">
       <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-60 w-60 rounded-full bg-brand/40 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -left-16 h-56 w-56 rounded-full bg-[#FFD98A]/20 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -left-16 h-56 w-56 rounded-full bg-[#EDC9AF]/20 blur-3xl" />
 
       <div className="relative">
-        <p className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-[0.04em] text-[#FFD98A]">
+        <p className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-[0.04em] text-[#EDC9AF]">
           <Sparkles className="h-3.5 w-3.5" /> نتيجة تحليل عادتك
         </p>
         <p className="num mt-2 text-[44px] font-black leading-[1.05] sm:text-[54px]">{money(savings)}</p>

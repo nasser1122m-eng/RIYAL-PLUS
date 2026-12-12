@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_authed/budgets")({
   component: BudgetsPage,
 });
 
-const TONES = { over: "#B32348", near: "#8A5A00", ok: "#F36B4F", none: "#E7D6CC" };
+const TONES = { over: "#B32348", near: "#6B4A2B", ok: "#6B3FA0", none: "#E2D8F3" };
 
 function BudgetsPage() {
   const { data, loading, reload } = useServerData(getBudgets, {});
@@ -68,8 +68,8 @@ function BudgetsPage() {
       </section>
 
       {alerts.length > 0 && (
-        <section className="rounded-[30px] border-2 border-[#ffd0c2] bg-[#FFF4EC] p-5">
-          <p className="flex items-center gap-2 text-[12.5px] font-extrabold text-[#B8381C]">
+        <section className="rounded-[30px] border-2 border-[#d9c9f0] bg-[#F6F1FC] p-5">
+          <p className="flex items-center gap-2 text-[12.5px] font-extrabold text-[#4A2A7A]">
             <AlertTriangle className="h-4 w-4" /> {alerts.length} {alerts.length === 1 ? "ميزانية تحتاج" : "ميزانيات تحتاج"} انتباهك
           </p>
           <ul className="mt-2 space-y-1">
@@ -104,7 +104,7 @@ function BudgetsPage() {
                 key={row.category}
                 type="button"
                 onClick={() => setEditing(row)}
-                className="flex items-center gap-4 rounded-[26px] border border-ink/[0.06] bg-white p-5 text-start shadow-[0_10px_28px_rgba(56,45,54,0.08)] transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lift"
+                className="flex items-center gap-4 rounded-[26px] border border-ink/[0.06] bg-white p-5 text-start shadow-[0_10px_28px_rgba(43,27,74,0.08)] transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lift"
               >
                 <SpendRing value={row.pct} size={56} stroke={6} tone={TONES[row.status] || TONES.none}>
                   <Icon className="h-4 w-4" style={{ color: meta.ink }} />

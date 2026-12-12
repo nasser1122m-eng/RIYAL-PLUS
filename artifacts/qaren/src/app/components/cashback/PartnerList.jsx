@@ -10,7 +10,7 @@ export default function PartnerList({ partners, category, onCategory, onPick, on
           onClick={() => onCategory("all")}
           className={cn(
             "focus-ring shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-bold transition-colors",
-            category === "all" ? "bg-brand text-white" : "bg-[#FFF4EC] text-ink-soft hover:bg-[#FFE9B8]",
+            category === "all" ? "bg-brand text-white" : "bg-[#F6F1FC] text-ink-soft hover:bg-[#F6E6D9]",
           )}
         >
           الكل
@@ -22,7 +22,7 @@ export default function PartnerList({ partners, category, onCategory, onPick, on
             onClick={() => onCategory(key)}
             className={cn(
               "focus-ring shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-bold transition-colors",
-              category === key ? "bg-brand text-white" : "bg-[#FFF4EC] text-ink-soft hover:bg-[#FFE9B8]",
+              category === key ? "bg-brand text-white" : "bg-[#F6F1FC] text-ink-soft hover:bg-[#F6E6D9]",
             )}
           >
             {label}

@@ -57,7 +57,7 @@ export default function WalletDialog({ open, onOpenChange, catalog = [], selecte
             onChange={(event) => setQuery(event.target.value)}
             placeholder="مثال: الراجحي، الأهلي، كاش باك"
             data-testid="wallet-search"
-            className="h-11 w-full rounded-full border border-transparent bg-[#FFF4EC] pl-4 pr-11 text-[12.5px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-brand/40"
+            className="h-11 w-full rounded-full border border-transparent bg-[#F6F1FC] pl-4 pr-11 text-[12.5px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-brand/40"
           />
         </div>
 

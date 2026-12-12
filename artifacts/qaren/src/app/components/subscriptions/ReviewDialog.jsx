@@ -120,7 +120,7 @@ export default function ReviewDialog({ open, onOpenChange, items = [], bills, on
                         بديل: {row.alternative} · {money(row.price)} شهرياً
                       </p>
                     </div>
-                    <span className="chip shrink-0 bg-[#FFE9B8] text-[#8A5A00]">
+                    <span className="chip shrink-0 bg-[#F6E6D9] text-[#6B4A2B]">
                       <Sparkles className="h-3 w-3" /> {money(row.savings)} / سنة
                     </span>
                   </div>

@@ -1,8 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <!-- ريال+ mark: the riyal that comes back (a gold coin, like «نقاط ريال+») carrying the wordmark's plus, on the brand's deep green. -->
-  <rect width="100" height="100" rx="22" fill="#0f5a44"/>
-  <circle cx="50" cy="50" r="33" fill="#f4b740"/>
-  <circle cx="50" cy="50" r="26.5" fill="none" stroke="#0f5a44" stroke-opacity=".3" stroke-width="2"/>
-  <rect x="45" y="33" width="10" height="34" rx="3" fill="#0f5a44"/>
-  <rect x="33" y="45" width="34" height="10" rx="3" fill="#0f5a44"/>
+  <!-- ريال+ mark (12 Dec 2026): the coin with the riyal sign and the plus on its left, on the brand violet. -->
+  <rect width="100" height="100" rx="24" fill="#6B3FA0"/>
+  <g transform="translate(15,15) scale(1.85)"><circle cx="21" cy="21" r="16" fill="none" stroke="#FFFFFF" stroke-width="2.6"/><g transform="translate(10.2,10.2) scale(0.9)" fill="none" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="m20 19.5-5.5 1.2"/><path d="M14.5 4v11.22a1 1 0 0 0 1.242.97L20 15.2"/><path d="m2.978 19.351 5.549-1.363A2 2 0 0 0 10 16V2"/><path d="M20 10 4 13.5"/></g><circle cx="8" cy="8" r="7.2" fill="#EDC9AF" stroke="#6B3FA0" stroke-width="2"/><g stroke="#2B1B4A" stroke-width="2.3" stroke-linecap="round"><path d="M5 8h6"/><path d="M8 5v6"/></g></g>
 </svg>

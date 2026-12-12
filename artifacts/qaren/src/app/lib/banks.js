@@ -6,7 +6,7 @@ export const BANKS = [
   { name: "بنك الإنماء", color: "#0F7A82", short: "AL" },
   { name: "بنك البلاد", color: "#3B2FE0", short: "BL" },
   { name: "البنك السعودي الأول", color: "#B03A2E", short: "SB" },
-  { name: "البنك السعودي الفرنسي", color: "#7A5B12", short: "SF" },
+  { name: "البنك السعودي الفرنسي", color: "#6B4A2B", short: "SF" },
   { name: "البنك العربي الوطني", color: "#5A2A82", short: "AN" },
 ];
 

@@ -3,7 +3,8 @@
 // The round button opens «الحسابات», where the statements kept on the device are listed and can be removed.
 import { useState } from "react";
 import { Link, useNavigate, useRouterState } from "@/app/shim/router";
-import { CreditCard, Gauge, Landmark, LayoutDashboard, ReceiptText, ShieldCheck, Repeat, Sparkles, Target, UserRound, Wallet } from "lucide-react";
+import { CreditCard, Gauge, Landmark, LayoutDashboard, ReceiptText, ShieldCheck, Repeat, Target, UserRound, Wallet } from "lucide-react";
+import Logo from "@/app/components/Logo";
 import SampleBar from "@/app/components/SampleBar";
 import { SoonDialog, usePeeked } from "@/app/components/Soon";
 import { HOME, OFF_MENU, isHidden, isSoon } from "@/app/lib/soon";
@@ -39,11 +40,11 @@ export default function AppShell({ children }) {
       {/* Ambient warm glows */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed -left-32 -top-40 z-0 h-[480px] w-[480px] rounded-full bg-[#ffc3a8] opacity-60 blur-[70px] [animation:drift_9s_ease-in-out_infinite_alternate]"
+        className="pointer-events-none fixed -left-32 -top-40 z-0 h-[480px] w-[480px] rounded-full bg-[#D9C9F0] opacity-60 blur-[70px] [animation:drift_9s_ease-in-out_infinite_alternate]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed -right-36 top-[420px] z-0 h-[380px] w-[380px] rounded-full bg-[#FFD98A] opacity-40 blur-[70px] [animation:drift_11s_ease-in-out_infinite_alternate-reverse]"
+        className="pointer-events-none fixed -right-36 top-[420px] z-0 h-[380px] w-[380px] rounded-full bg-[#EDC9AF] opacity-40 blur-[70px] [animation:drift_11s_ease-in-out_infinite_alternate-reverse]"
       />
 
       {/* Desktop sidebar */}
@@ -59,11 +60,11 @@ export default function AppShell({ children }) {
                 key={to}
                 type="button"
                 onClick={() => openSoon(to)}
-                className="focus-ring flex items-center gap-3 rounded-full px-4 py-3 text-start text-[13.5px] font-bold text-ink-faint/70 transition-colors hover:bg-[#FFF0E6]"
+                className="focus-ring flex items-center gap-3 rounded-full px-4 py-3 text-start text-[13.5px] font-bold text-ink-faint/70 transition-colors hover:bg-[#F3ECFB]"
               >
                 <Icon className="h-[18px] w-[18px] opacity-60" strokeWidth={2.1} />
                 {label}
-                <span className="ms-auto rounded-full bg-[#FFE9B8] px-2 py-0.5 text-[10px] font-extrabold text-[#8A5A00]">قريباً</span>
+                <span className="ms-auto rounded-full bg-[#F6E6D9] px-2 py-0.5 text-[10px] font-extrabold text-[#6B4A2B]">قريباً</span>
               </button>
             ) : (
               <Link
@@ -72,8 +73,8 @@ export default function AppShell({ children }) {
                 className={cn(
                   "focus-ring group flex items-center gap-3 rounded-full px-4 py-3 text-[13.5px] font-bold transition-colors",
                   isActive(to)
-                    ? "bg-brand text-white shadow-[0_8px_20px_rgba(243,107,79,0.3)]"
-                    : "text-ink-soft hover:bg-[#FFF0E6] hover:text-ink",
+                    ? "bg-brand text-white shadow-[0_8px_20px_rgba(107,63,160,0.3)]"
+                    : "text-ink-soft hover:bg-[#F3ECFB] hover:text-ink",
                 )}
               >
                 <Icon className={cn("h-[18px] w-[18px]", isActive(to) ? "text-white" : "text-ink-faint")} strokeWidth={2.1} />
@@ -83,7 +84,7 @@ export default function AppShell({ children }) {
           )}
         </nav>
 
-        <div className="rounded-[24px] bg-[#FFF4EC] p-4">
+        <div className="rounded-[24px] bg-[#F6F1FC] p-4">
           <div className="flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-full bg-brand text-[11px] font-bold text-white">
               {initials(name) || "SW"}
@@ -139,7 +140,7 @@ export default function AppShell({ children }) {
               >
                 <Icon className="h-[19px] w-[19px] opacity-50" strokeWidth={2} />
                 <span className="w-full truncate text-center">{short}</span>
-                <span className="absolute top-0.5 rounded-full bg-[#FFE9B8] px-1.5 text-[8px] font-extrabold leading-[1.6] text-[#8A5A00]">قريباً</span>
+                <span className="absolute top-0.5 rounded-full bg-[#F6E6D9] px-1.5 text-[8px] font-extrabold leading-[1.6] text-[#6B4A2B]">قريباً</span>
               </button>
             ) : (
               <Link
@@ -164,13 +165,8 @@ export default function AppShell({ children }) {
 
 function Brand() {
   return (
-    <Link to={HOME} className="flex items-center gap-2.5">
-      <span className="grid h-9 w-9 place-items-center rounded-[13px] bg-brand text-white shadow-[0_8px_18px_-8px_rgba(243,107,79,0.9)]">
-        <Sparkles className="h-[17px] w-[17px]" strokeWidth={2.3} />
-      </span>
-      <span className="text-[16.5px] font-extrabold tracking-tight text-ink">
-        ريال+
-      </span>
+    <Link to={HOME} className="flex items-center" aria-label="ريال+">
+      <Logo className="h-10 w-10" />
     </Link>
   );
 }

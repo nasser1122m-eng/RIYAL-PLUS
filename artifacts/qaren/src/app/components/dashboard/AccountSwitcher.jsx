@@ -20,15 +20,15 @@ export default function AccountSwitcher({ accounts = [], monthTitle = "" }) {
   const swap = (step) => setIndex((i) => (i + step + count) % count);
 
   return (
-    <section className="relative overflow-hidden rounded-[34px] bg-ink p-7 text-white shadow-[0_20px_50px_rgba(56,45,54,0.28)] sm:p-8">
+    <section className="relative overflow-hidden rounded-[34px] bg-ink p-7 text-white shadow-[0_20px_50px_rgba(43,27,74,0.28)] sm:p-8">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full blur-3xl"
-        style={{ background: account.color || "#F36B4F", opacity: 0.38 }}
+        style={{ background: account.color || "#6B3FA0", opacity: 0.38 }}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-28 -right-16 h-56 w-56 rounded-full bg-[#FFD98A]/20 blur-3xl"
+        className="pointer-events-none absolute -bottom-28 -right-16 h-56 w-56 rounded-full bg-[#EDC9AF]/20 blur-3xl"
       />
       <div className="relative flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-[11px] font-semibold text-white/60">

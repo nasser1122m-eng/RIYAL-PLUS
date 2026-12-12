@@ -21,10 +21,10 @@ export const CATEGORIES = [
 export const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map((entry) => [entry.key, entry.label]));
 
 export const CATEGORY_COLOR = {
-  food: "#F36B4F",
+  food: "#6B3FA0",
   coffee: "#B4740A",
   groceries: "#0F7B4E",
   pharmacy: "#B32348",
   fuel: "#3B2FE0",
-  retail: "#6B5A64",
+  retail: "#6E6580",
 };

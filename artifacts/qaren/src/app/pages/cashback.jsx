@@ -47,7 +47,7 @@ function CashbackPage() {
 
   return (
     <div className="space-y-5">
-      <p className="flex items-start gap-2 rounded-[20px] bg-[#FFE9B8] px-4 py-3 text-[12px] font-bold leading-[1.8] text-[#8A5A00]" data-testid="cashback-example">
+      <p className="flex items-start gap-2 rounded-[20px] bg-[#F6E6D9] px-4 py-3 text-[12px] font-bold leading-[1.8] text-[#6B4A2B]" data-testid="cashback-example">
         <Info className="mt-1 h-3.5 w-3.5 shrink-0" />
         صفحة للعرض فقط: الشركاء والفواتير والأرقام أمثلة. ما عندنا شركاء بعد، والكاش باك هنا ما هو حقيقي.
       </p>

@@ -22,7 +22,7 @@ const TERMS = [
 
 function Legal({ title, rows }) {
   return (
-    <div className="min-h-screen bg-[#FFF4EC] text-ink">
+    <div className="min-h-screen bg-[#F6F1FC] text-ink">
       <div className="mx-auto w-full max-w-[720px] px-5 py-8">
         <Link href="/" className="focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-4 text-[13px] font-bold shadow-soft">
           <ArrowRight className="h-4 w-4" /> ريال+

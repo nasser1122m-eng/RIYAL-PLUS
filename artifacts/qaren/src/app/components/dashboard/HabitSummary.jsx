@@ -41,7 +41,7 @@ export default function HabitSummary({ categories = [], totals }) {
                     {money(row.spent)} <span className="text-ink-faint">· {share}%</span>
                   </span>
                 </div>
-                <div className="mt-1.5 h-[7px] overflow-hidden rounded-full bg-[#FFF4EC]">
+                <div className="mt-1.5 h-[7px] overflow-hidden rounded-full bg-[#F6F1FC]">
                   <div className="h-full rounded-full" style={{ width: `${share}%`, background: meta.ink }} />
                 </div>
               </li>

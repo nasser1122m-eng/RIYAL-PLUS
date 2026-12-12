@@ -92,7 +92,7 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
             )}
             <div className="max-h-[52vh] space-y-1.5 overflow-y-auto" data-testid="add-sub-matches">
               {shown.map((row) => (
-                <button key={row.key} type="button" onClick={() => pick(row)} className="focus-ring flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl bg-[#FFF4EC] px-3.5 py-2.5 text-start">
+                <button key={row.key} type="button" onClick={() => pick(row)} className="focus-ring flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl bg-[#F6F1FC] px-3.5 py-2.5 text-start">
                   <span className="min-w-0 truncate text-[13px] font-bold text-ink">{row.label}</span>
                   {row.amount != null && <span className="num shrink-0 text-[12.5px] font-bold text-ink-soft">{money(row.amount, { decimals: 2 })}</span>}
                 </button>
@@ -105,7 +105,7 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
         {!picking && (
           <>
             {choice && choices.length > 1 && (
-              <button type="button" onClick={() => setChoice(null)} className="focus-ring flex w-full items-center justify-between gap-3 rounded-2xl bg-[#FFF4EC] px-3.5 py-3 text-start" data-testid="add-sub-known">
+              <button type="button" onClick={() => setChoice(null)} className="focus-ring flex w-full items-center justify-between gap-3 rounded-2xl bg-[#F6F1FC] px-3.5 py-3 text-start" data-testid="add-sub-known">
                 <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-bold text-ink">
                   <Check className="h-4 w-4 shrink-0 text-[#1F8A5B]" />
                   <span className="truncate">{choice.label}</span>
