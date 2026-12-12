@@ -56,7 +56,6 @@ function AccountPage() {
       {account.open && !account.signedIn && (
         <section className="panel p-6" data-testid="account-signed-out">
           <h2 className="text-[20px] font-extrabold text-ink">سجّل دخولك، أو أنشئ حساب</h2>
-          <p className="mt-2 text-[13.5px] leading-[1.9] text-ink-soft">مجاني وياخذ دقيقة. نحفظ فيه بطاقاتك وأفضل البطاقات اللي طلعت لك. كشف حسابك ما ينرفع لنا، سجّلت أو ما سجّلت.</p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link to={`~${SIGN_IN}`} className="btn-coral focus-ring min-h-[48px]" data-testid="account-sign-in">
               <LogIn className="h-4 w-4" /> تسجيل الدخول
@@ -100,7 +99,7 @@ function AccountPage() {
       <p className="flex items-start gap-2 px-1 text-[12px] leading-[1.9] text-ink-soft">
         <ShieldCheck className="mt-1 h-3.5 w-3.5 shrink-0" />
         <span>
-          <Link to="~/privacy" className="font-bold text-brand-deep underline underline-offset-4">سياسة الخصوصية</Link> تشرح ما نحفظه عنك وكيف تحذفه.
+          <Link to="~/privacy" className="font-bold text-brand-deep underline underline-offset-4">سياسة الخصوصية</Link>
         </span>
       </p>
     </div>

@@ -17,6 +17,8 @@ export const SIGN_UP = "/sign-up";
 
 const look = {
   cssLayerName: "clerk",
+  // The card carries its title only; the line under it is hidden.
+  elements: { headerSubtitle: { display: "none" } },
   variables: {
     colorPrimary: "#6B3FA0",
     colorForeground: "#2B1B4A",
@@ -37,8 +39,8 @@ const words = {
   formFieldInputPlaceholder__emailAddress_username: "name@example.com",
   formFieldInputPlaceholder__password: "كلمة المرور",
   formFieldInputPlaceholder__signUpPassword: "اختر كلمة مرور",
-  signIn: { ...arSA.signIn, start: { ...arSA.signIn?.start, title: "أهلاً برجعتك", subtitle: "سجّل دخولك وكمّل من وين وقفت." } },
-  signUp: { ...arSA.signUp, start: { ...arSA.signUp?.start, title: "أنشئ حسابك", subtitle: "مجاني، وياخذ دقيقة." } },
+  signIn: { ...arSA.signIn, start: { ...arSA.signIn?.start, title: "أهلاً برجعتك", subtitle: "" } },
+  signUp: { ...arSA.signUp, start: { ...arSA.signUp?.start, title: "أنشئ حسابك", subtitle: "" } },
 };
 
 export function AccountProvider({ children }) {
