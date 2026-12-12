@@ -94,7 +94,7 @@ function AccountPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="حسابي" subtitle="الحساب اختياري: ريال+ يشتغل بدونه. الحساب يحفظ بطاقاتك وترجع لها من أي جهاز." />
+      <PageHeader title="حسابي" />
 
       {!account.open && (
         <section className="panel p-6" data-testid="account-closed">

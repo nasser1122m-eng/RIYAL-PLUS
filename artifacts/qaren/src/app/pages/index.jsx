@@ -79,7 +79,6 @@ function DashboardPage() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[30px] font-black leading-[1.15] text-ink sm:text-[42px]">أهلاً {firstName}</h1>
-          <p className="mt-2 text-[13.5px] text-ink-soft">{today} · أموالك، مُحسّنة بهدوء</p>
         </div>
         {data?.hasAccounts && (
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
