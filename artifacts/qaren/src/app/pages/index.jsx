@@ -115,7 +115,7 @@ function DashboardPage() {
       {data && !data.hasAccounts && (
         <EmptyState
           icon={Target}
-          title="ارفع كشفك، أو عبّي بيدك"
+          title="ارفع كشفك، أو يدوي"
           body="ارفع كشف حسابك ونقرأه في جوالك ونطلّع لك وين تروح فلوسك ووين توفّر. أو اكتب صرفك والتزاماتك بيدك بدقيقة، بدون كشف."
           action={
             <div className="flex flex-wrap items-center justify-center gap-3">
