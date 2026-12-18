@@ -39,7 +39,7 @@ export default function TransactionRow({ tx, showDate }) {
         </p>
       </div>
 
-      <p className={cn("num shrink-0 text-[13.5px] font-extrabold", income ? "text-[#6B4A2B]" : "text-ink")}>
+      <p className={cn("num shrink-0 text-[13.5px] font-extrabold", income ? "text-[#8A5A00]" : "text-ink")}>
         {income ? "+" : "−"}
         {money(tx.amount, { decimals: 2 })}
       </p>

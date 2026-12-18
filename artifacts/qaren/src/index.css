@@ -1,5 +1,6 @@
-/* ريال+ — the identity of 12 Dec 2026: a lavender canvas, violet for the one action, deep violet ink, and a
-   sand tone for what is to be noticed. One stylesheet; the pages style themselves with utilities. */
+/* ريال+ — the owner's own look (9 Dec 2026), brought back on 19 Dec 2026 after a week in violet: a warm canvas,
+   orange for the one action, ink for text, and soft round panels. One stylesheet; the pages style themselves
+   with utilities. */
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -31,18 +32,18 @@
 }
 
 @theme {
-  --color-canvas: #f6f1fc;
-  --color-ink: #2b1b4a;
-  --color-ink-soft: #6e6580;
-  --color-ink-faint: #726987;
-  --color-brand: #6b3fa0;
-  --color-brand-deep: #4a2a7a;
-  --color-brand-soft: #e6dcf5;
-  --color-brand-tint: #f6f1fc;
-  --color-mint: #6b4a2b;
-  --color-mint-soft: #f6e6d9;
-  --color-sun: #6b4a2b;
-  --color-sun-soft: #f6e6d9;
+  --color-canvas: #fff4ec;
+  --color-ink: #382d36;
+  --color-ink-soft: #6b5a64;
+  --color-ink-faint: #a08e98;
+  --color-brand: #f36b4f;
+  --color-brand-deep: #b8381c;
+  --color-brand-soft: #ffe1d8;
+  --color-brand-tint: #fff4ec;
+  --color-mint: #8a5a00;
+  --color-mint-soft: #ffe9b8;
+  --color-sun: #8a5a00;
+  --color-sun-soft: #ffe9b8;
   --color-rose: #b32348;
   --color-rose-soft: #fde0e4;
 
@@ -50,32 +51,32 @@
   --font-body: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
 
-  --shadow-soft: 0 10px 30px rgba(43,27,74, 0.08);
-  --shadow-lift: 0 20px 50px rgba(107,63,160, 0.35);
+  --shadow-soft: 0 10px 30px rgba(56,45,54, 0.08);
+  --shadow-lift: 0 20px 50px rgba(243,107,79, 0.35);
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 }
 
 @layer base {
   :root {
-    --background: 267 65% 97%;
-    --foreground: 260 47% 20%;
+    --background: 25 100% 96%;
+    --foreground: 311 11% 20%;
     --card: 0 0% 100%;
-    --card-foreground: 260 47% 20%;
+    --card-foreground: 311 11% 20%;
     --popover: 0 0% 100%;
-    --popover-foreground: 260 47% 20%;
-    --primary: 267 43% 44%;
+    --popover-foreground: 311 11% 20%;
+    --primary: 10 87% 63%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 268 65% 94%;
-    --secondary-foreground: 260 47% 20%;
-    --muted: 267 65% 96%;
-    --muted-foreground: 260 12% 45%;
-    --accent: 268 50% 93%;
-    --accent-foreground: 264 49% 32%;
+    --secondary: 26 100% 93%;
+    --secondary-foreground: 311 11% 20%;
+    --muted: 26 100% 95%;
+    --muted-foreground: 325 9% 39%;
+    --accent: 24 100% 94%;
+    --accent-foreground: 11 74% 42%;
     --destructive: 345 67% 42%;
     --destructive-foreground: 0 0% 100%;
-    --border: 265 40% 89%;
-    --input: 265 40% 89%;
-    --ring: 267 43% 44%;
+    --border: 24 54% 88%;
+    --input: 24 54% 88%;
+    --ring: 10 87% 63%;
     --radius: 1.25rem;
   }
 
@@ -103,7 +104,7 @@
   }
 
   ::selection {
-    background: #6b3fa0;
+    background: #f36b4f;
     color: #fff;
   }
 }
@@ -135,7 +136,7 @@
   }
 
   .btn-coral {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 text-[14px] font-bold text-white shadow-[0_8px_20px_rgba(107,63,160,0.35)] transition-[background-color,box-shadow,transform] duration-200 hover:bg-[#5c3490] hover:shadow-[0_10px_26px_rgba(107,63,160,0.45)] active:bg-[#4f2c7d] disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 text-[14px] font-bold text-white shadow-[0_8px_20px_rgba(243,107,79,0.35)] transition-[background-color,box-shadow,transform] duration-200 hover:bg-[#e55a3d] hover:shadow-[0_10px_26px_rgba(243,107,79,0.45)] active:bg-[#d14d32] disabled:opacity-60;
   }
 
   .btn-dark {
@@ -143,7 +144,7 @@
   }
 
   .btn-soft {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#F6F1FC] px-4 py-2.5 text-[12.5px] font-bold text-ink-soft transition-colors hover:bg-[#F6E6D9] hover:text-[#6B4A2B];
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#FFF4EC] px-4 py-2.5 text-[12.5px] font-bold text-ink-soft transition-colors hover:bg-[#FFE9B8] hover:text-[#8A5A00];
   }
 
   .focus-ring {
@@ -182,10 +183,10 @@
 
 @keyframes bloom {
   0% {
-    box-shadow: 0 0 0 0 rgba(237,201,175, 0.9);
+    box-shadow: 0 0 0 0 rgba(255,217,138, 0.9);
   }
   100% {
-    box-shadow: 0 0 44px 8px rgba(237,201,175, 0.35);
+    box-shadow: 0 0 44px 8px rgba(255,217,138, 0.35);
   }
 }
 

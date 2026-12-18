@@ -30,7 +30,7 @@ export default function MonthSelector({ className }) {
         data-testid="month-selector"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="focus-ring flex w-full items-center justify-between gap-2 rounded-full border border-ink/[0.08] bg-white px-4 py-2.5 text-[12.5px] font-bold text-ink shadow-[0_4px_14px_rgba(43,27,74,0.06)] transition-colors hover:border-brand/40"
+        className="focus-ring flex w-full items-center justify-between gap-2 rounded-full border border-ink/[0.08] bg-white px-4 py-2.5 text-[12.5px] font-bold text-ink shadow-[0_4px_14px_rgba(56,45,54,0.06)] transition-colors hover:border-brand/40"
       >
         <span className="flex items-center gap-2">
           <CalendarDays className="h-4 w-4 text-brand" />
@@ -47,13 +47,13 @@ export default function MonthSelector({ className }) {
             onClick={() => setOpen(false)}
             className="fixed inset-0 z-40 cursor-default bg-transparent"
           />
-          <div className="absolute inset-x-0 top-full z-50 mt-2 min-w-[248px] rounded-[22px] border border-ink/[0.06] bg-white p-2.5 shadow-[0_20px_50px_rgba(43,27,74,0.18)]">
+          <div className="absolute inset-x-0 top-full z-50 mt-2 min-w-[248px] rounded-[22px] border border-ink/[0.06] bg-white p-2.5 shadow-[0_20px_50px_rgba(56,45,54,0.18)]">
             <button
               type="button"
               onClick={() => pick(current)}
               className={cn(
                 "mb-1.5 flex w-full items-center justify-between rounded-2xl px-3 py-2 text-[12px] font-bold transition-colors",
-                month === current ? "bg-brand text-white" : "bg-[#F6F1FC] text-ink hover:bg-[#F6E6D9]",
+                month === current ? "bg-brand text-white" : "bg-[#FFF4EC] text-ink hover:bg-[#FFE9B8]",
               )}
             >
               هذا الشهر
@@ -71,7 +71,7 @@ export default function MonthSelector({ className }) {
                     onClick={() => pick(row.month)}
                     className={cn(
                       "flex w-full items-center justify-between gap-2 rounded-2xl px-3 py-2 text-start transition-colors",
-                      active ? "bg-brand-soft text-brand-deep" : "text-ink hover:bg-[#F6F1FC]",
+                      active ? "bg-brand-soft text-brand-deep" : "text-ink hover:bg-[#FFF4EC]",
                     )}
                   >
                     <span className="min-w-0">

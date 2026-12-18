@@ -23,7 +23,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#F6F1FC" />
+    <meta name="theme-color" content="#FFF4EC" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -47,11 +47,11 @@
             box = document.createElement("div");
             box.id = "boot-note";
             box.dir = "rtl";
-            box.style.cssText = "max-width:420px;margin:18vh auto 0;padding:24px;font:16px/1.8 system-ui,sans-serif;color:#2B1B4A;text-align:center";
+            box.style.cssText = "max-width:420px;margin:18vh auto 0;padding:24px;font:16px/1.8 system-ui,sans-serif;color:#382D36;text-align:center";
             box.innerHTML =
               '<b style="font-size:20px">الصفحة ما اشتغلت</b><br>حدّث الصفحة. وإذا تكرر، صوّر لنا هذا السطر:' +
-              '<code dir="ltr" style="display:block;margin:14px 0;font-size:12px;color:#6E6580;word-break:break-word"></code>' +
-              '<button type="button" onclick="location.reload()" style="border:0;border-radius:999px;background:#6B3FA0;color:#fff;font:inherit;padding:10px 28px">حدّث الصفحة</button>';
+              '<code dir="ltr" style="display:block;margin:14px 0;font-size:12px;color:#6B5A64;word-break:break-word"></code>' +
+              '<button type="button" onclick="location.reload()" style="border:0;border-radius:999px;background:#F36B4F;color:#fff;font:inherit;padding:10px 28px">حدّث الصفحة</button>';
             document.body.appendChild(box);
           }
           box.querySelector("code").textContent = seen.slice(-3).join(" | ");

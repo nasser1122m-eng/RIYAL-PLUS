@@ -6,7 +6,6 @@ import { seedAiTeamDefaults } from "./seed/ai-seed";
 import { seedInsuranceAndLoansIfEmpty } from "./seed/insurance-loans";
 import { seedSampleRewards, seedShopRewards } from "./seed/loyalty-rewards";
 import { startEmailDigestScheduler } from "./lib/email-digest-runner";
-import { warmEstimateCurve } from "./routes/advisor";
 import { warmPublicObjectCache } from "./routes/storage";
 
 const rawPort = process.env["PORT"] || "5000";
@@ -26,12 +25,9 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
-  // The home's seal asks for the estimate curve; working it out once here spares the first visitor the wait.
-  setTimeout(() => {
-    warmEstimateCurve()
-      .then((count) => logger.info({ count }, "Pre-worked the estimate curve"))
-      .catch((err: unknown) => logger.warn({ err }, "Could not pre-work the estimate curve"));
-  }, 20_000).unref();
+  // 19 Dec 2026: the estimate curve is no longer worked out here. It ran the wallet engine 59 times, twenty seconds
+  // after every start, for a seal the site dropped on 9 Dec; on a freshly woken server the stylesheet's first
+  // request was measured at 52 s, with a white page until it came. The route still works it out when asked.
   warmPublicObjectCache()
     .then((count) => logger.info({ count }, "Pre-loaded public images"))
     .catch((err: unknown) => logger.warn({ err }, "Could not pre-load public images"));

@@ -86,7 +86,7 @@ function DashboardPage() {
             <button
               type="button"
               onClick={() => setUploadOpen(true)}
-              className="focus-ring flex min-h-[44px] items-center gap-2 rounded-full bg-white px-5 text-[13px] font-bold text-ink shadow-soft transition-colors hover:bg-[#F3ECFB]"
+              className="focus-ring flex min-h-[44px] items-center gap-2 rounded-full bg-white px-5 text-[13px] font-bold text-ink shadow-soft transition-colors hover:bg-[#FFF0E6]"
             >
               ارفع كشف جديد
             </button>

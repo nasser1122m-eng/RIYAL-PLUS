@@ -47,7 +47,7 @@ function DetailsDialog({ card, onClose, onSave }) {
     setOwed(card.owed ? String(card.owed) : "");
     setDueDay(card.dueDay ? String(card.dueDay) : "");
   }, [card]);
-  const field = "h-12 w-full rounded-full border border-transparent bg-[#F6F1FC] px-4 text-[14px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
+  const field = "h-12 w-full rounded-full border border-transparent bg-[#FFF4EC] px-4 text-[14px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
   const day = Number(dueDay);
   const dayOk = dueDay === "" || (Number.isInteger(day) && day >= 1 && day <= 31);
   return (
@@ -111,7 +111,7 @@ function SpendDialog({ open, spend, onClose, onSave }) {
             const meta = categoryMeta(key);
             const Icon = meta.Icon;
             return (
-              <label key={key} className="block rounded-[20px] bg-[#F6F1FC] px-3.5 py-2.5">
+              <label key={key} className="block rounded-[20px] bg-[#FFF4EC] px-3.5 py-2.5">
                 <span className="flex items-center gap-1.5 text-[11.5px] font-bold text-ink-soft">
                   <Icon className="h-3.5 w-3.5" style={{ color: meta.ink }} /> {meta.label}
                 </span>
@@ -304,13 +304,13 @@ function CardsPage() {
           {/* 2 — the kind of return he wants */}
           <section className="panel p-6" data-testid="reward-box">
             <h2 className="text-[19px] font-extrabold text-ink">وش نوع العائد اللي تبيه؟</h2>
-            <div className="mt-3 grid grid-cols-3 gap-1.5 rounded-full bg-[#F6F1FC] p-1.5 text-center">
+            <div className="mt-3 grid grid-cols-3 gap-1.5 rounded-full bg-[#FFF4EC] p-1.5 text-center">
               {REWARDS.map((option) => (
                 <button
                   key={option.id}
                   type="button"
                   onClick={() => pickReward(option.id)}
-                  className={cn("focus-ring min-h-[44px] rounded-full px-2 text-[12.5px] font-bold transition-colors", reward === option.id ? "bg-brand text-white shadow-[0_8px_18px_rgba(107,63,160,0.3)]" : "text-ink-soft")}
+                  className={cn("focus-ring min-h-[44px] rounded-full px-2 text-[12.5px] font-bold transition-colors", reward === option.id ? "bg-brand text-white shadow-[0_8px_18px_rgba(243,107,79,0.3)]" : "text-ink-soft")}
                   data-testid={`reward-${option.id}`}
                 >
                   {option.label}
@@ -326,22 +326,22 @@ function CardsPage() {
               <h2 className="text-[19px] font-extrabold text-ink">أفضل البطاقات لك من ريال+</h2>
               <p className="mt-1 text-[12px] text-ink-faint">{basisText}.</p>
 
-              {best.cards.length === 0 && <p className="mt-4 rounded-[20px] bg-[#F6F1FC] px-4 py-4 text-[12.5px] leading-[1.9] text-ink-soft">ما لقينا بطاقة من هذا النوع ترجّع شي على صرفك.</p>}
+              {best.cards.length === 0 && <p className="mt-4 rounded-[20px] bg-[#FFF4EC] px-4 py-4 text-[12.5px] leading-[1.9] text-ink-soft">ما لقينا بطاقة من هذا النوع ترجّع شي على صرفك.</p>}
 
               {best.cards.length > 0 && miles && (
-                <p className="mt-3 rounded-[20px] bg-[#F6E6D9] px-4 py-3 text-[11.5px] font-bold leading-[1.8] text-[#6B4A2B]">
+                <p className="mt-3 rounded-[20px] bg-[#FFE9B8] px-4 py-3 text-[11.5px] font-bold leading-[1.8] text-[#8A5A00]">
                   الأميال نعدّها بالميل، ما نحوّلها لريال: قيمتها حسب الرحلة اللي تحجزها. وكل بطاقة لحالها، لأن أميال برنامجين ما تنجمع.
                 </p>
               )}
               {best.cards.length > 0 && reward === "points" && (
-                <p className="mt-3 rounded-[20px] bg-[#F6E6D9] px-4 py-3 text-[11.5px] font-bold leading-[1.8] text-[#6B4A2B]">
+                <p className="mt-3 rounded-[20px] bg-[#FFE9B8] px-4 py-3 text-[11.5px] font-bold leading-[1.8] text-[#8A5A00]">
                   رتّبنا بطاقات النقاط اللي بنكها ينشر قيمة النقطة بالريال ({data.kinds.pointsValued} من {data.kinds.points}). الباقي ما نقدر نحسبه وما نبي نخمّن.
                 </p>
               )}
 
               {best.cards.length > 0 && !miles && (
                 <div className="mt-4 rounded-[24px] bg-ink p-5 text-white">
-                  <p className="flex items-center gap-1 text-[10.5px] font-bold text-[#EDC9AF]">
+                  <p className="flex items-center gap-1 text-[10.5px] font-bold text-[#FFD98A]">
                     <Sparkles className="h-3 w-3" /> {best.cards.length === 1 ? "ترجّع لك" : `${best.cards.length} بطاقات مع بعض ترجّع لك`}
                   </p>
                   <p className="num mt-1 text-[30px] font-black leading-none" data-testid="best-net">{money(Math.max(0, best.net))}</p>
@@ -351,14 +351,14 @@ function CardsPage() {
 
               <div className="mt-3 space-y-2.5">
                 {best.cards.map((card, index) => (
-                  <article key={card.slug} className="rounded-[24px] border border-ink/[0.06] bg-white p-3.5 shadow-[0_10px_28px_rgba(43,27,74,0.08)]" data-testid="suggested-card">
+                  <article key={card.slug} className="rounded-[24px] border border-ink/[0.06] bg-white p-3.5 shadow-[0_10px_28px_rgba(56,45,54,0.08)]" data-testid="suggested-card">
                     <div className="flex items-center gap-3.5">
-                      <div className="grid h-[76px] w-[108px] shrink-0 place-items-center rounded-[18px] bg-[#F6F1FC]">
-                        <Pic card={card} className="h-[56px] drop-shadow-[0_6px_10px_rgba(43,27,74,0.2)]" />
+                      <div className="grid h-[76px] w-[108px] shrink-0 place-items-center rounded-[18px] bg-[#FFF4EC]">
+                        <Pic card={card} className="h-[56px] drop-shadow-[0_6px_10px_rgba(56,45,54,0.2)]" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className={cn("chip", card.keep ? "bg-[#F6E6D9] text-[#6B4A2B]" : "bg-[#F6F1FC] text-ink-soft")}>{card.keep ? "عندك" : miles ? `${index + 1}` : card.issuer}</span>
+                          <span className={cn("chip", card.keep ? "bg-[#FFE9B8] text-[#8A5A00]" : "bg-[#FFF4EC] text-ink-soft")}>{card.keep ? "عندك" : miles ? `${index + 1}` : card.issuer}</span>
                           <b className="num text-[13px] text-brand-deep">
                             {card.gain.toLocaleString("en-US")} {miles ? "ميل" : "ر.س"} بالشهر
                           </b>
@@ -384,12 +384,12 @@ function CardsPage() {
                       </div>
                     </div>
                     {card.welcome && (
-                      <p className="mt-3 rounded-[16px] bg-[#F6E6D9] px-3.5 py-2.5 text-[11px] font-bold leading-[1.8] text-[#6B4A2B]" data-testid="welcome">
+                      <p className="mt-3 rounded-[16px] bg-[#FFE9B8] px-3.5 py-2.5 text-[11px] font-bold leading-[1.8] text-[#8A5A00]" data-testid="welcome">
                         هدية ترحيبية حسب البنك: <span className="font-semibold">{card.welcome}</span> <span className="font-normal">ما حسبناها ضمن العائد الشهري.</span>
                       </p>
                     )}
                     {card.note && (
-                      <p className="mt-3 rounded-[16px] bg-[#F6F1FC] px-3.5 py-2.5 text-[11px] leading-[1.8] text-ink-soft">
+                      <p className="mt-3 rounded-[16px] bg-[#FFF4EC] px-3.5 py-2.5 text-[11px] leading-[1.8] text-ink-soft">
                         {card.note} <span className="text-ink-faint">قرأناها من صفحة البنك {fmtDate(card.readOn)}.</span>
                       </p>
                     )}
@@ -428,13 +428,13 @@ function CardsPage() {
                         <p className="num mt-1 whitespace-nowrap text-[20px] font-black text-white/75">{unitOf(Math.max(0, best.mine))}</p>
                       </div>
                       <div>
-                        <p className="text-[10.5px] font-bold text-[#EDC9AF]">المقترحة</p>
+                        <p className="text-[10.5px] font-bold text-[#FFD98A]">المقترحة</p>
                         <p className="num mt-1 whitespace-nowrap text-[20px] font-black">{unitOf(Math.max(0, best.net))}</p>
                       </div>
                       <p className="col-span-2 mt-2 border-t border-white/10 pt-3 text-[13px] font-bold" data-testid="compare-diff">
                         {best.better ? (
                           <>
-                            الفرق: <span className="num text-[#EDC9AF]">+{unitOf(best.net - Math.max(0, best.mine))}</span> بالشهر
+                            الفرق: <span className="num text-[#FFD98A]">+{unitOf(best.net - Math.max(0, best.mine))}</span> بالشهر
                             {!miles && (
                               <>
                                 ، يعني <span className="num">{money((best.net - Math.max(0, best.mine)) * 12)}</span> بالسنة
@@ -448,7 +448,7 @@ function CardsPage() {
                       </p>
                     </div>
                   ) : (
-                    <p className="mt-3 rounded-[20px] bg-[#F6E6D9] px-4 py-3.5 text-[12px] font-bold leading-[1.9] text-[#6B4A2B]" data-testid="compare-none">
+                    <p className="mt-3 rounded-[20px] bg-[#FFE9B8] px-4 py-3.5 text-[12px] font-bold leading-[1.9] text-[#8A5A00]" data-testid="compare-none">
                       {miles
                         ? "ما عندك بطاقة أميال نقارن فيها. بطاقاتك من نوع ثاني، والأميال ما تتقارن مع الريال."
                         : "بطاقاتك تعطي نقاط أو أميال والبنك ما ينشر قيمتها بالريال، فما نقدر نحسب عائدها وما نبي نخمّن. المقترحة فوق محسوبة بالريال."}
@@ -459,9 +459,9 @@ function CardsPage() {
                     {cards.map((card) => {
                       const used = data.use.cards.find((one) => one.slug === card.slug);
                       return (
-                        <div key={card.slug} className="rounded-[20px] bg-[#F6F1FC] px-3.5 py-3" data-testid="my-card">
+                        <div key={card.slug} className="rounded-[20px] bg-[#FFF4EC] px-3.5 py-3" data-testid="my-card">
                           <div className="flex items-center gap-3">
-                            <Pic card={card} className="h-[34px] shrink-0 drop-shadow-[0_3px_5px_rgba(43,27,74,0.25)]" />
+                            <Pic card={card} className="h-[34px] shrink-0 drop-shadow-[0_3px_5px_rgba(56,45,54,0.25)]" />
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-[13px] font-bold text-ink">{card.name}</p>
                               <p className="truncate text-[10.5px] text-ink-faint">{card.issuer}</p>
@@ -498,7 +498,7 @@ function CardsPage() {
 
           {/* An account is offered once there is something to keep; it is never asked for before. */}
           {data.hasSpend && best?.cards?.length > 0 && account.open && account.loaded && !account.signedIn && (
-            <section className="rounded-[30px] border-2 border-[#d9c9f0] bg-[#F6F1FC] p-6" data-testid="save-cards-offer">
+            <section className="rounded-[30px] border-2 border-[#ffd0c2] bg-[#FFF4EC] p-6" data-testid="save-cards-offer">
               <h2 className="text-[17px] font-extrabold text-ink">تبي تحفظ هالبطاقات؟</h2>
               <p className="mt-1.5 text-[13px] leading-[1.9] text-ink-soft">سجّل حساب ونحفظ لك أفضل البطاقات اللي طلعت لك وبطاقاتك، وترجع لها من أي جهاز. مجاني، والموقع يشتغل بدونه.</p>
               <div className="mt-4 flex flex-wrap gap-3">
@@ -512,7 +512,7 @@ function CardsPage() {
             </section>
           )}
           {account.signedIn && (kept === "saved" || kept === "none" || kept === "pulled") && (
-            <p className="rounded-[20px] bg-[#F6F1FC] px-4 py-3 text-[12.5px] font-bold leading-[1.8] text-ink-soft" data-testid="save-cards-done">
+            <p className="rounded-[20px] bg-[#FFF4EC] px-4 py-3 text-[12.5px] font-bold leading-[1.8] text-ink-soft" data-testid="save-cards-done">
               هالبطاقات محفوظة في حسابك.
             </p>
           )}
@@ -544,7 +544,7 @@ function CardsPage() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="ابحث باسم البطاقة أو البنك"
-                className="h-12 w-full rounded-full border border-transparent bg-[#F6F1FC] pl-4 pr-11 text-[13px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-brand/40"
+                className="h-12 w-full rounded-full border border-transparent bg-[#FFF4EC] pl-4 pr-11 text-[13px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-brand/40"
               />
             </div>
             <p className="mt-3 px-1 text-[11.5px] font-semibold text-ink-faint">

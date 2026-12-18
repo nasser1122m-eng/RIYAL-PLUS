@@ -82,7 +82,9 @@ export function compressedAssets(root: string): RequestHandler {
             raw.length < 1024
               ? null
               : encoding === "br"
-                ? brotli(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } })
+                ? // Quality 5, not 9 (19 Dec 2026): the first visitor after the server wakes waits for this, and 9 took
+                  // four seconds for the site's script on the small server. 5 is several times quicker for a slightly larger file.
+                  brotli(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } })
                 : gzip(raw, { level: 6 }),
           )
           .catch(() => null),

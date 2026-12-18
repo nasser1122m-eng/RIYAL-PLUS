@@ -3,9 +3,9 @@
 // `tone="dark"` is for dark ground. `gap` is the colour of the ground, which cuts the ring around the plus.
 export default function Logo({ className = "h-10 w-10", tone = "light", gap, title = "ريال+" }) {
   const dark = tone === "dark";
-  const ring = dark ? "#B79CE0" : "#6B3FA0";
-  const sign = dark ? "#FFFFFF" : "#2B1B4A";
-  const ground = gap || (dark ? "#2B1B4A" : "#F6F1FC");
+  const ring = dark ? "#FF9D85" : "#F36B4F";
+  const sign = dark ? "#FFFFFF" : "#382D36";
+  const ground = gap || (dark ? "#382D36" : "#FFF4EC");
   return (
     <svg viewBox="0 0 38.4 38.4" className={className} role="img" aria-label={title} xmlns="http://www.w3.org/2000/svg">
       <circle cx="21" cy="21" r="16" fill="none" stroke={ring} strokeWidth="2.6" />
@@ -15,8 +15,8 @@ export default function Logo({ className = "h-10 w-10", tone = "light", gap, tit
         <path d="m2.978 19.351 5.549-1.363A2 2 0 0 0 10 16V2" />
         <path d="M20 10 4 13.5" />
       </g>
-      <circle cx="8" cy="8" r="7.2" fill="#EDC9AF" stroke={ground} strokeWidth="2" />
-      <g stroke="#2B1B4A" strokeWidth="2.3" strokeLinecap="round">
+      <circle cx="8" cy="8" r="7.2" fill="#FFD98A" stroke={ground} strokeWidth="2" />
+      <g stroke="#382D36" strokeWidth="2.3" strokeLinecap="round">
         <path d="M5 8h6" />
         <path d="M8 5v6" />
       </g>

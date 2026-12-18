@@ -16,7 +16,7 @@ const FEATURES = [
 
 function Shot({ src, alt }) {
   return (
-    <div className="relative mx-auto w-[264px] overflow-hidden rounded-[40px] border-[7px] border-ink bg-[#F6F1FC] shadow-[0_30px_60px_rgba(43,27,74,0.2)]">
+    <div className="relative mx-auto w-[264px] overflow-hidden rounded-[40px] border-[7px] border-ink bg-[#FFF4EC] shadow-[0_30px_60px_rgba(56,45,54,0.2)]">
       <img src={src} alt={alt} width="390" height="630" loading="lazy" decoding="async" className="block h-auto w-full" />
       <span className="absolute bottom-3 left-3 rounded-full bg-ink px-2.5 py-1 text-[10.5px] font-bold text-white">مثال</span>
     </div>
@@ -39,13 +39,13 @@ const FAQ = [
 function Phone() {
   return (
     <div
-      className="relative mx-auto w-[270px] rounded-[42px] border-[7px] border-ink bg-[#F6F1FC] p-3.5 shadow-[0_30px_60px_rgba(43,27,74,0.22)]"
+      className="relative mx-auto w-[270px] rounded-[42px] border-[7px] border-ink bg-[#FFF4EC] p-3.5 shadow-[0_30px_60px_rgba(56,45,54,0.22)]"
       role="img"
       aria-label="مثال من التطبيق: أفضل البطاقات ترجّع 281 ريال بالشهر مقابل 171 لبطاقاتك، وتوفير 954 ريال بالسنة من الالتزامات"
     >
       <div className="flex items-center justify-between">
         <span className="text-[13px] font-bold text-ink">ريال+</span>
-        <span className="rounded-full bg-[#F6E6D9] px-2 py-0.5 text-[10px] font-bold text-[#6B4A2B]">مثال</span>
+        <span className="rounded-full bg-[#FFE9B8] px-2 py-0.5 text-[10px] font-bold text-[#8A5A00]">مثال</span>
       </div>
       <div className="mt-3 rounded-[22px] bg-ink p-4 text-white">
         <p className="text-[10px] font-bold text-white/50">أفضل البطاقات لصرفك</p>
@@ -54,7 +54,7 @@ function Phone() {
           <i className="flex-[171] bg-white/35" />
           <i className="flex-[110] bg-brand" />
         </div>
-        <p className="mt-2 text-[10px] text-white/60">بطاقاتك 171 · الفرق <span className="num font-bold text-[#EDC9AF]">+110</span> بالشهر</p>
+        <p className="mt-2 text-[10px] text-white/60">بطاقاتك 171 · الفرق <span className="num font-bold text-[#FFD98A]">+110</span> بالشهر</p>
       </div>
       <div className="mt-2.5 rounded-[22px] bg-brand p-4 text-white">
         <p className="text-[10px] font-bold text-white/75">ومن التزاماتك تقدر توفّر</p>
@@ -69,9 +69,9 @@ function Phone() {
           <div key={name} className="flex items-center justify-between gap-2 text-[10.5px]">
             <span className="min-w-0 truncate font-semibold text-ink">{name}</span>
             {saves ? (
-              <span className="num shrink-0 rounded-full bg-[#F6E6D9] px-2 py-0.5 font-bold text-[#6B4A2B]">{saves} ر.س</span>
+              <span className="num shrink-0 rounded-full bg-[#FFE9B8] px-2 py-0.5 font-bold text-[#8A5A00]">{saves} ر.س</span>
             ) : (
-              <span className="shrink-0 rounded-full bg-[#F6F1FC] px-2 py-0.5 font-bold text-ink-faint">ما فيها توفير</span>
+              <span className="shrink-0 rounded-full bg-[#FFF4EC] px-2 py-0.5 font-bold text-ink-faint">ما فيها توفير</span>
             )}
           </div>
         ))}
@@ -88,10 +88,10 @@ const Try = ({ className = "" }) => (
 
 export default function Landing() {
   return (
-    <div className="relative min-h-screen overflow-x-clip bg-[#F6F1FC] text-ink">
+    <div className="relative min-h-screen overflow-x-clip bg-[#FFF4EC] text-ink">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[760px] overflow-hidden" aria-hidden>
-        <i className="absolute -top-24 right-[-90px] h-[420px] w-[420px] rounded-full bg-[radial-gradient(#C9B5E8,transparent_70%)] opacity-55 blur-[70px] [animation:drift_9s_ease-in-out_infinite_alternate]" />
-        <i className="absolute left-[-120px] top-[240px] h-[460px] w-[460px] rounded-full bg-[radial-gradient(#edc9af,transparent_70%)] opacity-50 blur-[70px] [animation:drift_11s_ease-in-out_infinite_alternate-reverse]" />
+        <i className="absolute -top-24 right-[-90px] h-[420px] w-[420px] rounded-full bg-[radial-gradient(#FFB59F,transparent_70%)] opacity-55 blur-[70px] [animation:drift_9s_ease-in-out_infinite_alternate]" />
+        <i className="absolute left-[-120px] top-[240px] h-[460px] w-[460px] rounded-full bg-[radial-gradient(#ffd98a,transparent_70%)] opacity-50 blur-[70px] [animation:drift_11s_ease-in-out_infinite_alternate-reverse]" />
       </div>
       <header className="relative mx-auto flex w-full max-w-[1080px] items-center justify-between px-5 py-5">
         <Logo className="h-11 w-11" />
@@ -120,7 +120,7 @@ export default function Landing() {
           </div>
           <div className="relative mx-auto">
             <Phone />
-            <span className="rise absolute -left-3 top-[46%] flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-[12px] font-bold text-ink shadow-[0_14px_30px_rgba(43,27,74,0.16)] sm:-left-10">
+            <span className="rise absolute -left-3 top-[46%] flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-[12px] font-bold text-ink shadow-[0_14px_30px_rgba(56,45,54,0.16)] sm:-left-10">
               <Sparkles className="h-3.5 w-3.5 text-brand" /> نقارن 156 بطاقة
             </span>
           </div>
@@ -145,17 +145,17 @@ export default function Landing() {
               {FEATURES.map(({ Icon, title, body, shot, alt }, index) => (
                 <article key={title} className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
                   <div className={index % 2 ? "lg:order-2" : ""}>
-                    <span className="grid h-12 w-12 place-items-center rounded-[16px] bg-[#F6F1FC] text-brand"><Icon className="h-5 w-5" /></span>
+                    <span className="grid h-12 w-12 place-items-center rounded-[16px] bg-[#FFF4EC] text-brand"><Icon className="h-5 w-5" /></span>
                     <h3 className="mt-4 text-[24px] font-bold leading-[1.3] sm:text-[30px]">{title}</h3>
                     <p className="mt-3 max-w-[40ch] text-[15.5px] leading-[1.9] text-ink-soft">{body}</p>
                   </div>
-                  <div className="rounded-[36px] bg-[#F6F1FC] px-4 py-10">
+                  <div className="rounded-[36px] bg-[#FFF4EC] px-4 py-10">
                     <Shot src={shot} alt={alt} />
                   </div>
                 </article>
               ))}
             </div>
-            <p className="mt-10 rounded-[22px] bg-[#F6F1FC] px-5 py-4 text-[14px] leading-[1.9] text-ink-soft">
+            <p className="mt-10 rounded-[22px] bg-[#FFF4EC] px-5 py-4 text-[14px] leading-[1.9] text-ink-soft">
               <b className="text-ink">وإذا تبي دقة أعلى:</b> ارفع كشف حسابك، ونقرأ صرفك والتزاماتك منه بدل ما تكتبها. الكشف ينقرا في جوالك فقط.
             </p>
           </div>
@@ -181,7 +181,7 @@ export default function Landing() {
             <h2 className="text-[28px] font-bold sm:text-[36px]">الأسئلة المتكررة</h2>
             <div className="mt-6 space-y-2.5">
               {FAQ.map(([q, a], index) => (
-                <details key={q} open={index === 0} className="group rounded-[22px] bg-[#F6F1FC] px-5 py-1">
+                <details key={q} open={index === 0} className="group rounded-[22px] bg-[#FFF4EC] px-5 py-1">
                   <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 text-[15.5px] font-bold [&::-webkit-details-marker]:hidden">
                     {q}
                     <Plus className="h-4 w-4 shrink-0 text-brand transition-transform group-open:rotate-45" />

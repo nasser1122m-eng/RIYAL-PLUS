@@ -8,13 +8,13 @@ function Seal() {
       aria-hidden="true"
       className="seal-spin pointer-events-none absolute left-[30px] top-[26px] z-0 h-[96px] w-[96px]"
     >
-      <g fill="#EDC9AF">
+      <g fill="#FFD98A">
         <polygon points="50,2 56,18 72,8 72,26 90,24 82,40 98,50 82,60 90,76 72,74 72,92 56,82 50,98 44,82 28,92 28,74 10,76 18,60 2,50 18,40 10,24 28,26 28,8 44,18" />
       </g>
-      <circle cx="50" cy="50" r="28" fill="#6B3FA0" />
+      <circle cx="50" cy="50" r="28" fill="#F36B4F" />
       <path
         d="M38 52l8 8 16-18"
-        stroke="#EDC9AF"
+        stroke="#FFD98A"
         strokeWidth="6"
         fill="none"
         strokeLinecap="round"
@@ -27,7 +27,7 @@ function Seal() {
 export default function SubscriptionSummary({ totals, next }) {
   return (
     <section className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
-      <div className="relative overflow-hidden rounded-[34px] bg-brand p-8 text-white shadow-[0_20px_50px_rgba(107,63,160,0.35)] [animation:bloom_2.4s_ease-out_both] sm:p-9">
+      <div className="relative overflow-hidden rounded-[34px] bg-brand p-8 text-white shadow-[0_20px_50px_rgba(243,107,79,0.35)] [animation:bloom_2.4s_ease-out_both] sm:p-9">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-[110px] -left-[60px] h-[300px] w-[300px] rounded-full bg-[radial-gradient(#ffd98a88,transparent_70%)]"
@@ -38,7 +38,7 @@ export default function SubscriptionSummary({ totals, next }) {
           {money(totals.savings)}
         </p>
         <div className="relative z-10 mt-3.5 flex flex-wrap gap-2.5">
-          <span className="chip bg-[#EDC9AF] text-ink">
+          <span className="chip bg-[#FFD98A] text-ink">
             {totals.savings > 0 ? "توفير سنوي متاح" : "لا بدائل جاهزة بعد"}
           </span>
           <span className="chip bg-white/20 text-white">{money(totals.potential)}/سنة معرّضة للهدر</span>

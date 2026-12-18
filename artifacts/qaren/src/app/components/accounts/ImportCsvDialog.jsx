@@ -159,7 +159,7 @@ export default function ImportCsvDialog({ open, onOpenChange, onImported }) {
           }}
           className={cn(
             "mt-1 flex cursor-pointer flex-col items-center gap-2 rounded-[22px] border border-dashed px-4 py-6 text-center transition-colors",
-            file ? "border-brand bg-brand-tint" : "border-[#c9b5e8] bg-canvas hover:bg-brand-tint",
+            file ? "border-brand bg-brand-tint" : "border-[#f3b8a6] bg-canvas hover:bg-brand-tint",
           )}
         >
           {reading ? <Loader2 className="h-5 w-5 animate-spin text-brand" /> : <FileUp className="h-5 w-5 text-brand" />}
@@ -183,7 +183,7 @@ export default function ImportCsvDialog({ open, onOpenChange, onImported }) {
           <button
             type="button"
             onClick={trySample}
-            className="focus-ring mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-[#F6F1FC] px-4 py-2.5 text-[12.5px] font-bold text-ink-soft transition-colors hover:bg-[#F6E6D9] hover:text-[#6B4A2B]"
+            className="focus-ring mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-[#FFF4EC] px-4 py-2.5 text-[12.5px] font-bold text-ink-soft transition-colors hover:bg-[#FFE9B8] hover:text-[#8A5A00]"
             data-testid="try-sample"
           >
             <Sparkles className="h-3.5 w-3.5" /> ما تبي ترفع كشفك الحين؟ جرّب بكشف تجريبي
@@ -215,7 +215,7 @@ export default function ImportCsvDialog({ open, onOpenChange, onImported }) {
             </div>
 
             {proofOff && (
-              <p className="mt-2 rounded-xl bg-[#F6E6D9] px-3 py-2 text-[11.5px] font-semibold leading-relaxed text-[#6B4A2B]">
+              <p className="mt-2 rounded-xl bg-[#FFE9B8] px-3 py-2 text-[11.5px] font-semibold leading-relaxed text-[#8A5A00]">
                 قراءتنا ما طابقت أرصدة الكشف في كل الصفوف. راجع الأرقام قبل ما تعتمد عليها.
               </p>
             )}

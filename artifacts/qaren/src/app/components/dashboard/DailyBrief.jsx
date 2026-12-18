@@ -14,7 +14,7 @@ export default function DailyBrief({ daily }) {
       <section className="panel flex flex-col p-7">
         <div className="flex items-start justify-between gap-3">
           <p className="text-[11px] font-extrabold text-ink-faint">ميزانيتك</p>
-          <span className="chip bg-[#F6E6D9] text-[#6B4A2B]">بدون ميزانية</span>
+          <span className="chip bg-[#FFE9B8] text-[#8A5A00]">بدون ميزانية</span>
         </div>
         <p className="mt-3 text-[19px] font-black leading-[1.35] text-ink">
           حدّد ميزانية شهرية لتعرف كم يتبقى لك كل يوم
@@ -40,14 +40,14 @@ export default function DailyBrief({ daily }) {
       <section className="panel flex flex-col p-7">
         <div className="flex items-start justify-between gap-3">
           <p className="text-[11px] font-extrabold text-ink-faint">مصروف ميزانيات الشهر</p>
-          <span className="chip bg-[#F6E6D9] text-[#6B4A2B]">كشف مغلق</span>
+          <span className="chip bg-[#FFE9B8] text-[#8A5A00]">كشف مغلق</span>
         </div>
         <p className="num mt-2.5 text-[40px] font-black leading-[1.1] text-ink">{money(spent)}</p>
         <p className="mt-1.5 text-[12.5px] leading-[1.7] text-ink-soft">
           من {money(limit)} موزّعة على ميزانياتك · {pct}%
         </p>
         <div className="mt-auto pt-6">
-          <div className="h-[9px] overflow-hidden rounded-full bg-[#F6F1FC]">
+          <div className="h-[9px] overflow-hidden rounded-full bg-[#FFF4EC]">
             <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${pct}%` }} />
           </div>
           <p className="mt-2.5 text-[11.5px] text-ink-faint">بدّل الشهر من المحدّد أعلى الشاشة.</p>
@@ -66,7 +66,7 @@ export default function DailyBrief({ daily }) {
       <section className="panel flex flex-col p-7">
         <div className="flex items-start justify-between gap-3">
           <p className="text-[11px] font-extrabold text-ink-faint">تقدر تصرف باليوم</p>
-          <span className={cn("chip", done ? "bg-[#FDE0E4] text-[#B32348]" : "bg-[#F6E6D9] text-[#6B4A2B]")}>
+          <span className={cn("chip", done ? "bg-[#FDE0E4] text-[#B32348]" : "bg-[#FFE9B8] text-[#8A5A00]")}>
             {done ? "خلصت الميزانية" : "على المسار"}
           </span>
         </div>
@@ -81,7 +81,7 @@ export default function DailyBrief({ daily }) {
             <span className="text-ink">صرفت {money(monthSpent)} من ميزانياتك</span>
             <span className="num text-ink-faint">{pct}%</span>
           </div>
-          <div className="mt-2 h-[9px] overflow-hidden rounded-full bg-[#F6F1FC]">
+          <div className="mt-2 h-[9px] overflow-hidden rounded-full bg-[#FFF4EC]">
             <div className={cn("h-full rounded-full transition-all", done ? "bg-[#B32348]" : "bg-brand")} style={{ width: `${pct}%` }} />
           </div>
           <p className="mt-2.5 text-[11.5px] text-ink-faint">
@@ -101,7 +101,7 @@ export default function DailyBrief({ daily }) {
     <section className="panel flex flex-col p-7">
       <div className="flex items-start justify-between gap-3">
         <p className="text-[11px] font-extrabold text-ink-faint">متبقٍ للإنفاق اليوم</p>
-        <span className={cn("chip", over ? "bg-[#FDE0E4] text-[#B32348]" : "bg-[#F6E6D9] text-[#6B4A2B]")}>
+        <span className={cn("chip", over ? "bg-[#FDE0E4] text-[#B32348]" : "bg-[#FFE9B8] text-[#8A5A00]")}>
           {over ? "تجاوزت الوتيرة" : "على المسار"}
         </span>
       </div>
@@ -118,7 +118,7 @@ export default function DailyBrief({ daily }) {
           <span className="text-ink">{money(spent)} أُنفقت اليوم</span>
           <span className="num text-ink-faint">{usedPct}%</span>
         </div>
-        <div className="mt-2 h-[9px] overflow-hidden rounded-full bg-[#F6F1FC]">
+        <div className="mt-2 h-[9px] overflow-hidden rounded-full bg-[#FFF4EC]">
           <div
             className={cn("h-full rounded-full transition-all", over ? "bg-[#B32348]" : "bg-brand")}
             style={{ width: `${usedPct}%` }}

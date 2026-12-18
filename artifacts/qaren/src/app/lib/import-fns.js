@@ -68,7 +68,7 @@ export const importBankStatement = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const all = data.rows.length;
     const base44 = context.getBase44();
-    const bank = BANKS.find((entry) => entry.name === data.institution) || { name: data.institution, color: "#6B3FA0" };
+    const bank = BANKS.find((entry) => entry.name === data.institution) || { name: data.institution, color: "#F36B4F" };
 
     // Adapted for ريال+: the statement for trying leaves in one go when he brings his own.
     if (data.institution !== SAMPLE_BANK) await clearSample(base44);

@@ -23,7 +23,7 @@ export default function SavingsPots({ byDestination, onPick }) {
               key={key}
               type="button"
               onClick={() => onPick?.(key)}
-              className="panel focus-ring p-4 text-start transition-shadow hover:shadow-[0_16px_36px_rgba(43,27,74,0.12)]"
+              className="panel focus-ring p-4 text-start transition-shadow hover:shadow-[0_16px_36px_rgba(56,45,54,0.12)]"
             >
               <span className="grid h-9 w-9 place-items-center rounded-[13px] bg-brand-soft">
                 <Icon className="h-[17px] w-[17px] text-brand" strokeWidth={2.2} />

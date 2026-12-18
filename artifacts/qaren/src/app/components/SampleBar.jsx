@@ -26,7 +26,7 @@ export default function SampleBar() {
   if (!on) return null;
   return (
     <div
-      className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[20px] bg-[#F6E6D9] px-4 py-2.5 text-[12px] font-bold text-[#6B4A2B]"
+      className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[20px] bg-[#FFE9B8] px-4 py-2.5 text-[12px] font-bold text-[#8A5A00]"
       data-testid="sample-bar"
     >
       <span>هذي أرقام كشف تجريبي، مو أرقامك.</span>

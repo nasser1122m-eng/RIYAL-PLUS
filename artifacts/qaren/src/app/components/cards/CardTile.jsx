@@ -15,10 +15,10 @@ export default function CardTile({ card, onEdit }) {
     .sort((a, b) => b.rate - a.rate);
 
   const fee = Number(card.annual_fee || 0);
-  const accent = card.color || "#6B3FA0";
+  const accent = card.color || "#F36B4F";
 
   return (
-    <article className="panel group flex flex-col p-3.5 transition-shadow duration-300 hover:shadow-[0_18px_44px_rgba(43,27,74,0.14)]">
+    <article className="panel group flex flex-col p-3.5 transition-shadow duration-300 hover:shadow-[0_18px_44px_rgba(56,45,54,0.14)]">
       <div className="relative overflow-hidden rounded-[20px] bg-ink/[0.05] ring-1 ring-inset ring-ink/10">
         {card.image_url ? (
           <Image
@@ -38,7 +38,7 @@ export default function CardTile({ card, onEdit }) {
             <span className="h-5 w-8 rounded-[4px] bg-white/35" />
           </div>
         )}
-        <span className="absolute left-2.5 top-2.5 rounded-full bg-white/92 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.06em] text-ink shadow-[0_2px_8px_rgba(43,27,74,0.18)] backdrop-blur">
+        <span className="absolute left-2.5 top-2.5 rounded-full bg-white/92 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.06em] text-ink shadow-[0_2px_8px_rgba(56,45,54,0.18)] backdrop-blur">
           {NETWORK_LABEL[card.network] || "card"}
         </span>
       </div>
