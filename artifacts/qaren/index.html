@@ -30,6 +30,62 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- If the page fails to start (a file that did not load, or an error while it draws), say so on the screen
+         with the reason, instead of leaving a white page (18 Dec 2026). Removed by itself once the page is up. -->
+    <script>
+      (function () {
+        var seen = [];
+        var watch = null;
+        function up() {
+          var root = document.getElementById("root");
+          return root && root.childElementCount > 0;
+        }
+        function show() {
+          if (up()) return;
+          var box = document.getElementById("boot-note");
+          if (!box) {
+            box = document.createElement("div");
+            box.id = "boot-note";
+            box.dir = "rtl";
+            box.style.cssText = "max-width:420px;margin:18vh auto 0;padding:24px;font:16px/1.8 system-ui,sans-serif;color:#2B1B4A;text-align:center";
+            box.innerHTML =
+              '<b style="font-size:20px">الصفحة ما اشتغلت</b><br>حدّث الصفحة. وإذا تكرر، صوّر لنا هذا السطر:' +
+              '<code dir="ltr" style="display:block;margin:14px 0;font-size:12px;color:#6E6580;word-break:break-word"></code>' +
+              '<button type="button" onclick="location.reload()" style="border:0;border-radius:999px;background:#6B3FA0;color:#fff;font:inherit;padding:10px 28px">حدّث الصفحة</button>';
+            document.body.appendChild(box);
+          }
+          box.querySelector("code").textContent = seen.slice(-3).join(" | ");
+          if (!watch) {
+            watch = setInterval(function () {
+              if (!up()) return;
+              clearInterval(watch);
+              var note = document.getElementById("boot-note");
+              if (note) note.remove();
+            }, 500);
+          }
+        }
+        function note(text) {
+          seen.push(String(text).slice(0, 220));
+          setTimeout(show, 1500);
+        }
+        window.addEventListener(
+          "error",
+          function (event) {
+            var from = event.target;
+            if (from && from !== window && (from.src || from.href)) {
+              if (from.tagName === "SCRIPT") note("load " + (from.src || from.href));
+              return;
+            }
+            note((event.message || "error") + (event.filename ? " @" + event.filename.split("/").pop() + ":" + event.lineno : ""));
+          },
+          true,
+        );
+        window.addEventListener("unhandledrejection", function (event) {
+          var why = event.reason;
+          note("promise " + ((why && (why.message || why)) || ""));
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

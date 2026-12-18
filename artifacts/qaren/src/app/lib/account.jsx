@@ -7,10 +7,23 @@ import { arSA } from "@clerk/localizations";
 import { useLocation } from "wouter";
 import { clerkKeyFor } from "@/lib/clerk-key";
 
-const configured = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+const configured = (import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || "").trim();
 const host = typeof window === "undefined" ? "" : window.location.hostname;
 
-export const ACCOUNTS_OPEN = Boolean(configured) && !/\.(trycloudflare\.com|onrender\.com)$/i.test(host);
+// A key that is not a sign-in key (mistyped, cut short, or saved with quotes) makes the sign-in service stop the
+// whole page while it draws: a white screen for every visitor (18 Dec 2026). Such a key is read as no key at all,
+// so the site opens signed out.
+function usableKey(key) {
+  const body = /^pk_(live|test)_(.+)$/.exec(key)?.[2];
+  if (!body) return false;
+  try {
+    return /^[a-z0-9.-]+\$$/i.test(atob(body));
+  } catch {
+    return false;
+  }
+}
+
+export const ACCOUNTS_OPEN = usableKey(configured) && !/\.(trycloudflare\.com|onrender\.com)$/i.test(host);
 
 export const SIGN_IN = "/sign-in";
 export const SIGN_UP = "/sign-up";
