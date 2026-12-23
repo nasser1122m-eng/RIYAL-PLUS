@@ -268,6 +268,7 @@ export function alternativesFor(subscription, all = []) {
   // Every saving is now weighed again on what he really pays, and one that is no longer a saving is left out.
   const paid = paidAgainstPublished(commit);
   const delta = paid && Math.abs(paid.paid - paid.published) >= 1 ? paid.paid - paid.published : 0;
+  const hisYear = paid ? paid.paid : monthly * 12;
   const known = alternativesOf(commit, others, todayISO())
     .map((alt) => ({
       ...alt,
@@ -298,8 +299,14 @@ export function alternativesFor(subscription, all = []) {
     .sort((a, b) => (TIER_ORDER[a.tier] ?? 0) - (TIER_ORDER[b.tier] ?? 0) || Number(b.same) - Number(a.same) || b.yearly - a.yearly)
     .slice(0, 3)
     .map((alt) => ({
+      // The two sides of the saving, a year, as it was worked out (a plan sold by thirty days or by four weeks is
+      // counted as it is sold): the page shows them under «الشرح», so the saving can be checked by hand.
+      pays_year: Math.round(hisYear),
+      costs_year: Math.round(hisYear - alt.yearly),
       ...(alt.tier ? { tier: alt.tier, tier_label: alt.tierAr, differs: (alt.differsAr ?? []).join("، ") } : {}),
       ...(alt.mapsUrl ? { maps_url: alt.mapsUrl } : {}),
+      // A price its company words as «from»: the page says «من», and the saving «لغاية».
+      ...(alt.from ? { from_price: true } : {}),
       name: String(alt.titleAr).slice(0, 80),
       price: Math.max(0, round2(alt.monthly ?? monthly - alt.yearly / 12)),
       cycle: "monthly",

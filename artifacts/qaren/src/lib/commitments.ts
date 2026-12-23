@@ -499,6 +499,8 @@ export interface Alternative {
   readOn?: string;
   /** A gym only: a Google Maps search that lists its branches from the nearest to him. */
   mapsUrl?: string;
+  /** The company words this price as where it starts («from»): the page says «من», and the saving «لغاية». */
+  from?: boolean;
   /** A phone plan only: how near it is to his own (lib/subs-catalog.ts, planMatch), as the page names it, and what differs. */
   tier?: "same" | "near" | "close";
   tierAr?: string;
@@ -567,6 +569,7 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string):
           source: r.alt.source,
           readOn: r.alt.readOn ?? READ_ON_3,
           ...(r.alt.mapsQuery ? { mapsUrl: mapsSearch(r.alt.mapsQuery) } : {}),
+          ...(r.plan.from ? { from: true } : {}),
           apply: r.plan.per === "visit" ? { name: `${r.alt.nameAr}: ${r.plan.nameAr}`, amount: r.price * 2, every: "week" } : { name: `${r.alt.nameAr}: ${r.plan.nameAr}`, amount: r.price, every: r.plan.per === "year" ? "year" : "month" },
         });
       }

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@/app/shim/start";
-import { ArrowLeft, CheckCircle2, Loader2, Sparkles, MapPin } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ExternalLink, Loader2, Sparkles, MapPin } from "lucide-react";
 import { toast } from "sonner";
+import Explain from "@/app/components/Explain";
 import { Button } from "@/app/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
 import { fmtDate, money } from "@/app/lib/format";
@@ -139,26 +140,23 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
                           <span className={`chip ${alt.tier === "close" ? "border border-ink/15 bg-white text-ink-soft" : "bg-brand-soft text-brand-deep"}`}>{alt.tier_label}</span>
                         </p>
                       )}
-                      <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">{alt.reason}</p>
-                      {alt.differs && <p className="mt-1 text-[11px] font-bold leading-relaxed text-ink">الفرق: {alt.differs}.</p>}
-                      {alt.maps_url && (
-                        <a href={alt.maps_url} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-bold text-brand-deep underline underline-offset-4">
-                          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                          أقرب فرع لك على خرائط قوقل
-                        </a>
-                      )}
-                      {alt.read_on && <p className="mt-1 text-[10.5px] text-ink-faint">قرأنا السعر من صفحة الشركة {fmtDate(alt.read_on)}.</p>}
+                      {alt.differs && <p className="mt-1 text-[11.5px] font-bold leading-relaxed text-ink">الفرق: {alt.differs}.</p>}
                     </div>
                     <div className="shrink-0 text-end">
-                      <p className="num text-[13px] font-bold text-ink">{money(alt.price, { decimals: 2 })}</p>
+                      <p className="num text-[13px] font-bold text-ink">
+                        {alt.from_price ? "من " : ""}
+                        {money(alt.price, { decimals: 2 })}
+                      </p>
                       <p className="text-[10px] text-ink-faint">شهرياً</p>
                     </div>
                   </div>
                   <div className="mt-2.5 flex items-center justify-between">
-                    <span className="chip bg-mint-soft text-mint">يوفّر {money(alt.savings_per_year)}/سنة</span>
+                    <span className="chip bg-mint-soft text-mint">
+                      {alt.from_price ? "يوفّر لغاية" : "يوفّر"} {money(alt.savings_per_year)}/سنة
+                    </span>
                     <Button
                       size="sm"
-                      className="rounded-full px-3.5 text-[11.5px]"
+                      className="min-h-[40px] rounded-full px-3.5 text-[11.5px]"
                       onClick={() => {
                         setSelected(alt);
                         setStep("confirm");
@@ -167,6 +165,30 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
                       كيف أسويها
                     </Button>
                   </div>
+                  {/* The direct links, then the explanation folded under its button (23 Dec 2026). */}
+                  <div className="mt-2 flex flex-wrap gap-x-4">
+                    {/^https:\/\//.test(alt.source || "") && (
+                      <a href={alt.source} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1 text-[12.5px] font-bold text-brand-deep underline underline-offset-4" data-testid="alt-link">
+                        صفحة العرض <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                    {alt.maps_url && (
+                      <a href={alt.maps_url} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1 text-[12.5px] font-bold text-brand-deep underline underline-offset-4">
+                        <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                        أقرب فرع لك
+                      </a>
+                    )}
+                  </div>
+                  <Explain>
+                    {alt.reason && <p>{alt.reason}</p>}
+                    {alt.pays_year != null && (
+                      <p>
+                        <span className="font-bold text-ink">كيف حسبنا التوفير:</span> تدفع الحين <span className="num">{money(alt.pays_year)}</span> بالسنة، والاقتراح يكلّف <span className="num">{money(alt.costs_year)}</span>. الفرق{" "}
+                        <span className="num font-bold text-ink">{money(alt.savings_per_year)}</span> بالسنة.
+                      </p>
+                    )}
+                    {alt.read_on && <p>قرأنا السعر من صفحة الشركة {fmtDate(alt.read_on, { year: "numeric" })}.</p>}
+                  </Explain>
                 </div>
               ))}
             </div>
@@ -190,19 +212,20 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
                   {tips.map((tip) => (
                     <li key={tip.titleAr}>
                       <p className="text-[12.5px] font-bold text-ink">{tip.titleAr}</p>
-                      <p className="mt-0.5 text-[11.5px] leading-[1.8] text-ink-soft">{tip.bodyAr}</p>
-                      <p className="mt-0.5 text-[10.5px] text-ink-faint">
-                        المصدر:{" "}
+                      <p className="mt-0.5 text-[11.5px] leading-[1.9] text-ink-soft">
                         {tip.sources.map((source, i) => (
                           <span key={source.url}>
                             {i > 0 && "، "}
-                            <a href={source.url} target="_blank" rel="noreferrer" className="font-bold underline underline-offset-4">
-                              {source.labelAr}
+                            <a href={source.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-bold text-brand-deep underline underline-offset-4">
+                              {source.labelAr} <ExternalLink className="h-3 w-3" aria-hidden="true" />
                             </a>
                           </span>
                         ))}
-                        . قرأناه {fmtDate(tip.readOn)}.
                       </p>
+                      <Explain>
+                        <p>{tip.bodyAr}</p>
+                        <p>قرأناه {fmtDate(tip.readOn, { year: "numeric" })}.</p>
+                      </Explain>
                     </li>
                   ))}
                 </ul>

@@ -4,10 +4,11 @@
 // A card's limit, what is owed on it and its payment day are typed by him: a statement does not say them.
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
-import { CalendarClock, CreditCard, Info, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react";
+import { CalendarClock, CreditCard, ExternalLink, Info, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import CardTile from "@/app/components/cards/CardTile";
 import WalletDialog from "@/app/components/cards/WalletDialog";
 import EmptyState from "@/app/components/EmptyState";
+import Explain from "@/app/components/Explain";
 import PageHeader from "@/app/components/PageHeader";
 import { base44 } from "@/app/api/base44Client";
 import { Button } from "@/app/components/ui/button";
@@ -156,6 +157,38 @@ const REWARDS = [
   { id: "points", label: "نقاط", about: "نقاط تبدّلها بمشتريات أو قسائم من برنامج البنك." },
   { id: "miles", label: "أميال سفر", about: "أميال تحجز فيها تذاكر طيران أو ترقيات." },
 ];
+
+/** The sum behind a card's figure: what he spends on a kind × the rate = what it pays, then the fee a month. */
+function Sum({ rows, gain, fee, mine = false }) {
+  return (
+    <div data-testid={mine ? "my-sum" : "sum"} data-gain={gain} data-fee={fee || 0}>
+      <p className="font-bold text-ink">كيف حسبناها</p>
+      <ul className="mt-1 space-y-0.5">
+        {rows.map((row) => (
+          <li key={row.key} className="flex flex-wrap items-baseline justify-between gap-x-3" data-testid="sum-row" data-spend={row.spend} data-rate={row.rate} data-gain={row.gain}>
+            <span>
+              {categoryMeta(row.key).label}: <span className="num">{money(row.spend)}</span> × <span className="num">{row.rate}%</span>
+            </span>
+            <span className="num font-bold text-ink">
+              {money(row.gain)}
+              {row.cut ? <span className="font-normal text-ink-soft"> بعد السقف</span> : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1.5">
+        المجموع <span className="num font-bold text-ink">{money(gain)}</span> بالشهر.{" "}
+        {fee ? (
+          <>
+            الرسوم السنوية <span className="num">{money(fee)}</span>، يعني <span className="num">{money(Math.round(fee / 12))}</span> بالشهر، ومخصومة من {mine ? "رقم «بطاقاتك» فوق" : "الصافي فوق"}.
+          </>
+        ) : (
+          "بدون رسوم سنوية."
+        )}
+      </p>
+    </div>
+  );
+}
 
 function CardsPage() {
   const { data, loading, reload } = useServerData(getCardsPage, {});
@@ -343,22 +376,47 @@ function CardsPage() {
                         </p>
                       </div>
                     </div>
-                    {card.welcome && (
-                      <p className="mt-3 rounded-[16px] bg-[#FFE9B8] px-3.5 py-2.5 text-[11px] font-bold leading-[1.8] text-[#8A5A00]" data-testid="welcome">
-                        هدية ترحيبية حسب البنك: <span className="font-semibold">{card.welcome}</span> <span className="font-normal">ما حسبناها ضمن العائد الشهري.</span>
-                      </p>
-                    )}
-                    {card.note && (
-                      <p className="mt-3 rounded-[16px] bg-[#FFF4EC] px-3.5 py-2.5 text-[11px] leading-[1.8] text-ink-soft">
-                        {card.note} <span className="text-ink-faint">قرأناها من صفحة البنك {fmtDate(card.readOn)}.</span>
-                      </p>
-                    )}
-                    {!card.note && <p className="mt-3 text-[11px] leading-[1.8] text-ink-faint">محسوبة على نِسبها المنشورة. شروطها التفصيلية ما راجعناها بعد.</p>}
-                    {!card.keep && card.apply_url && (
-                      <a href={card.apply_url} target="_blank" rel="noreferrer" className="btn-soft focus-ring mt-3 min-h-[44px] w-full" data-testid="apply">
-                        شوفها في صفحة البنك
+                    {/* 23 Dec 2026, the owner: a direct link with each suggestion, and its explanation folded under a
+                        button. The link is the card's own page at its bank, not the bank's shared form; the explanation is the sum behind the
+                        figure, the bank's terms as we read them, and the day we read them. */}
+                    {card.page_url && (
+                      <a href={card.page_url} target="_blank" rel="noreferrer" className="btn-soft focus-ring mt-3 min-h-[44px] w-full gap-1.5" data-testid="card-link">
+                        {card.keep ? "صفحة بطاقتك في البنك" : "شوفها في صفحة البنك"} <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                       </a>
                     )}
+                    <Explain className="mt-1">
+                      {card.sum.length > 0 && <Sum rows={card.sum} gain={card.gain} fee={card.annual_fee} />}
+                      {card.welcome && (
+                        <p data-testid="welcome">
+                          <span className="font-bold text-ink">هدية ترحيبية حسب البنك:</span> {card.welcome} ما حسبناها ضمن العائد الشهري.
+                        </p>
+                      )}
+                      {card.note ? (
+                        <p data-testid="terms">
+                          <span className="font-bold text-ink">شروط البنك:</span> {card.note} قرأناها من صفحة البنك {fmtDate(card.readOn, { year: "numeric" })}.
+                        </p>
+                      ) : (
+                        <p data-testid="terms">
+                          محسوبة على نِسبها المنشورة في صفحة البنك{card.seenOn ? `، وآخر قراءة لها ${fmtDate(card.seenOn, { year: "numeric" })}` : ""}. شروطها التفصيلية ما راجعناها بعد، فتأكد منها في صفحة البنك.
+                        </p>
+                      )}
+                      {card.terms_url && (
+                        <p>
+                          المصدر:{" "}
+                          <a href={card.terms_url} target="_blank" rel="noreferrer" className="font-bold text-brand-deep underline underline-offset-4" data-testid="card-source">
+                            {card.terms_url === card.page_url ? "صفحة البطاقة" : "شروط البطاقة"} عند {card.issuer}
+                          </a>
+                        </p>
+                      )}
+                      {card.apply_url && (
+                        <p>
+                          للتقديم:{" "}
+                          <a href={card.apply_url} target="_blank" rel="noreferrer" className="font-bold text-brand-deep underline underline-offset-4" data-testid="card-form">
+                            نموذج التقديم عند {card.issuer}
+                          </a>
+                        </p>
+                      )}
+                    </Explain>
                   </article>
                 ))}
               </div>
@@ -443,6 +501,28 @@ function CardsPage() {
                               })}
                               {used.cats.length > 3 && <span className="text-[11px] text-ink-faint">والباقي</span>}
                             </div>
+                          )}
+                          {!miles && used?.sum?.length > 0 && (
+                            <Explain>
+                              <Sum rows={used.sum} gain={used.gain} fee={used.annual_fee} mine />
+                              {used.note ? (
+                                <p data-testid="my-terms">
+                                  <span className="font-bold text-ink">شروط البنك:</span> {used.note} قرأناها من صفحة البنك {fmtDate(used.readOn, { year: "numeric" })}.
+                                </p>
+                              ) : (
+                                <p data-testid="my-terms">
+                                  محسوبة على نِسبها المنشورة في صفحة البنك{used.seenOn ? `، وآخر قراءة لها ${fmtDate(used.seenOn, { year: "numeric" })}` : ""}. شروطها التفصيلية ما راجعناها بعد، فتأكد منها في صفحة البنك.
+                                </p>
+                              )}
+                              {used.terms_url && (
+                                <p>
+                                  المصدر:{" "}
+                                  <a href={used.terms_url} target="_blank" rel="noreferrer" className="font-bold text-brand-deep underline underline-offset-4" data-testid="my-source">
+                                    {used.terms_url === used.page_url ? "صفحة البطاقة" : "شروط البطاقة"} عند {card.issuer}
+                                  </a>
+                                </p>
+                              )}
+                            </Explain>
                           )}
                         </div>
                       );

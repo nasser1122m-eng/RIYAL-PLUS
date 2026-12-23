@@ -93,6 +93,31 @@ export const getCardsPage = createServerFn({ method: "GET" })
 
     const raw = new Map(itemsOf(products).map((product) => [product.slug, product]));
 
+    const https = (url) => (/^https:\/\//.test(url || "") ? url : null);
+    /**
+     * Three links a card can carry, and they are not the same thing (23 Dec 2026). Of the 155 «apply» links in the
+     * catalogue, 85 are one form shared by several cards of a bank (one of them by thirteen), so the link a visitor
+     * is given first is the card's own page: the one the catalogue read. The page its terms were read from is named
+     * as the source, and the bank's form is offered apart when it is a different address.
+     */
+    const pageOf = (card) => https(raw.get(card.slug)?.source_url) || https(termsOf(card.slug)?.source) || https(card.apply_url);
+    /** The day a card's figures were last read: its terms if we read them, else the catalogue's own reading. */
+    const seenOf = (card) => termsOf(card.slug)?.readOn || String(raw.get(card.slug)?.updated_at || "").slice(0, 10) || null;
+    const termsPageOf = (card) => https(termsOf(card.slug)?.source) || pageOf(card);
+    const formOf = (card) => {
+      const url = https(card.apply_url);
+      return url && url !== pageOf(card) ? url : null;
+    };
+    /**
+     * The sum behind a card's figure, a kind: what he spends, the rate, what it pays, and whether a cap cut it.
+     * The page shows it under «الشرح», so every figure can be checked by hand.
+     */
+    const sumOf = (one) =>
+      one.cats.map((cat) => {
+        const spend = Number(monthly[cat.key] || 0);
+        return { key: cat.key, spend: round(spend), rate: cat.rate, gain: round(cat.gain), cut: cat.gain < (spend * cat.rate) / 100 - 0.5 };
+      });
+
     /** The best wallet of one kind of return that is counted in riyals, as the page shows it. */
     const walletOf = (kind) => {
       const picked = suggestWallet(catalog, monthly, caps, kind);
@@ -104,15 +129,19 @@ export const getCardsPage = createServerFn({ method: "GET" })
           const terms = termsOf(card.slug);
           return {
             ...face(card),
-            apply_url: /^https:\/\//.test(card.apply_url || "") ? card.apply_url : null,
+            page_url: pageOf(card),
+            terms_url: termsPageOf(card),
+            apply_url: formOf(card),
             keep: walletSlugs.includes(card.slug),
             gain: round(one.gain),
             cats: one.cats.map((cat) => cat.key),
+            sum: sumOf(one),
             capped: used.capped.includes(card.slug),
             program: card.points_program || null,
             welcome: termsOf(card.slug)?.welcomeAr || raw.get(card.slug)?.welcome_bonus_ar || null,
             note: terms?.noteAr ?? null,
             readOn: terms?.readOn ?? null,
+            seenOn: seenOf(card),
           };
         })
         .filter((card) => card.gain > 0);
@@ -139,15 +168,19 @@ export const getCardsPage = createServerFn({ method: "GET" })
       unit: "miles",
       cards: milesCards.slice(0, 3).map(({ card, miles }) => ({
         ...face(card),
-        apply_url: /^https:\/\//.test(card.apply_url || "") ? card.apply_url : null,
+        page_url: pageOf(card),
+        terms_url: termsPageOf(card),
+        apply_url: formOf(card),
         keep: walletSlugs.includes(card.slug),
         gain: round(miles),
         cats: [],
+        sum: [],
         capped: false,
         program: card.miles_program || null,
         welcome: termsOf(card.slug)?.welcomeAr || raw.get(card.slug)?.welcome_bonus_ar || null,
         note: termsOf(card.slug)?.noteAr ?? null,
         readOn: termsOf(card.slug)?.readOn ?? null,
+        seenOn: seenOf(card),
       })),
       net: round(milesCards[0]?.miles || 0),
       mine: round(mineMiles?.miles || 0),
@@ -174,7 +207,23 @@ export const getCardsPage = createServerFn({ method: "GET" })
       nearest: nearest ? { name: nearest.name, owed: nearest.owed, due: nearest.due } : null,
       use: {
         rows: use.rows.map((row) => ({ ...row, gain: round(row.gain) })),
-        cards: byCard(use.rows).map((one) => ({ ...one, gain: round(one.gain), cats: one.cats.map((cat) => ({ ...cat, gain: round(cat.gain) })), note: termsOf(one.slug)?.noteAr ?? null })),
+        // Each of his cards with the sum behind its figure, as a suggested card carries it, so «بطاقاتك» in the
+        // comparison can be checked by hand too: the cards' figures added, less their fees a month.
+        cards: byCard(use.rows).map((one) => {
+          const card = mine.find((item) => item.slug === one.slug);
+          return {
+            ...one,
+            gain: round(one.gain),
+            cats: one.cats.map((cat) => ({ ...cat, gain: round(cat.gain) })),
+            sum: sumOf(one),
+            annual_fee: card?.riyal_known ? Number(card.annual_fee || 0) : 0,
+            note: termsOf(one.slug)?.noteAr ?? null,
+            readOn: termsOf(one.slug)?.readOn ?? null,
+            seenOn: card ? seenOf(card) : null,
+            page_url: card ? pageOf(card) : null,
+            terms_url: card ? termsPageOf(card) : null,
+          };
+        }),
         // His cards with no riyal figure (miles, or points with no published value): named.
         unknown: mine.filter((card) => !card.riyal_known).map((card) => card.name),
         total: round(use.total),

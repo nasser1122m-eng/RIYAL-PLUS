@@ -223,6 +223,10 @@ const toProduct = (card) => {
     welcome_bonus_ar: card.welcomeBonusAr,
     benefits_ar: card.benefitsAr ?? [],
     apply_url: card.applyUrl,
+    // The bank's page for the card itself, where its figures were read.
+    source_url: card.sourceUrl,
+    // The day the catalogue last read that page.
+    updated_at: card.updatedAt,
     image_url: card.imageUrl,
   };
 };
