@@ -1,6 +1,6 @@
 import { activeFirst, alternativesOf, amountOf, monthlyOf, yearlyOf, type Commitment, type Every, type Ref } from "./commitments";
 import { formatDate } from "./format";
-import { MOBILE_BRANDS, MOBILE_PLANS, NET_READ_ON, READ_ON, READ_ON_3, altRows, money, monthOfPlan, netIntroFor, netPlansFor, wholeRiyals, type MobilePlan } from "./subs-catalog";
+import { MOBILE_BRANDS, MOBILE_PLANS, NET_READ_ON, READ_ON, READ_ON_3, altRows, money, monthOfPlan, netIntroFor, netPlansFor, readOnOfPlan, wholeRiyals, type MobilePlan } from "./subs-catalog";
 
 /**
  * «فاوض» (29 Nov 2026, the owner: «develop a way to negotiate for the customer if negotiation is available»).
@@ -101,6 +101,8 @@ const OPERATORS: Record<string, string[]> = {
   zain: ["zain", "زين"],
   virgin: ["virgin", "فيرجن"],
   salam: ["salam", "سلام"],
+  lebara: ["lebara", "ليبارا"],
+  yaqoot: ["yaqoot", "ياقوت"],
 };
 /** Words around the company's name that say nothing against it being the company. */
 const FILLER = new Set(["bill", "bills", "payment", "sadad", "postpaid", "prepaid", "mobile", "telecom", "ksa", "sa", "saudi", "arabia", "company", "co", "فاتورة", "فاتوره", "باقة", "باقه", "مفوتر", "جوال", "الجوال", "جوالي", "موبايل", "شريحة", "شريحه", "سداد", "السعودية", "السعوديه", "شركة", "شركه"]);
@@ -144,7 +146,6 @@ export function talkKind(c: Pick<Commitment, "ref" | "name" | "status">): TalkKi
 /** How often he pays, as a message says it: «225 ريال بالشهر». */
 const PER_AR: Record<Every, string> = { week: "بالأسبوع", four: "كل 28 يوم", month: "بالشهر", quarter: "كل 3 أشهر", half: "كل 6 أشهر", year: "بالسنة" };
 const brandAr = (id: string | null): string | null => (id ? (MOBILE_BRANDS.find((b) => b.id === id)?.nameAr ?? null) : null);
-const brandRead = (id: string): string => MOBILE_BRANDS.find((b) => b.id === id)?.readOn ?? READ_ON;
 const planLine = (p: MobilePlan): string => `${p.dataGb == null ? "إنترنت بلا حدود" : `${p.dataGb} جيجا`}، ${p.minutesAr}`;
 const covers = (p: MobilePlan, needGb: number | null): boolean => (needGb == null ? p.dataGb == null : p.dataGb == null || p.dataGb >= needGb);
 
@@ -201,7 +202,7 @@ export function talkOf(c: Commitment, all: Commitment[], today: string): TalkPla
     const monthly = monthlyOf(c);
     // What the move keeps him is by the year the plan truly costs (a plan priced by thirty days: 365 days of it).
     const moveTo = (p: MobilePlan): TalkMove => ({ name: `${brandAr(p.brand) ?? p.brand} ${p.name}`, amount: p.price, every: "month", ref: { type: "mobile", plan: p.id }, yearly: yearlyAt(monthOfPlan(p)) });
-    const pageOf = (p: MobilePlan) => ({ source: p.source ?? MOBILE_BRANDS.find((b) => b.id === p.brand)?.source, readOn: brandRead(p.brand) });
+    const pageOf = (p: MobilePlan) => ({ source: p.source ?? MOBILE_BRANDS.find((b) => b.id === p.brand)?.source, readOn: readOnOfPlan(p) });
     // 1. His own plan, published for less than he pays.
     const sameForLess = !!own && c.every === "month" && pays > own.price + 0.5;
     if (own && sameForLess) {

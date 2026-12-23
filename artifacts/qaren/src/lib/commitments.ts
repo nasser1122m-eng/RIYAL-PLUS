@@ -1,6 +1,6 @@
 import { noteSaved } from "./saved-sync";
 import { merchantKey } from "./daily";
-import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_SPEEDS, READ_ON, READ_ON_3, SERVICES, altRows, cheaperPlans, money, nextDue, perOfPlan, serviceTips, wholeRiyals, yearOfPlan, type AltBill } from "./subs-catalog";
+import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_SPEEDS, READ_ON, READ_ON_3, SERVICES, altRows, cheaperPlans, everyOfPlan, joinNoteOf, money, nextDue, perOfPlan, planLineOf, readOnOfPlan, serviceTips, wholeRiyals, yearOfPlan, type AltBill } from "./subs-catalog";
 
 /**
  * «التزاماتي» (26 Nov 2026, the owner's brief): everything he pays again and again (subscriptions, the phone, the
@@ -510,13 +510,13 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string):
         out.push({
           key: p.id,
           titleAr: `${brandName(p.brand)} ${p.name}`,
-          lineAr: `${money(p.price)} ر.س ${perOfPlan(p)} بدل ${money(now.price)} ر.س. ${p.dataGb == null ? "إنترنت بلا حدود" : `${p.dataGb} جيجا`}، ${p.minutesAr}.${p.was ? ` سعر مخفّض من ${money(p.was)} حسب صفحة الشركة.` : ""}`,
+          lineAr: `${money(p.price)} ر.س ${perOfPlan(p)} بدل ${money(now.price)} ر.س. ${planLineOf(p)}.${p.was ? ` سعر مخفّض من ${money(p.was)} حسب صفحة الشركة.` : ""}${joinNoteOf(p) ? ` ${joinNoteOf(p)}.` : ""}`,
           // Over a year as each is sold: a plan by thirty days is paid 365/30 times, not twelve (lib/subs-catalog.ts).
           yearly: Math.round((yearOfPlan(now) - yearOfPlan(p)) * 100) / 100,
           term: "short",
           source: p.source ?? brand?.source ?? "",
-          readOn: brand?.readOn ?? READ_ON,
-          apply: { name: `${brandName(p.brand)} ${p.name}`, amount: p.price, every: "month", ref: { type: "mobile", plan: p.id } },
+          readOn: readOnOfPlan(p),
+          apply: { name: `${brandName(p.brand)} ${p.name}`, amount: p.price, every: everyOfPlan(p), ref: { type: "mobile", plan: p.id } },
         });
       }
     }
@@ -565,7 +565,10 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string):
 
 /** The day a commitment's own prices were read. */
 export function readOnOf(c: Commitment): string | null {
-  if (c.ref?.type === "mobile") return MOBILE_BRANDS.find((b) => b.id === MOBILE_PLANS.find((p) => p.id === (c.ref as { plan: string }).plan)?.brand)?.readOn ?? READ_ON;
+  if (c.ref?.type === "mobile") {
+    const plan = MOBILE_PLANS.find((p) => p.id === (c.ref as { plan: string }).plan);
+    return plan ? readOnOfPlan(plan) : READ_ON;
+  }
   if (c.ref?.type === "service") return SERVICES.find((s) => s.id === (c.ref as { service: string }).service)?.readOn ?? READ_ON;
   if (c.ref?.type === "bill") return ALTS.find((a) => a.bill === BILL_TYPES.find((b) => b.id === (c.ref as { bill: string }).bill)?.alts)?.readOn ?? READ_ON_3;
   return null;

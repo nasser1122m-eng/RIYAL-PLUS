@@ -27,8 +27,12 @@ import {
   SERVICES,
   SUB_KINDS,
   TYPICAL_NEED,
+  everyOfPlan,
+  joinNoteOf,
   monthOfPlan,
   netPlansFor,
+  planLineOf,
+  readOnOfPlan,
   yearOfPlan,
 } from "@/lib/subs-catalog";
 
@@ -142,7 +146,7 @@ export function subscriptionsFrom(recurring, have = []) {
 export const SWITCH_MIN_YEARLY = 300;
 
 const brandAr = (id) => MOBILE_BRANDS.find((brand) => brand.id === id)?.nameAr ?? id;
-const planLine = (plan) => `${plan.dataGb == null ? "إنترنت بلا حدود" : `${plan.dataGb} جيجا`}، ${plan.minutesAr}`;
+const planLine = (plan) => planLineOf(plan);
 
 /**
  * A phone line or home internet whose plan the statement does not say: what the catalogue has for less.
@@ -158,13 +162,13 @@ function lineAlternatives(commit, monthly) {
     const basis = commit.needGb === undefined ? ` محسوبة على ${TYPICAL_NEED} جيجا بالشهر، متوسط الاستخدام حسب هيئة الاتصالات.` : "";
     const row = (plan, same) => ({
       titleAr: `${brandAr(plan.brand)} ${plan.name}`,
-      lineAr: `${same ? "نفس شركتك، باقة أقل" : "شركة ثانية، ورقمك يبقى معك"}: ${planLine(plan)}.${basis}`,
+      lineAr: `${same ? "نفس شركتك، باقة أقل" : "شركة ثانية، ورقمك يبقى معك"}: ${planLine(plan)}.${!same && joinNoteOf(plan) ? ` ${joinNoteOf(plan)}.` : ""}${basis}`,
       yearly: Math.round(monthly * 12 - yearOfPlan(plan)),
       monthly: monthOfPlan(plan),
       same,
       source: plan.source ?? MOBILE_BRANDS.find((b) => b.id === plan.brand)?.source ?? "",
-      readOn: MOBILE_BRANDS.find((b) => b.id === plan.brand)?.readOn ?? READ_ON,
-      apply: { name: `${brandAr(plan.brand)} ${plan.name}`, amount: plan.price, every: "month", ref: { type: "mobile", plan: plan.id } },
+      readOn: readOnOfPlan(plan),
+      apply: { name: `${brandAr(plan.brand)} ${plan.name}`, amount: plan.price, every: everyOfPlan(plan), ref: { type: "mobile", plan: plan.id } },
     });
     const same = brand ? cheapestAtHis(brand, need, monthly, null) : null;
     const other = cheapestElsewhere(need, monthly, brand);
@@ -243,7 +247,7 @@ export function alternativesFor(subscription, all = []) {
 /** What he can pick when he adds a commitment by hand: the services and plans whose prices we read. */
 export function commitmentChoices() {
   const out = [];
-  for (const plan of MOBILE_PLANS) out.push({ key: `m:${plan.id}`, kind: "mobile", words: `${plan.brand} جوال مفوتر`, group: "جوال", label: `${brandAr(plan.brand)} ${plan.name}`, amount: plan.price, category: "bills", ref: { type: "mobile", plan: plan.id } });
+  for (const plan of MOBILE_PLANS) out.push({ key: `m:${plan.id}`, kind: "mobile", words: `${plan.brand} ${brandAr(plan.brand)} جوال ${plan.prepaid ? "مسبقة الدفع شريحة" : "مفوتر"}`, group: "جوال", label: `${brandAr(plan.brand)} ${plan.name}`, amount: plan.price, category: "bills", ref: { type: "mobile", plan: plan.id } });
   for (const plan of NET_PLANS) out.push({ key: `n:${plan.id}`, kind: "internet", words: `${plan.brand} fiber فايبر نت`, group: "إنترنت البيت", label: `إنترنت ${brandAr(plan.brand)} ${plan.name}`, amount: plan.price, category: "bills" });
   for (const service of SERVICES) {
     const group = SUB_KINDS.find((kind) => kind.id === service.kind)?.nameAr ?? "اشتراك";

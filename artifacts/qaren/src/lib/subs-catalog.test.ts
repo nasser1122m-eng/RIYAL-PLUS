@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_PLANS, NET_SPEEDS, OFFER_FRESH_DAYS, POWER, READ_ON, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, altRows, altsOf, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, isGymOffer, monthOfPlan, netIntroFor, netPlansFor, nextDue, offerFresh, offerLive, perOfPlan, yearOfPlan, powerAfter, serviceTips, servicesOf } from "./subs-catalog";
+import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_PLANS, NET_SPEEDS, OFFER_FRESH_DAYS, POWER, READ_ON, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, altRows, altsOf, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, isGymOffer, monthOfPlan, netIntroFor, netPlansFor, nextDue, offerFresh, offerLive, perOfPlan, yearOfPlan, powerAfter, serviceTips, servicesOf, MOBILE_TIPS, everyOfPlan, joinNoteOf, planLineOf, readOnOfPlan } from "./subs-catalog";
 
 const tip = (picked: Record<string, string>, service: string) => serviceTips(picked).find((t) => t.service === service);
 const near = (a: number | null | undefined, b: number) => assert.ok(a != null && Math.abs(a - b) < 0.005, `${a} ≠ ${b}`);
@@ -53,12 +53,16 @@ describe("«خفّض فواتيرك»: the catalogue is sound", () => {
     const now = MOBILE_PLANS.find((p) => p.id === "stc-3plus")!;
     // 1 Dec 2026: the order is by what a plan costs over a year. Salam's 113.85 is for thirty days (115.43 by the
     // calendar month), so Mobily's 115 a month comes before it; by the printed price Salam stood first.
-    assert.deepEqual(cheaperPlans(now, 30).map((p) => p.id), ["mobily-100", "salam-99", "zain-120"]);
-    const [first, second] = cheaperPlans(now, 30);
-    assert.ok(first!.price > second!.price, "the printed price alone would put them the other way");
-    assert.ok(monthOfPlan(first!) < monthOfPlan(second!));
-    assert.equal(perOfPlan(first!), "بالشهر");
-    assert.equal(perOfPlan(second!), "كل 30 يوم");
+    // 23 Dec 2026: Lebara and Yaqoot joined. Yaqoot's 90 is for four weeks (97.77 by the calendar month) and is
+    // still the least for 30 GB; Mobily's and Lebara's 115 a month follow, before Salam's 113.85 for thirty days.
+    assert.deepEqual(cheaperPlans(now, 30).map((p) => p.id), ["yaqoot-x", "mobily-100", "lebara-100"]);
+    const salam = MOBILE_PLANS.find((p) => p.id === "salam-99")!;
+    const mobily = MOBILE_PLANS.find((p) => p.id === "mobily-100")!;
+    assert.ok(mobily.price > salam.price, "the printed price alone would put them the other way");
+    assert.ok(monthOfPlan(mobily) < monthOfPlan(salam));
+    assert.equal(perOfPlan(mobily), "بالشهر");
+    assert.equal(perOfPlan(salam), "كل 30 يوم");
+    assert.equal(perOfPlan(cheaperPlans(now, 30)[0]!), "كل 4 أسابيع");
     // A plan sold by thirty days is never called cheaper than a plan that costs less over the year.
     for (const cur of MOBILE_PLANS) for (const alt of cheaperPlans(cur, cur.dataGb, 9)) assert.ok(yearOfPlan(alt) < yearOfPlan(cur), `${alt.id} under ${cur.id}`);
     assert.equal(brandOf("stc")?.nameAr, "stc");
@@ -309,5 +313,52 @@ describe("«بدائل أرخص»: the other sellers of a bill, with the prices 
     for (const m of ["بادل هب", "أوشن سبا", "Squat Wolf", "عيادات نوا", "ستايلي"]) assert.equal(isGymOffer({ merchantAr: m, category: "health" }), false, m);
     assert.equal(isGymOffer({ merchantAr: "نادي الفروسية", category: "fun" }), false);
     assert.equal(isGymOffer({ merchantAr: "بيور جيم", category: "shop" }), false);
+  });
+});
+
+describe("the phone plans as read on 23 Dec 2026", () => {
+  it("every plan has its company, a page it was read from, a day, and a price above zero", () => {
+    assert.equal(new Set(MOBILE_PLANS.map((p) => p.id)).size, MOBILE_PLANS.length);
+    for (const p of MOBILE_PLANS) {
+      const brand = MOBILE_BRANDS.find((b) => b.id === p.brand);
+      assert.ok(brand, p.id);
+      assert.match(p.source ?? brand!.source, /^https:\/\//, p.id);
+      assert.match(readOnOfPlan(p), /^2026-\d{2}-\d{2}$/, p.id);
+      assert.ok(p.price > 0 && (p.dataGb == null || p.dataGb > 0), p.id);
+      assert.ok(planLineOf(p).length > 8, p.id);
+    }
+  });
+
+  it("a plan is weighed by the year of how it is sold: by the month, by thirty days, or by four weeks", () => {
+    const of = (id: string) => MOBILE_PLANS.find((p) => p.id === id)!;
+    assert.equal(yearOfPlan(of("lebara-80")), 92 * 12);
+    assert.ok(Math.abs(yearOfPlan(of("salam-179")) - (205.85 * 365) / 30) < 0.001);
+    assert.ok(Math.abs(yearOfPlan(of("yaqoot-x")) - (90 * 365) / 28) < 0.001);
+    // Salam prints its unlimited plan by the month, unlike its others.
+    assert.equal(yearOfPlan(of("salam-unl")), 412.85 * 12);
+    assert.equal(perOfPlan(of("salam-unl")), "بالشهر");
+    assert.equal(everyOfPlan(of("yaqoot-x")), "four");
+    assert.equal(everyOfPlan(of("salam-99")), "month");
+  });
+
+  it("what a move asks besides the price is said: a setup fee, a deposit, or paying before use", () => {
+    const of = (id: string) => MOBILE_PLANS.find((p) => p.id === id)!;
+    assert.match(joinNoteOf(of("mobily-100")), /57\.5/);
+    assert.match(joinNoteOf(of("lebara-80")), /تأمين/);
+    assert.match(joinNoteOf(of("yaqoot-x")), /مسبقة الدفع/);
+    assert.equal(joinNoteOf(of("zain-120")), "");
+    // A plan's own day wins over its company's: Mobily 200 and 400 were fetched live on 23 Dec, the others were not.
+    assert.equal(readOnOfPlan(of("mobily-400")), "2026-12-23");
+    assert.equal(readOnOfPlan(of("mobily-100")), READ_ON);
+    assert.equal(readOnOfPlan(of("stc-3plus")), "2026-11-29");
+  });
+
+  it("each way to save carries its sources and the day they were read", () => {
+    assert.ok(MOBILE_TIPS.length >= 4);
+    for (const tip of MOBILE_TIPS) {
+      assert.ok(tip.sources.length > 0, tip.titleAr);
+      for (const s of tip.sources) assert.match(s.url, /^https:\/\//, tip.titleAr);
+      assert.match(tip.readOn, /^2026-\d{2}-\d{2}$/, tip.titleAr);
+    }
   });
 });

@@ -4,8 +4,9 @@ import { ArrowLeft, CheckCircle2, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/app/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
-import { money } from "@/app/lib/format";
+import { fmtDate, money } from "@/app/lib/format";
 import { suggestAlternatives, switchToAlternative } from "@/app/lib/server-fns";
+import { MOBILE_TIPS } from "@/lib/subs-catalog";
 
 export default function AlternativesDialog({ subscription, open, onOpenChange, onSwitched }) {
   const suggest = useServerFn(suggestAlternatives);
@@ -56,6 +57,8 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
   };
 
   const currentPrice = Number(subscription?.amount || 0);
+  // A phone line carries the other ways of paying less for it, each with the page it comes from (23 Dec 2026).
+  const phoneLine = subscription?.picked_kind === "mobile" || subscription?.commit?.ref?.type === "mobile";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -110,6 +113,7 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
                     <div className="min-w-0">
                       <p className="text-[13px] font-bold text-ink">{alt.name}</p>
                       <p className="mt-0.5 text-[11px] leading-relaxed text-ink-soft">{alt.reason}</p>
+                      {alt.read_on && <p className="mt-1 text-[10.5px] text-ink-faint">قرأنا السعر من صفحة الشركة {fmtDate(alt.read_on)}.</p>}
                     </div>
                     <div className="shrink-0 text-end">
                       <p className="num text-[13px] font-bold text-ink">{money(alt.price, { decimals: 2 })}</p>
@@ -132,6 +136,32 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
                 </div>
               ))}
             </div>
+
+            {phoneLine && !loading && (
+              <section className="mt-4 rounded-2xl bg-[#FFF4EC] p-4" data-testid="phone-tips">
+                <h3 className="text-[13.5px] font-extrabold text-ink">طرق توفّر فيها أكثر في فاتورة الجوال</h3>
+                <ul className="mt-2.5 space-y-3">
+                  {MOBILE_TIPS.map((tip) => (
+                    <li key={tip.titleAr}>
+                      <p className="text-[12.5px] font-bold text-ink">{tip.titleAr}</p>
+                      <p className="mt-0.5 text-[11.5px] leading-[1.8] text-ink-soft">{tip.bodyAr}</p>
+                      <p className="mt-0.5 text-[10.5px] text-ink-faint">
+                        المصدر:{" "}
+                        {tip.sources.map((source, i) => (
+                          <span key={source.url}>
+                            {i > 0 && "، "}
+                            <a href={source.url} target="_blank" rel="noreferrer" className="font-bold underline underline-offset-4">
+                              {source.labelAr}
+                            </a>
+                          </span>
+                        ))}
+                        . قرأناه {fmtDate(tip.readOn)}.
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
         )}
 

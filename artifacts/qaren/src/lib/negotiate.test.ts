@@ -77,13 +77,15 @@ describe("what he leans on is a published price, or what he told us", () => {
   });
 
   it("his own plan published for less than he pays comes first, and is the amount asked for", () => {
-    const zain = plan("zain-180"); // the page shows it at a discount: he may still be paying the old price
-    assert.ok(zain.was && zain.was > zain.price);
-    const c = mobile("zain-180", zain.was);
+    // 23 Dec 2026: Zain's page no longer shows this plan at a discount. The case stands whenever he pays more than
+    // the page shows for his own plan (an older price, say).
+    const zain = plan("zain-180");
+    const paid = zain.price + 10;
+    const c = mobile("zain-180", paid);
     const t = talkOf(c, [c], TODAY)!;
     assert.equal(t.target, zain.price);
     assert.match(t.levers[0].textAr, /^باقتك نفسها/);
-    assert.equal(t.yearly, (zain.was! - zain.price) * 12);
+    assert.equal(t.yearly, (paid - zain.price) * 12);
     assert.match(t.messages[0].textAr, /الباقة نفسها منشورة عندكم/);
   });
 
@@ -178,19 +180,23 @@ describe("a plan priced by thirty days is weighed by what a year of it costs", (
     const m100 = plan("mobily-100");
     assert.ok(salam.price < m100.price, "Salam's page shows the lower figure");
     assert.ok(yearOfPlan(salam) > yearOfPlan(m100), "and a year of it costs more: 365 days of a thirty-day price");
-    assert.equal(cheapestElsewhere(30, 262, "stc")!.id, "mobily-100");
-    // A riyal under his bill on its page is no saving in a year: it is not offered as one.
-    assert.equal(cheapestElsewhere(30, m100.price, "mobily"), null);
+    // 23 Dec 2026: Yaqoot's 90 riyals are for four weeks, thirteen payments a year (97.77 by the calendar month):
+    // still the least for 30 GB, and weighed by its year like the others.
+    const yaqoot = plan("yaqoot-x");
+    assert.ok(Math.abs(yearOfPlan(yaqoot) - (90 * 365) / 28) < 0.001);
+    assert.equal(cheapestElsewhere(30, 262, "stc")!.id, "yaqoot-x");
+    // A riyal under his bill on its page is no saving in a year: Salam's figure is not offered as one.
+    assert.notEqual(cheapestElsewhere(30, m100.price, "mobily")?.id, "salam-99");
     assert.equal(cheapestAtHis("salam", 30, salam.price + 1, null), null);
   });
 
   it("what a move to it keeps is his year less 365 days of it", () => {
-    const salam = plan("salam-99"); // 35 GB: the plan that covers 35 for the least
-    const c = typed("STC", 145, { needGb: 35 });
+    const yaqoot = plan("yaqoot-x"); // 30 GB, sold by four weeks: the plan that covers 30 for the least
+    const c = typed("STC", 145, { needGb: 30 });
     const t = talkOf(c, [c], TODAY)!;
-    const lever = t.levers.find((l) => l.move?.ref?.type === "mobile" && l.move.ref.plan === salam.id)!;
-    assert.ok(Math.abs(lever.move!.yearly - (145 * 12 - yearOfPlan(salam))) < 0.01, String(lever.move!.yearly));
-    assert.ok(t.sure != null && t.sure < (145 - salam.price) * 12, "never the page's figure times twelve");
+    const lever = t.levers.find((l) => l.move?.ref?.type === "mobile" && l.move.ref.plan === yaqoot.id)!;
+    assert.ok(Math.abs(lever.move!.yearly - (145 * 12 - yearOfPlan(yaqoot))) < 0.01, String(lever.move!.yearly));
+    assert.ok(t.sure != null && t.sure < (145 - yaqoot.price) * 12, "never the page's figure times twelve");
   });
 });
 
@@ -213,7 +219,7 @@ describe("what is sure: the published price he can move to when they refuse", ()
 
   it("his own plan published for less is a price to ask for, not one to move to", () => {
     const zain = plan("zain-180");
-    const c = mobile("zain-180", zain.was);
+    const c = mobile("zain-180", zain.price + 10);
     const t = talkOf(c, [c], TODAY)!;
     assert.equal(t.levers[0].move, undefined);
     assert.equal(t.target, zain.price);
@@ -228,7 +234,8 @@ describe("what is sure: the published price he can move to when they refuse", ()
     assert.match(t.levers[0].textAr, /^عند stc نفسها/);
     assert.deepEqual(t.levers[0].move!.ref, { type: "mobile", plan: same.id });
     assert.deepEqual(t.levers[1].move!.ref, { type: "mobile", plan: other.id });
-    assert.equal(t.sure, Math.round(Math.max(230 - same.price, 230 - other.price) * 12 * 100) / 100);
+    // What a move keeps is by the year of each plan as it is sold (the other is by four weeks since 23 Dec 2026).
+    assert.equal(t.sure, Math.round(Math.max(230 * 12 - yearOfPlan(same), 230 * 12 - yearOfPlan(other)) * 100) / 100);
     assert.equal(t.target, Math.min(same.price, other.price));
     assert.match(t.messages[0].textAr, new RegExp(`عندكم باقة ${same.name}`));
     assert.match(t.messages[0].textAr, /أو تحولوني لباقة/);
@@ -371,7 +378,9 @@ describe("the saving across his commitments: the figure «التزاماتي» o
     // A line whose need is known: the published plan that covers it (a talk's sure price).
     const line = typed("STC", 262, { needGb: 55 });
     const sure = talkOf(line, [line], TODAY)!.sure!;
-    assert.equal(sure, (262 - plan("stc-2extra").price) * 12);
+    // The most a move keeps: his own company's plan for 55 GB, or another company's (Lebara's since 23 Dec 2026).
+    const elsewhere = cheapestElsewhere(55, 262, "stc")!;
+    assert.equal(sure, Math.round(Math.max(262 * 12 - yearOfPlan(plan("stc-2extra")), 262 * 12 - yearOfPlan(elsewhere)) * 100) / 100);
     // A known plan with cheaper published ones: the first alternative the page lists.
     const known = mobile("stc-2lite");
     const best = alternativesOf(known, [known], TODAY).find((a) => a.yearly != null && a.yearly >= 1)!;

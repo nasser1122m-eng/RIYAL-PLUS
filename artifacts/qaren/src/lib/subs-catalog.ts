@@ -29,6 +29,14 @@ export const READ_ON_2 = "2026-11-21";
 export const READ_ON_4 = "2026-11-29";
 /** 30 Nov 2026: ChatGPT's plans, as Apple's own store for Saudi Arabia lists them. */
 export const READ_ON_5 = "2026-11-30";
+/**
+ * 23 Dec 2026, the phone plans (the owner: «for the phone bills, a database of all companies and subscriptions,
+ * how many gigas and everything, cheaper alternatives and ways to save more»). Each company's own page was opened
+ * that day in a real browser. The reading was from outside the Kingdom, and what it could not reach keeps its
+ * older date: stc's site refused the browser (its plans keep 29 Nov), and Mobily's did not load, so of Mobily only
+ * the two pages that were fetched live that day carry this date.
+ */
+export const READ_ON_6 = "2026-12-23";
 
 export interface Brand {
   id: string;
@@ -40,6 +48,10 @@ export interface Brand {
   source: string;
   /** The day its prices were read; READ_ON when absent. */
   readOn?: string;
+  /** A phone company's one-time fee on a new line, riyals with VAT, as its plan pages state it. */
+  setupFee?: number;
+  /** What its page asks of a new subscriber besides the price, in its own terms (a deposit, say). */
+  joinAr?: string;
 }
 
 export interface MobilePlan {
@@ -56,18 +68,37 @@ export interface MobilePlan {
   source?: string;
   /** The price the company's page strikes through beside this one: `price` is a discount it shows with no end date. */
   was?: number;
+  /** Internet for social apps, as the page words it («بلا حدود», «15 جيجا»); absent when the page names none. */
+  socialAr?: string;
+  /** Local messages, as the page words them; absent when the page names none. */
+  smsAr?: string;
+  /** What else the page lists that changes what the plan is worth: roaming, calls abroad, unused internet carried over, a TV app. */
+  extraAr?: string;
+  /** Paid before use and renewed by him, with no bill: the page sells it so. */
+  prepaid?: true;
+  /** The page prints this one by the month where its company's other plans are by a count of days. */
+  byMonth?: true;
+  /** The day this plan's own page was read, when it is not its company's day. */
+  readOn?: string;
 }
+
+/** The day a plan's figures were read: its own page's day, else its company's. */
+export const readOnOfPlan = (p: MobilePlan): string => p.readOn ?? MOBILE_BRANDS.find((b) => b.id === p.brand)?.readOn ?? READ_ON;
 
 export const MOBILE_BRANDS: Brand[] = [
   { id: "stc", nameAr: "stc", logo: "/brands/stc.png", source: "https://www.stc.com.sa/en/personal/mobile/packages/postpaid.html", readOn: READ_ON_4 },
-  { id: "mobily", nameAr: "موبايلي", logo: null, source: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-150" },
-  { id: "zain", nameAr: "زين", logo: "/brands/zain.png", source: "https://shop.sa.zain.com/mobile-plans/voice/postpaid-voice-plans", readOn: READ_ON_4 },
-  { id: "virgin", nameAr: "فيرجن موبايل", logo: "/brands/virgin.png", source: "https://virginmobile.sa/en/switch-postpaid-plans/", readOn: READ_ON_4 },
-  { id: "salam", nameAr: "سلام", logo: "/brands/salam.png", source: "https://salam.sa/dxp/ar/consumer/mobile/postpaid", readOn: READ_ON_4 },
+  { id: "mobily", nameAr: "موبايلي", logo: null, source: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-150", setupFee: 57.5 },
+  { id: "zain", nameAr: "زين", logo: "/brands/zain.png", source: "https://shop.sa.zain.com/en/mobile-plans/voice/postpaid-voice-plans/postpaid", readOn: READ_ON_6 },
+  { id: "virgin", nameAr: "فيرجن موبايل", logo: "/brands/virgin.png", source: "https://virginmobile.sa/en/switch-postpaid-plans/", readOn: READ_ON_6 },
+  { id: "salam", nameAr: "سلام", logo: "/brands/salam.png", source: "https://salam.sa/dxp/ar/consumer/mobile/postpaid", readOn: READ_ON_6 },
+  // Added 23 Dec 2026. No logo: permission for a company's mark is the owner's to give.
+  { id: "lebara", nameAr: "ليبارا", logo: null, source: "https://lebara.sa/ar/number-booking-new/voice-plans?category=postpaid", readOn: READ_ON_6, joinAr: "تأمين يساوي فاتورة شهر، يرجع بعد 3 شهور من التفعيل" },
+  { id: "yaqoot", nameAr: "ياقوت", logo: null, source: "https://yaqoot.sa/en", readOn: READ_ON_6 },
 ];
 
 export const MOBILE_PLANS: MobilePlan[] = [
-  // stc: the plan cards on the postpaid page («prices include 15% VAT»).
+  // stc: the plan cards on the postpaid page («prices include 15% VAT»). Read 29 Nov 2026; on 23 Dec its site
+  // refused a browser outside the Kingdom («Access Denied»), so these could not be read again.
   { id: "stc-basic", brand: "stc", name: "مفوتر بيسك+", price: 90, dataGb: 10, minutesAr: "300 دقيقة داخل الشبكة" },
   { id: "stc-2lite", brand: "stc", name: "مفوتر 2 لايت", price: 145, dataGb: 25, minutesAr: "بلا حدود داخل الشبكة، 200 لغيرها" },
   { id: "stc-2extra", brand: "stc", name: "مفوتر 2 إكسترا", price: 160, dataGb: 55, minutesAr: "بلا حدود داخل الشبكة، 345 لغيرها" },
@@ -75,42 +106,137 @@ export const MOBILE_PLANS: MobilePlan[] = [
   { id: "stc-flex", brand: "stc", name: "مفوتر فلكس", price: 370, dataGb: 150, minutesAr: "2,000 دقيقة" },
   { id: "stc-4extra", brand: "stc", name: "مفوتر 4 إكسترا", price: 411, dataGb: null, minutesAr: "بلا حدود" },
   // Mobily: each plan's own page («All prices are VAT inclusive»; a one-time 57.5 setup fee on a new line).
-  { id: "mobily-65", brand: "mobily", name: "مفوتر 65", price: 74.75, dataGb: 8, minutesAr: "400 دقيقة", source: "https://mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-65" },
-  { id: "mobily-100", brand: "mobily", name: "مفوتر 100", price: 115, dataGb: 30, minutesAr: "1,500 دقيقة", source: "https://mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-100" },
-  { id: "mobily-150", brand: "mobily", name: "مفوتر 150", price: 172.5, dataGb: 56, minutesAr: "بلا حدود", source: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-150" },
-  { id: "mobily-200", brand: "mobily", name: "مفوتر 200", price: 230, dataGb: 97, minutesAr: "بلا حدود", source: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-200" },
-  // Zain: the postpaid plans page (15% VAT included). On 29 Nov 2026 it shows «Postpaid 180» at 170 and «Postpaid 250»
-  // at 225, each with its old price struck through («Discounted Price»); it gives the discount no end date.
-  { id: "zain-80", brand: "zain", name: "مفوتر 80", price: 80, dataGb: 10, minutesAr: "400 دقيقة" },
-  { id: "zain-120", brand: "zain", name: "مفوتر 120", price: 120, dataGb: 30, minutesAr: "1,000 دقيقة" },
-  { id: "zain-180", brand: "zain", name: "مفوتر 180", price: 170, was: 180, dataGb: 65, minutesAr: "1,300 دقيقة" },
-  { id: "zain-250", brand: "zain", name: "مفوتر 250", price: 225, was: 250, dataGb: 95, minutesAr: "1,500 دقيقة" },
-  { id: "zain-420", brand: "zain", name: "مفوتر 420", price: 420, dataGb: null, minutesAr: "بلا حدود" },
-  // Virgin Mobile: the Switch plans page («Price (with VAT)»).
-  { id: "virgin-120", brand: "virgin", name: "سويتش 120", price: 138, dataGb: 35, minutesAr: "بلا حدود" },
-  { id: "virgin-150", brand: "virgin", name: "سويتش 150", price: 172.5, dataGb: 55, minutesAr: "بلا حدود" },
-  { id: "virgin-180", brand: "virgin", name: "سويتش 180", price: 207, dataGb: 75, minutesAr: "بلا حدود" },
-  { id: "virgin-200", brand: "virgin", name: "سويتش 200", price: 230, dataGb: 90, minutesAr: "بلا حدود" },
-  { id: "virgin-250", brand: "virgin", name: "سويتش 250", price: 287.5, dataGb: 120, minutesAr: "بلا حدود" },
-  { id: "virgin-300", brand: "virgin", name: "سويتش 300", price: 345, dataGb: 150, minutesAr: "بلا حدود" },
-  { id: "virgin-365", brand: "virgin", name: "سويتش 365", price: 419.75, dataGb: null, minutesAr: "بلا حدود" },
-  // Salam: the postpaid plans page (VAT included; priced per 30 days).
-  { id: "salam-74", brand: "salam", name: "سولو 74", price: 85.68, dataGb: 20, minutesAr: "450 دقيقة" },
-  { id: "salam-99", brand: "salam", name: "سولو 99", price: 113.85, dataGb: 35, minutesAr: "1,000 دقيقة" },
-  { id: "salam-149", brand: "salam", name: "سولو 149", price: 171.35, dataGb: 59, minutesAr: "بلا حدود" },
-  { id: "salam-179", brand: "salam", name: "سولو 179", price: 206.43, dataGb: 79, minutesAr: "بلا حدود" },
-  { id: "salam-199", brand: "salam", name: "سولو 199", price: 228.85, dataGb: 80, minutesAr: "1,800 دقيقة" },
-  { id: "salam-unl", brand: "salam", name: "سولو بلا حدود", price: 412.85, dataGb: null, minutesAr: "بلا حدود" },
+  // 65, 100 and 150 keep the day they were read (20 Nov): on 23 Dec their pages came only as stored copies of an
+  // unknown day, with the same figures. 200 and 400 were fetched live that day. Postpaid 300 and the three
+  // XStream plans came as stored copies too and are not here until their pages are read live.
+  { id: "mobily-65", brand: "mobily", name: "مفوتر 65", price: 74.75, dataGb: 8, minutesAr: "400 دقيقة", socialAr: "8 جيجا", smsAr: "65 رسالة", source: "https://mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-65" },
+  { id: "mobily-100", brand: "mobily", name: "مفوتر 100", price: 115, dataGb: 30, minutesAr: "1,500 دقيقة", socialAr: "30 جيجا", smsAr: "100 رسالة", source: "https://mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-100" },
+  { id: "mobily-150", brand: "mobily", name: "مفوتر 150", price: 172.5, dataGb: 56, minutesAr: "بلا حدود", socialAr: "بلا حدود", smsAr: "150 رسالة", source: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-150" },
+  { id: "mobily-200", brand: "mobily", name: "مفوتر 200", price: 230, dataGb: 97, minutesAr: "بلا حدود", socialAr: "بلا حدود", smsAr: "200 رسالة", extraAr: "الإنترنت غير المستخدم يترحّل شهر", source: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-200", readOn: READ_ON_6 },
+  { id: "mobily-400", brand: "mobily", name: "مفوتر 400", price: 460, dataGb: null, minutesAr: "بلا حدود", socialAr: "بلا حدود", smsAr: "400 رسالة", extraAr: "100 دقيقة دولية، و5 جيجا تجوال في الخليج و5 خارجه", source: "https://mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-400", readOn: READ_ON_6 },
+  // Zain: the postpaid plans page («15% VAT Included»), read in a browser 23 Dec 2026. The discount it showed on
+  // 29 Nov («Postpaid 180» at 170, «Postpaid 250» at 225) is gone: each is at its own price again.
+  { id: "zain-80", brand: "zain", name: "مفوتر 80", price: 80, dataGb: 10, minutesAr: "400 دقيقة", socialAr: "15 جيجا" },
+  { id: "zain-120", brand: "zain", name: "مفوتر 120", price: 120, dataGb: 30, minutesAr: "1,000 دقيقة", socialAr: "45 جيجا" },
+  { id: "zain-180", brand: "zain", name: "مفوتر 180", price: 180, dataGb: 65, minutesAr: "1,300 دقيقة", socialAr: "بلا حدود" },
+  { id: "zain-250", brand: "zain", name: "مفوتر 250", price: 250, dataGb: 95, minutesAr: "1,500 دقيقة", socialAr: "بلا حدود", extraAr: "2 جيجا تجوال في الخليج" },
+  { id: "zain-420", brand: "zain", name: "مفوتر 420", price: 420, dataGb: null, minutesAr: "بلا حدود", extraAr: "8 جيجا و100 دقيقة تجوال" },
+  { id: "zain-650", brand: "zain", name: "مفوتر 650", price: 650, dataGb: null, minutesAr: "بلا حدود", extraAr: "إنترنت تجوال بلا حدود، 150 دقيقة تجوال صادرة، 130 دقيقة دولية" },
+  { id: "zain-black", brand: "zain", name: "بلاك", price: 1000, dataGb: null, minutesAr: "بلا حدود", extraAr: "إنترنت تجوال بلا حدود، 200 دقيقة تجوال صادرة، 200 دقيقة دولية" },
+  // Virgin Mobile: the Switch plans page («Price (with VAT)»), read in a browser 23 Dec 2026: unchanged.
+  { id: "virgin-120", brand: "virgin", name: "سويتش 120", price: 138, dataGb: 35, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
+  { id: "virgin-150", brand: "virgin", name: "سويتش 150", price: 172.5, dataGb: 55, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
+  { id: "virgin-180", brand: "virgin", name: "سويتش 180", price: 207, dataGb: 75, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
+  { id: "virgin-200", brand: "virgin", name: "سويتش 200", price: 230, dataGb: 90, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
+  { id: "virgin-250", brand: "virgin", name: "سويتش 250", price: 287.5, dataGb: 120, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
+  { id: "virgin-300", brand: "virgin", name: "سويتش 300", price: 345, dataGb: 150, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
+  { id: "virgin-365", brand: "virgin", name: "سويتش 365", price: 419.75, dataGb: null, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
+  // Salam: the postpaid plans page (VAT included; priced per 30 days), read in a browser 23 Dec 2026. Solo 179 is
+  // 205.85 (it was 206.43 on 29 Nov), and the page now carries a plan for freelancers.
+  { id: "salam-74", brand: "salam", name: "سولو 74", price: 85.68, dataGb: 20, minutesAr: "450 دقيقة", socialAr: "20 جيجا", smsAr: "450 رسالة", extraAr: "يترحّل لغاية 20 جيجا غير مستخدمة" },
+  { id: "salam-99", brand: "salam", name: "سولو 99", price: 113.85, dataGb: 35, minutesAr: "1,000 دقيقة", socialAr: "بلا حدود", smsAr: "450 رسالة", extraAr: "يترحّل لغاية 20 جيجا غير مستخدمة" },
+  { id: "salam-149", brand: "salam", name: "سولو 149", price: 171.35, dataGb: 59, minutesAr: "بلا حدود", socialAr: "بلا حدود", smsAr: "بلا حدود", extraAr: "يترحّل لغاية 25 جيجا غير مستخدمة" },
+  { id: "salam-179", brand: "salam", name: "سولو 179", price: 205.85, dataGb: 79, minutesAr: "بلا حدود", socialAr: "بلا حدود", smsAr: "بلا حدود", extraAr: "يترحّل لغاية 40 جيجا غير مستخدمة" },
+  { id: "salam-199", brand: "salam", name: "سولو 199", price: 228.85, dataGb: 80, minutesAr: "1,800 دقيقة", socialAr: "بلا حدود", smsAr: "بلا حدود", extraAr: "100 مكالمة دولية، ويترحّل لغاية 40 جيجا غير مستخدمة" },
+  // The page prints this one «شهريا» where the others say «30 يوم» (seen on both readings of 23 Dec): it is counted as printed.
+  { id: "salam-unl", brand: "salam", name: "سولو بلا حدود", price: 412.85, dataGb: null, minutesAr: "بلا حدود", smsAr: "بلا حدود", extraAr: "شريحة بيانات إضافية", byMonth: true },
+  { id: "salam-freelancer", brand: "salam", name: "باقة الفريلانسر", price: 470, dataGb: null, minutesAr: "بلا حدود", smsAr: "بلا حدود", extraAr: "شريحة بيانات إضافية وجهاز ماي فاي" },
+  // Lebara: the postpaid tab of its voice plans page, read in a browser 23 Dec 2026. The page prints each price
+  // before VAT and with it («₠ 92 (+15% قيمة الضريبة)»); the figure here is the one with VAT. It asks a deposit of
+  // one month's fee, returned three months after activation, and says «لا عقود الزاميه».
+  { id: "lebara-60", brand: "lebara", name: "إيزي 60", price: 69, dataGb: 6, minutesAr: "400 دقيقة", socialAr: "6 جيجا" },
+  { id: "lebara-80", brand: "lebara", name: "إيزي 80", price: 92, dataGb: 25, minutesAr: "500 دقيقة", socialAr: "25 جيجا" },
+  { id: "lebara-100", brand: "lebara", name: "إيزي 100", price: 115, dataGb: 35, minutesAr: "1,000 دقيقة", socialAr: "بلا حدود", smsAr: "450 رسالة" },
+  { id: "lebara-130", brand: "lebara", name: "إيزي 130", price: 149.5, dataGb: 55, minutesAr: "1,000 دقيقة", socialAr: "بلا حدود" },
+  { id: "lebara-flex-150", brand: "lebara", name: "إيزي فليكس 150", price: 172.5, dataGb: 60, minutesAr: "1,000 دقيقة محلية ودولية لدول محددة", socialAr: "بلا حدود" },
+  { id: "lebara-200", brand: "lebara", name: "إيزي 200", price: 230, dataGb: 93, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
+  { id: "lebara-290", brand: "lebara", name: "إيزي 290", price: 333.5, dataGb: 150, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
+  // Yaqoot (Zain's digital brand): the local voice packages on its store page («VAT included», «4 Weeks
+  // Validity»), read in a browser 23 Dec 2026. Paid before use and renewed every four weeks: thirteen payments
+  // a year, which is how a year of it is counted below. Named by the page's own names where it prints them.
+  { id: "yaqoot-mini", brand: "yaqoot", name: "ميني X", price: 67, dataGb: 7, minutesAr: "400 دقيقة", socialAr: "7 جيجا", prepaid: true },
+  { id: "yaqoot-x", brand: "yaqoot", name: "X", price: 90, dataGb: 30, minutesAr: "300 دقيقة ورسالة", socialAr: "بلا حدود لسبعة تطبيقات", prepaid: true },
+  { id: "yaqoot-2x", brand: "yaqoot", name: "2X", price: 125, dataGb: 50, minutesAr: "500 دقيقة ورسالة", socialAr: "بلا حدود لسبعة تطبيقات", prepaid: true },
+  { id: "yaqoot-3x", brand: "yaqoot", name: "3X", price: 175, dataGb: 75, minutesAr: "750 دقيقة ورسالة", socialAr: "بلا حدود لسبعة تطبيقات", prepaid: true },
+  { id: "yaqoot-100", brand: "yaqoot", name: "100 جيجا", price: 220.57, dataGb: 100, minutesAr: "1,000 دقيقة ورسالة", socialAr: "بلا حدود لسبعة تطبيقات", prepaid: true },
+  { id: "yaqoot-unl", brand: "yaqoot", name: "بلا حدود", price: 385, dataGb: null, minutesAr: "بلا حدود", prepaid: true },
 ];
 
-/** Companies whose page prices a plan by thirty days, not by the month (see their plans above): a year of it is 365 days of that. */
-const BY_THIRTY_DAYS = new Set(["salam"]);
+/**
+ * Companies whose page prices a plan by a count of days, not by the month (see their plans above): a year of it is
+ * 365 days of that. Salam sells by thirty days; Yaqoot by four weeks, which is thirteen payments a year.
+ */
+const DAYS_A_PAYMENT: Record<string, number> = { salam: 30, yaqoot: 28 };
+/** The days one payment of a plan covers; 0 when it is paid by the calendar month. */
+export const daysOfPlan = (p: MobilePlan): number => (p.byMonth ? 0 : (DAYS_A_PAYMENT[p.brand] ?? 0));
 /** What a plan costs in a year. */
-export const yearOfPlan = (p: MobilePlan): number => p.price * (BY_THIRTY_DAYS.has(p.brand) ? 365 / 30 : 12);
-/** The same by the calendar month, so a plan priced by thirty days is set against one priced by the month on one footing. */
+export const yearOfPlan = (p: MobilePlan): number => p.price * (daysOfPlan(p) ? 365 / daysOfPlan(p) : 12);
+/** The same by the calendar month, so a plan priced by days is set against one priced by the month on one footing. */
 export const monthOfPlan = (p: MobilePlan): number => yearOfPlan(p) / 12;
-/** How a plan's printed price is said beside another's: by the month, or by thirty days where the company sells it so. */
-export const perOfPlan = (p: MobilePlan): string => (BY_THIRTY_DAYS.has(p.brand) ? "كل 30 يوم" : "بالشهر");
+/** How often a plan is paid, in the terms a commitment is kept in: every four weeks, or by the month. */
+export const everyOfPlan = (p: MobilePlan): "four" | "month" => (daysOfPlan(p) === 28 ? "four" : "month");
+/** How a plan's printed price is said beside another's: by the month, or by the days the company sells it by. */
+export const perOfPlan = (p: MobilePlan): string => (daysOfPlan(p) === 28 ? "كل 4 أسابيع" : daysOfPlan(p) === 30 ? "كل 30 يوم" : "بالشهر");
+
+/**
+ * What moving to a plan asks besides its price, in a sentence for the page; empty when its company's page names
+ * nothing. A setup fee is paid once and is not in the yearly saving, so the page says it beside the saving.
+ */
+export function joinNoteOf(p: MobilePlan): string {
+  const brand = MOBILE_BRANDS.find((b) => b.id === p.brand);
+  return [p.prepaid ? "مسبقة الدفع: تدفعها مقدّم وتجدّدها أنت، بدون فاتورة" : "", brand?.setupFee ? `رسوم تأسيس ${brand.setupFee} ر.س مرة وحدة للخط الجديد` : "", brand?.joinAr ?? ""].filter(Boolean).join("، ");
+}
+
+/** A plan's allowances in one line, as its page words them. */
+export function planLineOf(p: MobilePlan): string {
+  return [p.dataGb == null ? "إنترنت بلا حدود" : `${p.dataGb} جيجا`, p.minutesAr, p.socialAr ? `سوشال ${p.socialAr}` : "", p.extraAr ?? ""].filter(Boolean).join("، ");
+}
+
+/**
+ * Ways to pay less for a phone line besides a cheaper plan (23 Dec 2026, the owner: «and way to save more
+ * money»). Each is a fact from a page named beside it, read on the day it carries; none is a promise of a figure.
+ */
+export const MOBILE_TIPS: { titleAr: string; bodyAr: string; sources: { url: string; labelAr: string }[]; readOn: string }[] = [
+  {
+    titleAr: "اعرف استهلاكك قبل ما تختار",
+    bodyAr: "افتح تطبيق شركتك وشوف كم جيجا استهلكت في آخر ثلاث فواتير، واختر الباقة اللي تغطيها بس. متوسط استهلاك الفرد في المملكة 53 جيجا بالشهر.",
+    sources: [{ url: "https://www.cst.gov.sa/en/media-center/news/N2026071901", labelAr: "هيئة الاتصالات: تقرير إنترنت السعودية 2025" }],
+    readOn: "2026-11-30",
+  },
+  {
+    titleAr: "الدفع كل 4 أسابيع يعني 13 دفعة بالسنة",
+    bodyAr: "باقة تتجدد كل 4 أسابيع أو كل 30 يوم تندفع أكثر من 12 مرة بالسنة. نحسب لك كل باقة على السنة كاملة، عشان المقارنة تكون عادلة.",
+    sources: [
+      { url: "https://yaqoot.sa/en", labelAr: "ياقوت" },
+      { url: "https://salam.sa/dxp/ar/consumer/mobile/postpaid", labelAr: "سلام" },
+    ],
+    readOn: READ_ON_6,
+  },
+  {
+    titleAr: "احسب اللي ينضاف مرة وحدة",
+    bodyAr: "موبايلي تاخذ 57.5 ريال رسوم تأسيس على الخط الجديد. ليبارا تطلب تأمين يساوي فاتورة شهر ويرجع بعد 3 شهور، وتقول إنها بدون عقود إلزامية.",
+    sources: [
+      { url: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-200", labelAr: "موبايلي" },
+      { url: "https://lebara.sa/ar/number-booking-new/voice-plans?category=postpaid", labelAr: "ليبارا" },
+    ],
+    readOn: READ_ON_6,
+  },
+  {
+    titleAr: "الإنترنت اللي ما استخدمته ممكن يترحّل",
+    bodyAr: "باقات سلام ترحّل من 20 إلى 40 جيجا غير مستخدمة، وموبايلي 200 ترحّلها شهر. لو استهلاكك يتغيّر من شهر لشهر، باقة أصغر مع ترحيل تكفيك.",
+    sources: [
+      { url: "https://salam.sa/dxp/ar/consumer/mobile/postpaid", labelAr: "سلام" },
+      { url: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-200", labelAr: "موبايلي" },
+    ],
+    readOn: READ_ON_6,
+  },
+  {
+    titleAr: "رقمك يبقى معك لو غيّرت الشركة",
+    bodyAr: "تطلب نقل الرقم من الشركة الجديدة، واللي عليك من فواتير تسدده بعد النقل. والتبديل تسويه أنت: احنا نقترح بس.",
+    sources: [{ url: "https://www.cst.gov.sa/en/regulations-and-licenses/regulations/Document-1609", labelAr: "هيئة الاتصالات: تنظيمات نقل الأرقام" }],
+    readOn: "2026-11-29",
+  },
+];
 
 /** How much internet he needs a month; null: unlimited. */
 export const NEEDS: { gb: number | null; label: string }[] = [
