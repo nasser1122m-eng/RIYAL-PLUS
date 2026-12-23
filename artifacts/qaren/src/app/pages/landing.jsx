@@ -1,10 +1,14 @@
-// The site's front page: what ريال+ does, said simply, and one way in: «جرّب ريال+». The app is the next layer
+// The site's front page: what ريال+ does, said simply, and one way in: «ابدأ الآن». The app is the next layer
 // (/app). 10 Dec 2026: the app is two things, the cards adviser and commitments, and neither needs a statement;
 // this page says those two. The figures in the phone and the pictures are what the app itself answered for one
 // example (6,800 riyals a month of spending; three commitments), and say they are an example.
-import { ArrowLeft, CreditCard, LockKeyhole, Pencil, Plus, Repeat, Sparkles, UserRoundX } from "lucide-react";
+// 23 Dec 2026: the button says «ابدأ الآن», and under the first screen sits what people who tried it said.
+// Those words come from lib/reviews.js, which holds real people's words only; while it is empty the section
+// is not drawn.
+import { ArrowLeft, CreditCard, LockKeyhole, Pencil, Plus, Quote, Repeat, Sparkles, UserRoundX } from "lucide-react";
 import { Link } from "wouter";
 import Logo from "@/app/components/Logo";
+import { REVIEWS } from "@/app/lib/reviews";
 
 const APP = "/app/cards";
 
@@ -82,9 +86,35 @@ function Phone() {
 
 const Try = ({ className = "" }) => (
   <Link href={APP} className={`btn-coral focus-ring min-h-[52px] px-8 text-[16px] ${className}`} data-testid="try-app">
-    جرّب ريال+ <ArrowLeft className="h-4 w-4" />
+    ابدأ الآن <ArrowLeft className="h-4 w-4" />
   </Link>
 );
+
+function Reviews() {
+  if (!REVIEWS.length) return null;
+  return (
+    <section className="relative mx-auto w-full max-w-[1080px] px-5 pb-14" aria-labelledby="reviews-title" data-testid="reviews">
+      <h2 id="reviews-title" className="text-[24px] font-bold sm:text-[30px]">وش قالوا اللي جرّبوه</h2>
+      <ul className="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 [scrollbar-width:none] md:grid md:grid-cols-3 md:overflow-visible md:pb-0 [&::-webkit-scrollbar]:hidden">
+        {REVIEWS.map(({ text, name, about }) => (
+          <li key={`${name}:${text}`} className="panel flex w-[84%] shrink-0 snap-start flex-col p-6 md:w-auto" data-testid="review">
+            <Quote className="h-6 w-6 text-brand" aria-hidden />
+            <blockquote className="mt-3 flex-1 text-[15.5px] leading-[1.9] text-ink">{text}</blockquote>
+            <footer className="mt-5 flex items-center gap-3 border-t border-ink/[0.06] pt-4">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FFE9B8] text-[15px] font-bold text-[#8A5A00]" aria-hidden>
+                {name.trim().charAt(0)}
+              </span>
+              <div className="min-w-0">
+                <p className="text-[14px] font-bold">{name}</p>
+                {about ? <p className="text-[12px] text-ink-faint">{about}</p> : null}
+              </div>
+            </footer>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export default function Landing() {
   return (
@@ -96,7 +126,7 @@ export default function Landing() {
       <header className="relative mx-auto flex w-full max-w-[1080px] items-center justify-between px-5 py-5">
         <Logo className="h-11 w-11" />
         <Link href={APP} className="focus-ring inline-flex min-h-[44px] items-center rounded-full bg-white px-5 text-[13.5px] font-bold text-ink shadow-soft">
-          جرّب ريال+
+          ابدأ الآن
         </Link>
       </header>
 
@@ -125,6 +155,8 @@ export default function Landing() {
             </span>
           </div>
         </section>
+
+        <Reviews />
 
         <section className="relative mx-auto w-full max-w-[1080px] px-5 pb-14">
           <div className="grid grid-cols-3 divide-x divide-x-reverse divide-white/10 rounded-[30px] bg-ink px-2 py-6 text-center text-white">
