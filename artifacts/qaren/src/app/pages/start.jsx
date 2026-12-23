@@ -1,8 +1,9 @@
 // The start journey (23 Dec 2026, the owner's order): his name; what he spends a month, typed or read from a
 // statement on his device; the cards he holds; his commitments and subscriptions; then one figure, what he can
-// save a year from both, with one saving named for free and the rest behind «افتح نتيجتي بـ 15 ريال».
+// save a year from both, with one saving named for free and the rest behind «افتح نتيجتي بـ 15 ريال», and
+// under that button the golden guarantee in the owner's words: «إذا ما وفّرنا عليك، ترجع لك فلوسك».
 // The payment is not open: the button counts the press (no name, no figure), says so plainly, and opens the
-// result. Everything he answers is kept on his device, where the two sections of the app read it.
+// result. Someone whose saving is small is asked no price and shown no guarantee: his details simply open. Everything he answers is kept on his device, where the two sections of the app read it.
 // Drawn on the front page's dark stage, one narrow column, one step a screen.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -341,7 +342,7 @@ function TotalStep({ name, onOpen }) {
         if (!alive) return;
         const got = totalsOf(page, itemsOf(subs), itemsOf(alternatives));
         setTotals(got);
-        if (got.year > 0) count("plus_offer_seen");
+        if (got.offer) count("plus_offer_seen");
       } catch {
         if (alive) setFailed(true);
       }
@@ -388,7 +389,7 @@ function TotalStep({ name, onOpen }) {
     );
   }
 
-  const locked = [totals.cardsYear > 0 && "أي بطاقات تاخذ، ووين تدفع بكل وحدة", totals.subsYear > 0 && "الباقة الأرخص لكل التزام، وكيف تبدّل لها"].filter(Boolean);
+  const inside = [totals.cardsYear > 0 && "أي بطاقات تاخذ، ووين تدفع بكل وحدة", totals.subsYear > 0 && "الباقة الأرخص لكل التزام، وكيف تبدّل لها"].filter(Boolean);
 
   return (
     <>
@@ -425,9 +426,9 @@ function TotalStep({ name, onOpen }) {
       )}
 
       <ul className="mt-2.5 space-y-2" aria-label="اللي في نتيجتك">
-        {locked.map((line) => (
+        {inside.map((line) => (
           <li key={line} className={`${glass} flex items-center gap-3 px-4 py-3.5`}>
-            <Lock className="h-4 w-4 shrink-0 text-white/45" />
+            {totals.offer ? <Lock className="h-4 w-4 shrink-0 text-white/45" /> : <Check className="h-4 w-4 shrink-0 text-[#FFD98A]" />}
             <span className="text-[13.5px] font-bold text-white/75">{line}</span>
           </li>
         ))}
@@ -436,7 +437,14 @@ function TotalStep({ name, onOpen }) {
       {totals.ownUncounted && <p className="mt-3 text-[12px] leading-[1.8] text-white/45">بطاقاتك نقاط أو أميال والبنك ما ينشر قيمتها بالريال، فحسبنا الفرق كأنها ما ترجّع ريالات.</p>}
 
       <Foot>
-        {pressed ? (
+        {!totals.offer ? (
+          <>
+            <button type="button" onClick={onOpen} className={primary} data-testid="open-result">
+              ورّني التفاصيل <ArrowLeft className="h-[18px] w-[18px]" />
+            </button>
+            <p className="pt-2.5 text-center text-[12px] leading-[1.8] text-white/40">تقدير من الأرقام اللي كتبتها. العائد والسعر الفعلي حسب شروط البنوك والشركات.</p>
+          </>
+        ) : pressed ? (
           <div className={`${glass} p-5 text-center`} data-testid="not-open-yet">
             <p className="text-[18px] font-bold">الدفع ما فتح بعد</p>
             <p className="mt-2 text-[13.5px] leading-[1.85] text-white/65">لأنك من أوائل اللي جرّبوا ريال+، نتيجتك مفتوحة لك بدون مقابل. ما أخذنا منك أي مبلغ ولا بيانات دفع.</p>
@@ -457,6 +465,13 @@ function TotalStep({ name, onOpen }) {
             >
               افتح نتيجتي بـ {PRICE} ريال <ArrowLeft className="h-[18px] w-[18px]" />
             </button>
+            {/* the owner's words, under the payment (30 Nov 2026, and again 23 Dec 2026) */}
+            <p className="!mt-3 flex items-center justify-center gap-2.5 rounded-[20px] border border-[#FFD98A]/40 bg-[#FFD98A]/[0.09] px-4 py-3.5 text-[14px] leading-[1.7]" data-testid="guarantee">
+              <ShieldCheck className="h-[22px] w-[22px] shrink-0 text-[#FFD98A]" />
+              <span>
+                <b className="text-[#FFD98A]">ضمان ذهبي:</b> إذا ما وفّرنا عليك، ترجع لك فلوسك.
+              </span>
+            </p>
             <p className="pt-2.5 text-center text-[12px] leading-[1.8] text-white/40">تقدير من الأرقام اللي كتبتها. العائد والسعر الفعلي حسب شروط البنوك والشركات.</p>
           </>
         )}

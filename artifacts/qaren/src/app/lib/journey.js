@@ -10,6 +10,13 @@ export const STEPS = ["name", "spend", "cards", "subs", "total"];
 /** What opening the details is priced at, in riyals. The payment is not open yet: the button counts presses. */
 export const PRICE = 15;
 
+/**
+ * The price, and the golden guarantee under it, are put only to someone whose saving is at least double the
+ * price: 30 riyals a month, the owner's rule of 29 Nov 2026 for the same 15 riyals. Below that the details open
+ * with no price asked: a guarantee of saving has no place beside a saving smaller than what is paid.
+ */
+export const OFFER_FROM_YEAR = PRICE * 2 * 12;
+
 /** Where he is in the journey, from what is kept on the device. */
 export const journeyOf = (user) => (user?.journey && typeof user.journey === "object" ? user.journey : {});
 
@@ -48,6 +55,8 @@ export function totalsOf(page, subs = [], alternatives = []) {
   const top = rows[0] ? { name: rows[0].sub.name, year: Math.round(Number(rows[0].best.savings_per_year || 0)) } : null;
   return {
     year: cardsYear + subsYear,
+    // Whether the price is put to him (see OFFER_FROM_YEAR).
+    offer: cardsYear + subsYear >= OFFER_FROM_YEAR,
     month: Math.floor((cardsYear + subsYear) / 12),
     cardsYear,
     subsYear,
