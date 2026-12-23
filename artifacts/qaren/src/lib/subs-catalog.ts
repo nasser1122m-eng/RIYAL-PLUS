@@ -406,10 +406,20 @@ export function cheaperMatches(his: MobilePlan, needGb?: number | null, limit = 
     if (yearly < floor) continue;
     all.push({ plan, ...match, yearly });
   }
-  const order = (a: PlanMatch, b: PlanMatch) =>
+  return onePerCompany(all, his.brand, limit, (m) => (his.abroad && m.plan.abroad ? 1 : 0));
+}
+
+/**
+ * Of the plans that passed their floors: the nearest first, then his own company's, then the ones `kin` puts
+ * forward, then the one that differs in fewer things, then the biggest saving; one per company. When there are more
+ * than `limit`, the last place goes to the biggest saving left.
+ */
+function onePerCompany<M extends { plan: { brand: string }; tier: PlanTier; differsAr: string[]; yearly: number }>(all: M[], hisBrand: string, limit: number, kin: (m: M) => number): M[] {
+  const order = (a: M, b: M) =>
     TIER_RANK[a.tier] - TIER_RANK[b.tier] ||
-    Number(b.plan.brand === his.brand) - Number(a.plan.brand === his.brand) ||
-    (his.abroad ? Number(Boolean(b.plan.abroad)) - Number(Boolean(a.plan.abroad)) : 0) ||
+    Number(b.plan.brand === hisBrand) - Number(a.plan.brand === hisBrand) ||
+    kin(b) - kin(a) ||
+    a.differsAr.length - b.differsAr.length ||
     b.yearly - a.yearly;
   const seen = new Set<string>();
   const each = all.sort(order).filter((m) => (seen.has(m.plan.brand) ? false : (seen.add(m.plan.brand), true)));
@@ -442,45 +452,149 @@ export const TIER_AR: Record<PlanTier, string> = { same: "نفس باقتك أو
  */
 export interface NetPlan {
   id: string;
-  brand: "stc" | "mobily";
+  brand: "stc" | "mobily" | "go" | "zain";
   name: string;
+  /** Fibre into the home, or 5G through the air: a 5G speed rests on the signal at his address. */
+  tech: "fibre" | "5g";
   /** Download speed, megabits a second, «up to» as the company words it. */
   mbps: number;
-  /** Riyals a month, the regular price. */
+  /** Riyals a month, the regular price; for a plan paid ahead, its total spread over its months. */
   price: number;
   tie?: number;
   forNew?: boolean;
   intro?: { price: number; months: number; until: string };
+  /** Paid ahead in one sum for a count of months, as its page sells it. */
+  upfront?: { months: number; total: number };
+  /** What its page says, or leaves unsaid, that he should know before moving. */
+  noteAr?: string;
+  /** What the plan gives beyond a line of its speed (fibre to each room, an entertainment subscription): he loses it by moving to a plan without. */
+  perkAr?: string;
   source: string;
+  /** The day this plan's page was read, when it is not NET_READ_ON. */
+  readOn?: string;
 }
 const STC_FIBRE = "https://www.stc.com.sa/ar/personal/homepackages/baity-fiber-packages.html";
-const MOBILY_FIBRE = "https://mobily.com.sa/web/en/personal/home/fiber-postpaid";
+const MOBILY_FIBRE = "https://www.mobily.com.sa/web/en/personal/home/fiber-postpaid/fiber-postpaid";
+const GO_FIBRE = "https://www.go.com.sa/en/ftth-postpaid-product";
+const ZAIN_5G = "https://shop.sa.zain.com/home-plans/5g/postpaid-5g-home-plans";
 export const NET_READ_ON = "2026-11-29";
+/** The companies whose home internet prices are here, as the page names them. */
+export const NET_BRANDS: Record<NetPlan["brand"], string> = { stc: "stc", mobily: "موبايلي", go: "GO", zain: "زين" };
+/**
+ * 23 Dec 2026 (the owner: «تجيب قاعدة بيانات لانترنت البيت»). His computer's browser was not connected that evening,
+ * so the pages were fetched, not opened: a fetch answers with the live page or with a stored copy and says which.
+ *
+ *  - stc: its site refused the fetch, as it refused the browser that afternoon. Its two plans keep 29 Nov.
+ *  - Mobily: the list of its fibre plans, a stored copy of the same day («Prices are VAT inclusive»). The offers of
+ *    29 Nov have ended and are gone from here. A search engine's copy of the same page showed the 500 plan at
+ *    285.78 under «End of Year Offer»; the copy that was fetched shows 402.5, which is what stands here.
+ *  - GO: each plan's own page («15% VAT included», «Contract Commitment 12 Months», free setup and modem; its FAQ:
+ *    115 riyals for each month left if he leaves early). The 100 plan came as a copy stored on 6 Dec and the 300
+ *    offer as one stored on 22 Dec; 200 and 500 were live. The 300 price is an offer whose page names no end.
+ *  - Zain 5G: its list page, live («15% VAT Included» on each plan). Its fibre plans are not here: their page
+ *    prints a price with no word on VAT, as on 29 Nov. Its «Black» plan is not here either: its page gives no speed.
+ *  - A plan that is paid ahead for the year (GO's) is never «the same» as one billed by the month, and a plan
+ *    without what his gives besides the line (`perkAr`) is only «close».
+ *  - Not read: Salam (its page is drawn by script, and a fetch sees none of it), stc's 5G, Mobily's 5G.
+ */
 export const NET_PLANS: NetPlan[] = [
-  { id: "stc-fibre-basic", brand: "stc", name: "بيتي فايبر بيسك", mbps: 300, price: 287.5, source: STC_FIBRE },
-  { id: "stc-fibre-stream", brand: "stc", name: "بيتي فايبر ستريم", mbps: 500, price: 402.5, source: STC_FIBRE },
-  { id: "mobily-fibre-200", brand: "mobily", name: "فايبر مفوتر 200", mbps: 200, price: 230, tie: 12, forNew: true, source: `${MOBILY_FIBRE}/fiber-postpaid-200` },
-  { id: "mobily-fibre-300", brand: "mobily", name: "فايبر مفوتر 300", mbps: 300, price: 287.5, tie: 12, intro: { price: 172.5, months: 3, until: "2026-12-11" }, source: "https://www.mobily.com.sa/web/en/personal/home/fiber-postpaid/fiber-postpaid-300" },
-  { id: "mobily-fibre-400", brand: "mobily", name: "فايبر مفوتر 400", mbps: 400, price: 345, tie: 12, intro: { price: 207, months: 3, until: "2026-12-11" }, source: `${MOBILY_FIBRE}/fiber-postpaid-400` },
-  { id: "mobily-fibre-500", brand: "mobily", name: "فايبر مفوتر 500", mbps: 500, price: 402.5, tie: 12, intro: { price: 241.5, months: 3, until: "2026-12-11" }, source: `${MOBILY_FIBRE}/fiber-postpaid-500` },
+  { id: "stc-fibre-basic", brand: "stc", name: "بيتي فايبر بيسك", tech: "fibre", mbps: 300, price: 287.5, source: STC_FIBRE },
+  { id: "stc-fibre-stream", brand: "stc", name: "بيتي فايبر ستريم", tech: "fibre", mbps: 500, price: 402.5, source: STC_FIBRE },
+  { id: "mobily-fibre-200", brand: "mobily", name: "فايبر مفوتر 200", tech: "fibre", mbps: 200, price: 230, tie: 12, forNew: true, source: MOBILY_FIBRE, readOn: READ_ON_6 },
+  { id: "mobily-fibre-300", brand: "mobily", name: "فايبر مفوتر 300", tech: "fibre", mbps: 300, price: 287.5, tie: 12, source: MOBILY_FIBRE, readOn: READ_ON_6 },
+  { id: "mobily-fibre-400", brand: "mobily", name: "فايبر مفوتر 400", tech: "fibre", mbps: 400, price: 345, tie: 12, source: MOBILY_FIBRE, readOn: READ_ON_6 },
+  { id: "mobily-fibre-500", brand: "mobily", name: "فايبر مفوتر 500", tech: "fibre", mbps: 500, price: 402.5, tie: 12, source: MOBILY_FIBRE, readOn: READ_ON_6 },
+  { id: "mobily-fibre-gamers", brand: "mobily", name: "فايبر قيمرز", tech: "fibre", mbps: 500, price: 402.5, source: MOBILY_FIBRE, readOn: READ_ON_6 },
+  { id: "mobily-fibre-1000", brand: "mobily", name: "فايبر مفوتر 1 جيجا", tech: "fibre", mbps: 1000, price: 920, source: MOBILY_FIBRE, readOn: READ_ON_6 },
+  { id: "mobily-fttr-400", brand: "mobily", name: "FTTR 400", tech: "fibre", mbps: 400, price: 402.5, perkAr: "ألياف لكل غرفة", source: MOBILY_FIBRE, readOn: READ_ON_6 },
+  { id: "mobily-fttr-500", brand: "mobily", name: "FTTR 500", tech: "fibre", mbps: 500, price: 460, perkAr: "ألياف لكل غرفة", source: MOBILY_FIBRE, readOn: READ_ON_6 },
+  { id: "mobily-fttr-1000", brand: "mobily", name: "FTTR 1 جيجا", tech: "fibre", mbps: 1000, price: 920, perkAr: "ألياف لكل غرفة", source: MOBILY_FIBRE, readOn: READ_ON_6 },
+  { id: "go-fibre-100", brand: "go", name: "فايبر مفوتر 100", tech: "fibre", mbps: 100, price: 189, tie: 12, source: `${GO_FIBRE}/FTTH_POST_100_D_N`, readOn: "2026-12-06" },
+  { id: "go-fibre-200", brand: "go", name: "فايبر مفوتر 200", tech: "fibre", mbps: 200, price: 239, tie: 12, source: `${GO_FIBRE}/FTTH_POST_200_D_N`, readOn: READ_ON_6 },
+  { id: "go-fibre-300", brand: "go", name: "فايبر مفوتر 300", tech: "fibre", mbps: 300, price: 239, tie: 12, noteAr: "سعر عرض، وصفحته ما تذكر متى ينتهي", source: `${GO_FIBRE}/FTTH_300_OFFER2026Q4`, readOn: "2026-12-22" },
+  { id: "go-fibre-500", brand: "go", name: "فايبر مفوتر 500", tech: "fibre", mbps: 500, price: 389, tie: 12, source: `${GO_FIBRE}/FTTH_POST_500_API_D`, readOn: READ_ON_6 },
+  { id: "go-fibre-300-year", brand: "go", name: "فايبر مسبق الدفع 300", tech: "fibre", mbps: 300, price: 219.08, upfront: { months: 12, total: 2628.9 }, source: "https://www.go.com.sa/en/ftth-prepaid-plans", readOn: READ_ON_6 },
+  { id: "zain-5g-basic", brand: "zain", name: "5G+ Home Basic", tech: "5g", mbps: 100, price: 239, source: ZAIN_5G, readOn: READ_ON_6 },
+  { id: "zain-5g-home", brand: "zain", name: "5G+ Home", tech: "5g", mbps: 200, price: 299, perkAr: "اشتراك ترفيه مجاني و YouTube Premium", source: ZAIN_5G, readOn: READ_ON_6 },
+  { id: "zain-5g-gaming", brand: "zain", name: "5G+ Home Gaming", tech: "5g", mbps: 300, price: 299, perkAr: "اشتراك ترفيه مجاني", source: ZAIN_5G, readOn: READ_ON_6 },
+  { id: "zain-5g-prime", brand: "zain", name: "5G+ Home Prime", tech: "5g", mbps: 300, price: 329, perkAr: "اشتراكين ترفيه مجاناً و YouTube Premium", source: ZAIN_5G, readOn: READ_ON_6 },
 ];
+/** The day a home internet plan's page was read. */
+export const readOnOfNet = (p: NetPlan): string => p.readOn ?? NET_READ_ON;
 /** The speeds he may say are enough for him: the ones a price was read for. */
-export const NET_SPEEDS: number[] = [200, 300, 400, 500];
+export const NET_SPEEDS: number[] = [100, 200, 300, 400, 500, 1000];
 
+/**
+ * The fibre plans the talk with his own company is built on (lib/negotiate.ts, talkOf): stc's and Mobily's as their
+ * pages stood on 29 Nov 2026, with the new subscriber's prices those pages gave until 11 Dec. The talk is not on the
+ * site since it was cut to two sections (23 Dec 2026), so it keeps the reading it was written and tested on; when
+ * it returns it moves to NET_PLANS. The page's own suggestions never read this list: they are netMatches, below.
+ */
+const MOBILY_FIBRE_PLAN = "https://mobily.com.sa/web/en/personal/home/fiber-postpaid";
+const NET_TALK_PLANS: NetPlan[] = [
+  { id: "stc-fibre-basic", brand: "stc", name: "بيتي فايبر بيسك", tech: "fibre", mbps: 300, price: 287.5, source: STC_FIBRE },
+  { id: "stc-fibre-stream", brand: "stc", name: "بيتي فايبر ستريم", tech: "fibre", mbps: 500, price: 402.5, source: STC_FIBRE },
+  { id: "mobily-fibre-200", brand: "mobily", name: "فايبر مفوتر 200", tech: "fibre", mbps: 200, price: 230, tie: 12, forNew: true, source: `${MOBILY_FIBRE_PLAN}/fiber-postpaid-200` },
+  { id: "mobily-fibre-300", brand: "mobily", name: "فايبر مفوتر 300", tech: "fibre", mbps: 300, price: 287.5, tie: 12, intro: { price: 172.5, months: 3, until: "2026-12-11" }, source: "https://www.mobily.com.sa/web/en/personal/home/fiber-postpaid/fiber-postpaid-300" },
+  { id: "mobily-fibre-400", brand: "mobily", name: "فايبر مفوتر 400", tech: "fibre", mbps: 400, price: 345, tie: 12, intro: { price: 207, months: 3, until: "2026-12-11" }, source: `${MOBILY_FIBRE_PLAN}/fiber-postpaid-400` },
+  { id: "mobily-fibre-500", brand: "mobily", name: "فايبر مفوتر 500", tech: "fibre", mbps: 500, price: 402.5, tie: 12, intro: { price: 241.5, months: 3, until: "2026-12-11" }, source: `${MOBILY_FIBRE_PLAN}/fiber-postpaid-500` },
+];
 /** Published fibre plans that give at least a speed for less than he pays a month, the cheapest first; one per company. */
 export function netPlansFor(needMbps: number, under: number, notNewAt: string | null = null, limit = 2): NetPlan[] {
   const seen = new Set<string>();
-  return NET_PLANS.filter((p) => p.mbps >= needMbps && p.price < under - 0.5 && !(p.forNew && p.brand === notNewAt))
+  return NET_TALK_PLANS.filter((p) => p.mbps >= needMbps && p.price < under - 0.5 && !(p.forNew && p.brand === notNewAt))
     .sort((a, b) => a.price - b.price || b.mbps - a.mbps)
     .filter((p) => (seen.has(p.brand) ? false : (seen.add(p.brand), true)))
     .slice(0, limit);
 }
-/** The price a company gives a new subscriber for his first months at a speed, while its page's offer still runs. */
+/** The price a company gave a new subscriber for his first months at a speed, while its page's offer still ran. */
 export function netIntroFor(needMbps: number, today: string): NetPlan | null {
-  return NET_PLANS.filter((p) => p.intro && p.intro.until >= today && p.mbps >= needMbps).sort((a, b) => a.mbps - b.mbps)[0] ?? null;
+  return NET_TALK_PLANS.filter((p) => p.intro && p.intro.until >= today && p.mbps >= needMbps).sort((a, b) => a.mbps - b.mbps)[0] ?? null;
 }
 
-/** The kinds of subscription people pay for, in the order the page shows them (after the phone line). */
+/**
+ * A cheaper home internet plan weighed against his own, in the three levels a phone plan is weighed in (planMatch):
+ * «same» is his speed or more over the same kind of line; «near» is within a tenth of his speed, or fibre in place
+ * of his 5G (it needs fibre at his address); «close» is a lower speed, down to half his, offered only for a big
+ * difference in price. A 5G plan is never offered in place of fibre: the air is not a wire.
+ */
+export interface NetMatch {
+  plan: NetPlan;
+  tier: PlanTier;
+  differsAr: string[];
+  yearly: number;
+}
+export function netMatches(his: NetPlan, wantMbps?: number, limit = 3): NetMatch[] {
+  const year = his.price * 12;
+  const wants = wantMbps ?? his.mbps;
+  const all: NetMatch[] = [];
+  for (const plan of NET_PLANS) {
+    if (plan.id === his.id || (plan.forNew && plan.brand === his.brand)) continue;
+    if (his.tech === "fibre" && plan.tech === "5g") continue;
+    const share = plan.mbps / wants;
+    if (share < 0.5) continue;
+    let tier: PlanTier = share >= 1 ? "same" : share >= 0.9 ? "near" : "close";
+    const differsAr: string[] = [];
+    if (share < 1) differsAr.push(`السرعة ${plan.mbps} ميجا بدل ${wants}، لو تكفي بيتك`);
+    if (his.tech === "5g" && plan.tech === "fibre") {
+      tier = worse(tier, "near");
+      differsAr.push("ألياف بدل 5G، وتحتاج تغطية ألياف في عنوانك");
+    }
+    if (plan.upfront && !his.upfront) {
+      tier = worse(tier, "near");
+      differsAr.push(`تندفع مقدّم ${money(plan.upfront.total)} ر.س عن ${plan.upfront.months} شهر، مو بالشهر`);
+    }
+    if (his.perkAr && his.perkAr !== plan.perkAr) {
+      tier = worse(tier, "close");
+      differsAr.push(`باقتك معها ${his.perkAr}`);
+    }
+    const yearly = Math.round((his.price - plan.price) * 12 * 100) / 100;
+    if (yearly < (tier === "close" ? bigSaving(year) : plan.brand === his.brand ? 12 : LIKE_MIN_YEARLY)) continue;
+    all.push({ plan, tier, differsAr, yearly });
+  }
+  return onePerCompany(all, his.brand, limit, () => 0);
+}
+
 export type SubKind = "video" | "music" | "cloud" | "games" | "delivery" | "apps";
 export const SUB_KINDS: { id: SubKind; nameAr: string; titleAr: string }[] = [
   { id: "video", nameAr: "المشاهدة", titleAr: "اشتراكات المشاهدة" },
@@ -1126,6 +1240,8 @@ export interface AltPlan {
 }
 export interface Alt extends Brand {
   bill: AltBill;
+  /** The words that find its branches on Google Maps (mapsSearch). */
+  mapsQuery?: string;
   /** The branches the prices were read at, when they differ by branch. */
   whereAr?: string;
   plans: AltPlan[];
@@ -1137,6 +1253,7 @@ export const ALTS: Alt[] = [
     nameAr: "وقت اللياقة",
     logo: null,
     bill: "gym",
+    mapsQuery: "وقت اللياقة Fitness Time",
     readOn: READ_ON_3,
     source: "https://join.fitnesstime.com.sa/ar-sa",
     whereAr: "قرطبة اكسبرس، الخليج برو، حطين فتنس",
@@ -1155,6 +1272,7 @@ export const ALTS: Alt[] = [
     tile: "Gym Nation",
     logo: null,
     bill: "gym",
+    mapsQuery: "GymNation",
     readOn: READ_ON_4,
     source: "https://gymnation.com/en-sa/gymsnearme/qurtubah-mens/",
     whereAr: "فرع قرطبة، رجال وسيدات",
@@ -1170,11 +1288,16 @@ export const ALTS: Alt[] = [
     tile: "Pure Gym",
     logo: null,
     bill: "gym",
-    readOn: READ_ON_4,
+    mapsQuery: "PureGym",
+    // 23 Dec 2026: its membership page fetched again: the monthly «from» prices stand, and it prints the fixed
+    // twelve months «From 1,824» (Core) and «From 2,299» (Plus), each «+ joining fee» with no amount.
+    readOn: READ_ON_6,
     source: "https://ksa.puregymarabia.com/en-gb/membership-options",
     plans: [
       { id: "pg-core", nameAr: "Core", lineAr: "بدون التزام، ومعه رسوم انضمام", price: 242, per: "month", from: true },
       { id: "pg-plus", nameAr: "Plus", lineAr: "كل الفروع، ومعه رسوم انضمام", price: 305, per: "month", from: true },
+      { id: "pg-core-12", nameAr: "Core · سنة", lineAr: "نادٍ واحد، ومعه رسوم انضمام", price: 1824, per: "year", from: true },
+      { id: "pg-plus-12", nameAr: "Plus · سنة", lineAr: "كل الفروع، ومعه رسوم انضمام", price: 2299, per: "year", from: true },
     ],
   },
   {
@@ -1182,6 +1305,7 @@ export const ALTS: Alt[] = [
     nameAr: "بودي ماسترز",
     logo: null,
     bill: "gym",
+    mapsQuery: "بودي ماسترز Body Masters",
     readOn: READ_ON_3,
     source: "https://www.bodymasters.com.sa/ar/membership-application",
     whereAr: "نادي الصحافة",
@@ -1211,6 +1335,46 @@ export const ALTS: Alt[] = [
   },
 ];
 export const altsOf = (bill: AltBill): Alt[] => ALTS.filter((a) => a.bill === bill);
+
+/**
+ * A Google Maps search for a place by its name (23 Dec 2026, the owner: «النوادي و تربطها بقوقل ماب للمستخدم و يشوف
+ * وش اقرب واحد»). Maps itself centres the search on where he is and lists the nearest branches first; nothing of
+ * his place passes through us, and no key is needed. The address is Google's own documented form for a search.
+ */
+export const mapsSearch = (query: string): string => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+/** Every gym near him, whatever its name. */
+export const GYMS_NEARBY = mapsSearch("نادي رياضي");
+
+/**
+ * Ways to pay less for what he watches and listens to (23 Dec 2026, the owner: «المشاهده… و الموسيقى نفسها»), beside
+ * the yearly price, the plan under his and the bundle that the suggestions already carry. Each is from the page of
+ * the company that sells it. Left out on purpose: the stores that sell a shared account or a place in one for a few
+ * riyals. They are not the service's sellers, the service's own terms close such accounts, and the buyer has no one
+ * to ask his money back from.
+ */
+export const STREAM_TIPS: { kinds: ("video" | "music")[]; titleAr: string; bodyAr: string; sources: { url: string; labelAr: string }[]; readOn: string }[] = [
+  {
+    kinds: ["video", "music"],
+    titleAr: "إنترنت بيتك ممكن يعطيك الاشتراك",
+    bodyAr: "باقة زين «فايبر هوم» معها اشتراك مجاني تختاره من شاهد VIP و OSN+ و StarzPlay و أنغامي و Disney+ و Amazon Prime، ومعه YouTube Premium، لمدة 18 شهر من الاشتراك. لو إنترنت بيتك من زين، لا تدفع الاشتراك مرتين.",
+    sources: [{ url: "https://shop.sa.zain.com/product/fiber-home", labelAr: "زين: فايبر هوم" }],
+    readOn: READ_ON_6,
+  },
+  {
+    kinds: ["video"],
+    titleAr: "ثلاث خدمات في باقة وحدة",
+    bodyAr: BUNDLE.textAr,
+    sources: [{ url: BUNDLE.source, labelAr: "شاهد" }],
+    readOn: READ_ON_4,
+  },
+  {
+    kinds: ["music"],
+    titleAr: "العائلي أرخص لو أنتم أكثر من واحد",
+    bodyAr: "أنغامي بلس العائلي 29.99 ر.س لستة حسابات، والفردي 19.99. اثنين من نفس البيت يدفعون أقل على العائلي.",
+    sources: [{ url: "https://www.anghami.com/plus", labelAr: "أنغامي" }],
+    readOn: READ_ON_4,
+  },
+];
 
 /** How long after its reading an offer price is still shown as today's. */
 export const OFFER_FRESH_DAYS = 14;

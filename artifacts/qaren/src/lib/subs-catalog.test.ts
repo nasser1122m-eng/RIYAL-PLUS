@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_PLANS, NET_SPEEDS, OFFER_FRESH_DAYS, POWER, READ_ON, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, altRows, altsOf, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, isGymOffer, monthOfPlan, netIntroFor, netPlansFor, nextDue, offerFresh, offerLive, perOfPlan, yearOfPlan, powerAfter, serviceTips, servicesOf, MOBILE_TIPS, everyOfPlan, joinNoteOf, planLineOf, readOnOfPlan, cheaperMatches, planMatch, bigSaving, LIKE_MIN_YEARLY } from "./subs-catalog";
+import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_PLANS, NET_SPEEDS, OFFER_FRESH_DAYS, POWER, READ_ON, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, altRows, altsOf, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, isGymOffer, monthOfPlan, netIntroFor, netPlansFor, nextDue, offerFresh, offerLive, perOfPlan, yearOfPlan, powerAfter, serviceTips, servicesOf, MOBILE_TIPS, everyOfPlan, joinNoteOf, planLineOf, readOnOfPlan, cheaperMatches, planMatch, bigSaving, LIKE_MIN_YEARLY, NET_BRANDS, netMatches, readOnOfNet, mapsSearch, GYMS_NEARBY, STREAM_TIPS } from "./subs-catalog";
 
 const tip = (picked: Record<string, string>, service: string) => serviceTips(picked).find((t) => t.service === service);
 const near = (a: number | null | undefined, b: number) => assert.ok(a != null && Math.abs(a - b) < 0.005, `${a} ≠ ${b}`);
@@ -260,20 +260,23 @@ describe("«بدائل أرخص»: the other sellers of a bill, with the prices 
 
   it("with nothing typed: every plan, the cheapest in a year first", () => {
     const rows = altRows("gym", 0, "2027-03-01");
-    assert.equal(rows.length, 12);
-    assert.deepEqual(rows.slice(0, 4).map((r) => r.plan.id), ["ft-express-12", "gn-core", "pg-core", "gn-plus"]);
-    assert.equal(rows[0].yearly, 1899);
-    assert.equal(rows[1].yearly, 229 * 12);
+    // 23 Dec 2026: PureGym's fixed twelve months («From 1,824», «From 2,299») joined its monthly prices.
+    assert.equal(rows.length, 14);
+    assert.deepEqual(rows.slice(0, 4).map((r) => r.plan.id), ["pg-core-12", "ft-express-12", "pg-plus-12", "gn-core"]);
+    assert.equal(rows[0].yearly, 1824);
+    assert.equal(rows[1].yearly, 1899);
+    assert.equal(rows[3].yearly, 229 * 12);
     assert.ok(rows.every((r) => r.saves === null && !r.onOffer));
     for (let i = 1; i < rows.length; i++) assert.ok(rows[i].yearly >= rows[i - 1].yearly);
   });
 
   it("once he types what he pays: only what costs less, with what he keeps in a year", () => {
     const rows = altRows("gym", 300, "2027-03-01"); // 3,600 a year
-    assert.deepEqual(rows.map((r) => r.plan.id), ["ft-express-12", "gn-core", "pg-core", "gn-plus"]);
-    assert.equal(rows[0].saves, 3600 - 1899);
-    assert.equal(rows[1].saves, 3600 - 2748);
-    assert.equal(rows[3].saves, 600);
+    assert.deepEqual(rows.map((r) => r.plan.id), ["pg-core-12", "ft-express-12", "pg-plus-12", "gn-core", "pg-core", "gn-plus"]);
+    assert.equal(rows[0].saves, 3600 - 1824);
+    assert.equal(rows[1].saves, 3600 - 1899);
+    assert.equal(rows[3].saves, 3600 - 2748);
+    assert.equal(rows[5].saves, 600);
     // He already pays less than the cheapest: nothing is offered.
     assert.deepEqual(altRows("gym", 150, "2027-03-01"), []);
   });
@@ -292,7 +295,9 @@ describe("«بدائل أرخص»: the other sellers of a bill, with the prices 
     assert.ok(fresh.findIndex((r) => r.plan.id === "ft-pro-12") < fresh.findIndex((r) => r.plan.id === "gn-core"));
     const stale = altRows("gym", 0, "2026-12-07");
     assert.equal(stale[0].onOffer, false);
-    assert.equal(stale[0].yearly, 1899);
+    const express = stale.find((r) => r.plan.id === "ft-express-12")!;
+    assert.equal(express.onOffer, false);
+    assert.equal(express.yearly, 1899);
   });
 
   it("cleaning by the visit: counted by the visits he picks a week, 52 weeks", () => {
@@ -436,5 +441,90 @@ describe("a cheaper plan is weighed against his own: the same, nearly the same, 
     const answered = MOBILE_PLANS.filter((p) => cheaperMatches(p).length > 0);
     assert.equal(MOBILE_PLANS.length, 45);
     assert.equal(answered.length, 21);
+  });
+});
+
+describe("home internet as read on 23 Dec 2026: four companies, and a plan weighed against his own", () => {
+  const of = (id: string) => NET_PLANS.find((p) => p.id === id)!;
+  const ids = (id: string) => netMatches(of(id)).map((m) => `${m.plan.id}:${m.tier}`);
+
+  it("every plan has its company, its kind of line, a page and a day", () => {
+    assert.equal(NET_PLANS.length, 20);
+    assert.equal(new Set(NET_PLANS.map((p) => p.id)).size, NET_PLANS.length);
+    for (const p of NET_PLANS) {
+      assert.ok(NET_BRANDS[p.brand], p.id);
+      assert.ok(p.tech === "fibre" || p.tech === "5g", p.id);
+      assert.match(p.source, /^https:\/\//, p.id);
+      assert.match(readOnOfNet(p), /^2026-\d{2}-\d{2}$/, p.id);
+      assert.ok(p.price > 0 && p.mbps > 0, p.id);
+      if (p.upfront) assert.ok(Math.abs(p.price - p.upfront.total / p.upfront.months) < 0.01, `${p.id}: the monthly figure is its total spread over its months`);
+    }
+    // What could not be read again keeps the day it was read.
+    assert.equal(readOnOfNet(of("stc-fibre-basic")), "2026-11-29");
+    assert.equal(readOnOfNet(of("go-fibre-100")), "2026-12-06");
+  });
+
+  it("the same speed over the same kind of line for less is «the same»", () => {
+    assert.deepEqual(ids("stc-fibre-basic").slice(0, 1), ["go-fibre-300:same"]);
+    assert.equal(netMatches(of("stc-fibre-basic"))[0]!.yearly, (287.5 - 239) * 12);
+    assert.ok(ids("mobily-fibre-500").includes("go-fibre-500:same"));
+  });
+
+  it("a lower speed is only «close», said as it is, and offered for a big difference alone", () => {
+    const m = netMatches(of("stc-fibre-stream")).find((x) => x.plan.id === "stc-fibre-basic")!;
+    assert.equal(m.tier, "close");
+    assert.deepEqual(m.differsAr, ["السرعة 300 ميجا بدل 500، لو تكفي بيتك"]);
+    assert.equal(m.yearly, (402.5 - 287.5) * 12);
+    assert.ok(!ids("mobily-fibre-200").some((x) => x.startsWith("go-fibre-100")), "492 a year for half his speed is not a big difference on 2,760");
+    assert.ok(!netMatches(of("mobily-fibre-1000")).some((x) => x.plan.mbps < 500), "never under half his speed");
+  });
+
+  it("a year paid ahead is never «the same», and a plan for new customers is not offered at his own company", () => {
+    const m = netMatches(of("mobily-fibre-200")).find((x) => x.plan.id === "go-fibre-300-year")!;
+    assert.equal(m.tier, "near");
+    assert.match(m.differsAr[0]!, /^تندفع مقدّم 2,628\.90 ر\.س عن 12 شهر/);
+    assert.ok(!ids("mobily-fibre-300").some((x) => x.startsWith("mobily-fibre-200")));
+    assert.ok(ids("stc-fibre-basic").some((x) => x.startsWith("mobily-fibre-200")), "another company's customer is a new one");
+  });
+
+  it("5G is never offered in place of fibre; fibre in place of 5G says what it needs; a lost extra is said", () => {
+    for (const his of NET_PLANS.filter((p) => p.tech === "fibre")) assert.ok(netMatches(his, undefined, 9).every((m) => m.plan.tech === "fibre"), his.id);
+    const toFibre = netMatches(of("zain-5g-basic")).find((m) => m.plan.id === "go-fibre-100")!;
+    assert.equal(toFibre.tier, "near");
+    assert.deepEqual(toFibre.differsAr, ["ألياف بدل 5G، وتحتاج تغطية ألياف في عنوانك"]);
+    const fttr = netMatches(of("mobily-fttr-400")).find((m) => m.plan.id === "mobily-fibre-400")!;
+    assert.equal(fttr.tier, "close", "the same speed without fibre to each room is not his plan");
+    assert.deepEqual(fttr.differsAr, ["باقتك معها ألياف لكل غرفة"]);
+  });
+
+  it("the floors and the order are the phone's: one per company, the nearest first", () => {
+    for (const his of NET_PLANS)
+      for (const m of netMatches(his, undefined, 9)) {
+        assert.ok(m.yearly >= (m.tier === "close" ? bigSaving(his.price * 12) : m.plan.brand === his.brand ? 12 : LIKE_MIN_YEARLY), `${his.id} → ${m.plan.id}`);
+        assert.ok(m.tier === "same" ? m.differsAr.length === 0 : m.differsAr.length > 0, `${his.id} → ${m.plan.id}`);
+      }
+    const list = netMatches(of("stc-fibre-stream"));
+    assert.equal(new Set(list.map((m) => m.plan.brand)).size, list.length);
+    assert.equal(list[0]!.tier, "same");
+    assert.equal(NET_PLANS.filter((p) => netMatches(p).length > 0).length, 18, "18 of the 20 plans are answered on these prices");
+  });
+});
+
+describe("a gym is found on Google Maps, and the other ways to pay less for streaming carry their sources", () => {
+  it("each gym chain has a search that Maps centres on where he is", () => {
+    for (const a of altsOf("gym")) {
+      assert.ok(a.mapsQuery, a.id);
+      assert.match(mapsSearch(a.mapsQuery!), /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=[^ ]+$/);
+    }
+    assert.equal(mapsSearch("PureGym"), "https://www.google.com/maps/search/?api=1&query=PureGym");
+    assert.match(GYMS_NEARBY, /query=%D9%86%D8%A7%D8%AF%D9%8A/);
+  });
+  it("each streaming tip names its kind, its page and its day; no store of shared accounts is among the sources", () => {
+    assert.ok(STREAM_TIPS.some((t) => t.kinds.includes("video")) && STREAM_TIPS.some((t) => t.kinds.includes("music")));
+    for (const t of STREAM_TIPS) {
+      assert.ok(t.sources.length > 0, t.titleAr);
+      for (const src of t.sources) assert.match(src.url, /^https:\/\/(shop\.sa\.zain\.com|shahid\.mbc\.net|www\.anghami\.com)\//, t.titleAr);
+      assert.match(t.readOn, /^2026-\d{2}-\d{2}$/);
+    }
   });
 });

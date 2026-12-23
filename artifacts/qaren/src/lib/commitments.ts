@@ -1,6 +1,6 @@
 import { noteSaved } from "./saved-sync";
 import { merchantKey } from "./daily";
-import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_SPEEDS, READ_ON, READ_ON_3, SERVICES, altRows, TIER_AR, cheaperMatches, everyOfPlan, joinNoteOf, money, nextDue, perOfPlan, planLineOf, readOnOfPlan, serviceTips, wholeRiyals, yearOfPlan, type AltBill } from "./subs-catalog";
+import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_SPEEDS, READ_ON, READ_ON_3, SERVICES, altRows, TIER_AR, cheaperMatches, everyOfPlan, mapsSearch, joinNoteOf, money, nextDue, perOfPlan, planLineOf, readOnOfPlan, serviceTips, wholeRiyals, yearOfPlan, type AltBill } from "./subs-catalog";
 
 /**
  * «التزاماتي» (26 Nov 2026, the owner's brief): everything he pays again and again (subscriptions, the phone, the
@@ -497,6 +497,8 @@ export interface Alternative {
   apply?: Partial<Pick<Commitment, "name" | "amount" | "every" | "ref">>;
   /** The day this alternative's price was read from its company's page. */
   readOn?: string;
+  /** A gym only: a Google Maps search that lists its branches from the nearest to him. */
+  mapsUrl?: string;
   /** A phone plan only: how near it is to his own (lib/subs-catalog.ts, planMatch), as the page names it, and what differs. */
   tier?: "same" | "near" | "close";
   tierAr?: string;
@@ -564,6 +566,7 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string):
           term: r.plan.per === "year" ? "long" : "short",
           source: r.alt.source,
           readOn: r.alt.readOn ?? READ_ON_3,
+          ...(r.alt.mapsQuery ? { mapsUrl: mapsSearch(r.alt.mapsQuery) } : {}),
           apply: r.plan.per === "visit" ? { name: `${r.alt.nameAr}: ${r.plan.nameAr}`, amount: r.price * 2, every: "week" } : { name: `${r.alt.nameAr}: ${r.plan.nameAr}`, amount: r.price, every: r.plan.per === "year" ? "year" : "month" },
         });
       }

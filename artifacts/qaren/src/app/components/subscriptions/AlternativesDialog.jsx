@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@/app/shim/start";
-import { ArrowLeft, CheckCircle2, Loader2, Sparkles } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Loader2, Sparkles, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/app/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
 import { fmtDate, money } from "@/app/lib/format";
 import { suggestAlternatives, switchToAlternative } from "@/app/lib/server-fns";
-import { MOBILE_PLANS, MOBILE_TIPS, planLineOf } from "@/lib/subs-catalog";
+import { GYMS_NEARBY, MOBILE_PLANS, MOBILE_TIPS, SERVICES, STREAM_TIPS, planLineOf } from "@/lib/subs-catalog";
 
 export default function AlternativesDialog({ subscription, open, onOpenChange, onSwitched }) {
   const suggest = useServerFn(suggestAlternatives);
@@ -59,6 +59,11 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
   const currentPrice = Number(subscription?.amount || 0);
   // A phone line carries the other ways of paying less for it, each with the page it comes from (23 Dec 2026).
   const phoneLine = subscription?.picked_kind === "mobile" || subscription?.commit?.ref?.type === "mobile";
+  // A gym: Google Maps finds the branch nearest to him. What he watches or listens to: the other ways to pay less.
+  const gym = subscription?.picked_kind === "gym" || subscription?.commit?.ref?.bill === "gym";
+  const streamKind = ["video", "music"].includes(subscription?.picked_kind) ? subscription.picked_kind : SERVICES.find((service) => service.id === subscription?.commit?.ref?.service)?.kind;
+  const streamTips = STREAM_TIPS.filter((tip) => tip.kinds.includes(streamKind));
+  const tips = phoneLine ? MOBILE_TIPS : streamTips;
   // His own plan as its company's page states it, so each suggestion can be read against it.
   const hisPlan = subscription?.commit?.ref?.type === "mobile" ? MOBILE_PLANS.find((plan) => plan.id === subscription.commit.ref.plan) : null;
 
@@ -126,6 +131,12 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
                       )}
                       <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">{alt.reason}</p>
                       {alt.differs && <p className="mt-1 text-[11px] font-bold leading-relaxed text-ink">الفرق: {alt.differs}.</p>}
+                      {alt.maps_url && (
+                        <a href={alt.maps_url} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-bold text-brand-deep underline underline-offset-4">
+                          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                          أقرب فرع لك على خرائط قوقل
+                        </a>
+                      )}
                       {alt.read_on && <p className="mt-1 text-[10.5px] text-ink-faint">قرأنا السعر من صفحة الشركة {fmtDate(alt.read_on)}.</p>}
                     </div>
                     <div className="shrink-0 text-end">
@@ -150,11 +161,23 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
               ))}
             </div>
 
-            {phoneLine && !loading && (
-              <section className="mt-4 rounded-2xl bg-[#FFF4EC] p-4" data-testid="phone-tips">
-                <h3 className="text-[13.5px] font-extrabold text-ink">طرق توفّر فيها أكثر في فاتورة الجوال</h3>
+            {gym && !loading && (
+              <a href={GYMS_NEARBY} target="_blank" rel="noreferrer" data-testid="gyms-nearby" className="mt-4 flex items-center gap-3 rounded-2xl bg-[#FFF4EC] p-4">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-deep">
+                  <MapPin className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[13.5px] font-extrabold text-ink">كل النوادي القريبة منك</span>
+                  <span className="mt-0.5 block text-[11.5px] leading-[1.8] text-ink-soft">تفتح خرائط قوقل على موقعك. السعر يختلف من فرع لفرع، فاسأل الفرع قبل ما تدفع.</span>
+                </span>
+              </a>
+            )}
+
+            {tips.length > 0 && !loading && (
+              <section className="mt-4 rounded-2xl bg-[#FFF4EC] p-4" data-testid={phoneLine ? "phone-tips" : "stream-tips"}>
+                <h3 className="text-[13.5px] font-extrabold text-ink">{phoneLine ? "طرق توفّر فيها أكثر في فاتورة الجوال" : "طرق ثانية توفّر فيها"}</h3>
                 <ul className="mt-2.5 space-y-3">
-                  {MOBILE_TIPS.map((tip) => (
+                  {tips.map((tip) => (
                     <li key={tip.titleAr}>
                       <p className="text-[12.5px] font-bold text-ink">{tip.titleAr}</p>
                       <p className="mt-0.5 text-[11.5px] leading-[1.8] text-ink-soft">{tip.bodyAr}</p>

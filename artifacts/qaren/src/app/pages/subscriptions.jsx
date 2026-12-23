@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
 import { useServerFn } from "@/app/shim/start";
-import { AppWindow, ArrowLeft, ChevronDown, Cloud, Dumbbell, Gamepad2, Home, MoreHorizontal, Music, Pencil, Salad, Smartphone, Sparkles, Truck, Tv, Wifi } from "lucide-react";
+import { AppWindow, ArrowLeft, ChevronDown, Cloud, Dumbbell, Gamepad2, Home, MoreHorizontal, Music, Pencil, Salad, Smartphone, Sparkles, Truck, Tv, Wifi, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/app/components/PageHeader";
 import AlternativesDialog from "@/app/components/subscriptions/AlternativesDialog";
@@ -233,6 +233,12 @@ function SubscriptionsPage() {
                   <p className="mt-1 text-[11.5px] font-bold leading-[1.8] text-ink" data-testid="differs">
                     الفرق: {best.differs}.
                   </p>
+                )}
+                {best.maps_url && (
+                  <a href={best.maps_url} target="_blank" rel="noreferrer" data-testid="maps" className="mt-2 inline-flex items-center gap-1.5 text-[12px] font-bold text-brand-deep underline underline-offset-4">
+                    <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                    أقرب فرع لك على خرائط قوقل
+                  </a>
                 )}
               </div>
 

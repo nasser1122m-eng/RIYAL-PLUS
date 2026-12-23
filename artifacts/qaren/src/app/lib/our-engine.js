@@ -19,9 +19,11 @@ import {
   MOBILE_BRANDS,
   MOBILE_PLANS,
   NEEDS,
+  NET_BRANDS,
   NET_PLANS,
   NET_READ_ON,
   NET_SPEEDS,
+  TIER_AR,
   POWER,
   READ_ON,
   SERVICES,
@@ -30,7 +32,9 @@ import {
   everyOfPlan,
   joinNoteOf,
   monthOfPlan,
-  netPlansFor,
+  money,
+  netMatches,
+  readOnOfNet,
   planLineOf,
   readOnOfPlan,
   yearOfPlan,
@@ -181,27 +185,31 @@ function lineAlternatives(commit, monthly) {
     if (other) out.push(row(other, false));
   }
   if (kind === "internet") {
+    // 23 Dec 2026: his plan is weighed against every published one, in the same three levels as a phone plan
+    // (lib/subs-catalog.ts, netMatches). His plan is the one he picked by name; failing that, the one his company
+    // publishes at his price.
     const brand = netBrandOf(commit.name);
-    const his = NET_PLANS.filter((plan) => Math.abs(plan.price - monthly) < 1 && (!brand || plan.brand === brand)).sort((a, b) => b.mbps - a.mbps)[0];
-    const lower = his ? NET_SPEEDS.filter((speed) => speed < his.mbps).sort((a, b) => b - a) : [];
-    // The speed under his own where his own company has a cheaper plan; failing that, where any company has.
-    const need =
-      commit.needMbps ??
-      lower.find((speed) => netPlansFor(speed, monthly, brand, 3).some((plan) => plan.brand === brand)) ??
-      lower.find((speed) => netPlansFor(speed, monthly, brand, 1).length > 0);
-    if (need != null) {
-      for (const plan of netPlansFor(need, monthly, brand, 3)) {
-        const same = plan.brand === brand;
-        const terms = [plan.forNew ? "للمشترك الجديد" : "", plan.tie ? `التزام ${plan.tie} شهر` : ""].filter(Boolean).join("، ");
+    const named = NET_PLANS.filter((plan) => commit.name.includes(plan.name) && (!brand || plan.brand === brand)).sort((a, b) => b.name.length - a.name.length)[0];
+    const his =
+      named ??
+      NET_PLANS.filter((plan) => !plan.upfront && Math.abs(plan.price - monthly) < 1 && (!brand || plan.brand === brand)).sort((a, b) => b.mbps - a.mbps)[0];
+    if (his) {
+      for (const match of netMatches(his, commit.needMbps)) {
+        const plan = match.plan;
+        const same = plan.brand === his.brand;
+        const terms = [plan.tech === "5g" ? "5G" : "ألياف", plan.perkAr ? `معها ${plan.perkAr}` : "", plan.forNew ? "للمشترك الجديد" : "", plan.tie ? `التزام ${plan.tie} شهر` : "", plan.noteAr ?? ""].filter(Boolean).join("، ");
         out.push({
-          titleAr: `${brandAr(plan.brand)} ${plan.name}`,
-          lineAr: `${same ? "نفس شركتك، سرعة أقل" : "شركة ثانية"}: ${plan.mbps} ميجا${his && !commit.needMbps ? ` بدل ${his.mbps}` : ""}، لو تكفي بيتك.${terms ? ` ${terms}.` : ""}${same ? "" : " التوفر حسب تغطية الألياف في عنوانك."}`,
-          yearly: Math.round((monthly - plan.price) * 12),
+          titleAr: `${NET_BRANDS[plan.brand]} ${plan.name}`,
+          lineAr: `${money(plan.price)} ر.س بالشهر بدل ${money(his.price)} ر.س. ${plan.mbps} ميجا، ${terms}.${same ? "" : " التوفر حسب تغطية الشبكة في عنوانك."}`,
+          tier: match.tier,
+          tierAr: TIER_AR[match.tier],
+          differsAr: match.differsAr,
+          yearly: Math.round(match.yearly),
           monthly: plan.price,
           same,
           source: plan.source,
-          readOn: NET_READ_ON,
-          apply: { name: `إنترنت ${brandAr(plan.brand)} ${plan.name}`, amount: plan.price, every: "month" },
+          readOn: readOnOfNet(plan),
+          apply: { name: `إنترنت ${NET_BRANDS[plan.brand]} ${plan.name}`, ...(plan.upfront ? { amount: plan.upfront.total, every: "year" } : { amount: plan.price, every: "month" }) },
         });
       }
     }
@@ -239,6 +247,7 @@ export function alternativesFor(subscription, all = []) {
     .slice(0, 3)
     .map((alt) => ({
       ...(alt.tier ? { tier: alt.tier, tier_label: alt.tierAr, differs: (alt.differsAr ?? []).join("، ") } : {}),
+      ...(alt.mapsUrl ? { maps_url: alt.mapsUrl } : {}),
       name: String(alt.titleAr).slice(0, 80),
       price: Math.max(0, round2(alt.monthly ?? monthly - alt.yearly / 12)),
       cycle: "monthly",
@@ -255,7 +264,7 @@ export function alternativesFor(subscription, all = []) {
 export function commitmentChoices() {
   const out = [];
   for (const plan of MOBILE_PLANS) out.push({ key: `m:${plan.id}`, kind: "mobile", words: `${plan.brand} ${brandAr(plan.brand)} جوال ${plan.prepaid ? "مسبقة الدفع شريحة" : "مفوتر"}`, group: "جوال", label: `${brandAr(plan.brand)} ${plan.name}`, amount: plan.price, category: "bills", ref: { type: "mobile", plan: plan.id } });
-  for (const plan of NET_PLANS) out.push({ key: `n:${plan.id}`, kind: "internet", words: `${plan.brand} fiber فايبر نت`, group: "إنترنت البيت", label: `إنترنت ${brandAr(plan.brand)} ${plan.name}`, amount: plan.price, category: "bills" });
+  for (const plan of NET_PLANS) out.push({ key: `n:${plan.id}`, kind: "internet", words: `${plan.brand} ${NET_BRANDS[plan.brand]} ${plan.tech === "5g" ? "5g جي" : "fiber فايبر ألياف"} نت ${plan.mbps}`, group: "إنترنت البيت", label: `إنترنت ${NET_BRANDS[plan.brand]} ${plan.name}`, amount: plan.price, category: "bills" });
   for (const service of SERVICES) {
     const group = SUB_KINDS.find((kind) => kind.id === service.kind)?.nameAr ?? "اشتراك";
     for (const plan of service.plans) out.push({ key: `s:${service.id}:${plan.id}`, kind: service.kind, words: `${service.id} ${(SERVICE_WORDS[service.id] ?? []).join(" ")}`, group, label: `${service.nameAr} ${plan.name}`, amount: plan.price, category: "subscriptions", ref: { type: "service", service: service.id, plan: plan.id } });
@@ -274,12 +283,12 @@ export const COMMITMENT_KINDS = [
   { id: "gym", label: "النادي", priced: true },
   { id: "video", label: "المشاهدة", priced: true },
   { id: "music", label: "الموسيقى", priced: true },
-  { id: "delivery", label: "التوصيل والعضويات", priced: true },
   { id: "meals", label: "أكل صحي", priced: false },
   { id: "help", label: "العمالة المنزلية", priced: true },
-  // 23 Dec 2026, the owner: «من قائمة الاشتراكات شيل الالعاب و البرامج و التخزين السحابي». The three kinds are
-  // off the list he picks from (ids "cloud", "games", "apps"). Their plans stay in the catalogue and in
-  // commitmentChoices(), and a commitment of one of them that a visitor added before stays in his list.
+  // 23 Dec 2026, the owner: «من قائمة الاشتراكات شيل الالعاب و البرامج و التخزين السحابي», and the same evening
+  // «التوصيل و العضويات احذفها». The four kinds are off the list he picks from (ids "cloud", "games", "apps",
+  // "delivery"). Their plans stay in the catalogue and in commitmentChoices(), and a commitment of one of them
+  // that a visitor added before stays in his list.
   { id: "other", label: "غير ذلك", priced: false },
 ];
 
