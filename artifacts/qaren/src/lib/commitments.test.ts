@@ -28,7 +28,7 @@ import {
   withCardFees,
   type Commitment,
 } from "./commitments";
-import { MOBILE_PLANS, SERVICES } from "./subs-catalog";
+import { yearOfPlan, MOBILE_PLANS, SERVICES } from "./subs-catalog";
 
 // The brief's six, with its own made-up amounts (they check the sums, they are not real prices).
 const six = (): Commitment[] => [
@@ -195,7 +195,9 @@ test("moving to an alternative: what the commitment becomes", () => {
   const phone = blank({ name: "جوالي", amount: dear.price, ref: { type: "mobile", plan: dear.id }, needGb: 10 });
   const alt = alternativesOf(phone, [phone], today)[0]!;
   assert.equal(alt.apply!.amount! < dear.price, true);
-  assert.equal(alt.yearly, (dear.price - alt.apply!.amount!) * 12);
+  // Over a year as each plan is sold (23 Dec 2026: the biggest saving may be a plan sold by four weeks).
+  const to = MOBILE_PLANS.find((p) => p.id === (alt.apply!.ref as { plan: string }).plan)!;
+  assert.equal(alt.yearly, Math.round((yearOfPlan(dear) - yearOfPlan(to)) * 100) / 100);
   const moved = { ...phone, ...alt.apply, switched: alt.yearly! };
   assert.equal(savedOf([moved]), alt.yearly);
 });

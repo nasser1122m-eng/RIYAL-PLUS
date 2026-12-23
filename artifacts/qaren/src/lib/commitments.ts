@@ -1,6 +1,6 @@
 import { noteSaved } from "./saved-sync";
 import { merchantKey } from "./daily";
-import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_SPEEDS, READ_ON, READ_ON_3, SERVICES, altRows, cheaperPlans, everyOfPlan, joinNoteOf, money, nextDue, perOfPlan, planLineOf, readOnOfPlan, serviceTips, wholeRiyals, yearOfPlan, type AltBill } from "./subs-catalog";
+import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_SPEEDS, READ_ON, READ_ON_3, SERVICES, altRows, TIER_AR, cheaperMatches, everyOfPlan, joinNoteOf, money, nextDue, perOfPlan, planLineOf, readOnOfPlan, serviceTips, wholeRiyals, yearOfPlan, type AltBill } from "./subs-catalog";
 
 /**
  * «التزاماتي» (26 Nov 2026, the owner's brief): everything he pays again and again (subscriptions, the phone, the
@@ -497,6 +497,10 @@ export interface Alternative {
   apply?: Partial<Pick<Commitment, "name" | "amount" | "every" | "ref">>;
   /** The day this alternative's price was read from its company's page. */
   readOn?: string;
+  /** A phone plan only: how near it is to his own (lib/subs-catalog.ts, planMatch), as the page names it, and what differs. */
+  tier?: "same" | "near" | "close";
+  tierAr?: string;
+  differsAr?: string[];
 }
 
 /** The cheaper ways «خفّض فواتيرك» knows for a commitment, the biggest saving first. All prices are the companies' own. */
@@ -505,14 +509,19 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string):
   if (c.ref?.type === "mobile") {
     const now = MOBILE_PLANS.find((p) => p.id === (c.ref as { plan: string }).plan);
     if (now) {
-      for (const p of cheaperPlans(now, c.needGb === undefined ? now.dataGb : c.needGb, 3)) {
+      // 23 Dec 2026: weighed on internet, minutes and what his page lists besides, in three levels the page names.
+      for (const match of cheaperMatches(now, c.needGb, 3)) {
+        const p = match.plan;
         const brand = MOBILE_BRANDS.find((b) => b.id === p.brand);
         out.push({
+          tier: match.tier,
+          tierAr: TIER_AR[match.tier],
+          differsAr: match.differsAr,
           key: p.id,
           titleAr: `${brandName(p.brand)} ${p.name}`,
           lineAr: `${money(p.price)} ر.س ${perOfPlan(p)} بدل ${money(now.price)} ر.س. ${planLineOf(p)}.${p.was ? ` سعر مخفّض من ${money(p.was)} حسب صفحة الشركة.` : ""}${joinNoteOf(p) ? ` ${joinNoteOf(p)}.` : ""}`,
           // Over a year as each is sold: a plan by thirty days is paid 365/30 times, not twelve (lib/subs-catalog.ts).
-          yearly: Math.round((yearOfPlan(now) - yearOfPlan(p)) * 100) / 100,
+          yearly: match.yearly,
           term: "short",
           source: p.source ?? brand?.source ?? "",
           readOn: readOnOfPlan(p),

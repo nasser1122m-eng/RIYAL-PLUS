@@ -223,7 +223,17 @@ function SubscriptionsPage() {
                     {Number(best.price) > 0 ? money(best.price, { decimals: 2 }) : "بدون دفع إضافي"}
                   </span>
                 </div>
+                {best.tier_label && (
+                  <p className="mt-2" data-testid="tier">
+                    <span className={`chip ${best.tier === "close" ? "border border-ink/15 bg-white text-ink-soft" : "bg-brand-soft text-brand-deep"}`}>{best.tier_label}</span>
+                  </p>
+                )}
                 {best.reason && <p className="mt-1.5 text-[11.5px] leading-[1.8] text-ink-soft">{best.reason}</p>}
+                {best.differs && (
+                  <p className="mt-1 text-[11.5px] font-bold leading-[1.8] text-ink" data-testid="differs">
+                    الفرق: {best.differs}.
+                  </p>
+                )}
               </div>
 
               <div className="mt-3 flex items-center justify-between gap-3">

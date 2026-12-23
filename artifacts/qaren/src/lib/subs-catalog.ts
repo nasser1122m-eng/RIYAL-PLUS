@@ -78,6 +78,15 @@ export interface MobilePlan {
   prepaid?: true;
   /** The page prints this one by the month where its company's other plans are by a count of days. */
   byMonth?: true;
+  /** `minutesAr` as a figure, to weigh one plan against another: local minutes to any network a payment; null is unlimited. */
+  minutes: number | null;
+  /** Minutes inside its own network on top of `minutes`, where the page splits them so: null is unlimited. */
+  onNet?: number | null;
+  /**
+   * The page lists internet or minutes for use abroad, or calls to other countries (named in `extraAr`): «some» is a
+   * counted allowance; «unlimited» is internet abroad with no limit, which is what such a plan is bought for.
+   */
+  abroad?: "some" | "unlimited";
   /** The day this plan's own page was read, when it is not its company's day. */
   readOn?: string;
 }
@@ -99,67 +108,67 @@ export const MOBILE_BRANDS: Brand[] = [
 export const MOBILE_PLANS: MobilePlan[] = [
   // stc: the plan cards on the postpaid page («prices include 15% VAT»). Read 29 Nov 2026; on 23 Dec its site
   // refused a browser outside the Kingdom («Access Denied»), so these could not be read again.
-  { id: "stc-basic", brand: "stc", name: "مفوتر بيسك+", price: 90, dataGb: 10, minutesAr: "300 دقيقة داخل الشبكة" },
-  { id: "stc-2lite", brand: "stc", name: "مفوتر 2 لايت", price: 145, dataGb: 25, minutesAr: "بلا حدود داخل الشبكة، 200 لغيرها" },
-  { id: "stc-2extra", brand: "stc", name: "مفوتر 2 إكسترا", price: 160, dataGb: 55, minutesAr: "بلا حدود داخل الشبكة، 345 لغيرها" },
-  { id: "stc-3plus", brand: "stc", name: "مفوتر 3+", price: 225, dataGb: 100, minutesAr: "بلا حدود داخل الشبكة، 1,000 لغيرها" },
-  { id: "stc-flex", brand: "stc", name: "مفوتر فلكس", price: 370, dataGb: 150, minutesAr: "2,000 دقيقة" },
-  { id: "stc-4extra", brand: "stc", name: "مفوتر 4 إكسترا", price: 411, dataGb: null, minutesAr: "بلا حدود" },
+  { id: "stc-basic", brand: "stc", name: "مفوتر بيسك+", price: 90, dataGb: 10, minutesAr: "300 دقيقة داخل الشبكة", minutes: 0, onNet: 300 },
+  { id: "stc-2lite", brand: "stc", name: "مفوتر 2 لايت", price: 145, dataGb: 25, minutesAr: "بلا حدود داخل الشبكة، 200 لغيرها", minutes: 200, onNet: null },
+  { id: "stc-2extra", brand: "stc", name: "مفوتر 2 إكسترا", price: 160, dataGb: 55, minutesAr: "بلا حدود داخل الشبكة، 345 لغيرها", minutes: 345, onNet: null },
+  { id: "stc-3plus", brand: "stc", name: "مفوتر 3+", price: 225, dataGb: 100, minutesAr: "بلا حدود داخل الشبكة، 1,000 لغيرها", minutes: 1000, onNet: null },
+  { id: "stc-flex", brand: "stc", name: "مفوتر فلكس", price: 370, dataGb: 150, minutesAr: "2,000 دقيقة", minutes: 2000 },
+  { id: "stc-4extra", brand: "stc", name: "مفوتر 4 إكسترا", price: 411, dataGb: null, minutesAr: "بلا حدود", minutes: null },
   // Mobily: each plan's own page («All prices are VAT inclusive»; a one-time 57.5 setup fee on a new line).
   // 65, 100 and 150 keep the day they were read (20 Nov): on 23 Dec their pages came only as stored copies of an
   // unknown day, with the same figures. 200 and 400 were fetched live that day. Postpaid 300 and the three
   // XStream plans came as stored copies too and are not here until their pages are read live.
-  { id: "mobily-65", brand: "mobily", name: "مفوتر 65", price: 74.75, dataGb: 8, minutesAr: "400 دقيقة", socialAr: "8 جيجا", smsAr: "65 رسالة", source: "https://mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-65" },
-  { id: "mobily-100", brand: "mobily", name: "مفوتر 100", price: 115, dataGb: 30, minutesAr: "1,500 دقيقة", socialAr: "30 جيجا", smsAr: "100 رسالة", source: "https://mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-100" },
-  { id: "mobily-150", brand: "mobily", name: "مفوتر 150", price: 172.5, dataGb: 56, minutesAr: "بلا حدود", socialAr: "بلا حدود", smsAr: "150 رسالة", source: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-150" },
-  { id: "mobily-200", brand: "mobily", name: "مفوتر 200", price: 230, dataGb: 97, minutesAr: "بلا حدود", socialAr: "بلا حدود", smsAr: "200 رسالة", extraAr: "الإنترنت غير المستخدم يترحّل شهر", source: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-200", readOn: READ_ON_6 },
-  { id: "mobily-400", brand: "mobily", name: "مفوتر 400", price: 460, dataGb: null, minutesAr: "بلا حدود", socialAr: "بلا حدود", smsAr: "400 رسالة", extraAr: "100 دقيقة دولية، و5 جيجا تجوال في الخليج و5 خارجه", source: "https://mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-400", readOn: READ_ON_6 },
+  { id: "mobily-65", brand: "mobily", name: "مفوتر 65", price: 74.75, dataGb: 8, minutesAr: "400 دقيقة", minutes: 400, socialAr: "8 جيجا", smsAr: "65 رسالة", source: "https://mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-65" },
+  { id: "mobily-100", brand: "mobily", name: "مفوتر 100", price: 115, dataGb: 30, minutesAr: "1,500 دقيقة", minutes: 1500, socialAr: "30 جيجا", smsAr: "100 رسالة", source: "https://mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-100" },
+  { id: "mobily-150", brand: "mobily", name: "مفوتر 150", price: 172.5, dataGb: 56, minutesAr: "بلا حدود", minutes: null, socialAr: "بلا حدود", smsAr: "150 رسالة", source: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-150" },
+  { id: "mobily-200", brand: "mobily", name: "مفوتر 200", price: 230, dataGb: 97, minutesAr: "بلا حدود", minutes: null, socialAr: "بلا حدود", smsAr: "200 رسالة", extraAr: "الإنترنت غير المستخدم يترحّل شهر", source: "https://www.mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-200", readOn: READ_ON_6 },
+  { id: "mobily-400", brand: "mobily", name: "مفوتر 400", price: 460, dataGb: null, minutesAr: "بلا حدود", minutes: null, abroad: "some", socialAr: "بلا حدود", smsAr: "400 رسالة", extraAr: "100 دقيقة دولية، و5 جيجا تجوال في الخليج و5 خارجه", source: "https://mobily.com.sa/web/en/personal/mobile/postpaid/postpaid-400", readOn: READ_ON_6 },
   // Zain: the postpaid plans page («15% VAT Included»), read in a browser 23 Dec 2026. The discount it showed on
   // 29 Nov («Postpaid 180» at 170, «Postpaid 250» at 225) is gone: each is at its own price again.
-  { id: "zain-80", brand: "zain", name: "مفوتر 80", price: 80, dataGb: 10, minutesAr: "400 دقيقة", socialAr: "15 جيجا" },
-  { id: "zain-120", brand: "zain", name: "مفوتر 120", price: 120, dataGb: 30, minutesAr: "1,000 دقيقة", socialAr: "45 جيجا" },
-  { id: "zain-180", brand: "zain", name: "مفوتر 180", price: 180, dataGb: 65, minutesAr: "1,300 دقيقة", socialAr: "بلا حدود" },
-  { id: "zain-250", brand: "zain", name: "مفوتر 250", price: 250, dataGb: 95, minutesAr: "1,500 دقيقة", socialAr: "بلا حدود", extraAr: "2 جيجا تجوال في الخليج" },
-  { id: "zain-420", brand: "zain", name: "مفوتر 420", price: 420, dataGb: null, minutesAr: "بلا حدود", extraAr: "8 جيجا و100 دقيقة تجوال" },
-  { id: "zain-650", brand: "zain", name: "مفوتر 650", price: 650, dataGb: null, minutesAr: "بلا حدود", extraAr: "إنترنت تجوال بلا حدود، 150 دقيقة تجوال صادرة، 130 دقيقة دولية" },
-  { id: "zain-black", brand: "zain", name: "بلاك", price: 1000, dataGb: null, minutesAr: "بلا حدود", extraAr: "إنترنت تجوال بلا حدود، 200 دقيقة تجوال صادرة، 200 دقيقة دولية" },
+  { id: "zain-80", brand: "zain", name: "مفوتر 80", price: 80, dataGb: 10, minutesAr: "400 دقيقة", minutes: 400, socialAr: "15 جيجا" },
+  { id: "zain-120", brand: "zain", name: "مفوتر 120", price: 120, dataGb: 30, minutesAr: "1,000 دقيقة", minutes: 1000, socialAr: "45 جيجا" },
+  { id: "zain-180", brand: "zain", name: "مفوتر 180", price: 180, dataGb: 65, minutesAr: "1,300 دقيقة", minutes: 1300, socialAr: "بلا حدود" },
+  { id: "zain-250", brand: "zain", name: "مفوتر 250", price: 250, dataGb: 95, minutesAr: "1,500 دقيقة", minutes: 1500, abroad: "some", socialAr: "بلا حدود", extraAr: "2 جيجا تجوال في الخليج" },
+  { id: "zain-420", brand: "zain", name: "مفوتر 420", price: 420, dataGb: null, minutesAr: "بلا حدود", minutes: null, abroad: "some", extraAr: "8 جيجا و100 دقيقة تجوال" },
+  { id: "zain-650", brand: "zain", name: "مفوتر 650", price: 650, dataGb: null, minutesAr: "بلا حدود", minutes: null, abroad: "unlimited", extraAr: "إنترنت تجوال بلا حدود، 150 دقيقة تجوال صادرة، 130 دقيقة دولية" },
+  { id: "zain-black", brand: "zain", name: "بلاك", price: 1000, dataGb: null, minutesAr: "بلا حدود", minutes: null, abroad: "unlimited", extraAr: "إنترنت تجوال بلا حدود، 200 دقيقة تجوال صادرة، 200 دقيقة دولية" },
   // Virgin Mobile: the Switch plans page («Price (with VAT)»), read in a browser 23 Dec 2026: unchanged.
-  { id: "virgin-120", brand: "virgin", name: "سويتش 120", price: 138, dataGb: 35, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
-  { id: "virgin-150", brand: "virgin", name: "سويتش 150", price: 172.5, dataGb: 55, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
-  { id: "virgin-180", brand: "virgin", name: "سويتش 180", price: 207, dataGb: 75, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
-  { id: "virgin-200", brand: "virgin", name: "سويتش 200", price: 230, dataGb: 90, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
-  { id: "virgin-250", brand: "virgin", name: "سويتش 250", price: 287.5, dataGb: 120, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
-  { id: "virgin-300", brand: "virgin", name: "سويتش 300", price: 345, dataGb: 150, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
-  { id: "virgin-365", brand: "virgin", name: "سويتش 365", price: 419.75, dataGb: null, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
+  { id: "virgin-120", brand: "virgin", name: "سويتش 120", price: 138, dataGb: 35, minutesAr: "بلا حدود", minutes: null, socialAr: "بلا حدود" },
+  { id: "virgin-150", brand: "virgin", name: "سويتش 150", price: 172.5, dataGb: 55, minutesAr: "بلا حدود", minutes: null, socialAr: "بلا حدود" },
+  { id: "virgin-180", brand: "virgin", name: "سويتش 180", price: 207, dataGb: 75, minutesAr: "بلا حدود", minutes: null, socialAr: "بلا حدود" },
+  { id: "virgin-200", brand: "virgin", name: "سويتش 200", price: 230, dataGb: 90, minutesAr: "بلا حدود", minutes: null, socialAr: "بلا حدود" },
+  { id: "virgin-250", brand: "virgin", name: "سويتش 250", price: 287.5, dataGb: 120, minutesAr: "بلا حدود", minutes: null, socialAr: "بلا حدود" },
+  { id: "virgin-300", brand: "virgin", name: "سويتش 300", price: 345, dataGb: 150, minutesAr: "بلا حدود", minutes: null, socialAr: "بلا حدود" },
+  { id: "virgin-365", brand: "virgin", name: "سويتش 365", price: 419.75, dataGb: null, minutesAr: "بلا حدود", minutes: null, socialAr: "بلا حدود" },
   // Salam: the postpaid plans page (VAT included; priced per 30 days), read in a browser 23 Dec 2026. Solo 179 is
   // 205.85 (it was 206.43 on 29 Nov), and the page now carries a plan for freelancers.
-  { id: "salam-74", brand: "salam", name: "سولو 74", price: 85.68, dataGb: 20, minutesAr: "450 دقيقة", socialAr: "20 جيجا", smsAr: "450 رسالة", extraAr: "يترحّل لغاية 20 جيجا غير مستخدمة" },
-  { id: "salam-99", brand: "salam", name: "سولو 99", price: 113.85, dataGb: 35, minutesAr: "1,000 دقيقة", socialAr: "بلا حدود", smsAr: "450 رسالة", extraAr: "يترحّل لغاية 20 جيجا غير مستخدمة" },
-  { id: "salam-149", brand: "salam", name: "سولو 149", price: 171.35, dataGb: 59, minutesAr: "بلا حدود", socialAr: "بلا حدود", smsAr: "بلا حدود", extraAr: "يترحّل لغاية 25 جيجا غير مستخدمة" },
-  { id: "salam-179", brand: "salam", name: "سولو 179", price: 205.85, dataGb: 79, minutesAr: "بلا حدود", socialAr: "بلا حدود", smsAr: "بلا حدود", extraAr: "يترحّل لغاية 40 جيجا غير مستخدمة" },
-  { id: "salam-199", brand: "salam", name: "سولو 199", price: 228.85, dataGb: 80, minutesAr: "1,800 دقيقة", socialAr: "بلا حدود", smsAr: "بلا حدود", extraAr: "100 مكالمة دولية، ويترحّل لغاية 40 جيجا غير مستخدمة" },
+  { id: "salam-74", brand: "salam", name: "سولو 74", price: 85.68, dataGb: 20, minutesAr: "450 دقيقة", minutes: 450, socialAr: "20 جيجا", smsAr: "450 رسالة", extraAr: "يترحّل لغاية 20 جيجا غير مستخدمة" },
+  { id: "salam-99", brand: "salam", name: "سولو 99", price: 113.85, dataGb: 35, minutesAr: "1,000 دقيقة", minutes: 1000, socialAr: "بلا حدود", smsAr: "450 رسالة", extraAr: "يترحّل لغاية 20 جيجا غير مستخدمة" },
+  { id: "salam-149", brand: "salam", name: "سولو 149", price: 171.35, dataGb: 59, minutesAr: "بلا حدود", minutes: null, socialAr: "بلا حدود", smsAr: "بلا حدود", extraAr: "يترحّل لغاية 25 جيجا غير مستخدمة" },
+  { id: "salam-179", brand: "salam", name: "سولو 179", price: 205.85, dataGb: 79, minutesAr: "بلا حدود", minutes: null, socialAr: "بلا حدود", smsAr: "بلا حدود", extraAr: "يترحّل لغاية 40 جيجا غير مستخدمة" },
+  { id: "salam-199", brand: "salam", name: "سولو 199", price: 228.85, dataGb: 80, minutesAr: "1,800 دقيقة", minutes: 1800, abroad: "some", socialAr: "بلا حدود", smsAr: "بلا حدود", extraAr: "100 مكالمة دولية، ويترحّل لغاية 40 جيجا غير مستخدمة" },
   // The page prints this one «شهريا» where the others say «30 يوم» (seen on both readings of 23 Dec): it is counted as printed.
-  { id: "salam-unl", brand: "salam", name: "سولو بلا حدود", price: 412.85, dataGb: null, minutesAr: "بلا حدود", smsAr: "بلا حدود", extraAr: "شريحة بيانات إضافية", byMonth: true },
-  { id: "salam-freelancer", brand: "salam", name: "باقة الفريلانسر", price: 470, dataGb: null, minutesAr: "بلا حدود", smsAr: "بلا حدود", extraAr: "شريحة بيانات إضافية وجهاز ماي فاي" },
+  { id: "salam-unl", brand: "salam", name: "سولو بلا حدود", price: 412.85, dataGb: null, minutesAr: "بلا حدود", minutes: null, smsAr: "بلا حدود", extraAr: "شريحة بيانات إضافية", byMonth: true },
+  { id: "salam-freelancer", brand: "salam", name: "باقة الفريلانسر", price: 470, dataGb: null, minutesAr: "بلا حدود", minutes: null, smsAr: "بلا حدود", extraAr: "شريحة بيانات إضافية وجهاز ماي فاي" },
   // Lebara: the postpaid tab of its voice plans page, read in a browser 23 Dec 2026. The page prints each price
   // before VAT and with it («₠ 92 (+15% قيمة الضريبة)»); the figure here is the one with VAT. It asks a deposit of
   // one month's fee, returned three months after activation, and says «لا عقود الزاميه».
-  { id: "lebara-60", brand: "lebara", name: "إيزي 60", price: 69, dataGb: 6, minutesAr: "400 دقيقة", socialAr: "6 جيجا" },
-  { id: "lebara-80", brand: "lebara", name: "إيزي 80", price: 92, dataGb: 25, minutesAr: "500 دقيقة", socialAr: "25 جيجا" },
-  { id: "lebara-100", brand: "lebara", name: "إيزي 100", price: 115, dataGb: 35, minutesAr: "1,000 دقيقة", socialAr: "بلا حدود", smsAr: "450 رسالة" },
-  { id: "lebara-130", brand: "lebara", name: "إيزي 130", price: 149.5, dataGb: 55, minutesAr: "1,000 دقيقة", socialAr: "بلا حدود" },
-  { id: "lebara-flex-150", brand: "lebara", name: "إيزي فليكس 150", price: 172.5, dataGb: 60, minutesAr: "1,000 دقيقة محلية ودولية لدول محددة", socialAr: "بلا حدود" },
-  { id: "lebara-200", brand: "lebara", name: "إيزي 200", price: 230, dataGb: 93, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
-  { id: "lebara-290", brand: "lebara", name: "إيزي 290", price: 333.5, dataGb: 150, minutesAr: "بلا حدود", socialAr: "بلا حدود" },
+  { id: "lebara-60", brand: "lebara", name: "إيزي 60", price: 69, dataGb: 6, minutesAr: "400 دقيقة", minutes: 400, socialAr: "6 جيجا" },
+  { id: "lebara-80", brand: "lebara", name: "إيزي 80", price: 92, dataGb: 25, minutesAr: "500 دقيقة", minutes: 500, socialAr: "25 جيجا" },
+  { id: "lebara-100", brand: "lebara", name: "إيزي 100", price: 115, dataGb: 35, minutesAr: "1,000 دقيقة", minutes: 1000, socialAr: "بلا حدود", smsAr: "450 رسالة" },
+  { id: "lebara-130", brand: "lebara", name: "إيزي 130", price: 149.5, dataGb: 55, minutesAr: "1,000 دقيقة", minutes: 1000, socialAr: "بلا حدود" },
+  { id: "lebara-flex-150", brand: "lebara", name: "إيزي فليكس 150", price: 172.5, dataGb: 60, minutesAr: "1,000 دقيقة", minutes: 1000, abroad: "some", socialAr: "بلا حدود", extraAr: "الدقائق تشمل مكالمات دولية لدول محددة" },
+  { id: "lebara-200", brand: "lebara", name: "إيزي 200", price: 230, dataGb: 93, minutesAr: "بلا حدود", minutes: null, socialAr: "بلا حدود" },
+  { id: "lebara-290", brand: "lebara", name: "إيزي 290", price: 333.5, dataGb: 150, minutesAr: "بلا حدود", minutes: null, socialAr: "بلا حدود" },
   // Yaqoot (Zain's digital brand): the local voice packages on its store page («VAT included», «4 Weeks
   // Validity»), read in a browser 23 Dec 2026. Paid before use and renewed every four weeks: thirteen payments
   // a year, which is how a year of it is counted below. Named by the page's own names where it prints them.
-  { id: "yaqoot-mini", brand: "yaqoot", name: "ميني X", price: 67, dataGb: 7, minutesAr: "400 دقيقة", socialAr: "7 جيجا", prepaid: true },
-  { id: "yaqoot-x", brand: "yaqoot", name: "X", price: 90, dataGb: 30, minutesAr: "300 دقيقة ورسالة", socialAr: "بلا حدود لسبعة تطبيقات", prepaid: true },
-  { id: "yaqoot-2x", brand: "yaqoot", name: "2X", price: 125, dataGb: 50, minutesAr: "500 دقيقة ورسالة", socialAr: "بلا حدود لسبعة تطبيقات", prepaid: true },
-  { id: "yaqoot-3x", brand: "yaqoot", name: "3X", price: 175, dataGb: 75, minutesAr: "750 دقيقة ورسالة", socialAr: "بلا حدود لسبعة تطبيقات", prepaid: true },
-  { id: "yaqoot-100", brand: "yaqoot", name: "100 جيجا", price: 220.57, dataGb: 100, minutesAr: "1,000 دقيقة ورسالة", socialAr: "بلا حدود لسبعة تطبيقات", prepaid: true },
-  { id: "yaqoot-unl", brand: "yaqoot", name: "بلا حدود", price: 385, dataGb: null, minutesAr: "بلا حدود", prepaid: true },
+  { id: "yaqoot-mini", brand: "yaqoot", name: "ميني X", price: 67, dataGb: 7, minutesAr: "400 دقيقة", minutes: 400, socialAr: "7 جيجا", prepaid: true },
+  { id: "yaqoot-x", brand: "yaqoot", name: "X", price: 90, dataGb: 30, minutesAr: "300 دقيقة ورسالة", minutes: 300, socialAr: "بلا حدود لسبعة تطبيقات", prepaid: true },
+  { id: "yaqoot-2x", brand: "yaqoot", name: "2X", price: 125, dataGb: 50, minutesAr: "500 دقيقة ورسالة", minutes: 500, socialAr: "بلا حدود لسبعة تطبيقات", prepaid: true },
+  { id: "yaqoot-3x", brand: "yaqoot", name: "3X", price: 175, dataGb: 75, minutesAr: "750 دقيقة ورسالة", minutes: 750, socialAr: "بلا حدود لسبعة تطبيقات", prepaid: true },
+  { id: "yaqoot-100", brand: "yaqoot", name: "100 جيجا", price: 220.57, dataGb: 100, minutesAr: "1,000 دقيقة ورسالة", minutes: 1000, socialAr: "بلا حدود لسبعة تطبيقات", prepaid: true },
+  { id: "yaqoot-unl", brand: "yaqoot", name: "بلا حدود", price: 385, dataGb: null, minutesAr: "بلا حدود", minutes: null, prepaid: true },
 ];
 
 /**
@@ -282,6 +291,136 @@ export function cheaperPlans(current: MobilePlan, needGb: number | null, limit =
     .filter((p) => (seen.has(p.brand) ? false : (seen.add(p.brand), true)))
     .slice(0, limit);
 }
+
+/**
+ * How near a published plan is to the one he pays for (23 Dec 2026, the owner: «make sure the engine is working and
+ * it actually show them cheaper for almost the same, or even close but big price difference»).
+ *
+ * Until that day a plan was offered only with his gigabytes or more, whatever its minutes and whatever his plan had
+ * besides: 38 of the 45 plans a visitor can pick were answered «ما لقينا أرخص» (one gigabyte under his was enough to
+ * hide a plan), and a plan bought for its roaming was offered one without, with no word of it. Now each plan is
+ * weighed on what the companies' pages state, and the page says which of three it is, and what differs:
+ *
+ *  - «same»: his internet or more, minutes that cover his, and nothing his page lists that this one does not.
+ *  - «near»: within a tenth of his internet and of his minutes; or the same, less an extra his plan lists
+ *    (unused internet carried over, a second SIM) or unlimited social apps.
+ *  - «close»: within a quarter of his internet and of his minutes; or limited minutes (500 or more) where his are
+ *    unlimited; or 150 GB or more where his internet is unlimited; or without the unlimited internet abroad his
+ *    plan is bought for. Offered only when the price is far apart.
+ *
+ * The tenth, the quarter, the 500 and the 150 are ours: a rule for what we call near, never a figure about him or
+ * a company.
+ */
+export type PlanTier = "same" | "near" | "close";
+export interface PlanMatch {
+  plan: MobilePlan;
+  tier: PlanTier;
+  /** What differs from his plan, each as a phrase for the page; empty for «same» with nothing to say. */
+  differsAr: string[];
+  /** What a year of this plan keeps him against a year of his. */
+  yearly: number;
+}
+const TIER_RANK: Record<PlanTier, number> = { same: 0, near: 1, close: 2 };
+/** The counted internet from which a plan may stand close to an unlimited one. */
+const UNLIMITED_NEAR_GB = 150;
+const worse = (a: PlanTier, b: PlanTier): PlanTier => (TIER_RANK[a] >= TIER_RANK[b] ? a : b);
+const unlimitedSocial = (p: MobilePlan): boolean => p.dataGb == null || (p.socialAr ?? "").startsWith("بلا حدود");
+
+/**
+ * Whether a plan stands for his, and how nearly; null when it is too far to offer. `needGb` is the internet he said
+ * he needs, when he said it: the plan is then weighed on that and not on what his plan holds.
+ */
+export function planMatch(his: MobilePlan, alt: MobilePlan, needGb?: number | null): { tier: PlanTier; differsAr: string[] } | null {
+  let tier: PlanTier = "same";
+  const differsAr: string[] = [];
+  // Internet.
+  const wants = needGb === undefined ? his.dataGb : needGb;
+  if (alt.dataGb != null) {
+    if (wants == null) {
+      // His is unlimited: only the largest counted plans stand near it, and never as the same.
+      if (alt.dataGb < UNLIMITED_NEAR_GB) return null;
+      tier = worse(tier, "close");
+      differsAr.push(`الإنترنت ${alt.dataGb} جيجا بدل بلا حدود`);
+    } else {
+      const share = alt.dataGb / wants;
+      if (share < 0.75) return null;
+      if (share < 1) {
+        tier = worse(tier, share >= 0.9 ? "near" : "close");
+        differsAr.push(`الإنترنت ${alt.dataGb} جيجا بدل ${wants}`);
+      }
+    }
+  }
+  // Minutes. An allowance inside his own network cannot be weighed against minutes to any network unless it is a figure.
+  if (alt.minutes != null) {
+    const hisAll = his.minutes == null || his.onNet === null ? null : his.minutes + (his.onNet ?? 0);
+    if (hisAll == null) {
+      if (alt.minutes < 500) return null;
+      tier = worse(tier, "close");
+      differsAr.push(`الدقائق ${alt.minutesAr} بدل ${his.minutesAr}`);
+    } else if (alt.minutes < hisAll) {
+      const share = alt.minutes / hisAll;
+      if (share < 0.75) return null;
+      tier = worse(tier, share >= 0.9 ? "near" : "close");
+      differsAr.push(`الدقائق ${alt.minutesAr} بدل ${his.minutesAr}`);
+    }
+  }
+  // What his page lists besides.
+  if (unlimitedSocial(his) && !unlimitedSocial(alt)) {
+    tier = worse(tier, "near");
+    differsAr.push(alt.socialAr ? `السوشال ${alt.socialAr} بدل بلا حدود` : "صفحتها ما تذكر سوشال بلا حدود");
+  }
+  if (his.extraAr && his.extraAr !== alt.extraAr) {
+    tier = worse(tier, his.abroad === "unlimited" && alt.abroad !== "unlimited" ? "close" : "near");
+    differsAr.push(alt.extraAr ? `باقتك فيها ${his.extraAr}، وهذي فيها ${alt.extraAr}` : `باقتك فيها ${his.extraAr}`);
+  }
+  return { tier, differsAr };
+}
+
+/** A plan of the same worth at another company is offered when it keeps him this much a year: ten riyals a month. */
+export const LIKE_MIN_YEARLY = 120;
+/**
+ * «A big price difference», for a plan that is only close: this much a year at the least, and a fifth of what he
+ * pays, or fifty riyals a month whatever he pays.
+ */
+export const CLOSE_MIN_YEARLY = 300;
+export const CLOSE_MIN_SHARE = 0.2;
+export const CLOSE_ALWAYS_YEARLY = 600;
+export const bigSaving = (hisYear: number): number => Math.max(CLOSE_MIN_YEARLY, Math.min(hisYear * CLOSE_MIN_SHARE, CLOSE_ALWAYS_YEARLY));
+
+/**
+ * The published plans that stand for his and cost less over a year, one per company: the nearest first, then his
+ * own company's, then (when his plan lists use abroad) the ones that list it too, then the biggest saving. His own
+ * company's plan is offered for any saving of a riyal a month; another company's from LIKE_MIN_YEARLY; a plan that
+ * is only «close» from bigSaving(). When there are more than `limit`, the last place goes to the biggest saving
+ * left, so that a far cheaper plan that is only close is not hidden behind three nearer ones.
+ */
+export function cheaperMatches(his: MobilePlan, needGb?: number | null, limit = 3): PlanMatch[] {
+  const year = yearOfPlan(his);
+  const all: PlanMatch[] = [];
+  for (const plan of MOBILE_PLANS) {
+    if (plan.id === his.id) continue;
+    const yearly = Math.round((year - yearOfPlan(plan)) * 100) / 100;
+    const match = planMatch(his, plan, needGb);
+    if (!match) continue;
+    const floor = match.tier === "close" ? bigSaving(year) : plan.brand === his.brand ? 12 : LIKE_MIN_YEARLY;
+    if (yearly < floor) continue;
+    all.push({ plan, ...match, yearly });
+  }
+  const order = (a: PlanMatch, b: PlanMatch) =>
+    TIER_RANK[a.tier] - TIER_RANK[b.tier] ||
+    Number(b.plan.brand === his.brand) - Number(a.plan.brand === his.brand) ||
+    (his.abroad ? Number(Boolean(b.plan.abroad)) - Number(Boolean(a.plan.abroad)) : 0) ||
+    b.yearly - a.yearly;
+  const seen = new Set<string>();
+  const each = all.sort(order).filter((m) => (seen.has(m.plan.brand) ? false : (seen.add(m.plan.brand), true)));
+  if (each.length <= limit) return each;
+  const head = each.slice(0, limit - 1);
+  const last = each.slice(limit - 1).sort((a, b) => b.yearly - a.yearly)[0]!;
+  return [...head, last];
+}
+
+/** How the page names each of the three. */
+export const TIER_AR: Record<PlanTier, string> = { same: "نفس باقتك أو أكثر", near: "تقريباً نفس باقتك", close: "قريبة من باقتك، بفرق سعر كبير" };
 
 /**
  * Home internet over fibre (29 Nov 2026, the owner: «الأشياء المهمة اللي تقدر تنقص أسعارها مثل النادي والإنترنت»).

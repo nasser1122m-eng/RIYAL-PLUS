@@ -6,7 +6,7 @@ import { Button } from "@/app/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
 import { fmtDate, money } from "@/app/lib/format";
 import { suggestAlternatives, switchToAlternative } from "@/app/lib/server-fns";
-import { MOBILE_TIPS } from "@/lib/subs-catalog";
+import { MOBILE_PLANS, MOBILE_TIPS, planLineOf } from "@/lib/subs-catalog";
 
 export default function AlternativesDialog({ subscription, open, onOpenChange, onSwitched }) {
   const suggest = useServerFn(suggestAlternatives);
@@ -59,6 +59,8 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
   const currentPrice = Number(subscription?.amount || 0);
   // A phone line carries the other ways of paying less for it, each with the page it comes from (23 Dec 2026).
   const phoneLine = subscription?.picked_kind === "mobile" || subscription?.commit?.ref?.type === "mobile";
+  // His own plan as its company's page states it, so each suggestion can be read against it.
+  const hisPlan = subscription?.commit?.ref?.type === "mobile" ? MOBILE_PLANS.find((plan) => plan.id === subscription.commit.ref.plan) : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -75,6 +77,11 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
             الشركات المنشورة، والتبديل تسويه أنت.
           </DialogDescription>
         </DialogHeader>
+        {hisPlan && step === "list" && (
+          <p className="rounded-2xl bg-canvas px-4 py-2.5 text-[12px] leading-[1.8] text-ink-soft" data-testid="his-plan">
+            <span className="font-bold text-ink">باقتك الحين:</span> {planLineOf(hisPlan)}.
+          </p>
+        )}
 
         {step === "list" && (
           <div className="mt-1">
@@ -112,7 +119,13 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-[13px] font-bold text-ink">{alt.name}</p>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-ink-soft">{alt.reason}</p>
+                      {alt.tier_label && (
+                        <p className="mt-1">
+                          <span className={`chip ${alt.tier === "close" ? "border border-ink/15 bg-white text-ink-soft" : "bg-brand-soft text-brand-deep"}`}>{alt.tier_label}</span>
+                        </p>
+                      )}
+                      <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">{alt.reason}</p>
+                      {alt.differs && <p className="mt-1 text-[11px] font-bold leading-relaxed text-ink">الفرق: {alt.differs}.</p>}
                       {alt.read_on && <p className="mt-1 text-[10.5px] text-ink-faint">قرأنا السعر من صفحة الشركة {fmtDate(alt.read_on)}.</p>}
                     </div>
                     <div className="shrink-0 text-end">

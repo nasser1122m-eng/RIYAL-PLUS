@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_PLANS, NET_SPEEDS, OFFER_FRESH_DAYS, POWER, READ_ON, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, altRows, altsOf, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, isGymOffer, monthOfPlan, netIntroFor, netPlansFor, nextDue, offerFresh, offerLive, perOfPlan, yearOfPlan, powerAfter, serviceTips, servicesOf, MOBILE_TIPS, everyOfPlan, joinNoteOf, planLineOf, readOnOfPlan } from "./subs-catalog";
+import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_PLANS, NET_SPEEDS, OFFER_FRESH_DAYS, POWER, READ_ON, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, altRows, altsOf, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, isGymOffer, monthOfPlan, netIntroFor, netPlansFor, nextDue, offerFresh, offerLive, perOfPlan, yearOfPlan, powerAfter, serviceTips, servicesOf, MOBILE_TIPS, everyOfPlan, joinNoteOf, planLineOf, readOnOfPlan, cheaperMatches, planMatch, bigSaving, LIKE_MIN_YEARLY } from "./subs-catalog";
 
 const tip = (picked: Record<string, string>, service: string) => serviceTips(picked).find((t) => t.service === service);
 const near = (a: number | null | undefined, b: number) => assert.ok(a != null && Math.abs(a - b) < 0.005, `${a} ≠ ${b}`);
@@ -360,5 +360,81 @@ describe("the phone plans as read on 23 Dec 2026", () => {
       for (const s of tip.sources) assert.match(s.url, /^https:\/\//, tip.titleAr);
       assert.match(tip.readOn, /^2026-\d{2}-\d{2}$/, tip.titleAr);
     }
+  });
+});
+
+describe("a cheaper plan is weighed against his own: the same, nearly the same, or close with a big difference (23 Dec 2026)", () => {
+  const of = (id: string) => MOBILE_PLANS.find((p) => p.id === id)!;
+  const ids = (id: string) => cheaperMatches(of(id)).map((m) => `${m.plan.id}:${m.tier}`);
+
+  it("the same: his internet or more, minutes that cover his, nothing of his missing", () => {
+    assert.deepEqual(planMatch(of("virgin-300"), of("lebara-290")), { tier: "same", differsAr: [] });
+    assert.deepEqual(planMatch(of("stc-flex"), of("virgin-300")), { tier: "same", differsAr: [] });
+    // Minutes inside his own network are a figure: 400 to any network cover 300 inside it.
+    assert.equal(planMatch(of("stc-basic"), of("zain-80"))!.tier, "same");
+  });
+
+  it("nearly the same: within a tenth, or less an extra his plan lists, and the page says which", () => {
+    const m = planMatch(of("salam-199"), of("salam-179"))!;
+    assert.equal(m.tier, "near");
+    assert.ok(m.differsAr.includes("الإنترنت 79 جيجا بدل 80"));
+    assert.ok(m.differsAr.some((d) => d.startsWith("باقتك فيها 100 مكالمة دولية")));
+    // Until this day one gigabyte under his hid the plan altogether.
+    assert.ok(ids("salam-199").includes("salam-179:near"));
+    assert.equal(planMatch(of("zain-250"), of("mobily-200"))!.tier, "near", "a counted allowance abroad is an extra, said beside the plan");
+  });
+
+  it("close: within a quarter, or limited minutes for unlimited ones, or 150 GB for unlimited internet", () => {
+    assert.equal(planMatch(of("virgin-250"), of("virgin-200"))!.tier, "close");
+    assert.deepEqual(planMatch(of("virgin-250"), of("virgin-200"))!.differsAr, ["الإنترنت 90 جيجا بدل 120"]);
+    assert.equal(planMatch(of("stc-2lite"), of("lebara-80"))!.tier, "close");
+    assert.match(planMatch(of("stc-2lite"), of("lebara-80"))!.differsAr[0]!, /^الدقائق 500 دقيقة بدل بلا حدود داخل الشبكة/);
+    assert.deepEqual(planMatch(of("stc-4extra"), of("lebara-290"))!.differsAr, ["الإنترنت 150 جيجا بدل بلا حدود"]);
+    // A plan bought for unlimited internet abroad is never nearly a plan without it.
+    assert.equal(planMatch(of("zain-black"), of("stc-4extra"))!.tier, "close");
+    assert.equal(planMatch(of("zain-black"), of("zain-650"))!.tier, "near");
+  });
+
+  it("too far is not offered at all", () => {
+    assert.equal(planMatch(of("stc-3plus"), of("zain-180")), null, "65 GB for 100");
+    assert.equal(planMatch(of("stc-2lite"), of("yaqoot-x")), null, "300 minutes for unlimited ones inside his network");
+    assert.equal(planMatch(of("stc-4extra"), of("stc-3plus")), null, "100 GB for unlimited");
+    assert.equal(planMatch(of("zain-120"), of("lebara-80")), null, "half his minutes");
+  });
+
+  it("the floors: any saving at his own company, ten riyals a month at another, and a big difference for a close one", () => {
+    assert.equal(bigSaving(1740), 348, "a fifth of what he pays");
+    assert.equal(bigSaving(1000), 300, "never under 300");
+    assert.equal(bigSaving(12000), 600, "fifty riyals a month is big whatever he pays");
+    assert.ok(ids("virgin-300").includes("lebara-290:same"), "138 a year for the same plan is offered");
+    assert.ok(!ids("virgin-365").some((x) => x.startsWith("stc-4extra")), "105 a year at another company is not");
+    assert.ok(!ids("zain-180").some((x) => x.startsWith("lebara-130")), "366 a year for a plan that is only close is not a big difference on 2,160");
+    for (const his of MOBILE_PLANS)
+      for (const m of cheaperMatches(his, undefined, 9)) {
+        assert.ok(m.yearly >= (m.tier === "close" ? bigSaving(yearOfPlan(his)) : m.plan.brand === his.brand ? 12 : LIKE_MIN_YEARLY), `${his.id} → ${m.plan.id}`);
+        assert.ok(m.tier === "same" ? m.differsAr.length === 0 : m.differsAr.length > 0, `${his.id} → ${m.plan.id}: what differs is said`);
+        assert.ok(Math.abs(m.yearly - (yearOfPlan(his) - yearOfPlan(m.plan))) < 0.006);
+      }
+  });
+
+  it("the order: the nearest first; and the last place goes to the biggest saving left", () => {
+    const m = cheaperMatches(of("mobily-400"));
+    assert.equal(m.length, 3);
+    assert.deepEqual(m.slice(0, 2).map((x) => x.tier), ["near", "near"]);
+    assert.equal(m[0]!.plan.id, "zain-420", "his plan lists use abroad: the one that lists it too comes first");
+    assert.equal(m[2]!.plan.id, "lebara-290");
+    assert.equal(m[2]!.tier, "close");
+    assert.equal(new Set(m.map((x) => x.plan.brand)).size, 3, "one per company");
+  });
+
+  it("what he said he needs is weighed in place of what his plan holds", () => {
+    assert.equal(planMatch(of("stc-3plus"), of("zain-180"), 60)!.differsAr.some((d) => d.startsWith("الإنترنت")), false);
+    assert.equal(planMatch(of("stc-3plus"), of("mobily-100"), 60), null);
+  });
+
+  it("how many of the plans a visitor can pick are answered: 21 of 45 on the prices of 23 Dec 2026", () => {
+    const answered = MOBILE_PLANS.filter((p) => cheaperMatches(p).length > 0);
+    assert.equal(MOBILE_PLANS.length, 45);
+    assert.equal(answered.length, 21);
   });
 });

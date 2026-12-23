@@ -142,8 +142,13 @@ export function subscriptionsFrom(recurring, have = []) {
   return out;
 }
 
-/** Another company is offered only when the move keeps him this much a year: changing company is work. */
+/**
+ * Another company is offered only when the move keeps him this much a year: changing company is work. A phone plan
+ * weighed against his own plan has its own floors, by how near it is (lib/subs-catalog.ts, cheaperMatches).
+ */
 export const SWITCH_MIN_YEARLY = 300;
+/** The nearest plan first: the one that is his own or more, then the one that is nearly it, then the one that is close. */
+const TIER_ORDER = { same: 0, near: 1, close: 2 };
 
 const brandAr = (id) => MOBILE_BRANDS.find((brand) => brand.id === id)?.nameAr ?? id;
 const planLine = (plan) => planLineOf(plan);
@@ -228,10 +233,12 @@ export function alternativesFor(subscription, all = []) {
     others.some((other) => other.ref?.type === "service" && SERVICES.find((service) => service.id === other.ref.service)?.kind === "music");
   return [...known, ...lineAlternatives(commit, monthly)]
     .filter((alt) => !(musicLeansOnIt && alt.apply?.ref?.plan === "lite"))
-    .filter((alt) => alt.yearly != null && alt.yearly > 0 && (alt.same || alt.yearly >= SWITCH_MIN_YEARLY))
-    .sort((a, b) => Number(b.same) - Number(a.same) || b.yearly - a.yearly)
+    // A phone plan weighed against his own (alt.tier) has passed its own floors (lib/subs-catalog.ts, cheaperMatches).
+    .filter((alt) => alt.yearly != null && alt.yearly > 0 && (alt.tier || alt.same || alt.yearly >= SWITCH_MIN_YEARLY))
+    .sort((a, b) => (TIER_ORDER[a.tier] ?? 0) - (TIER_ORDER[b.tier] ?? 0) || Number(b.same) - Number(a.same) || b.yearly - a.yearly)
     .slice(0, 3)
     .map((alt) => ({
+      ...(alt.tier ? { tier: alt.tier, tier_label: alt.tierAr, differs: (alt.differsAr ?? []).join("، ") } : {}),
       name: String(alt.titleAr).slice(0, 80),
       price: Math.max(0, round2(alt.monthly ?? monthly - alt.yearly / 12)),
       cycle: "monthly",
