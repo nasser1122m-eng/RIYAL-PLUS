@@ -1350,7 +1350,9 @@ export const mapsSearch = (query: string): string => `https://www.google.com/map
 /**
  * What the ministry lets an office ask, at most, to recruit a domestic worker from each country (23 Dec 2026, the
  * owner: «باقي العاملة المنزلية»). Each is from an official page: the ministry's own news, and the Saudi Press
- * Agency's item of the same day that prints the six figures the ministry's Arabic page names without printing.
+ * Agency's item of the same day that prints the six figures the ministry's Arabic page names without printing
+ * (fetched, it printed five; Ethiopia's came from the same item as a search copy holds it and from the ministry's
+ * English news page).
  * `vat` is what the page says of that figure; null where it says nothing. These are one-time costs, not a monthly
  * price, so they are shown as they are and never weighed against what he pays a month.
  */
@@ -1367,7 +1369,7 @@ export const RECRUIT_CAPS: RecruitCap[] = [
   { countryAr: "سيراليون", cap: 7500, vat: "excluded", announced: "2024-01-15", source: CAPS_HRSD },
   { countryAr: "بوروندي", cap: 7500, vat: "excluded", announced: "2024-01-15", source: CAPS_HRSD },
   { countryAr: "إثيوبيا", cap: 5900, vat: null, announced: "2024-01-15", source: CAPS_SPA },
-  { countryAr: "تنزانيا", cap: 5700, vat: "included", announced: "2024-10-17", source: "https://www.hrsd.gov.sa/media-center/news/171020241" },
+  { countryAr: "تنزانيا", cap: 5700, vat: "included", announced: "2024-10-20", source: "https://www.hrsd.gov.sa/media-center/news/171020241" },
 ];
 
 /**
