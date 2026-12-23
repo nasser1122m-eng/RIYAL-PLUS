@@ -103,6 +103,8 @@ export const getCardsPage = createServerFn({ method: "GET" })
     const pageOf = (card) => https(raw.get(card.slug)?.source_url) || https(termsOf(card.slug)?.source) || https(card.apply_url);
     /** The day a card's figures were last read: its terms if we read them, else the catalogue's own reading. */
     const seenOf = (card) => termsOf(card.slug)?.readOn || String(raw.get(card.slug)?.updated_at || "").slice(0, 10) || null;
+    /** Whether a card's yearly fee is the one its bank's page prints with VAT, not the catalogue's. */
+    const feeReadOf = (card) => termsOf(card.slug)?.fee != null;
     const termsPageOf = (card) => https(termsOf(card.slug)?.source) || pageOf(card);
     const formOf = (card) => {
       const url = https(card.apply_url);
@@ -142,6 +144,7 @@ export const getCardsPage = createServerFn({ method: "GET" })
             note: terms?.noteAr ?? null,
             readOn: terms?.readOn ?? null,
             seenOn: seenOf(card),
+            fee_read: feeReadOf(card),
           };
         })
         .filter((card) => card.gain > 0);
@@ -181,6 +184,7 @@ export const getCardsPage = createServerFn({ method: "GET" })
         note: termsOf(card.slug)?.noteAr ?? null,
         readOn: termsOf(card.slug)?.readOn ?? null,
         seenOn: seenOf(card),
+        fee_read: feeReadOf(card),
       })),
       net: round(milesCards[0]?.miles || 0),
       mine: round(mineMiles?.miles || 0),
@@ -220,6 +224,7 @@ export const getCardsPage = createServerFn({ method: "GET" })
             note: termsOf(one.slug)?.noteAr ?? null,
             readOn: termsOf(one.slug)?.readOn ?? null,
             seenOn: card ? seenOf(card) : null,
+            fee_read: card ? feeReadOf(card) : false,
             page_url: card ? pageOf(card) : null,
             terms_url: card ? termsPageOf(card) : null,
           };

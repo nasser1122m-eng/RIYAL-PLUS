@@ -159,7 +159,10 @@ const REWARDS = [
 ];
 
 /** The sum behind a card's figure: what he spends on a kind × the rate = what it pays, then the fee a month. */
-function Sum({ rows, gain, fee, mine = false }) {
+/** A yearly fee as its bank prints it: halalas kept when it has them (287.50), none when it is whole (250). */
+const feeText = (value) => money(value, { decimals: Number.isInteger(Number(value)) ? 0 : 2 });
+
+function Sum({ rows, gain, fee, feeRead = false, mine = false }) {
   return (
     <div data-testid={mine ? "my-sum" : "sum"} data-gain={gain} data-fee={fee || 0}>
       <p className="font-bold text-ink">كيف حسبناها</p>
@@ -180,7 +183,10 @@ function Sum({ rows, gain, fee, mine = false }) {
         المجموع <span className="num font-bold text-ink">{money(gain)}</span> بالشهر.{" "}
         {fee ? (
           <>
-            الرسوم السنوية <span className="num">{money(fee)}</span>، يعني <span className="num">{money(Math.round(fee / 12))}</span> بالشهر، ومخصومة من {mine ? "رقم «بطاقاتك» فوق" : "الصافي فوق"}.
+            الرسوم السنوية <span className="num">{feeText(fee)}</span>، يعني <span className="num">{money(Math.round(fee / 12))}</span> بالشهر، ومخصومة من {mine ? "رقم «بطاقاتك» فوق" : "الصافي فوق"}.
+            {/* 23 Dec 2026: of the fees re-read on the banks' pages, each was printed before VAT in the catalogue.
+                A fee not yet re-read says so, so nobody is surprised by 15% on top. */}
+            {!feeRead && <span data-testid="fee-vat"> بعض البنوك تكتب الرسوم قبل ضريبة 15%، فتأكد منها في صفحة البنك.</span>}
           </>
         ) : (
           "بدون رسوم سنوية."
@@ -371,7 +377,7 @@ function CardsPage() {
                         )}
                         <p className="mt-1.5 text-[10.5px] leading-[1.7] text-ink-faint">
                           {miles || reward === "points" ? `${card.issuer}${card.program ? ` · ${card.program}` : ""} · ` : ""}
-                          {card.annual_fee ? `رسوم سنوية ${money(card.annual_fee)}` : "بدون رسوم سنوية"}
+                          {card.annual_fee ? `رسوم سنوية ${feeText(card.annual_fee)}` : "بدون رسوم سنوية"}
                           {card.capped ? " · وصلت السقف الشهري" : ""}
                         </p>
                       </div>
@@ -385,7 +391,7 @@ function CardsPage() {
                       </a>
                     )}
                     <Explain className="mt-1">
-                      {card.sum.length > 0 && <Sum rows={card.sum} gain={card.gain} fee={card.annual_fee} />}
+                      {card.sum.length > 0 && <Sum rows={card.sum} gain={card.gain} fee={card.annual_fee} feeRead={card.fee_read} />}
                       {card.welcome && (
                         <p data-testid="welcome">
                           <span className="font-bold text-ink">هدية ترحيبية حسب البنك:</span> {card.welcome} ما حسبناها ضمن العائد الشهري.
@@ -504,7 +510,7 @@ function CardsPage() {
                           )}
                           {!miles && used?.sum?.length > 0 && (
                             <Explain>
-                              <Sum rows={used.sum} gain={used.gain} fee={used.annual_fee} mine />
+                              <Sum rows={used.sum} gain={used.gain} fee={used.annual_fee} feeRead={used.fee_read} mine />
                               {used.note ? (
                                 <p data-testid="my-terms">
                                   <span className="font-bold text-ink">شروط البنك:</span> {used.note} قرأناها من صفحة البنك {fmtDate(used.readOn, { year: "numeric" })}.

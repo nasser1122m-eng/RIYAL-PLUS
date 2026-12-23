@@ -37,7 +37,11 @@ export const CARD_TERMS = {
     choose: { keys: ["dining", "groceries", "travel"], rates: [10, 3, 3] },
     caps: { dining: 250, groceries: 250, travel: 250 },
     noTotal: true,
-    noteAr: "تختار كل شهر فئة بـ10% وفئتين بـ3% وفئتين بـ2% (من: مطاعم، بقالة، سفر، علاج، تعليم) بسقف 250 ر.س للفئة، و0.5% على الباقي. حسبناها على أعلى صرفك: الأعلى 10% والاثنتين بعدها 3%.",
+    // 23 Dec 2026, re-read (a stored copy, undated): the page prints the yearly fee as 287.5 with VAT, where the
+    // catalogue holds 250, and says the fee is waived on 20,000 of retail spending in twelve months. The waiver is
+    // told, not counted.
+    fee: 287.5,
+    noteAr: "تختار كل شهر فئة بـ10% وفئتين بـ3% وفئتين بـ2% (من: مطاعم، بقالة، سفر، علاج، تعليم) بسقف 250 ر.س للفئة، و0.5% على الباقي. حسبناها على أعلى صرفك: الأعلى 10% والاثنتين بعدها 3%. الرسوم السنوية بالصفحة 287.5 ر.س شاملة الضريبة، والبنك يعفي منها إذا صرفت 20,000 ر.س على البطاقة في 12 شهر، وما حسبنا الإعفاء.",
   },
   "enbd-mazeed-platinum": {
     readOn: "2026-12-10",
@@ -45,7 +49,9 @@ export const CARD_TERMS = {
     minSpend: 1000,
     caps: { dining: 200, groceries: 200, travel: 200 },
     zero: ["fuel", "bills"],
-    noteAr: "يشترط صرف 1,000 ر.س بالشهر على البطاقة. الـ10% للدفع داخل المطعم (التوصيل 0.5%). سقف 200 ر.س بالشهر لكل فئة، وبدون كاش باك على البنزين والفواتير.",
+    // 23 Dec 2026, re-read: the fees section prints 200 «subject to 15% VAT», so what he pays is 230.
+    fee: 230,
+    noteAr: "يشترط صرف 1,000 ر.س بالشهر على البطاقة. الـ10% للدفع داخل المطعم (التوصيل 0.5%). سقف 200 ر.س بالشهر لكل فئة، وبدون كاش باك على البنزين والفواتير. الرسوم السنوية بالصفحة 200 ر.س وعليها ضريبة 15%، يعني 230.",
   },
   "sab-cashback-visa": {
     readOn: "2026-12-10",
