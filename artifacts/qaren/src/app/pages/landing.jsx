@@ -6,7 +6,7 @@ import { ArrowLeft, CreditCard, LockKeyhole, Pencil, Plus, Repeat, Sparkles, Use
 import { Link } from "wouter";
 import Logo from "@/app/components/Logo";
 
-const APP = "/app";
+const APP = "/app/cards";
 
 // The two things the app does, each shown by a picture of the app itself (taken with the example above).
 const FEATURES = [
@@ -31,7 +31,7 @@ const STEPS = [
 
 const FAQ = [
   ["هل ريال+ مجاني؟", "نعم. إذا قدّمت على بطاقة من رابطنا قد يدفع لنا البنك عمولة، وهذا ما يغيّر الترتيب ولا الأرقام."],
-  ["لازم أسجّل أو أرفع كشف حسابي؟", "لا. تكتب صرفك والتزاماتك بيدك وتشوف نتيجتك. وإذا تبي دقة أعلى ترفع كشفك، وينقرا في جوالك فقط: الملف ما ينرفع لنا، وما نطلب كلمة مرورك."],
+  ["لازم أسجّل أو أرفع كشف حسابي؟", "لا. تكتب صرفك والتزاماتك بيدك وتشوف نتيجتك. ما نطلب تسجيل، ولا كشف حساب، ولا كلمة مرور بنكك."],
   ["هل الأرقام دقيقة؟", "تقديرية. نحسبها من النِّسب والأسعار اللي تنشرها البنوك والشركات، والعائد أو السعر الفعلي حسب شروطهم. والنقاط والأميال ما نحوّلها لريال إلا إذا البنك نشر قيمتها."],
   ["من وين تجيبون الأسعار؟", "من صفحة الشركة أو البنك نفسه، ومع كل سعر مصدره وتاريخ قراءته."],
 ];
@@ -155,9 +155,6 @@ export default function Landing() {
                 </article>
               ))}
             </div>
-            <p className="mt-10 rounded-[22px] bg-[#FFF4EC] px-5 py-4 text-[14px] leading-[1.9] text-ink-soft">
-              <b className="text-ink">وإذا تبي دقة أعلى:</b> ارفع كشف حسابك، ونقرأ صرفك والتزاماتك منه بدل ما تكتبها. الكشف ينقرا في جوالك فقط.
-            </p>
           </div>
         </section>
 

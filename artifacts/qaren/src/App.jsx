@@ -1,30 +1,22 @@
-// ريال+ — the whole site: the pages of the owner's design, inside one shell.
+// ريال+ — the site: a front page, and an app of two sections, the cards adviser and the commitments.
+// 23 Dec 2026, the owner: «remove all features except Cards engine, and subscriptions». The overview, spending,
+// budgets, transactions, the statements page, partners' cashback, the engine page and sign-in are gone from
+// the site; their pages are in the repository's history (the last commit that has them is ce36874).
 import { useEffect } from "react";
 import { Route, Switch, useLocation } from "wouter";
 import AppShell from "@/app/components/AppShell";
-import { MonthProvider } from "@/app/components/MonthProvider";
 import { Toaster } from "@/app/components/ui/sonner";
 import NotFound from "@/app/components/NotFound";
-import { PeekBar, SoonPage, usePeeked } from "@/app/components/Soon";
-import { HOME, isHidden, isSoon } from "@/app/lib/soon";
 import Landing from "@/app/pages/landing";
 import { Privacy, Terms } from "@/app/pages/legal";
-import { Route as Home } from "@/app/pages/index";
-import { Route as Engine } from "@/app/pages/engine";
-import { Route as Transactions } from "@/app/pages/transactions";
-import { Route as Budgets } from "@/app/pages/budgets";
-import { Route as Spending } from "@/app/pages/spending";
 import { Route as Cards } from "@/app/pages/cards";
 import { Route as Subscriptions } from "@/app/pages/subscriptions";
-import { Route as Accounts } from "@/app/pages/accounts";
-import { Route as Cashback } from "@/app/pages/cashback";
-import { Route as Account } from "@/app/pages/account";
-import { SignInPage, SignUpPage } from "@/app/pages/sign";
-import { AccountProvider } from "@/app/lib/account";
+import { base44 } from "@/app/api/base44Client";
 
-// (Cashback is a page for showing only, with examples; it is not in the menu.)
-const PAGES = [Home, Engine, Spending, Transactions, Budgets, Cards, Subscriptions, Accounts, Cashback, Account];
-// A page file names its address as the design tool did ("/_authed/engine"); the site's address is the rest.
+const PAGES = [Cards, Subscriptions];
+/** Where the app opens. */
+const HOME = "/cards";
+// A page file names its address as the design tool did ("/_authed/cards"); the site's address is the rest.
 const pathOf = (page) => page.path.replace(/^\/_authed/, "") || "/";
 
 function Page({ page }) {
@@ -36,7 +28,7 @@ function Page({ page }) {
   return <Component />;
 }
 
-/** The app's own front door, while the trial opens on another page. */
+/** The app's own front door leads to its first section. */
 function GoHome() {
   const [, go] = useLocation();
   useEffect(() => {
@@ -48,46 +40,44 @@ function GoHome() {
 function TheApp() {
   // A new page opens at its top (the router keeps the scroll where it was).
   const [pathname] = useLocation();
-  const peeked = usePeeked();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
+  // A device that still holds the statement for trying (offered until 23 Dec 2026) is cleared of it once:
+  // nothing on the site says any more that those figures are an example.
+  useEffect(() => {
+    base44.entities.BankAccount.filter({ institution: "كشف تجريبي" })
+      .then((rows) => {
+        const list = Array.isArray(rows) ? rows : rows?.items ?? [];
+        if (list.length) return import("@/app/lib/import-fns").then((mod) => mod.clearSample(base44));
+        return null;
+      })
+      .catch(() => {});
+  }, []);
 
   return (
-    <MonthProvider>
-      <AppShell>
-        <Switch>
-          {PAGES.map((page) => (
-            <Route key={page.path} path={pathOf(page)}>
-              {pathOf(page) === "/" && HOME !== "/" ? (
-                <GoHome />
-              ) : isHidden(pathOf(page)) ? (
-                <NotFound />
-              ) : !isSoon(pathOf(page)) ? (
-                <Page page={page} />
-              ) : peeked.includes(pathOf(page)) ? (
-                <>
-                  <PeekBar path={pathOf(page)} />
-                  <Page page={page} />
-                </>
-              ) : (
-                <SoonPage path={pathOf(page)} />
-              )}
-            </Route>
-          ))}
-          <Route>
-            <NotFound />
+    <AppShell>
+      <Switch>
+        <Route path="/">
+          <GoHome />
+        </Route>
+        {PAGES.map((page) => (
+          <Route key={page.path} path={pathOf(page)}>
+            <Page page={page} />
           </Route>
-        </Switch>
-      </AppShell>
-    </MonthProvider>
+        ))}
+        <Route>
+          <NotFound />
+        </Route>
+      </Switch>
+    </AppShell>
   );
 }
 
 // The front page is the first layer; the app is the second, under /app (its own links are written from there).
 export default function App() {
   return (
-    <AccountProvider>
+    <>
       <Switch>
         <Route path="/">
           <Landing />
@@ -97,12 +87,6 @@ export default function App() {
         </Route>
         <Route path="/terms">
           <Terms />
-        </Route>
-        <Route path="/sign-in/*?">
-          <SignInPage />
-        </Route>
-        <Route path="/sign-up/*?">
-          <SignUpPage />
         </Route>
         <Route path="/app" nest>
           <TheApp />
@@ -114,6 +98,6 @@ export default function App() {
         </Route>
       </Switch>
       <Toaster position="top-center" dir="rtl" />
-    </AccountProvider>
+    </>
   );
 }

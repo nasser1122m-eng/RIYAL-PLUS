@@ -31,12 +31,9 @@ const isKind = (v: unknown): v is NonNullable<Verdict["kind"]> => (KINDS as read
 
 /** Whether the language model is connected on this address at all: with it off, nothing is sent and the page does not say it is. */
 export async function aiOn(): Promise<boolean> {
-  try {
-    const res = await fetch("/api/advisor/status");
-    return res.ok && ((await res.json()) as { ai?: unknown }).ai === true;
-  } catch {
-    return false;
-  }
+  // 23 Dec 2026: off. Statements are no longer read on the site, and the privacy page says that nothing he types
+  // reaches our server; a device that still holds an old statement must not send its shop names either.
+  return false;
 }
 
 /** The verdicts by the names' keys. Whatever fails (the network, a batch, a row) is simply missing from the answer. */

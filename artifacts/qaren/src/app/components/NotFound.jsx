@@ -1,17 +1,17 @@
 import { Compass } from "lucide-react";
 import EmptyState from "@/app/components/EmptyState";
-import { Link } from "@/app/shim/router";
 
 export default function NotFound() {
   return (
     <EmptyState
       icon={Compass}
       title="هذه الصفحة غير موجودة"
-      body="الرابط قديم أو فيه خطأ. ارجع للرئيسية وكمّل من هناك."
+      body="الرابط قديم أو فيه خطأ. ارجع للصفحة الرئيسية وكمّل من هناك."
       action={
-        <Link to="/" className="btn-coral focus-ring">
-          الرئيسية
-        </Link>
+        // A plain link: this page shows inside the app and outside it, and the front page is one address for both.
+        <a href="/" className="btn-coral focus-ring" data-testid="not-found-home">
+          الصفحة الرئيسية
+        </a>
       }
     />
   );

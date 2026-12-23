@@ -4,9 +4,9 @@
 // come first, biggest saving first, each said once; the rest are folded under them. The cheaper plans are looked
 // up when the page opens, so there is no button to ask for them. We suggest; he does the change himself.
 import { useCallback, useEffect, useState } from "react";
-import { Link, createFileRoute } from "@/app/shim/router";
+import { createFileRoute } from "@/app/shim/router";
 import { useServerFn } from "@/app/shim/start";
-import { AppWindow, ArrowLeft, ChevronDown, Cloud, Dumbbell, Gamepad2, Home, Loader2, MoreHorizontal, Music, Pencil, Salad, ScanSearch, Smartphone, Sparkles, Truck, Tv, Wifi } from "lucide-react";
+import { AppWindow, ArrowLeft, ChevronDown, Cloud, Dumbbell, Gamepad2, Home, MoreHorizontal, Music, Pencil, Salad, Smartphone, Sparkles, Truck, Tv, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/app/components/PageHeader";
 import AlternativesDialog from "@/app/components/subscriptions/AlternativesDialog";
@@ -18,7 +18,7 @@ import { base44 } from "@/app/api/base44Client";
 import { daysUntil, fmtDate, money } from "@/app/lib/format";
 import { useServerData } from "@/app/hooks/useServerData";
 import { suggestSavings } from "@/app/lib/savings-fns";
-import { detectSubscriptions, getReviewQueue } from "@/app/lib/server-fns";
+import { getReviewQueue } from "@/app/lib/server-fns";
 import { groupAlternatives, monthlyOf, savingsRows } from "@/app/lib/subscription-metrics";
 import { cn } from "@/app/lib/utils";
 
@@ -32,12 +32,10 @@ function SubscriptionsPage() {
   const [subs, setSubs] = useState([]);
   const [alternatives, setAlternatives] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [scanning, setScanning] = useState(false);
   const [cheaperFor, setCheaperFor] = useState(null);
   const [editing, setEditing] = useState(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [adding, setAdding] = useState(null); // the kind he tapped
-  const scan = useServerFn(detectSubscriptions);
   const find = useServerFn(suggestSavings);
   const review = useServerData(getReviewQueue, {});
   const queue = review.data?.items ?? [];
@@ -71,22 +69,6 @@ function SubscriptionsPage() {
   useEffect(() => {
     refresh();
   }, [refresh]);
-
-  const runScan = async () => {
-    setScanning(true);
-    try {
-      const result = await scan();
-      toast.success(
-        result.created ? `تم اكتشاف ${result.created} اشتراكات` : "لم نجد أي خصم متكرر جديد",
-        { description: result.created ? "راجعها أدناه وأكّد ما ما زلت تستخدمه." : "قائمتك محدّثة." },
-      );
-      await refresh();
-    } catch (error) {
-      toast.error("فشل الفحص", { description: error?.message });
-    } finally {
-      setScanning(false);
-    }
-  };
 
   const update = async (sub, patch, message) => {
     try {
@@ -284,15 +266,6 @@ function SubscriptionsPage() {
             <p className="text-[11.5px] leading-[1.9] text-ink-faint">
               أرقام تقديرية من أسعار الشركات المنشورة يوم قرأناها، والسعر والشروط الفعلية عند الشركة. نقترح بس، والتبديل تسويه أنت.
             </p>
-          )}
-          <Link to="/accounts" className="btn-soft focus-ring me-2 min-h-[44px]" data-testid="subs-upload">
-            ارفع كشف حسابك ونلقاها لك
-          </Link>
-          {subs.some((sub) => !sub.manual) && (
-            <button type="button" onClick={runScan} disabled={scanning} className="btn-soft focus-ring min-h-[44px]">
-              {scanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanSearch className="h-4 w-4" />}
-              {scanning ? "نقرأ كشفك…" : "اقرأ كشفي من جديد"}
-            </button>
           )}
         </div>
       )}

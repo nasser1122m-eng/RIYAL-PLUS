@@ -50,7 +50,14 @@ const rewrite = (code) =>
 // Their files are kept as the design tool wrote them under src/app/.base44/, ready for the day there are partners.
 // (10 Dec 2026: the cashback page itself is on the site as a page for showing only, with examples; its page file
 // and data file are adapted by hand and listed in ADAPTED.txt. The map page and its pieces stay parked.)
-const PARKED = (rel) => /^pages\/partners\.jsx$/.test(rel) || /^components\/cashback\/(MapCanvas|PartnerMapPanel|PartnerDirectory|ClaimDialog)\.jsx$/.test(rel);
+// 23 Dec 2026, the owner: «remove all features except Cards engine, and subscriptions». Everything else the design
+// tool has is parked the same way: kept under .base44/ as it was written, and not brought into the site.
+const REMOVED = (rel) =>
+  /^pages\/(index|engine|spending|transactions|budgets|accounts|cashback|account|sign|partners)\.jsx$/.test(rel) ||
+  /^components\/(accounts|budgets|cashback|dashboard|engine|notifications|transactions)\//.test(rel) ||
+  /^components\/(MonthProvider|MonthSelector|SampleBar|Soon|SpendRing)\.jsx$/.test(rel) ||
+  /^lib\/(AuthContext|account-sync|account|cashback-fns|cashback-meta|engine-fns|engine\.server|geo|soon)\.jsx?$/.test(rel);
+const PARKED = (rel) => REMOVED(rel);
 
 let copied = 0;
 const kept = [];
