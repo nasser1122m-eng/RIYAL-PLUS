@@ -1,4 +1,7 @@
-// ريال+ — the site: a front page, and an app of two sections, the cards adviser and the commitments.
+// ريال+ — the site: a front page, a start journey, and an app of two sections, the cards adviser and the
+// commitments. 23 Dec 2026, the owner's order of the start: his name, his spending (typed, or read from a
+// statement on the device), his cards, his commitments, one figure for what he can save, then the way to the
+// details. The two sections open once that journey is done; until then every address of the app leads to it.
 // 23 Dec 2026, the owner: «remove all features except Cards engine, and subscriptions». The overview, spending,
 // budgets, transactions, the statements page, partners' cashback, the engine page and sign-in are gone from
 // the site; their pages are in the repository's history (the last commit that has them is ce36874).
@@ -11,7 +14,9 @@ import Landing from "@/app/pages/landing";
 import { Privacy, Terms } from "@/app/pages/legal";
 import { Route as Cards } from "@/app/pages/cards";
 import { Route as Subscriptions } from "@/app/pages/subscriptions";
-import { base44 } from "@/app/api/base44Client";
+import Start from "@/app/pages/start";
+import { base44, currentUser } from "@/app/api/base44Client";
+import { isTeam, journeyOf } from "@/app/lib/journey";
 
 const PAGES = [Cards, Subscriptions];
 /** Where the app opens. */
@@ -37,6 +42,16 @@ function GoHome() {
   return null;
 }
 
+/** The two sections are the result of the start journey: before it is done, their addresses lead to it. */
+function Sections({ children }) {
+  const [, go] = useLocation();
+  const open = Boolean(journeyOf(currentUser()).unlocked);
+  useEffect(() => {
+    if (!open) go("/start", { replace: true });
+  }, [open, go]);
+  return open ? <AppShell>{children}</AppShell> : null;
+}
+
 function TheApp() {
   // A new page opens at its top (the router keeps the scroll where it was).
   const [pathname] = useLocation();
@@ -56,26 +71,37 @@ function TheApp() {
   }, []);
 
   return (
-    <AppShell>
-      <Switch>
-        <Route path="/">
-          <GoHome />
-        </Route>
-        {PAGES.map((page) => (
-          <Route key={page.path} path={pathOf(page)}>
-            <Page page={page} />
-          </Route>
-        ))}
-        <Route>
-          <NotFound />
-        </Route>
-      </Switch>
-    </AppShell>
+    <Switch>
+      <Route path="/start">
+        <Start />
+      </Route>
+      <Route>
+        <Sections>
+          <Switch>
+            <Route path="/">
+              <GoHome />
+            </Route>
+            {PAGES.map((page) => (
+              <Route key={page.path} path={pathOf(page)}>
+                <Page page={page} />
+              </Route>
+            ))}
+            <Route>
+              <NotFound />
+            </Route>
+          </Switch>
+        </Sections>
+      </Route>
+    </Switch>
   );
 }
 
 // The front page is the first layer; the app is the second, under /app (its own links are written from there).
 export default function App() {
+  // A browser of the team's, opened once with ?team=1 on any page, is remembered as such: its tries are not counted.
+  useEffect(() => {
+    isTeam();
+  }, []);
   return (
     <>
       <Switch>

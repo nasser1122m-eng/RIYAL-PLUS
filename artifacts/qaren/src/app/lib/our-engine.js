@@ -65,6 +65,8 @@ function categorise(txs, verdicts) {
       type: "expense",
       category,
       ...(tx.card ? { card: String(tx.card).slice(0, 40) } : {}),
+      // A transfer or a repayment: money that moved, not a purchase (the start journey leaves it out of spending).
+      ...(tx.move || tx.person ? { move: true } : {}),
     };
   });
   return { rows, summary };

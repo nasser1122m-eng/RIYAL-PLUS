@@ -6,7 +6,8 @@
 // said, how to start, the questions, and an end card where the coin returns.
 // One narrow column like an app at every width; the stage fills the screen behind it. Pieces come into place
 // the first time they are reached; with reduced motion they are simply there.
-// The app itself is the next layer (/app): the cards adviser and the commitments, and neither needs a statement.
+// The next layer is the start journey (/app/start), then the app's two sections: the cards adviser and the
+// commitments. A statement is one way to say his spending, never a condition.
 // The pictures are what the app answered for one example and say so. The reviews come from lib/reviews.js,
 // which holds real people's words only; while it is empty that section is not drawn.
 import { useEffect, useRef, useState } from "react";
@@ -45,14 +46,14 @@ const BASE = [
 ];
 
 const STEPS = [
-  ["اكتب صرفك والتزاماتك", "أرقام تقريبية تكفي."],
-  ["اختر اللي يهمك", "نوع عائد البطاقة، والالتزامات اللي تدفعها كل شهر."],
-  ["شوف الفرق", "كم ترجّع لك أفضل بطاقة، وكم توفّر من التزاماتك."],
+  ["قل لنا صرفك", "اكتبه تقريبي، أو خل ريال+ يقرأ كشف حسابك في جهازك."],
+  ["اختر بطاقاتك والتزاماتك", "البطاقات اللي معك، واللي تدفعه كل شهر."],
+  ["شوف كم تقدر توفّر", "رقم واحد بالسنة من الاثنين، ثم التفاصيل."],
 ];
 
 const FAQ = [
-  ["هل ريال+ مجاني؟", "نعم. إذا قدّمت على بطاقة من رابطنا قد يدفع لنا البنك عمولة، وهذا ما يغيّر الترتيب ولا الأرقام."],
-  ["لازم أسجّل أو أرفع كشف حسابي؟", "لا. تكتب صرفك والتزاماتك بيدك وتشوف نتيجتك. ما نطلب تسجيل، ولا كشف حساب، ولا كلمة مرور بنكك."],
+  ["كم يكلّف ريال+؟", "تعرف كم تقدر توفّر بدون مقابل. فتح التفاصيل باشتراك 15 ريال، والدفع ما فتح بعد: إلى أن يفتح، التفاصيل مفتوحة لأوائل المجرّبين وما نأخذ منك شي. وإذا قدّمت على بطاقة من رابطنا قد يدفع لنا البنك عمولة، وهذا ما يغيّر الترتيب ولا الأرقام."],
+  ["لازم أسجّل أو أرفع كشف حسابي؟", "لا تسجيل. نسألك عن اسمك الأول بس، وينحفظ في جهازك. صرفك تكتبه بيدك، وإذا حبيت تقرأ كشف حسابك فهو ينقرأ في جهازك وما يطلع منه شي. وما نطلب كلمة مرور بنكك ولا رقم بطاقتك."],
   ["هل الأرقام دقيقة؟", "تقديرية. نحسبها من النِّسب والأسعار اللي تنشرها البنوك والشركات، والعائد أو السعر الفعلي حسب شروطهم. والنقاط والأميال ما نحوّلها لريال إلا إذا البنك نشر قيمتها."],
   ["من وين تجيبون الأسعار؟", "من صفحة الشركة أو البنك نفسه، ومع كل سعر مصدره وتاريخ قراءته."],
 ];
@@ -260,7 +261,7 @@ export default function Landing() {
 
             <div ref={first} className="cine-in relative mt-auto pt-8 [animation-delay:780ms]">
               <Start />
-              <p className="mt-3.5 text-center text-[12.5px] text-white/45">مجاناً · بدون تسجيل · بدون كشف حساب</p>
+              <p className="mt-3.5 text-center text-[12.5px] text-white/45">بدون تسجيل · بدون كلمة مرور البنك</p>
               <ChevronDown className="cine-cue mx-auto mt-2 h-4 w-4 text-white/40" aria-hidden />
             </div>
           </section>

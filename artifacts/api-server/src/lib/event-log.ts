@@ -27,6 +27,11 @@ export const LOGGED_EVENTS = [
   "statement_ok",
   "statement_failed",
   "plus_offer_tap",
+  // 23 Dec 2026 (the start journey): each step reached, by its name alone (name, spend, cards, subs, total), and
+  // the sight of the figure with «افتح نتيجتي بـ 15 ريال» under it. With `plus_offer_tap` they say how many of
+  // those who saw the price pressed it. No name, no figure, no card, no commitment.
+  "journey_step",
+  "plus_offer_seen",
 ] as const;
 export type LoggedEvent = (typeof LOGGED_EVENTS)[number];
 
@@ -207,4 +212,19 @@ export async function returningWallets(weeks = 8): Promise<{ week: string; retur
         WHERE e.name = 'store_click' AND e.t >= w.ws AND e.t < w.ws + interval '1 week')::int AS store_clicks
     FROM weeks w ORDER BY 1 DESC`);
   return rowsOf(res).map((r) => ({ week: String(r.week), returning: Number(r.returning), storeClicks: Number(r.store_clicks) }));
+}
+
+/**
+ * For the owner: the start journey over the last `days` days: how many different visitors reached each step, saw
+ * the price, and pressed it. The team's own browsers are left out.
+ */
+export async function journeyFunnel(days = 30): Promise<{ name: string; step: string | null; events: number; visitors: number }[]> {
+  await ensureEventTable();
+  const lookback = Math.max(1, Math.min(365, Math.round(days)));
+  const res = await db.execute(sql`SELECT name, data->>'step' AS step, count(*)::int AS events, count(DISTINCT visitor)::int AS visitors
+    FROM site_events
+    WHERE NOT team AND created_at > now() - make_interval(days => ${lookback})
+      AND name IN ('journey_step', 'plus_offer_seen', 'plus_offer_tap', 'statement_ok', 'statement_failed')
+    GROUP BY 1, 2`);
+  return rowsOf(res).map((r) => ({ name: String(r.name), step: r.step == null ? null : String(r.step), events: Number(r.events), visitors: Number(r.visitors) }));
 }

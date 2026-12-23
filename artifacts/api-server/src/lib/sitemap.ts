@@ -111,7 +111,7 @@ export function isPrivatePath(path: string): boolean {
 
 export function sitemapEntries(records: SitemapRecords): SitemapEntry[] {
   // 9 Dec 2026: the new site has a front page, the app, and its two legal pages. The older site's pages are gone.
-  if (NEW_SITE) return ["/", "/app/cards", "/app/subscriptions", "/privacy", "/terms"].map((path) => ({ path }));
+  if (NEW_SITE) return ["/", "/app/start", "/privacy", "/terms"].map((path) => ({ path }));
   const seg = (s: string | number) => encodeURIComponent(String(s));
   const entries: SitemapEntry[] = [
     ...STATIC_PUBLIC_PATHS.map((path) => ({ path })),
