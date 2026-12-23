@@ -215,3 +215,79 @@
     animation: none;
   }
 }
+
+/* The front page as an opening scene (23 Dec 2026): things come into focus, the coin floats, light crosses it. */
+@keyframes cine-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes cine-float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes cine-breathe {
+  from {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 0.95;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes cine-sweep {
+  0%,
+  55% {
+    transform: translateX(-190px) rotate(20deg);
+  }
+  100% {
+    transform: translateX(190px) rotate(20deg);
+  }
+}
+
+.cine-in {
+  animation: cine-in 1.15s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.cine-float {
+  animation: cine-float 4.6s ease-in-out infinite alternate;
+}
+
+.cine-breathe {
+  animation: cine-breathe 5.2s ease-in-out infinite alternate;
+}
+
+.cine-sweep {
+  animation: cine-sweep 5.5s ease-in-out infinite;
+}
+
+/* Film grain over the stage: a fixed sheet of noise, too faint to read as a pattern. */
+.cine-grain {
+  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cine-in,
+  .cine-float,
+  .cine-breathe,
+  .cine-sweep {
+    animation: none;
+  }
+}
