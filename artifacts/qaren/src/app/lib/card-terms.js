@@ -9,6 +9,8 @@
 //   tiers[].cap / .total   the cap a kind and the cap on the whole card that go with that tier
 //   choose    the card lets him pick kinds for higher rates: `rates` go to `keys` by how much he spends on each
 //   noTotal   the catalogue's monthly cap on the whole card does not apply (the bank caps a kind instead)
+//   rates     the rate of a kind as the bank's page gives it today, where the catalogue's one rate is not it
+//   fee       the yearly fee as the bank's page gives it today (with VAT), where the catalogue's is before VAT
 //   miles     miles a riyal as the bank's page gives them today, where the catalogue's figure was wrong
 //   welcomeAr the welcome bonus as the bank's page gives it today, where the catalogue's wording was out of date
 export const CARD_TERMS = {
@@ -74,6 +76,85 @@ export const CARD_TERMS = {
     readOn: "2026-12-10",
     source: "https://www.americanexpress.com.sa/content/alfursan-card",
     noteAr: "1.5 ميل لكل 3.75 ر.س على المشتريات بالريال والدولار، و2.5 ميل بالعملات الأخرى. الرسوم السنوية بالصفحة 1,078 ر.س شاملة الضريبة.",
+  },
+  // 23 Dec 2026, the review of the engines: these four are the cards the engine suggested most among the ones whose
+  // terms had not been read, and each was counted for more than its bank pays.
+  "saib-platinum-cashback": {
+    // Read from a stored copy of the page (its own example is dated 16 March 2023); the tiers match the catalogue's
+    // reading of 4 Nov 2026. Under 3,000 a month the page pays 1.5% outside the Gulf, the EU and the UK and nothing
+    // else: here nothing is counted under 3,000. It was counted at a flat 3% with no minimum and no cap.
+    readOn: "2026-12-23",
+    source: "https://www.saib.com.sa/en/platinum-cashback-credit-card",
+    minSpend: 3000,
+    tierKeys: ["dining", "groceries", "fuel"],
+    tiers: [
+      { min: 3000, rate: 3, total: 1000 },
+      { min: 10000, rate: 5, total: 1000 },
+      { min: 15000, rate: 10, total: 1000 },
+    ],
+    caps: { dining: 200, groceries: 100, fuel: 100 },
+    noteAr: "الكاش باك يبدأ من صرف 3,000 ر.س بالشهر على البطاقة. المطاعم والسوبرماركت والوقود 3%، ومن 10,000 ر.س 5%، ومن 15,000 ر.س 10%، بسقف 200 ر.س للمطاعم و100 للسوبرماركت و100 للوقود بالشهر و1,000 للبطاقة. الباقي 0.5%.",
+  },
+  "alrajhi-signature-cashback-plus": {
+    // The product page: dining 10% and supermarkets 5%, each to 200 a month, other local 0.5% to 200, international
+    // 2%, 500 a month in all. A copy of the bank's terms file found by search prints supermarkets 6% and international
+    // 1.5%: the two disagree, and the product page is the one counted. The caps a kind were not counted before.
+    readOn: "2026-12-23",
+    source: "https://www.alrajhibank.com.sa/en/Personal/Cards/Cashback-Cards/Signature-Cashback-Plus-Card",
+    caps: { dining: 200, groceries: 200 },
+    noteAr: "10% على المطاعم وتطبيقات توصيل الطعام و5% على السوبرماركت، بسقف 200 ر.س بالشهر لكل فئة و500 للبطاقة. الباقي 0.5% محلياً و2% دولياً. حسبنا التوصيل ضمن الأونلاين بـ0.5%، فعائدك ممكن يكون أعلى.",
+  },
+  "mobilypay-signature-card": {
+    // The programme page: from 15 June 2026 groceries, restaurants, clothing and some other kinds of shop pay 0.8%
+    // locally (fast food 0.7%), and utilities, government, fuel, charity and wallets are excluded. The offer page
+    // (1.5% local, 2% international) prints an end date of 30 November 2026 on the copy read; the fee page prints
+    // 280 + 15% VAT «until October 31, 2026». Both dates have passed, so the note says to confirm.
+    readOn: "2026-12-23",
+    source: "https://mobilypay.sa/en/cashback.html",
+    rates: { groceries: 0.8, dining: 0.8, shopping: 0.8 },
+    zero: ["fuel", "bills"],
+    fee: 322,
+    noteAr: "1.5% محلياً و2% دولياً، لكن البقالة والمطاعم والملابس 0.8%، والوقود والفواتير والجهات الحكومية بدون كاش باك. صفحة العرض مكتوب فيها إنه ساري حتى 30 نوفمبر 2026، فتأكد من موبايلي باي إنه مستمر. الرسوم 280 ر.س + الضريبة.",
+  },
+  "mobilypay-platinum-card": {
+    readOn: "2026-12-23",
+    source: "https://mobilypay.sa/en/cashback.html",
+    rates: { groceries: 0.75, dining: 0.75, shopping: 0.55 },
+    zero: ["fuel", "bills"],
+    noteAr: "1% محلياً و1.5% دولياً، لكن البقالة والمطاعم 0.75% والملابس 0.55%، والوقود والفواتير والاتصالات والجهات الحكومية بدون كاش باك. صفحة العرض مكتوب فيها إنه ساري حتى 30 نوفمبر 2026، فتأكد من موبايلي باي إنه مستمر.",
+  },
+  // STC Bank's credit card terms (a stored copy, undated): local 1.5% / 1.25% / 1%, and no cashback on fuel,
+  // utilities, government, telecom, education, insurance, transport, SADAD or wallet top-ups. The yearly fee is
+  // printed before VAT. The terms print 500 for the Platinum and the product page 250 with the first year free:
+  // the two disagree, so the Platinum's fee is left as the catalogue has it.
+  "stcbank-visa-infinite": {
+    readOn: "2026-12-23",
+    source: "https://stcbank.com.sa/documents/d/guest/credit-cards-terms-conditions_en_v2-0",
+    zero: ["fuel", "bills"],
+    fee: 1150,
+    noteAr: "1.5% على المشتريات المحلية و2% دولياً. بدون كاش باك على الوقود والفواتير والاتصالات والجهات الحكومية والتعليم والتأمين وسداد. الرسوم 1,000 ر.س + الضريبة بالسنة.",
+  },
+  "stcbank-visa-signature": {
+    readOn: "2026-12-23",
+    source: "https://stcbank.com.sa/documents/d/guest/credit-cards-terms-conditions_en_v2-0",
+    zero: ["fuel", "bills"],
+    fee: 862.5,
+    noteAr: "1.25% على المشتريات المحلية و1.5% دولياً. بدون كاش باك على الوقود والفواتير والاتصالات والجهات الحكومية والتعليم والتأمين وسداد. الرسوم 750 ر.س + الضريبة بالسنة.",
+  },
+  "stcbank-visa-platinum": {
+    readOn: "2026-12-23",
+    source: "https://stcbank.com.sa/documents/d/guest/credit-cards-terms-conditions_en_v2-0",
+    zero: ["fuel", "bills"],
+    noteAr: "1% على المشتريات المحلية و0.5% دولياً. بدون كاش باك على الوقود والفواتير والاتصالات والجهات الحكومية والتعليم والتأمين وسداد.",
+  },
+  // SNB: two of the bank's own pages disagree. The older one prints 1.25% local and 1.75% international on a
+  // purchase over 100 riyals, with no cap; the newer one (the catalogue's source) prints «حتى 11%» by kind with a
+  // monthly cap a kind (fuel stations 11% to 100), and could not be read whole today. The catalogue's rate is
+  // left as it is and the card says so.
+  "snb-cashback-premium": {
+    readOn: "2026-12-23",
+    source: "https://www.alahli.com/ar/pages/personal-banking/credit-cards/alahli-cashback-premium-credit-card",
+    noteAr: "حسبناها 1.25% محلياً و1.75% دولياً للعملية فوق 100 ر.س. صفحة البنك الجديدة تعرض نسب أعلى لبعض الفئات (حتى 11%) بسقف شهري لكل فئة، وما قدرنا نقرأها كاملة، فتأكد من البنك قبل ما تقدّم.",
   },
 };
 

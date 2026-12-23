@@ -6,7 +6,22 @@ import { Button } from "@/app/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
 import { fmtDate, money } from "@/app/lib/format";
 import { suggestAlternatives, switchToAlternative } from "@/app/lib/server-fns";
-import { GYMS_NEARBY, MOBILE_PLANS, MOBILE_TIPS, SERVICES, STREAM_TIPS, planLineOf } from "@/lib/subs-catalog";
+import { GYMS_NEARBY, HELP_TIPS, MOBILE_PLANS, MOBILE_TIPS, SERVICES, STREAM_TIPS, planLineOf } from "@/lib/subs-catalog";
+
+/**
+ * The other ways of paying less that we hold for a payment's kind, each with the page it comes from: a phone
+ * line, help at home, what he watches and what he listens to. The page uses it too, to offer them on a payment
+ * we found nothing cheaper for (23 Dec 2026: they could only be reached from a payment that had a suggestion,
+ * so 24 of the 45 phone plans never showed them).
+ */
+export function tipsFor(subscription) {
+  const phoneLine = subscription?.picked_kind === "mobile" || subscription?.commit?.ref?.type === "mobile";
+  const gym = subscription?.picked_kind === "gym" || subscription?.commit?.ref?.bill === "gym";
+  const streamKind = ["video", "music"].includes(subscription?.picked_kind) ? subscription.picked_kind : SERVICES.find((service) => service.id === subscription?.commit?.ref?.service)?.kind;
+  const help = subscription?.picked_kind === "help" || subscription?.commit?.ref?.bill === "help";
+  const tips = phoneLine ? MOBILE_TIPS : help ? HELP_TIPS : STREAM_TIPS.filter((tip) => tip.kinds.includes(streamKind));
+  return { phoneLine, gym, tips, tipsId: phoneLine ? "phone-tips" : help ? "help-tips" : "stream-tips" };
+}
 
 export default function AlternativesDialog({ subscription, open, onOpenChange, onSwitched }) {
   const suggest = useServerFn(suggestAlternatives);
@@ -58,12 +73,7 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
 
   const currentPrice = Number(subscription?.amount || 0);
   // A phone line carries the other ways of paying less for it, each with the page it comes from (23 Dec 2026).
-  const phoneLine = subscription?.picked_kind === "mobile" || subscription?.commit?.ref?.type === "mobile";
-  // A gym: Google Maps finds the branch nearest to him. What he watches or listens to: the other ways to pay less.
-  const gym = subscription?.picked_kind === "gym" || subscription?.commit?.ref?.bill === "gym";
-  const streamKind = ["video", "music"].includes(subscription?.picked_kind) ? subscription.picked_kind : SERVICES.find((service) => service.id === subscription?.commit?.ref?.service)?.kind;
-  const streamTips = STREAM_TIPS.filter((tip) => tip.kinds.includes(streamKind));
-  const tips = phoneLine ? MOBILE_TIPS : streamTips;
+  const { phoneLine, gym, tips, tipsId } = tipsFor(subscription);
   // His own plan as its company's page states it, so each suggestion can be read against it.
   const hisPlan = subscription?.commit?.ref?.type === "mobile" ? MOBILE_PLANS.find((plan) => plan.id === subscription.commit.ref.plan) : null;
 
@@ -174,7 +184,7 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
             )}
 
             {tips.length > 0 && !loading && (
-              <section className="mt-4 rounded-2xl bg-[#FFF4EC] p-4" data-testid={phoneLine ? "phone-tips" : "stream-tips"}>
+              <section className="mt-4 rounded-2xl bg-[#FFF4EC] p-4" data-testid={tipsId}>
                 <h3 className="text-[13.5px] font-extrabold text-ink">{phoneLine ? "طرق توفّر فيها أكثر في فاتورة الجوال" : "طرق ثانية توفّر فيها"}</h3>
                 <ul className="mt-2.5 space-y-3">
                   {tips.map((tip) => (

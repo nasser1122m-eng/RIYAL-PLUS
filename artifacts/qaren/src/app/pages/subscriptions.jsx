@@ -9,7 +9,7 @@ import { useServerFn } from "@/app/shim/start";
 import { AppWindow, ArrowLeft, ChevronDown, Cloud, Dumbbell, Gamepad2, Home, MoreHorizontal, Music, Pencil, Salad, Smartphone, Sparkles, Truck, Tv, Wifi, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/app/components/PageHeader";
-import AlternativesDialog from "@/app/components/subscriptions/AlternativesDialog";
+import AlternativesDialog, { tipsFor } from "@/app/components/subscriptions/AlternativesDialog";
 import ReviewDialog from "@/app/components/subscriptions/ReviewDialog";
 import { COMMITMENT_KINDS } from "@/app/lib/our-engine";
 import SubscriptionAddDialog from "@/app/components/subscriptions/SubscriptionAddDialog";
@@ -110,6 +110,11 @@ function SubscriptionsPage() {
         <p className="mt-0.5 text-[11px] text-ink-faint">
           {sub.status === "switched" ? "بدّلتها" : sub.status === "cancelled" ? "وقّفتها" : `${CYCLE[sub.cycle] || "بالشهر"} · ${whyNot(sub)}`}
         </p>
+        {sub.status !== "switched" && sub.status !== "cancelled" && tipsFor(sub).tips.length > 0 && (
+          <button type="button" onClick={() => setCheaperFor(sub)} className="focus-ring -mb-1 inline-flex min-h-[44px] items-center text-[12px] font-bold text-brand-deep underline underline-offset-4" data-testid="more-ways">
+            طرق ثانية توفّر فيها
+          </button>
+        )}
       </div>
       <span className="num shrink-0 text-[13.5px] font-black text-ink">{money(sub.amount, { decimals: 2 })}</span>
       <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FFF4EC] text-ink-soft">
@@ -235,7 +240,7 @@ function SubscriptionsPage() {
                   </p>
                 )}
                 {best.maps_url && (
-                  <a href={best.maps_url} target="_blank" rel="noreferrer" data-testid="maps" className="mt-2 inline-flex items-center gap-1.5 text-[12px] font-bold text-brand-deep underline underline-offset-4">
+                  <a href={best.maps_url} target="_blank" rel="noreferrer" data-testid="maps" className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-bold text-brand-deep underline underline-offset-4">
                     <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                     أقرب فرع لك على خرائط قوقل
                   </a>

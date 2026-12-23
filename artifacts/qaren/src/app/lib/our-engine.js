@@ -16,6 +16,7 @@ import {
   ALTS,
   BILL_TYPES,
   BUNDLE,
+  LIKE_MIN_YEARLY,
   MOBILE_BRANDS,
   MOBILE_PLANS,
   NEEDS,
@@ -24,6 +25,7 @@ import {
   NET_READ_ON,
   NET_SPEEDS,
   TIER_AR,
+  bigSaving,
   POWER,
   READ_ON,
   SERVICES,
@@ -158,6 +160,34 @@ const brandAr = (id) => MOBILE_BRANDS.find((brand) => brand.id === id)?.nameAr ?
 const planLine = (plan) => planLineOf(plan);
 
 /**
+ * The least a suggestion must save a year to be shown, by how near it is to his plan and whose it is: the same
+ * floors the catalogue uses (lib/subs-catalog.ts), for a saving weighed again on what he really pays.
+ */
+const savingFloor = (alt, hisYear) => (alt.tier === "close" ? bigSaving(hisYear) : !alt.tier ? 1 : alt.same ? 12 : LIKE_MIN_YEARLY);
+
+/**
+ * What he pays a year for the plan he picked, against what its company publishes for it. The two differ when he
+ * picked a plan and typed another amount: an old price, or a discount of his own.
+ */
+function paidAgainstPublished(commit) {
+  const ref = commit.ref;
+  const amount = Number(commit.amount || 0);
+  const typed = amount * (PER_YEAR[commit.every] ?? 12);
+  if (ref?.type === "mobile") {
+    const plan = MOBILE_PLANS.find((one) => one.id === ref.plan);
+    if (!plan || !(plan.price > 0)) return null;
+    // A plan sold by 30 days or by 4 weeks is typed as one payment: his year holds as many payments as the plan's.
+    return { paid: commit.every === "month" ? (yearOfPlan(plan) * amount) / plan.price : typed, published: yearOfPlan(plan), was: plan.price, now: commit.every === "month" ? amount : typed / 12 };
+  }
+  if (ref?.type === "service") {
+    const plan = SERVICES.find((service) => service.id === ref.service)?.plans.find((one) => one.id === ref.plan);
+    if (!plan) return null;
+    return { paid: typed, published: plan.price * 12, was: plan.price, now: typed / 12 };
+  }
+  return null;
+}
+
+/**
  * A phone line or home internet whose plan the statement does not say: what the catalogue has for less.
  * The phone line is weighed on the typical use the regulator publishes until he says his own; home internet
  * on the speed under the one his price is published for (the regular prices are the same at every company).
@@ -194,17 +224,21 @@ function lineAlternatives(commit, monthly) {
       named ??
       NET_PLANS.filter((plan) => !plan.upfront && Math.abs(plan.price - monthly) < 1 && (!brand || plan.brand === brand)).sort((a, b) => b.mbps - a.mbps)[0];
     if (his) {
+      // What he pays against what his plan is published at: they differ when he typed another amount.
+      const delta = Math.abs(monthly - his.price) < 1 ? 0 : (monthly - his.price) * 12;
       for (const match of netMatches(his, commit.needMbps)) {
         const plan = match.plan;
         const same = plan.brand === his.brand;
+        const yearly = Math.round(match.yearly + delta);
+        if (delta && yearly < savingFloor({ tier: match.tier, same }, monthly * 12)) continue;
         const terms = [plan.tech === "5g" ? "5G" : "ألياف", plan.perkAr ? `معها ${plan.perkAr}` : "", plan.forNew ? "للمشترك الجديد" : "", plan.tie ? `التزام ${plan.tie} شهر` : "", plan.noteAr ?? ""].filter(Boolean).join("، ");
         out.push({
           titleAr: `${NET_BRANDS[plan.brand]} ${plan.name}`,
-          lineAr: `${money(plan.price)} ر.س بالشهر بدل ${money(his.price)} ر.س. ${plan.mbps} ميجا، ${terms}.${same ? "" : " التوفر حسب تغطية الشبكة في عنوانك."}`,
+          lineAr: `${money(plan.price)} ر.س بالشهر بدل ${money(delta ? monthly : his.price)} ر.س. ${plan.mbps} ميجا، ${terms}.${same ? "" : " التوفر حسب تغطية الشبكة في عنوانك."}`,
           tier: match.tier,
           tierAr: TIER_AR[match.tier],
           differsAr: match.differsAr,
-          yearly: Math.round(match.yearly),
+          yearly,
           monthly: plan.price,
           same,
           source: plan.source,
@@ -228,11 +262,29 @@ export function alternativesFor(subscription, all = []) {
   const monthly = (Number(commit.amount || 0) * (PER_YEAR[commit.every] ?? 12)) / 12;
   const brandOfPlan = (id) => MOBILE_PLANS.find((plan) => plan.id === id)?.brand;
   const hisBrand = commit.ref?.type === "mobile" ? brandOfPlan(commit.ref.plan) : null;
-  const known = alternativesOf(commit, others, todayISO()).map((alt) => ({
-    ...alt,
-    // A phone plan of another company is a change of company; everything else in the catalogue is not.
-    same: !(commit.ref?.type === "mobile" && alt.apply?.ref?.type === "mobile" && brandOfPlan(alt.apply.ref.plan) !== hisBrand),
-  }));
+  // 23 Dec 2026, the review of the engines: a plan picked from the list keeps the amount he types, and he may type
+  // another than its published price. The catalogue weighs published prices, so a visitor paying half the published
+  // price of Netflix Premium was told that Standard, which costs more than he pays, would save him 264 a year.
+  // Every saving is now weighed again on what he really pays, and one that is no longer a saving is left out.
+  const paid = paidAgainstPublished(commit);
+  const delta = paid && Math.abs(paid.paid - paid.published) >= 1 ? paid.paid - paid.published : 0;
+  const known = alternativesOf(commit, others, todayISO())
+    .map((alt) => ({
+      ...alt,
+      // A phone plan of another company is a change of company; everything else in the catalogue is not.
+      same: !(commit.ref?.type === "mobile" && alt.apply?.ref?.type === "mobile" && brandOfPlan(alt.apply.ref.plan) !== hisBrand),
+    }))
+    .map((alt) => {
+      if (!delta || alt.yearly == null) return alt;
+      const yearly = Math.round(alt.yearly + delta);
+      if (yearly < savingFloor(alt, paid.paid)) return null;
+      // The text quotes what he pays now, by the month or over the year: both say his own figure.
+      const lineAr = String(alt.lineAr || "")
+        .replace(`بدل ${money(paid.published)} ر.س على الشهري`, `بدل ${money(paid.paid)} ر.س على الشهري`)
+        .replace(`بدل ${money(paid.was)} ر.س`, `بدل ${money(paid.now)} ر.س`);
+      return { ...alt, yearly, lineAr };
+    })
+    .filter(Boolean);
   // A music app is offered «يغنيك عنه YouTube Music» on the strength of his YouTube Premium: that Premium is
   // then not offered its plan without the music app, or the two suggestions would undo each other.
   const musicLeansOnIt =

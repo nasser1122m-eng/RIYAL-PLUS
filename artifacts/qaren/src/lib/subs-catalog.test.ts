@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_PLANS, NET_SPEEDS, OFFER_FRESH_DAYS, POWER, READ_ON, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, altRows, altsOf, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, isGymOffer, monthOfPlan, netIntroFor, netPlansFor, nextDue, offerFresh, offerLive, perOfPlan, yearOfPlan, powerAfter, serviceTips, servicesOf, MOBILE_TIPS, everyOfPlan, joinNoteOf, planLineOf, readOnOfPlan, cheaperMatches, planMatch, bigSaving, LIKE_MIN_YEARLY, NET_BRANDS, netMatches, readOnOfNet, mapsSearch, GYMS_NEARBY, STREAM_TIPS } from "./subs-catalog";
+import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_PLANS, NET_SPEEDS, OFFER_FRESH_DAYS, POWER, READ_ON, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, altRows, altsOf, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, isGymOffer, monthOfPlan, netIntroFor, netPlansFor, nextDue, offerFresh, offerLive, perOfPlan, yearOfPlan, powerAfter, serviceTips, servicesOf, MOBILE_TIPS, everyOfPlan, joinNoteOf, planLineOf, readOnOfPlan, cheaperMatches, planMatch, bigSaving, LIKE_MIN_YEARLY, NET_BRANDS, netMatches, readOnOfNet, mapsSearch, GYMS_NEARBY, STREAM_TIPS, HELP_TIPS, RECRUIT_CAPS } from "./subs-catalog";
 
 const tip = (picked: Record<string, string>, service: string) => serviceTips(picked).find((t) => t.service === service);
 const near = (a: number | null | undefined, b: number) => assert.ok(a != null && Math.abs(a - b) < 0.005, `${a} ≠ ${b}`);
@@ -302,15 +302,28 @@ describe("«بدائل أرخص»: the other sellers of a bill, with the prices 
 
   it("cleaning by the visit: counted by the visits he picks a week, 52 weeks", () => {
     const two = altRows("help", 0, "2026-11-22");
+    // 23 Dec 2026: Yammak's four hours are 147 (159 before).
     assert.deepEqual(two.map((r) => r.plan.id), ["ym-2h", "jl-4h", "ym-4h"]);
     assert.equal(two[1].yearly, 140 * 2 * 52);
     assert.equal(altRows("help", 0, "2026-11-22", 1)[1].yearly, 140 * 52);
     // 3,000 a month for a live-in worker against two visits a week.
     const rows = altRows("help", 3000, "2026-11-22", 2);
     assert.equal(rows.find((r) => r.plan.id === "jl-4h")?.saves, 36000 - 14560);
-    assert.equal(rows.find((r) => r.plan.id === "ym-4h")?.saves, 36000 - 16536);
-    // Three visits a week at 159 are 24,804 a year: dearer than 1,500 a month, so it is not offered.
+    assert.equal(rows.find((r) => r.plan.id === "ym-4h")?.saves, 36000 - 147 * 2 * 52);
+    // Three visits a week at 147 are 22,932 a year: dearer than 1,500 a month, so it is not offered.
     assert.equal(altRows("help", 1500, "2026-11-22", 3).some((r) => r.plan.id === "ym-4h"), false);
+    for (const tip of HELP_TIPS) {
+      assert.ok(tip.sources.length > 0, tip.titleAr);
+      for (const src of tip.sources) assert.match(src.url, /^https:\/\/(justlife\.com|www\.hrsd\.gov\.sa|www\.spa\.gov\.sa)\//, tip.titleAr);
+    }
+    // The official caps: each from an official page, none worded as a monthly price, all of them in the tip.
+    assert.equal(RECRUIT_CAPS.length, 10);
+    for (const row of RECRUIT_CAPS) {
+      assert.match(row.source, /^https:\/\/www\.(hrsd|spa)\.gov\.sa\//, row.countryAr);
+      assert.ok(row.cap >= 5000 && row.cap <= 15000, row.countryAr);
+      assert.ok(HELP_TIPS[2].bodyAr.includes(`${row.countryAr} ${row.cap.toLocaleString("en-US")}`), row.countryAr);
+    }
+    assert.match(HELP_TIPS[2].bodyAr, /مرة وحدة، غير الراتب/);
   });
 
   it("a gym's bank offer is known by the shop's name and the kind it is filed under", () => {

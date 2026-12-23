@@ -7,6 +7,7 @@ import { createServerFn } from "@/app/shim/start";
 import { z } from "zod";
 import { requireUser } from "@/app/lib/auth-middleware";
 import { RATE_KEYS } from "@/app/lib/card-advisor.server";
+import { allocate, feesMonthly, suggestWallet } from "@/app/lib/cards-engine";
 import { termsOf } from "@/app/lib/card-terms";
 import { RATE_MAP, loadCardCatalog } from "@/app/lib/card-products.server";
 import { annualSpendFrom, loadTransactions } from "@/app/lib/spend.server";
@@ -28,108 +29,6 @@ function nextDue(day) {
   return { date: `${due.getFullYear()}-${pad(due.getMonth() + 1)}-${pad(due.getDate())}`, days: Math.round((due - today) / 86400000) };
 }
 
-const tierOf = (terms, onCard) => (terms?.tiers ? terms.tiers.reduce((found, tier) => (onCard >= tier.min ? tier : found), null) : null);
-
-/** For a card that lets him pick kinds for higher rates: the rate of each kind, the highest going to where he spends most. */
-function chosenRates(card, monthly) {
-  const choose = termsOf(card.slug)?.choose;
-  if (!choose) return null;
-  const ranked = choose.keys.filter((key) => Number(monthly[key] || 0) > 0).sort((a, b) => Number(monthly[b]) - Number(monthly[a]));
-  return Object.fromEntries(ranked.map((key, index) => [key, choose.rates[index] ?? 0]).filter(([, rate]) => rate > 0));
-}
-
-/** What a card pays for a kind, in percent, when `onCard` riyals a month are spent on it. */
-function rateOn(card, key, onCard, monthly) {
-  if (!card.riyal_known) return 0;
-  const terms = termsOf(card.slug);
-  if (!terms) return rateOf(card, key);
-  if (terms.zero?.includes(key)) return 0;
-  if (terms.minSpend && onCard < terms.minSpend) return 0;
-  if (terms.tiers && terms.tierKeys.includes(key)) return tierOf(terms, onCard)?.rate ?? 0;
-  const chosen = terms.choose ? chosenRates(card, monthly)?.[key] : null;
-  return chosen ?? rateOf(card, key);
-}
-
-/**
- * Each kind of spending goes to the card that pays most for it, counting what each card asks for: a card's rate
- * can depend on how much is put on it, so the split is settled over a few passes. A kind stops at its own cap,
- * and a card's total at its monthly cap.
- */
-function allocate(cards, monthly, caps) {
-  const keys = RATE_KEYS.filter((key) => Number(monthly[key] || 0) > 0);
-  const counted = cards.filter((card) => card.riyal_known);
-  if (!counted.length || !keys.length) return { rows: [], total: 0, capped: [] };
-  const all = keys.reduce((sum, key) => sum + Number(monthly[key]), 0);
-  // First pass: as if everything went on each card; then on what really lands on it.
-  let on = Object.fromEntries(counted.map((card) => [card.slug, all]));
-  let pick = {};
-  for (let pass = 0; pass < 5; pass += 1) {
-    const next = {};
-    for (const key of keys) {
-      const spend = Number(monthly[key]);
-      let best = null;
-      for (const card of counted) {
-        const total = pick[key] === card.slug || pass === 0 ? on[card.slug] : on[card.slug] + spend;
-        const rate = rateOn(card, key, total, monthly);
-        if (!best || rate > best.rate || (rate === best.rate && pick[key] === card.slug)) best = { slug: card.slug, rate };
-      }
-      next[key] = best.slug;
-    }
-    pick = next;
-    on = Object.fromEntries(counted.map((card) => [card.slug, keys.reduce((sum, key) => sum + (pick[key] === card.slug ? Number(monthly[key]) : 0), 0)]));
-  }
-  const capped = new Set();
-  const rows = [];
-  for (const key of keys) {
-    const card = counted.find((one) => one.slug === pick[key]);
-    const rate = rateOn(card, key, on[card.slug], monthly);
-    if (rate <= 0) continue;
-    const spend = Number(monthly[key]);
-    let gain = (spend * rate) / 100;
-    const terms = termsOf(card.slug);
-    const tier = tierOf(terms, on[card.slug]);
-    // The cap of a kind: the tier's when the kind is one of the tier's, else the card's own for that kind.
-    const kindCap = Number((tier?.cap && terms.tierKeys.includes(key) ? tier.cap : terms?.caps?.[key]) || 0);
-    if (kindCap > 0 && gain > kindCap) {
-      gain = kindCap;
-      capped.add(card.slug);
-    }
-    rows.push({ key, spend: round(spend), slug: card.slug, rate, gain });
-  }
-  for (const card of counted) {
-    const terms = termsOf(card.slug);
-    const cap = Number(tierOf(terms, on[card.slug])?.total || (terms?.noTotal ? 0 : caps[card.slug]) || 0);
-    const own = rows.filter((row) => row.slug === card.slug);
-    const total = own.reduce((sum, row) => sum + row.gain, 0);
-    if (cap > 0 && total > cap) {
-      for (const row of own) row.gain = (row.gain * cap) / total;
-      capped.add(card.slug);
-    }
-  }
-  return { rows: rows.map((row) => ({ ...row, gain: round(row.gain) })), total: rows.reduce((sum, row) => sum + row.gain, 0), capped: [...capped] };
-}
-
-const feesMonthly = (list) => list.reduce((sum, card) => sum + Number(card.annual_fee || 0), 0) / 12;
-
-/** Up to three cashback cards that leave him the most a month after their fees, each one earning its place. */
-function suggestWallet(catalog, monthly, caps, kind = "cashback") {
-  const pool = catalog.filter((card) => card.reward_kind === kind && card.riyal_known && card.is_active !== false && card.card_type !== "debit" && RATE_KEYS.some((key) => rateOf(card, key) > 0));
-  const net = (list) => allocate(list, monthly, caps).total - feesMonthly(list);
-  const picked = [];
-  for (let i = 0; i < 3; i += 1) {
-    const now = picked.length ? net(picked) : 0;
-    let best = null;
-    for (const card of pool) {
-      if (picked.includes(card)) continue;
-      const gain = net([...picked, card]) - now;
-      if (!best || gain > best.gain) best = { card, gain };
-    }
-    if (!best || best.gain < 1) break;
-    picked.push(best.card);
-  }
-  return picked;
-}
-
 /** The rows of one wallet, gathered a card. */
 function byCard(rows) {
   const map = new Map();
@@ -148,11 +47,13 @@ export const getCardsPage = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const user = context.user || {};
-    const [catalog, products, transactions] = await Promise.all([
+    const [rawCatalog, products, transactions] = await Promise.all([
       loadCardCatalog(base44),
       base44.entities.CardProduct.list({ limit: 400 }),
       loadTransactions(base44, { sinceMonths: 4, limit: 3000 }),
     ]);
+    // The yearly fee as the bank's page gives it today, where the catalogue holds it before VAT.
+    const catalog = rawCatalog.map((card) => (termsOf(card.slug)?.fee != null ? { ...card, annual_fee: termsOf(card.slug).fee } : card));
     const caps = Object.fromEntries(itemsOf(products).map((p) => [p.slug, Number(p.cashback_max_monthly || 0)]));
 
     // «آخر 90 يوم» ends on the last day his statements reach, not on today.
@@ -272,8 +173,8 @@ export const getCardsPage = createServerFn({ method: "GET" })
       walletSlugs,
       nearest: nearest ? { name: nearest.name, owed: nearest.owed, due: nearest.due } : null,
       use: {
-        rows: use.rows,
-        cards: byCard(use.rows).map((one) => ({ ...one, gain: round(one.gain), note: termsOf(one.slug)?.noteAr ?? null })),
+        rows: use.rows.map((row) => ({ ...row, gain: round(row.gain) })),
+        cards: byCard(use.rows).map((one) => ({ ...one, gain: round(one.gain), cats: one.cats.map((cat) => ({ ...cat, gain: round(cat.gain) })), note: termsOf(one.slug)?.noteAr ?? null })),
         // His cards with no riyal figure (miles, or points with no published value): named.
         unknown: mine.filter((card) => !card.riyal_known).map((card) => card.name),
         total: round(use.total),

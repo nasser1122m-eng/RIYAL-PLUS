@@ -1326,11 +1326,16 @@ export const ALTS: Alt[] = [
     nameAr: "Yammak",
     logo: null,
     bill: "help",
-    readOn: READ_ON_4,
-    source: "https://www.yammak.com/riyadh-maid-service",
+    // 23 Dec 2026: its Riyadh page, fetched (a copy stored the same day): two hours with one cleaner 99, four hours
+    // 147 (159 on 29 Nov). The Riyadh page prints the prices bare; the same operator's Arabic pages for Buraydah and
+    // Tabuk print the same list worded «شامل الضريبة» (the 99 being 74 for the cleaning and 25 for the equipment),
+    // so the prices are counted as including VAT. It no longer says whether materials come with the visit, so the
+    // line no longer says it.
+    readOn: READ_ON_6,
+    source: "https://www.yammak.com/riyadh",
     plans: [
-      { id: "ym-4h", nameAr: "تنظيف 4 ساعات", lineAr: "مع مواد التنظيف", price: 159, per: "visit" },
-      { id: "ym-2h", nameAr: "تنظيف ساعتين", lineAr: "مع مواد التنظيف", price: 99, per: "visit" },
+      { id: "ym-2h", nameAr: "تنظيف ساعتين", lineAr: "عاملة واحدة", price: 99, per: "visit" },
+      { id: "ym-4h", nameAr: "تنظيف 4 ساعات", lineAr: "عاملة واحدة", price: 147, per: "visit" },
     ],
   },
 ];
@@ -1342,6 +1347,59 @@ export const altsOf = (bill: AltBill): Alt[] => ALTS.filter((a) => a.bill === bi
  * his place passes through us, and no key is needed. The address is Google's own documented form for a search.
  */
 export const mapsSearch = (query: string): string => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+/**
+ * What the ministry lets an office ask, at most, to recruit a domestic worker from each country (23 Dec 2026, the
+ * owner: «باقي العاملة المنزلية»). Each is from an official page: the ministry's own news, and the Saudi Press
+ * Agency's item of the same day that prints the six figures the ministry's Arabic page names without printing.
+ * `vat` is what the page says of that figure; null where it says nothing. These are one-time costs, not a monthly
+ * price, so they are shown as they are and never weighed against what he pays a month.
+ */
+export interface RecruitCap { countryAr: string; cap: number; vat: "excluded" | "included" | null; announced: string; source: string }
+const CAPS_SPA = "https://www.spa.gov.sa/N2029353";
+const CAPS_HRSD = "https://www.hrsd.gov.sa/media-center/news/150120241";
+export const RECRUIT_CAPS: RecruitCap[] = [
+  { countryAr: "الفلبين", cap: 14700, vat: null, announced: "2024-01-15", source: CAPS_SPA },
+  { countryAr: "سريلانكا", cap: 13800, vat: null, announced: "2024-01-15", source: CAPS_SPA },
+  { countryAr: "بنغلاديش", cap: 11750, vat: null, announced: "2024-01-15", source: CAPS_SPA },
+  { countryAr: "تايلاند", cap: 10000, vat: "excluded", announced: "2024-01-15", source: CAPS_HRSD },
+  { countryAr: "كينيا", cap: 9000, vat: null, announced: "2024-01-15", source: CAPS_SPA },
+  { countryAr: "أوغندا", cap: 8300, vat: null, announced: "2024-01-15", source: CAPS_SPA },
+  { countryAr: "سيراليون", cap: 7500, vat: "excluded", announced: "2024-01-15", source: CAPS_HRSD },
+  { countryAr: "بوروندي", cap: 7500, vat: "excluded", announced: "2024-01-15", source: CAPS_HRSD },
+  { countryAr: "إثيوبيا", cap: 5900, vat: null, announced: "2024-01-15", source: CAPS_SPA },
+  { countryAr: "تنزانيا", cap: 5700, vat: "included", announced: "2024-10-17", source: "https://www.hrsd.gov.sa/media-center/news/171020241" },
+];
+
+/**
+ * Ways to pay less for help at home, beside cleaning by the visit that the suggestions carry. Each is from the
+ * page of the body or the company that states it. What is not here, because no open page states it: what a company
+ * asks a month for a live-in worker (Raha, Maharah and the others show it after a sign-in by phone number).
+ */
+export const HELP_TIPS: { titleAr: string; bodyAr: string; sources: { url: string; labelAr: string }[]; readOn: string }[] = [
+  {
+    titleAr: "موادك من عندك أرخص",
+    bodyAr: "Justlife تحسب مواد التنظيف 10 ريال زيادة لكل ساعة ولكل عاملة، وأقل زيارة عندها 4 ساعات. لو موادك عندك، وفّرت 40 ريال في الزيارة.",
+    sources: [{ url: "https://justlife.com/en-SA/faq", labelAr: "Justlife: الأسئلة الشائعة" }],
+    readOn: READ_ON_6,
+  },
+  {
+    titleAr: "لا تلغي الزيارة في آخر لحظة",
+    bodyAr: "عند Justlife الإلغاء قبل الموعد بست ساعات أو أكثر بدون رسوم. من ساعتين إلى ست ساعات ينحسب عليك نصف الزيارة، وأقل من ساعتين تنحسب كاملة.",
+    sources: [{ url: "https://justlife.com/en-SA/faq", labelAr: "Justlife: الأسئلة الشائعة" }],
+    readOn: READ_ON_6,
+  },
+  {
+    titleAr: "للاستقدام حد أعلى رسمي لكل دولة",
+    bodyAr: `وزارة الموارد البشرية تلزم مكاتب الاستقدام بحد أعلى للتكلفة وتتابعه عبر «مساند». حسب إعلاناتها: ${RECRUIT_CAPS.map((row) => `${row.countryAr} ${row.cap.toLocaleString("en-US")}`).join("، ")} ريال. هذي تكلفة مرة وحدة، غير الراتب. اسأل المكتب هل سعره شامل الضريبة، وتأكد من الحد الحالي في «مساند» قبل ما تدفع.`,
+    sources: [
+      { url: CAPS_HRSD, labelAr: "وزارة الموارد البشرية، 15 يناير 2024" },
+      { url: CAPS_SPA, labelAr: "وكالة الأنباء السعودية، 15 يناير 2024" },
+      { url: "https://www.hrsd.gov.sa/media-center/news/171020241", labelAr: "وزارة الموارد البشرية: تنزانيا، أكتوبر 2024" },
+    ],
+    readOn: READ_ON_6,
+  },
+];
+
 /** Every gym near him, whatever its name. */
 export const GYMS_NEARBY = mapsSearch("نادي رياضي");
 
