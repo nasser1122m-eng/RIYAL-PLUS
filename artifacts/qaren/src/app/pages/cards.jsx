@@ -4,7 +4,7 @@
 // A card's limit, what is owed on it and its payment day are typed by him: a statement does not say them.
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
-import { CalendarClock, CreditCard, ExternalLink, Info, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react";
+import { CalendarClock, CreditCard, ExternalLink, Info, Pencil, Plus, Search, Sparkles, Trash2, WifiOff } from "lucide-react";
 import CardTile from "@/app/components/cards/CardTile";
 import WalletDialog from "@/app/components/cards/WalletDialog";
 import EmptyState from "@/app/components/EmptyState";
@@ -43,7 +43,7 @@ function DetailsDialog({ card, onClose, onSave }) {
     setOwed(card.owed ? String(card.owed) : "");
     setDueDay(card.dueDay ? String(card.dueDay) : "");
   }, [card]);
-  const field = "h-12 w-full rounded-full border border-transparent bg-[#FFF4EC] px-4 text-[14px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
+  const field = "h-12 w-full rounded-full border border-transparent bg-[#FFF4EC] px-4 text-[16px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
   const day = Number(dueDay);
   const dayOk = dueDay === "" || (Number.isInteger(day) && day >= 1 && day <= 31);
   return (
@@ -197,7 +197,7 @@ function Sum({ rows, gain, fee, feeRead = false, mine = false }) {
 }
 
 function CardsPage() {
-  const { data, loading, reload } = useServerData(getCardsPage, {});
+  const { data, loading, error, reload } = useServerData(getCardsPage, {});
   const [spendOpen, setSpendOpen] = useState(false);
   const [tab, setTab] = useState("mine");
   const [query, setQuery] = useState("");
@@ -248,10 +248,25 @@ function CardsPage() {
       <PageHeader title="مستشار البطاقات" subtitle="اكتب صرفك، اختر نوع العائد، وشوف أفضل البطاقات لك." />
 
       {loading && !data && (
-        <div className="space-y-4">
+        <div className="space-y-4" role="status" aria-label="نجهّز قائمة البطاقات">
           <div className="h-[220px] animate-pulse rounded-[30px] bg-white/70" />
           <div className="h-[220px] animate-pulse rounded-[30px] bg-white/70" />
         </div>
+      )}
+
+      {/* 24 Dec 2026: when the cards list did not arrive, the page was left empty under its title, with no word and
+          no way to ask again. */}
+      {!loading && !data && error && (
+        <EmptyState
+          icon={WifiOff}
+          title="ما قدرنا نجيب قائمة البطاقات"
+          body="تأكد من النت وجرّب مرة ثانية. أرقامك اللي كتبتها محفوظة في جهازك وما راح منها شي."
+          action={
+            <button type="button" onClick={reload} className="btn-coral focus-ring min-h-[48px]" data-testid="cards-retry">
+              جرّب مرة ثانية
+            </button>
+          }
+        />
       )}
 
       {data && tab === "mine" && (
@@ -340,7 +355,7 @@ function CardsPage() {
 
               {best.cards.length > 0 && !miles && (
                 <div className="mt-4 rounded-[24px] bg-ink p-5 text-white">
-                  <p className="flex items-center gap-1 text-[10.5px] font-bold text-[#FFD98A]">
+                  <p className="flex items-center gap-1 text-[11.5px] font-bold text-[#FFD98A]">
                     <Sparkles className="h-3 w-3" /> {best.cards.length === 1 ? "ترجّع لك" : `${best.cards.length} بطاقات مع بعض ترجّع لك`}
                   </p>
                   <p className="num mt-1 text-[30px] font-black leading-none" data-testid="best-net">{money(Math.max(0, best.net))}</p>
@@ -375,7 +390,7 @@ function CardsPage() {
                             })}
                           </div>
                         )}
-                        <p className="mt-1.5 text-[10.5px] leading-[1.7] text-ink-faint">
+                        <p className="mt-1.5 text-[11.5px] leading-[1.7] text-ink-faint">
                           {miles || reward === "points" ? `${card.issuer}${card.program ? ` · ${card.program}` : ""} · ` : ""}
                           {card.annual_fee ? `رسوم سنوية ${feeText(card.annual_fee)}` : "بدون رسوم سنوية"}
                           {card.capped ? " · وصلت السقف الشهري" : ""}
@@ -448,11 +463,11 @@ function CardsPage() {
                   {best.counted ? (
                     <div className="mt-3 grid grid-cols-2 gap-2 rounded-[24px] bg-ink p-5 text-white" data-testid="compare-box">
                       <div>
-                        <p className="text-[10.5px] font-bold text-white/50">بطاقاتك</p>
+                        <p className="text-[11.5px] font-bold text-white/50">بطاقاتك</p>
                         <p className="num mt-1 whitespace-nowrap text-[20px] font-black text-white/75">{unitOf(Math.max(0, best.mine))}</p>
                       </div>
                       <div>
-                        <p className="text-[10.5px] font-bold text-[#FFD98A]">المقترحة</p>
+                        <p className="text-[11.5px] font-bold text-[#FFD98A]">المقترحة</p>
                         <p className="num mt-1 whitespace-nowrap text-[20px] font-black">{unitOf(Math.max(0, best.net))}</p>
                       </div>
                       <p className="col-span-2 mt-2 border-t border-white/10 pt-3 text-[13px] font-bold" data-testid="compare-diff">
@@ -488,9 +503,9 @@ function CardsPage() {
                             <Pic card={card} className="h-[34px] shrink-0 drop-shadow-[0_3px_5px_rgba(56,45,54,0.25)]" />
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-[13px] font-bold text-ink">{card.name}</p>
-                              <p className="truncate text-[10.5px] text-ink-faint">{card.issuer}</p>
+                              <p className="truncate text-[11.5px] text-ink-faint">{card.issuer}</p>
                             </div>
-                            <button type="button" onClick={() => removeCard(card.slug)} aria-label={`احذف ${card.name}`} className="focus-ring grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-ink-soft">
+                            <button type="button" onClick={() => removeCard(card.slug)} aria-label={`احذف ${card.name}`} className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-ink-soft">
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
                           </div>
@@ -569,7 +584,7 @@ function CardsPage() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="ابحث باسم البطاقة أو البنك"
-                className="h-12 w-full rounded-full border border-transparent bg-[#FFF4EC] pl-4 pr-11 text-[13px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-brand/40"
+                className="h-12 w-full rounded-full border border-transparent bg-[#FFF4EC] pl-4 pr-11 text-[16px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-brand/40"
               />
             </div>
             <p className="mt-3 px-1 text-[11.5px] font-semibold text-ink-faint">

@@ -27,15 +27,15 @@ function DeviceData({ className }) {
       {asking ? (
         <p className="mt-1.5 flex flex-wrap items-center gap-2">
           <span>ينمسح صرفك وبطاقاتك والتزاماتك من هذا الجهاز.</span>
-          <button type="button" onClick={clear} className="focus-ring min-h-[36px] rounded-full bg-rose px-3.5 text-[12px] font-bold text-white" data-testid="clear-data-yes">
+          <button type="button" onClick={clear} className="focus-ring min-h-[44px] rounded-full bg-rose px-5 text-[12.5px] font-bold text-white" data-testid="clear-data-yes">
             امسح
           </button>
-          <button type="button" onClick={() => setAsking(false)} className="focus-ring min-h-[36px] rounded-full bg-white px-3.5 text-[12px] font-bold text-ink shadow-soft">
+          <button type="button" onClick={() => setAsking(false)} className="focus-ring min-h-[44px] rounded-full bg-white px-5 text-[12.5px] font-bold text-ink shadow-soft">
             لا
           </button>
         </p>
       ) : (
-        <button type="button" onClick={() => setAsking(true)} className="focus-ring mt-1 inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-1 text-[12px] font-bold text-ink-soft underline underline-offset-4" data-testid="clear-data">
+        <button type="button" onClick={() => setAsking(true)} className="focus-ring mt-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-1 text-[12px] font-bold text-ink-soft underline underline-offset-4" data-testid="clear-data">
           <Trash2 className="h-3.5 w-3.5" /> امسح بياناتي
         </button>
       )}
@@ -91,8 +91,8 @@ export default function AppShell({ children }) {
           <footer className="mt-10 border-t border-ink/[0.06] px-1 pt-5">
             <DeviceData className="lg:hidden" />
             <p className="mt-3 flex gap-4 text-[12px] font-bold text-ink-faint">
-              <Link to="~/privacy" className="inline-flex min-h-[44px] items-center underline underline-offset-4">الخصوصية</Link>
-              <Link to="~/terms" className="inline-flex min-h-[44px] items-center underline underline-offset-4">الشروط</Link>
+              <Link to="~/privacy" className="focus-ring inline-flex min-h-[44px] min-w-[44px] items-center underline underline-offset-4">الخصوصية</Link>
+              <Link to="~/terms" className="focus-ring inline-flex min-h-[44px] min-w-[44px] items-center underline underline-offset-4">الشروط</Link>
             </p>
           </footer>
         </div>
@@ -105,7 +105,8 @@ export default function AppShell({ children }) {
             <Link
               key={to}
               to={to}
-              className={cn("flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-2 text-[12px] font-bold transition-colors", isActive(to) ? "text-brand" : "text-ink-faint")}
+              className={cn("focus-ring flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-2 text-[12px] font-bold transition-colors", isActive(to) ? "text-brand-deep" : "text-ink-soft")}
+              aria-current={isActive(to) ? "page" : undefined}
               data-testid={`nav-${to.slice(1)}`}
             >
               <Icon className="h-[21px] w-[21px]" strokeWidth={isActive(to) ? 2.4 : 2} />
@@ -121,7 +122,7 @@ export default function AppShell({ children }) {
 function Brand() {
   return (
     // The mark leads out of the app to the site's front page ("~" is the router's way out of /app).
-    <Link to="~/" className="flex items-center" aria-label="ريال+: الصفحة الأولى" data-testid="brand-home">
+    <Link to="~/" className="focus-ring inline-flex min-h-[44px] min-w-[44px] items-center rounded-full" aria-label="ريال+: الصفحة الأولى" data-testid="brand-home">
       <Logo className="h-10 w-10" />
     </Link>
   );

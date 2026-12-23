@@ -122,7 +122,7 @@ function SubscriptionsPage() {
         )}
       </div>
       <span className="num shrink-0 text-[13.5px] font-black text-ink">{money(sub.amount, { decimals: 2 })}</span>
-      <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FFF4EC] text-ink-soft">
+      <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FFF4EC] text-ink-soft">
         <Pencil className="h-3.5 w-3.5" />
       </button>
     </div>
@@ -149,7 +149,7 @@ function SubscriptionsPage() {
                 <Icon className="h-[22px] w-[22px] text-brand-deep" strokeWidth={2} />
                 <span className="text-[11.5px] font-bold leading-[1.4] text-ink">{kind.label}</span>
                 {count > 0 && (
-                  <span className="num absolute end-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[10.5px] font-black text-white">{count}</span>
+                  <span className="num absolute end-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11.5px] font-black text-white">{count}</span>
                 )}
               </button>
             );
@@ -218,7 +218,7 @@ function SubscriptionsPage() {
                     {renewalText(sub)}
                   </p>
                 </div>
-                <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FFF4EC] text-ink-soft">
+                <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FFF4EC] text-ink-soft">
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
               </div>

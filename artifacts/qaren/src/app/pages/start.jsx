@@ -25,7 +25,7 @@ const STAGE = "#1E161C";
 const itemsOf = (page) => (Array.isArray(page) ? page : page?.items ?? []);
 const n = (value) => Math.round(Number(value) || 0).toLocaleString("en-US");
 
-const focus = "outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#FFD98A]";
+const focus = "focus-ring-light"; // plain CSS in index.css: the Tailwind form of it never showed a ring
 const glass = "rounded-[22px] border border-white/10 bg-white/[0.06]";
 const warm = "bg-gradient-to-l from-[#FF8A6B] to-[#FFD98A] bg-clip-text text-transparent";
 const primary = `btn-coral ${focus} min-h-[58px] w-full text-[17px] shadow-[0_18px_50px_rgba(243,107,79,0.45)] disabled:opacity-35 disabled:shadow-none`;
@@ -63,7 +63,7 @@ function NameStep({ value, onNext }) {
         enterKeyHint="next"
         maxLength={30}
         aria-label="اسمك الأول"
-        className={`${glass} mt-7 h-[64px] w-full px-5 text-[22px] font-bold text-[#FFF4EC] outline-none placeholder:font-normal placeholder:text-white/30 focus:border-[#FF9D85]`}
+        className={`${glass} mt-7 h-[64px] w-full px-5 text-[22px] font-bold text-[#FFF4EC] focus-ring-light placeholder:font-normal placeholder:text-white/30 focus:border-[#FF9D85]`}
         data-testid="name"
       />
       <Foot>
@@ -123,7 +123,7 @@ function SpendStep({ name, initial, onNext }) {
           const meta = categoryMeta(key);
           const Icon = meta.Icon;
           return (
-            <label key={key} className={`${glass} block px-3.5 py-2.5 focus-within:border-[#FF9D85]`}>
+            <label key={key} className={`${glass} block px-3.5 py-2.5 focus-within:border-[#FF9D85] focus-within:ring-2 focus-within:ring-[#FFD98A]/70`}>
               <span className="flex items-center gap-1.5 text-[12px] font-bold text-white/60">
                 <Icon className="h-3.5 w-3.5 text-[#FFD98A]" /> {meta.label}
               </span>
@@ -196,7 +196,7 @@ function CardsStep({ initial, onNext }) {
           onChange={(event) => setQuery(event.target.value)}
           placeholder="اكتب اسم بنكك أو بطاقتك"
           aria-label="ابحث عن بطاقتك"
-          className={`${glass} h-[52px] w-full pl-4 pr-11 text-[14px] font-bold text-[#FFF4EC] outline-none placeholder:font-normal placeholder:text-white/35 focus:border-[#FF9D85]`}
+          className={`${glass} h-[52px] w-full pl-4 pr-11 text-[16px] font-bold text-[#FFF4EC] focus-ring-light placeholder:font-normal placeholder:text-white/35 focus:border-[#FF9D85]`}
           data-testid="wallet-search"
         />
       </div>
@@ -286,7 +286,7 @@ function SubsStep({ onNext }) {
                   {money(sub.amount, { decimals: 2 })} {CYCLE[sub.cycle] || "بالشهر"}
                 </p>
               </div>
-              <button type="button" onClick={() => remove(sub)} aria-label={`احذف ${sub.name}`} className={`${focus} grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-white/70`}>
+              <button type="button" onClick={() => remove(sub)} aria-label={`احذف ${sub.name}`} className={`${focus} grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 text-white/70`}>
                 <X className="h-4 w-4" />
               </button>
             </li>

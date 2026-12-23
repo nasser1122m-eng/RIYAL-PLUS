@@ -147,7 +147,7 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
                         {alt.from_price ? "من " : ""}
                         {money(alt.price, { decimals: 2 })}
                       </p>
-                      <p className="text-[10px] text-ink-faint">شهرياً</p>
+                      <p className="text-[11.5px] text-ink-faint">شهرياً</p>
                     </div>
                   </div>
                   <div className="mt-2.5 flex items-center justify-between">
@@ -239,13 +239,13 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
             <div className="rounded-2xl bg-canvas p-4">
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold text-ink-faint">تدفع الحين</p>
+                  <p className="text-[11.5px] font-bold text-ink-faint">تدفع الحين</p>
                   <p className="truncate text-[13px] font-semibold text-ink">{subscription.name}</p>
                   <p className="num text-[11px] text-ink-soft">{money(currentPrice, { decimals: 2 })} / شهر</p>
                 </div>
                 <ArrowLeft className="h-4 w-4 shrink-0 text-ink-faint" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold text-mint">نقترح</p>
+                  <p className="text-[11.5px] font-bold text-mint">نقترح</p>
                   <p className="truncate text-[13px] font-semibold text-ink">{selected.name}</p>
                   <p className="num text-[11px] text-ink-soft">{money(selected.price, { decimals: 2 })} / شهر</p>
                 </div>

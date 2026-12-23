@@ -9,6 +9,7 @@ export default function NotFound() {
   return (
     <EmptyState
       icon={Compass}
+      heading="h1"
       title="هذه الصفحة غير موجودة"
       body="الرابط قديم أو فيه خطأ. ارجع للصفحة الرئيسية وكمّل من هناك."
       action={

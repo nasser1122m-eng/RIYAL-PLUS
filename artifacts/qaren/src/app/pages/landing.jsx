@@ -73,7 +73,7 @@ const DUST = [
   [52, 72, 3, 8, 5.4, -14],
 ];
 
-const focus = "outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#FFD98A]";
+const focus = "focus-ring-light"; // plain CSS in index.css: the Tailwind form of it never showed a ring
 const glass = "rounded-[28px] border border-white/10 bg-white/[0.055] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]";
 const warm = "bg-gradient-to-l from-[#FF8A6B] to-[#FFD98A] bg-clip-text text-transparent";
 const still = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -301,7 +301,7 @@ export default function Landing() {
                   {/* the picture rises out of the dark: its lower part fades into the stage */}
                   <div className="relative mx-auto w-[262px] overflow-hidden rounded-t-[42px] border-[6px] border-b-0 border-[#0E0A0D] bg-[#FFF4EC] shadow-[0_0_0_1px_rgba(255,255,255,0.08)] [mask-image:linear-gradient(to_bottom,black_58%,transparent_97%)]">
                     <img src={shot} alt={alt} width="390" height="630" loading="lazy" decoding="async" className="block h-auto w-full" />
-                    <span className="absolute left-3 top-3 rounded-full bg-[#1E161C] px-2.5 py-1 text-[10.5px] font-bold text-white">مثال</span>
+                    <span className="absolute left-3 top-3 rounded-full bg-[#1E161C] px-2.5 py-1 text-[11.5px] font-bold text-white">مثال</span>
                   </div>
                 </Focus>
               </div>
@@ -372,8 +372,8 @@ export default function Landing() {
               </p>
             </Focus>
             <p className="relative mt-14 flex justify-center gap-5 text-[13px] text-white/45">
-              <Link href="/privacy" className={`inline-flex min-h-[44px] items-center underline underline-offset-4 ${focus}`}>الخصوصية</Link>
-              <Link href="/terms" className={`inline-flex min-h-[44px] items-center underline underline-offset-4 ${focus}`}>الشروط</Link>
+              <Link href="/privacy" className={`inline-flex min-h-[44px] min-w-[44px] items-center underline underline-offset-4 ${focus}`}>الخصوصية</Link>
+              <Link href="/terms" className={`inline-flex min-h-[44px] min-w-[44px] items-center underline underline-offset-4 ${focus}`}>الشروط</Link>
             </p>
           </footer>
         </main>

@@ -33,7 +33,7 @@ export default function CardTile({ card, onEdit }) {
           >
             <div>
               <p className="text-[13px] font-extrabold leading-tight">{card.name}</p>
-              <p className="mt-0.5 text-[10px] text-white/75">{card.issuer}</p>
+              <p className="mt-0.5 text-[11.5px] text-white/75">{card.issuer}</p>
             </div>
             <span className="h-5 w-8 rounded-[4px] bg-white/35" />
           </div>
@@ -46,11 +46,11 @@ export default function CardTile({ card, onEdit }) {
       <div className="mt-3 flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="line-clamp-2 text-[13px] font-extrabold leading-[1.5] text-ink">{card.name}</h3>
-          <p className="mt-0.5 truncate text-[10.5px] font-semibold text-ink-faint">{card.issuer}</p>
+          <p className="mt-0.5 truncate text-[11.5px] font-semibold text-ink-faint">{card.issuer}</p>
         </div>
         <span
           className={cn(
-            "chip shrink-0 px-2.5 py-1 text-[10px]",
+            "chip shrink-0 px-2.5 py-1 text-[11.5px]",
             fee === 0 ? "bg-mint-soft text-mint" : "bg-ink/[0.06] text-ink-soft",
           )}
         >
@@ -59,10 +59,10 @@ export default function CardTile({ card, onEdit }) {
       </div>
 
       <div className="mt-3 space-y-2 border-t border-ink/[0.07] pt-3">
-        {rates.length === 0 && <p className="text-[10.5px] font-semibold text-ink-faint">لا مكافآت على الفئات</p>}
+        {rates.length === 0 && <p className="text-[11.5px] font-semibold text-ink-faint">لا مكافآت على الفئات</p>}
         {rates.slice(0, 3).map((entry) => (
           <div key={entry.label} className="flex items-center gap-2">
-            <span className="w-[72px] shrink-0 text-[10.5px] font-semibold text-ink-soft">{entry.label}</span>
+            <span className="w-[72px] shrink-0 text-[11.5px] font-semibold text-ink-soft">{entry.label}</span>
             <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-ink/[0.08]">
               <span
                 className="absolute inset-y-0 right-0 rounded-full"
@@ -75,14 +75,14 @@ export default function CardTile({ card, onEdit }) {
       </div>
 
       {card.perks && (
-        <p className="mt-3 line-clamp-2 text-[10.5px] leading-relaxed text-ink-faint">{card.perks}</p>
+        <p className="mt-3 line-clamp-2 text-[11.5px] leading-relaxed text-ink-faint">{card.perks}</p>
       )}
 
       {onEdit && (
         <button
           type="button"
           onClick={() => onEdit(card)}
-          className="mt-3 flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 text-[10.5px] font-semibold text-ink-soft transition-colors hover:bg-brand-soft hover:text-brand-deep"
+          className="mt-3 flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 text-[11.5px] font-semibold text-ink-soft transition-colors hover:bg-brand-soft hover:text-brand-deep"
         >
           <Pencil className="h-3 w-3" /> تعديل المكافآت
         </button>

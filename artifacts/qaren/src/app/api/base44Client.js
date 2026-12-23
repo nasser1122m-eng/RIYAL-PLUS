@@ -232,12 +232,18 @@ const toProduct = (card) => {
 };
 
 let catalogue = null;
+/** One request for the cards list. */
+const askCatalogue = () =>
+  fetch("/api/cards?limit=500", { headers: { accept: "application/json" } }).then((response) => {
+    if (!response.ok) throw new Error("تعذّر تحميل قائمة البطاقات");
+    return response.json();
+  });
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 function loadCatalogue() {
-  catalogue ??= fetch("/api/cards?limit=500", { headers: { accept: "application/json" } })
-    .then((response) => {
-      if (!response.ok) throw new Error("تعذّر تحميل قائمة البطاقات");
-      return response.json();
-    })
+  // 24 Dec 2026: asked a second time by itself before giving up. A server that is just waking, or a phone that
+  // dropped its signal for a moment, fails the first request and answers the second.
+  catalogue ??= askCatalogue()
+    .catch(() => wait(1500).then(askCatalogue))
     .then((body) => (Array.isArray(body) ? body : body?.cards ?? body?.items ?? []).map(toProduct))
     .catch((error) => {
       catalogue = null; // the next page that needs the cards asks again

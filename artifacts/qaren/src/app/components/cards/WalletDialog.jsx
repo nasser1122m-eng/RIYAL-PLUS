@@ -57,7 +57,7 @@ export default function WalletDialog({ open, onOpenChange, catalog = [], selecte
             onChange={(event) => setQuery(event.target.value)}
             placeholder="مثال: الراجحي، الأهلي، كاش باك"
             data-testid="wallet-search"
-            className="h-11 w-full rounded-full border border-transparent bg-[#FFF4EC] pl-4 pr-11 text-[12.5px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-brand/40"
+            className="h-11 w-full rounded-full border border-transparent bg-[#FFF4EC] pl-4 pr-11 text-[16px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-brand/40"
           />
         </div>
 
@@ -87,7 +87,7 @@ export default function WalletDialog({ open, onOpenChange, catalog = [], selecte
                 )}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[12.5px] font-bold text-ink">{card.name}</span>
-                  <span className="block truncate text-[10.5px] text-ink-faint">
+                  <span className="block truncate text-[11.5px] text-ink-faint">
                     {card.issuer} · {card.riyal_known ? "كاش باك" : card.miles_program ? "أميال" : "نقاط"} · {card.annual_fee ? `رسوم سنوية ${money(card.annual_fee)}` : "بدون رسوم سنوية"}
                   </span>
                 </span>

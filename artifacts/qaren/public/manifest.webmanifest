@@ -1,14 +1,14 @@
 {
-  "name": "ريال+: بطاقاتك والتزاماتك وصرفك في مكان واحد",
+  "name": "ريال+: أفضل بطاقة لصرفك وأرخص باقة لالتزاماتك",
   "short_name": "ريال+",
-  "description": "ريال+ منصة سعودية مستقلة تساعدك تستفيد من كل ريال: البطاقة الأنسب لصرفك، والتزاماتك بأقل سعر، وصرفك تحت عينك.",
+  "description": "اكتب صرفك والتزاماتك، وريال+ يقول لك أفضل بطاقة لصرفك وأرخص باقة لكل التزام.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#F36B4F",
-  "theme_color": "#ffffff",
+  "theme_color": "#FFF4EC",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
