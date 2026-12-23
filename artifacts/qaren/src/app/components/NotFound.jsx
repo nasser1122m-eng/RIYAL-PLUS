@@ -1,7 +1,11 @@
+import { useEffect } from "react";
 import { Compass } from "lucide-react";
 import EmptyState from "@/app/components/EmptyState";
 
 export default function NotFound() {
+  useEffect(() => {
+    document.title = "الصفحة غير موجودة · ريال+";
+  }, []);
   return (
     <EmptyState
       icon={Compass}

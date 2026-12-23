@@ -1,6 +1,7 @@
 // The two legal pages, in plain words: what the site keeps and where, and what its figures are.
 import { ArrowRight } from "lucide-react";
 import { Link } from "wouter";
+import { cameFromInside } from "@/app/lib/back";
 
 const PRIVACY = [
   ["وين تنحفظ بياناتك", "اسمك الأول وصرفك وبطاقاتك والتزاماتك تنحفظ في جهازك فقط (تخزين المتصفح). تمسحها متى ما تبي من زر «امسح بياناتي» في التطبيق."],
@@ -22,11 +23,23 @@ const TERMS = [
 ];
 
 function Legal({ title, rows }) {
+  // Someone who came here from a page of the site goes back to that page (23 Dec 2026: from the app's footer, the
+  // only way back led to the front page). Someone who opened this address directly goes to the front page.
+  const inside = cameFromInside();
   return (
     <div className="min-h-screen bg-[#FFF4EC] text-ink">
       <div className="mx-auto w-full max-w-[720px] px-5 py-8">
-        <Link href="/" className="focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-4 text-[13px] font-bold shadow-soft">
-          <ArrowRight className="h-4 w-4" /> ريال+
+        <Link
+          href="/"
+          onClick={(event) => {
+            if (!inside) return;
+            event.preventDefault();
+            window.history.back();
+          }}
+          className="focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-4 text-[13px] font-bold shadow-soft"
+          data-testid="legal-back"
+        >
+          <ArrowRight className="h-4 w-4" /> {inside ? "رجوع" : "ريال+"}
         </Link>
         <h1 className="mt-8 text-[36px] font-bold">{title}</h1>
         <p className="mt-2 text-[13px] text-ink-faint">آخر تحديث: 23 ديسمبر 2026</p>

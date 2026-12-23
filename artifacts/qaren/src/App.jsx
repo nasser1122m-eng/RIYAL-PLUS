@@ -5,7 +5,7 @@
 // 23 Dec 2026, the owner: «remove all features except Cards engine, and subscriptions». The overview, spending,
 // budgets, transactions, the statements page, partners' cashback, the engine page and sign-in are gone from
 // the site; their pages are in the repository's history (the last commit that has them is ce36874).
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Route, Switch, useLocation } from "wouter";
 import AppShell from "@/app/components/AppShell";
 import { Toaster } from "@/app/components/ui/sonner";
@@ -17,6 +17,13 @@ import { Route as Subscriptions } from "@/app/pages/subscriptions";
 import Start from "@/app/pages/start";
 import { base44, currentUser } from "@/app/api/base44Client";
 import { isTeam, journeyOf } from "@/app/lib/journey";
+import { noteMove } from "@/app/lib/back";
+
+// The name each page shows in the browser's tab, in its history and when the link is shared. The two sections of
+// the app name themselves (Page, below). 23 Dec 2026: the front page, the start and the legal pages named
+// nothing, so they kept the name of whatever page was open before them («مستشار البطاقات» over the front page).
+const FRONT_TITLE = "ريال+: وين تروح فلوسك ووين توفّر";
+const TITLES = { "/": FRONT_TITLE, "/privacy": "الخصوصية · ريال+", "/terms": "الشروط · ريال+", "/app/start": "ابدأ: كم تقدر توفّر؟ · ريال+" };
 
 const PAGES = [Cards, Subscriptions];
 /** Where the app opens. */
@@ -102,6 +109,27 @@ export default function App() {
   useEffect(() => {
     isTeam();
   }, []);
+
+  const [path] = useLocation();
+  // A page reached by a link opens at its top; a page returned to with the browser's Back or Forward is left where
+  // the browser puts it (23 Dec 2026: «الخصوصية», pressed at the bottom of the front page, opened scrolled down).
+  const poppedTo = useRef(null);
+  useEffect(() => {
+    const onPop = () => {
+      poppedTo.current = window.location.pathname;
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  useEffect(() => {
+    noteMove(path);
+    const title = TITLES[path.replace(/\/+$/, "").toLowerCase() || "/"];
+    if (title) document.title = title;
+    const returned = poppedTo.current === window.location.pathname;
+    poppedTo.current = null;
+    if (!returned) window.scrollTo(0, 0);
+  }, [path]);
+
   return (
     <>
       <Switch>

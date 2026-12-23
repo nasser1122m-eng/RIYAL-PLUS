@@ -15,6 +15,8 @@ import { ArrowLeft, ChevronDown, Plus, Quote } from "lucide-react";
 import { Link } from "wouter";
 import Logo from "@/app/components/Logo";
 import { REVIEWS } from "@/app/lib/reviews";
+import { currentUser } from "@/app/api/base44Client";
+import { journeyOf } from "@/app/lib/journey";
 
 const APP = "/app/cards";
 const STAGE = "#1E161C"; // the site's ink, deepened for the stage
@@ -150,7 +152,24 @@ function Coin({ size = 150, alive = false }) {
   );
 }
 
+/**
+ * What the one button says. 23 Dec 2026: it said «ابدأ الآن» to everyone, also to someone whose result is open
+ * and to someone who stopped half way, as if he were to begin again. It leads to the same place as before: the
+ * app, which opens his result, or the step of the start he stopped at.
+ */
+function startWord() {
+  try {
+    const journey = journeyOf(currentUser());
+    if (journey.unlocked) return "افتح نتيجتي";
+    if (Number(journey.step) > 0) return "كمّل من وين وقفت";
+  } catch {
+    /* a browser that keeps nothing: the first word */
+  }
+  return "ابدأ الآن";
+}
+
 function Start({ sticky = false, tabIndex }) {
+  const [word] = useState(startWord);
   return (
     <Link
       href={APP}
@@ -159,7 +178,7 @@ function Start({ sticky = false, tabIndex }) {
       data-testid="try-app"
     >
       <i className="cine-shine pointer-events-none absolute inset-y-0 left-0 w-14 bg-white/25 blur-[10px]" aria-hidden />
-      <span className="relative">ابدأ الآن</span>
+      <span className="relative">{word}</span>
       <ArrowLeft className="relative h-[18px] w-[18px]" />
     </Link>
   );

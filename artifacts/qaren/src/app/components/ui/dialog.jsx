@@ -5,6 +5,36 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
 
 import { cn } from "@/app/lib/utils"
+import { entryState, pushMark } from "@/app/lib/back"
+
+/**
+ * The browser's Back closes an open sheet, as a phone's back gesture is expected to (23 Dec 2026: with a sheet
+ * open, Back left the page, and from the start journey it left for the front page). The sheet takes an entry of
+ * its own in the browser's history at the same address: Back takes that entry away and the sheet closes. Closed
+ * any other way (its ✕, Escape, a save), the sheet takes its entry back out itself, so Back is not then pressed
+ * for nothing. A sheet opened over another keeps to its own entry.
+ */
+function BackCloses() {
+  const close = React.useRef(null)
+  React.useEffect(() => {
+    if (typeof window === "undefined") return undefined
+    const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
+    if (!pushMark({ rpSheet: id })) return undefined
+    let gone = false
+    const onPop = () => {
+      // Still on this sheet's entry: a sheet above it closed, or Forward came back onto it.
+      if (entryState().rpSheet === id) return
+      gone = true
+      close.current?.click()
+    }
+    window.addEventListener("popstate", onPop)
+    return () => {
+      window.removeEventListener("popstate", onPop)
+      if (!gone && entryState().rpSheet === id) window.history.back()
+    }
+  }, [])
+  return <DialogPrimitive.Close ref={close} hidden tabIndex={-1} aria-hidden="true" />
+}
 
 const Dialog = DialogPrimitive.Root
 
@@ -36,10 +66,11 @@ const DialogContent = React.forwardRef(({ className, children, ...props }, ref) 
       )}
       {...props}>
       {children}
+      <BackCloses />
       <DialogPrimitive.Close
         className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
         <X className="h-4 w-4" />
-        <span className="sr-only">Close</span>
+        <span className="sr-only">إغلاق</span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
   </DialogPortal>

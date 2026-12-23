@@ -11,6 +11,7 @@ import { AppWindow, ArrowLeft, ArrowRight, Check, Cloud, Dumbbell, FileUp, Gamep
 import Logo from "@/app/components/Logo";
 import SubscriptionAddDialog from "@/app/components/subscriptions/SubscriptionAddDialog";
 import { base44, currentUser } from "@/app/api/base44Client";
+import { entryState, pushMark } from "@/app/lib/back";
 import { RATE_KEYS } from "@/app/lib/card-advisor.server";
 import { loadCardCatalog } from "@/app/lib/card-products.server";
 import { getCardsPage } from "@/app/lib/cards-page-fns";
@@ -512,15 +513,65 @@ export default function Start() {
     count("journey_step", { step: STEPS[step] });
   }, [step]);
 
+  // The browser's Back goes one step back in the journey, as the arrow on the page does (23 Dec 2026: from any
+  // step it left the journey for the front page, and on a phone Back is the gesture people use). From the second
+  // step on, the journey keeps one entry of its own in the browser's history, at the same address: Back takes
+  // it, the journey goes a step back, and puts the entry back while there is still a step to go back to. On the
+  // first step there is none, so Back leaves for the front page as it should.
+  const stepNow = useRef(step);
+  stepNow.current = step;
+  const leaving = useRef(false);
+  useEffect(() => {
+    if (journey.unlocked) return undefined;
+    const onPop = () => {
+      if (leaving.current) return;
+      // Back onto the journey's own entry: a sheet above it closed (nothing to do), or, on the first step, the
+      // browser's Forward after a Back, which goes on to the step he came back from.
+      if (entryState().rpJourney) {
+        if (stepNow.current === 0) setStep(1);
+        return;
+      }
+      const before = Math.max(0, stepNow.current - 1);
+      if (before === stepNow.current) return;
+      if (before > 0) pushMark({ rpJourney: true });
+      setStep(before);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [journey.unlocked]);
+  useEffect(() => {
+    if (journey.unlocked) return;
+    if (step > 0 && !entryState().rpJourney) pushMark({ rpJourney: true });
+    // The step he is on is the one a reload comes back to, also after going back (it kept the furthest step).
+    const kept = journeyOf(currentUser());
+    if (Number(kept.step) !== step && (step > 0 || kept.step != null)) base44.auth.updateMe({ journey: { ...kept, step } }).catch(() => {});
+  }, [step, journey.unlocked]);
+
   const save = async (patch, next) => {
     const now = await base44.auth.updateMe({ ...patch, journey: { ...journeyOf(currentUser()), step: next } });
     setUser(now);
     setStep(next);
   };
-  const back = () => setStep((value) => Math.max(0, value - 1));
+  // The arrow takes the same road as the browser's Back, so the two never disagree about where he is.
+  const back = () => (entryState().rpJourney ? window.history.back() : setStep((value) => Math.max(0, value - 1)));
   const open = async () => {
     await base44.auth.updateMe({ journey: { ...journeyOf(currentUser()), unlocked: true, unlocked_at: new Date().toISOString() } });
-    go("/cards");
+    // The result takes the journey's place in the browser's history: Back from the result then leaves for the page
+    // before the journey, instead of landing on the journey and being sent to the result again (a Back press that
+    // did nothing). The journey's own entry is taken out first.
+    leaving.current = true;
+    if (entryState().rpJourney) {
+      await new Promise((done) => {
+        const on = () => {
+          window.removeEventListener("popstate", on);
+          done();
+        };
+        window.addEventListener("popstate", on);
+        window.history.back();
+        window.setTimeout(on, 600);
+      });
+    }
+    go("/cards", { replace: true });
   };
 
   if (journey.unlocked) return null;
