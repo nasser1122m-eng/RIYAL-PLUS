@@ -216,12 +216,24 @@
   }
 }
 
-/* The front page as an opening scene (23 Dec 2026): things come into focus, the coin floats, light crosses it. */
+/* The front page as an opening scene (23 Dec 2026): things come into place, the coin turns slowly in its
+   light, dust drifts in the beam, and a glint crosses the button. All of it stops under reduced motion. */
 @keyframes cine-in {
   from {
     opacity: 0;
-    transform: translateY(18px) scale(0.98);
-    filter: blur(10px);
+    transform: translateY(20px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cine-lit {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+    filter: blur(14px);
   }
   to {
     opacity: 1;
@@ -230,64 +242,139 @@
   }
 }
 
-@keyframes cine-float {
+@keyframes cine-turn {
   from {
-    transform: translateY(0);
+    transform: translateY(2px) rotateY(-18deg) rotateX(7deg);
   }
   to {
-    transform: translateY(-12px);
+    transform: translateY(-12px) rotateY(18deg) rotateX(-5deg);
   }
 }
 
 @keyframes cine-breathe {
   from {
-    opacity: 0.55;
+    opacity: 0.6;
     transform: scale(0.94);
   }
   to {
-    opacity: 0.95;
-    transform: scale(1.06);
+    opacity: 1;
+    transform: scale(1.07);
+  }
+}
+
+@keyframes cine-pulse {
+  from {
+    opacity: 0.55;
+    transform: scale(0.72);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.95);
   }
 }
 
 @keyframes cine-sweep {
   0%,
-  55% {
-    transform: translateX(-190px) rotate(20deg);
+  58% {
+    transform: translateX(-200px) rotate(20deg);
   }
   100% {
-    transform: translateX(190px) rotate(20deg);
+    transform: translateX(200px) rotate(20deg);
+  }
+}
+
+@keyframes cine-dust {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  18%,
+  70% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 14px), -150px);
+  }
+}
+
+@keyframes cine-shine {
+  0%,
+  68% {
+    transform: translateX(-140px) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(520px) skewX(-18deg);
+  }
+}
+
+@keyframes cine-cue {
+  from {
+    opacity: 0.2;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 0.6;
+    transform: translateY(4px);
   }
 }
 
 .cine-in {
-  animation: cine-in 1.15s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: cine-in 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
-.cine-float {
-  animation: cine-float 4.6s ease-in-out infinite alternate;
+.cine-lit {
+  animation: cine-lit 1.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.cine-turn {
+  animation: cine-turn 6.5s ease-in-out infinite alternate;
 }
 
 .cine-breathe {
   animation: cine-breathe 5.2s ease-in-out infinite alternate;
 }
 
+.cine-pulse {
+  animation: cine-pulse 4.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
 .cine-sweep {
-  animation: cine-sweep 5.5s ease-in-out infinite;
+  animation: cine-sweep 6.5s ease-in-out infinite;
+}
+
+.cine-dust {
+  animation: cine-dust 9s linear infinite both;
+}
+
+.cine-shine {
+  animation: cine-shine 5.2s ease-in-out infinite;
+}
+
+.cine-cue {
+  animation: cine-cue 1.6s ease-in-out infinite alternate;
 }
 
 /* Film grain over the stage: a fixed sheet of noise, too faint to read as a pattern. */
 .cine-grain {
-  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-  opacity: 0.07;
-  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.045;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cine-in,
-  .cine-float,
+  .cine-lit,
+  .cine-turn,
   .cine-breathe,
-  .cine-sweep {
+  .cine-sweep,
+  .cine-shine,
+  .cine-cue {
     animation: none;
+  }
+
+  .cine-pulse,
+  .cine-dust {
+    animation: none;
+    opacity: 0;
   }
 }

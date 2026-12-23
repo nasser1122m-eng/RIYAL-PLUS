@@ -1,14 +1,16 @@
 // The site's front page as an opening scene (23 Dec 2026, the owner: «change the whole design, like an app,
-// simple but cinematic»). A dark stage in the site's own ink, one warm light, the coin in the middle, the
-// question as a title card, and one button: «ابدأ الآن». Below it, each of the two things the app does is its
-// own lit scene with a picture from inside the app; then what is in our base, what people who tried it said,
-// how to start, the questions, and an end card. One narrow column like an app at every width; the stage fills
-// the screen behind it. Things come into focus as they are reached; with reduced motion they are simply there.
+// simple but cinematic», then «make it really beautiful»). A dark stage in the site's own ink, one warm light
+// from above, the coin turning slowly in it, the question as a title card, and one button: «ابدأ الآن».
+// Below it, each of the two things the app does is its own scene: big words, then a picture from inside the
+// app rising out of the dark. Then what is in our base (the numbers count up once), what people who tried it
+// said, how to start, the questions, and an end card where the coin returns.
+// One narrow column like an app at every width; the stage fills the screen behind it. Pieces come into place
+// the first time they are reached; with reduced motion they are simply there.
 // The app itself is the next layer (/app): the cards adviser and the commitments, and neither needs a statement.
 // The pictures are what the app answered for one example and say so. The reviews come from lib/reviews.js,
 // which holds real people's words only; while it is empty that section is not drawn.
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Plus, Quote } from "lucide-react";
+import { ArrowLeft, ChevronDown, Plus, Quote } from "lucide-react";
 import { Link } from "wouter";
 import Logo from "@/app/components/Logo";
 import { REVIEWS } from "@/app/lib/reviews";
@@ -24,22 +26,22 @@ const SCENES = [
     body: "اكتب كم تصرف بالشهر، واختر العائد اللي تبيه: كاش باك، نقاط، أو أميال. نقارن 156 بطاقة ونطلّع لك الأنسب، وتقارنها مع بطاقاتك.",
     shot: "/landing/app-cards.jpg",
     alt: "صورة من التطبيق: صرفك بالشهر، واختيار نوع العائد",
-    light: "rgba(243,107,79,0.42)",
+    light: "rgba(243,107,79,0.5)",
   },
   {
     title: ["أرخص باقة", "لكل التزام"],
     body: "اختر التزاماتك: فاتورة الجوال، النت، النادي، الاشتراكات. نقول لك وش فيها توفير وكم، من أسعار الشركات المنشورة.",
     shot: "/landing/app-commit.jpg",
     alt: "صورة من التطبيق: توفير 954 ريال بالسنة من التزامين",
-    light: "rgba(255,217,138,0.3)",
+    light: "rgba(255,217,138,0.36)",
   },
 ];
 
 // What is in our base today, read from the banks' and companies' own pages.
 const BASE = [
-  ["156", "بطاقة نقارنها"],
-  ["21", "بنك وجهة"],
-  ["91", "باقة بسعرها"],
+  [156, "بطاقة نقارنها"],
+  [21, "بنك وجهة"],
+  [91, "باقة بسعرها"],
 ];
 
 const STEPS = [
@@ -55,31 +57,110 @@ const FAQ = [
   ["من وين تجيبون الأسعار؟", "من صفحة الشركة أو البنك نفسه، ومع كل سعر مصدره وتاريخ قراءته."],
 ];
 
-const focus = "outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#FFD98A]";
-const glass = "rounded-[28px] border border-white/10 bg-white/[0.055]";
-const warm = "bg-gradient-to-l from-[#FF8A6B] to-[#FFD98A] bg-clip-text text-transparent";
+// Dust in the beam: where each mote starts (% from the left, % from the top), its size, how long it drifts,
+// when it starts, and how far it leans.
+const DUST = [
+  [20, 60, 3, 9, 0, 16],
+  [31, 44, 2, 11, 1.4, -12],
+  [43, 68, 2, 8.5, 2.8, 10],
+  [57, 38, 3, 12, 0.7, -16],
+  [66, 62, 2, 9.5, 3.6, 14],
+  [77, 50, 2, 10.5, 2, -8],
+  [38, 54, 2, 13, 4.6, 18],
+  [52, 72, 3, 8, 5.4, -14],
+];
 
-// A piece of the page that comes into focus the first time it is reached, like a camera settling on it.
-function Focus({ children, className = "", delay = 0 }) {
+const focus = "outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#FFD98A]";
+const glass = "rounded-[28px] border border-white/10 bg-white/[0.055] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]";
+const warm = "bg-gradient-to-l from-[#FF8A6B] to-[#FFD98A] bg-clip-text text-transparent";
+const still = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+// True from the first time the node is reached.
+function useSeen(threshold = 0.16) {
   const node = useRef(null);
   const [seen, setSeen] = useState(typeof IntersectionObserver === "undefined");
   useEffect(() => {
     if (seen || !node.current) return undefined;
     const watch = new IntersectionObserver(
       ([entry]) => { if (entry.isIntersecting) { setSeen(true); watch.disconnect(); } },
-      { threshold: 0.16 },
+      { threshold },
     );
     watch.observe(node.current);
     return () => watch.disconnect();
-  }, [seen]);
+  }, [seen, threshold]);
+  return [node, seen];
+}
+
+// A piece of the page that comes into place the first time it is reached. `rise` is for a picture: it tips up
+// from the floor and sharpens, like a camera settling on it.
+function Focus({ children, className = "", delay = 0, rise = false }) {
+  const [node, seen] = useSeen();
+  const move = rise
+    ? seen
+      ? "opacity-100 blur-0 [transform:perspective(900px)_rotateX(0deg)_translateY(0)_scale(1)]"
+      : "opacity-0 blur-[10px] [transform:perspective(900px)_rotateX(20deg)_translateY(56px)_scale(0.92)]"
+    : seen
+      ? "translate-y-0 opacity-100"
+      : "translate-y-8 opacity-0";
   return (
     <div
       ref={node}
       style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-[opacity,transform,filter] duration-[1100ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:!translate-y-0 motion-reduce:!scale-100 motion-reduce:!opacity-100 motion-reduce:!blur-0 motion-reduce:transition-none ${seen ? "translate-y-0 scale-100 opacity-100 blur-0" : "translate-y-8 scale-[0.97] opacity-0 blur-[8px]"} ${className}`}
+      className={`transition-[opacity,transform,filter] ease-[cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:!opacity-100 motion-reduce:!blur-0 motion-reduce:transition-none motion-reduce:![transform:none] ${rise ? "duration-[1500ms]" : "duration-[1000ms]"} ${move} ${className}`}
     >
       {children}
     </div>
+  );
+}
+
+// A number that counts up once, when it is first reached.
+function Count({ to }) {
+  const [node, seen] = useSeen(0.4);
+  const [shown, setShown] = useState(to);
+  useEffect(() => {
+    if (!seen || still || typeof requestAnimationFrame === "undefined") return undefined;
+    let frame = 0;
+    const began = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - began) / 1400);
+      setShown(Math.round(to * (1 - (1 - t) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    setShown(0);
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [seen, to]);
+  return <span ref={node}>{shown}</span>;
+}
+
+// The coin: the site's mark on a dark face with a lit rim. In the opening it turns slowly and light crosses it.
+function Coin({ size = 150, alive = false }) {
+  return (
+    <span className="relative block [perspective:900px]" style={{ width: size, height: size }}>
+      <span
+        className={`${alive ? "cine-turn " : ""}relative block h-full w-full rounded-full bg-[conic-gradient(from_215deg,#FFD98A,#F36B4F_22%,#4A2A26_48%,#F36B4F_74%,#FFD98A)] p-[2.5px] shadow-[0_0_70px_rgba(243,107,79,0.55),0_34px_60px_rgba(0,0,0,0.6)]`}
+      >
+        <span className="relative grid h-full w-full place-items-center overflow-hidden rounded-full bg-[radial-gradient(circle_at_34%_26%,#5E4A58,#2B2029_70%)] shadow-[inset_0_2px_0_rgba(255,255,255,0.14),inset_0_-10px_24px_rgba(0,0,0,0.35)]">
+          <Logo tone="dark" gap="#3D303A" title="" className="relative h-[62%] w-[62%]" />
+          {alive ? <b className="cine-sweep absolute inset-y-[-24px] left-1/2 w-9 bg-white/25 blur-[10px]" /> : null}
+        </span>
+      </span>
+    </span>
+  );
+}
+
+function Start({ sticky = false, tabIndex }) {
+  return (
+    <Link
+      href={APP}
+      tabIndex={tabIndex}
+      className={`btn-coral ${focus} relative w-full overflow-hidden ${sticky ? "min-h-[56px] text-[17px] shadow-[0_14px_40px_rgba(243,107,79,0.45)]" : "min-h-[60px] text-[18px] shadow-[0_20px_56px_rgba(243,107,79,0.55)]"}`}
+      data-testid="try-app"
+    >
+      <i className="cine-shine pointer-events-none absolute inset-y-0 left-0 w-14 bg-white/25 blur-[10px]" aria-hidden />
+      <span className="relative">ابدأ الآن</span>
+      <ArrowLeft className="relative h-[18px] w-[18px]" />
+    </Link>
   );
 }
 
@@ -88,18 +169,18 @@ function Reviews() {
   return (
     <section className="py-14" aria-labelledby="reviews-title" data-testid="reviews">
       <Focus>
-        <h2 id="reviews-title" className="px-6 text-[30px] font-bold leading-[1.25] text-[#FFF4EC]">وش قالوا اللي جرّبوه</h2>
+        <h2 id="reviews-title" className="px-6 text-[30px] font-bold leading-[1.25]">وش قالوا اللي جرّبوه</h2>
         <ul className="mt-6 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-6 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {REVIEWS.map(({ text, name, about }) => (
             <li key={`${name}:${text}`} className={`${glass} flex w-[272px] shrink-0 snap-center flex-col p-5`} data-testid="review">
               <Quote className="h-5 w-5 text-[#FFD98A]" aria-hidden />
-              <blockquote className="mt-3 flex-1 text-[15px] leading-[1.9] text-[#FFF4EC]">{text}</blockquote>
+              <blockquote className="mt-3 flex-1 text-[15px] leading-[1.9]">{text}</blockquote>
               <footer className="mt-4 flex items-center gap-3 border-t border-white/10 pt-3.5">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#FFD98A] text-[14px] font-bold text-[#382D36]" aria-hidden>
                   {name.trim().charAt(0)}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[13.5px] font-bold text-[#FFF4EC]">{name}</p>
+                  <p className="text-[13.5px] font-bold">{name}</p>
                   {about ? <p className="text-[12px] text-white/50">{about}</p> : null}
                 </div>
               </footer>
@@ -138,61 +219,72 @@ export default function Landing() {
 
   return (
     <div className="relative min-h-screen overflow-x-clip text-[#FFF4EC]" style={{ backgroundColor: STAGE }}>
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(120%_80%_at_50%_30%,transparent_40%,rgba(0,0,0,0.6)_100%)]" aria-hidden />
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(120%_80%_at_50%_30%,transparent_42%,rgba(0,0,0,0.62)_100%)]" aria-hidden />
       <div className="cine-grain pointer-events-none fixed inset-0 z-30" aria-hidden />
 
       <div className="relative mx-auto w-full max-w-[430px]" data-testid="app-page">
         <main className="relative pb-28">
-          <section className="relative flex min-h-[100svh] flex-col px-6 pb-7 pt-6">
-            <div className="pointer-events-none absolute inset-x-[-40%] top-[-6%] h-[74%] bg-[conic-gradient(from_180deg_at_50%_0%,transparent_42%,rgba(255,170,140,0.34)_50%,transparent_58%)] blur-[22px] [mask-image:linear-gradient(to_bottom,black_35%,transparent)]" aria-hidden />
-            <p className="cine-in relative text-[15px] font-bold text-white/55">ريال+</p>
-
-            <div className="cine-in relative mx-auto mt-auto grid h-[236px] w-[236px] place-items-center [animation-delay:120ms]" aria-hidden>
-              <i className="cine-breathe absolute inset-[-78px] rounded-full bg-[radial-gradient(circle,rgba(243,107,79,0.6),rgba(243,107,79,0.16)_45%,transparent_68%)] blur-[30px]" />
-              <i className="absolute inset-[26px] rounded-full bg-[radial-gradient(circle,rgba(255,157,133,0.55),transparent_70%)] blur-[18px]" />
-              <i className="absolute inset-[6px] rounded-full border border-white/[0.05]" />
-              <i className="absolute inset-[34px] rounded-full border border-white/10" />
-              <i className="absolute bottom-[26px] h-5 w-[128px] rounded-[50%] bg-black/60 blur-[14px]" />
-              <span className="cine-float relative grid h-[138px] w-[138px] place-items-center overflow-hidden rounded-full bg-[radial-gradient(circle_at_34%_28%,#54424F,#2A2028_72%)] shadow-[0_0_0_1px_rgba(255,157,133,0.4),0_0_60px_rgba(243,107,79,0.5),0_30px_60px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.18)]">
-                <Logo tone="dark" gap="#3A2D37" title="" className="relative h-[88px] w-[88px]" />
-                <b className="cine-sweep absolute inset-y-[-20px] left-1/2 w-9 bg-white/20 blur-[10px]" />
-              </span>
+          <section className="relative flex min-h-[100svh] flex-col px-6 pb-5 pt-6">
+            {/* the light from above, and the dust in it */}
+            <div className="cine-lit pointer-events-none absolute inset-x-[-45%] top-[-8%] h-[78%] bg-[conic-gradient(from_180deg_at_50%_0%,transparent_41%,rgba(255,176,146,0.4)_50%,transparent_59%)] blur-[24px] [mask-image:linear-gradient(to_bottom,black_30%,transparent)]" aria-hidden />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-[70%] overflow-hidden" aria-hidden>
+              {DUST.map(([left, top, size, seconds, delay, lean]) => (
+                <i
+                  key={`${left}:${top}`}
+                  className="cine-dust absolute rounded-full bg-[#FFD9C2]"
+                  style={{ left: `${left}%`, top: `${top}%`, width: size, height: size, animationDuration: `${seconds}s`, animationDelay: `${delay}s`, "--dx": `${lean}px` }}
+                />
+              ))}
             </div>
 
-            <h1 className="cine-in relative mt-7 text-center text-[52px] font-bold leading-[1.16] [animation-delay:320ms]">
+            <p className="cine-in relative text-center text-[15px] font-bold text-white/55">ريال+</p>
+
+            <div className="cine-lit relative mx-auto mt-auto grid h-[250px] w-[250px] place-items-center [animation-delay:150ms]" aria-hidden>
+              <i className="cine-breathe absolute inset-[-84px] rounded-full bg-[radial-gradient(circle,rgba(243,107,79,0.62),rgba(243,107,79,0.17)_45%,transparent_68%)] blur-[30px]" />
+              <i className="absolute inset-[30px] rounded-full bg-[radial-gradient(circle,rgba(255,157,133,0.6),transparent_70%)] blur-[18px]" />
+              <i className="cine-pulse absolute inset-[40px] rounded-full border border-[#FF9D85]/50" />
+              <i className="cine-pulse absolute inset-[40px] rounded-full border border-[#FF9D85]/50 [animation-delay:2.2s]" />
+              <i className="absolute inset-[8px] rounded-full border border-white/[0.05]" />
+              <i className="absolute bottom-[22px] h-6 w-[136px] rounded-[50%] bg-black/65 blur-[14px]" />
+              <Coin alive />
+            </div>
+
+            <h1 className="cine-in relative mt-6 text-center text-[56px] font-bold leading-[1.14] [animation-delay:380ms]">
               <span className={`${warm} inline-block pb-2`}>وين يضيع</span>
               <br />
               ريالك؟
             </h1>
-            <p className="cine-in relative mx-auto mt-4 max-w-[31ch] text-center text-[16px] leading-[1.85] text-white/65 [animation-delay:520ms]">
+            <p className="cine-in relative mx-auto mt-3.5 max-w-[31ch] text-center text-[16px] leading-[1.85] text-white/65 [animation-delay:560ms]">
               اكتب صرفك والتزاماتك، وريال+ يقول لك أفضل بطاقة لك، وأرخص باقة لكل التزام.
             </p>
 
-            <div ref={first} className="cine-in relative mt-auto pt-9 [animation-delay:760ms]">
-              <Link href={APP} className={`btn-coral ${focus} min-h-[58px] w-full text-[17.5px] shadow-[0_18px_50px_rgba(243,107,79,0.5)]`} data-testid="try-app">
-                ابدأ الآن <ArrowLeft className="h-[18px] w-[18px]" />
-              </Link>
+            <div ref={first} className="cine-in relative mt-auto pt-8 [animation-delay:780ms]">
+              <Start />
               <p className="mt-3.5 text-center text-[12.5px] text-white/45">مجاناً · بدون تسجيل · بدون كشف حساب</p>
+              <ChevronDown className="cine-cue mx-auto mt-2 h-4 w-4 text-white/40" aria-hidden />
             </div>
           </section>
 
           {SCENES.map(({ title, body, shot, alt, light }) => (
-            <section key={shot} className="px-6 py-14">
+            <section key={shot} className="px-6 pb-6 pt-16">
               <Focus>
-                <h2 className="text-[38px] font-bold leading-[1.2]">
+                <h2 className="text-[40px] font-bold leading-[1.18]">
                   {title[0]}
                   <br />
                   <span className={`${warm} inline-block pb-2`}>{title[1]}</span>
                 </h2>
                 <p className="mt-2 text-[15.5px] leading-[1.9] text-white/60">{body}</p>
               </Focus>
-              <Focus delay={140} className="relative mt-10">
-                <i className="absolute left-1/2 top-1/2 h-[400px] w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[34px]" style={{ background: `radial-gradient(circle, ${light}, transparent 66%)` }} aria-hidden />
-                <div className="relative mx-auto w-[252px] overflow-hidden rounded-[40px] border-[6px] border-[#0E0A0D] bg-[#FFF4EC] shadow-[0_50px_100px_rgba(0,0,0,0.65)]">
-                  <img src={shot} alt={alt} width="390" height="630" loading="lazy" decoding="async" className="block h-auto w-full" />
-                  <span className="absolute bottom-3 left-3 rounded-full bg-[#1E161C] px-2.5 py-1 text-[10.5px] font-bold text-white">مثال</span>
-                </div>
-              </Focus>
+              <div className="relative mt-10">
+                <i className="absolute left-1/2 top-[46%] h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[36px]" style={{ background: `radial-gradient(circle, ${light}, transparent 66%)` }} aria-hidden />
+                <Focus rise delay={120} className="relative">
+                  {/* the picture rises out of the dark: its lower part fades into the stage */}
+                  <div className="relative mx-auto w-[262px] overflow-hidden rounded-t-[42px] border-[6px] border-b-0 border-[#0E0A0D] bg-[#FFF4EC] shadow-[0_0_0_1px_rgba(255,255,255,0.08)] [mask-image:linear-gradient(to_bottom,black_58%,transparent_97%)]">
+                    <img src={shot} alt={alt} width="390" height="630" loading="lazy" decoding="async" className="block h-auto w-full" />
+                    <span className="absolute left-3 top-3 rounded-full bg-[#1E161C] px-2.5 py-1 text-[10.5px] font-bold text-white">مثال</span>
+                  </div>
+                </Focus>
+              </div>
             </section>
           ))}
 
@@ -201,8 +293,8 @@ export default function Landing() {
               <div className="grid grid-cols-3 divide-x divide-x-reverse divide-white/10 text-center">
                 {BASE.map(([n, label]) => (
                   <div key={label} className="px-1">
-                    <p className="num text-[42px] font-bold leading-none">{n}</p>
-                    <p className="mt-2.5 text-[12px] text-white/50">{label}</p>
+                    <p className={`num text-[46px] font-bold leading-none ${warm}`}><Count to={n} /></p>
+                    <p className="mt-2.5 text-[12px] text-white/55">{label}</p>
                   </div>
                 ))}
               </div>
@@ -215,18 +307,20 @@ export default function Landing() {
           <section className="px-6 py-14" aria-labelledby="start-title">
             <Focus>
               <h2 id="start-title" className="text-[30px] font-bold leading-[1.25]">كيف تبدأ؟</h2>
-              <ol className={`${glass} mt-6 divide-y divide-white/10`}>
-                {STEPS.map(([title, body], index) => (
-                  <li key={title} className="flex items-start gap-4 p-5">
-                    <span className="num grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-[14px] font-bold text-white">{index + 1}</span>
+            </Focus>
+            <ol className="relative mt-7 space-y-3">
+              {STEPS.map(([title, body], index) => (
+                <li key={title}>
+                  <Focus delay={index * 130} className={`${glass} relative flex items-center gap-4 p-5`}>
+                    <span className="num relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-[14px] font-bold text-white shadow-[0_0_24px_rgba(243,107,79,0.6)]">{index + 1}</span>
                     <div>
                       <h3 className="text-[15.5px] font-bold">{title}</h3>
                       <p className="mt-1 text-[13.5px] leading-[1.8] text-white/55">{body}</p>
                     </div>
-                  </li>
-                ))}
-              </ol>
-            </Focus>
+                  </Focus>
+                </li>
+              ))}
+            </ol>
           </section>
 
           <section className="px-6 py-14" aria-labelledby="faq-title">
@@ -237,7 +331,7 @@ export default function Landing() {
                   <details key={q} className={`group ${glass} px-5 py-1`}>
                     <summary className={`flex min-h-[54px] cursor-pointer list-none items-center justify-between gap-3 rounded-[20px] text-[14.5px] font-bold [&::-webkit-details-marker]:hidden ${focus}`}>
                       {q}
-                      <Plus className="h-4 w-4 shrink-0 text-[#FFD98A] transition-transform group-open:rotate-45" />
+                      <Plus className="h-4 w-4 shrink-0 text-[#FFD98A] transition-transform duration-300 group-open:rotate-45" />
                     </summary>
                     <p className="pb-4 text-[13.5px] leading-[1.9] text-white/60">{a}</p>
                   </details>
@@ -246,15 +340,18 @@ export default function Landing() {
             </Focus>
           </section>
 
-          <footer className="relative px-6 pb-6 pt-24 text-center">
-            <i className="pointer-events-none absolute left-1/2 top-[38%] h-[320px] w-[320px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(243,107,79,0.4),transparent_66%)] blur-[30px]" aria-hidden />
-            <Focus className="relative">
+          <footer className="relative px-6 pb-6 pt-20 text-center">
+            <i className="pointer-events-none absolute left-1/2 top-[130px] h-[360px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(243,107,79,0.5),transparent_66%)] blur-[32px]" aria-hidden />
+            <Focus rise className="relative mx-auto w-fit">
+              <span aria-hidden><Coin size={96} /></span>
+            </Focus>
+            <Focus className="relative mt-9" delay={160}>
               <p className="text-[24px] font-bold leading-[1.5] text-white/60">يطلع منك ريال…</p>
-              <p className="mt-1 text-[44px] font-bold leading-[1.25]">
+              <p className="mt-1 text-[46px] font-bold leading-[1.22]">
                 يرجع لك <span className={`${warm} inline-block pb-2`}>ريال+</span>
               </p>
             </Focus>
-            <p className="relative mt-16 flex justify-center gap-5 text-[13px] text-white/45">
+            <p className="relative mt-14 flex justify-center gap-5 text-[13px] text-white/45">
               <Link href="/privacy" className={`inline-flex min-h-[44px] items-center underline underline-offset-4 ${focus}`}>الخصوصية</Link>
               <Link href="/terms" className={`inline-flex min-h-[44px] items-center underline underline-offset-4 ${focus}`}>الشروط</Link>
             </p>
@@ -262,12 +359,10 @@ export default function Landing() {
         </main>
 
         <div
-          className={`fixed bottom-0 left-1/2 z-40 w-full max-w-[430px] -translate-x-1/2 bg-gradient-to-t from-[#1E161C] via-[#1E161C]/95 to-transparent px-6 pt-8 transition-[transform,opacity] duration-500 [padding-bottom:calc(14px+env(safe-area-inset-bottom,0px))] ${away ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0"}`}
+          className={`fixed bottom-0 left-1/2 z-40 w-full max-w-[430px] -translate-x-1/2 bg-gradient-to-t from-[#1E161C] via-[#1E161C]/95 to-transparent px-6 pt-9 transition-[transform,opacity] duration-500 [padding-bottom:calc(14px+env(safe-area-inset-bottom,0px))] ${away ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0"}`}
           aria-hidden={!away}
         >
-          <Link href={APP} tabIndex={away ? 0 : -1} className={`btn-coral ${focus} min-h-[56px] w-full text-[17px] shadow-[0_14px_40px_rgba(243,107,79,0.45)]`} data-testid="try-app">
-            ابدأ الآن <ArrowLeft className="h-[18px] w-[18px]" />
-          </Link>
+          <Start sticky tabIndex={away ? 0 : -1} />
         </div>
       </div>
     </div>
