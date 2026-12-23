@@ -277,9 +277,9 @@ export const COMMITMENT_KINDS = [
   { id: "delivery", label: "التوصيل والعضويات", priced: true },
   { id: "meals", label: "أكل صحي", priced: false },
   { id: "help", label: "العمالة المنزلية", priced: true },
-  { id: "cloud", label: "التخزين السحابي", priced: true },
-  { id: "games", label: "الألعاب", priced: true },
-  { id: "apps", label: "البرامج", priced: true },
+  // 23 Dec 2026, the owner: «من قائمة الاشتراكات شيل الالعاب و البرامج و التخزين السحابي». The three kinds are
+  // off the list he picks from (ids "cloud", "games", "apps"). Their plans stay in the catalogue and in
+  // commitmentChoices(), and a commitment of one of them that a visitor added before stays in his list.
   { id: "other", label: "غير ذلك", priced: false },
 ];
 
