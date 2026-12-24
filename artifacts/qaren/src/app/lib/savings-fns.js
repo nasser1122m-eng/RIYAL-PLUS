@@ -2,6 +2,7 @@ import { createServerFn } from "@/app/shim/start";
 import { alternativesFor } from "@/app/lib/our-engine";
 import { requireUser } from "@/app/lib/auth-middleware";
 import { monthlyEquivalent } from "@/app/lib/spend.server";
+import { bestFor } from "@/app/lib/subscription-metrics";
 
 const itemsOf = (page) => (Array.isArray(page) ? page : page?.items ?? []);
 
@@ -44,7 +45,9 @@ export const suggestSavings = createServerFn({ method: "POST" })
     // Adapted for ريال+: a cheaper plan comes only from the prices we read ourselves (lib/subs-catalog.ts).
     const rows = [];
     for (const sub of candidates) {
-      const [best] = alternativesFor(sub, active);
+      // 24 Dec 2026, the owner: the yearly saving is to be as big as it truly can be. Of the plans offered for this
+      // payment the one that saves the most is kept; the page names how near it is and what differs.
+      const best = bestFor(alternativesFor(sub, active));
       if (best) rows.push({ ...best, subscription_id: sub.id });
     }
 

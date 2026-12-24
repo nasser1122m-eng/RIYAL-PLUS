@@ -27,15 +27,12 @@ export function groupAlternatives(alternatives = []) {
 }
 
 /**
- * The alternative a commitment's saving is counted on, or null: the one that saves the most per year among those
- * that are his plan or nearly it. A phone plan that is only close to his (tier "close": less internet or minutes,
- * for a big difference in price) is counted only when there is nothing nearer, so the figure the page opens on
- * never rests on a smaller plan while a like-for-like one exists (23 Dec 2026).
+ * The alternative a commitment's saving is counted on, or null: the one that saves the most a year. Until 24 Dec
+ * 2026 a plan only close to his (tier "close") was counted last; the owner then asked for the biggest saving. Each
+ * one offered has passed its floors (lib/subs-catalog.ts), and the page says beside it what differs from his plan.
  */
 export function bestFor(list = []) {
-  if (!list.length) return null;
-  const far = (alt) => (alt.tier === "close" ? 1 : 0);
-  return [...list].sort((a, b) => far(a) - far(b) || Number(b.savings_per_year || 0) - Number(a.savings_per_year || 0))[0];
+  return [...list].sort((a, b) => Number(b.savings_per_year || 0) - Number(a.savings_per_year || 0))[0] ?? null;
 }
 
 /** Monthly cost per category, biggest first. */

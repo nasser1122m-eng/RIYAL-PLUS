@@ -508,13 +508,13 @@ export interface Alternative {
 }
 
 /** The cheaper ways «خفّض فواتيرك» knows for a commitment, the biggest saving first. All prices are the companies' own. */
-export function alternativesOf(c: Commitment, all: Commitment[], today: string): Alternative[] {
+export function alternativesOf(c: Commitment, all: Commitment[], today: string, paidYear?: number): Alternative[] {
   const out: Alternative[] = [];
   if (c.ref?.type === "mobile") {
     const now = MOBILE_PLANS.find((p) => p.id === (c.ref as { plan: string }).plan);
     if (now) {
       // 23 Dec 2026: weighed on internet, minutes and what his page lists besides, in three levels the page names.
-      for (const match of cheaperMatches(now, c.needGb, 3)) {
+      for (const match of cheaperMatches(now, c.needGb, 3, paidYear)) {
         const p = match.plan;
         const brand = MOBILE_BRANDS.find((b) => b.id === p.brand);
         out.push({

@@ -270,7 +270,9 @@ export function alternativesFor(subscription, all = []) {
   const paid = paidAgainstPublished(commit);
   const delta = paid && Math.abs(paid.paid - paid.published) >= 1 ? paid.paid - paid.published : 0;
   const hisYear = paid ? paid.paid : monthly * 12;
-  const known = alternativesOf(commit, others, todayISO())
+  // A phone plan is weighed on what he pays before any is left out, so its saving needs no correction afterwards.
+  const weighed = commit.ref?.type === "mobile" && delta !== 0;
+  const known = alternativesOf(commit, others, todayISO(), weighed ? paid.paid : undefined)
     .map((alt) => ({
       ...alt,
       // A phone plan of another company is a change of company; everything else in the catalogue is not.
@@ -278,7 +280,7 @@ export function alternativesFor(subscription, all = []) {
     }))
     .map((alt) => {
       if (!delta || alt.yearly == null) return alt;
-      const yearly = Math.round(alt.yearly + delta);
+      const yearly = Math.round(alt.yearly + (weighed ? 0 : delta));
       if (yearly < savingFloor(alt, paid.paid)) return null;
       // The text quotes what he pays now, by the month or over the year: both say his own figure.
       const lineAr = String(alt.lineAr || "")

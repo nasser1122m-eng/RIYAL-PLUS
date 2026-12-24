@@ -393,9 +393,11 @@ export const bigSaving = (hisYear: number): number => Math.max(CLOSE_MIN_YEARLY,
  * company's plan is offered for any saving of a riyal a month; another company's from LIKE_MIN_YEARLY; a plan that
  * is only «close» from bigSaving(). When there are more than `limit`, the last place goes to the biggest saving
  * left, so that a far cheaper plan that is only close is not hidden behind three nearer ones.
+ * `paidYear` is what he really pays a year when it is not the published price (24 Dec 2026: stc 3+ paid at 260 was
+ * weighed at its published 225, so every plan at 230 was dropped and his saving read 0).
  */
-export function cheaperMatches(his: MobilePlan, needGb?: number | null, limit = 3): PlanMatch[] {
-  const year = yearOfPlan(his);
+export function cheaperMatches(his: MobilePlan, needGb?: number | null, limit = 3, paidYear?: number): PlanMatch[] {
+  const year = paidYear ?? yearOfPlan(his);
   const all: PlanMatch[] = [];
   for (const plan of MOBILE_PLANS) {
     if (plan.id === his.id) continue;

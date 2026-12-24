@@ -541,3 +541,11 @@ describe("a gym is found on Google Maps, and the other ways to pay less for stre
     }
   });
 });
+
+it("a phone plan is weighed on what he pays, not only on its published price", () => {
+  const his = MOBILE_PLANS.find((p) => p.id === "stc-3plus")!;
+  assert.equal(cheaperMatches(his).length, 0);
+  const paying = cheaperMatches(his, undefined, 3, 260 * 12);
+  assert.ok(paying.some((m) => m.plan.price === 230 && m.yearly === 360));
+  for (const m of paying) assert.ok(m.plan.price < 260);
+});
