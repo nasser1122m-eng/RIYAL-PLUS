@@ -31,6 +31,7 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [cycle, setCycle] = useState("monthly");
+  const [next, setNext] = useState(""); // the next day it is paid, if he says: it puts the commitment on the calendar
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -40,6 +41,7 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
     setName(single ? single.label : "");
     setAmount("");
     setCycle("monthly");
+    setNext("");
   }, [kind, single]);
 
   const asked = plain(query);
@@ -59,7 +61,7 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
     if (!Number.isFinite(price) || price <= 0) return toast.error("أدخل مبلغاً أكبر من صفر");
     setBusy(true);
     try {
-      await base44.entities.Subscription.create(manualSubscription({ name, amount: price, cycle, choice, kind: kind.id }));
+      await base44.entities.Subscription.create(manualSubscription({ name, amount: price, cycle, next: next || null, choice, kind: kind.id }));
       toast.success(`أضفنا ${name.trim()}`);
       onClose();
       onSaved?.();
@@ -144,6 +146,13 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
                 ))}
               </div>
             </div>
+
+            {/* 24 Dec 2026: asked, never required. With it the commitment shows on its day in the month's calendar. */}
+            <label className="block">
+              <span className="eyebrow">متى الدفعة الجاية؟ (اختياري)</span>
+              <Input type="date" value={next} onChange={(event) => setNext(event.target.value)} className="mt-2 h-11 rounded-2xl" data-testid="add-sub-next" />
+              <span className="mt-1.5 block text-[11.5px] leading-[1.7] text-ink-soft">عشان يطلع في تقويمك على يومه. وتقدر تحطّه بعدين من التقويم نفسه.</span>
+            </label>
 
             <div className="mt-2 flex justify-end gap-2">
               <Button variant="ghost" onClick={onClose} disabled={busy}>

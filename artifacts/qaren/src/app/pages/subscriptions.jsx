@@ -3,25 +3,38 @@
 // Adapted for ريال+ (10 Dec 2026, the owner's word «رتّبها»): one list. The payments that have a cheaper plan
 // come first, biggest saving first, each said once; the rest are folded under them. The cheaper plans are looked
 // up when the page opens, so there is no button to ask for them. We suggest; he does the change himself.
-import { useCallback, useEffect, useState } from "react";
+// 24 Dec 2026, the owner's word with a picture of the idea: the month's calendar, each commitment on the day it
+// is paid; over it two figures, what he pays a month and, to its right, what he can save; tapping them takes him
+// down to all his commitments, where he lowers them and sees the cheaper plan. The tiles he adds from move under
+// the list once he has commitments, and stay first while he has none.
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
 import { useServerFn } from "@/app/shim/start";
-import { AppWindow, ArrowLeft, ChevronDown, Cloud, Dumbbell, ExternalLink, Gamepad2, Home, MoreHorizontal, Music, Pencil, Salad, Smartphone, Sparkles, Truck, Tv, Wifi, MapPin } from "lucide-react";
+import { ArrowDown, ArrowLeft, ChevronDown, ExternalLink, MapPin, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import Explain from "@/app/components/Explain";
 import PageHeader from "@/app/components/PageHeader";
 import AlternativesDialog, { tipsFor } from "@/app/components/subscriptions/AlternativesDialog";
+import PayCalendar from "@/app/components/subscriptions/PayCalendar";
 import ReviewDialog from "@/app/components/subscriptions/ReviewDialog";
 import { COMMITMENT_KINDS } from "@/app/lib/our-engine";
 import SubscriptionAddDialog from "@/app/components/subscriptions/SubscriptionAddDialog";
 import SubscriptionEditDialog from "@/app/components/subscriptions/SubscriptionEditDialog";
 import { base44 } from "@/app/api/base44Client";
-import { daysUntil, fmtDate, money } from "@/app/lib/format";
+import { fmtDate, money } from "@/app/lib/format";
+import { KIND_ICON } from "@/app/lib/kind-icons";
 import { useServerData } from "@/app/hooks/useServerData";
 import { suggestSavings } from "@/app/lib/savings-fns";
 import { getReviewQueue } from "@/app/lib/server-fns";
 import { groupAlternatives, monthlyOf, savingsRows } from "@/app/lib/subscription-metrics";
 import { cn } from "@/app/lib/utils";
+import { daysBetween, nextPayDate, todayIso } from "@/lib/pay-days";
+
+/** Scroll to a part of the page: gently, unless his device asks for less motion. */
+const goTo = (id) => {
+  const calm = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  document.getElementById(id)?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+};
 
 export const Route = createFileRoute("/_authed/subscriptions")({
   ssr: false,
@@ -37,6 +50,9 @@ function SubscriptionsPage() {
   const [editing, setEditing] = useState(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [adding, setAdding] = useState(null); // the kind he tapped
+  const [flash, setFlash] = useState(null); // the commitment he came down to from the calendar
+  const flashTimer = useRef(null);
+  const today = todayIso();
   const find = useServerFn(suggestSavings);
   const review = useServerData(getReviewQueue, {});
   const queue = review.data?.items ?? [];
@@ -87,18 +103,24 @@ function SubscriptionsPage() {
   const opportunities = savingsRows(active, bySub);
   const savingTotal = opportunities.reduce((sum, row) => sum + Number(row.best.savings_per_year || 0), 0);
   const withPlan = new Set(opportunities.map((row) => row.sub.id));
-  const renewalRank = (sub) => (sub.next_renewal && daysUntil(sub.next_renewal) >= 0 ? daysUntil(sub.next_renewal) : 9999);
   const rest = active.filter((sub) => !withPlan.has(sub.id)).sort((a, b) => monthlyOf(b) - monthlyOf(a));
   const closed = subs.filter((sub) => sub.status === "cancelled" || sub.status === "switched");
   const CYCLE = { monthly: "بالشهر", yearly: "بالسنة", weekly: "بالأسبوع" };
+  // The next time it is paid, worked out from the day he gave: it stays right after that day has passed.
   const renewalText = (sub) => {
-    if (!sub.next_renewal) return "";
-    const days = daysUntil(sub.next_renewal);
-    if (days < 0) return "";
-    return days === 0 ? " · يتجدد اليوم" : ` · يتجدد ${fmtDate(sub.next_renewal)}`;
+    const next = nextPayDate(sub, today);
+    if (!next) return "";
+    return daysBetween(today, next) === 0 ? " · ينسحب اليوم" : ` · ينسحب ${fmtDate(next)}`;
   };
 
-  const KIND_ICON = { mobile: Smartphone, internet: Wifi, gym: Dumbbell, video: Tv, music: Music, delivery: Truck, meals: Salad, help: Home, cloud: Cloud, games: Gamepad2, apps: AppWindow, other: MoreHorizontal };
+  /** From the calendar to a commitment in the list under it, marked for a moment so he sees which. */
+  const openSub = (sub) => {
+    setFlash(sub.id);
+    goTo(`sub-${sub.id}`);
+    clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => setFlash(null), 2200);
+  };
+  const setDay = (sub, date) => update(sub, { next_renewal: date }, `حطّينا ${sub.name} على يوم ${fmtDate(date)}`);
   const countOf = (kind) => active.filter((sub) => sub.picked_kind === kind).length;
   // The two sides of a saving, a year, as the engine worked it out; for a suggestion kept before the engine
   // said them, from what he pays and the saving.
@@ -109,11 +131,11 @@ function SubscriptionsPage() {
 
   /** A payment with nothing cheaper known: one quiet line. */
   const quietRow = (sub) => (
-    <div key={sub.id} className="flex items-center gap-3 rounded-[20px] bg-white px-4 py-3 shadow-[0_6px_18px_rgba(56,45,54,0.05)]">
+    <div key={sub.id} id={`sub-${sub.id}`} className={cn("flex scroll-mt-24 items-center gap-3 rounded-[20px] bg-white px-4 py-3 shadow-[0_6px_18px_rgba(56,45,54,0.05)] transition-shadow", flash === sub.id && "ring-2 ring-brand")} data-flash={flash === sub.id ? "1" : undefined}>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13.5px] font-bold text-ink">{sub.name}</p>
         <p className="mt-0.5 text-[11px] text-ink-faint">
-          {sub.status === "switched" ? "بدّلتها" : sub.status === "cancelled" ? "وقّفتها" : `${CYCLE[sub.cycle] || "بالشهر"} · ${whyNot(sub)}`}
+          {sub.status === "switched" ? "بدّلتها" : sub.status === "cancelled" ? "وقّفتها" : `${CYCLE[sub.cycle] || "بالشهر"} · ${whyNot(sub)}${renewalText(sub)}`}
         </p>
         {sub.status !== "switched" && sub.status !== "cancelled" && tipsFor(sub).tips.length > 0 && (
           <button type="button" onClick={() => setCheaperFor(sub)} className="focus-ring -mb-1 inline-flex min-h-[44px] items-center text-[12px] font-bold text-brand-deep underline underline-offset-4" data-testid="more-ways">
@@ -128,12 +150,9 @@ function SubscriptionsPage() {
     </div>
   );
 
-  return (
-    <div className="space-y-5">
-      <PageHeader title="الاشتراكات" subtitle="اختر التزاماتك، ونقول لك كم تقدر توفّر." />
-
-      <section className="panel p-5" data-testid="kinds">
-        <h2 className="text-[16px] font-extrabold text-ink">وش تدفع كل شهر؟</h2>
+  const kinds = (
+      <section className="panel scroll-mt-24 p-5" data-testid="kinds" id="add-commitment">
+        <h2 className="text-[16px] font-extrabold text-ink">{active.length > 0 ? "أضف التزام ثاني" : "وش تدفع كل شهر؟"}</h2>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {COMMITMENT_KINDS.map((kind) => {
             const Icon = KIND_ICON[kind.id];
@@ -156,6 +175,20 @@ function SubscriptionsPage() {
           })}
         </div>
       </section>
+  );
+
+  return (
+    <div className="space-y-5">
+      <PageHeader title="الاشتراكات" subtitle="التزاماتك على أيامها، وكم تقدر توفّر منها.">
+        {active.length > 0 && (
+          <button type="button" onClick={() => goTo("add-commitment")} className="btn-soft focus-ring min-h-[44px] gap-1.5" data-testid="add-more">
+            <Plus className="h-4 w-4" aria-hidden="true" /> أضف التزام
+          </button>
+        )}
+      </PageHeader>
+
+      {/* While the list is still being read, the tiles wait: they would jump from here to under the list. */}
+      {active.length === 0 && !loading && kinds}
 
       {queue.length > 0 && (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-[30px] border-2 border-[#ffd0c2] bg-[#FFF4EC] p-5">
@@ -179,29 +212,43 @@ function SubscriptionsPage() {
       )}
 
       {active.length > 0 && (
-        <section className="relative overflow-hidden rounded-[30px] bg-brand px-7 py-6 text-white shadow-[0_20px_50px_rgba(243,107,79,0.3)]" data-testid="subs-hero">
-          <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-16 h-44 w-44 rounded-full bg-[#FFD98A]/40 blur-3xl" />
-          {opportunities.length > 0 ? (
-            <>
-              <p className="relative flex items-center gap-1.5 text-[11px] font-extrabold text-white/85">
-                <Sparkles className="h-3.5 w-3.5" /> تقدر توفّر بالسنة تقريباً
-              </p>
-              <p className="num relative mt-1.5 text-[44px] font-black leading-[1.1]" data-testid="subs-saving">{money(savingTotal)}</p>
-              <p className="relative mt-1 text-[12.5px] text-white/85">
-                من {opportunities.length} {opportunities.length === 1 ? "دفعة" : "دفعات"} لها باقة أرخص، لو أخذت اقتراحنا في كل وحدة.
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="relative text-[11px] font-extrabold text-white/85">دفعاتك المتكررة</p>
-              <p className="relative mt-1.5 text-[20px] font-black leading-[1.4]">ما لقينا باقة أرخص لدفعاتك من الأسعار اللي عندنا.</p>
-            </>
-          )}
-          <p className="relative mt-3 text-[12px] font-bold text-white/90">
-            تدفع الحين <span className="num">{money(monthlyCost)}</span> بالشهر على {active.length} {active.length === 1 ? "دفعة" : "دفعات"}.
-          </p>
+        <section className="panel overflow-hidden" data-testid="subs-hero">
+          {/* Right to left: the first of the two sits on the right. What he can save is there, beside what he pays. */}
+          <div className="grid grid-cols-2">
+            <button type="button" onClick={() => goTo("commitments")} className="focus-ring rounded-ss-[30px] px-3 pb-3 pt-5 text-center" data-testid="hero-saving">
+              <span className="block text-[12px] font-bold text-ink-soft">{opportunities.length > 0 ? "تقدر توفّر بالسنة" : "تقدر توفّر"}</span>
+              {opportunities.length > 0 ? (
+                <span className="num mt-1 block whitespace-nowrap text-[27px] font-black leading-[1.2] text-brand-deep sm:text-[34px]" data-testid="subs-saving">
+                  {money(savingTotal)}
+                </span>
+              ) : (
+                <span className="mt-1.5 block text-[14px] font-extrabold leading-[1.6] text-ink" data-testid="subs-no-saving">
+                  ما لقينا باقة أرخص
+                </span>
+              )}
+              <span className="mt-1 block text-[11.5px] leading-[1.7] text-ink-soft">
+                {opportunities.length > 0 ? `من ${opportunities.length} ${opportunities.length === 1 ? "دفعة لها" : "دفعات لها"} باقة أرخص` : "من الأسعار اللي عندنا"}
+              </span>
+            </button>
+            <button type="button" onClick={() => goTo("commitments")} className="focus-ring rounded-se-[30px] border-s border-ink/[0.08] px-3 pb-3 pt-5 text-center" data-testid="hero-monthly">
+              <span className="block text-[12px] font-bold text-ink-soft">التزاماتك بالشهر</span>
+              <span className="num mt-1 block whitespace-nowrap text-[27px] font-black leading-[1.2] text-ink sm:text-[34px]" data-testid="subs-monthly" data-value={Math.round(monthlyCost * 100) / 100}>
+                {money(monthlyCost)}
+              </span>
+              <span className="mt-1 block text-[11.5px] leading-[1.7] text-ink-soft">
+                على {active.length} {active.length === 1 ? "دفعة" : "دفعات"}
+              </span>
+            </button>
+          </div>
+          <button type="button" onClick={() => goTo("commitments")} className="focus-ring flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-b-[30px] border-t border-ink/[0.08] text-[12.5px] font-bold text-brand-deep" data-testid="hero-down">
+            شوف التزاماتك وبدائلها الأرخص <ArrowDown className="h-4 w-4" aria-hidden="true" />
+          </button>
         </section>
       )}
+
+      {active.length > 0 && <PayCalendar subs={active} today={today} onOpen={openSub} onSetDay={setDay} onEdit={setEditing} />}
+
+      <span id="commitments" className="block scroll-mt-24" aria-hidden="true" />
 
       {opportunities.length > 0 && (
         <section className="space-y-3" data-testid="subs-cheaper">
@@ -209,7 +256,7 @@ function SubscriptionsPage() {
             فيها توفير <span className="num text-ink-faint">({opportunities.length})</span>
           </h2>
           {opportunities.map(({ sub, best }) => (
-            <article key={sub.id} className="panel p-5">
+            <article key={sub.id} id={`sub-${sub.id}`} className={cn("panel scroll-mt-24 p-5 transition-shadow", flash === sub.id && "ring-2 ring-brand")} data-flash={flash === sub.id ? "1" : undefined}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="truncate text-[16px] font-black text-ink">{sub.name}</h3>
@@ -307,6 +354,8 @@ function SubscriptionsPage() {
           <div className="mt-3 space-y-2">{closed.map(quietRow)}</div>
         </details>
       )}
+
+      {active.length > 0 && kinds}
 
       {!loading && (
         <div className="space-y-3 px-1">

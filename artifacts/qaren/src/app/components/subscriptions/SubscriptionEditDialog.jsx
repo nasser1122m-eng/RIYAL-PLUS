@@ -108,13 +108,15 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
         </div>
 
         <label className="mt-3 block">
-          <span className="eyebrow">التجديد القادم</span>
+          <span className="eyebrow">الدفعة الجاية</span>
           <Input
             type="date"
             value={renewal}
             onChange={(event) => setRenewal(event.target.value)}
             className="mt-2 h-11 rounded-2xl"
+            data-testid="edit-sub-next"
           />
+          <span className="mt-1.5 block text-[11.5px] leading-[1.7] text-ink-soft">على هذا اليوم يطلع الالتزام في تقويمك، وكل شهر بعده.</span>
         </label>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
