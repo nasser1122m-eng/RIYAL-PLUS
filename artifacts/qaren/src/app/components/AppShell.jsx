@@ -40,7 +40,7 @@ function DeviceData({ className }) {
   return (
     <div className={cn("text-[12px] leading-[1.8] text-ink-faint", className)} data-testid="device-data" data-keeper={account.signedIn ? "member" : "guest"}>
       <p className="flex items-center gap-1.5 font-bold text-ink-soft">
-        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-brand" /> أرقامك تنحفظ في جهازك فقط
+        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-brand" /> أرقامك ما تطلع من جهازك
       </p>
       {account.signedIn ? (
         <p className="mt-1" data-testid="kept-for">

@@ -13,7 +13,7 @@ import { Fragment, createContext, useContext, useEffect, useState } from "react"
 import { ClerkProvider, useAuth as useClerkAuth, useClerk, useUser } from "@clerk/react";
 import { arSA } from "@clerk/localizations";
 import { useLocation } from "wouter";
-import { clearDeviceData, keepAs, keeperId } from "@/app/api/base44Client";
+import { carryGuest, clearDeviceData, keepAs, keeperId } from "@/app/api/base44Client";
 import { clerkKeyFor } from "@/lib/clerk-key";
 
 const configured = (import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || "").trim();
@@ -108,6 +108,9 @@ export function AccountProvider({ children }) {
   const [wanted, setWanted] = useState(() => Boolean(keeperId()) || onSignPage(path));
   useEffect(() => {
     if (onSignPage(path)) setWanted(true);
+    // A guest's figures do not outlive a page load, except on these pages: the sign-in service may send him out
+    // to another site and back before his account exists to take them.
+    carryGuest(onSignPage(path));
   }, [path]);
 
   if (!ACCOUNTS_OPEN || !wanted) return <Mounted.Provider value={false}>{children}</Mounted.Provider>;

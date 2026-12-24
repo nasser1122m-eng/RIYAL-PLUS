@@ -6,7 +6,7 @@
 //
 // 24 Dec 2026, the owner: «ابي اي احد يفتح يرجع من جديد اذا ما سجل», and, asked where a registered visitor's data
 // is kept: «في جهازه فقط». So there are two keepers, both on the device and neither on our server:
-//   a guest    his data lives in the tab's own storage: a reload keeps it, closing the site loses it
+//   a guest    his data lasts while the page is open: every opening of the site starts afresh (see below)
 //   a member   his data lives in the device's lasting storage, under his own account's id, so another
 //              account on the same device, or a guest, never sees it
 const PREFIX = "rp5.";
@@ -28,6 +28,16 @@ const visit = () => {
   } catch {
     return null;
   }
+};
+
+const keysOf = (store, start) => {
+  const keys = [];
+  if (!store) return keys;
+  for (let i = 0; i < store.length; i += 1) {
+    const key = store.key(i);
+    if (key && key.startsWith(start)) keys.push(key);
+  }
+  return keys;
 };
 
 const cleanId = (id) => (typeof id === "string" && /^[A-Za-z0-9_-]{4,80}$/.test(id) ? id : null);
@@ -54,20 +64,67 @@ try {
   /* blocked storage: nothing was kept there */
 }
 
+// 24 Dec 2026 (evening), the owner, after trying it on his phone: «اذا قفلت التطبيق ما يبدا من جديد». A phone keeps
+// a closed browser's tabs and what they stored, so a guest's figures outlived closing the app. They now last only
+// while the page is open: every opening of the site (a page load) starts afresh. The one page load that keeps them
+// is on the way to an account: he pressed «سجّل» or «ادخل» less than half an hour ago and is still on those pages
+// (the sign-in service may send him out to another site and back).
+const CARRY_KEY = PREFIX + "carry";
+const CARRY_FOR = 30 * 60 * 1000;
+const forgetGuest = () => {
+  const store = visit();
+  for (const key of keysOf(store, PREFIX)) store.removeItem(key);
+};
+try {
+  const carried = Number(visit()?.getItem(CARRY_KEY) || 0);
+  const toAccount = /^\/sign-(in|up)(\/|$)/i.test(window.location.pathname) && carried > 0 && Date.now() - carried < CARRY_FOR;
+  if (!toAccount) forgetGuest();
+} catch {
+  /* blocked storage: nothing was kept */
+}
+
+/** Called as a guest enters the sign-in pages (true) or leaves them without an account (false). */
+export function carryGuest(on) {
+  try {
+    const store = visit();
+    if (!store) return;
+    if (on && !keeper) store.setItem(CARRY_KEY, String(Date.now()));
+    else store.removeItem(CARRY_KEY);
+  } catch {
+    /* blocked storage */
+  }
+}
+
+// A page left open in the background is not loaded again when he comes back, so the clock does the same there:
+// a guest away from the page for a quarter of an hour comes back to a fresh start. (Less than that is a visit still
+// going on: he went to read a bank's page, or to look a figure up in his bank's app.)
+const AWAY_FOR = 15 * 60 * 1000;
+let hiddenAt = 0;
+try {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      hiddenAt = Date.now();
+      return;
+    }
+    const away = hiddenAt ? Date.now() - hiddenAt : 0;
+    hiddenAt = 0;
+    if (keeper || away < AWAY_FOR) return;
+    try {
+      if (keysOf(visit(), PREFIX).length === 0) return;
+      forgetGuest();
+    } catch {
+      return;
+    }
+    window.location.reload();
+  });
+} catch {
+  /* no document: nothing to watch */
+}
+
 const memory = new Map();
 const prefix = () => (keeper ? memberPrefix(keeper) : PREFIX);
 /** Where the data is kept now. Blocked storage: the visit still works, nothing is kept after it. */
 const storage = () => (keeper ? lasting() : visit());
-
-const keysOf = (store, start) => {
-  const keys = [];
-  if (!store) return keys;
-  for (let i = 0; i < store.length; i += 1) {
-    const key = store.key(i);
-    if (key && key.startsWith(start)) keys.push(key);
-  }
-  return keys;
-};
 
 /** Whether the data kept under `start` in `store` holds anything worth keeping: a step of the journey taken, or a row saved. */
 function hasWork(store, start) {
@@ -100,7 +157,7 @@ export function keepAs(id) {
       const to = lasting();
       if (to && from && hasWork(from, PREFIX) && !hasWork(to, memberPrefix(next))) {
         for (const key of keysOf(to, memberPrefix(next))) to.removeItem(key);
-        for (const key of keysOf(from, PREFIX)) to.setItem(memberPrefix(next) + key.slice(PREFIX.length), from.getItem(key));
+        for (const key of keysOf(from, PREFIX)) if (key !== CARRY_KEY) to.setItem(memberPrefix(next) + key.slice(PREFIX.length), from.getItem(key));
       }
       for (const key of keysOf(from, PREFIX)) from.removeItem(key);
       to?.setItem(KEEPER_KEY, next);

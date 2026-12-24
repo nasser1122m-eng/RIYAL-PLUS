@@ -56,7 +56,7 @@ function NameStep({ value, onNext }) {
         if (clean.length >= 2) onNext(clean);
       }}
     >
-      <Head title="أول شي، وش اسمك؟">عشان نخاطبك فيه. ينحفظ في جهازك فقط.</Head>
+      <Head title="أول شي، وش اسمك؟">عشان نخاطبك فيه. ما يطلع من جهازك.</Head>
       <input
         value={name}
         onChange={(event) => setName(event.target.value)}
@@ -610,10 +610,10 @@ export default function Start() {
               <ArrowRight className="h-[18px] w-[18px]" />
             </button>
           ) : (
-            // out of the app, to the site's front page
-            <a href="/" aria-label="ريال+: الصفحة الأولى" className={`${focus} grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10`} data-testid="journey-home">
+            // out of the app, to the site's front page: without loading the page again, which would start him afresh
+            <Link href="~/" aria-label="ريال+: الصفحة الأولى" className={`${focus} grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10`} data-testid="journey-home">
               <Logo tone="dark" gap="#352A33" title="" className="h-7 w-7" />
-            </a>
+            </Link>
           )}
           <div className="flex flex-1 gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} aria-label="خطوات البداية">
             {STEPS.map((id, index) => (

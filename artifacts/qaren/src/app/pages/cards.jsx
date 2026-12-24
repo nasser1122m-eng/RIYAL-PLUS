@@ -99,7 +99,7 @@ function SpendDialog({ open, spend, onClose, onSave }) {
         <DialogHeader>
           <DialogTitle className="text-[18px] font-extrabold tracking-tight">كم تصرف بالشهر</DialogTitle>
           <DialogDescription className="text-[12.5px] leading-relaxed">
-            رقم تقريبي لكل بند بالريال، واترك اللي ما تصرف عليه فاضي. تنحفظ في جهازك.
+            رقم تقريبي لكل بند بالريال، واترك اللي ما تصرف عليه فاضي. ما تطلع من جهازك.
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-2.5">
