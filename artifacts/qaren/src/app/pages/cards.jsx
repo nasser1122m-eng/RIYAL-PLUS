@@ -153,9 +153,9 @@ function SpendDialog({ open, spend, onClose, onSave }) {
 
 /** The kinds of return he chooses between. */
 const REWARDS = [
-  { id: "cashback", label: "كاش باك", about: "ريالات ترجع لحسابك كل شهر. الأبسط، وهي اللي نقدر نحسبها بدقة." },
-  { id: "points", label: "نقاط", about: "نقاط تبدّلها بمشتريات أو قسائم من برنامج البنك." },
-  { id: "miles", label: "أميال سفر", about: "أميال تحجز فيها تذاكر طيران أو ترقيات." },
+  { id: "cashback", label: "كاش باك" },
+  { id: "points", label: "نقاط" },
+  { id: "miles", label: "أميال سفر" },
 ];
 
 /** The sum behind a card's figure: what he spends on a kind × the rate = what it pays, then the fee a month. */
@@ -225,9 +225,6 @@ function CardsPage() {
     setSpendOpen(false);
     await reload();
   };
-  const typed = data?.spend?.source === "typed";
-  const basisText = typed ? "على الصرف الشهري اللي كتبته" : `على صرفك في آخر ${data?.days} يوم من كشفك${data?.through ? ` (لين ${fmtDate(data.through)})` : ""}`;
-
   const needle = query.trim();
   const filteredCatalog = needle ? catalog.filter((card) => `${card.name} ${card.issuer} ${card.bank_slug}`.includes(needle)) : catalog;
   const bankCount = new Set(catalog.map((card) => card.issuer)).size;
@@ -245,7 +242,7 @@ function CardsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="مستشار البطاقات" subtitle="اكتب صرفك، اختر نوع العائد، وشوف أفضل البطاقات لك." />
+      <PageHeader title="مستشار البطاقات" />
 
       {loading && !data && (
         <div className="space-y-4" role="status" aria-label="نجهّز قائمة البطاقات">
@@ -271,58 +268,33 @@ function CardsPage() {
 
       {data && tab === "mine" && (
         <>
-          {/* 1 — what he spends a month: from his statement, or typed here */}
-          <section className="panel p-6" data-testid="spend-box">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="text-[19px] font-extrabold text-ink">كم تصرف بالشهر</h2>
-                <p className="mt-1 text-[12px] leading-[1.8] text-ink-faint">
-                  {data.spend.source === "typed" && "أرقام كتبتها أنت."}
-                  {data.spend.source === "statement" && "قرأناها من كشفك. عدّلها لو صرفك الجاي غير."}
-                  {data.spend.source === "none" && "اكتب صرفك التقريبي لكل بند، ونحسب لك أفضل البطاقات."}
-                </p>
-              </div>
-              {data.hasSpend && (
+          {/* 24 Dec 2026, the owner: «تحسّن ترتيبها، تقلّل السواليف، تكبّر الصور شوي». What he spends and the kind of
+              return are one slim panel now (he typed both in the journey), so the answer shows on the first screen. */}
+          <section className="panel p-5" data-testid="spend-box">
+            {data.hasSpend ? (
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-[12.5px] font-bold text-ink-soft">صرفك بالشهر</h2>
+                  <p className="num mt-0.5 text-[24px] font-black leading-tight text-ink" data-testid="spend-total">{money(data.spend.total)}</p>
+                </div>
                 <button type="button" onClick={() => setSpendOpen(true)} className="btn-soft focus-ring min-h-[44px] shrink-0" data-testid="spend-edit">
                   <Pencil className="h-3.5 w-3.5" /> عدّل
                 </button>
-              )}
-            </div>
-
-            {data.hasSpend ? (
-              <>
-                <p className="num mt-3 text-[30px] font-black leading-none text-ink" data-testid="spend-total">{money(data.spend.total)}</p>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {data.spend.keys
-                    .filter((key) => data.spend.monthly[key] > 0)
-                    .sort((a, b) => data.spend.monthly[b] - data.spend.monthly[a])
-                    .map((key) => {
-                      const meta = categoryMeta(key);
-                      return (
-                        <span key={key} className="chip" style={{ background: meta.tint, color: meta.ink }}>
-                          {meta.label} <span className="num">{data.spend.monthly[key].toLocaleString("en-US")}</span>
-                        </span>
-                      );
-                    })}
-                </div>
-              </>
+              </div>
             ) : (
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" onClick={() => setSpendOpen(true)} className="btn-coral focus-ring" data-testid="spend-type">
+              <>
+                <h2 className="text-[19px] font-extrabold text-ink">كم تصرف بالشهر؟</h2>
+                <button type="button" onClick={() => setSpendOpen(true)} className="btn-coral focus-ring mt-3 min-h-[48px] w-full" data-testid="spend-type">
                   اكتب صرفك
                 </button>
-              </div>
+              </>
             )}
-          </section>
-
-          {/* 2 — the kind of return he wants */}
-          <section className="panel p-6" data-testid="reward-box">
-            <h2 className="text-[19px] font-extrabold text-ink">وش نوع العائد اللي تبيه؟</h2>
-            <div className="mt-3 grid grid-cols-3 gap-1.5 rounded-full bg-[#FFF4EC] p-1.5 text-center">
+            <div className="mt-4 grid grid-cols-3 gap-1.5 rounded-full bg-[#FFF4EC] p-1.5 text-center" role="group" aria-label="نوع العائد" data-testid="reward-box">
               {REWARDS.map((option) => (
                 <button
                   key={option.id}
                   type="button"
+                  aria-pressed={reward === option.id}
                   onClick={() => pickReward(option.id)}
                   className={cn("focus-ring min-h-[44px] rounded-full px-2 text-[12.5px] font-bold transition-colors", reward === option.id ? "bg-brand text-white shadow-[0_8px_18px_rgba(243,107,79,0.3)]" : "text-ink-soft")}
                   data-testid={`reward-${option.id}`}
@@ -331,131 +303,135 @@ function CardsPage() {
                 </button>
               ))}
             </div>
-            <p className="mt-3 text-[11.5px] leading-[1.8] text-ink-faint">{REWARDS.find((option) => option.id === reward).about}</p>
           </section>
 
-          {/* 3 — the best cards from ريال+ for that kind */}
+          {/* 2 — the answer: the figure first, then the card or two behind it */}
           {data.hasSpend && best && (
-            <section className="panel p-6" data-testid="suggested-wallet">
-              <h2 className="text-[19px] font-extrabold text-ink">أفضل البطاقات لك من ريال+</h2>
-              <p className="mt-1 text-[12px] text-ink-faint">{basisText}.</p>
-
-              {best.cards.length === 0 && <p className="mt-4 rounded-[20px] bg-[#FFF4EC] px-4 py-4 text-[12.5px] leading-[1.9] text-ink-soft">ما لقينا بطاقة من هذا النوع ترجّع شي على صرفك.</p>}
-
-              {best.cards.length > 0 && miles && (
-                <p className="mt-3 rounded-[20px] bg-[#FFE9B8] px-4 py-3 text-[11.5px] font-bold leading-[1.8] text-[#8A5A00]">
-                  الأميال نعدّها بالميل، ما نحوّلها لريال: قيمتها حسب الرحلة اللي تحجزها. وكل بطاقة لحالها، لأن أميال برنامجين ما تنجمع.
-                </p>
-              )}
-              {best.cards.length > 0 && reward === "points" && (
-                <p className="mt-3 rounded-[20px] bg-[#FFE9B8] px-4 py-3 text-[11.5px] font-bold leading-[1.8] text-[#8A5A00]">
-                  رتّبنا بطاقات النقاط اللي بنكها ينشر قيمة النقطة بالريال ({data.kinds.pointsValued} من {data.kinds.points}). الباقي ما نقدر نحسبه وما نبي نخمّن.
-                </p>
-              )}
-
-              {best.cards.length > 0 && !miles && (
-                <div className="mt-4 rounded-[24px] bg-ink p-5 text-white">
-                  <p className="flex items-center gap-1 text-[11.5px] font-bold text-[#FFD98A]">
-                    <Sparkles className="h-3 w-3" /> {best.cards.length === 1 ? "ترجّع لك" : `${best.cards.length} بطاقات مع بعض ترجّع لك`}
-                  </p>
-                  <p className="num mt-1 text-[30px] font-black leading-none" data-testid="best-net">{money(Math.max(0, best.net))}</p>
-                  <p className="mt-2 text-[11px] text-white/55">بالشهر تقريباً · بعد الرسوم السنوية والسقوف الشهرية</p>
+            <section className="space-y-3" data-testid="suggested-wallet">
+              {best.cards.length === 0 ? (
+                <div className="panel p-5">
+                  <h2 className="text-[15px] font-bold leading-[1.8] text-ink-soft">ما لقينا بطاقة من هذا النوع ترجّع شي على صرفك.</h2>
+                </div>
+              ) : (
+                <div className="rounded-[30px] bg-ink p-6 text-white">
+                  <h2 className="flex items-center gap-1.5 text-[13px] font-bold text-[#FFD98A]">
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> {miles ? "أفضل بطاقة أميال لك" : best.cards.length === 1 ? "أفضل بطاقة لك" : "أفضل بطاقتين لك"}
+                  </h2>
+                  {miles ? (
+                    <p className="num mt-2 text-[34px] font-black leading-none" data-testid="best-miles">{unitOf(best.net)}</p>
+                  ) : (
+                    <p className="num mt-2 text-[34px] font-black leading-none" data-testid="best-net">{money(Math.max(0, best.net))}</p>
+                  )}
+                  {/* Miles are counted in miles and never turned into riyals: what one is worth depends on the flight. */}
+                  <p className="mt-2.5 text-[11.5px] text-white/60">{miles ? "بالشهر تقريباً · قيمة الميل حسب الرحلة اللي تحجزها" : "بالشهر تقريباً · بعد الرسوم والسقوف"}</p>
                 </div>
               )}
 
-              <div className="mt-3 space-y-2.5">
-                {best.cards.map((card, index) => (
-                  <article key={card.slug} className="rounded-[24px] border border-ink/[0.06] bg-white p-3.5 shadow-[0_10px_28px_rgba(56,45,54,0.08)]" data-testid="suggested-card">
-                    <div className="flex items-center gap-3.5">
-                      <div className="grid h-[76px] w-[108px] shrink-0 place-items-center rounded-[18px] bg-[#FFF4EC]">
-                        <Pic card={card} className="h-[56px] drop-shadow-[0_6px_10px_rgba(56,45,54,0.2)]" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className={cn("chip", card.keep ? "bg-[#FFE9B8] text-[#8A5A00]" : "bg-[#FFF4EC] text-ink-soft")}>{card.keep ? "عندك" : miles ? `${index + 1}` : card.issuer}</span>
-                          <b className="num text-[13px] text-brand-deep">
-                            {card.gain.toLocaleString("en-US")} {miles ? "ميل" : "ر.س"} بالشهر
-                          </b>
-                        </div>
-                        <p className="mt-1.5 truncate text-[13.5px] font-bold text-ink">{card.name}</p>
-                        {card.cats.length > 0 && (
-                          <div className="mt-1.5 flex flex-wrap gap-1">
-                            {card.cats.slice(0, 4).map((key) => {
-                              const meta = categoryMeta(key);
-                              return (
-                                <span key={key} className="chip !px-2.5 !py-0.5 !text-[11px]" style={{ background: meta.tint, color: meta.ink }}>
-                                  {meta.label}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        )}
-                        <p className="mt-1.5 text-[11.5px] leading-[1.7] text-ink-faint">
-                          {miles || reward === "points" ? `${card.issuer}${card.program ? ` · ${card.program}` : ""} · ` : ""}
-                          {card.annual_fee ? `رسوم سنوية ${feeText(card.annual_fee)}` : "بدون رسوم سنوية"}
-                          {card.capped ? " · وصلت السقف الشهري" : ""}
-                        </p>
-                      </div>
+              {best.cards.length > 0 && reward === "points" && (
+                <p className="rounded-[20px] bg-[#FFE9B8] px-4 py-3 text-[11.5px] font-bold leading-[1.8] text-[#8A5A00]" data-testid="points-note">
+                  نرتّب فقط بطاقات النقاط اللي بنكها ينشر قيمة النقطة بالريال ({data.kinds.pointsValued} من {data.kinds.points}).
+                </p>
+              )}
+
+              {/* Two cards sit side by side on a wide screen, one under the other on a phone. */}
+              <div className={cn("grid items-start gap-3", best.cards.length > 1 && "lg:grid-cols-2")}>
+              {best.cards.map((card) => (
+                <article key={card.slug} className="panel p-4" data-testid="suggested-card">
+                  <div className="flex items-center gap-3.5">
+                    <div className="grid h-[96px] w-[136px] shrink-0 place-items-center rounded-[20px] bg-[#FFF4EC]">
+                      <Pic card={card} className="h-[76px] drop-shadow-[0_8px_12px_rgba(56,45,54,0.22)]" />
                     </div>
-                    {/* 23 Dec 2026, the owner: a direct link with each suggestion, and its explanation folded under a
-                        button. The link is the card's own page at its bank, not the bank's shared form; the explanation is the sum behind the
-                        figure, the bank's terms as we read them, and the day we read them. */}
-                    {card.page_url && (
-                      <a href={card.page_url} target="_blank" rel="noreferrer" className="btn-soft focus-ring mt-3 min-h-[44px] w-full gap-1.5" data-testid="card-link">
-                        {card.keep ? "صفحة بطاقتك في البنك" : "شوفها في صفحة البنك"} <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                      </a>
+                    <div className="min-w-0 flex-1">
+                      {card.keep && <span className="chip mb-1 bg-[#FFE9B8] !px-2.5 !py-0.5 !text-[11.5px] text-[#8A5A00]">عندك</span>}
+                      <h3 className="line-clamp-2 text-[14px] font-extrabold leading-[1.5] text-ink">{card.name}</h3>
+                      {/* One miles card: its figure is the one in the dark box above, so it is not said twice. */}
+                      {!miles && (
+                        <p className="mt-1 text-[11.5px] font-bold text-ink-soft" data-testid="card-gain">
+                          <b className="num text-[16px] font-black text-brand-deep">{card.gain.toLocaleString("en-US")} ر.س</b> بالشهر
+                        </p>
+                      )}
+                      <p className="mt-1 text-[11.5px] leading-[1.7] text-ink-faint">
+                        {card.issuer}
+                        {(miles || reward === "points") && card.program ? ` · ${card.program}` : ""}
+                        {" · "}
+                        {card.annual_fee ? `رسوم سنوية ${feeText(card.annual_fee)}` : "بدون رسوم سنوية"}
+                        {card.capped ? " · وصلت السقف" : ""}
+                      </p>
+                    </div>
+                  </div>
+                  {card.cats.length > 0 && (
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5" data-testid="pay-with">
+                      <span className="text-[11.5px] font-bold text-ink-soft">ادفع فيها:</span>
+                      {card.cats.slice(0, 4).map((key) => {
+                        const meta = categoryMeta(key);
+                        return (
+                          <span key={key} className="chip !px-2.5 !py-0.5 !text-[11.5px]" style={{ background: meta.tint, color: meta.ink }}>
+                            {meta.label}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {/* 23 Dec 2026, the owner: a direct link with each suggestion, and its explanation folded under a
+                      button. The link is the card's own page at its bank, not the bank's shared form; the explanation is the sum behind the
+                      figure, the bank's terms as we read them, and the day we read them. */}
+                  <Explain
+                    className="mt-2"
+                    beside={
+                      card.page_url ? (
+                        <a href={card.page_url} target="_blank" rel="noreferrer" className="btn-soft focus-ring min-h-[44px] gap-1.5" data-testid="card-link">
+                          {card.keep ? "صفحة بطاقتك في البنك" : "شوفها في صفحة البنك"} <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                      ) : null
+                    }
+                  >
+                    {card.sum.length > 0 && <Sum rows={card.sum} gain={card.gain} fee={card.annual_fee} feeRead={card.fee_read} />}
+                    {card.welcome && (
+                      <p data-testid="welcome">
+                        <span className="font-bold text-ink">هدية ترحيبية حسب البنك:</span> {card.welcome} ما حسبناها ضمن العائد الشهري.
+                      </p>
                     )}
-                    <Explain className="mt-1">
-                      {card.sum.length > 0 && <Sum rows={card.sum} gain={card.gain} fee={card.annual_fee} feeRead={card.fee_read} />}
-                      {card.welcome && (
-                        <p data-testid="welcome">
-                          <span className="font-bold text-ink">هدية ترحيبية حسب البنك:</span> {card.welcome} ما حسبناها ضمن العائد الشهري.
-                        </p>
-                      )}
-                      {card.note ? (
-                        <p data-testid="terms">
-                          <span className="font-bold text-ink">شروط البنك:</span> {card.note} قرأناها من صفحة البنك {fmtDate(card.readOn, { year: "numeric" })}.
-                        </p>
-                      ) : (
-                        <p data-testid="terms">
-                          محسوبة على نِسبها المنشورة في صفحة البنك{card.seenOn ? `، وآخر قراءة لها ${fmtDate(card.seenOn, { year: "numeric" })}` : ""}. شروطها التفصيلية ما راجعناها بعد، فتأكد منها في صفحة البنك.
-                        </p>
-                      )}
-                      {card.terms_url && (
-                        <p>
-                          المصدر:{" "}
-                          <a href={card.terms_url} target="_blank" rel="noreferrer" className="font-bold text-brand-deep underline underline-offset-4" data-testid="card-source">
-                            {card.terms_url === card.page_url ? "صفحة البطاقة" : "شروط البطاقة"} عند {card.issuer}
-                          </a>
-                        </p>
-                      )}
-                      {card.apply_url && (
-                        <p>
-                          للتقديم:{" "}
-                          <a href={card.apply_url} target="_blank" rel="noreferrer" className="font-bold text-brand-deep underline underline-offset-4" data-testid="card-form">
-                            نموذج التقديم عند {card.issuer}
-                          </a>
-                        </p>
-                      )}
-                    </Explain>
-                  </article>
-                ))}
+                    {card.note ? (
+                      <p data-testid="terms">
+                        <span className="font-bold text-ink">شروط البنك:</span> {card.note} قرأناها من صفحة البنك {fmtDate(card.readOn, { year: "numeric" })}.
+                      </p>
+                    ) : (
+                      <p data-testid="terms">
+                        محسوبة على نِسبها المنشورة في صفحة البنك{card.seenOn ? `، وآخر قراءة لها ${fmtDate(card.seenOn, { year: "numeric" })}` : ""}. شروطها التفصيلية ما راجعناها بعد، فتأكد منها في صفحة البنك.
+                      </p>
+                    )}
+                    {card.terms_url && (
+                      <p>
+                        المصدر:{" "}
+                        <a href={card.terms_url} target="_blank" rel="noreferrer" className="font-bold text-brand-deep underline underline-offset-4" data-testid="card-source">
+                          {card.terms_url === card.page_url ? "صفحة البطاقة" : "شروط البطاقة"} عند {card.issuer}
+                        </a>
+                      </p>
+                    )}
+                    {card.apply_url && (
+                      <p>
+                        للتقديم:{" "}
+                        <a href={card.apply_url} target="_blank" rel="noreferrer" className="font-bold text-brand-deep underline underline-offset-4" data-testid="card-form">
+                          نموذج التقديم عند {card.issuer}
+                        </a>
+                      </p>
+                    )}
+                  </Explain>
+                </article>
+              ))}
               </div>
             </section>
           )}
 
           {/* 4 — compare with his own cards */}
           {data.hasSpend && best && best.cards.length > 0 && (
-            <section id="my-cards" className="panel scroll-mt-24 p-6" data-testid="compare">
-              <h2 className="text-[19px] font-extrabold text-ink">قارن مع بطاقاتك</h2>
+            <section id="my-cards" className="panel scroll-mt-24 p-5" data-testid="compare">
+              <h2 className="text-[17px] font-extrabold text-ink">قارن مع بطاقاتك</h2>
 
               {cards.length === 0 && (
-                <>
-                  <p className="mt-1 text-[12.5px] leading-[1.9] text-ink-soft">أضف البطاقات اللي عندك، ونوريك الفرق بينها وبين المقترحة على نفس صرفك.</p>
-                  <button type="button" onClick={() => setWalletOpen(true)} className="btn-coral focus-ring mt-4 min-h-[48px] w-full" data-testid="add-card">
-                    <Plus className="h-4 w-4" /> أضف بطاقاتك وقارن
-                  </button>
-                </>
+                <button type="button" onClick={() => setWalletOpen(true)} className="btn-coral focus-ring mt-3 min-h-[48px] w-full" data-testid="add-card">
+                  <Plus className="h-4 w-4" /> أضف بطاقاتك وقارن
+                </button>
               )}
 
               {cards.length > 0 && (
@@ -482,15 +458,15 @@ function CardsPage() {
                             .
                           </>
                         ) : (
-                          "بطاقاتك الحالية مثل المقترحة أو أحسن على صرفك. ما تحتاج تغيّر."
+                          "بطاقاتك الحالية مثل المقترحة أو أحسن. ما تحتاج تغيّر."
                         )}
                       </p>
                     </div>
                   ) : (
                     <p className="mt-3 rounded-[20px] bg-[#FFE9B8] px-4 py-3.5 text-[12px] font-bold leading-[1.9] text-[#8A5A00]" data-testid="compare-none">
                       {miles
-                        ? "ما عندك بطاقة أميال نقارن فيها. بطاقاتك من نوع ثاني، والأميال ما تتقارن مع الريال."
-                        : "بطاقاتك تعطي نقاط أو أميال والبنك ما ينشر قيمتها بالريال، فما نقدر نحسب عائدها وما نبي نخمّن. المقترحة فوق محسوبة بالريال."}
+                        ? "ما عندك بطاقة أميال نقارن فيها."
+                        : "بطاقاتك تعطي نقاط أو أميال، وبنكها ما ينشر قيمتها بالريال، فما نقدر نقارنها."}
                     </p>
                   )}
 
@@ -500,7 +476,7 @@ function CardsPage() {
                       return (
                         <div key={card.slug} className="rounded-[20px] bg-[#FFF4EC] px-3.5 py-3" data-testid="my-card">
                           <div className="flex items-center gap-3">
-                            <Pic card={card} className="h-[34px] shrink-0 drop-shadow-[0_3px_5px_rgba(56,45,54,0.25)]" />
+                            <Pic card={card} className="h-[46px] shrink-0 drop-shadow-[0_4px_6px_rgba(56,45,54,0.25)]" />
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-[13px] font-bold text-ink">{card.name}</p>
                               <p className="truncate text-[11.5px] text-ink-faint">{card.issuer}</p>
@@ -560,7 +536,7 @@ function CardsPage() {
           {data.hasSpend && (
             <p className="flex items-start gap-2 px-1 text-[11.5px] leading-[1.9] text-ink-faint">
               <Info className="mt-1 h-3.5 w-3.5 shrink-0" />
-              أرقام تقديرية على {typed ? "الصرف اللي كتبته" : "صرفك من كشفك"}، من النِّسب اللي تنشرها البنوك. العائد الفعلي حسب شروط البنك.
+              أرقام تقديرية من النِّسب اللي تنشرها البنوك. العائد الفعلي حسب شروط البنك.
             </p>
           )}
         </>

@@ -152,7 +152,8 @@ export const getCardsPage = createServerFn({ method: "GET" })
     };
 
     // Miles are counted in miles: what a card collects a month on his spending, by the rate its bank publishes
-    // a kind. They are not turned into riyals, and one card is shown at a time (miles of two programs do not add up).
+    // a kind. They are not turned into riyals. 24 Dec 2026, the owner: «بطاقات الأميال تكون بطاقة وحدة»: the one card
+    // that collects the most is the suggestion (miles of two programs do not add up, so a second adds nothing to it).
     // Miles a riyal for a kind: the bank's page where we read it today, else the catalogue's.
     const milesRate = (card, key) => {
       const terms = termsOf(card.slug);
@@ -169,7 +170,7 @@ export const getCardsPage = createServerFn({ method: "GET" })
     const mineMiles = mine.filter((card) => card.reward_kind === "miles").map((card) => ({ card, miles: milesOf(card) })).sort((a, b) => b.miles - a.miles)[0] ?? null;
     const milesBest = {
       unit: "miles",
-      cards: milesCards.slice(0, 3).map(({ card, miles }) => ({
+      cards: milesCards.slice(0, 1).map(({ card, miles }) => ({
         ...face(card),
         page_url: pageOf(card),
         terms_url: termsPageOf(card),

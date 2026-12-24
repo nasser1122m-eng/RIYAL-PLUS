@@ -130,7 +130,13 @@ export function allocate(cards, monthly, caps) {
 export const feesMonthly = (list) => list.reduce((sum, card) => sum + Number(card.annual_fee || 0), 0) / 12;
 
 /**
- * Up to three cards of one kind of return that leave him the most a month after their fees, each one earning
+ * 24 Dec 2026, the owner: «تعطي اقتراحان». A suggestion is two cards at most: a third added 5 to 52 riyals a month
+ * on the audit's spending shapes (8 of 42 got one), for one more card to apply for and carry.
+ */
+export const MAX_CARDS = 2;
+
+/**
+ * Up to MAX_CARDS cards of one kind of return that leave him the most a month after their fees, each one earning
  * its place.
  *
  * 23 Dec 2026: built card by card from the best single card alone, the wallet could miss a pair that pays more
@@ -149,7 +155,7 @@ export function suggestWallet(catalog, monthly, caps, kind = "cashback") {
   };
   const grow = (start) => {
     const picked = [...start];
-    while (picked.length < 3) {
+    while (picked.length < MAX_CARDS) {
       const now = net(picked);
       let best = null;
       for (const card of pool) {
