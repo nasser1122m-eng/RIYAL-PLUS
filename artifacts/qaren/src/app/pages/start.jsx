@@ -6,11 +6,12 @@
 // result. Someone whose saving is small is asked no price and shown no guarantee: his details simply open. Everything he answers is kept on his device, where the two sections of the app read it.
 // Drawn on the front page's dark stage, one narrow column, one step a screen.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { AppWindow, ArrowLeft, ArrowRight, Check, Cloud, Dumbbell, FileUp, Gamepad2, Home, Loader2, Lock, MoreHorizontal, Music, Salad, Search, ShieldCheck, Smartphone, Sparkles, Truck, Tv, Wifi, X } from "lucide-react";
 import Logo from "@/app/components/Logo";
 import SubscriptionAddDialog from "@/app/components/subscriptions/SubscriptionAddDialog";
 import { base44, currentUser } from "@/app/api/base44Client";
+import { SIGN_IN, SIGN_UP, useAccount } from "@/app/lib/account";
 import { entryState, pushMark } from "@/app/lib/back";
 import { RATE_KEYS } from "@/app/lib/card-advisor.server";
 import { loadCardCatalog } from "@/app/lib/card-products.server";
@@ -44,6 +45,7 @@ const Head = ({ title, children }) => (
 const Foot = ({ children }) => <div className="mt-auto space-y-1 pt-8">{children}</div>;
 
 function NameStep({ value, onNext }) {
+  const account = useAccount();
   const [name, setName] = useState(value);
   const clean = name.trim().slice(0, 30);
   return (
@@ -73,6 +75,12 @@ function NameStep({ value, onNext }) {
         <button type="button" onClick={() => onNext("")} className={quiet} data-testid="skip-name">
           كمّل بدون اسم
         </button>
+        {/* 24 Dec 2026: a guest starts afresh each time; one who registered finds his figures by signing in. */}
+        {account.open && !account.signedIn && (
+          <Link href={`~${SIGN_IN}`} className={`${quiet} inline-flex items-center justify-center`} data-testid="journey-sign-in">
+            سجّلت قبل من هذا الجهاز؟ ادخل وترجع أرقامك
+          </Link>
+        )}
       </Foot>
     </form>
   );
@@ -325,7 +333,15 @@ function Rise({ to }) {
   return <>{n(shown)}</>;
 }
 
-function TotalStep({ name, onOpen }) {
+function TotalStep({ name, onOpen, onKeep }) {
+  const account = useAccount();
+  // 24 Dec 2026, the owner: registering is offered after the result, as a choice. A guest's result lasts for the
+  // visit; this is the way to keep it on his device.
+  const keep = account.open && !account.signedIn && (
+    <button type="button" onClick={onKeep} className={quiet} data-testid="keep-result">
+      أو سجّل واحفظ نتيجتك في جهازك
+    </button>
+  );
   const [totals, setTotals] = useState(null);
   const [failed, setFailed] = useState(false);
   const [pressed, setPressed] = useState(false);
@@ -385,6 +401,7 @@ function TotalStep({ name, onOpen }) {
           <button type="button" onClick={onOpen} className={primary} data-testid="open-result">
             ورّني التفاصيل <ArrowLeft className="h-[18px] w-[18px]" />
           </button>
+          {keep}
         </Foot>
       </>
     );
@@ -443,6 +460,7 @@ function TotalStep({ name, onOpen }) {
             <button type="button" onClick={onOpen} className={primary} data-testid="open-result">
               ورّني التفاصيل <ArrowLeft className="h-[18px] w-[18px]" />
             </button>
+            {keep}
             <p className="pt-2.5 text-center text-[12px] leading-[1.8] text-white/40">تقدير من الأرقام اللي كتبتها. العائد والسعر الفعلي حسب شروط البنوك والشركات.</p>
           </>
         ) : pressed ? (
@@ -452,6 +470,7 @@ function TotalStep({ name, onOpen }) {
             <button type="button" onClick={onOpen} className={`${primary} mt-4`} data-testid="open-result">
               ورّني نتيجتي <ArrowLeft className="h-[18px] w-[18px]" />
             </button>
+            {keep}
           </div>
         ) : (
           <>
@@ -554,7 +573,9 @@ export default function Start() {
   };
   // The arrow takes the same road as the browser's Back, so the two never disagree about where he is.
   const back = () => (entryState().rpJourney ? window.history.back() : setStep((value) => Math.max(0, value - 1)));
-  const open = async () => {
+  // `to` is where he goes with his result open: the cards, or the form that keeps it for him.
+  const open = async (to) => {
+    const target = typeof to === "string" ? to : "/cards";
     await base44.auth.updateMe({ journey: { ...journeyOf(currentUser()), unlocked: true, unlocked_at: new Date().toISOString() } });
     // The result takes the journey's place in the browser's history: Back from the result then leaves for the page
     // before the journey, instead of landing on the journey and being sent to the result again (a Back press that
@@ -571,7 +592,7 @@ export default function Start() {
         window.setTimeout(on, 600);
       });
     }
-    go("/cards", { replace: true });
+    go(target, { replace: true });
   };
 
   if (journey.unlocked) return null;
@@ -609,7 +630,7 @@ export default function Start() {
           {step === 1 && <SpendStep name={name} initial={user.card_spend} onNext={(spend) => save({ card_spend: spend }, 2)} />}
           {step === 2 && <CardsStep initial={user.card_wallet} onNext={(slugs) => save({ card_wallet: slugs }, 3)} />}
           {step === 3 && <SubsStep onNext={() => save({}, 4)} />}
-          {step === 4 && <TotalStep name={name} onOpen={open} />}
+          {step === 4 && <TotalStep name={name} onOpen={open} onKeep={() => open(`~${SIGN_UP}`)} />}
         </main>
       </div>
     </div>

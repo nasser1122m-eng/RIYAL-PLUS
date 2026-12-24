@@ -5,6 +5,8 @@
 // 23 Dec 2026, the owner: «remove all features except Cards engine, and subscriptions». The overview, spending,
 // budgets, transactions, the statements page, partners' cashback, the engine page and sign-in are gone from
 // the site; their pages are in the repository's history (the last commit that has them is ce36874).
+// 24 Dec 2026, the owner: «حط تسجيل، و ابي اي احد يفتح يرجع من جديد اذا ما سجل». Sign-in is back as a choice
+// offered after the result: a guest's figures last for the visit, a member's stay on his device (lib/account.jsx).
 import { useEffect, useRef } from "react";
 import { Route, Switch, useLocation } from "wouter";
 import AppShell from "@/app/components/AppShell";
@@ -12,6 +14,8 @@ import { Toaster } from "@/app/components/ui/sonner";
 import NotFound from "@/app/components/NotFound";
 import Landing from "@/app/pages/landing";
 import { Privacy, Terms } from "@/app/pages/legal";
+import { SignInPage, SignUpPage } from "@/app/pages/sign";
+import { AccountProvider } from "@/app/lib/account";
 import { Route as Cards } from "@/app/pages/cards";
 import { Route as Subscriptions } from "@/app/pages/subscriptions";
 import Start from "@/app/pages/start";
@@ -23,7 +27,7 @@ import { noteMove } from "@/app/lib/back";
 // the app name themselves (Page, below). 23 Dec 2026: the front page, the start and the legal pages named
 // nothing, so they kept the name of whatever page was open before them («مستشار البطاقات» over the front page).
 const FRONT_TITLE = "ريال+: وين تروح فلوسك ووين توفّر";
-const TITLES = { "/": FRONT_TITLE, "/privacy": "الخصوصية · ريال+", "/terms": "الشروط · ريال+", "/app/start": "ابدأ: كم تقدر توفّر؟ · ريال+" };
+const TITLES = { "/": FRONT_TITLE, "/privacy": "الخصوصية · ريال+", "/terms": "الشروط · ريال+", "/app/start": "ابدأ: كم تقدر توفّر؟ · ريال+", "/sign-in": "تسجيل الدخول · ريال+", "/sign-up": "إنشاء حساب · ريال+" };
 
 const PAGES = [Cards, Subscriptions];
 /** Where the app opens. */
@@ -131,10 +135,17 @@ export default function App() {
   }, [path]);
 
   return (
-    <>
+    <AccountProvider>
       <Switch>
         <Route path="/">
           <Landing />
+        </Route>
+        {/* The sign-in service walks its own steps under these two addresses (a code to type, a way back). */}
+        <Route path="/sign-in/*?">
+          <SignInPage />
+        </Route>
+        <Route path="/sign-up/*?">
+          <SignUpPage />
         </Route>
         <Route path="/privacy">
           <Privacy />
@@ -152,6 +163,6 @@ export default function App() {
         </Route>
       </Switch>
       <Toaster position="top-center" dir="rtl" />
-    </>
+    </AccountProvider>
   );
 }

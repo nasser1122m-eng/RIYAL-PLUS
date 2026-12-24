@@ -1,10 +1,15 @@
-// ريال+: the app's frame. Two sections and no sign-in (23 Dec 2026): the cards adviser and the commitments.
+// ريال+: the app's frame. Two sections: the cards adviser and the commitments.
 // What he types stays on his device, so the frame says so and carries the one button that clears it.
+// 24 Dec 2026, the owner: a visitor who has not registered starts afresh each time he opens the site; registering
+// is offered after the result, as a choice, and keeps his figures on this device. So the frame tells a guest that
+// his result lasts for the visit and offers to keep it, and tells a member whose account is keeping it.
 import { useState } from "react";
 import { Link, useRouterState } from "@/app/shim/router";
-import { CreditCard, Repeat, ShieldCheck, Trash2 } from "lucide-react";
+import { CreditCard, LogOut, Repeat, Save, ShieldCheck, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import Logo from "@/app/components/Logo";
 import { clearDeviceData } from "@/app/api/base44Client";
+import { SIGN_IN, SIGN_UP, useAccount } from "@/app/lib/account";
 import { cn } from "@/app/lib/utils";
 
 const NAV = [
@@ -12,34 +17,108 @@ const NAV = [
   { to: "/subscriptions", label: "الاشتراكات", short: "الاشتراكات", Icon: Repeat },
 ];
 
-/** Says where his figures are kept, and clears them when he asks twice. */
+/** Says where his figures are kept and for how long, offers to keep them, and clears them when he asks twice. */
 function DeviceData({ className }) {
-  const [asking, setAsking] = useState(false);
+  const account = useAccount();
+  const [asking, setAsking] = useState(null); // "clear" | "delete"
+  const [busy, setBusy] = useState(false);
   const clear = () => {
     clearDeviceData();
     window.location.reload();
   };
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await account.deleteAccount();
+    } catch (error) {
+      toast.error(error?.message || "ما قدرنا نحذف الحساب الآن. جرّب مرة ثانية بعد شوي.");
+      setBusy(false);
+      setAsking(null);
+    }
+  };
+  const quiet = "focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-1 text-[12px] font-bold text-ink-soft underline underline-offset-4";
   return (
-    <div className={cn("text-[12px] leading-[1.8] text-ink-faint", className)} data-testid="device-data">
+    <div className={cn("text-[12px] leading-[1.8] text-ink-faint", className)} data-testid="device-data" data-keeper={account.signedIn ? "member" : "guest"}>
       <p className="flex items-center gap-1.5 font-bold text-ink-soft">
         <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-brand" /> أرقامك تنحفظ في جهازك فقط
       </p>
-      {asking ? (
+      {account.signedIn ? (
+        <p className="mt-1" data-testid="kept-for">
+          محفوظة في هذا الجهاز لحسابك{account.email ? <> <span dir="ltr" className="font-bold text-ink-soft">{account.email}</span></> : null}، وتلقاها كل ما رجعت.
+        </p>
+      ) : account.open ? (
+        <p className="mt-1" data-testid="kept-visit">
+          لهذي الزيارة فقط: إذا قفلت الموقع تنمسح. سجّل وتبقى في جهازك.
+        </p>
+      ) : (
+        <p className="mt-1" data-testid="kept-visit">
+          لهذي الزيارة فقط: إذا قفلت الموقع تنمسح.
+        </p>
+      )}
+
+      {asking === "clear" ? (
         <p className="mt-1.5 flex flex-wrap items-center gap-2">
           <span>ينمسح صرفك وبطاقاتك والتزاماتك من هذا الجهاز.</span>
           <button type="button" onClick={clear} className="focus-ring min-h-[44px] rounded-full bg-rose px-5 text-[12.5px] font-bold text-white" data-testid="clear-data-yes">
             امسح
           </button>
-          <button type="button" onClick={() => setAsking(false)} className="focus-ring min-h-[44px] rounded-full bg-white px-5 text-[12.5px] font-bold text-ink shadow-soft">
+          <button type="button" onClick={() => setAsking(null)} className="focus-ring min-h-[44px] rounded-full bg-white px-5 text-[12.5px] font-bold text-ink shadow-soft">
+            لا
+          </button>
+        </p>
+      ) : asking === "delete" ? (
+        <p className="mt-1.5 flex flex-wrap items-center gap-2" data-testid="delete-account-ask">
+          <span>ينحذف حسابك نهائياً، وتنمسح أرقامك من هذا الجهاز. ما يرجع.</span>
+          <button type="button" onClick={remove} disabled={busy} className="focus-ring min-h-[44px] rounded-full bg-rose px-5 text-[12.5px] font-bold text-white disabled:opacity-60" data-testid="delete-account-yes">
+            {busy ? "نحذف…" : "احذف حسابي"}
+          </button>
+          <button type="button" onClick={() => setAsking(null)} disabled={busy} className="focus-ring min-h-[44px] rounded-full bg-white px-5 text-[12.5px] font-bold text-ink shadow-soft">
             لا
           </button>
         </p>
       ) : (
-        <button type="button" onClick={() => setAsking(true)} className="focus-ring mt-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-1 text-[12px] font-bold text-ink-soft underline underline-offset-4" data-testid="clear-data">
-          <Trash2 className="h-3.5 w-3.5" /> امسح بياناتي
-        </button>
+        <p className="mt-1 flex flex-wrap items-center gap-x-4">
+          {account.signedIn ? (
+            <button type="button" onClick={() => account.signOut()} className={quiet} data-testid="sign-out">
+              <LogOut className="h-3.5 w-3.5" /> خروج
+            </button>
+          ) : account.open ? (
+            <>
+              <Link to={`~${SIGN_UP}`} className={cn(quiet, "text-brand-deep")} data-testid="device-sign-up">
+                <Save className="h-3.5 w-3.5" /> سجّل واحفظها
+              </Link>
+              <Link to={`~${SIGN_IN}`} className={quiet} data-testid="device-sign-in">
+                عندي حساب
+              </Link>
+            </>
+          ) : null}
+          <button type="button" onClick={() => setAsking("clear")} className={quiet} data-testid="clear-data">
+            <Trash2 className="h-3.5 w-3.5" /> امسح بياناتي
+          </button>
+          {account.signedIn && (
+            <button type="button" onClick={() => setAsking("delete")} className={quiet} data-testid="delete-account">
+              احذف حسابي
+            </button>
+          )}
+        </p>
       )}
     </div>
+  );
+}
+
+/** Over a guest's result: it lasts for the visit, and registering keeps it. Not shown to a member, nor where sign-in is not set up. */
+function KeepOffer() {
+  const account = useAccount();
+  if (!account.open || account.signedIn || !account.loaded) return null;
+  return (
+    <aside className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[22px] border border-[#FFD98A] bg-[#FFF6DC] px-4 py-3" data-testid="keep-offer" aria-label="حفظ نتيجتك">
+      <p className="min-w-0 flex-1 text-[13px] leading-[1.8] text-ink">
+        <b>نتيجتك لهذي الزيارة فقط.</b> إذا قفلت الموقع تنمسح.
+      </p>
+      <Link to={`~${SIGN_UP}`} className="focus-ring inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 text-[12.5px] font-bold text-white" data-testid="keep-sign-up">
+        <Save className="h-4 w-4" aria-hidden="true" /> سجّل واحفظها
+      </Link>
+    </aside>
   );
 }
 
@@ -87,6 +166,7 @@ export default function AppShell({ children }) {
 
       <main className="relative z-10 lg:pr-[252px]">
         <div className="mx-auto w-full max-w-[1180px] px-4 pb-28 pt-6 sm:px-6 lg:px-9 lg:pb-16 lg:pt-12">
+          <KeepOffer />
           {children}
           <footer className="mt-10 border-t border-ink/[0.06] px-1 pt-5">
             <DeviceData className="lg:hidden" />

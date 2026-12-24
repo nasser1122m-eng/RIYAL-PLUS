@@ -3,23 +3,124 @@
 // The pages were designed against a hosted database. Here the same calls (list, filter, create, update…)
 // read and write this browser's storage instead, so a bank statement and everything worked out from it
 // never leave the phone. The only thing fetched from the site's server is the public card catalogue.
+//
+// 24 Dec 2026, the owner: «ابي اي احد يفتح يرجع من جديد اذا ما سجل», and, asked where a registered visitor's data
+// is kept: «في جهازه فقط». So there are two keepers, both on the device and neither on our server:
+//   a guest    his data lives in the tab's own storage: a reload keeps it, closing the site loses it
+//   a member   his data lives in the device's lasting storage, under his own account's id, so another
+//              account on the same device, or a guest, never sees it
 const PREFIX = "rp5.";
 const LOCAL = ["Alternative", "BankAccount", "Budget", "Card", "CashbackClaim", "Partner", "Statement", "Subscription", "Transaction"];
+/** The device's note of which member's data to show when the page opens, before the sign-in service has answered. */
+const KEEPER_KEY = "rp5.keeper";
+const memberPrefix = (id) => `rp5m.${id}.`;
 
-const memory = new Map();
-const storage = () => {
+const lasting = () => {
   try {
     return window.localStorage;
   } catch {
-    return null; // storage is blocked: the visit still works, nothing is kept after it
+    return null;
   }
 };
+const visit = () => {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+};
+
+const cleanId = (id) => (typeof id === "string" && /^[A-Za-z0-9_-]{4,80}$/.test(id) ? id : null);
+let keeper = null; // a member's id, or null for a guest
+try {
+  keeper = cleanId(lasting()?.getItem(KEEPER_KEY));
+} catch {
+  keeper = null;
+}
+
+// Until this day every visitor's data was kept in the lasting storage under «rp5.». That is a guest's data now,
+// and a guest's is not kept: it is removed from the device once, so nothing is left behind unseen.
+try {
+  const store = lasting();
+  if (store) {
+    const old = [];
+    for (let i = 0; i < store.length; i += 1) {
+      const key = store.key(i);
+      if (key === "rial_selected_month" || (key && key.startsWith(PREFIX) && (key === PREFIX + "me" || LOCAL.includes(key.slice(PREFIX.length))))) old.push(key);
+    }
+    for (const key of old) store.removeItem(key);
+  }
+} catch {
+  /* blocked storage: nothing was kept there */
+}
+
+const memory = new Map();
+const prefix = () => (keeper ? memberPrefix(keeper) : PREFIX);
+/** Where the data is kept now. Blocked storage: the visit still works, nothing is kept after it. */
+const storage = () => (keeper ? lasting() : visit());
+
+const keysOf = (store, start) => {
+  const keys = [];
+  if (!store) return keys;
+  for (let i = 0; i < store.length; i += 1) {
+    const key = store.key(i);
+    if (key && key.startsWith(start)) keys.push(key);
+  }
+  return keys;
+};
+
+/** Whether the data kept under `start` in `store` holds anything worth keeping: a step of the journey taken, or a row saved. */
+function hasWork(store, start) {
+  try {
+    const me = JSON.parse(store?.getItem(start + "me") || "{}") || {};
+    if (me.journey?.unlocked || Number(me.journey?.step) > 0 || me.card_spend || (Array.isArray(me.card_wallet) && me.card_wallet.length)) return true;
+    return keysOf(store, start).some((key) => key !== start + "me" && (JSON.parse(store.getItem(key) || "[]") || []).length > 0);
+  } catch {
+    return false;
+  }
+}
+
+/** Who is keeping the data: a member's id, or null for a guest. */
+export const keeperId = () => keeper;
+
+/**
+ * Hands the data to a member on sign-in (his id), or back to a guest on sign-out (null).
+ *
+ * On sign-in, what his account already holds on this device comes back as it was: nothing kept is ever written
+ * over. Where the account holds nothing here (a new account, or a first sign-in on this device), what the guest did
+ * in this visit goes with him into it: he registered to keep it.
+ * On sign-out his data stays on the device under his account, unseen, for the next time he signs in.
+ */
+export function keepAs(id) {
+  const next = cleanId(id);
+  if (next === keeper) return;
+  try {
+    if (next) {
+      const from = visit();
+      const to = lasting();
+      if (to && from && hasWork(from, PREFIX) && !hasWork(to, memberPrefix(next))) {
+        for (const key of keysOf(to, memberPrefix(next))) to.removeItem(key);
+        for (const key of keysOf(from, PREFIX)) to.setItem(memberPrefix(next) + key.slice(PREFIX.length), from.getItem(key));
+      }
+      for (const key of keysOf(from, PREFIX)) from.removeItem(key);
+      to?.setItem(KEEPER_KEY, next);
+    } else {
+      lasting()?.removeItem(KEEPER_KEY);
+    }
+  } catch {
+    /* full or blocked storage: he is still switched, with whatever could be kept */
+  }
+  keeper = next;
+  memory.clear();
+  for (const listener of userListeners) listener();
+  for (const listener of dataListeners) listener("*");
+}
 
 function load(name) {
   if (memory.has(name)) return memory.get(name);
   let rows = [];
   try {
-    const raw = storage()?.getItem(PREFIX + name);
+    const raw = storage()?.getItem(prefix() + name);
     const parsed = raw ? JSON.parse(raw) : [];
     if (Array.isArray(parsed)) rows = parsed;
   } catch {
@@ -32,7 +133,7 @@ function load(name) {
 function save(name, rows) {
   memory.set(name, rows);
   try {
-    storage()?.setItem(PREFIX + name, JSON.stringify(rows));
+    storage()?.setItem(prefix() + name, JSON.stringify(rows));
   } catch {
     /* full or blocked storage: the rows stay for this visit */
   }
@@ -272,7 +373,7 @@ const cardProducts = {
 /* The visitor                                                         */
 /* ------------------------------------------------------------------ */
 
-const ME_KEY = PREFIX + "me";
+const meKey = () => prefix() + "me";
 const userListeners = new Set();
 export const onUserChange = (listener) => {
   userListeners.add(listener);
@@ -282,7 +383,7 @@ export const onUserChange = (listener) => {
 export function currentUser() {
   let saved = {};
   try {
-    saved = JSON.parse(storage()?.getItem(ME_KEY) || "{}") || {};
+    saved = JSON.parse(storage()?.getItem(meKey()) || "{}") || {};
   } catch {
     saved = {};
   }
@@ -292,7 +393,7 @@ export function currentUser() {
 function saveUser(patch) {
   const next = { ...currentUser(), ...patch };
   try {
-    storage()?.setItem(ME_KEY, JSON.stringify(next));
+    storage()?.setItem(meKey(), JSON.stringify(next));
   } catch {
     /* kept for this visit only */
   }
@@ -300,16 +401,15 @@ function saveUser(patch) {
   return next;
 }
 
-/** Removes everything this site saved on the device. */
+/** Removes everything this site saved on the device for whoever is here: the guest's visit, or the member's own. */
 export function clearDeviceData() {
   const store = storage();
-  if (store) {
-    const keys = [];
-    for (let i = 0; i < store.length; i += 1) {
-      const key = store.key(i);
-      if (key && (key.startsWith(PREFIX) || key === "rial_selected_month")) keys.push(key);
-    }
-    for (const key of keys) store.removeItem(key);
+  try {
+    for (const key of keysOf(store, prefix())) store.removeItem(key);
+    // the random number the anonymous counter knows this browser by goes too, as it always has
+    lasting()?.removeItem(PREFIX + "visitor");
+  } catch {
+    /* blocked storage: nothing was kept */
   }
   memory.clear();
   for (const listener of userListeners) listener();

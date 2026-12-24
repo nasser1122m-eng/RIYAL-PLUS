@@ -17,6 +17,7 @@ import Logo from "@/app/components/Logo";
 import { REVIEWS } from "@/app/lib/reviews";
 import { currentUser } from "@/app/api/base44Client";
 import { journeyOf } from "@/app/lib/journey";
+import { SIGN_IN, useAccount } from "@/app/lib/account";
 
 const APP = "/app/cards";
 const STAGE = "#1E161C"; // the site's ink, deepened for the stage
@@ -55,7 +56,7 @@ const STEPS = [
 
 const FAQ = [
   ["كم يكلّف ريال+؟", "تعرف كم تقدر توفّر بدون مقابل. فتح التفاصيل باشتراك 15 ريال، ومعه ضمان ذهبي: إذا ما وفّرنا عليك، ترجع لك فلوسك. والدفع ما فتح بعد: إلى أن يفتح، التفاصيل مفتوحة لأوائل المجرّبين وما نأخذ منك شي. وما نأخذ اليوم عمولة من أي بنك أو شركة: الترتيب والأرقام من حسابنا على أرقامك فقط."],
-  ["لازم أسجّل أو أرفع كشف حسابي؟", "لا تسجيل. نسألك عن اسمك الأول بس، وينحفظ في جهازك. صرفك تكتبه بيدك، وإذا حبيت تقرأ كشف حسابك فهو ينقرأ في جهازك وما يطلع منه شي. وما نطلب كلمة مرور بنكك ولا رقم بطاقتك."],
+  ["لازم أسجّل أو أرفع كشف حسابي؟", "لا، ولا واحد منهم. تجرّب ريال+ كامل بدون تسجيل، وأرقامك تبقى لزيارتك وتنمسح لما تقفل الموقع. إذا تبيها تبقى للمرة الجاية، سجّل بعد ما تشوف نتيجتك: تنحفظ في جهازك فقط، مو عندنا. صرفك تكتبه بيدك، وإذا حبيت تقرأ كشف حسابك فهو ينقرأ في جهازك وما يطلع منه شي. وما نطلب كلمة مرور بنكك ولا رقم بطاقتك."],
   ["هل الأرقام دقيقة؟", "تقديرية. نحسبها من النِّسب والأسعار اللي تنشرها البنوك والشركات، والعائد أو السعر الفعلي حسب شروطهم. والنقاط والأميال ما نحوّلها لريال إلا إذا البنك نشر قيمتها."],
   ["من وين تجيبون الأسعار؟", "من صفحة الشركة أو البنك نفسه، ومع كل سعر مصدره وتاريخ قراءته."],
 ];
@@ -157,6 +158,19 @@ function Coin({ size = 150, alive = false }) {
  * and to someone who stopped half way, as if he were to begin again. It leads to the same place as before: the
  * app, which opens his result, or the step of the start he stopped at.
  */
+/** The way back in for someone who registered before: a guest starts afresh each time (24 Dec 2026). */
+function SignInLine() {
+  const account = useAccount();
+  if (!account.open || account.signedIn) return null;
+  return (
+    <p className="mt-1 text-center">
+      <Link href={SIGN_IN} className={`inline-flex min-h-[44px] items-center text-[12.5px] font-bold text-white/70 underline underline-offset-4 ${focus}`} data-testid="landing-sign-in">
+        سجّلت قبل؟ ادخل
+      </Link>
+    </p>
+  );
+}
+
 function startWord() {
   try {
     const journey = journeyOf(currentUser());
@@ -280,7 +294,8 @@ export default function Landing() {
 
             <div ref={first} className="cine-in relative mt-auto pt-8 [animation-delay:780ms]">
               <Start />
-              <p className="mt-3.5 text-center text-[12.5px] text-white/45">بدون تسجيل · بدون كلمة مرور البنك</p>
+              <p className="mt-3.5 text-center text-[12.5px] text-white/45">جرّب بدون تسجيل · بدون كلمة مرور البنك</p>
+              <SignInLine />
               <ChevronDown className="cine-cue mx-auto mt-2 h-4 w-4 text-white/40" aria-hidden />
             </div>
           </section>
