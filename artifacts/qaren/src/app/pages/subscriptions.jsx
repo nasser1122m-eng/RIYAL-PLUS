@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import Explain from "@/app/components/Explain";
 import PageHeader from "@/app/components/PageHeader";
 import AlternativesDialog, { tipsFor } from "@/app/components/subscriptions/AlternativesDialog";
+import Mark from "@/app/components/subscriptions/Mark";
 import PayCalendar from "@/app/components/subscriptions/PayCalendar";
 import ReviewDialog from "@/app/components/subscriptions/ReviewDialog";
 import { COMMITMENT_KINDS } from "@/app/lib/our-engine";
@@ -132,6 +133,7 @@ function SubscriptionsPage() {
   /** A payment with nothing cheaper known: one quiet line. */
   const quietRow = (sub) => (
     <div key={sub.id} id={`sub-${sub.id}`} className={cn("flex scroll-mt-24 items-center gap-3 rounded-[20px] bg-white px-4 py-3 shadow-[0_6px_18px_rgba(56,45,54,0.05)] transition-shadow", flash === sub.id && "ring-2 ring-brand")} data-flash={flash === sub.id ? "1" : undefined}>
+      <Mark sub={sub} quiet={sub.status === "switched" || sub.status === "cancelled"} className="h-10 w-10" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13.5px] font-bold text-ink">{sub.name}</p>
         <p className="mt-0.5 text-[11px] text-ink-faint">
@@ -257,8 +259,9 @@ function SubscriptionsPage() {
           </h2>
           {opportunities.map(({ sub, best }) => (
             <article key={sub.id} id={`sub-${sub.id}`} className={cn("panel scroll-mt-24 p-5 transition-shadow", flash === sub.id && "ring-2 ring-brand")} data-flash={flash === sub.id ? "1" : undefined}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
+              <div className="flex items-start gap-3">
+                <Mark sub={sub} className="h-11 w-11" />
+                <div className="min-w-0 flex-1">
                   <h3 className="truncate text-[16px] font-black text-ink">{sub.name}</h3>
                   <p className="mt-0.5 text-[11.5px] text-ink-faint">
                     تدفع <span className="num font-bold text-ink-soft">{money(sub.amount, { decimals: 2 })}</span> {CYCLE[sub.cycle] || "بالشهر"}

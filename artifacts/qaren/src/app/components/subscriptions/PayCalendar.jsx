@@ -1,8 +1,9 @@
 // ريال+: the month's calendar of commitments, and what is coming (24 Dec 2026).
 //
 // The owner's word, with a picture of the idea: a month's calendar on the commitments page with each commitment
-// on the day it is paid, and under it what is coming, by date. Built in ريال+'s own look: our colours, our
-// line icons by kind (no company's logo), the Saudi week from Sunday, right to left.
+// on the day it is paid, and under it what is coming, by date. Built in ريال+'s own look: our colours, the Saudi
+// week from Sunday, right to left. Each commitment shows its company's logo where the project holds the file
+// (the owner, the same day: «شعارات الشركات مو بس شعارات شكلية»), and our line icon for its kind where it does not.
 //
 // A commitment is on the calendar once it has a date. Any day can be tapped: it shows what is paid that day and
 // lets him put a commitment that has no day yet on it, so the calendar fills from the calendar itself.
@@ -10,7 +11,7 @@ import { useMemo, useState } from "react";
 import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
 import { DATE_LOCALE, money } from "@/app/lib/format";
-import { iconOf } from "@/app/lib/kind-icons";
+import Mark, { hasLogo } from "@/app/components/subscriptions/Mark";
 import { cn } from "@/app/lib/utils";
 import { daysBetween, monthGrid, nextPayDate, parts, payDatesIn, shiftMonth } from "@/lib/pay-days";
 
@@ -27,16 +28,6 @@ export const dayWord = (iso, today) => {
   if (away === 1) return `بكرة، ${dayMonth(iso)}`;
   return `${weekdayName(iso)}، ${dayMonth(iso)}`;
 };
-
-/** The small square that stands for a commitment, on a day and in a row. */
-function Mark({ sub, quiet = false, className }) {
-  const Icon = iconOf(sub);
-  return (
-    <span className={cn("grid shrink-0 place-items-center rounded-[13px]", quiet ? "bg-[#F3EDE9] text-ink-soft" : "bg-brand-soft text-brand-deep", className)}>
-      <Icon className="h-[19px] w-[19px]" strokeWidth={2.1} aria-hidden="true" />
-    </span>
-  );
-}
 
 /**
  * `subs` are the commitments he still pays. `today` is "YYYY-MM-DD" on his own clock.
@@ -57,6 +48,8 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit }) {
   const byDay = useMemo(() => {
     const map = new Map();
     for (const sub of subs) for (const date of payDatesIn(sub, view.year, view.month)) map.set(date, [...(map.get(date) ?? []), sub]);
+    // on a day shared by several, the one whose company has a logo goes on top, then the bigger amount
+    for (const list of map.values()) list.sort((a, b) => Number(hasLogo(b)) - Number(hasLogo(a)) || Number(b.amount) - Number(a.amount));
     return map;
   }, [subs, view.year, view.month]);
 
@@ -144,7 +137,7 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit }) {
                     <Mark sub={items[0]} quiet={passed} className={cn("h-10 w-10", isToday && "ring-2 ring-ink ring-offset-2 ring-offset-white")} />
                     {/* the day's number rides on the mark's corner, with a tick once the day has passed */}
                     <span className="num absolute -bottom-1.5 -start-1.5 flex h-[19px] min-w-[19px] items-center justify-center gap-0.5 rounded-full bg-white px-1 text-[11.5px] font-bold leading-none text-ink shadow-[0_1px_4px_rgba(56,45,54,0.22)]">
-                      {passed && <Check className="h-2.5 w-2.5 text-[#1F8A5B]" strokeWidth={3.5} aria-hidden="true" />}
+                      {passed && <Check className="h-2.5 w-2.5 text-[#1F8A5B]" strokeWidth={3.5} aria-hidden="true" data-testid="cal-tick" />}
                       {cell.day}
                     </span>
                     {items.length > 1 && (

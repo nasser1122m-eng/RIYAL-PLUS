@@ -5,6 +5,7 @@
 // cheaper plan comes only from the catalogue of prices we read ourselves from each company's page
 // (lib/subs-catalog.ts) — never a guessed price.
 import { merchantKey } from "@/lib/daily";
+import { netLabelOf } from "@/lib/brand-mark";
 import { alternativesOf, blank } from "@/lib/commitments";
 import { cheapestAtHis, cheapestElsewhere, netBrandOf, operatorOf, talkKind } from "@/lib/negotiate";
 import { catOf, namesToAsk, readRows, summarize } from "@/lib/statement";
@@ -323,7 +324,7 @@ export function alternativesFor(subscription, all = []) {
 export function commitmentChoices() {
   const out = [];
   for (const plan of MOBILE_PLANS) out.push({ key: `m:${plan.id}`, kind: "mobile", words: `${plan.brand} ${brandAr(plan.brand)} جوال ${plan.prepaid ? "مسبقة الدفع شريحة" : "مفوتر"}`, group: "جوال", label: `${brandAr(plan.brand)} ${plan.name}`, amount: plan.price, category: "bills", ref: { type: "mobile", plan: plan.id } });
-  for (const plan of NET_PLANS) out.push({ key: `n:${plan.id}`, kind: "internet", words: `${plan.brand} ${NET_BRANDS[plan.brand]} ${plan.tech === "5g" ? "5g جي" : "fiber فايبر ألياف"} نت ${plan.mbps}`, group: "إنترنت البيت", label: `إنترنت ${NET_BRANDS[plan.brand]} ${plan.name}`, amount: plan.price, category: "bills" });
+  for (const plan of NET_PLANS) out.push({ key: `n:${plan.id}`, kind: "internet", words: `${plan.brand} ${NET_BRANDS[plan.brand]} ${plan.tech === "5g" ? "5g جي" : "fiber فايبر ألياف"} نت ${plan.mbps}`, group: "إنترنت البيت", label: netLabelOf(plan), amount: plan.price, category: "bills" });
   for (const service of SERVICES) {
     const group = SUB_KINDS.find((kind) => kind.id === service.kind)?.nameAr ?? "اشتراك";
     for (const plan of service.plans) out.push({ key: `s:${service.id}:${plan.id}`, kind: service.kind, words: `${service.id} ${(SERVICE_WORDS[service.id] ?? []).join(" ")}`, group, label: `${service.nameAr} ${plan.name}`, amount: plan.price, category: "subscriptions", ref: { type: "service", service: service.id, plan: plan.id } });
