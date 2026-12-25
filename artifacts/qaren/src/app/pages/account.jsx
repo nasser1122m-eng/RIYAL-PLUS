@@ -102,8 +102,9 @@ function PlanCard({ summary, rows, onAdd }) {
         </span>
       </div>
       <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2" data-testid="plan-left">
-        <b className={cn("num text-[36px] font-black leading-none", over ? "text-rose" : "text-ink")}>{n(Math.abs(summary.left))}</b>
-        <span className="text-[13px] text-ink-soft">{over ? "ر.س فوق خطتك" : "ر.س باقي من خطتك"}</span>
+        <b className="num text-[36px] font-black leading-none text-ink">{n(Math.abs(summary.left))}</b>
+        {/* Over the plan is mostly goals he has just set: said as what is left to do. Red is kept for a ceiling he broke. */}
+        <span className="text-[13px] text-ink-soft">{over ? "ر.س باقي تقلّلها لتوصل خطتك" : "ر.س باقي من خطتك"}</span>
       </p>
       <div className="relative mt-3 h-2.5 overflow-hidden rounded-full bg-[#F6E6DC]" role="img" aria-label={`تصرف ${n(summary.spent)} من ${n(summary.caps)} ريال`}>
         <span className="absolute inset-y-0 start-0 rounded-full bg-brand" style={{ width: `${Math.min(100, (summary.spent / summary.caps) * 100)}%` }} />
