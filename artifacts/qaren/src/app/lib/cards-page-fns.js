@@ -148,7 +148,21 @@ export const getCardsPage = createServerFn({ method: "GET" })
           };
         })
         .filter((card) => card.gain > 0);
-      return { unit: "sar", cards: list, net, mine: mineNet, counted: mineCounted.length > 0, better: net > mineNet };
+      // 25 Dec 2026: the page sets the two wallets side by side, so each carries what it pays and what it costs a
+      // month, not only what is left.
+      return {
+        unit: "sar",
+        cards: list,
+        net,
+        gain: round(used.total),
+        // What is left is the rounded figure the page already shows; the fee is said so the three add up.
+        fee: round(used.total) - net,
+        mine: mineNet,
+        mineGain: round(use.total),
+        mineFee: round(use.total) - mineNet,
+        counted: mineCounted.length > 0,
+        better: net > mineNet,
+      };
     };
 
     // Miles are counted in miles: what a card collects a month on his spending, by the rate its bank publishes

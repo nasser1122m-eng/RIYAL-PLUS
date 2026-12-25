@@ -33,6 +33,43 @@ function Pic({ card, className }) {
   return <span aria-hidden="true" className={cn("inline-block aspect-[520/328] rounded-[7px]", className)} style={{ background: `linear-gradient(135deg, ${card.color} 0%, ${card.color}b3 100%)` }} />;
 }
 
+/** One wallet of the comparison: its cards as a small stack, then what it pays, what it costs and what is left. */
+function Wallet({ tag, list, gain, fee, net, miles, unitOf, lead, testid }) {
+  const shown = list.slice(0, 3);
+  return (
+    <div className={cn("rounded-[22px] bg-white p-3.5", lead ? "border-2 border-brand" : "border border-ink/[0.08]")} data-testid={testid}>
+      <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold", lead ? "bg-brand-soft text-brand-deep" : "bg-[#FFF4EC] text-ink-soft")}>{tag}</span>
+      <div className="mt-2.5 flex h-[34px] items-center">
+        {shown.map((card, index) => (
+          <Pic key={card.slug} card={card} className={cn("h-[34px] shrink-0 drop-shadow-[0_3px_5px_rgba(56,45,54,0.22)]", index > 0 && "-ms-5")} />
+        ))}
+      </div>
+      <p className="mt-1.5 text-[12px] font-bold text-ink">{list.length === 1 ? "بطاقة وحدة" : list.length === 2 ? "بطاقتين" : `${list.length} بطاقات`}</p>
+      {miles ? (
+        <p className="mt-2 flex items-baseline justify-between gap-1 border-t border-ink/[0.07] pt-2">
+          <span className="text-[12px] font-bold text-ink">الأميال</span>
+          <b className={cn("num whitespace-nowrap text-[15px] font-black", lead ? "text-brand-deep" : "text-ink")}>{unitOf(Math.max(0, net))}</b>
+        </p>
+      ) : (
+        <dl className="mt-2 text-[12px]">
+          <div className="flex items-baseline justify-between gap-1 border-t border-ink/[0.07] py-1.5">
+            <dt className="text-ink-soft">العائد</dt>
+            <dd className="num whitespace-nowrap font-bold text-ink">{money(gain)}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-1 border-t border-ink/[0.07] py-1.5">
+            <dt className="text-ink-soft">الرسوم</dt>
+            <dd className="num whitespace-nowrap font-bold text-ink">{fee > 0 ? `− ${money(fee)}` : money(0)}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-1 border-t border-ink/[0.07] pt-2">
+            <dt className="font-bold text-ink">الصافي</dt>
+            <dd className={cn("num whitespace-nowrap text-[15px] font-black", lead ? "text-brand-deep" : "text-ink")}>{money(Math.max(0, net))}</dd>
+          </div>
+        </dl>
+      )}
+    </div>
+  );
+}
+
 function DetailsDialog({ card, onClose, onSave }) {
   const [limit, setLimit] = useState("");
   const [owed, setOwed] = useState("");
@@ -437,19 +474,13 @@ function CardsPage() {
               {cards.length > 0 && (
                 <>
                   {best.counted ? (
-                    <div className="mt-3 grid grid-cols-2 gap-2 rounded-[24px] bg-ink p-5 text-white" data-testid="compare-box">
-                      <div>
-                        <p className="text-[11.5px] font-bold text-white/50">بطاقاتك</p>
-                        <p className="num mt-1 whitespace-nowrap text-[20px] font-black text-white/75">{unitOf(Math.max(0, best.mine))}</p>
-                      </div>
-                      <div>
-                        <p className="text-[11.5px] font-bold text-[#FFD98A]">المقترحة</p>
-                        <p className="num mt-1 whitespace-nowrap text-[20px] font-black">{unitOf(Math.max(0, best.net))}</p>
-                      </div>
-                      <p className="col-span-2 mt-2 border-t border-white/10 pt-3 text-[13px] font-bold" data-testid="compare-diff">
+                    // 25 Dec 2026, a team member: the two wallets side by side, his own and the one suggested, as a whole
+                    // and not card by card. No new colour: the site's own orange marks the suggestion.
+                    <div className="mt-3" data-testid="compare-box">
+                      <p className="rounded-[20px] bg-brand-soft px-4 py-3.5 text-[14px] font-bold leading-[1.8] text-brand-deep" data-testid="compare-diff">
                         {best.better ? (
                           <>
-                            الفرق: <span className="num text-[#FFD98A]">+{unitOf(best.net - Math.max(0, best.mine))}</span> بالشهر
+                            تكسب <span className="num">{unitOf(best.net - Math.max(0, best.mine))}</span> زيادة بالشهر لو بدّلت
                             {!miles && (
                               <>
                                 ، يعني <span className="num">{money((best.net - Math.max(0, best.mine)) * 12)}</span> بالسنة
@@ -461,6 +492,11 @@ function CardsPage() {
                           "بطاقاتك الحالية مثل المقترحة أو أحسن. ما تحتاج تغيّر."
                         )}
                       </p>
+                      <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                        <Wallet tag="اقتراح ريال+" list={best.cards} gain={best.gain} fee={best.fee} net={best.net} miles={miles} unitOf={unitOf} lead testid="wallet-ours" />
+                        <Wallet tag="محفظتك" list={cards} gain={best.mineGain} fee={best.mineFee} net={best.mine} miles={miles} unitOf={unitOf} testid="wallet-mine" />
+                      </div>
+                      <p className="mt-2 px-1 text-[11px] text-ink-faint">{miles ? "الأميال بالشهر، محسوبة على صرفك." : "الأرقام بالشهر، محسوبة على صرفك. الرسوم هي الرسوم السنوية مقسومة على 12."}</p>
                     </div>
                   ) : (
                     <p className="mt-3 rounded-[20px] bg-[#FFE9B8] px-4 py-3.5 text-[12px] font-bold leading-[1.9] text-[#8A5A00]" data-testid="compare-none">
