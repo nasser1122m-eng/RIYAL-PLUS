@@ -185,7 +185,7 @@ function Rows({ rows, top, onAdd }) {
                       <span className="absolute inset-y-0 start-0 rounded-full bg-[#E0B9A8]" style={{ width: `${top > 0 ? Math.max(3, (row.spent / top) * 100) : 0}%` }} />
                     </div>
                     <button type="button" onClick={() => onAdd(row.key)} className="focus-ring inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full px-1 text-[12px] font-bold text-brand-deep" data-testid={`plan-${row.key}`}>
-                      <Plus className="h-3.5 w-3.5" strokeWidth={2.6} /> خطة
+                      <Plus className="h-3.5 w-3.5" strokeWidth={2.6} /> حد
                     </button>
                   </div>
                 </li>
