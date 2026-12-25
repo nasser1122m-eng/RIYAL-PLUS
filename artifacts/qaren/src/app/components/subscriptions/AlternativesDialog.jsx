@@ -137,7 +137,7 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
                       <p className="text-[13px] font-bold text-ink">{alt.name}</p>
                       {alt.tier_label && (
                         <p className="mt-1">
-                          <span className={`chip ${alt.tier === "close" ? "border border-ink/15 bg-white text-ink-soft" : "bg-brand-soft text-brand-deep"}`}>{alt.tier_label}</span>
+                          <span className={`chip ${alt.tier === "close" || alt.tier === "less" ? "border border-ink/15 bg-white text-ink-soft" : "bg-brand-soft text-brand-deep"}`}>{alt.tier_label}</span>
                         </p>
                       )}
                       {alt.differs && <p className="mt-1 text-[11.5px] font-bold leading-relaxed text-ink">الفرق: {alt.differs}.</p>}

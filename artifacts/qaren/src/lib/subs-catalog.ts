@@ -311,7 +311,7 @@ export function cheaperPlans(current: MobilePlan, needGb: number | null, limit =
  * The tenth, the quarter, the 500 and the 150 are ours: a rule for what we call near, never a figure about him or
  * a company.
  */
-export type PlanTier = "same" | "near" | "close";
+export type PlanTier = "same" | "near" | "close" | "less";
 export interface PlanMatch {
   plan: MobilePlan;
   tier: PlanTier;
@@ -320,7 +320,7 @@ export interface PlanMatch {
   /** What a year of this plan keeps him against a year of his. */
   yearly: number;
 }
-const TIER_RANK: Record<PlanTier, number> = { same: 0, near: 1, close: 2 };
+const TIER_RANK: Record<PlanTier, number> = { same: 0, near: 1, close: 2, less: 3 };
 /** The counted internet from which a plan may stand close to an unlimited one. */
 const UNLIMITED_NEAR_GB = 150;
 const worse = (a: PlanTier, b: PlanTier): PlanTier => (TIER_RANK[a] >= TIER_RANK[b] ? a : b);
@@ -408,6 +408,29 @@ export function cheaperMatches(his: MobilePlan, needGb?: number | null, limit = 
     if (yearly < floor) continue;
     all.push({ plan, ...match, yearly });
   }
+  // 25 Dec 2026, the owner, of a tester on stc's 100 GB plan at 225 a month who was answered with nothing: «هي حاطة
+  // اس تي سي ٢٢٥ … بلا جنون». Every cheaper plan holds under three quarters of her internet, so none stood for hers.
+  // When nothing stands for his plan as it is, and he has not said what his line uses, the plans are weighed once
+  // more on what a line uses on average (TYPICAL_NEED, the regulator's figure): a plan that covers that is offered
+  // as «less», only for a big price difference, and the page says how much less internet it holds and what the
+  // offer rests on. It is never called his plan or near it.
+  const hisGb = his.dataGb ?? Infinity;
+  if (all.length === 0 && needGb === undefined && hisGb > TYPICAL_NEED) {
+    const floor = bigSaving(year);
+    for (const plan of MOBILE_PLANS) {
+      if (plan.id === his.id || plan.dataGb == null || plan.dataGb < TYPICAL_NEED || plan.dataGb >= hisGb) continue;
+      const yearly = Math.round((year - yearOfPlan(plan)) * 100) / 100;
+      if (yearly < floor) continue;
+      const match = planMatch(his, plan, TYPICAL_NEED);
+      if (!match) continue;
+      all.push({
+        plan,
+        tier: "less",
+        differsAr: [`الإنترنت ${plan.dataGb} جيجا بدل ${his.dataGb == null ? "بلا حدود" : his.dataGb}`, ...match.differsAr, `محسوبة على ${TYPICAL_NEED} جيجا بالشهر، متوسط الاستخدام حسب هيئة الاتصالات`],
+        yearly,
+      });
+    }
+  }
   return onePerCompany(all, his.brand, limit, (m) => (his.abroad && m.plan.abroad ? 1 : 0));
 }
 
@@ -432,7 +455,7 @@ function onePerCompany<M extends { plan: { brand: string }; tier: PlanTier; diff
 }
 
 /** How the page names each of the three. */
-export const TIER_AR: Record<PlanTier, string> = { same: "نفس باقتك أو أكثر", near: "تقريباً نفس باقتك", close: "قريبة من باقتك، بفرق سعر كبير" };
+export const TIER_AR: Record<PlanTier, string> = { same: "نفس باقتك أو أكثر", near: "تقريباً نفس باقتك", close: "قريبة من باقتك، بفرق سعر كبير", less: "أصغر من باقتك، بفرق سعر كبير" };
 
 /**
  * Home internet over fibre (29 Nov 2026, the owner: «الأشياء المهمة اللي تقدر تنقص أسعارها مثل النادي والإنترنت»).

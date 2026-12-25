@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_PLANS, NET_SPEEDS, OFFER_FRESH_DAYS, POWER, READ_ON, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, altRows, altsOf, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, isGymOffer, monthOfPlan, netIntroFor, netPlansFor, nextDue, offerFresh, offerLive, perOfPlan, yearOfPlan, powerAfter, serviceTips, servicesOf, MOBILE_TIPS, everyOfPlan, joinNoteOf, planLineOf, readOnOfPlan, cheaperMatches, planMatch, bigSaving, LIKE_MIN_YEARLY, NET_BRANDS, netMatches, readOnOfNet, mapsSearch, GYMS_NEARBY, STREAM_TIPS, HELP_TIPS, RECRUIT_CAPS } from "./subs-catalog";
+import { ALTS, BILL_TYPES, MOBILE_BRANDS, MOBILE_PLANS, NET_PLANS, NET_SPEEDS, OFFER_FRESH_DAYS, POWER, READ_ON, RENT_NOTICE_DAYS, SERVICES, SUB_KINDS, altRows, altsOf, billIcs, billsYearly, brandOf, cheaperPlans, daysUntil, isGymOffer, monthOfPlan, netIntroFor, netPlansFor, nextDue, offerFresh, offerLive, perOfPlan, yearOfPlan, powerAfter, serviceTips, servicesOf, MOBILE_TIPS, everyOfPlan, joinNoteOf, planLineOf, readOnOfPlan, cheaperMatches, planMatch, bigSaving, LIKE_MIN_YEARLY, NET_BRANDS, netMatches, readOnOfNet, mapsSearch, GYMS_NEARBY, STREAM_TIPS, HELP_TIPS, RECRUIT_CAPS, TYPICAL_NEED } from "./subs-catalog";
 
 const tip = (picked: Record<string, string>, service: string) => serviceTips(picked).find((t) => t.service === service);
 const near = (a: number | null | undefined, b: number) => assert.ok(a != null && Math.abs(a - b) < 0.005, `${a} ≠ ${b}`);
@@ -453,7 +453,8 @@ describe("a cheaper plan is weighed against his own: the same, nearly the same, 
   it("how many of the plans a visitor can pick are answered: 21 of 45 on the prices of 23 Dec 2026", () => {
     const answered = MOBILE_PLANS.filter((p) => cheaperMatches(p).length > 0);
     assert.equal(MOBILE_PLANS.length, 45);
-    assert.equal(answered.length, 21);
+    // 25 Dec 2026: 21 until the «less» level (a smaller plan that covers the average use, for a big price difference).
+    assert.equal(answered.length, 29);
   });
 });
 
@@ -544,7 +545,15 @@ describe("a gym is found on Google Maps, and the other ways to pay less for stre
 
 it("a phone plan is weighed on what he pays, not only on its published price", () => {
   const his = MOBILE_PLANS.find((p) => p.id === "stc-3plus")!;
-  assert.equal(cheaperMatches(his).length, 0);
+  // At its published 225 no plan stands for his 100 GB (every cheaper one holds under three quarters of it). Until
+  // 25 Dec 2026 that left him with nothing; now the smaller plans that cover the average use are offered as «less»,
+  // each for 540 a year or more (a fifth of what he pays), each saying how much less internet it holds and on what
+  // the offer rests.
+  const less = cheaperMatches(his);
+  assert.ok(less.length > 0 && less.every((m) => m.tier === "less" && m.yearly >= 540 && (m.plan.dataGb as number) >= TYPICAL_NEED && (m.plan.dataGb as number) < 100));
+  assert.ok(less.every((m) => /^الإنترنت \d+ جيجا بدل 100$/.test(m.differsAr[0]!) && m.differsAr.at(-1)!.includes("متوسط الاستخدام حسب هيئة الاتصالات")));
+  // He said what his line uses: the «less» level is not for him (his own figure decides).
+  assert.ok(cheaperMatches(his, 100).every((m) => m.tier !== "less"));
   const paying = cheaperMatches(his, undefined, 3, 260 * 12);
   assert.ok(paying.some((m) => m.plan.price === 230 && m.yearly === 360));
   for (const m of paying) assert.ok(m.plan.price < 260);

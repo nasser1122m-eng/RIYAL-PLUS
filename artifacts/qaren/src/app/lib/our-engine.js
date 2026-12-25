@@ -155,7 +155,7 @@ export function subscriptionsFrom(recurring, have = []) {
  */
 export const SWITCH_MIN_YEARLY = 300;
 /** The nearest plan first: the one that is his own or more, then the one that is nearly it, then the one that is close. */
-const TIER_ORDER = { same: 0, near: 1, close: 2 };
+const TIER_ORDER = { same: 0, near: 1, close: 2, less: 3 };
 
 const brandAr = (id) => MOBILE_BRANDS.find((brand) => brand.id === id)?.nameAr ?? id;
 const planLine = (plan) => planLineOf(plan);
@@ -164,7 +164,7 @@ const planLine = (plan) => planLineOf(plan);
  * The least a suggestion must save a year to be shown, by how near it is to his plan and whose it is: the same
  * floors the catalogue uses (lib/subs-catalog.ts), for a saving weighed again on what he really pays.
  */
-const savingFloor = (alt, hisYear) => (alt.tier === "close" ? bigSaving(hisYear) : !alt.tier ? 1 : alt.same ? 12 : LIKE_MIN_YEARLY);
+const savingFloor = (alt, hisYear) => (alt.tier === "close" || alt.tier === "less" ? bigSaving(hisYear) : !alt.tier ? 1 : alt.same ? 12 : LIKE_MIN_YEARLY);
 
 /**
  * What he pays a year for the plan he picked, against what its company publishes for it. The two differ when he

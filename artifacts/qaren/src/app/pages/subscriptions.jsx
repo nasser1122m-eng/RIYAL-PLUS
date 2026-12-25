@@ -290,7 +290,7 @@ function SubscriptionsPage() {
                 </div>
                 {best.tier_label && (
                   <p className="mt-2" data-testid="tier">
-                    <span className={`chip ${best.tier === "close" ? "border border-ink/15 bg-white text-ink-soft" : "bg-brand-soft text-brand-deep"}`}>{best.tier_label}</span>
+                    <span className={`chip ${best.tier === "close" || best.tier === "less" ? "border border-ink/15 bg-white text-ink-soft" : "bg-brand-soft text-brand-deep"}`}>{best.tier_label}</span>
                   </p>
                 )}
                 {/* What differs from his own plan stays in sight: a saving is not shown without it. */}
