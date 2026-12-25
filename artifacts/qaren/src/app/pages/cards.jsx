@@ -496,7 +496,6 @@ function CardsPage() {
                         <Wallet tag="اقتراح ريال+" list={best.cards} gain={best.gain} fee={best.fee} net={best.net} miles={miles} unitOf={unitOf} lead testid="wallet-ours" />
                         <Wallet tag="محفظتك" list={cards} gain={best.mineGain} fee={best.mineFee} net={best.mine} miles={miles} unitOf={unitOf} testid="wallet-mine" />
                       </div>
-                      <p className="mt-2 px-1 text-[11px] text-ink-faint">{miles ? "الأميال بالشهر، محسوبة على صرفك." : "الأرقام بالشهر، محسوبة على صرفك. الرسوم هي الرسوم السنوية مقسومة على 12."}</p>
                     </div>
                   ) : (
                     <p className="mt-3 rounded-[20px] bg-[#FFE9B8] px-4 py-3.5 text-[12px] font-bold leading-[1.9] text-[#8A5A00]" data-testid="compare-none">
