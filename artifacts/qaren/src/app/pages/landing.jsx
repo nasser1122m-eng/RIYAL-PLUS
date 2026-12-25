@@ -271,7 +271,6 @@ export default function Landing() {
               ))}
             </div>
 
-            <p className="cine-in relative text-center text-[15px] font-bold text-white/55">ريال+</p>
 
             <div className="cine-lit relative mx-auto mt-auto grid h-[250px] w-[250px] place-items-center [animation-delay:150ms]" aria-hidden>
               <i className="cine-breathe absolute inset-[-84px] rounded-full bg-[radial-gradient(circle,rgba(243,107,79,0.62),rgba(243,107,79,0.17)_45%,transparent_68%)] blur-[30px]" />
