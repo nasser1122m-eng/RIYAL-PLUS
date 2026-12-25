@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { fmtDate, money } from "@/app/lib/format";
 import { suggestAlternatives, switchToAlternative } from "@/app/lib/server-fns";
 import { GYMS_NEARBY, HELP_TIPS, MOBILE_PLANS, MOBILE_TIPS, SERVICES, STREAM_TIPS, planLineOf } from "@/lib/subs-catalog";
+import { cycleAdverb } from "@/lib/cycle";
 
 /**
  * The other ways of paying less that we hold for a payment's kind, each with the page it comes from: a phone
@@ -89,7 +90,7 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
             أرخص من {subscription?.name}
           </DialogTitle>
           <DialogDescription className="text-[12.5px] leading-relaxed">
-            تدفع {money(currentPrice, { decimals: 2 })} {subscription?.cycle === "yearly" ? "سنوياً" : "شهرياً"}. هذي اقتراحاتنا من أسعار
+            تدفع {money(currentPrice, { decimals: 2 })} {cycleAdverb(subscription)}. هذي اقتراحاتنا من أسعار
             الشركات المنشورة، والتبديل تسويه أنت.
           </DialogDescription>
         </DialogHeader>

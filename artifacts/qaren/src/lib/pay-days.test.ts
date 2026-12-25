@@ -104,3 +104,16 @@ test("today is read from the visitor's own clock", () => {
   assert.equal(todayIso(new Date(2026, 11, 24, 23, 30)), "2026-12-24");
   assert.equal(todayIso(new Date(2027, 0, 1, 0, 5)), "2027-01-01");
 });
+
+test("a commitment paid every three months falls on its day in every third month, before and after the day he gave", () => {
+  const gym = { cycle: "months", every_months: 3, next_renewal: "2027-01-15" };
+  assert.deepEqual(payDatesIn(gym, 2027, 0), ["2027-01-15"]);
+  assert.deepEqual(payDatesIn(gym, 2027, 1), []);
+  assert.deepEqual(payDatesIn(gym, 2027, 3), ["2027-04-15"]);
+  assert.deepEqual(payDatesIn(gym, 2026, 9), ["2026-10-15"]);
+  assert.equal(nextPayDate(gym, "2027-01-16"), "2027-04-15");
+});
+
+test("every eighteen months is still found, past the thirteen months a yearly one needs", () => {
+  assert.equal(nextPayDate({ cycle: "months", every_months: 18, next_renewal: "2026-12-01" }, "2026-12-02"), "2028-06-01");
+});

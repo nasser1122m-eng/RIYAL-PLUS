@@ -6,16 +6,19 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/app/components/ui/input";
 import { base44 } from "@/app/api/base44Client";
 import { cn } from "@/app/lib/utils";
+import { cleanMonths, MAX_MONTHS, MIN_MONTHS, monthsOf } from "@/lib/cycle";
 
 const CYCLES = [
   { value: "monthly", label: "شهري" },
   { value: "yearly", label: "سنوي" },
   { value: "weekly", label: "أسبوعي" },
+  { value: "months", label: "أخرى" },
 ];
 
 export default function SubscriptionEditDialog({ subscription, open, onOpenChange, onSaved }) {
   const [amount, setAmount] = useState("");
   const [cycle, setCycle] = useState("monthly");
+  const [months, setMonths] = useState("");
   const [renewal, setRenewal] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -23,6 +26,7 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
     if (!subscription) return;
     setAmount(String(subscription.amount ?? ""));
     setCycle(subscription.cycle || "monthly");
+    setMonths(String(monthsOf(subscription) ?? ""));
     setRenewal(subscription.next_renewal || "");
   }, [subscription?.id, open]);
 
@@ -47,11 +51,17 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
       toast.error("أدخل مبلغاً أكبر من صفر");
       return;
     }
+    const everyMonths = cycle === "months" ? cleanMonths(months) : null;
+    if (cycle === "months" && !everyMonths) {
+      toast.error(`اكتب عدد الشهور، من ${MIN_MONTHS} إلى ${MAX_MONTHS}`);
+      return;
+    }
     setBusy(true);
     try {
       await base44.entities.Subscription.update(subscription.id, {
         amount: price,
         cycle,
+        every_months: everyMonths ?? undefined,
         next_renewal: renewal || undefined,
       });
       toast.success(`تم تحديث ${subscription.name}`);
@@ -105,6 +115,23 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
               </button>
             ))}
           </div>
+          {cycle === "months" && (
+            <label className="mt-3 block">
+              <span className="eyebrow">يتكرر كل كم شهر؟</span>
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={MIN_MONTHS}
+                max={MAX_MONTHS}
+                step="1"
+                placeholder="مثال: 3"
+                value={months}
+                onChange={(event) => setMonths(event.target.value)}
+                className="mt-2 h-11 rounded-2xl font-semibold"
+                data-testid="edit-sub-months"
+              />
+            </label>
+          )}
         </div>
 
         <label className="mt-3 block">
@@ -116,7 +143,7 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
             className="mt-2 h-11 rounded-2xl"
             data-testid="edit-sub-next"
           />
-          <span className="mt-1.5 block text-[11.5px] leading-[1.7] text-ink-soft">على هذا اليوم يطلع الالتزام في تقويمك، وكل شهر بعده.</span>
+          <span className="mt-1.5 block text-[11.5px] leading-[1.7] text-ink-soft">على هذا اليوم يطلع الالتزام في تقويمك، وفي كل دفعة بعده.</span>
         </label>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2">

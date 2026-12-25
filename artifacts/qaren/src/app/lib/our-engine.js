@@ -357,14 +357,20 @@ export const COMMITMENT_KINDS = [
 const EVERY_OF = { monthly: "month", yearly: "year", weekly: "week" };
 
 /** A commitment he typed himself, as a row of «الاشتراكات». `choice` is one of commitmentChoices(), or null for a name of his own. */
-export function manualSubscription({ name, amount, cycle = "monthly", next = null, choice = null, kind = null }) {
+export function manualSubscription({ name, amount, cycle = "monthly", everyMonths = null, next = null, choice = null, kind = null }) {
   const clean = String(name || "").trim().slice(0, 60);
-  const commit = blank({ name: clean, amount: round2(amount), every: EVERY_OF[cycle] ?? "month", next: next || null, ...(choice?.ref ? { ref: choice.ref } : {}) });
+  // «كل N شهور»: three, six and twelve are cycles the comparison knows; any other number is weighed by what it
+  // comes to in a month. The row itself keeps the price and the number he typed.
+  const months = cycle === "months" ? everyMonths : null;
+  const every = months ? ({ 3: "quarter", 6: "half", 12: "year" }[months] ?? "month") : (EVERY_OF[cycle] ?? "month");
+  const weighed = months && every === "month" ? round2(amount / months) : round2(amount);
+  const commit = blank({ name: clean, amount: weighed, every, next: next || null, ...(choice?.ref ? { ref: choice.ref } : {}) });
   return {
     name: clean,
     merchant: clean,
     amount: round2(amount),
     cycle,
+    ...(months ? { every_months: months } : {}),
     next_renewal: next || undefined,
     category: choice?.category ?? "bills",
     kind: choice?.category === "subscriptions" ? "sub" : "bill",

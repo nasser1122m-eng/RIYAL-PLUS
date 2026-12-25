@@ -13,8 +13,12 @@
  * Dates are plain "YYYY-MM-DD" strings throughout, so a phone's time zone never moves a payment by a day.
  */
 
+import { monthsOf } from "./cycle";
+
 export interface Paid {
   cycle?: string | null;
+  /** With cycle "months": the number of months between two payments (lib/cycle.ts). */
+  every_months?: number | null;
   next_renewal?: string | null;
 }
 
@@ -54,6 +58,12 @@ export function payDatesIn(sub: Paid, year: number, month: number): string[] {
   if (!anchor) return [];
   const last = daysIn(year, month);
   if (sub.cycle === "yearly") return anchor.month === month ? [isoOf(year, month, Math.min(anchor.day, last))] : [];
+  // 25 Dec 2026: «كل N شهور» falls on its day in every Nth month counted from the day he gave, before it and after.
+  const every = monthsOf(sub);
+  if (every) {
+    const apart = (year - anchor.year) * 12 + (month - anchor.month);
+    return ((apart % every) + every) % every === 0 ? [isoOf(year, month, Math.min(anchor.day, last))] : [];
+  }
   if (sub.cycle === "weekly") {
     const weekday = weekdayOf(anchor.year, anchor.month, anchor.day);
     const out: string[] = [];
@@ -68,7 +78,7 @@ export function nextPayDate(sub: Paid, today: string): string | null {
   const from = parts(today);
   if (!from || !parts(sub.next_renewal)) return null;
   // thirteen months reach a yearly payment whichever month it falls in
-  for (let step = 0; step <= 13; step++) {
+  for (let step = 0; step <= Math.max(13, (monthsOf(sub) ?? 0) + 1); step++) {
     const month = (from.month + step) % 12;
     const year = from.year + Math.floor((from.month + step) / 12);
     const found = payDatesIn(sub, year, month).find((date) => date >= today);

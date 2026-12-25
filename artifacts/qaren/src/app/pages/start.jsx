@@ -21,6 +21,7 @@ import { money } from "@/app/lib/format";
 import { PRICE, STEPS, count, journeyOf, monthlyFromStatement, totalsOf } from "@/app/lib/journey";
 import { COMMITMENT_KINDS, readStatementFile } from "@/app/lib/our-engine";
 import { suggestSavings } from "@/app/lib/savings-fns";
+import { cyclePer } from "@/lib/cycle";
 
 const STAGE = "#1E161C";
 const itemsOf = (page) => (Array.isArray(page) ? page : page?.items ?? []);
@@ -32,7 +33,6 @@ const warm = "bg-gradient-to-l from-[#FF8A6B] to-[#FFD98A] bg-clip-text text-tra
 const primary = `btn-coral ${focus} min-h-[58px] w-full text-[17px] shadow-[0_18px_50px_rgba(243,107,79,0.45)] disabled:opacity-35 disabled:shadow-none`;
 const quiet = `${focus} min-h-[48px] w-full rounded-full text-[14px] font-bold text-white/60 underline underline-offset-4`;
 const KIND_ICON = { mobile: Smartphone, internet: Wifi, gym: Dumbbell, video: Tv, music: Music, delivery: Truck, meals: Salad, help: Home, cloud: Cloud, games: Gamepad2, apps: AppWindow, other: MoreHorizontal };
-const CYCLE = { monthly: "بالشهر", yearly: "بالسنة", weekly: "بالأسبوع" };
 
 const Head = ({ title, children }) => (
   <>
@@ -291,7 +291,7 @@ function SubsStep({ onNext }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13.5px] font-bold">{sub.name}</p>
                 <p className="num text-[12px] text-white/50">
-                  {money(sub.amount, { decimals: 2 })} {CYCLE[sub.cycle] || "بالشهر"}
+                  {money(sub.amount, { decimals: 2 })} {cyclePer(sub)}
                 </p>
               </div>
               <button type="button" onClick={() => remove(sub)} aria-label={`احذف ${sub.name}`} className={`${focus} grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 text-white/70`}>

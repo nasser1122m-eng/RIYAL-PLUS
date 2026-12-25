@@ -1,4 +1,5 @@
 import { monthKey, monthLabel } from "@/app/lib/format";
+import { perMonth } from "@/lib/cycle";
 
 export async function loadTransactions(base44, { sinceMonths = 6, limit = 400 } = {}) {
   const since = new Date();
@@ -117,8 +118,5 @@ export function annualSpendFrom(transactions) {
 }
 
 export function monthlyEquivalent(subscription) {
-  const amount = Number(subscription.amount || 0);
-  if (subscription.cycle === "yearly") return amount / 12;
-  if (subscription.cycle === "weekly") return amount * 4.33;
-  return amount;
+  return perMonth(subscription);
 }

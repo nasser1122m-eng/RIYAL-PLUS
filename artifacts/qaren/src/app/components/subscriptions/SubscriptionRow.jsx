@@ -9,6 +9,7 @@ import {
 import { daysUntil, fmtDate, money } from "@/app/lib/format";
 import { monthlyOf } from "@/app/lib/subscription-metrics";
 import { cn } from "@/app/lib/utils";
+import { cycleAdverb, cycleName } from "@/lib/cycle";
 
 const STATUS_STYLE = {
   active: "bg-[#FFE9B8] text-[#8A5A00]",
@@ -18,8 +19,6 @@ const STATUS_STYLE = {
 };
 
 const STATUS_LABEL = { active: "نشطة", snoozed: "مؤجلة", cancelled: "ملغاة", switched: "مبدّلة" };
-const CYCLE_LABEL = { monthly: "شهري", yearly: "سنوي", weekly: "أسبوعي" };
-const CYCLE_PERIOD = { monthly: "شهرياً", yearly: "سنوياً", weekly: "أسبوعياً" };
 
 export default function SubscriptionRow({ sub, alternative, onConfirm, onSnooze, onCancel, onFindCheaper, onEdit }) {
   const daysSinceUse = sub.last_used_date ? -daysUntil(sub.last_used_date) : null;
@@ -40,13 +39,13 @@ export default function SubscriptionRow({ sub, alternative, onConfirm, onSnooze,
             {!sub.confirmed && isActive && <span className="chip bg-[#F3E8E1] text-ink-soft">تحتاج مراجعة</span>}
           </div>
           <p className="mt-1.5 text-[12px] leading-[1.6] text-ink-faint">
-            {CYCLE_LABEL[sub.cycle] || sub.cycle} · {sub.next_renewal ? `يتجدد ${fmtDate(sub.next_renewal)}` : "بدون تاريخ تجديد"}
+            {cycleName(sub)} · {sub.next_renewal ? `يتجدد ${fmtDate(sub.next_renewal)}` : "بدون تاريخ تجديد"}
             {isActive && renewalIn != null && renewalIn >= 0 && ` · بعد ${renewalIn} أيام`}
           </p>
         </div>
         <div className="shrink-0 text-start">
           <b className="num text-[22px] font-black leading-none text-ink">{money(sub.amount, { decimals: 2 })}</b>
-          <small className="mt-1 block text-[11px] text-ink-faint">{CYCLE_PERIOD[sub.cycle] || "شهرياً"}</small>
+          <small className="mt-1 block text-[11px] text-ink-faint">{cycleAdverb(sub)}</small>
           {sub.cycle !== "monthly" && (
             <small className="num block text-[11px] text-ink-faint">≈ {money(monthlyOf(sub), { decimals: 2 })} شهرياً</small>
           )}

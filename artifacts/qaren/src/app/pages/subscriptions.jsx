@@ -30,6 +30,7 @@ import { getReviewQueue } from "@/app/lib/server-fns";
 import { groupAlternatives, monthlyOf, savingsRows } from "@/app/lib/subscription-metrics";
 import { cn } from "@/app/lib/utils";
 import { daysBetween, nextPayDate, todayIso } from "@/lib/pay-days";
+import { cyclePer } from "@/lib/cycle";
 
 /** Scroll to a part of the page: gently, unless his device asks for less motion. */
 const goTo = (id) => {
@@ -106,7 +107,6 @@ function SubscriptionsPage() {
   const withPlan = new Set(opportunities.map((row) => row.sub.id));
   const rest = active.filter((sub) => !withPlan.has(sub.id)).sort((a, b) => monthlyOf(b) - monthlyOf(a));
   const closed = subs.filter((sub) => sub.status === "cancelled" || sub.status === "switched");
-  const CYCLE = { monthly: "بالشهر", yearly: "بالسنة", weekly: "بالأسبوع" };
   // The next time it is paid, worked out from the day he gave: it stays right after that day has passed.
   const renewalText = (sub) => {
     const next = nextPayDate(sub, today);
@@ -139,7 +139,7 @@ function SubscriptionsPage() {
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13.5px] font-bold text-ink">{sub.name}</p>
         <p className="mt-0.5 text-[11px] text-ink-faint">
-          {sub.status === "switched" ? "بدّلتها" : sub.status === "cancelled" ? "وقّفتها" : `${CYCLE[sub.cycle] || "بالشهر"} · ${whyNot(sub)}${renewalText(sub)}`}
+          {sub.status === "switched" ? "بدّلتها" : sub.status === "cancelled" ? "وقّفتها" : `${cyclePer(sub)} · ${whyNot(sub)}${renewalText(sub)}`}
         </p>
         {sub.status !== "switched" && sub.status !== "cancelled" && tipsFor(sub).tips.length > 0 && (
           <button type="button" onClick={() => setCheaperFor(sub)} className="focus-ring -mb-1 inline-flex min-h-[44px] items-center text-[12px] font-bold text-brand-deep underline underline-offset-4" data-testid="more-ways">
@@ -269,7 +269,7 @@ function SubscriptionsPage() {
                 <div className="min-w-0 flex-1">
                   <h3 className="truncate text-[16px] font-black text-ink">{sub.name}</h3>
                   <p className="mt-0.5 text-[11.5px] text-ink-faint">
-                    تدفع <span className="num font-bold text-ink-soft">{money(sub.amount, { decimals: 2 })}</span> {CYCLE[sub.cycle] || "بالشهر"}
+                    تدفع <span className="num font-bold text-ink-soft">{money(sub.amount, { decimals: 2 })}</span> {cyclePer(sub)}
                     {renewalText(sub)}
                   </p>
                 </div>

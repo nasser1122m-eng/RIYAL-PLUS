@@ -11,11 +11,14 @@ import { base44 } from "@/app/api/base44Client";
 import { money } from "@/app/lib/format";
 import { commitmentChoices, manualSubscription } from "@/app/lib/our-engine";
 import { cn } from "@/app/lib/utils";
+import { cleanMonths, MAX_MONTHS, MIN_MONTHS } from "@/lib/cycle";
 
 const CYCLES = [
   { value: "monthly", label: "شهري" },
   { value: "yearly", label: "سنوي" },
   { value: "weekly", label: "أسبوعي" },
+  // 25 Dec 2026: a gym is paid every three or six months; «أخرى» asks him how many.
+  { value: "months", label: "أخرى" },
 ];
 
 // How people write these names in Arabic, for a name typed under «غير ذلك» (the catalogue's own words are the Latin
@@ -45,6 +48,7 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [cycle, setCycle] = useState("monthly");
+  const [months, setMonths] = useState("");
   const [next, setNext] = useState(""); // the next day it is paid, if he says: it puts the commitment on the calendar
   const [busy, setBusy] = useState(false);
 
@@ -55,6 +59,7 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
     setName(single ? single.label : "");
     setAmount("");
     setCycle("monthly");
+    setMonths("");
     setNext("");
   }, [kind, single]);
 
@@ -79,9 +84,11 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
     const price = Number(amount);
     if (name.trim().length < 2) return toast.error("اكتب الاسم");
     if (!Number.isFinite(price) || price <= 0) return toast.error("أدخل مبلغاً أكبر من صفر");
+    const everyMonths = cycle === "months" ? cleanMonths(months) : null;
+    if (cycle === "months" && !everyMonths) return toast.error(`اكتب عدد الشهور، من ${MIN_MONTHS} إلى ${MAX_MONTHS}`);
     setBusy(true);
     try {
-      await base44.entities.Subscription.create(manualSubscription({ name, amount: price, cycle, next: next || null, choice, kind: kind.id }));
+      await base44.entities.Subscription.create(manualSubscription({ name, amount: price, cycle, everyMonths, next: next || null, choice, kind: kind.id }));
       toast.success(`أضفنا ${name.trim()}`);
       onClose();
       onSaved?.();
@@ -177,6 +184,24 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
                   </button>
                 ))}
               </div>
+              {cycle === "months" && (
+                <label className="mt-3 block">
+                  <span className="eyebrow">يتكرر كل كم شهر؟</span>
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={MIN_MONTHS}
+                    max={MAX_MONTHS}
+                    step="1"
+                    placeholder="مثال: 3"
+                    value={months}
+                    onChange={(event) => setMonths(event.target.value)}
+                    className="mt-2 h-11 rounded-2xl font-semibold"
+                    data-testid="add-sub-months"
+                  />
+                  <span className="mt-1.5 block text-[11.5px] leading-[1.7] text-ink-soft">مثلاً اشتراك نادي كل 3 أو 6 شهور. اكتب السعر اللي تدفعه في كل مرة.</span>
+                </label>
+              )}
             </div>
 
             {/* 24 Dec 2026: asked, never required. With it the commitment shows on its day in the month's calendar. */}

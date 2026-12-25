@@ -464,7 +464,7 @@ export const answerReview = createServerFn({ method: "POST" })
     z.object({
       id: z.string().min(1),
       status: z.enum(["active", "cancelled"]),
-      cycle: z.enum(["monthly", "yearly", "weekly"]),
+      cycle: z.enum(["monthly", "yearly", "weekly", "months"]),
     }),
   )
   .handler(async ({ data, context }) => {

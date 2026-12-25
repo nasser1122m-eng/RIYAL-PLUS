@@ -1,11 +1,9 @@
 import { daysUntil } from "@/app/lib/format";
+import { perMonth } from "@/lib/cycle";
 
 /** Normalised monthly price of a subscription, whatever its billing cycle. */
 export function monthlyOf(sub) {
-  const amount = Number(sub?.amount || 0);
-  if (sub?.cycle === "yearly") return amount / 12;
-  if (sub?.cycle === "weekly") return amount * 4.33;
-  return amount;
+  return perMonth(sub);
 }
 
 /** Price rise or no activity for 45+ days — the ones worth reviewing. */
