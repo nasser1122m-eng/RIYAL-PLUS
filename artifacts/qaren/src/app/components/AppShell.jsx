@@ -5,7 +5,7 @@
 // his result lasts for the visit and offers to keep it, and tells a member whose account is keeping it.
 import { useState } from "react";
 import { Link, useRouterState } from "@/app/shim/router";
-import { CreditCard, LogOut, Repeat, Save, ShieldCheck, Trash2 } from "lucide-react";
+import { CreditCard, LogOut, Repeat, Save, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import Logo from "@/app/components/Logo";
 import { clearDeviceData } from "@/app/api/base44Client";
@@ -15,6 +15,8 @@ import { cn } from "@/app/lib/utils";
 const NAV = [
   { to: "/cards", label: "مستشار البطاقات", short: "البطاقات", Icon: CreditCard },
   { to: "/subscriptions", label: "الاشتراكات", short: "الاشتراكات", Icon: Repeat },
+  // 25 Dec 2026: who he is, and his plan for what he spends (pages/account.jsx).
+  { to: "/account", label: "حسابي", short: "حسابي", Icon: UserRound },
 ];
 
 /** Says where his figures are kept and for how long, offers to keep them, and clears them when he asks twice. */
@@ -166,7 +168,8 @@ export default function AppShell({ children }) {
 
       <main className="relative z-10 lg:pr-[252px]">
         <div className="mx-auto w-full max-w-[1180px] px-4 pb-28 pt-6 sm:px-6 lg:px-9 lg:pb-16 lg:pt-12">
-          <KeepOffer />
+          {/* «حسابي» carries the two ways in itself. */}
+          {!isActive("/account") && <KeepOffer />}
           {children}
           <footer className="mt-10 border-t border-ink/[0.06] px-1 pt-5">
             <DeviceData className="lg:hidden" />

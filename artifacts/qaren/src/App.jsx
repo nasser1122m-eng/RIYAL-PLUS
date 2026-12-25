@@ -18,6 +18,7 @@ import { SignInPage, SignUpPage } from "@/app/pages/sign";
 import { AccountProvider } from "@/app/lib/account";
 import { Route as Cards } from "@/app/pages/cards";
 import { Route as Subscriptions } from "@/app/pages/subscriptions";
+import { Route as Account, DetailsRoute as AccountDetails } from "@/app/pages/account";
 import Start from "@/app/pages/start";
 import { base44, currentUser } from "@/app/api/base44Client";
 import { isTeam, journeyOf } from "@/app/lib/journey";
@@ -29,7 +30,7 @@ import { noteMove } from "@/app/lib/back";
 const FRONT_TITLE = "ريال+: وين تروح فلوسك ووين توفّر";
 const TITLES = { "/": FRONT_TITLE, "/privacy": "الخصوصية · ريال+", "/terms": "الشروط · ريال+", "/app/start": "ابدأ: كم تقدر توفّر؟ · ريال+", "/sign-in": "تسجيل الدخول · ريال+", "/sign-up": "إنشاء حساب · ريال+" };
 
-const PAGES = [Cards, Subscriptions];
+const PAGES = [Cards, Subscriptions, AccountDetails, Account];
 /** Where the app opens. */
 const HOME = "/cards";
 // A page file names its address as the design tool did ("/_authed/cards"); the site's address is the rest.
