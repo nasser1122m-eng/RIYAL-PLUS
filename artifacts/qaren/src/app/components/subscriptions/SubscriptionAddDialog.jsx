@@ -147,7 +147,7 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
               <div className="space-y-1.5" data-testid="add-sub-known-matches">
                 <p className="text-[11.5px] font-bold text-ink-soft">نعرف أسعار هذي. اختر اللي عندك:</p>
                 {known.map((row) => (
-                  <button key={row.key} type="button" onClick={() => pick(row)} className="focus-ring flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl bg-[#FFF4EC] px-3.5 py-2.5 text-start">
+                  <button key={row.key} type="button" onClick={() => pick(row)} className="focus-ring flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl border border-[#F0DCCF] bg-white px-3.5 py-2.5 text-start shadow-soft">
                     <span className="min-w-0 truncate text-[13px] font-bold text-ink">{row.label}</span>
                     {row.amount != null && <span className="num shrink-0 text-[12.5px] font-bold text-ink-soft">{money(row.amount, { decimals: 2 })}</span>}
                   </button>
