@@ -467,40 +467,33 @@ function Details({ account }) {
         <LogOut className="h-[18px] w-[18px]" /> تسجيل الخروج
       </button>
 
-      {/* 25 Dec 2026: deleting the account and clearing the device moved here from the foot of every page. */}
-      {asking === "delete" ? (
-        <div className="rounded-[24px] border border-rose/30 bg-rose-soft px-4 py-4 text-center" data-testid="delete-account-ask">
-          <p className="text-[13.5px] font-bold leading-[1.8] text-ink">ينحذف حسابك نهائياً، وتنمسح أرقامك من هذا الجهاز. ما يرجع.</p>
-          <div className="mt-3 flex justify-center gap-2">
-            <button type="button" onClick={removeAccount} disabled={going} className="focus-ring min-h-[46px] rounded-full bg-rose px-6 text-[13.5px] font-bold text-white disabled:opacity-60" data-testid="delete-account-yes">
-              {going ? "نحذف…" : "احذف حسابي"}
+      {/* 25 Dec 2026: deleting the account and clearing the device moved here from the foot of every page. Each is
+          one plain choice; a window of its own asks whether he is sure before anything goes. */}
+      <button type="button" onClick={() => setAsking("delete")} className="focus-ring flex min-h-[48px] w-full items-center justify-center rounded-full text-[13.5px] font-bold text-rose" data-testid="delete-account">
+        احذف حسابي
+      </button>
+      <button type="button" onClick={() => setAsking("clear")} className="focus-ring mx-auto flex min-h-[44px] items-center rounded-full px-2 text-[12px] font-bold text-ink-faint underline underline-offset-4" data-testid="clear-data">
+        امسح بياناتي من هذا الجهاز
+      </button>
+
+      <Dialog open={asking !== null} onOpenChange={(value) => !value && !going && setAsking(null)}>
+        <DialogContent className="rounded-[26px] text-center sm:max-w-[400px]" data-testid={asking === "clear" ? "clear-data-ask" : "delete-account-ask"}>
+          <DialogHeader>
+            <DialogTitle className="text-center text-[19px] font-extrabold tracking-tight">{asking === "clear" ? "متأكد تبي تمسح بياناتك؟" : "متأكد تبي تحذف حسابك؟"}</DialogTitle>
+            <DialogDescription className="text-center text-[13.5px] leading-[1.9] text-ink-soft">
+              {asking === "clear" ? "ينمسح صرفك وبطاقاتك والتزاماتك وخطتك من هذا الجهاز. حسابك يبقى." : "ينحذف حسابك نهائياً، وتنمسح أرقامك من هذا الجهاز. ما يرجع."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="mt-1 flex flex-col gap-2">
+            <button type="button" onClick={asking === "clear" ? clear : removeAccount} disabled={going} className="focus-ring min-h-[50px] rounded-full bg-rose text-[14.5px] font-bold text-white disabled:opacity-60" data-testid={asking === "clear" ? "clear-data-yes" : "delete-account-yes"}>
+              {asking === "clear" ? "نعم، امسحها" : going ? "نحذف…" : "نعم، احذف حسابي"}
             </button>
-            <button type="button" onClick={() => setAsking(null)} disabled={going} className="focus-ring min-h-[46px] rounded-full bg-white px-6 text-[13.5px] font-bold text-ink">
-              لا
+            <button type="button" onClick={() => setAsking(null)} disabled={going} className="focus-ring min-h-[50px] rounded-full bg-[#FFF4EC] text-[14.5px] font-bold text-ink" data-testid="ask-cancel">
+              تراجع
             </button>
           </div>
-        </div>
-      ) : (
-        <button type="button" onClick={() => setAsking("delete")} className="focus-ring flex min-h-[48px] w-full items-center justify-center rounded-full text-[13.5px] font-bold text-rose" data-testid="delete-account">
-          احذف حسابي
-        </button>
-      )}
-
-      {asking === "clear" ? (
-        <p className="flex flex-wrap items-center justify-center gap-2 text-center text-[12.5px] leading-[1.8] text-ink-soft" data-testid="clear-data-ask">
-          <span>ينمسح صرفك وبطاقاتك والتزاماتك وخطتك من هذا الجهاز، وحسابك يبقى.</span>
-          <button type="button" onClick={clear} className="focus-ring min-h-[44px] rounded-full bg-rose px-5 text-[12.5px] font-bold text-white" data-testid="clear-data-yes">
-            امسح
-          </button>
-          <button type="button" onClick={() => setAsking(null)} className="focus-ring min-h-[44px] rounded-full bg-white px-5 text-[12.5px] font-bold text-ink shadow-soft">
-            لا
-          </button>
-        </p>
-      ) : (
-        <button type="button" onClick={() => setAsking("clear")} className="focus-ring mx-auto flex min-h-[44px] items-center rounded-full px-2 text-[12px] font-bold text-ink-faint underline underline-offset-4" data-testid="clear-data">
-          امسح بياناتي من هذا الجهاز
-        </button>
-      )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
