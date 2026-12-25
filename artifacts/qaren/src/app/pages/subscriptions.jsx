@@ -122,6 +122,8 @@ function SubscriptionsPage() {
     flashTimer.current = setTimeout(() => setFlash(null), 2200);
   };
   const setDay = (sub, date) => update(sub, { next_renewal: date }, `حطّينا ${sub.name} على يوم ${fmtDate(date)}`);
+  const dated = active.some((sub) => Boolean(sub.next_renewal));
+  const calendar = active.length > 0 ? <PayCalendar subs={active} today={today} onOpen={openSub} onSetDay={setDay} onEdit={setEditing} /> : null;
   const countOf = (kind) => active.filter((sub) => sub.picked_kind === kind).length;
   // The two sides of a saving, a year, as the engine worked it out; for a suggestion kept before the engine
   // said them, from what he pays and the saving.
@@ -248,7 +250,10 @@ function SubscriptionsPage() {
         </section>
       )}
 
-      {active.length > 0 && <PayCalendar subs={active} today={today} onOpen={openSub} onSetDay={setDay} onEdit={setEditing} />}
+      {/* 25 Dec 2026, a tester added five commitments and said «الالتزامات مو شغال»: what she had added was under
+          an empty calendar (a commitment from the journey has no pay day yet), out of sight. The calendar leads only
+          once a commitment is on it; until then her commitments come first and the calendar waits under them. */}
+      {dated && calendar}
 
       <span id="commitments" className="block scroll-mt-24" aria-hidden="true" />
 
@@ -357,6 +362,8 @@ function SubscriptionsPage() {
           <div className="mt-3 space-y-2">{closed.map(quietRow)}</div>
         </details>
       )}
+
+      {!dated && calendar}
 
       {active.length > 0 && kinds}
 

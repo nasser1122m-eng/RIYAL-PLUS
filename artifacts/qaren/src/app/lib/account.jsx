@@ -105,9 +105,14 @@ function Keeper({ path, children }) {
 export function AccountProvider({ children }) {
   const [path, go] = useLocation();
   // Needed from the start for a member of this device and on the sign-in pages; from then on it stays.
-  const [wanted, setWanted] = useState(() => Boolean(keeperId()) || onSignPage(path));
+  // 25 Dec 2026: «wanted» was only switched on in an effect, one render after he arrived at a sign-in page from
+  // inside the site. In that render the form stood outside the provider and the library threw («SignUp can only
+  // be used within the <ClerkProvider />»): the page fell over for every guest who pressed «سجّل». The page he is
+  // on is read in the render itself now, so the provider is there with the form.
+  const [stays, setStays] = useState(() => Boolean(keeperId()) || onSignPage(path));
+  const wanted = stays || onSignPage(path);
   useEffect(() => {
-    if (onSignPage(path)) setWanted(true);
+    if (onSignPage(path)) setStays(true);
     // A guest's figures do not outlive a page load, except on these pages: the sign-in service may send him out
     // to another site and back before his account exists to take them.
     carryGuest(onSignPage(path));
@@ -167,6 +172,9 @@ function useOpenAccount() {
  * The service is either mounted over a page for its whole life or not at all (mounting it draws the pages anew),
  * so one component always takes the same branch.
  */
+/** Whether the sign-in service's provider is around the page: its forms and hooks throw outside it. */
+export const useSignReady = () => useContext(Mounted);
+
 export function useAccount() {
   const mounted = useContext(Mounted);
   // eslint-disable-next-line react-hooks/rules-of-hooks

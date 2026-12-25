@@ -6,7 +6,7 @@
 //
 // 24 Dec 2026, the owner: «ابي اي احد يفتح يرجع من جديد اذا ما سجل», and, asked where a registered visitor's data
 // is kept: «في جهازه فقط». So there are two keepers, both on the device and neither on our server:
-//   a guest    his data lasts while the page is open: every opening of the site starts afresh (see below)
+//   a guest    his data lasts for his visit: a quarter of an hour away from the page ends it (see below)
 //   a member   his data lives in the device's lasting storage, under his own account's id, so another
 //              account on the same device, or a guest, never sees it
 const PREFIX = "rp5.";
@@ -64,24 +64,44 @@ try {
   /* blocked storage: nothing was kept there */
 }
 
-// 24 Dec 2026 (evening), the owner, after trying it on his phone: «اذا قفلت التطبيق ما يبدا من جديد». A phone keeps
-// a closed browser's tabs and what they stored, so a guest's figures outlived closing the app. They now last only
-// while the page is open: every opening of the site (a page load) starts afresh. The one page load that keeps them
-// is on the way to an account: he pressed «سجّل» or «ادخل» less than half an hour ago and is still on those pages
-// (the sign-in service may send him out to another site and back).
+// A guest's figures last for his visit, and a visit ends when he has been away from the page for a quarter of an hour.
+//
+// 24 Dec 2026 (evening), the owner, after trying it on his phone: «اذا قفلت التطبيق ما يبدا من جديد». For a day the
+// answer was to clear a guest at every page load. 25 Dec 2026, a tester lost what she had entered and the owner
+// reported «الالتزامات مو شغالة»: a page is loaded again in the middle of a visit too (the phone drops a page in the
+// background while she answers a message, she pulls to refresh, the error page says «حدّث الصفحة»). So the clock
+// decides, the same whether the page stayed open or was loaded again: the page notes when it was last in front of
+// him, and a guest who comes back a quarter of an hour or more after that starts afresh.
+// The one longer pass is on the way to an account: he pressed «سجّل» or «ادخل» less than half an hour ago and is
+// still on those pages (the sign-in service may send him out to another site and back).
 const CARRY_KEY = PREFIX + "carry";
+const SEEN_KEY = PREFIX + "seen";
 const CARRY_FOR = 30 * 60 * 1000;
+const AWAY_FOR = 15 * 60 * 1000;
+const NOTES = [CARRY_KEY, SEEN_KEY];
 const forgetGuest = () => {
   const store = visit();
   for (const key of keysOf(store, PREFIX)) store.removeItem(key);
 };
+/** Notes that the page is in front of a guest now. */
+const seeGuest = () => {
+  try {
+    if (!keeper) visit()?.setItem(SEEN_KEY, String(Date.now()));
+  } catch {
+    /* blocked storage */
+  }
+};
 try {
-  const carried = Number(visit()?.getItem(CARRY_KEY) || 0);
+  const store = visit();
+  const seen = Number(store?.getItem(SEEN_KEY) || 0);
+  const carried = Number(store?.getItem(CARRY_KEY) || 0);
+  const sameVisit = seen > 0 && Date.now() - seen < AWAY_FOR;
   const toAccount = /^\/sign-(in|up)(\/|$)/i.test(window.location.pathname) && carried > 0 && Date.now() - carried < CARRY_FOR;
-  if (!toAccount) forgetGuest();
+  if (!sameVisit && !toAccount) forgetGuest();
 } catch {
   /* blocked storage: nothing was kept */
 }
+seeGuest();
 
 /** Called as a guest enters the sign-in pages (true) or leaves them without an account (false). */
 export function carryGuest(on) {
@@ -95,28 +115,36 @@ export function carryGuest(on) {
   }
 }
 
-// A page left open in the background is not loaded again when he comes back, so the clock does the same there:
-// a guest away from the page for a quarter of an hour comes back to a fresh start. (Less than that is a visit still
-// going on: he went to read a bank's page, or to look a figure up in his bank's app.)
-const AWAY_FOR = 15 * 60 * 1000;
 let hiddenAt = 0;
 try {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
       hiddenAt = Date.now();
+      seeGuest();
       return;
     }
     const away = hiddenAt ? Date.now() - hiddenAt : 0;
     hiddenAt = 0;
-    if (keeper || away < AWAY_FOR) return;
-    try {
-      if (keysOf(visit(), PREFIX).length === 0) return;
-      forgetGuest();
-    } catch {
+    if (keeper || away < AWAY_FOR) {
+      seeGuest();
       return;
     }
-    window.location.reload();
+    // back to a page that stayed open in the background for a quarter of an hour or more
+    let had = false;
+    try {
+      had = keysOf(visit(), PREFIX).some((key) => !NOTES.includes(key));
+      forgetGuest();
+    } catch {
+      had = false;
+    }
+    seeGuest();
+    if (had) window.location.reload();
   });
+  window.addEventListener("pagehide", seeGuest);
+  // A phone can drop the page without a word: the note is never more than a few seconds old.
+  setInterval(() => {
+    if (document.visibilityState === "visible") seeGuest();
+  }, 20000);
 } catch {
   /* no document: nothing to watch */
 }
@@ -157,7 +185,7 @@ export function keepAs(id) {
       const to = lasting();
       if (to && from && hasWork(from, PREFIX) && !hasWork(to, memberPrefix(next))) {
         for (const key of keysOf(to, memberPrefix(next))) to.removeItem(key);
-        for (const key of keysOf(from, PREFIX)) if (key !== CARRY_KEY) to.setItem(memberPrefix(next) + key.slice(PREFIX.length), from.getItem(key));
+        for (const key of keysOf(from, PREFIX)) if (!NOTES.includes(key)) to.setItem(memberPrefix(next) + key.slice(PREFIX.length), from.getItem(key));
       }
       for (const key of keysOf(from, PREFIX)) from.removeItem(key);
       to?.setItem(KEEPER_KEY, next);
@@ -168,6 +196,7 @@ export function keepAs(id) {
     /* full or blocked storage: he is still switched, with whatever could be kept */
   }
   keeper = next;
+  seeGuest();
   memory.clear();
   for (const listener of userListeners) listener();
   for (const listener of dataListeners) listener("*");

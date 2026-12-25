@@ -5,9 +5,12 @@
 import { SignIn, SignUp } from "@clerk/react";
 import { Link } from "wouter";
 import Logo from "@/app/components/Logo";
-import { ACCOUNTS_OPEN, AFTER_SIGN, SIGN_IN, SIGN_UP } from "@/app/lib/account";
+import { ACCOUNTS_OPEN, AFTER_SIGN, SIGN_IN, SIGN_UP, useSignReady } from "@/app/lib/account";
 
 function Frame({ title, children }) {
+  // The form is drawn only once the sign-in service's provider is around this page (25 Dec 2026: drawn one render
+  // early, the library threw and the whole page fell over).
+  const ready = useSignReady();
   return (
     <div className="min-h-screen bg-canvas px-5 py-8">
       <header className="mx-auto flex w-full max-w-[480px] items-center justify-between">
@@ -24,7 +27,11 @@ function Frame({ title, children }) {
           التسجيل يخلّي أرقامك ونتيجتك <b>محفوظة في هذا الجهاز</b> كل ما رجعت. بدون تسجيل تنمسح لما تقفل الموقع.
         </p>
         {ACCOUNTS_OPEN ? (
-          children
+          ready ? (
+            children
+          ) : (
+            <p className="py-10 text-[13.5px] font-bold text-ink-soft" role="status" data-testid="sign-loading">نحمّل نموذج التسجيل…</p>
+          )
         ) : (
           <div className="panel w-full p-6 text-center" data-testid="sign-closed">
             <p className="text-[20px] font-extrabold text-ink">التسجيل غير متاح على هذا الرابط</p>
