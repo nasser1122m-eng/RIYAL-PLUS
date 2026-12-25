@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import PageHeader from "@/app/components/PageHeader";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
 import { Input } from "@/app/components/ui/input";
-import { base44, currentUser, onUserChange } from "@/app/api/base44Client";
+import { base44, clearDeviceData, currentUser, onUserChange } from "@/app/api/base44Client";
 import { SIGN_IN, SIGN_UP, useAccount } from "@/app/lib/account";
 import { RATE_KEYS } from "@/app/lib/card-advisor.server";
 import { categoryMeta } from "@/app/lib/categories";
@@ -71,8 +71,8 @@ function Who({ account, user }) {
         {shown ? <p className="truncate text-[16px] font-extrabold text-ink">{shown}</p> : null}
         {account.email ? <p dir="ltr" className="truncate text-end text-[12.5px] text-ink-soft">{account.email}</p> : null}
       </div>
-      <Link to={DETAILS} aria-label="بياناتي" className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FFF4EC] text-ink" data-testid="account-details">
-        <MoreHorizontal className="h-5 w-5" strokeWidth={2.4} />
+      <Link to={DETAILS} aria-label="بياناتي" className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink" data-testid="account-details">
+        <MoreHorizontal className="h-6 w-6" strokeWidth={2.6} />
       </Link>
     </section>
   );
@@ -407,6 +407,22 @@ function Details({ account }) {
   const [name, setName] = useState(() => String(user.full_name || "").trim() || account.name || "");
   const [phone, setPhone] = useState(() => String(user.phone || ""));
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(null); // "delete" | "clear"
+  const [going, setGoing] = useState(false);
+  const removeAccount = async () => {
+    setGoing(true);
+    try {
+      await account.deleteAccount();
+    } catch (error) {
+      toast.error(error?.message || "ما قدرنا نحذف الحساب الآن. جرّب مرة ثانية بعد شوي.");
+      setGoing(false);
+      setAsking(null);
+    }
+  };
+  const clear = () => {
+    clearDeviceData();
+    window.location.reload();
+  };
   const save = async (event) => {
     event.preventDefault();
     const clean = name.trim().slice(0, 30);
@@ -450,6 +466,41 @@ function Details({ account }) {
       <button type="button" onClick={() => account.signOut()} className="focus-ring flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full border border-ink/[0.1] bg-white text-[14.5px] font-bold text-ink" data-testid="details-sign-out">
         <LogOut className="h-[18px] w-[18px]" /> تسجيل الخروج
       </button>
+
+      {/* 25 Dec 2026: deleting the account and clearing the device moved here from the foot of every page. */}
+      {asking === "delete" ? (
+        <div className="rounded-[24px] border border-rose/30 bg-rose-soft px-4 py-4 text-center" data-testid="delete-account-ask">
+          <p className="text-[13.5px] font-bold leading-[1.8] text-ink">ينحذف حسابك نهائياً، وتنمسح أرقامك من هذا الجهاز. ما يرجع.</p>
+          <div className="mt-3 flex justify-center gap-2">
+            <button type="button" onClick={removeAccount} disabled={going} className="focus-ring min-h-[46px] rounded-full bg-rose px-6 text-[13.5px] font-bold text-white disabled:opacity-60" data-testid="delete-account-yes">
+              {going ? "نحذف…" : "احذف حسابي"}
+            </button>
+            <button type="button" onClick={() => setAsking(null)} disabled={going} className="focus-ring min-h-[46px] rounded-full bg-white px-6 text-[13.5px] font-bold text-ink">
+              لا
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setAsking("delete")} className="focus-ring flex min-h-[48px] w-full items-center justify-center rounded-full text-[13.5px] font-bold text-rose" data-testid="delete-account">
+          احذف حسابي
+        </button>
+      )}
+
+      {asking === "clear" ? (
+        <p className="flex flex-wrap items-center justify-center gap-2 text-center text-[12.5px] leading-[1.8] text-ink-soft" data-testid="clear-data-ask">
+          <span>ينمسح صرفك وبطاقاتك والتزاماتك وخطتك من هذا الجهاز، وحسابك يبقى.</span>
+          <button type="button" onClick={clear} className="focus-ring min-h-[44px] rounded-full bg-rose px-5 text-[12.5px] font-bold text-white" data-testid="clear-data-yes">
+            امسح
+          </button>
+          <button type="button" onClick={() => setAsking(null)} className="focus-ring min-h-[44px] rounded-full bg-white px-5 text-[12.5px] font-bold text-ink shadow-soft">
+            لا
+          </button>
+        </p>
+      ) : (
+        <button type="button" onClick={() => setAsking("clear")} className="focus-ring mx-auto flex min-h-[44px] items-center rounded-full px-2 text-[12px] font-bold text-ink-faint underline underline-offset-4" data-testid="clear-data">
+          امسح بياناتي من هذا الجهاز
+        </button>
+      )}
     </div>
   );
 }

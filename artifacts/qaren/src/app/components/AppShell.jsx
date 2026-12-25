@@ -5,38 +5,26 @@
 // his result lasts for the visit and offers to keep it, and tells a member whose account is keeping it.
 import { useState } from "react";
 import { Link, useRouterState } from "@/app/shim/router";
-import { CreditCard, LogOut, Repeat, Save, ShieldCheck, Trash2, UserRound } from "lucide-react";
-import { toast } from "sonner";
+import { CreditCard, Repeat, Save, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import Logo from "@/app/components/Logo";
 import { clearDeviceData } from "@/app/api/base44Client";
 import { SIGN_IN, SIGN_UP, useAccount } from "@/app/lib/account";
 import { cn } from "@/app/lib/utils";
 
 const NAV = [
+  // 25 Dec 2026: who he is, and his plan for what he spends (pages/account.jsx). First, so it sits on the right.
+  { to: "/account", label: "حسابي", short: "حسابي", Icon: UserRound },
   { to: "/cards", label: "مستشار البطاقات", short: "البطاقات", Icon: CreditCard },
   { to: "/subscriptions", label: "الاشتراكات", short: "الاشتراكات", Icon: Repeat },
-  // 25 Dec 2026: who he is, and his plan for what he spends (pages/account.jsx).
-  { to: "/account", label: "حسابي", short: "حسابي", Icon: UserRound },
 ];
 
 /** Says where his figures are kept and for how long, offers to keep them, and clears them when he asks twice. */
 function DeviceData({ className }) {
   const account = useAccount();
-  const [asking, setAsking] = useState(null); // "clear" | "delete"
-  const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(null); // "clear"
   const clear = () => {
     clearDeviceData();
     window.location.reload();
-  };
-  const remove = async () => {
-    setBusy(true);
-    try {
-      await account.deleteAccount();
-    } catch (error) {
-      toast.error(error?.message || "ما قدرنا نحذف الحساب الآن. جرّب مرة ثانية بعد شوي.");
-      setBusy(false);
-      setAsking(null);
-    }
   };
   const quiet = "focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-1 text-[12px] font-bold text-ink-soft underline underline-offset-4";
   return (
@@ -68,23 +56,11 @@ function DeviceData({ className }) {
             لا
           </button>
         </p>
-      ) : asking === "delete" ? (
-        <p className="mt-1.5 flex flex-wrap items-center gap-2" data-testid="delete-account-ask">
-          <span>ينحذف حسابك نهائياً، وتنمسح أرقامك من هذا الجهاز. ما يرجع.</span>
-          <button type="button" onClick={remove} disabled={busy} className="focus-ring min-h-[44px] rounded-full bg-rose px-5 text-[12.5px] font-bold text-white disabled:opacity-60" data-testid="delete-account-yes">
-            {busy ? "نحذف…" : "احذف حسابي"}
-          </button>
-          <button type="button" onClick={() => setAsking(null)} disabled={busy} className="focus-ring min-h-[44px] rounded-full bg-white px-5 text-[12.5px] font-bold text-ink shadow-soft">
-            لا
-          </button>
-        </p>
-      ) : (
+
+      ) : account.signedIn ? null : (
+        // 25 Dec 2026: a member's way out, clearing and deleting are in «بياناتي» (pages/account.jsx), not here.
         <p className="mt-1 flex flex-wrap items-center gap-x-4">
-          {account.signedIn ? (
-            <button type="button" onClick={() => account.signOut()} className={quiet} data-testid="sign-out">
-              <LogOut className="h-3.5 w-3.5" /> خروج
-            </button>
-          ) : account.open ? (
+          {account.open ? (
             <>
               <Link to={`~${SIGN_UP}`} className={cn(quiet, "text-brand-deep")} data-testid="device-sign-up">
                 <Save className="h-3.5 w-3.5" /> سجّل واحفظها
@@ -97,11 +73,6 @@ function DeviceData({ className }) {
           <button type="button" onClick={() => setAsking("clear")} className={quiet} data-testid="clear-data">
             <Trash2 className="h-3.5 w-3.5" /> امسح بياناتي
           </button>
-          {account.signedIn && (
-            <button type="button" onClick={() => setAsking("delete")} className={quiet} data-testid="delete-account">
-              احذف حسابي
-            </button>
-          )}
         </p>
       )}
     </div>
