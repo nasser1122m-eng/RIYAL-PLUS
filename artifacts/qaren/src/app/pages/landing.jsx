@@ -386,7 +386,14 @@ export default function Landing() {
                 يرجع لك <span className={`${warm} inline-block pb-2`}>ريال+</span>
               </p>
             </Focus>
-            <p className="relative mt-14 flex justify-center gap-5 text-[13px] text-white/45">
+            {/* 25 Dec 2026, a team member: the address people write to, at the foot of the front page. */}
+            <p className="relative mt-14 text-[14px] text-white/60" data-testid="contact">
+              للتواصل:{" "}
+              <a href="mailto:contact@riyalplus.org" dir="ltr" className={`inline-flex min-h-[44px] items-center font-bold text-white underline underline-offset-4 ${focus}`} data-testid="contact-email">
+                contact@riyalplus.org
+              </a>
+            </p>
+            <p className="relative mt-2 flex justify-center gap-5 text-[13px] text-white/45">
               <Link href="/privacy" className={`inline-flex min-h-[44px] min-w-[44px] items-center underline underline-offset-4 ${focus}`}>الخصوصية</Link>
               <Link href="/terms" className={`inline-flex min-h-[44px] min-w-[44px] items-center underline underline-offset-4 ${focus}`}>الشروط</Link>
             </p>
