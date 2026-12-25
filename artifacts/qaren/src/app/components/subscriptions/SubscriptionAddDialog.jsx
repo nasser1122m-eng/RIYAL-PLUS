@@ -18,6 +18,20 @@ const CYCLES = [
   { value: "weekly", label: "أسبوعي" },
 ];
 
+// How people write these names in Arabic, for a name typed under «غير ذلك» (the catalogue's own words are the Latin
+// ones a bank statement shows).
+const TYPED = {
+  canva: "كانفا",
+  "microsoft-365": "مايكروسوفت اوفيس وورد",
+  "google-one": "قوقل جوجل ون تخزين",
+  icloud: "ايكلاود اي كلاود تخزين ابل",
+  "ps-plus": "بلايستيشن بلاي ستيشن سوني",
+  xbox: "اكس بوكس",
+  "amazon-prime": "امازون برايم",
+  "noon-one": "نون ون",
+  adobe: "ادوبي فوتوشوب",
+};
+
 const plain = (text) => String(text || "").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/\s+/g, " ").trim();
 
 /** `kind` is one of COMMITMENT_KINDS, or null while the sheet is closed. */
@@ -48,6 +62,12 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
   const shown = choices.filter((row) => !asked || plain(`${row.label} ${row.words || ""}`).includes(asked));
   const picking = choices.length > 1 && !choice;
   const free = choices.length === 0;
+  // 25 Dec 2026, the owner: «اي التزام ينحط لازم فيه توفير الا لو مرة ما فيه». A tester typed «Canva» under «غير ذلك»
+  // and was told we hold no price for it, while its published price is in the catalogue (the kinds of software,
+  // storage, games and memberships are off the list he picks from, not out of the catalogue). A name he types here
+  // is looked up among every plan we hold; picked, the commitment is that plan and the engine weighs it as any other.
+  const typed = plain(name);
+  const known = free && kind?.id === "other" && !choice && typed.length >= 2 ? all.filter((row) => plain(`${row.label} ${row.words || ""} ${TYPED[String(row.key).split(":")[1]] || ""}`).includes(typed)).slice(0, 6) : [];
 
   const pick = (row) => {
     setChoice(row);
@@ -80,7 +100,8 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
           <DialogDescription className="text-[12.5px] leading-relaxed">
             {picking && "اختر باقتك من القائمة، ونشوف لك إذا فيه أرخص."}
             {!picking && !free && "اكتب كم تدفع، ونشوف لك إذا فيه أرخص."}
-            {free && "ما عندنا أسعار لهذا النوع بعد. نكتبه ونتابعه معك، بدون اقتراح بديل."}
+            {free && kind?.id === "other" && "اكتب اسمه. إذا عندنا أسعاره نشوف لك أرخص، وإذا ما عندنا نكتبه ونتابعه معك."}
+            {free && kind?.id !== "other" && "ما عندنا أسعار لهذا النوع بعد. نكتبه ونتابعه معك، بدون اقتراح بديل."}
           </DialogDescription>
         </DialogHeader>
 
@@ -106,7 +127,7 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
 
         {!picking && (
           <>
-            {choice && choices.length > 1 && (
+            {choice && (choices.length > 1 || free) && (
               <button type="button" onClick={() => setChoice(null)} className="focus-ring flex w-full items-center justify-between gap-3 rounded-2xl bg-[#FFF4EC] px-3.5 py-3 text-start" data-testid="add-sub-known">
                 <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-bold text-ink">
                   <Check className="h-4 w-4 shrink-0 text-[#1F8A5B]" />
@@ -116,11 +137,22 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
               </button>
             )}
 
-            {free && (
+            {free && !choice && (
               <label className="block">
                 <span className="eyebrow">الاسم</span>
                 <Input value={name} onChange={(event) => setName(event.target.value)} placeholder={kind?.id === "meals" ? "مثال: اشتراك وجبات صحية" : "مثال: قسط، اشتراك، رسوم"} className="mt-2 h-11 rounded-2xl font-semibold" data-testid="add-sub-name" />
               </label>
+            )}
+            {known.length > 0 && (
+              <div className="space-y-1.5" data-testid="add-sub-known-matches">
+                <p className="text-[11.5px] font-bold text-ink-soft">نعرف أسعار هذي. اختر اللي عندك:</p>
+                {known.map((row) => (
+                  <button key={row.key} type="button" onClick={() => pick(row)} className="focus-ring flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl bg-[#FFF4EC] px-3.5 py-2.5 text-start">
+                    <span className="min-w-0 truncate text-[13px] font-bold text-ink">{row.label}</span>
+                    {row.amount != null && <span className="num shrink-0 text-[12.5px] font-bold text-ink-soft">{money(row.amount, { decimals: 2 })}</span>}
+                  </button>
+                ))}
+              </div>
             )}
 
             <label className="block">
