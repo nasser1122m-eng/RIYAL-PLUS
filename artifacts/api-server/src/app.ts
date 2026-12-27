@@ -172,7 +172,11 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
     ["/rayyan", "/my-wallet"],
     ["/v2", "/"],
   ];
-  const knownNow = new Set(["", "app", "privacy", "terms"]);
+  // 27 Dec 2026: «sign-in» and «sign-up» are pages of the new site since 24 Dec (registration), but were left out of
+  // this list while they sit in the older site's list below. So a full load of either (the form's page loaded again,
+  // its link opened directly, a return from the sign-in service) was sent to the front page. Measured on the live
+  // site from the owner's browser: both answered with a redirect to «/».
+  const knownNow = new Set(["", "app", "privacy", "terms", "sign-in", "sign-up"]);
   app.get(/^(?!\/api(\/|$)).*/, (req, res, next) => {
     // 9 Dec 2026 (the owner: the new site replaces the old one): the site is now a front page and the app under
     // «/app». Every address of the older site opens the front page, with a temporary redirect.
