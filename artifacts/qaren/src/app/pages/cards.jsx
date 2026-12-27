@@ -14,7 +14,7 @@ import { base44 } from "@/app/api/base44Client";
 import { Button } from "@/app/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
 import { useServerData } from "@/app/hooks/useServerData";
-import { getCardsPage } from "@/app/lib/cards-page-fns";
+import { getCardsPage, REWARDS_SOON } from "@/app/lib/cards-page-fns";
 import { categoryMeta } from "@/app/lib/categories";
 import { fmtDate, money } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
@@ -188,7 +188,7 @@ function SpendDialog({ open, spend, onClose, onSave }) {
   );
 }
 
-/** The kinds of return he chooses between. */
+/** The kinds of return he chooses between. A kind in REWARDS_SOON is shown with «قريباً» and cannot be chosen. */
 const REWARDS = [
   { id: "cashback", label: "كاش باك" },
   { id: "points", label: "نقاط" },
@@ -267,9 +267,10 @@ function CardsPage() {
   const bankCount = new Set(catalog.map((card) => card.issuer)).size;
   const [reward, setReward] = useState("cashback");
   useEffect(() => {
-    if (data?.reward) setReward(data.reward);
+    if (data?.reward) setReward(REWARDS_SOON.includes(data.reward) ? "cashback" : data.reward);
   }, [data?.reward]);
   const pickReward = (id) => {
+    if (REWARDS_SOON.includes(id)) return;
     setReward(id);
     base44.auth.updateMe({ card_reward: id }).catch(() => {});
   };
@@ -327,18 +328,30 @@ function CardsPage() {
               </>
             )}
             <div className="mt-4 grid grid-cols-3 gap-1.5 rounded-full bg-[#FFF4EC] p-1.5 text-center" role="group" aria-label="نوع العائد" data-testid="reward-box">
-              {REWARDS.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  aria-pressed={reward === option.id}
-                  onClick={() => pickReward(option.id)}
-                  className={cn("focus-ring min-h-[44px] rounded-full px-2 text-[12.5px] font-bold transition-colors", reward === option.id ? "bg-brand text-white shadow-[0_8px_18px_rgba(243,107,79,0.3)]" : "text-ink-soft")}
-                  data-testid={`reward-${option.id}`}
-                >
-                  {option.label}
-                </button>
-              ))}
+              {REWARDS.map((option) => {
+                const soon = REWARDS_SOON.includes(option.id);
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    disabled={soon}
+                    aria-pressed={soon ? undefined : reward === option.id}
+                    onClick={() => pickReward(option.id)}
+                    className={cn(
+                      "focus-ring min-h-[44px] rounded-full px-2 text-[12.5px] font-bold leading-tight transition-colors",
+                      soon ? "cursor-not-allowed py-1 text-ink-soft" : reward === option.id ? "bg-brand text-white shadow-[0_8px_18px_rgba(243,107,79,0.3)]" : "text-ink-soft",
+                    )}
+                    data-testid={`reward-${option.id}`}
+                  >
+                    {option.label}
+                    {soon && (
+                      <span className="mt-0.5 block text-[11.5px] font-bold text-brand-deep" data-testid={`reward-${option.id}-soon`}>
+                        قريباً
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </section>
 

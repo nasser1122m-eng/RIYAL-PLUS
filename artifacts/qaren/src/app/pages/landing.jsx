@@ -27,7 +27,9 @@ const STAGE = "#1E161C"; // the site's ink, deepened for the stage
 const SCENES = [
   {
     title: ["أفضل بطاقة", "لصرفك"],
-    body: "اكتب كم تصرف بالشهر، واختر العائد اللي تبيه: كاش باك، نقاط، أو أميال. نقارن 156 بطاقة ونطلّع لك الأنسب، وتقارنها مع بطاقاتك.",
+    // 27 Dec 2026: points and miles are held back as «قريباً» (cards-page-fns.js, REWARDS_SOON), so the line promises
+    // the cashback answer only. Before: «واختر العائد اللي تبيه: كاش باك، نقاط، أو أميال. نقارن 156 بطاقة».
+    body: "اكتب كم تصرف بالشهر، ونطلّع لك أفضل بطاقة كاش باك لصرفك، وتقارنها مع بطاقاتك. مقارنة النقاط والأميال قريباً.",
     shot: "/landing/app-cards.jpg",
     alt: "صورة من التطبيق، مثال: صرف 6,800 بالشهر، وأفضل بطاقتين له",
     light: "rgba(243,107,79,0.5)",
@@ -43,7 +45,8 @@ const SCENES = [
 
 // What is in our base today, read from the banks' and companies' own pages.
 const BASE = [
-  [156, "بطاقة نقارنها"],
+  // 27 Dec 2026: «بطاقة نقارنها» before. While points and miles are held back, the ranking is among cashback cards.
+  [156, "بطاقة في قاعدتنا"],
   [21, "بنك وجهة"],
   [91, "باقة بسعرها"],
 ];

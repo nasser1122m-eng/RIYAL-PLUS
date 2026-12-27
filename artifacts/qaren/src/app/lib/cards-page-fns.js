@@ -17,6 +17,12 @@ const rateOf = (card, key) => Number(card[`reward_${key}`] || 0);
 const round = (n) => Math.round(Number(n) || 0);
 const pad = (n) => String(n).padStart(2, "0");
 
+/** Kinds of return whose answer is held back for now. 27 Dec 2026, the owner: «let the points and miles result in
+ *  the website, to be soon till we fix it». Why: 74 of the 81 points cards have no published riyal value for a
+ *  point, so only 7 were ranked, and the order of the miles cards was not reviewed. The sums below still run for
+ *  both kinds, so emptying this list brings them back as they were. */
+export const REWARDS_SOON = ["points", "miles"];
+
 /** The next day of the month `day` falls on, from today, and how many days away it is. */
 function nextDue(day) {
   const d = Number(day);
@@ -255,7 +261,8 @@ export const getCardsPage = createServerFn({ method: "GET" })
       best,
       // How many cards of each kind the catalogue holds, and how many points cards have a published point value.
       kinds: { cashback: count("cashback"), points: count("points"), miles: count("miles"), pointsValued: catalog.filter((card) => card.reward_kind === "points" && card.riyal_known && card.is_active !== false).length },
-      reward: ["cashback", "points", "miles"].includes(user.card_reward) ? user.card_reward : "cashback",
+      // A kind held back as «قريباً» is not opened, even for someone who chose it before it was held back.
+      reward: ["cashback", "points", "miles"].includes(user.card_reward) && !REWARDS_SOON.includes(user.card_reward) ? user.card_reward : "cashback",
       catalog,
     };
   });
