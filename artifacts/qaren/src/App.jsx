@@ -23,6 +23,7 @@ import Start from "@/app/pages/start";
 import { base44, currentUser } from "@/app/api/base44Client";
 import { isTeam, journeyOf } from "@/app/lib/journey";
 import { noteMove } from "@/app/lib/back";
+import { watchPresses } from "@/app/lib/track";
 
 // The name each page shows in the browser's tab, in its history and when the link is shared. The two sections of
 // the app name themselves (Page, below). 23 Dec 2026: the front page, the start and the legal pages named
@@ -113,6 +114,8 @@ export default function App() {
   // A browser of the team's, opened once with ?team=1 on any page, is remembered as such: its tries are not counted.
   useEffect(() => {
     isTeam();
+    // Presses worth a count (the price, sign-up, a bank's or a company's link) go to the visits counter by name.
+    return watchPresses();
   }, []);
 
   const [path] = useLocation();

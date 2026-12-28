@@ -3,6 +3,7 @@
 // both, and the way to the details. This file holds what the journey works out and the anonymous counter.
 import { RATE_KEYS } from "@/app/lib/card-advisor.server";
 import { groupAlternatives, savingsRows } from "@/app/lib/subscription-metrics";
+import { trackCount } from "@/app/lib/track";
 
 /** The steps, in order. */
 export const STEPS = ["name", "spend", "cards", "subs", "total"];
@@ -103,6 +104,10 @@ export function isTeam() {
  * the step's name. Never his name, a figure, a card or a commitment. The page never waits on it.
  */
 export function count(name, data = {}) {
+  // The same step or press, by name alone, for the visits counter's dashboard (lib/track.js). The team's mark is
+  // read first, so a browser opened with ?team=1 is left out from its first count on.
+  isTeam();
+  trackCount(name, data);
   try {
     const visitor = visitorId();
     if (!visitor) return;

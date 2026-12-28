@@ -15,6 +15,7 @@ import { arSA } from "@clerk/localizations";
 import { useLocation } from "wouter";
 import { carryGuest, clearDeviceData, keepAs, keeperId } from "@/app/api/base44Client";
 import { clerkKeyFor } from "@/lib/clerk-key";
+import { noteSignPage, trackMember } from "@/app/lib/track";
 
 const configured = (import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || "").trim();
 const host = typeof window === "undefined" ? "" : window.location.hostname;
@@ -86,7 +87,10 @@ function Keeper({ path, children }) {
   }, []);
   useEffect(() => {
     if (!isLoaded) return;
+    const before = keeperId();
     keepAs(isSignedIn ? userId : null);
+    // An account took this browser just now: one count, by name alone, for the visits counter (lib/track.js).
+    if (isSignedIn && userId && before !== userId) trackMember();
     setWho(keeperId());
   }, [isLoaded, isSignedIn, userId]);
   // The device says a member was here. His figures are not drawn until the sign-in service says he still is
@@ -113,6 +117,7 @@ export function AccountProvider({ children }) {
   const wanted = stays || onSignPage(path);
   useEffect(() => {
     if (onSignPage(path)) setStays(true);
+    noteSignPage(path);
     // A guest's figures do not outlive a page load, except on these pages: the sign-in service may send him out
     // to another site and back before his account exists to take them.
     carryGuest(onSignPage(path));
