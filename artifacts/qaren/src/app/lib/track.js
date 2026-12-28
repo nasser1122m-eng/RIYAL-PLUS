@@ -54,11 +54,46 @@ const team = () => {
   }
 };
 
-/** Sends one name to the visits counter, if it is on this page. Never throws, never waits. */
+// The counter's script is the last one in the page's head, after the site's own. On a full load of the start, the
+// first step is drawn before that script has run, and its name had nowhere to go (measured on the live site,
+// 28 Dec 2026: «1 بدأ الرحلة» was not sent on a direct load, «2 وصل الصرف» was). So a name that comes too early
+// is held, in order, for up to ten seconds, and sent when the counter is there. If it never comes, it is dropped.
+const HOLD_FOR = 10000;
+const LOOK_EVERY = 250;
+const held = [];
+let looking = null;
+
+const ready = () => typeof window.umami?.track === "function";
+const send = (name) => {
+  try {
+    window.umami.track(name);
+  } catch {
+    /* a count that cannot be sent is dropped */
+  }
+};
+const look = () => {
+  if (looking) return;
+  let waited = 0;
+  looking = setInterval(() => {
+    waited += LOOK_EVERY;
+    if (ready()) while (held.length) send(held.shift());
+    if (!held.length || waited >= HOLD_FOR) {
+      held.length = 0;
+      clearInterval(looking);
+      looking = null;
+    }
+  }, LOOK_EVERY);
+};
+
+/** Sends one name to the visits counter, if it is on this page. Never throws, never makes the page wait. */
 export function track(name) {
   try {
     if (!name || typeof window === "undefined" || team()) return;
-    window.umami?.track?.(String(name).slice(0, 50));
+    const text = String(name).slice(0, 50);
+    // Nothing held: straight to the counter. Something held: behind it, so the order of the journey is kept.
+    if (ready() && !held.length) return send(text);
+    if (held.length < 20) held.push(text);
+    look();
   } catch {
     /* a count that cannot be sent is dropped */
   }
