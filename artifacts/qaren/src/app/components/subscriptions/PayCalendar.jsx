@@ -8,7 +8,9 @@
 // A commitment is on the calendar once it has a date. Any day can be tapped: it shows what is paid that day and
 // lets him put a commitment that has no day yet on it, so the calendar fills from the calendar itself.
 import { useMemo, useState } from "react";
-import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { BellRing, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { toast } from "sonner";
+import { REMIND_DAYS, paysIcs } from "@/lib/pay-ics";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
 import { DATE_LOCALE, money } from "@/app/lib/format";
 import Mark, { hasLogo } from "@/app/components/subscriptions/Mark";
@@ -43,6 +45,26 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit }) {
   const thisMonth = view.year === now.year && view.month === now.month;
   const cells = useMemo(() => monthGrid(view.year, view.month), [view.year, view.month]);
   const undated = subs.filter((sub) => !parts(sub.next_renewal));
+  const dated = subs.filter((sub) => parts(sub.next_renewal));
+
+  /** Hands his phone a calendar file of the commitments that have a day. */
+  const remind = () => {
+    const ics = paysIcs(dated, today);
+    if (!ics) return;
+    try {
+      const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "riyalplus.ics";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      toast.success("افتح الملف وأضفه لتقويمك");
+    } catch {
+      toast.error("ما قدرنا نجهّز ملف التقويم. جرّب مرة ثانية.");
+    }
+  };
 
   /** What is paid on each day of the month in view. */
   const byDay = useMemo(() => {
@@ -161,6 +183,19 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit }) {
               </span>
             </p>
             <p className="mt-1 text-[12px] leading-[1.8] text-ink-soft">اضغط اليوم اللي ينسحب فيه من التقويم، وحطّه عليه.</p>
+          </div>
+        )}
+
+        {/* 28 Dec 2026, a team member: a way from this calendar to his own, which reminds him as a day comes near.
+            The file is made here in his browser (lib/pay-ics.ts) and handed to his phone's calendar. */}
+        {dated.length > 0 && (
+          <div className="mt-3 border-t border-ink/[0.07] pt-3.5" data-testid="remind">
+            <button type="button" onClick={remind} className="btn-soft focus-ring min-h-[48px] w-full gap-2" data-testid="remind-add">
+              <BellRing className="h-4 w-4" aria-hidden="true" /> ذكّرني قبل كل دفعة
+            </button>
+            <p className="mt-2 text-center text-[11.5px] leading-[1.8] text-ink-faint">
+              {dated.length === 1 ? "يضيف التزامك" : dated.length === 2 ? "يضيف التزامين" : dated.length <= 10 ? `يضيف ${dated.length} التزامات` : `يضيف ${dated.length} التزام`} لتقويم جوالك، وينبّهك قبل الموعد بـ{REMIND_DAYS} أيام وفي يومه.
+            </p>
           </div>
         )}
       </section>
