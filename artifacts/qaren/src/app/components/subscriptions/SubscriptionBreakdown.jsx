@@ -10,10 +10,10 @@ export default function SubscriptionBreakdown({ rows, total }) {
     <section className="rounded-[30px] bg-ink p-7 text-white sm:px-8">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-extrabold tracking-[0.04em] text-[#FFD98A]">أين تذهب الأموال</p>
-          <h2 className="mt-1 text-[19px] font-extrabold">التكلفة الشهرية حسب الفئة</h2>
+          <p className="text-[13px] font-extrabold tracking-[0.04em] text-[#FFD98A]">أين تذهب الأموال</p>
+          <h2 className="mt-1 text-[20px] font-extrabold">التكلفة الشهرية حسب الفئة</h2>
         </div>
-        <span className="num rounded-full bg-white/[0.12] px-3.5 py-1.5 text-[12.5px] font-bold">
+        <span className="num rounded-full bg-white/[0.12] px-3.5 py-1.5 text-[13px] font-bold">
           {money(total, { decimals: 2 })} / شهر
         </span>
       </div>
@@ -24,7 +24,7 @@ export default function SubscriptionBreakdown({ rows, total }) {
           const share = total ? Math.round((row.monthly / total) * 100) : 0;
           return (
             <div key={row.category}>
-              <div className="flex justify-between gap-2.5 text-[13px] font-bold">
+              <div className="flex justify-between gap-2.5 text-[15px] font-bold">
                 <span className="min-w-0 truncate">
                   {meta.label}{" "}
                   <small className="font-medium text-[#D9C9D0]">

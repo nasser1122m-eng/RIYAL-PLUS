@@ -9,9 +9,9 @@ export default function SavingsOpportunities({ rows, savingTotal, onFindCheaper,
     <section className="rounded-[34px] border-2 border-[#ffd0c2] bg-white p-7 shadow-[0_14px_40px_rgba(243,107,79,0.12)] sm:px-9">
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div className="min-w-0">
-          <p className="text-[11px] font-extrabold text-ink-faint">بدائل أرخص</p>
-          <h2 className="mt-1 text-[22px] font-black text-ink sm:text-[24px]">ادفع أقل مقابل الشيء نفسه</h2>
-          <p className="mt-1.5 max-w-[54ch] text-[13px] leading-[1.7] text-ink-soft">
+          <p className="text-[13px] font-extrabold text-ink-faint">بدائل أرخص</p>
+          <h2 className="mt-1 text-[24px] font-black text-ink sm:text-[24px]">ادفع أقل مقابل الشيء نفسه</h2>
+          <p className="mt-1.5 max-w-[54ch] text-[15px] leading-[1.7] text-ink-soft">
             {savingTotal > 0
               ? "التحويل إلى الخطط الأرخص التي وجدناها يوفّر في جيبك:"
               : "نقارن كل اشتراك متكرر بخطط أرخص متاحة في السعودية."}
@@ -19,7 +19,7 @@ export default function SavingsOpportunities({ rows, savingTotal, onFindCheaper,
           {savingTotal > 0 && (
             <div className="mt-3 inline-flex items-baseline gap-2 rounded-[20px] bg-[#FFD98A] px-4 py-2 [animation:bloom_2.4s_ease-out_both]">
               <b className="num text-[26px] font-black leading-[1.1] text-ink">{money(savingTotal)}</b>
-              <span className="text-[12.5px] font-bold text-ink">توفير سنوي متاح</span>
+              <span className="text-[13px] font-bold text-ink">توفير سنوي متاح</span>
             </div>
           )}
         </div>
@@ -30,7 +30,7 @@ export default function SavingsOpportunities({ rows, savingTotal, onFindCheaper,
       </div>
 
       {rows.length === 0 ? (
-        <p className="mt-5 rounded-[20px] bg-[#FFF4EC] px-4 py-4 text-[13px] leading-[1.8] text-ink-soft">
+        <p className="mt-5 rounded-[20px] bg-[#FFF4EC] px-4 py-4 text-[15px] leading-[1.8] text-ink-soft">
           لم تتم أي مقارنة بعد. شغّل الفحص وسنسعّر خططاً أرخص لخدماتك الأغلى.
         </p>
       ) : (
@@ -41,15 +41,15 @@ export default function SavingsOpportunities({ rows, savingTotal, onFindCheaper,
               className="flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-[22px] bg-[#FFF4EC] px-4 py-4 sm:flex-nowrap sm:gap-4"
             >
               <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
-                <b className="block text-[14px] font-extrabold text-ink sm:truncate">{sub.name}</b>
-                <small className="num text-[12px] text-ink-faint">
+                <b className="block text-[15px] font-extrabold text-ink sm:truncate">{sub.name}</b>
+                <small className="num text-[13px] text-ink-faint">
                   {money(monthlyOf(sub), { decimals: 2 })} / شهر حالياً
                 </small>
               </div>
               <ArrowLeft className="hidden h-[22px] w-[22px] shrink-0 text-brand sm:block" strokeWidth={2.6} />
               <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
-                <b className="block text-[14px] font-extrabold text-brand-deep sm:truncate">{best.name}</b>
-                <small className="num text-[12px] text-ink-faint">
+                <b className="block text-[15px] font-extrabold text-brand-deep sm:truncate">{best.name}</b>
+                <small className="num text-[13px] text-ink-faint">
                   {Number(best.price) > 0 ? `${money(best.price, { decimals: 2 })} / شهر` : "بدون دفع إضافي"}
                 </small>
               </div>
@@ -59,7 +59,7 @@ export default function SavingsOpportunities({ rows, savingTotal, onFindCheaper,
               <button
                 type="button"
                 onClick={() => onFindCheaper(sub)}
-                className="focus-ring shrink-0 rounded-full bg-white px-4 py-2 text-[12.5px] font-bold text-brand-deep shadow-[0_2px_8px_rgba(56,45,54,0.1)] transition-colors hover:bg-brand hover:text-white active:bg-[#d14d32]"
+                className="focus-ring shrink-0 rounded-full bg-white px-4 py-2 text-[13px] font-bold text-brand-deep shadow-[0_2px_8px_rgba(56,45,54,0.1)] transition-colors hover:bg-brand hover:text-on-brand active:bg-[#f68c75]"
               >
                 عرض الخيارات
               </button>

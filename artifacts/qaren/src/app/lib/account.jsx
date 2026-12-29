@@ -15,6 +15,7 @@ import { arSA } from "@clerk/localizations";
 import { useLocation } from "wouter";
 import { carryGuest, clearDeviceData, keepAs, keeperId } from "@/app/api/base44Client";
 import { clerkKeyFor } from "@/lib/clerk-key";
+import { noteSignPage, trackMember } from "@/app/lib/track";
 
 const configured = (import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || "").trim();
 const host = typeof window === "undefined" ? "" : window.location.hostname;
@@ -37,7 +38,7 @@ export const ACCOUNTS_OPEN = usableKey(configured) && !/\.(trycloudflare\.com|on
 export const SIGN_IN = "/sign-in";
 export const SIGN_UP = "/sign-up";
 /** Where he lands once signed in: his result. */
-export const AFTER_SIGN = "/app/cards";
+export const AFTER_SIGN = "/app/home";
 
 const look = {
   cssLayerName: "clerk",
@@ -86,7 +87,10 @@ function Keeper({ path, children }) {
   }, []);
   useEffect(() => {
     if (!isLoaded) return;
+    const before = keeperId();
     keepAs(isSignedIn ? userId : null);
+    // An account took this browser just now: one count, by name alone, for the visits counter (lib/track.js).
+    if (isSignedIn && userId && before !== userId) trackMember();
     setWho(keeperId());
   }, [isLoaded, isSignedIn, userId]);
   // The device says a member was here. His figures are not drawn until the sign-in service says he still is
@@ -95,7 +99,7 @@ function Keeper({ path, children }) {
   if (who && !isLoaded && !waited && /^\/app(\/|$)/.test(path)) {
     return (
       <div className="grid min-h-screen place-items-center bg-canvas px-6" role="status" data-testid="account-checking">
-        <p className="text-[14px] font-bold text-ink-soft">نتأكد من حسابك…</p>
+        <p className="text-[15px] font-bold text-ink-soft">نتأكد من حسابك…</p>
       </div>
     );
   }
@@ -109,10 +113,11 @@ export function AccountProvider({ children }) {
   // inside the site. In that render the form stood outside the provider and the library threw («SignUp can only
   // be used within the <ClerkProvider />»): the page fell over for every guest who pressed «سجّل». The page he is
   // on is read in the render itself now, so the provider is there with the form.
-  const [stays, setStays] = useState(() => Boolean(keeperId()) || onSignPage(path));
+  const [stays, setStays] = useState(() => Boolean(keeperId()) || sessionSeen() || onSignPage(path));
   const wanted = stays || onSignPage(path);
   useEffect(() => {
     if (onSignPage(path)) setStays(true);
+    noteSignPage(path);
     // A guest's figures do not outlive a page load, except on these pages: the sign-in service may send him out
     // to another site and back before his account exists to take them.
     carryGuest(onSignPage(path));
@@ -174,6 +179,18 @@ function useOpenAccount() {
  */
 /** Whether the sign-in service's provider is around the page: its forms and hooks throw outside it. */
 export const useSignReady = () => useContext(Mounted);
+
+// The sign-in service leaves a small cookie on this site that says when a session was last made («0» after signing
+// out). 29 Dec 2026: a browser that carries a session but not this site's own mark of a member (cleared storage,
+// say) was treated as a guest's: offered «سجّل», then sent straight back by the service. With the cookie read, the
+// service is asked at once, and he is known for the member he is. Only the cookie's presence is read, never kept.
+function sessionSeen() {
+  try {
+    return /(?:^|;\s*)__client_uat[^=;]*=[1-9]/.test(document.cookie);
+  } catch {
+    return false;
+  }
+}
 
 export function useAccount() {
   const mounted = useContext(Mounted);

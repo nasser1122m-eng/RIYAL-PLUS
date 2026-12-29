@@ -4,7 +4,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error the engine is plain JavaScript
-import { allocate, feesMonthly, suggestWallet } from "../app/lib/cards-engine.js";
+import { PLACE_KEYS, allocate, feesMonthly, payGuide, suggestWallet } from "../app/lib/cards-engine.js";
 // @ts-expect-error plain JavaScript
 import { CARD_TERMS } from "../app/lib/card-terms.js";
 
@@ -122,5 +122,78 @@ describe("the cards engine: the wallet it suggests", () => {
   it("suggests nothing when no card leaves him a riyal after its fee", () => {
     assert.deepEqual(suggestWallet([card("dear", 1, 5000)], monthly, {}), []);
     assert.deepEqual(suggestWallet([card("debit", 3, 0, { card_type: "debit" })], monthly, {}), []);
+  });
+});
+
+describe("the cards engine: where to pay", () => {
+  const food = card("food-card", { groceries: 5, dining: 5, other: 0.5 });
+  const flat = card("flat-card", 1);
+  const monthly = spend({ groceries: 2000, dining: 1000, other: 3000 });
+  const guide = payGuide([food, flat], monthly, {});
+  const at = (key: string) => guide.find((row: { key: string }) => row.key === key);
+
+  it("names one card for every place, in the page's order", () => {
+    assert.deepEqual(guide.map((row: { key: string }) => row.key), PLACE_KEYS);
+  });
+
+  it("agrees with the wallet's own split for the kinds he spends on", () => {
+    const rows = allocate([food, flat], monthly, {}).rows;
+    for (const row of rows) {
+      assert.equal(at(row.key).slug, row.slug);
+      assert.equal(at(row.key).rate, row.rate);
+    }
+  });
+
+  it("gives a kind he does not spend on to the card with the highest rate for it", () => {
+    assert.equal(at("fuel").slug, "flat-card");
+    assert.equal(at("fuel").rate, 1);
+  });
+
+  it("says no card when none pays for the kind", () => {
+    const none = payGuide([card("only-food", { dining: 3 })], spend({ dining: 500 }), {});
+    assert.equal(none.find((row: { key: string }) => row.key === "fuel").slug, null);
+  });
+
+  it("carries the kind's cap, the card's cap and the spending a tiered rate starts from", () => {
+    const saib = card("saib-platinum-cashback", { groceries: 3, dining: 3, fuel: 3, other: 0.5 });
+    const row = payGuide([saib], spend({ dining: 2500, groceries: 2500 }), {}).find((one: { key: string }) => one.key === "dining");
+    assert.equal(row.rate, 3);
+    assert.equal(row.kindCap, 200);
+    assert.equal(row.cardCap, 1000);
+    assert.equal(row.from, 3000);
+  });
+});
+
+describe("the cards engine: what he asks of the suggestion", () => {
+  const paid = card("paid-high", { groceries: 10, dining: 10, other: 1 }, 300);
+  const free = card("free-mid", { groceries: 3, dining: 3, other: 1 });
+  const other = card("free-flat", 1.5);
+  const monthly = spend({ groceries: 3000, dining: 2000, other: 4000 });
+
+  it("with no wish, takes the card with a fee when it leaves him more", () => {
+    assert.ok(suggestWallet([paid, free, other], monthly, {}).some((one: { slug: string }) => one.slug === "paid-high"));
+  });
+
+  it("«بدون رسوم سنوية» leaves out every card with a yearly fee", () => {
+    const got = suggestWallet([paid, free, other], monthly, {}, "cashback", { free: true });
+    assert.ok(got.length > 0);
+    assert.ok(got.every((one: { annual_fee: number }) => one.annual_fee === 0));
+  });
+
+  it("«بطاقة وحدة تكفيني» suggests one card, the one that leaves him the most alone", () => {
+    const got = suggestWallet([paid, free, other], monthly, {}, "cashback", { one: true });
+    assert.equal(got.length, 1);
+    const alone = (one: unknown) => allocate([one], monthly, {}).total - feesMonthly([one]);
+    assert.ok([paid, free, other].every((one) => alone(got[0]) >= alone(one) - 0.01));
+  });
+
+  it("both wishes together: one card, with no fee", () => {
+    const got = suggestWallet([paid, free, other], monthly, {}, "cashback", { free: true, one: true });
+    assert.equal(got.length, 1);
+    assert.equal(got[0].annual_fee, 0);
+  });
+
+  it("suggests nothing when every card that pays has a fee", () => {
+    assert.deepEqual(suggestWallet([paid], monthly, {}, "cashback", { free: true }), []);
   });
 });

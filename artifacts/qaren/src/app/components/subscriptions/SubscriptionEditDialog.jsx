@@ -78,8 +78,8 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="rounded-[26px] sm:max-w-[420px]">
         <DialogHeader>
-          <DialogTitle className="text-[18px] font-extrabold tracking-tight">{subscription?.name}</DialogTitle>
-          <DialogDescription className="text-[12.5px]">
+          <DialogTitle className="text-[20px] font-extrabold tracking-tight">{subscription?.name}</DialogTitle>
+          <DialogDescription className="text-[13px]">
             صحّح ما يظهر في كشف بنكك لتبقى حسابات التوفير دقيقة.
           </DialogDescription>
         </DialogHeader>
@@ -105,9 +105,9 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
                 type="button"
                 onClick={() => setCycle(option.value)}
                 className={cn(
-                  "flex-1 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold transition-all",
+                  "flex-1 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-all",
                   cycle === option.value
-                    ? "border-brand bg-brand text-white"
+                    ? "border-brand bg-brand text-on-brand"
                     : "border-ink/[0.08] bg-white text-ink-soft hover:border-ink/20",
                 )}
               >
@@ -143,12 +143,12 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
             className="mt-2 h-11 rounded-2xl"
             data-testid="edit-sub-next"
           />
-          <span className="mt-1.5 block text-[11.5px] leading-[1.7] text-ink-soft">على هذا اليوم يطلع الالتزام في تقويمك، وفي كل دفعة بعده.</span>
+          <span className="mt-1.5 block text-[13px] leading-[1.7] text-ink-soft">على هذا اليوم يطلع الالتزام في تقويمك، وفي كل دفعة بعده.</span>
         </label>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
           {/* Adapted for ريال+: he tells us he stopped a payment, or took it back. We stop nothing for him. */}
-          <button type="button" onClick={toggle} disabled={busy} className="focus-ring min-h-[44px] rounded-full text-[12.5px] font-bold text-brand-deep" data-testid="sub-toggle">
+          <button type="button" onClick={toggle} disabled={busy} className="focus-ring min-h-[44px] rounded-full text-[13px] font-bold text-brand-deep" data-testid="sub-toggle">
             {stopped ? "رجّعها لقائمتي" : "وقّفت هذي الدفعة"}
           </button>
           <span className="flex gap-2">

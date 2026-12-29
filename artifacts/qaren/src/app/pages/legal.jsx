@@ -14,7 +14,9 @@ const PRIVACY = [
   // 24 Dec 2026, before the launch: what any server sees, the visit counter, where the font and pictures come from
   // (this site, since the same day), and what happens when he opens a bank's page.
   ["سجل الخادم", "خادمنا، مثل أي موقع، يشوف العنوان الرقمي لجهازك (IP) ووقت الطلب لما تتحمّل الصفحة أو قائمة البطاقات، ويستخدمه لحماية الموقع من الطلبات المسيئة. ما نربطه باسمك ولا بأرقامك."],
-  ["عدّاد الزيارات", "قد نشغّل عدّاد زيارات بدون كوكيز (Umami): يعدّ الصفحات اللي تنفتح ونوع الجهاز والبلد. ما يحمل اسمك ولا أرقامك، وما يتتبعك في مواقع ثانية."],
+  // 28 Dec 2026: the counter is on (measured on the live site, 27 Dec), and from today it also gets the name of a step
+  // reached or a button pressed (lib/track.js). «قد نشغّل» and «يعدّ الصفحات» alone no longer said what happens.
+  ["عدّاد الزيارات", "نشغّل عدّاد زيارات بدون كوكيز (Umami)، وهو خدمة خارج المملكة. يعدّ الصفحات اللي تنفتح ونوع الجهاز والبلد، وأي خطوة من البداية وصلتها وأي زر ضغطته، باسم الخطوة أو الزر فقط. ما يحمل اسمك ولا أرقامك ولا بطاقاتك، وما يتتبعك في مواقع ثانية."],
   ["الخط والصور", "خط الموقع وصور البطاقات تتحمّل من موقعنا نفسه، مو من شركة ثانية."],
   ["الروابط الخارجية", "أزرار «صفحة البنك» و«صفحة العرض» وخرائط قوقل تفتح مواقع ثانية في تبويب جديد. ما نرسل لها شي عنك، وهناك تنطبق خصوصية ذاك الموقع."],
   ["وش ما نطلبه", "ما نطلب كلمة مرور بنكك، ولا رقم بطاقتك، وما نوصل لحسابك البنكي."],
@@ -36,7 +38,7 @@ const TERMS = [
   ["مسؤوليتك", "راجع الأرقام اللي أعطيتها، وتأكد من السعر والشروط عند البنك أو الشركة قبل أي قرار."],
 ];
 
-function Legal({ title, rows }) {
+function Legal({ title, rows, updated }) {
   // Someone who came here from a page of the site goes back to that page (23 Dec 2026: from the app's footer, the
   // only way back led to the front page). Someone who opened this address directly goes to the front page.
   const inside = cameFromInside();
@@ -50,18 +52,18 @@ function Legal({ title, rows }) {
             event.preventDefault();
             window.history.back();
           }}
-          className="focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-4 text-[13px] font-bold shadow-soft"
+          className="focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-4 text-[15px] font-bold shadow-soft"
           data-testid="legal-back"
         >
           <ArrowRight className="h-4 w-4" /> {inside ? "رجوع" : "ريال+"}
         </Link>
         <h1 className="mt-8 text-[36px] font-bold">{title}</h1>
-        <p className="mt-2 text-[13px] text-ink-faint">آخر تحديث: 24 ديسمبر 2026</p>
+        <p className="mt-2 text-[15px] text-ink-faint">آخر تحديث: {updated}</p>
         <div className="mt-6 space-y-3">
           {rows.map(([head, body]) => (
             <section key={head} className="panel p-6">
-              <h2 className="text-[16px] font-bold">{head}</h2>
-              <p className="mt-2 text-[14.5px] leading-[1.9] text-ink-soft">{body}</p>
+              <h2 className="text-[17px] font-bold">{head}</h2>
+              <p className="mt-2 text-[15px] leading-[1.9] text-ink-soft">{body}</p>
             </section>
           ))}
         </div>
@@ -70,5 +72,6 @@ function Legal({ title, rows }) {
   );
 }
 
-export const Privacy = () => <Legal title="الخصوصية" rows={PRIVACY} />;
-export const Terms = () => <Legal title="الشروط" rows={TERMS} />;
+// Each page says when its own words last changed (28 Dec 2026: the visits counter's line in «الخصوصية»).
+export const Privacy = () => <Legal title="الخصوصية" rows={PRIVACY} updated="28 ديسمبر 2026" />;
+export const Terms = () => <Legal title="الشروط" rows={TERMS} updated="24 ديسمبر 2026" />;

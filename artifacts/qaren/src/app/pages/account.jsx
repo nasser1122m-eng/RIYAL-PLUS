@@ -45,11 +45,11 @@ function Guest({ open }) {
       </span>
       {open ? (
         <>
-          <h2 className="mt-4 text-[19px] font-extrabold text-ink">سجّل دخولك، أو أنشئ حساب</h2>
-          <Link to={signLink(SIGN_IN)} className="btn-coral focus-ring mt-6 min-h-[52px] w-full text-[15px]" data-testid="account-sign-in">
+          <h2 className="mt-4 text-[20px] font-extrabold text-ink">سجّل دخولك، أو أنشئ حساب</h2>
+          <Link to={signLink(SIGN_IN)} className="btn-coral focus-ring mt-6 min-h-[52px] w-full text-[17px]" data-testid="account-sign-in">
             تسجيل الدخول
           </Link>
-          <Link to={signLink(SIGN_UP)} className="focus-ring mt-2.5 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-[#FFF4EC] text-[15px] font-bold text-ink" data-testid="account-sign-up">
+          <Link to={signLink(SIGN_UP)} className="focus-ring mt-2.5 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-[#FFF4EC] text-[17px] font-bold text-ink" data-testid="account-sign-up">
             إنشاء حساب
           </Link>
         </>
@@ -68,8 +68,8 @@ function Who({ account, user }) {
         <UserRound className="h-6 w-6" strokeWidth={2} />
       </span>
       <div className="min-w-0 flex-1">
-        {shown ? <p className="truncate text-[16px] font-extrabold text-ink">{shown}</p> : null}
-        {account.email ? <p dir="ltr" className="truncate text-end text-[12.5px] text-ink-soft">{account.email}</p> : null}
+        {shown ? <p className="truncate text-[17px] font-extrabold text-ink">{shown}</p> : null}
+        {account.email ? <p dir="ltr" className="truncate text-end text-[13px] text-ink-soft">{account.email}</p> : null}
       </div>
       <Link to={DETAILS} aria-label="بياناتي" className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink" data-testid="account-details">
         <MoreHorizontal className="h-6 w-6" strokeWidth={2.6} />
@@ -83,8 +83,8 @@ function PlanCard({ summary, rows, onAdd }) {
   if (!summary.planned) {
     return (
       <section className="panel px-5 py-5" data-testid="plan-empty">
-        <p className="text-[12.5px] font-bold text-ink-soft">خطتك</p>
-        <p className="mt-1 text-[18px] font-extrabold leading-[1.5] text-ink">حط سقف لفئة، أو هدف تقلّلها.</p>
+        <p className="text-[13px] font-bold text-ink-soft">خطتك</p>
+        <p className="mt-1 text-[20px] font-extrabold leading-[1.5] text-ink">حط سقف لفئة، أو هدف تقلّلها.</p>
         <button type="button" onClick={() => onAdd(null)} className="btn-coral focus-ring mt-4 min-h-[46px] px-5" data-testid="plan-first">
           <Plus className="h-4 w-4" strokeWidth={2.6} /> أضف أول خطة
         </button>
@@ -96,27 +96,27 @@ function PlanCard({ summary, rows, onAdd }) {
   return (
     <section className="panel px-5 py-5" data-testid="plan-card">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[12.5px] font-bold text-ink-soft">خطتك بالشهر</p>
-        <span className="rounded-full bg-[#FFF4EC] px-2.5 py-0.5 text-[11.5px] font-bold text-ink-soft" data-testid="plan-count">
+        <p className="text-[13px] font-bold text-ink-soft">خطتك بالشهر</p>
+        <span className="rounded-full bg-[#FFF4EC] px-2.5 py-0.5 text-[13px] font-bold text-ink-soft" data-testid="plan-count">
           {summary.planned === 1 ? "فئة وحدة" : summary.planned === 2 ? "فئتين" : `${summary.planned} فئات`}
         </span>
       </div>
       <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2" data-testid="plan-left">
         <b className="num text-[36px] font-black leading-none text-ink">{n(Math.abs(summary.left))}</b>
         {/* Over the plan is mostly goals he has just set: said as what is left to do. Red is kept for a ceiling he broke. */}
-        <span className="text-[13px] text-ink-soft">{over ? "ر.س باقي تقلّلها لتوصل خطتك" : "ر.س باقي من خطتك"}</span>
+        <span className="text-[15px] text-ink-soft">{over ? "ر.س باقي تقلّلها لتوصل خطتك" : "ر.س باقي من خطتك"}</span>
       </p>
       <div className="relative mt-3 h-2.5 overflow-hidden rounded-full bg-[#F6E6DC]" role="img" aria-label={`تصرف ${n(summary.spent)} من ${n(summary.caps)} ريال`}>
         <span className="absolute inset-y-0 start-0 rounded-full bg-brand" style={{ width: `${Math.min(100, (summary.spent / summary.caps) * 100)}%` }} />
       </div>
-      <p className="num mt-2 text-[12.5px] text-ink-soft">
+      <p className="num mt-2 text-[13px] text-ink-soft">
         تصرف {n(summary.spent)} من {n(summary.caps)} ر.س
         {summary.over > 0 ? <b className="text-rose"> · {summary.over === 1 ? "فئة وحدة فوق سقفها" : summary.over === 2 ? "فئتين فوق سقفهم" : `${summary.over} فئات فوق سقفها`}</b> : null}
       </p>
       {cuts.length > 0 && (
         <ul className="mt-3 space-y-1.5" data-testid="plan-goals">
           {cuts.map((row) => (
-            <li key={row.key} className="flex items-start gap-1.5 rounded-2xl bg-[#FFF6DC] px-3 py-2.5 text-[12.5px] leading-[1.7] text-[#8A5A00]">
+            <li key={row.key} className="flex items-start gap-1.5 rounded-2xl bg-[#FFF6DC] px-3 py-2.5 text-[13px] leading-[1.7] text-[#8A5A00]">
               <TrendingDown className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
                 هدفك: {categoryMeta(row.key).label} أقل بـ {row.plan.pct}%، يعني <b className="num text-ink">{n(row.plan.cap)}</b> ر.س.{" "}
@@ -143,19 +143,19 @@ function Rows({ rows, top, onAdd }) {
             return (
               <li key={row.key} data-testid={`row-${row.key}`} data-state={row.state}>
                 <div className="flex items-center justify-between gap-2">
-                  <b className="flex min-w-0 items-center gap-1.5 text-[14px] text-ink">
+                  <b className="flex min-w-0 items-center gap-1.5 text-[15px] text-ink">
                     <Icon className="h-4 w-4 shrink-0 text-ink-faint" /> <span className="truncate">{meta.label}</span>
                   </b>
-                  <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-[11.5px] font-bold", TAG[row.state])}>{said(row)}</span>
+                  <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-bold", TAG[row.state])}>{said(row)}</span>
                 </div>
                 <div className="relative mt-2 h-3 overflow-hidden rounded-full bg-[#F6E6DC]" role="img" aria-label={`${meta.label}: ${n(row.spent)} من ${n(row.plan.cap)} ريال`}>
                   <span className={cn("absolute inset-y-0 start-0 rounded-full", FILL[row.state])} style={{ width: `${Math.min(100, row.ratio * 100)}%` }} />
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2">
-                  <p className="num text-[12px] text-ink-soft">
+                  <p className="num text-[13px] text-ink-soft">
                     {n(row.spent)} من {n(row.plan.cap)} ر.س{row.plan.kind === "cut" ? ` · هدف تقليل ${row.plan.pct}%` : ""}
                   </p>
-                  <button type="button" onClick={() => onAdd(row.key)} className="focus-ring inline-flex min-h-[44px] items-center gap-1 rounded-full px-1 text-[12px] font-bold text-brand-deep" data-testid={`edit-${row.key}`}>
+                  <button type="button" onClick={() => onAdd(row.key)} className="focus-ring inline-flex min-h-[44px] items-center gap-1 rounded-full px-1 text-[13px] font-bold text-brand-deep" data-testid={`edit-${row.key}`}>
                     <Pencil className="h-3.5 w-3.5" /> عدّل
                   </button>
                 </div>
@@ -175,16 +175,16 @@ function Rows({ rows, top, onAdd }) {
               return (
                 <li key={row.key} data-testid={`row-${row.key}`}>
                   <div className="flex items-center justify-between gap-2">
-                    <b className="flex min-w-0 items-center gap-1.5 text-[14px] text-ink">
+                    <b className="flex min-w-0 items-center gap-1.5 text-[15px] text-ink">
                       <Icon className="h-4 w-4 shrink-0 text-ink-faint" /> <span className="truncate">{meta.label}</span>
                     </b>
-                    <span className="num shrink-0 text-[13px] font-bold text-ink">{money(row.spent)}</span>
+                    <span className="num shrink-0 text-[15px] font-bold text-ink">{money(row.spent)}</span>
                   </div>
                   <div className="mt-1 flex items-center gap-3">
                     <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-[#F6E6DC]" aria-hidden="true">
                       <span className="absolute inset-y-0 start-0 rounded-full bg-[#E0B9A8]" style={{ width: `${top > 0 ? Math.max(3, (row.spent / top) * 100) : 0}%` }} />
                     </div>
-                    <button type="button" onClick={() => onAdd(row.key)} className="focus-ring inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full px-1 text-[12px] font-bold text-brand-deep" data-testid={`plan-${row.key}`}>
+                    <button type="button" onClick={() => onAdd(row.key)} className="focus-ring inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full px-1 text-[13px] font-bold text-brand-deep" data-testid={`plan-${row.key}`}>
                       <Plus className="h-3.5 w-3.5" strokeWidth={2.6} /> حد
                     </button>
                   </div>
@@ -247,14 +247,14 @@ function PlanDialog({ at, spend, plans, onClose, onSave, onRemove }) {
     if (!target) return toast.error("اختر نسبة التقليل، من 1 إلى 90");
     return onSave(key, { kind: "cut", cap: target, base, pct: Math.round(share) });
   };
-  const seg = (on) => cn("focus-ring flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full text-[13px] font-bold transition-colors", on ? "bg-ink text-white" : "text-ink-soft");
-  const chip = (on) => cn("focus-ring min-h-[40px] rounded-full border px-3.5 text-[12.5px] font-bold transition-colors", on ? "border-brand bg-brand text-white" : "border-ink/[0.1] bg-white text-ink-soft");
+  const seg = (on) => cn("focus-ring flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full text-[15px] font-bold transition-colors", on ? "bg-ink text-white" : "text-ink-soft");
+  const chip = (on) => cn("focus-ring min-h-[40px] rounded-full border px-3.5 text-[13px] font-bold transition-colors", on ? "border-brand bg-brand text-on-brand" : "border-ink/[0.1] bg-white text-ink-soft");
 
   return (
     <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-[26px] sm:max-w-[440px]" data-testid="plan-dialog">
         <DialogHeader>
-          <DialogTitle className="text-[18px] font-extrabold tracking-tight">{had ? "عدّل الخطة" : "أضف خطة"}</DialogTitle>
+          <DialogTitle className="text-[20px] font-extrabold tracking-tight">{had ? "عدّل الخطة" : "أضف خطة"}</DialogTitle>
           <DialogDescription className="sr-only">سقف لفئة صرف، أو هدف تقليلها</DialogDescription>
         </DialogHeader>
 
@@ -269,17 +269,17 @@ function PlanDialog({ at, spend, plans, onClose, onSave, onRemove }) {
 
         {kind === "cut" && idea && !had && (
           <div className="rounded-2xl border border-[#FFD98A] bg-[#FFF6DC] px-3.5 py-3" data-testid="plan-idea">
-            <p className="flex items-center gap-1.5 text-[11.5px] font-extrabold text-[#8A5A00]">
+            <p className="flex items-center gap-1.5 text-[13px] font-extrabold text-[#8A5A00]">
               <Sparkles className="h-3.5 w-3.5" /> اقتراح
             </p>
-            <p className="num mt-1 text-[13px] leading-[1.8] text-ink">
+            <p className="num mt-1 text-[15px] leading-[1.8] text-ink">
               قلّل <b>{categoryMeta(idea.key).label}</b> {idea.pct}%: من {n(idea.base)} إلى <b>{n(idea.cap)}</b> ر.س، وتوفّر <b>{n(idea.saving)}</b> ر.س بالشهر.
             </p>
-            <p className="mt-0.5 text-[11.5px] leading-[1.7] text-ink-soft">اخترناها لأنها أكبر فئة صرف عندك بدون خطة.</p>
+            <p className="mt-0.5 text-[13px] leading-[1.7] text-ink-soft">اخترناها لأنها أكبر فئة صرف عندك بدون خطة.</p>
             {taken ? (
-              <p className="mt-2 text-[12.5px] font-bold text-[#8A5A00]" data-testid="idea-taken">اخترته. اضغط «احفظ الخطة».</p>
+              <p className="mt-2 text-[13px] font-bold text-[#8A5A00]" data-testid="idea-taken">اخترته. اضغط «احفظ الخطة».</p>
             ) : (
-              <button type="button" onClick={take} className="focus-ring mt-2 inline-flex min-h-[44px] items-center rounded-full bg-ink px-4 text-[12.5px] font-bold text-white" data-testid="idea-take">
+              <button type="button" onClick={take} className="focus-ring mt-2 inline-flex min-h-[44px] items-center rounded-full bg-ink px-4 text-[13px] font-bold text-white" data-testid="idea-take">
                 اعتمد الاقتراح
               </button>
             )}
@@ -295,7 +295,7 @@ function PlanDialog({ at, spend, plans, onClose, onSave, onRemove }) {
               </button>
             ))}
           </div>
-          <p className="num mt-2 text-[12px] text-ink-soft" data-testid="plan-spent">
+          <p className="num mt-2 text-[13px] text-ink-soft" data-testid="plan-spent">
             {spent > 0 ? `تصرف عليها ${n(spent)} ر.س بالشهر` : "ما كتبت صرف لهذي الفئة"}
           </p>
         </div>
@@ -303,7 +303,7 @@ function PlanDialog({ at, spend, plans, onClose, onSave, onRemove }) {
         {kind === "cap" ? (
           <label className="block">
             <span className="eyebrow">السقف بالشهر (ر.س)</span>
-            <Input type="number" inputMode="numeric" min="1" step="1" value={cap} onChange={(event) => setCap(event.target.value)} placeholder={spent > 0 ? String(spent) : "مثال: 900"} className="mt-2 h-12 rounded-2xl text-[18px] font-bold" data-testid="plan-cap" />
+            <Input type="number" inputMode="numeric" min="1" step="1" value={cap} onChange={(event) => setCap(event.target.value)} placeholder={spent > 0 ? String(spent) : "مثال: 900"} className="mt-2 h-12 rounded-2xl text-[20px] font-bold" data-testid="plan-cap" />
           </label>
         ) : (
           <div>
@@ -314,9 +314,9 @@ function PlanDialog({ at, spend, plans, onClose, onSave, onRemove }) {
                   {choice}%
                 </button>
               ))}
-              <Input type="number" inputMode="numeric" min="1" max="90" step="1" value={own} onChange={(event) => { setOwn(event.target.value); setPct(0); }} placeholder="نسبة ثانية" aria-label="نسبة ثانية" className="h-10 w-[112px] rounded-full text-center text-[13px] font-bold" data-testid="cut-own" />
+              <Input type="number" inputMode="numeric" min="1" max="90" step="1" value={own} onChange={(event) => { setOwn(event.target.value); setPct(0); }} placeholder="نسبة ثانية" aria-label="نسبة ثانية" className="h-10 w-[112px] rounded-full text-center text-[15px] font-bold" data-testid="cut-own" />
             </div>
-            <p className="num mt-2.5 rounded-2xl bg-[#FFF4EC] px-3.5 py-2.5 text-[13px] leading-[1.8] text-ink" data-testid="cut-says">
+            <p className="num mt-2.5 rounded-2xl bg-[#FFF4EC] px-3.5 py-2.5 text-[15px] leading-[1.8] text-ink" data-testid="cut-says">
               {base > 0 && target ? (
                 <>
                   من {n(base)} إلى <b>{n(target)}</b> ر.س بالشهر، يعني توفّر <b>{n(base - target)}</b> ر.س.
@@ -332,7 +332,7 @@ function PlanDialog({ at, spend, plans, onClose, onSave, onRemove }) {
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           {had ? (
-            <button type="button" onClick={() => onRemove(key)} className="focus-ring min-h-[44px] rounded-full px-1 text-[12.5px] font-bold text-rose" data-testid="plan-remove">
+            <button type="button" onClick={() => onRemove(key)} className="focus-ring min-h-[44px] rounded-full px-1 text-[13px] font-bold text-rose" data-testid="plan-remove">
               احذف الخطة
             </button>
           ) : (
@@ -374,10 +374,10 @@ function Member({ account }) {
       <section className="panel px-4 py-5 sm:px-5">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-[17px] font-extrabold text-ink">
-            فئات صرفك <span className="text-[12.5px] font-medium text-ink-soft">بالشهر</span>
+            فئات صرفك <span className="text-[13px] font-medium text-ink-soft">بالشهر</span>
           </h2>
           {rows.length > 0 && (
-            <button type="button" onClick={() => setAt(null)} className="focus-ring inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full bg-brand px-4 text-[13px] font-bold text-white" data-testid="plan-add">
+            <button type="button" onClick={() => setAt(null)} className="focus-ring inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full bg-brand px-4 text-[15px] font-bold text-on-brand" data-testid="plan-add">
               <Plus className="h-4 w-4" strokeWidth={2.6} /> أضف خطة
             </button>
           )}
@@ -385,11 +385,11 @@ function Member({ account }) {
         {rows.length > 0 ? (
           <Rows rows={rows} top={top} onAdd={setAt} />
         ) : (
-          <p className="py-4 text-center text-[13.5px] leading-[1.9] text-ink-soft" data-testid="rows-empty">
+          <p className="py-4 text-center text-[15px] leading-[1.9] text-ink-soft" data-testid="rows-empty">
             ما كتبت صرفك بعد.
           </p>
         )}
-        <p className="mt-5 border-t border-ink/[0.06] pt-3 text-[12px] leading-[1.8] text-ink-faint">
+        <p className="mt-5 border-t border-ink/[0.06] pt-3 text-[13px] leading-[1.8] text-ink-faint">
           الأرقام هي صرفك الشهري اللي كتبته.{" "}
           <Link to="/cards" className="focus-ring inline-flex min-h-[44px] items-center rounded-full font-bold text-brand-deep underline underline-offset-4" data-testid="edit-spend">
             عدّل صرفك
@@ -441,54 +441,54 @@ function Details({ account }) {
   };
   return (
     <div className="mx-auto max-w-[560px] space-y-4" data-testid="account-details-page">
-      <Link to={ACCOUNT} className="focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-full text-[13px] font-bold text-ink-soft" data-testid="details-back">
+      <Link to={ACCOUNT} className="focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-full text-[15px] font-bold text-ink-soft" data-testid="details-back">
         <ArrowRight className="h-4 w-4" /> حسابي
       </Link>
       <form onSubmit={save} className="panel space-y-4 px-4 py-5 sm:px-5">
         <label className="block">
           <span className="eyebrow">الاسم</span>
-          <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={30} autoComplete="given-name" className="mt-2 h-12 rounded-2xl text-[15px] font-bold" data-testid="details-name" />
+          <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={30} autoComplete="given-name" className="mt-2 h-12 rounded-2xl text-[17px] font-bold" data-testid="details-name" />
         </label>
         <div>
           <span className="eyebrow">البريد الإلكتروني</span>
-          <p dir="ltr" className="mt-2 truncate rounded-2xl bg-[#FFF4EC] px-3.5 py-3 text-end text-[14px] font-bold text-ink-soft" data-testid="details-email">
+          <p dir="ltr" className="mt-2 truncate rounded-2xl bg-[#FFF4EC] px-3.5 py-3 text-end text-[15px] font-bold text-ink-soft" data-testid="details-email">
             {account.email || "—"}
           </p>
         </div>
         <label className="block">
           <span className="eyebrow">رقم الجوال (اختياري)</span>
-          <Input value={phone} onChange={(event) => setPhone(event.target.value)} type="tel" inputMode="tel" dir="ltr" placeholder="05XXXXXXXX" autoComplete="tel" maxLength={20} className="mt-2 h-12 rounded-2xl text-end text-[15px] font-bold" data-testid="details-phone" />
+          <Input value={phone} onChange={(event) => setPhone(event.target.value)} type="tel" inputMode="tel" dir="ltr" placeholder="05XXXXXXXX" autoComplete="tel" maxLength={20} className="mt-2 h-12 rounded-2xl text-end text-[17px] font-bold" data-testid="details-phone" />
         </label>
-        <button type="submit" disabled={busy} className="btn-coral focus-ring min-h-[50px] w-full text-[15px]" data-testid="details-save">
+        <button type="submit" disabled={busy} className="btn-coral focus-ring min-h-[50px] w-full text-[17px]" data-testid="details-save">
           احفظ
         </button>
       </form>
-      <button type="button" onClick={() => account.signOut()} className="focus-ring flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full border border-ink/[0.1] bg-white text-[14.5px] font-bold text-ink" data-testid="details-sign-out">
+      <button type="button" onClick={() => account.signOut()} className="focus-ring flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full border border-ink/[0.1] bg-white text-[15px] font-bold text-ink" data-testid="details-sign-out">
         <LogOut className="h-[18px] w-[18px]" /> تسجيل الخروج
       </button>
 
       {/* 25 Dec 2026: deleting the account and clearing the device moved here from the foot of every page. Each is
           one plain choice; a window of its own asks whether he is sure before anything goes. */}
-      <button type="button" onClick={() => setAsking("delete")} className="focus-ring flex min-h-[48px] w-full items-center justify-center rounded-full text-[13.5px] font-bold text-rose" data-testid="delete-account">
+      <button type="button" onClick={() => setAsking("delete")} className="focus-ring flex min-h-[48px] w-full items-center justify-center rounded-full text-[15px] font-bold text-rose" data-testid="delete-account">
         احذف حسابي
       </button>
-      <button type="button" onClick={() => setAsking("clear")} className="focus-ring mx-auto flex min-h-[44px] items-center rounded-full px-2 text-[12px] font-bold text-ink-faint underline underline-offset-4" data-testid="clear-data">
+      <button type="button" onClick={() => setAsking("clear")} className="focus-ring mx-auto flex min-h-[44px] items-center rounded-full px-2 text-[13px] font-bold text-ink-faint underline underline-offset-4" data-testid="clear-data">
         امسح بياناتي من هذا الجهاز
       </button>
 
       <Dialog open={asking !== null} onOpenChange={(value) => !value && !going && setAsking(null)}>
         <DialogContent className="rounded-[26px] text-center sm:max-w-[400px]" data-testid={asking === "clear" ? "clear-data-ask" : "delete-account-ask"}>
           <DialogHeader>
-            <DialogTitle className="text-center text-[19px] font-extrabold tracking-tight">{asking === "clear" ? "متأكد تبي تمسح بياناتك؟" : "متأكد تبي تحذف حسابك؟"}</DialogTitle>
-            <DialogDescription className="text-center text-[13.5px] leading-[1.9] text-ink-soft">
+            <DialogTitle className="text-center text-[20px] font-extrabold tracking-tight">{asking === "clear" ? "متأكد تبي تمسح بياناتك؟" : "متأكد تبي تحذف حسابك؟"}</DialogTitle>
+            <DialogDescription className="text-center text-[15px] leading-[1.9] text-ink-soft">
               {asking === "clear" ? "ينمسح صرفك وبطاقاتك والتزاماتك وخطتك من هذا الجهاز. حسابك يبقى." : "ينحذف حسابك نهائياً، وتنمسح أرقامك من هذا الجهاز. ما يرجع."}
             </DialogDescription>
           </DialogHeader>
           <div className="mt-1 flex flex-col gap-2">
-            <button type="button" onClick={asking === "clear" ? clear : removeAccount} disabled={going} className="focus-ring min-h-[50px] rounded-full bg-rose text-[14.5px] font-bold text-white disabled:opacity-60" data-testid={asking === "clear" ? "clear-data-yes" : "delete-account-yes"}>
+            <button type="button" onClick={asking === "clear" ? clear : removeAccount} disabled={going} className="focus-ring min-h-[50px] rounded-full bg-rose text-[15px] font-bold text-white disabled:opacity-60" data-testid={asking === "clear" ? "clear-data-yes" : "delete-account-yes"}>
               {asking === "clear" ? "نعم، امسحها" : going ? "نحذف…" : "نعم، احذف حسابي"}
             </button>
-            <button type="button" onClick={() => setAsking(null)} disabled={going} className="focus-ring min-h-[50px] rounded-full bg-[#FFF4EC] text-[14.5px] font-bold text-ink" data-testid="ask-cancel">
+            <button type="button" onClick={() => setAsking(null)} disabled={going} className="focus-ring min-h-[50px] rounded-full bg-[#FFF4EC] text-[15px] font-bold text-ink" data-testid="ask-cancel">
               تراجع
             </button>
           </div>
@@ -504,7 +504,7 @@ function Gate({ title, children }) {
     <>
       <PageHeader title={title} />
       {!account.loaded ? (
-        <p className="py-10 text-center text-[13.5px] font-bold text-ink-soft" role="status">نتأكد من حسابك…</p>
+        <p className="py-10 text-center text-[15px] font-bold text-ink-soft" role="status">نتأكد من حسابك…</p>
       ) : account.signedIn ? (
         children(account)
       ) : (

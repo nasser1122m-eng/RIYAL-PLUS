@@ -3,9 +3,11 @@ import { useServerFn } from "@/app/shim/start";
 import { ArrowLeft, CheckCircle2, ExternalLink, Loader2, Sparkles, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import Explain from "@/app/components/Explain";
+import GotBack from "@/app/components/GotBack";
 import { Button } from "@/app/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
 import { fmtDate, money } from "@/app/lib/format";
+import { readGotBackQuietly } from "@/app/lib/got-back";
 import { suggestAlternatives, switchToAlternative } from "@/app/lib/server-fns";
 import { GYMS_NEARBY, HELP_TIPS, MOBILE_PLANS, MOBILE_TIPS, SERVICES, STREAM_TIPS, planLineOf } from "@/lib/subs-catalog";
 import { cycleAdverb } from "@/lib/cycle";
@@ -35,6 +37,8 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
   const [selected, setSelected] = useState(null);
   const [step, setStep] = useState("list");
   const [busy, setBusy] = useState(false);
+  // «رجع لك» before and after «بدّلتها», so its bar fills in front of him (29 Dec 2026).
+  const [back, setBack] = useState(null);
 
   const load = useCallback(async () => {
     if (!subscription) return;
@@ -62,7 +66,10 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
     if (!selected) return;
     setBusy(true);
     try {
+      const was = await readGotBackQuietly();
       await switchFn({ data: { alternativeId: selected.id } });
+      const now = await readGotBackQuietly();
+      setBack(now ? { from: was?.year ?? 0, to: now.year, whole: now.whole } : null);
       setStep("done");
       toast.success("حدّثنا قائمتك", { description: `صرنا نتابع ${selected.name} بدل ${subscription.name}.` });
       onSwitched?.();
@@ -83,19 +90,19 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-[26px] sm:max-w-[520px]">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-[18px] font-extrabold tracking-tight">
+          <DialogTitle className="flex items-center gap-2 text-[20px] font-extrabold tracking-tight">
             <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-soft">
               <Sparkles className="h-4 w-4 text-brand" />
             </span>
             أرخص من {subscription?.name}
           </DialogTitle>
-          <DialogDescription className="text-[12.5px] leading-relaxed">
+          <DialogDescription className="text-[13px] leading-relaxed">
             تدفع {money(currentPrice, { decimals: 2 })} {cycleAdverb(subscription)}. هذي اقتراحاتنا من أسعار
             الشركات المنشورة، والتبديل تسويه أنت.
           </DialogDescription>
         </DialogHeader>
         {hisPlan && step === "list" && (
-          <p className="rounded-2xl bg-canvas px-4 py-2.5 text-[12px] leading-[1.8] text-ink-soft" data-testid="his-plan">
+          <p className="rounded-2xl bg-canvas px-4 py-2.5 text-[13px] leading-[1.8] text-ink-soft" data-testid="his-plan">
             <span className="font-bold text-ink">باقتك الحين:</span> {planLineOf(hisPlan)}.
           </p>
         )}
@@ -105,12 +112,12 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
             {loading && (
               <div className="flex flex-col items-center gap-2 py-10 text-ink-soft">
                 <Loader2 className="h-5 w-5 animate-spin text-brand" />
-                <p className="text-[12px]">نقارن بالأسعار المنشورة…</p>
+                <p className="text-[13px]">نقارن بالأسعار المنشورة…</p>
               </div>
             )}
 
             {!loading && error && (
-              <div className="rounded-2xl bg-rose-soft px-4 py-3 text-[12px] text-rose">
+              <div className="rounded-2xl bg-rose-soft px-4 py-3 text-[13px] text-rose">
                 تعذّر تحميل البدائل.{" "}
                 <button type="button" onClick={load} className="font-semibold underline">
                   حاول مرة أخرى
@@ -120,8 +127,8 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
 
             {!loading && !error && alternatives.length === 0 && (
               <div className="rounded-2xl bg-canvas px-4 py-6 text-center">
-                <p className="text-[12.5px] font-semibold text-ink">لم نجد بديلاً أرخص</p>
-                <p className="mt-1 text-[11.5px] text-ink-soft">
+                <p className="text-[13px] font-semibold text-ink">لم نجد بديلاً أرخص</p>
+                <p className="mt-1 text-[13px] text-ink-soft">
                   ما عندنا سعر منشور أقل لهذي الخدمة.
                 </p>
                 <Button variant="outline" onClick={load} className="mt-3 rounded-full">
@@ -135,20 +142,20 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
                 <div key={alt.id} className="rounded-2xl border border-ink/[0.07] p-3.5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-[13px] font-bold text-ink">{alt.name}</p>
+                      <p className="text-[15px] font-bold text-ink">{alt.name}</p>
                       {alt.tier_label && (
                         <p className="mt-1">
-                          <span className={`chip ${alt.tier === "close" || alt.tier === "less" ? "border border-ink/15 bg-white text-ink-soft" : "bg-brand-soft text-brand-deep"}`}>{alt.tier_label}</span>
+                          <span className={`chip ${alt.tier === "close" || alt.tier === "less" ? "border border-ink/15 bg-white text-ink-soft" : "bg-ink/[0.07] text-ink"}`}>{alt.tier_label}</span>
                         </p>
                       )}
-                      {alt.differs && <p className="mt-1 text-[11.5px] font-bold leading-relaxed text-ink">الفرق: {alt.differs}.</p>}
+                      {alt.differs && <p className="mt-1 text-[13px] font-bold leading-relaxed text-ink">الفرق: {alt.differs}.</p>}
                     </div>
                     <div className="shrink-0 text-end">
-                      <p className="num text-[13px] font-bold text-ink">
+                      <p className="num text-[15px] font-bold text-ink">
                         {alt.from_price ? "من " : ""}
                         {money(alt.price, { decimals: 2 })}
                       </p>
-                      <p className="text-[11.5px] text-ink-faint">شهرياً</p>
+                      <p className="text-[13px] text-ink-faint">شهرياً</p>
                     </div>
                   </div>
                   <div className="mt-2.5 flex items-center justify-between">
@@ -157,7 +164,7 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
                     </span>
                     <Button
                       size="sm"
-                      className="min-h-[40px] rounded-full px-3.5 text-[11.5px]"
+                      className="min-h-[40px] rounded-full px-3.5 text-[13px]"
                       onClick={() => {
                         setSelected(alt);
                         setStep("confirm");
@@ -169,12 +176,12 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
                   {/* The direct links, then the explanation folded under its button (23 Dec 2026). */}
                   <div className="mt-2 flex flex-wrap gap-x-4">
                     {/^https:\/\//.test(alt.source || "") && (
-                      <a href={alt.source} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1 text-[12.5px] font-bold text-brand-deep underline underline-offset-4" data-testid="alt-link">
+                      <a href={alt.source} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1 text-[13px] font-bold text-brand-deep underline underline-offset-4" data-testid="alt-link">
                         صفحة العرض <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                       </a>
                     )}
                     {alt.maps_url && (
-                      <a href={alt.maps_url} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1 text-[12.5px] font-bold text-brand-deep underline underline-offset-4">
+                      <a href={alt.maps_url} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1 text-[13px] font-bold text-brand-deep underline underline-offset-4">
                         <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                         أقرب فرع لك
                       </a>
@@ -200,20 +207,20 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
                   <MapPin className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[13.5px] font-extrabold text-ink">كل النوادي القريبة منك</span>
-                  <span className="mt-0.5 block text-[11.5px] leading-[1.8] text-ink-soft">تفتح خرائط قوقل على موقعك. السعر يختلف من فرع لفرع، فاسأل الفرع قبل ما تدفع.</span>
+                  <span className="block text-[15px] font-extrabold text-ink">كل النوادي القريبة منك</span>
+                  <span className="mt-0.5 block text-[13px] leading-[1.8] text-ink-soft">تفتح خرائط قوقل على موقعك. السعر يختلف من فرع لفرع، فاسأل الفرع قبل ما تدفع.</span>
                 </span>
               </a>
             )}
 
             {tips.length > 0 && !loading && (
               <section className="mt-4 rounded-2xl bg-[#FFF4EC] p-4" data-testid={tipsId}>
-                <h3 className="text-[13.5px] font-extrabold text-ink">{phoneLine ? "طرق توفّر فيها أكثر في فاتورة الجوال" : "طرق ثانية توفّر فيها"}</h3>
+                <h3 className="text-[15px] font-extrabold text-ink">{phoneLine ? "طرق توفّر فيها أكثر في فاتورة الجوال" : "طرق ثانية توفّر فيها"}</h3>
                 <ul className="mt-2.5 space-y-3">
                   {tips.map((tip) => (
                     <li key={tip.titleAr}>
-                      <p className="text-[12.5px] font-bold text-ink">{tip.titleAr}</p>
-                      <p className="mt-0.5 text-[11.5px] leading-[1.9] text-ink-soft">
+                      <p className="text-[13px] font-bold text-ink">{tip.titleAr}</p>
+                      <p className="mt-0.5 text-[13px] leading-[1.9] text-ink-soft">
                         {tip.sources.map((source, i) => (
                           <span key={source.url}>
                             {i > 0 && "، "}
@@ -240,20 +247,20 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
             <div className="rounded-2xl bg-canvas p-4">
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11.5px] font-bold text-ink-faint">تدفع الحين</p>
-                  <p className="truncate text-[13px] font-semibold text-ink">{subscription.name}</p>
-                  <p className="num text-[11px] text-ink-soft">{money(currentPrice, { decimals: 2 })} / شهر</p>
+                  <p className="text-[13px] font-bold text-ink-faint">تدفع الحين</p>
+                  <p className="truncate text-[15px] font-semibold text-ink">{subscription?.name}</p>
+                  <p className="num text-[13px] text-ink-soft">{money(currentPrice, { decimals: 2 })} / شهر</p>
                 </div>
                 <ArrowLeft className="h-4 w-4 shrink-0 text-ink-faint" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11.5px] font-bold text-mint">نقترح</p>
-                  <p className="truncate text-[13px] font-semibold text-ink">{selected.name}</p>
-                  <p className="num text-[11px] text-ink-soft">{money(selected.price, { decimals: 2 })} / شهر</p>
+                  <p className="text-[13px] font-bold text-mint">نقترح</p>
+                  <p className="truncate text-[15px] font-semibold text-ink">{selected.name}</p>
+                  <p className="num text-[13px] text-ink-soft">{money(selected.price, { decimals: 2 })} / شهر</p>
                 </div>
               </div>
             </div>
 
-            <ol className="mt-3 space-y-2 text-[11.5px] text-ink-soft">
+            <ol className="mt-3 space-y-2 text-[13px] text-ink-soft">
               <li className="flex gap-2">
                 <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-brand" />
                 افتح تطبيق الشركة أو موقعها، واطلب «{selected.name}» بالاسم.
@@ -287,14 +294,17 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
           </div>
         )}
 
+        {/* 29 Dec 2026: «تم» closes the dialog, and for the moment it takes to close there is no commitment in hand.
+            Reading its name then stopped the whole page («الصفحة ما اشتغلت») for everyone who pressed «بدّلتها» then «تم». */}
         {step === "done" && (
           <div className="mt-2 flex flex-col items-center py-6 text-center">
             <CheckCircle2 className="h-10 w-10 text-mint" />
-            <p className="mt-3 text-[15px] font-bold text-ink">حدّثنا قائمتك</p>
-            <p className="mt-1 max-w-[34ch] text-[12px] leading-relaxed text-ink-soft">
-              صارت {selected?.name} في قائمتك بدل {subscription.name}، بتوفير تقريبي{" "}
+            <p className="mt-3 text-[17px] font-bold text-ink">حدّثنا قائمتك</p>
+            <p className="mt-1 max-w-[34ch] text-[13px] leading-relaxed text-ink-soft">
+              صارت {selected?.name} في قائمتك بدل {subscription?.name}، بتوفير تقريبي{" "}
               {money(selected?.savings_per_year || 0)} بالسنة.
             </p>
+            {back && back.to > 0 ? <GotBack from={back.from} to={back.to} whole={back.whole} className="mt-4 w-full" /> : null}
             <Button onClick={() => onOpenChange(false)} className="mt-4 rounded-full px-5">
               تم
             </Button>

@@ -16,6 +16,7 @@ import Landing from "@/app/pages/landing";
 import { Privacy, Terms } from "@/app/pages/legal";
 import { SignInPage, SignUpPage } from "@/app/pages/sign";
 import { AccountProvider } from "@/app/lib/account";
+import { Route as Home } from "@/app/pages/home";
 import { Route as Cards } from "@/app/pages/cards";
 import { Route as Subscriptions } from "@/app/pages/subscriptions";
 import { Route as Account, DetailsRoute as AccountDetails } from "@/app/pages/account";
@@ -23,6 +24,7 @@ import Start from "@/app/pages/start";
 import { base44, currentUser } from "@/app/api/base44Client";
 import { isTeam, journeyOf } from "@/app/lib/journey";
 import { noteMove } from "@/app/lib/back";
+import { watchPresses } from "@/app/lib/track";
 
 // The name each page shows in the browser's tab, in its history and when the link is shared. The two sections of
 // the app name themselves (Page, below). 23 Dec 2026: the front page, the start and the legal pages named
@@ -30,9 +32,10 @@ import { noteMove } from "@/app/lib/back";
 const FRONT_TITLE = "ريال+: وين تروح فلوسك ووين توفّر";
 const TITLES = { "/": FRONT_TITLE, "/privacy": "الخصوصية · ريال+", "/terms": "الشروط · ريال+", "/app/start": "ابدأ: كم تقدر توفّر؟ · ريال+", "/sign-in": "تسجيل الدخول · ريال+", "/sign-up": "إنشاء حساب · ريال+" };
 
-const PAGES = [Cards, Subscriptions, AccountDetails, Account];
+// 29 Dec 2026, the owner: «الرئيسية» is the app's front door, with the one figure and the steps under it.
+const PAGES = [Home, Cards, Subscriptions, AccountDetails, Account];
 /** Where the app opens. */
-const HOME = "/cards";
+const HOME = "/home";
 // A page file names its address as the design tool did ("/_authed/cards"); the site's address is the rest.
 const pathOf = (page) => page.path.replace(/^\/_authed/, "") || "/";
 
@@ -113,6 +116,8 @@ export default function App() {
   // A browser of the team's, opened once with ?team=1 on any page, is remembered as such: its tries are not counted.
   useEffect(() => {
     isTeam();
+    // Presses worth a count (the price, sign-up, a bank's or a company's link) go to the visits counter by name.
+    return watchPresses();
   }, []);
 
   const [path] = useLocation();

@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { AppWindow, ArrowLeft, ArrowRight, Check, Cloud, Dumbbell, FileUp, Gamepad2, Home, Loader2, Lock, MoreHorizontal, Music, Salad, Search, ShieldCheck, Smartphone, Sparkles, Truck, Tv, Wifi, X } from "lucide-react";
+import Count from "@/app/components/Count";
 import Logo from "@/app/components/Logo";
 import SubscriptionAddDialog from "@/app/components/subscriptions/SubscriptionAddDialog";
 import { base44, currentUser } from "@/app/api/base44Client";
@@ -31,13 +32,13 @@ const focus = "focus-ring-light"; // plain CSS in index.css: the Tailwind form o
 const glass = "rounded-[22px] border border-white/10 bg-white/[0.06]";
 const warm = "bg-gradient-to-l from-[#FF8A6B] to-[#FFD98A] bg-clip-text text-transparent";
 const primary = `btn-coral ${focus} min-h-[58px] w-full text-[17px] shadow-[0_18px_50px_rgba(243,107,79,0.45)] disabled:opacity-35 disabled:shadow-none`;
-const quiet = `${focus} min-h-[48px] w-full rounded-full text-[14px] font-bold text-white/60 underline underline-offset-4`;
+const quiet = `${focus} min-h-[48px] w-full rounded-full text-[15px] font-bold text-white/60 underline underline-offset-4`;
 const KIND_ICON = { mobile: Smartphone, internet: Wifi, gym: Dumbbell, video: Tv, music: Music, delivery: Truck, meals: Salad, help: Home, cloud: Cloud, games: Gamepad2, apps: AppWindow, other: MoreHorizontal };
 
 const Head = ({ title, children }) => (
   <>
     <h1 className="text-[32px] font-bold leading-[1.25]">{title}</h1>
-    {children ? <p className="mt-2 text-[15px] leading-[1.85] text-white/60">{children}</p> : null}
+    {children ? <p className="mt-2 text-[17px] leading-[1.85] text-white/60">{children}</p> : null}
   </>
 );
 
@@ -65,7 +66,7 @@ function NameStep({ value, onNext }) {
         enterKeyHint="next"
         maxLength={30}
         aria-label="اسمك الأول"
-        className={`${glass} mt-7 h-[64px] w-full px-5 text-[22px] font-bold text-[#FFF4EC] focus-ring-light placeholder:font-normal placeholder:text-white/30 focus:border-[#FF9D85]`}
+        className={`${glass} mt-7 h-[64px] w-full px-5 text-[24px] font-bold text-[#FFF4EC] focus-ring-light placeholder:font-normal placeholder:text-white/30 focus:border-[#FF9D85]`}
         data-testid="name"
       />
       <Foot>
@@ -76,7 +77,8 @@ function NameStep({ value, onNext }) {
           كمّل بدون اسم
         </button>
         {/* 24 Dec 2026: a guest starts afresh each time; one who registered finds his figures by signing in. */}
-        {account.open && !account.signedIn && (
+        {/* 29 Dec 2026: and only once the sign-in service has answered (see `loaded` in lib/account.jsx). */}
+        {account.open && account.loaded && !account.signedIn && (
           <Link href={`~${SIGN_IN}`} className={`${quiet} inline-flex items-center justify-center`} data-testid="journey-sign-in">
             سجّلت قبل من هذا الجهاز؟ ادخل وترجع أرقامك
           </Link>
@@ -132,7 +134,7 @@ function SpendStep({ name, initial, onNext }) {
           const Icon = meta.Icon;
           return (
             <label key={key} className={`${glass} block px-3.5 py-2.5 focus-within:border-[#FF9D85] focus-within:ring-2 focus-within:ring-[#FFD98A]/70`}>
-              <span className="flex items-center gap-1.5 text-[12px] font-bold text-white/60">
+              <span className="flex items-center gap-1.5 text-[13px] font-bold text-white/60">
                 <Icon className="h-3.5 w-3.5 text-[#FFD98A]" /> {meta.label}
               </span>
               <input
@@ -147,7 +149,7 @@ function SpendStep({ name, initial, onNext }) {
           );
         })}
       </div>
-      <p className="mt-3 text-[13.5px] font-bold text-white/60">
+      <p className="mt-3 text-[15px] font-bold text-white/60">
         المجموع: <span className="num text-[#FFF4EC]" data-testid="spend-total">{n(total)}</span> ريال بالشهر
       </p>
 
@@ -157,13 +159,13 @@ function SpendStep({ name, initial, onNext }) {
             {reading ? <Loader2 className="h-5 w-5 animate-spin" /> : <FileUp className="h-5 w-5" />}
           </span>
           <span className="min-w-0">
-            <span className="block text-[14.5px] font-bold">{reading ? "نقرأ كشفك…" : "أو اقرأ كشف حسابي"}</span>
-            <span className="mt-0.5 block text-[12px] leading-[1.7] text-white/50">ينقرأ في جهازك وما يطلع منه شي. PDF أو Excel أو CSV من تطبيق بنكك.</span>
+            <span className="block text-[15px] font-bold">{reading ? "نقرأ كشفك…" : "أو اقرأ كشف حسابي"}</span>
+            <span className="mt-0.5 block text-[13px] leading-[1.7] text-white/50">ينقرأ في جهازك وما يطلع منه شي. PDF أو Excel أو CSV من تطبيق بنكك.</span>
           </span>
         </button>
         <input ref={file} type="file" hidden accept=".pdf,.xlsx,.csv,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={pick} data-testid="statement-file" />
-        {note ? <p className="mt-3 flex items-start gap-2 text-[12.5px] leading-[1.8] text-[#FFD98A]" data-testid="statement-note"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" /> {note}</p> : null}
-        {error ? <p role="alert" className="mt-3 text-[12.5px] leading-[1.8] text-[#FF9D85]" data-testid="statement-error">{error}</p> : null}
+        {note ? <p className="mt-3 flex items-start gap-2 text-[13px] leading-[1.8] text-[#FFD98A]" data-testid="statement-note"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" /> {note}</p> : null}
+        {error ? <p role="alert" className="mt-3 text-[13px] leading-[1.8] text-[#FF9D85]" data-testid="statement-error">{error}</p> : null}
       </div>
 
       <Foot>
@@ -204,18 +206,18 @@ function CardsStep({ initial, onNext }) {
           onChange={(event) => setQuery(event.target.value)}
           placeholder="اكتب اسم بنكك أو بطاقتك"
           aria-label="ابحث عن بطاقتك"
-          className={`${glass} h-[52px] w-full pl-4 pr-11 text-[16px] font-bold text-[#FFF4EC] focus-ring-light placeholder:font-normal placeholder:text-white/35 focus:border-[#FF9D85]`}
+          className={`${glass} h-[52px] w-full pl-4 pr-11 text-[17px] font-bold text-[#FFF4EC] focus-ring-light placeholder:font-normal placeholder:text-white/35 focus:border-[#FF9D85]`}
           data-testid="wallet-search"
         />
       </div>
 
       <div className={`${glass} mt-3 max-h-[46svh] divide-y divide-white/[0.07] overflow-y-auto px-4`}>
-        {catalog === null && <p className="py-8 text-center text-[13px] text-white/50">نجهّز قائمة البطاقات…</p>}
+        {catalog === null && <p className="py-8 text-center text-[15px] text-white/50">نجهّز قائمة البطاقات…</p>}
         {rows.map((card) => {
           const active = picked.includes(card.slug);
           return (
             <button key={card.slug} type="button" onClick={() => toggle(card.slug)} aria-pressed={active} className={`${focus} flex min-h-[58px] w-full items-center gap-3 rounded-[12px] py-2.5 text-start`} data-testid="wallet-row">
-              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border transition-colors ${active ? "border-brand bg-brand text-white" : "border-white/25 text-transparent"}`}>
+              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border transition-colors ${active ? "border-brand bg-brand text-on-brand" : "border-white/25 text-transparent"}`}>
                 <Check className="h-3.5 w-3.5" />
               </span>
               {card.image_url ? (
@@ -224,15 +226,15 @@ function CardsStep({ initial, onNext }) {
                 <span aria-hidden="true" className="h-[34px] w-[54px] shrink-0 rounded-[5px]" style={{ background: `linear-gradient(135deg, ${card.color} 0%, ${card.color}b3 100%)` }} />
               )}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13.5px] font-bold">{card.name}</span>
-                <span className="block truncate text-[11.5px] text-white/50">
+                <span className="block truncate text-[15px] font-bold">{card.name}</span>
+                <span className="block truncate text-[13px] text-white/50">
                   {card.issuer} · {card.riyal_known ? "كاش باك" : card.miles_program ? "أميال" : "نقاط"}
                 </span>
               </span>
             </button>
           );
         })}
-        {catalog !== null && rows.length === 0 && <p className="py-8 text-center text-[13px] text-white/50">{catalog.length ? "ما لقينا بطاقة بهذا الاسم." : "ما قدرنا نجيب قائمة البطاقات الحين. كمّل، وأضفها بعدين."}</p>}
+        {catalog !== null && rows.length === 0 && <p className="py-8 text-center text-[15px] text-white/50">{catalog.length ? "ما لقينا بطاقة بهذا الاسم." : "ما قدرنا نجيب قائمة البطاقات الحين. كمّل، وأضفها بعدين."}</p>}
       </div>
 
       <Foot>
@@ -277,8 +279,8 @@ function SubsStep({ onNext }) {
           return (
             <button key={kind.id} type="button" onClick={() => setAdding(kind)} className={`${glass} ${focus} relative flex min-h-[86px] flex-col items-center justify-center gap-2 px-1.5 py-3 text-center ${have ? "border-[#FF9D85]/60 bg-[#F36B4F]/15" : ""}`} data-testid={`kind-${kind.id}`}>
               <Icon className="h-[22px] w-[22px] text-[#FFD98A]" strokeWidth={2} />
-              <span className="text-[12px] font-bold leading-[1.4]">{kind.label}</span>
-              {have > 0 && <span className="num absolute end-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-white">{have}</span>}
+              <span className="text-[13px] font-bold leading-[1.4]">{kind.label}</span>
+              {have > 0 && <span className="num absolute end-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[13px] font-bold text-on-brand">{have}</span>}
             </button>
           );
         })}
@@ -289,8 +291,8 @@ function SubsStep({ onNext }) {
           {subs.map((sub) => (
             <li key={sub.id} className="flex items-center gap-3 py-3">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13.5px] font-bold">{sub.name}</p>
-                <p className="num text-[12px] text-white/50">
+                <p className="truncate text-[15px] font-bold">{sub.name}</p>
+                <p className="num text-[13px] text-white/50">
                   {money(sub.amount, { decimals: 2 })} {cyclePer(sub)}
                 </p>
               </div>
@@ -314,30 +316,19 @@ function SubsStep({ onNext }) {
 }
 
 /** A figure that counts up once when it appears. */
+// 29 Dec 2026: the figure is drawn by Count, which holds it between its two ends. This one counted by its own
+// clock and showed «-905» for a frame on the live site before 3,684.
 function Rise({ to }) {
-  const [shown, setShown] = useState(to);
-  useEffect(() => {
-    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (still || typeof requestAnimationFrame === "undefined") return undefined;
-    let frame = 0;
-    const began = performance.now();
-    const step = (now) => {
-      const t = Math.min(1, (now - began) / 1600);
-      setShown(Math.round(to * (1 - (1 - t) ** 3)));
-      if (t < 1) frame = requestAnimationFrame(step);
-    };
-    setShown(0);
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [to]);
-  return <>{n(shown)}</>;
+  return <Count to={to} from={0} ms={1600} format={n} />;
 }
 
 function TotalStep({ name, onOpen, onKeep }) {
   const account = useAccount();
   // 24 Dec 2026, the owner: registering is offered after the result, as a choice. A guest's result lasts for the
   // visit; this is the way to keep it on his device.
-  const keep = account.open && !account.signedIn && (
+  // 29 Dec 2026: only once the sign-in service has answered. A member whose service was slow to answer was offered
+  // «سجّل» here, pressed it, and was sent back to his result (the owner, on the live site).
+  const keep = account.open && account.loaded && !account.signedIn && (
     <button type="button" onClick={onKeep} className={quiet} data-testid="keep-result">
       أو سجّل واحفظ نتيجتك في جهازك
     </button>
@@ -384,14 +375,18 @@ function TotalStep({ name, onOpen, onKeep }) {
   if (!totals) {
     return (
       <div className="grid flex-1 place-items-center">
-        <p className="flex items-center gap-2.5 text-[15px] font-bold text-white/60">
+        <p className="flex items-center gap-2.5 text-[17px] font-bold text-white/60">
           <Loader2 className="h-5 w-5 animate-spin text-[#FFD98A]" /> نحسب كم تقدر توفّر…
         </p>
       </div>
     );
   }
 
-  if (totals.year <= 0) {
+  // 29 Dec 2026, the owner: the big figure counts only what costs him nothing of what he has; what asks him to
+  // accept a difference is said under it. When there is only the second kind, it is the figure, and worded so.
+  const onlyMore = totals.year <= 0 && totals.moreYear > 0;
+  const big = onlyMore ? totals.moreYear : totals.year;
+  if (big <= 0) {
     return (
       <>
         <Head title={name ? `${name}، ما لقينا لك توفير على أرقامك` : "ما لقينا لك توفير على أرقامك"}>
@@ -407,35 +402,40 @@ function TotalStep({ name, onOpen, onKeep }) {
     );
   }
 
-  const inside = [totals.cardsYear > 0 && "أي بطاقات تاخذ، ووين تدفع بكل وحدة", totals.subsYear > 0 && "الباقة الأرخص لكل التزام، وكيف تبدّل لها"].filter(Boolean);
+  const inside = [totals.cardsYear > 0 && "أي بطاقات تاخذ، ووين تدفع بكل وحدة", (totals.subsYear > 0 || totals.moreYear > 0) && "الباقة الأرخص لكل التزام، وكيف تبدّل لها"].filter(Boolean);
 
   return (
     <>
       <div className="relative text-center" data-testid="total">
         <i className="cine-breathe pointer-events-none absolute left-1/2 top-[84px] h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(243,107,79,0.5),transparent_66%)] blur-[30px]" aria-hidden />
-        <p className="relative text-[17px] font-bold text-white/70">{name ? `${name}، تقدر توفّر لغاية` : "تقدر توفّر لغاية"}</p>
-        <p className={`num relative mt-1 text-[82px] font-bold leading-[1.05] ${warm}`} data-testid="total-year" data-value={totals.year}>
-          <Rise to={totals.year} />
+        <p className="relative text-[17px] font-bold text-white/70">{onlyMore ? (name ? `${name}، لو قبلت بدائل فيها فرق توفّر لغاية` : "لو قبلت بدائل فيها فرق توفّر لغاية") : name ? `${name}، تقدر توفّر لغاية` : "تقدر توفّر لغاية"}</p>
+        <p className={`num relative mt-1 text-[82px] font-bold leading-[1.05] ${warm}`} data-testid="total-year" data-value={big}>
+          <Rise to={big} />
         </p>
-        <p className="relative text-[19px] font-bold">ريال بالسنة</p>
-        <p className="relative mt-1.5 text-[13.5px] text-white/55">
-          يعني <span className="num font-bold text-white/80">{n(totals.month)}</span> ريال بالشهر، لو أخذت بكل اقتراحاتنا.
+        <p className="relative text-[20px] font-bold">ريال بالسنة</p>
+        <p className="relative mt-1.5 text-[15px] text-white/55">
+          يعني <span className="num font-bold text-white/80">{n(Math.floor(big / 12))}</span> ريال بالشهر، {onlyMore ? "والفرق مكتوب عند كل بديل." : "وما يتغير عليك شي مهم."}
         </p>
+        {!onlyMore && totals.moreYear > 0 && (
+          <p className="relative mt-1.5 text-[15px] text-white/55" data-testid="total-more" data-value={totals.moreYear}>
+            ومعها لغاية <span className="num font-bold text-white/80">{n(totals.moreYear)}</span> ريال لو قبلت بدائل فيها فرق.
+          </p>
+        )}
       </div>
 
       <div className="mt-6 grid grid-cols-2 gap-2.5 text-center">
         <div className={`${glass} px-3 py-3.5`} data-testid="from-cards">
-          <p className="text-[12px] font-bold text-white/55">من البطاقات</p>
-          <p className="num mt-1 text-[22px] font-bold" data-value={totals.cardsYear}>{n(totals.cardsYear)}</p>
+          <p className="text-[13px] font-bold text-white/55">من البطاقات</p>
+          <p className="num mt-1 text-[24px] font-bold" data-value={totals.cardsYear}>{n(totals.cardsYear)}</p>
         </div>
         <div className={`${glass} px-3 py-3.5`} data-testid="from-subs">
-          <p className="text-[12px] font-bold text-white/55">من الالتزامات</p>
-          <p className="num mt-1 text-[22px] font-bold" data-value={totals.subsYear}>{n(totals.subsYear)}</p>
+          <p className="text-[13px] font-bold text-white/55">من الالتزامات</p>
+          <p className="num mt-1 text-[24px] font-bold" data-value={totals.subsYear}>{n(totals.subsYear)}</p>
         </div>
       </div>
 
       {totals.lead && (
-        <p className={`${glass} mt-2.5 flex items-start gap-2.5 px-4 py-3.5 text-[13.5px] leading-[1.8]`} data-testid="lead">
+        <p className={`${glass} mt-2.5 flex items-start gap-2.5 px-4 py-3.5 text-[15px] leading-[1.8]`} data-testid="lead">
           <Sparkles className="mt-1 h-4 w-4 shrink-0 text-[#FFD98A]" />
           <span>
             <b>أكبر توفير عندك:</b> {totals.lead.kind === "cards" ? (totals.cardsCount > 1 ? "من بطاقات تناسب صرفك أكثر" : "من بطاقة تناسب صرفك أكثر") : totals.lead.name}، <span className="num font-bold text-[#FFD98A]">{n(totals.lead.year)}</span> ريال بالسنة.
@@ -447,12 +447,12 @@ function TotalStep({ name, onOpen, onKeep }) {
         {inside.map((line) => (
           <li key={line} className={`${glass} flex items-center gap-3 px-4 py-3.5`}>
             {totals.offer ? <Lock className="h-4 w-4 shrink-0 text-white/45" /> : <Check className="h-4 w-4 shrink-0 text-[#FFD98A]" />}
-            <span className="text-[13.5px] font-bold text-white/75">{line}</span>
+            <span className="text-[15px] font-bold text-white/75">{line}</span>
           </li>
         ))}
       </ul>
 
-      {totals.ownUncounted && <p className="mt-3 text-[12px] leading-[1.8] text-white/45">بطاقاتك نقاط أو أميال والبنك ما ينشر قيمتها بالريال، فحسبنا الفرق كأنها ما ترجّع ريالات.</p>}
+      {totals.ownUncounted && <p className="mt-3 text-[13px] leading-[1.8] text-white/45">بطاقاتك نقاط أو أميال والبنك ما ينشر قيمتها بالريال، فحسبنا الفرق كأنها ما ترجّع ريالات.</p>}
 
       <Foot>
         {!totals.offer ? (
@@ -461,12 +461,12 @@ function TotalStep({ name, onOpen, onKeep }) {
               ورّني التفاصيل <ArrowLeft className="h-[18px] w-[18px]" />
             </button>
             {keep}
-            <p className="pt-2.5 text-center text-[12px] leading-[1.8] text-white/40">تقدير من الأرقام اللي كتبتها. العائد والسعر الفعلي حسب شروط البنوك والشركات.</p>
+            <p className="pt-2.5 text-center text-[13px] leading-[1.8] text-white/40">تقدير من الأرقام اللي كتبتها. العائد والسعر الفعلي حسب شروط البنوك والشركات.</p>
           </>
         ) : pressed ? (
           <div className={`${glass} p-5 text-center`} data-testid="not-open-yet">
-            <p className="text-[18px] font-bold">الدفع ما فتح بعد</p>
-            <p className="mt-2 text-[13.5px] leading-[1.85] text-white/65">لأنك من أوائل اللي جرّبوا ريال+، نتيجتك مفتوحة لك بدون مقابل. ما أخذنا منك أي مبلغ ولا بيانات دفع.</p>
+            <p className="text-[20px] font-bold">الدفع ما فتح بعد</p>
+            <p className="mt-2 text-[15px] leading-[1.85] text-white/65">لأنك من أوائل اللي جرّبوا ريال+، نتيجتك مفتوحة لك بدون مقابل. ما أخذنا منك أي مبلغ ولا بيانات دفع.</p>
             <button type="button" onClick={onOpen} className={`${primary} mt-4`} data-testid="open-result">
               ورّني نتيجتي <ArrowLeft className="h-[18px] w-[18px]" />
             </button>
@@ -486,13 +486,13 @@ function TotalStep({ name, onOpen, onKeep }) {
               افتح نتيجتي بـ {PRICE} ريال <ArrowLeft className="h-[18px] w-[18px]" />
             </button>
             {/* the owner's words, under the payment (30 Nov 2026, and again 23 Dec 2026) */}
-            <p className="!mt-3 flex items-center justify-center gap-2.5 rounded-[20px] border border-[#FFD98A]/40 bg-[#FFD98A]/[0.09] px-4 py-3.5 text-[14px] leading-[1.7]" data-testid="guarantee">
+            <p className="!mt-3 flex items-center justify-center gap-2.5 rounded-[20px] border border-[#FFD98A]/40 bg-[#FFD98A]/[0.09] px-4 py-3.5 text-[15px] leading-[1.7]" data-testid="guarantee">
               <ShieldCheck className="h-[22px] w-[22px] shrink-0 text-[#FFD98A]" />
               <span>
                 <b className="text-[#FFD98A]">ضمان ذهبي:</b> إذا ما وفّرنا عليك، ترجع لك فلوسك.
               </span>
             </p>
-            <p className="pt-2.5 text-center text-[12px] leading-[1.8] text-white/40">تقدير من الأرقام اللي كتبتها. العائد والسعر الفعلي حسب شروط البنوك والشركات.</p>
+            <p className="pt-2.5 text-center text-[13px] leading-[1.8] text-white/40">تقدير من الأرقام اللي كتبتها. العائد والسعر الفعلي حسب شروط البنوك والشركات.</p>
           </>
         )}
       </Foot>
@@ -508,7 +508,7 @@ export default function Start() {
 
   // Someone whose result is already open has no journey to walk: the app is his.
   useEffect(() => {
-    if (journey.unlocked) go("/cards", { replace: true });
+    if (journey.unlocked) go("/home", { replace: true });
   }, [journey.unlocked, go]);
 
   // The stage is dark, so the browser's own bar and the ground behind the page are too, while this page is up.
@@ -575,7 +575,7 @@ export default function Start() {
   const back = () => (entryState().rpJourney ? window.history.back() : setStep((value) => Math.max(0, value - 1)));
   // `to` is where he goes with his result open: the cards, or the form that keeps it for him.
   const open = async (to) => {
-    const target = typeof to === "string" ? to : "/cards";
+    const target = typeof to === "string" ? to : "/home";
     await base44.auth.updateMe({ journey: { ...journeyOf(currentUser()), unlocked: true, unlocked_at: new Date().toISOString() } });
     // The result takes the journey's place in the browser's history: Back from the result then leaves for the page
     // before the journey, instead of landing on the journey and being sent to the result again (a Back press that
@@ -620,7 +620,7 @@ export default function Start() {
               <i key={id} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${index <= step ? "bg-brand" : "bg-white/[0.14]"}`} />
             ))}
           </div>
-          <span className="num w-8 shrink-0 text-end text-[12px] font-bold text-white/45">
+          <span className="num w-8 shrink-0 text-end text-[13px] font-bold text-white/45">
             {step + 1}/{STEPS.length}
           </span>
         </header>

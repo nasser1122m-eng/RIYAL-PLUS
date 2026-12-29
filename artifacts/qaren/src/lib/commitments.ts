@@ -505,6 +505,12 @@ export interface Alternative {
   tier?: "same" | "near" | "close";
   tierAr?: string;
   differsAr?: string[];
+  /**
+   * It leaves him what he has: his plan or more, nearly it, the same plan paid by the year, or the company's own
+   * plan that carries his product for less. Absent or false: he gives something up for the saving (a smaller plan,
+   * the plan under his, another gym), so the page shows that saving apart from the ones that cost him nothing.
+   */
+  keeps?: boolean;
 }
 
 /** The cheaper ways «خفّض فواتيرك» knows for a commitment, the biggest saving first. All prices are the companies' own. */
@@ -521,6 +527,7 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string, 
           tier: match.tier,
           tierAr: TIER_AR[match.tier],
           differsAr: match.differsAr,
+          keeps: match.tier === "same" || match.tier === "near",
           key: p.id,
           titleAr: `${brandName(p.brand)} ${p.name}`,
           lineAr: `${money(p.price)} ر.س ${perOfPlan(p)} بدل ${money(now.price)} ر.س. ${planLineOf(p)}.${p.was ? ` سعر مخفّض من ${money(p.was)} حسب صفحة الشركة.` : ""}${joinNoteOf(p) ? ` ${joinNoteOf(p)}.` : ""}`,
@@ -549,6 +556,8 @@ export function alternativesOf(c: Commitment, all: Commitment[], today: string, 
           lineAr: tip.lineAr,
           yearly: tip.yearly,
           term: yearlyPay ? "long" : "short",
+          // The same plan paid by the year, or the plan its company says carries his product: he gives nothing up.
+          keeps: yearlyPay || (!!to && to.id === now.swap?.to),
           source: tip.source,
           readOn: s.readOn ?? READ_ON,
           ...(yearlyPay ? { apply: { amount: now.yearly as number, every: "year" as Every } } : to ? { apply: { name: `${s.nameAr} ${to.name}`, amount: to.price, ref: { type: "service" as const, service: s.id, plan: to.id } } } : {}),
