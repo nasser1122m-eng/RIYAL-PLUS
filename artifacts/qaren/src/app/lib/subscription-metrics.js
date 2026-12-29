@@ -25,13 +25,23 @@ export function groupAlternatives(alternatives = []) {
 }
 
 /**
- * The alternative a commitment's saving is counted on, or null: the one that saves the most a year. Until 24 Dec
- * 2026 a plan only close to his (tier "close") was counted last; the owner then asked for the biggest saving. Each
- * one offered has passed its floors (lib/subs-catalog.ts), and the page says beside it what differs from his plan.
+ * The alternative that saves the most a year, or null. Until 24 Dec 2026 a plan only close to his (tier "close")
+ * was counted last; the owner then asked for the biggest saving. Each one offered has passed its floors
+ * (lib/subs-catalog.ts), and the page says beside it what differs from his plan.
  */
 export function bestFor(list = []) {
   return [...list].sort((a, b) => Number(b.savings_per_year || 0) - Number(a.savings_per_year || 0))[0] ?? null;
 }
+
+/**
+ * Whether a suggestion leaves him what he has (29 Dec 2026, the owner: the ones that cost him something are shown
+ * apart and stay out of the big figure). The engine says so itself (`keeps`); a suggestion kept before it did is
+ * read from how near its plan is to his.
+ */
+export const keepsHis = (alt) => (alt?.keeps != null ? Boolean(alt.keeps) : alt?.tier === "same" || alt?.tier === "near");
+
+/** The biggest saving among the suggestions that leave him what he has, or null. */
+export const sureFor = (list = []) => bestFor(list.filter(keepsHis));
 
 /** Monthly cost per category, biggest first. */
 export function categoryRows(subs = []) {
@@ -46,10 +56,34 @@ export function categoryRows(subs = []) {
   return [...map.values()].sort((a, b) => b.monthly - a.monthly);
 }
 
-/** Active subscriptions paired with their best known cheaper alternative. */
+/**
+ * Active subscriptions paired with the cheaper alternative the page leads with: the one that leaves him what he has
+ * when there is one (`sure`), else the biggest saving, which then costs him something. `more` is what another
+ * suggestion would save a year on top of it, if he accepts what differs. The sure ones come first.
+ */
 export function savingsRows(activeSubs = [], alternativesBySub = new Map()) {
   return activeSubs
-    .map((sub) => ({ sub, best: bestFor(alternativesBySub.get(sub.id) || []) }))
+    .map((sub) => {
+      const list = alternativesBySub.get(sub.id) || [];
+      const top = bestFor(list);
+      const sure = sureFor(list);
+      const best = sure ?? top;
+      return { sub, best, sure: Boolean(sure), more: sure && top ? Math.max(0, Number(top.savings_per_year || 0) - Number(sure.savings_per_year || 0)) : 0 };
+    })
     .filter((row) => row.best)
-    .sort((a, b) => Number(b.best.savings_per_year || 0) - Number(a.best.savings_per_year || 0));
+    .sort((a, b) => Number(b.sure) - Number(a.sure) || Number(b.best.savings_per_year || 0) - Number(a.best.savings_per_year || 0));
+}
+
+/** The two figures of a year: what he keeps with nothing given up, and what more he could keep if he accepts a difference. */
+export function savingsSplit(rows = []) {
+  let sure = 0;
+  let more = 0;
+  for (const row of rows) {
+    const saving = Number(row.best.savings_per_year || 0);
+    if (row.sure) {
+      sure += saving;
+      more += row.more;
+    } else more += saving;
+  }
+  return { sure, more };
 }

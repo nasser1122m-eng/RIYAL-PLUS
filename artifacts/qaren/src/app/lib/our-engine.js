@@ -239,6 +239,7 @@ function lineAlternatives(commit, monthly) {
           tier: match.tier,
           tierAr: TIER_AR[match.tier],
           differsAr: match.differsAr,
+          keeps: match.tier === "same" || match.tier === "near",
           yearly,
           monthly: plan.price,
           same,
@@ -318,6 +319,9 @@ export function alternativesFor(subscription, all = []) {
       source: alt.source || "",
       read_on: alt.readOn || READ_ON,
       same_company: alt.same,
+      // 29 Dec 2026, the owner: a suggestion that costs him something of what he has is shown apart and is not
+      // counted in the one big figure. `keeps` says which kind this one is (lib/commitments.ts, Alternative).
+      keeps: Boolean(alt.keeps),
       ...(alt.apply ? { apply: alt.apply } : {}),
     }));
 }

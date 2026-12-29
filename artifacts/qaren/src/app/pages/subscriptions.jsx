@@ -27,7 +27,7 @@ import { KIND_ICON } from "@/app/lib/kind-icons";
 import { useServerData } from "@/app/hooks/useServerData";
 import { suggestSavings } from "@/app/lib/savings-fns";
 import { getReviewQueue } from "@/app/lib/server-fns";
-import { groupAlternatives, monthlyOf, savingsRows } from "@/app/lib/subscription-metrics";
+import { groupAlternatives, monthlyOf, savingsRows, savingsSplit } from "@/app/lib/subscription-metrics";
 import { cn } from "@/app/lib/utils";
 import { daysBetween, nextPayDate, todayIso } from "@/lib/pay-days";
 import { cyclePer } from "@/lib/cycle";
@@ -103,7 +103,12 @@ function SubscriptionsPage() {
   const monthlyCost = active.reduce((sum, sub) => sum + monthlyOf(sub), 0);
   const bySub = groupAlternatives(alternatives);
   const opportunities = savingsRows(active, bySub);
-  const savingTotal = opportunities.reduce((sum, row) => sum + Number(row.best.savings_per_year || 0), 0);
+  // The figure at the top counts only the plans that leave him what he has; the rest are a second figure.
+  const sureRows = opportunities.filter((row) => row.sure);
+  const tradeRows = opportunities.filter((row) => !row.sure);
+  const split = savingsSplit(opportunities);
+  const savingTotal = split.sure;
+  const moreTotal = split.more;
   const withPlan = new Set(opportunities.map((row) => row.sub.id));
   const rest = active.filter((sub) => !withPlan.has(sub.id)).sort((a, b) => monthlyOf(b) - monthlyOf(a));
   const closed = subs.filter((sub) => sub.status === "cancelled" || sub.status === "switched");
@@ -121,6 +126,14 @@ function SubscriptionsPage() {
     clearTimeout(flashTimer.current);
     flashTimer.current = setTimeout(() => setFlash(null), 2200);
   };
+  // «الرئيسية» leads to one commitment by its address (#sub-…): once the list is drawn it is brought into view.
+  const jumped = useRef(false);
+  useEffect(() => {
+    if (jumped.current || loading || subs.length === 0) return;
+    jumped.current = true;
+    const target = subs.find((sub) => `#sub-${sub.id}` === window.location.hash);
+    if (target) window.setTimeout(() => openSub(target), 60);
+  });
   const setDay = (sub, date) => update(sub, { next_renewal: date }, `حطّينا ${sub.name} على يوم ${fmtDate(date)}`);
   const dated = active.some((sub) => Boolean(sub.next_renewal));
   const calendar = active.length > 0 ? <PayCalendar subs={active} today={today} onOpen={openSub} onSetDay={setDay} onEdit={setEditing} /> : null;
@@ -181,6 +194,90 @@ function SubscriptionsPage() {
       </section>
   );
 
+  /** A payment with a cheaper plan: what he pays, the plan the page leads with, its links and its explanation. */
+  const offer = ({ sub, best, more }) => (
+    <article key={sub.id} id={`sub-${sub.id}`} className={cn("panel scroll-mt-24 p-5 transition-shadow", flash === sub.id && "ring-2 ring-brand")} data-flash={flash === sub.id ? "1" : undefined}>
+      <div className="flex items-start gap-3">
+        <Mark sub={sub} className="h-11 w-11" />
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-[16px] font-black text-ink">{sub.name}</h3>
+          <p className="mt-0.5 text-[11.5px] text-ink-faint">
+            تدفع <span className="num font-bold text-ink-soft">{money(sub.amount, { decimals: 2 })}</span> {cyclePer(sub)}
+            {renewalText(sub)}
+          </p>
+        </div>
+        <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FFF4EC] text-ink-soft">
+          <Pencil className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      <div className="mt-3 rounded-[20px] bg-[#FFF4EC] px-4 py-3.5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="flex min-w-0 items-start gap-1.5 text-[13.5px] font-bold leading-[1.6] text-brand-deep">
+            <ArrowLeft className="mt-1 h-3.5 w-3.5 shrink-0" />
+            <span>{best.name}</span>
+          </p>
+          <span className="num shrink-0 text-[13px] font-black text-ink" data-testid="alt-price">
+            {Number(best.price) > 0 ? `${best.from_price ? "من " : ""}${money(best.price, { decimals: 2 })}` : "بدون دفع إضافي"}
+          </span>
+        </div>
+        {best.tier_label && (
+          <p className="mt-2" data-testid="tier">
+            <span className={`chip ${best.tier === "close" || best.tier === "less" ? "border border-ink/15 bg-white text-ink-soft" : "bg-brand-soft text-brand-deep"}`}>{best.tier_label}</span>
+          </p>
+        )}
+        {/* What differs from his own plan stays in sight: a saving is not shown without it. */}
+        {best.differs && (
+          <p className="mt-1.5 text-[11.5px] font-bold leading-[1.8] text-ink" data-testid="differs">
+            الفرق: {best.differs}.
+          </p>
+        )}
+        <p className="mt-2">
+          <span className="chip bg-[#FFE9B8] text-[#8A5A00]" data-testid="saves" data-value={Math.round(Number(best.savings_per_year) || 0)}>
+            {best.from_price ? "توفّر لغاية" : "توفّر"} <span className="num">{money(best.savings_per_year)}</span> بالسنة
+          </span>
+        </p>
+        {more > 0 && (
+          <p className="mt-1.5 text-[11.5px] leading-[1.8] text-ink-soft" data-testid="more-saving">
+            فيه بديل يوفّر لغاية <span className="num font-bold text-ink">{money(more)}</span> زيادة بالسنة لو قبلت فرق. تلقاه في «البدائل وخطوات التبديل».
+          </p>
+        )}
+      </div>
+
+      {/* 23 Dec 2026, the owner: «فيه روابط مباشرة يطلعها مع شرح، والشرح يكون مخفي بزر». The direct links
+          first (the company's own page for the offer; for a gym, its nearest branch too), then the
+          explanation folded under its button, then the way to the other suggestions and the steps. */}
+      <div className={cn("mt-3 grid gap-2", best.maps_url && /^https:\/\//.test(best.source || "") ? "grid-cols-2" : "grid-cols-1")}>
+        {/^https:\/\//.test(best.source || "") && (
+          <a href={best.source} target="_blank" rel="noreferrer" className="btn-coral focus-ring min-h-[44px] gap-1.5 whitespace-nowrap !px-3" data-testid="offer-link">
+            {best.maps_url ? "صفحة العرض" : "افتح صفحة العرض"} <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </a>
+        )}
+        {best.maps_url && (
+          <a href={best.maps_url} target="_blank" rel="noreferrer" data-testid="maps" className="btn-soft focus-ring min-h-[44px] gap-1.5 whitespace-nowrap !px-3">
+            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            أقرب فرع لك
+          </a>
+        )}
+      </div>
+      <Explain
+        className="mt-1"
+        beside={
+          <button type="button" onClick={() => setCheaperFor(sub)} className="focus-ring inline-flex min-h-[44px] items-center text-[12.5px] font-bold text-ink-soft underline underline-offset-4" data-testid="how">
+            البدائل وخطوات التبديل
+          </button>
+        }
+      >
+        {best.reason && <p data-testid="reason">{best.reason}</p>}
+        <p data-testid="saving-sum" data-pays={paysYear(sub, best)} data-costs={costsYear(sub, best)}>
+          <span className="font-bold text-ink">كيف حسبنا التوفير:</span> تدفع الحين <span className="num">{money(paysYear(sub, best))}</span> بالسنة، والاقتراح يكلّف{" "}
+          <span className="num">{money(costsYear(sub, best))}</span>. الفرق <span className="num font-bold text-ink">{money(best.savings_per_year)}</span> بالسنة.
+        </p>
+        {best.read_on && <p>قرأنا السعر من صفحة الشركة {fmtDate(best.read_on, { year: "numeric" })}. تأكد منه عندهم قبل ما تبدّل: الأسعار تتغير.</p>}
+      </Explain>
+    </article>
+  );
+
   return (
     <div className="space-y-5">
       <PageHeader title="الاشتراكات" subtitle="التزاماتك على أيامها، وكم تقدر توفّر منها.">
@@ -222,7 +319,7 @@ function SubscriptionsPage() {
             <button type="button" onClick={() => goTo("commitments")} className="focus-ring rounded-ss-[30px] px-3 pb-3 pt-5 text-center" data-testid="hero-saving">
               <span className="block text-[12px] font-bold text-ink-soft">{opportunities.length > 0 ? "تقدر توفّر بالسنة" : "تقدر توفّر"}</span>
               {opportunities.length > 0 ? (
-                <span className="num mt-1 block whitespace-nowrap text-[27px] font-black leading-[1.2] text-brand-deep sm:text-[34px]" data-testid="subs-saving">
+                <span className="num mt-1 block whitespace-nowrap text-[27px] font-black leading-[1.2] text-brand-deep sm:text-[34px]" data-testid="subs-saving" data-value={Math.round(savingTotal)}>
                   {money(savingTotal)}
                 </span>
               ) : (
@@ -231,7 +328,7 @@ function SubscriptionsPage() {
                 </span>
               )}
               <span className="mt-1 block text-[11.5px] leading-[1.7] text-ink-soft">
-                {opportunities.length > 0 ? `من ${opportunities.length} ${opportunities.length === 1 ? "دفعة لها" : "دفعات لها"} باقة أرخص` : "من الأسعار اللي عندنا"}
+                {sureRows.length > 0 ? `من ${sureRows.length === 1 ? "دفعة وحدة" : sureRows.length === 2 ? "دفعتين" : `${sureRows.length} دفعات`}، وما يتغير عليك شي` : opportunities.length > 0 ? "بدون ما تتنازل عن شي" : "من الأسعار اللي عندنا"}
               </span>
             </button>
             <button type="button" onClick={() => goTo("commitments")} className="focus-ring rounded-se-[30px] border-s border-ink/[0.08] px-3 pb-3 pt-5 text-center" data-testid="hero-monthly">
@@ -244,6 +341,11 @@ function SubscriptionsPage() {
               </span>
             </button>
           </div>
+          {moreTotal > 0 && (
+            <p className="border-t border-ink/[0.08] px-4 py-2.5 text-center text-[12.5px] leading-[1.8] text-ink-soft" data-testid="subs-more" data-value={Math.round(moreTotal)}>
+              ومعها لغاية <b className="num text-ink">{money(moreTotal)}</b> بالسنة لو قبلت بدائل فيها فرق.
+            </p>
+          )}
           <button type="button" onClick={() => goTo("commitments")} className="focus-ring flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-b-[30px] border-t border-ink/[0.08] text-[12.5px] font-bold text-brand-deep" data-testid="hero-down">
             شوف التزاماتك وبدائلها الأرخص <ArrowDown className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -257,88 +359,26 @@ function SubscriptionsPage() {
 
       <span id="commitments" className="block scroll-mt-24" aria-hidden="true" />
 
-      {opportunities.length > 0 && (
+      {sureRows.length > 0 && (
         <section className="space-y-3" data-testid="subs-cheaper">
           <h2 className="px-1 text-[19px] font-extrabold text-ink">
-            فيها توفير <span className="num text-ink-faint">({opportunities.length})</span>
+            فيها توفير وما يتغير عليك شي <span className="num text-ink-faint">({sureRows.length})</span>
           </h2>
-          {opportunities.map(({ sub, best }) => (
-            <article key={sub.id} id={`sub-${sub.id}`} className={cn("panel scroll-mt-24 p-5 transition-shadow", flash === sub.id && "ring-2 ring-brand")} data-flash={flash === sub.id ? "1" : undefined}>
-              <div className="flex items-start gap-3">
-                <Mark sub={sub} className="h-11 w-11" />
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-[16px] font-black text-ink">{sub.name}</h3>
-                  <p className="mt-0.5 text-[11.5px] text-ink-faint">
-                    تدفع <span className="num font-bold text-ink-soft">{money(sub.amount, { decimals: 2 })}</span> {cyclePer(sub)}
-                    {renewalText(sub)}
-                  </p>
-                </div>
-                <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FFF4EC] text-ink-soft">
-                  <Pencil className="h-3.5 w-3.5" />
-                </button>
-              </div>
+          {sureRows.map(offer)}
+        </section>
+      )}
 
-              <div className="mt-3 rounded-[20px] bg-[#FFF4EC] px-4 py-3.5">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="flex min-w-0 items-start gap-1.5 text-[13.5px] font-bold leading-[1.6] text-brand-deep">
-                    <ArrowLeft className="mt-1 h-3.5 w-3.5 shrink-0" />
-                    <span>{best.name}</span>
-                  </p>
-                  <span className="num shrink-0 text-[13px] font-black text-ink" data-testid="alt-price">
-                    {Number(best.price) > 0 ? `${best.from_price ? "من " : ""}${money(best.price, { decimals: 2 })}` : "بدون دفع إضافي"}
-                  </span>
-                </div>
-                {best.tier_label && (
-                  <p className="mt-2" data-testid="tier">
-                    <span className={`chip ${best.tier === "close" || best.tier === "less" ? "border border-ink/15 bg-white text-ink-soft" : "bg-brand-soft text-brand-deep"}`}>{best.tier_label}</span>
-                  </p>
-                )}
-                {/* What differs from his own plan stays in sight: a saving is not shown without it. */}
-                {best.differs && (
-                  <p className="mt-1.5 text-[11.5px] font-bold leading-[1.8] text-ink" data-testid="differs">
-                    الفرق: {best.differs}.
-                  </p>
-                )}
-                <p className="mt-2">
-                  <span className="chip bg-[#FFE9B8] text-[#8A5A00]" data-testid="saves" data-value={Math.round(Number(best.savings_per_year) || 0)}>
-                    {best.from_price ? "توفّر لغاية" : "توفّر"} <span className="num">{money(best.savings_per_year)}</span> بالسنة
-                  </span>
-                </p>
-              </div>
-
-              {/* 23 Dec 2026, the owner: «فيه روابط مباشرة يطلعها مع شرح، والشرح يكون مخفي بزر». The direct links
-                  first (the company's own page for the offer; for a gym, its nearest branch too), then the
-                  explanation folded under its button, then the way to the other suggestions and the steps. */}
-              <div className={cn("mt-3 grid gap-2", best.maps_url && /^https:\/\//.test(best.source || "") ? "grid-cols-2" : "grid-cols-1")}>
-                {/^https:\/\//.test(best.source || "") && (
-                  <a href={best.source} target="_blank" rel="noreferrer" className="btn-coral focus-ring min-h-[44px] gap-1.5 whitespace-nowrap !px-3" data-testid="offer-link">
-                    {best.maps_url ? "صفحة العرض" : "افتح صفحة العرض"} <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  </a>
-                )}
-                {best.maps_url && (
-                  <a href={best.maps_url} target="_blank" rel="noreferrer" data-testid="maps" className="btn-soft focus-ring min-h-[44px] gap-1.5 whitespace-nowrap !px-3">
-                    <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    أقرب فرع لك
-                  </a>
-                )}
-              </div>
-              <Explain
-                className="mt-1"
-                beside={
-                  <button type="button" onClick={() => setCheaperFor(sub)} className="focus-ring inline-flex min-h-[44px] items-center text-[12.5px] font-bold text-ink-soft underline underline-offset-4" data-testid="how">
-                    البدائل وخطوات التبديل
-                  </button>
-                }
-              >
-                {best.reason && <p data-testid="reason">{best.reason}</p>}
-                <p data-testid="saving-sum" data-pays={paysYear(sub, best)} data-costs={costsYear(sub, best)}>
-                  <span className="font-bold text-ink">كيف حسبنا التوفير:</span> تدفع الحين <span className="num">{money(paysYear(sub, best))}</span> بالسنة، والاقتراح يكلّف{" "}
-                  <span className="num">{money(costsYear(sub, best))}</span>. الفرق <span className="num font-bold text-ink">{money(best.savings_per_year)}</span> بالسنة.
-                </p>
-                {best.read_on && <p>قرأنا السعر من صفحة الشركة {fmtDate(best.read_on, { year: "numeric" })}. تأكد منه عندهم قبل ما تبدّل: الأسعار تتغير.</p>}
-              </Explain>
-            </article>
-          ))}
+      {/* 29 Dec 2026, the owner: a saving that costs him something of what he has is shown apart from the ones that
+          cost him nothing, and is not counted in the figure at the top. */}
+      {tradeRows.length > 0 && (
+        <section className="space-y-3" data-testid="subs-trade">
+          <div className="px-1">
+            <h2 className="text-[19px] font-extrabold text-ink">
+              فيها توفير لو قبلت فرق <span className="num text-ink-faint">({tradeRows.length})</span>
+            </h2>
+            <p className="mt-1 text-[12.5px] leading-[1.8] text-ink-soft">باقة أصغر أو خدمة ثانية. الفرق مكتوب عند كل وحدة، وما حسبناها في الرقم اللي فوق.</p>
+          </div>
+          {tradeRows.map(offer)}
         </section>
       )}
 

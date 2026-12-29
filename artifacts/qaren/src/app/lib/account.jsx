@@ -38,7 +38,7 @@ export const ACCOUNTS_OPEN = usableKey(configured) && !/\.(trycloudflare\.com|on
 export const SIGN_IN = "/sign-in";
 export const SIGN_UP = "/sign-up";
 /** Where he lands once signed in: his result. */
-export const AFTER_SIGN = "/app/cards";
+export const AFTER_SIGN = "/app/home";
 
 const look = {
   cssLayerName: "clerk",

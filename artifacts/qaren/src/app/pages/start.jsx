@@ -394,7 +394,11 @@ function TotalStep({ name, onOpen, onKeep }) {
     );
   }
 
-  if (totals.year <= 0) {
+  // 29 Dec 2026, the owner: the big figure counts only what costs him nothing of what he has; what asks him to
+  // accept a difference is said under it. When there is only the second kind, it is the figure, and worded so.
+  const onlyMore = totals.year <= 0 && totals.moreYear > 0;
+  const big = onlyMore ? totals.moreYear : totals.year;
+  if (big <= 0) {
     return (
       <>
         <Head title={name ? `${name}، ما لقينا لك توفير على أرقامك` : "ما لقينا لك توفير على أرقامك"}>
@@ -410,20 +414,25 @@ function TotalStep({ name, onOpen, onKeep }) {
     );
   }
 
-  const inside = [totals.cardsYear > 0 && "أي بطاقات تاخذ، ووين تدفع بكل وحدة", totals.subsYear > 0 && "الباقة الأرخص لكل التزام، وكيف تبدّل لها"].filter(Boolean);
+  const inside = [totals.cardsYear > 0 && "أي بطاقات تاخذ، ووين تدفع بكل وحدة", (totals.subsYear > 0 || totals.moreYear > 0) && "الباقة الأرخص لكل التزام، وكيف تبدّل لها"].filter(Boolean);
 
   return (
     <>
       <div className="relative text-center" data-testid="total">
         <i className="cine-breathe pointer-events-none absolute left-1/2 top-[84px] h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(243,107,79,0.5),transparent_66%)] blur-[30px]" aria-hidden />
-        <p className="relative text-[17px] font-bold text-white/70">{name ? `${name}، تقدر توفّر لغاية` : "تقدر توفّر لغاية"}</p>
-        <p className={`num relative mt-1 text-[82px] font-bold leading-[1.05] ${warm}`} data-testid="total-year" data-value={totals.year}>
-          <Rise to={totals.year} />
+        <p className="relative text-[17px] font-bold text-white/70">{onlyMore ? (name ? `${name}، لو قبلت بدائل فيها فرق توفّر لغاية` : "لو قبلت بدائل فيها فرق توفّر لغاية") : name ? `${name}، تقدر توفّر لغاية` : "تقدر توفّر لغاية"}</p>
+        <p className={`num relative mt-1 text-[82px] font-bold leading-[1.05] ${warm}`} data-testid="total-year" data-value={big}>
+          <Rise to={big} />
         </p>
         <p className="relative text-[19px] font-bold">ريال بالسنة</p>
         <p className="relative mt-1.5 text-[13.5px] text-white/55">
-          يعني <span className="num font-bold text-white/80">{n(totals.month)}</span> ريال بالشهر، لو أخذت بكل اقتراحاتنا.
+          يعني <span className="num font-bold text-white/80">{n(Math.floor(big / 12))}</span> ريال بالشهر، {onlyMore ? "والفرق مكتوب عند كل بديل." : "وما يتغير عليك شي مهم."}
         </p>
+        {!onlyMore && totals.moreYear > 0 && (
+          <p className="relative mt-1.5 text-[13.5px] text-white/55" data-testid="total-more" data-value={totals.moreYear}>
+            ومعها لغاية <span className="num font-bold text-white/80">{n(totals.moreYear)}</span> ريال لو قبلت بدائل فيها فرق.
+          </p>
+        )}
       </div>
 
       <div className="mt-6 grid grid-cols-2 gap-2.5 text-center">
@@ -511,7 +520,7 @@ export default function Start() {
 
   // Someone whose result is already open has no journey to walk: the app is his.
   useEffect(() => {
-    if (journey.unlocked) go("/cards", { replace: true });
+    if (journey.unlocked) go("/home", { replace: true });
   }, [journey.unlocked, go]);
 
   // The stage is dark, so the browser's own bar and the ground behind the page are too, while this page is up.
@@ -578,7 +587,7 @@ export default function Start() {
   const back = () => (entryState().rpJourney ? window.history.back() : setStep((value) => Math.max(0, value - 1)));
   // `to` is where he goes with his result open: the cards, or the form that keeps it for him.
   const open = async (to) => {
-    const target = typeof to === "string" ? to : "/cards";
+    const target = typeof to === "string" ? to : "/home";
     await base44.auth.updateMe({ journey: { ...journeyOf(currentUser()), unlocked: true, unlocked_at: new Date().toISOString() } });
     // The result takes the journey's place in the browser's history: Back from the result then leaves for the page
     // before the journey, instead of landing on the journey and being sent to the result again (a Back press that

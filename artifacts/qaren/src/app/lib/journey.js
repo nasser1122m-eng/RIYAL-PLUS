@@ -2,7 +2,7 @@
 // statement on the device), the cards he holds, his commitments, then one figure: what he can save a year from
 // both, and the way to the details. This file holds what the journey works out and the anonymous counter.
 import { RATE_KEYS } from "@/app/lib/card-advisor.server";
-import { groupAlternatives, savingsRows } from "@/app/lib/subscription-metrics";
+import { groupAlternatives, savingsRows, savingsSplit } from "@/app/lib/subscription-metrics";
 import { trackCount } from "@/app/lib/track";
 
 /** The steps, in order. */
@@ -40,10 +40,13 @@ export function monthlyFromStatement(read) {
 }
 
 /**
- * The one figure: what he can save a year if he takes every suggestion.
+ * The one figure: what he can save a year with nothing given up.
  * From cards: what the suggested cashback cards leave him a month over what his own leave him (his own count as
  * nothing when he holds none, or when theirs cannot be counted in riyals), times twelve.
- * From commitments: the cheaper published plan of each, a year.
+ * From commitments: for each, the cheaper published plan that leaves him what he has, a year.
+ * 29 Dec 2026, the owner: a suggestion that costs him something (a smaller plan, another gym) is shown apart and
+ * stays out of the big figure. `moreYear` is what those would add; the price is still put on the two together, as
+ * it was before the figure was split.
  */
 export function totalsOf(page, subs = [], alternatives = []) {
   const best = page?.hasSpend ? page.best?.cashback : null;
@@ -52,20 +55,26 @@ export function totalsOf(page, subs = [], alternatives = []) {
   const cardsYear = Math.round(Math.max(0, suggested - own) * 12);
   const active = subs.filter((sub) => sub.status === "active" || sub.status === "snoozed");
   const rows = savingsRows(active, groupAlternatives(alternatives));
-  const subsYear = Math.round(rows.reduce((sum, row) => sum + Number(row.best.savings_per_year || 0), 0));
-  const top = rows[0] ? { name: rows[0].sub.name, year: Math.round(Number(rows[0].best.savings_per_year || 0)) } : null;
+  const split = savingsSplit(rows);
+  const subsYear = Math.round(split.sure);
+  const moreYear = Math.round(split.more);
+  const sure = rows.filter((row) => row.sure);
+  const top = sure[0] ? { name: sure[0].sub.name, year: Math.round(Number(sure[0].best.savings_per_year || 0)) } : null;
   return {
     year: cardsYear + subsYear,
+    moreYear,
     // Whether the price is put to him (see OFFER_FROM_YEAR).
-    offer: cardsYear + subsYear >= OFFER_FROM_YEAR,
+    offer: cardsYear + subsYear + moreYear >= OFFER_FROM_YEAR,
     month: Math.floor((cardsYear + subsYear) / 12),
     cardsYear,
     subsYear,
     // The biggest single saving, said for free: from his cards, or one commitment by its name.
     lead: cardsYear > 0 && cardsYear >= (top?.year ?? 0) ? { kind: "cards", year: cardsYear } : top ? { kind: "sub", name: top.name, year: top.year } : null,
     cardsCount: best?.cards?.length ?? 0,
-    subsCount: rows.length,
+    subsCount: sure.length,
+    moreCount: rows.filter((row) => !row.sure || row.more > 0).length,
     ownUncounted: Boolean(best) && !best.counted && (page?.walletSlugs?.length ?? 0) > 0,
+    rows,
   };
 }
 

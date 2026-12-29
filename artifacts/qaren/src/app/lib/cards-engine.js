@@ -202,3 +202,47 @@ export function suggestWallet(catalog, monthly, caps, kind = "cashback") {
   // A card that ends with nothing put on it is not suggested, and neither is a wallet that leaves him nothing.
   return net(best) >= 1 ? best : [];
 }
+
+/** The kinds he pays for at a till or a checkout, in the order «وين أدفع؟» shows them. */
+export const PLACE_KEYS = ["groceries", "dining", "fuel", "online", "shopping", "travel", "international", "other"];
+
+/**
+ * «وين أدفع؟» (29 Dec 2026, the owner): for each kind of spending, which of these cards to pay with and what it
+ * pays there. A kind he spends on goes to the card the split above gave it, so this never disagrees with the
+ * wallet's own figure; a kind he does not spend on goes to the card with the highest rate for it, on what already
+ * lands on each card. Beside the rate go what can cut it: the kind's cap a month, the card's cap a month, and the
+ * spending on the card it starts from. `slug` is null when none of the cards pays for the kind.
+ */
+export function payGuide(cards, monthly, caps) {
+  const used = allocate(cards, monthly, caps);
+  const counted = cards.filter((card) => card.riyal_known).sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
+  const landed = Object.fromEntries(counted.map((card) => [card.slug, used.rows.filter((row) => row.slug === card.slug).reduce((sum, row) => sum + Number(monthly[row.key] || 0), 0)]));
+  return PLACE_KEYS.map((key) => {
+    const row = used.rows.find((one) => one.key === key);
+    let slug = row?.slug ?? null;
+    let rate = row?.rate ?? 0;
+    if (!row) {
+      for (const card of counted) {
+        const offered = rateOn(card, key, landed[card.slug], monthly);
+        if (offered > rate) {
+          rate = offered;
+          slug = card.slug;
+        }
+      }
+    }
+    if (!slug || rate <= 0) return { key, slug: null, rate: 0 };
+    const terms = termsOf(slug);
+    const tier = tierOf(terms, landed[slug]);
+    const tiered = Boolean(terms?.tiers && terms.tierKeys.includes(key));
+    return {
+      key,
+      slug,
+      rate,
+      kindCap: Number((tier?.cap && tiered ? tier.cap : terms?.caps?.[key]) || 0),
+      cardCap: Number(tier?.total || (terms?.noTotal ? 0 : caps[slug]) || 0),
+      // What must be spent on the card in a month before this rate is paid.
+      from: Number(terms?.minSpend || (tiered ? terms.tiers[0].min : 0) || 0),
+      capped: used.capped.includes(slug),
+    };
+  });
+}

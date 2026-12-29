@@ -5,14 +5,16 @@
 // his result lasts for the visit and offers to keep it, and tells a member whose account is keeping it.
 import { useState } from "react";
 import { Link, useRouterState } from "@/app/shim/router";
-import { CreditCard, Repeat, Save, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { CreditCard, House, Repeat, Save, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import Logo from "@/app/components/Logo";
 import { clearDeviceData } from "@/app/api/base44Client";
 import { SIGN_IN, SIGN_UP, useAccount } from "@/app/lib/account";
 import { cn } from "@/app/lib/utils";
 
 const NAV = [
-  // 25 Dec 2026: who he is, and his plan for what he spends (pages/account.jsx). First, so it sits on the right.
+  // 29 Dec 2026: the one figure and the steps that bring it back (pages/home.jsx). First, so it sits on the right.
+  { to: "/home", label: "الرئيسية", short: "الرئيسية", Icon: House },
+  // 25 Dec 2026: who he is, and his plan for what he spends (pages/account.jsx).
   { to: "/account", label: "حسابي", short: "حسابي", Icon: UserRound },
   { to: "/cards", label: "مستشار البطاقات", short: "البطاقات", Icon: CreditCard },
   { to: "/subscriptions", label: "الاشتراكات", short: "الاشتراكات", Icon: Repeat },

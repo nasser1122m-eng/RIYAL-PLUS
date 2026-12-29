@@ -2,7 +2,7 @@ import { createServerFn } from "@/app/shim/start";
 import { alternativesFor } from "@/app/lib/our-engine";
 import { requireUser } from "@/app/lib/auth-middleware";
 import { monthlyEquivalent } from "@/app/lib/spend.server";
-import { bestFor } from "@/app/lib/subscription-metrics";
+import { bestFor, sureFor } from "@/app/lib/subscription-metrics";
 
 const itemsOf = (page) => (Array.isArray(page) ? page : page?.items ?? []);
 
@@ -47,16 +47,20 @@ export const suggestSavings = createServerFn({ method: "POST" })
     for (const sub of candidates) {
       // 24 Dec 2026, the owner: the yearly saving is to be as big as it truly can be. Of the plans offered for this
       // payment the one that saves the most is kept; the page names how near it is and what differs.
-      const best = bestFor(alternativesFor(sub, active));
-      if (best) rows.push({ ...best, subscription_id: sub.id });
+      // 29 Dec 2026: the one that leaves him what he has is kept beside it, so the page can lead with it and count
+      // only it in the big figure.
+      const list = alternativesFor(sub, active);
+      const best = bestFor(list);
+      const sure = sureFor(list);
+      for (const alt of new Set([sure, best])) if (alt) rows.push({ ...alt, subscription_id: sub.id });
     }
 
     for (const sub of candidates) if (before.has(sub.id)) await base44.entities.Alternative.deleteMany({ subscription_id: sub.id });
     if (rows.length) await base44.entities.Alternative.bulkCreate(rows);
     return {
-      created: rows.filter((row) => !before.has(row.subscription_id)).length,
-      found: rows.length,
+      created: new Set(rows.filter((row) => !before.has(row.subscription_id)).map((row) => row.subscription_id)).size,
+      found: new Set(rows.map((row) => row.subscription_id)).size,
       checked: candidates.length,
-      savings: rows.reduce((sum, row) => sum + row.savings_per_year, 0),
+      savings: candidates.reduce((sum, sub) => sum + Number(bestFor(rows.filter((row) => row.subscription_id === sub.id))?.savings_per_year || 0), 0),
     };
   });

@@ -4,8 +4,11 @@
 // A card's limit, what is owed on it and its payment day are typed by him: a statement does not say them.
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
-import { CalendarClock, CreditCard, ExternalLink, Info, Pencil, Plus, Search, Sparkles, Trash2, WifiOff } from "lucide-react";
+import { CalendarClock, Check, CreditCard, ExternalLink, Info, Pencil, Plus, Search, Sparkles, Trash2, WifiOff } from "lucide-react";
+import { toast } from "sonner";
 import CardTile from "@/app/components/cards/CardTile";
+import PayHere from "@/app/components/cards/PayHere";
+import Pic from "@/app/components/cards/Pic";
 import WalletDialog from "@/app/components/cards/WalletDialog";
 import EmptyState from "@/app/components/EmptyState";
 import Explain from "@/app/components/Explain";
@@ -16,7 +19,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useServerData } from "@/app/hooks/useServerData";
 import { getCardsPage, REWARDS_SOON } from "@/app/lib/cards-page-fns";
 import { categoryMeta } from "@/app/lib/categories";
-import { fmtDate, money } from "@/app/lib/format";
+import { fmtDate, money, todayISO } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 
 export const Route = createFileRoute("/_authed/cards")({
@@ -26,12 +29,6 @@ export const Route = createFileRoute("/_authed/cards")({
 });
 
 const daysText = (days) => (days === 0 ? "اليوم" : days === 1 ? "بكرة" : `بعد ${days} يوم`);
-
-/** The card's own picture; a card the catalogue has no picture for shows its bank's colour. */
-function Pic({ card, className }) {
-  if (card.image) return <img src={card.image} alt={`صورة ${card.name}`} loading="lazy" className={cn("w-auto rounded-[7px]", className)} />;
-  return <span aria-hidden="true" className={cn("inline-block aspect-[520/328] rounded-[7px]", className)} style={{ background: `linear-gradient(135deg, ${card.color} 0%, ${card.color}b3 100%)` }} />;
-}
 
 /** One wallet of the comparison: its cards as a small stack, then what it pays, what it costs and what is left. */
 function Wallet({ tag, list, gain, fee, net, miles, unitOf, lead, testid }) {
@@ -262,6 +259,30 @@ function CardsPage() {
     setSpendOpen(false);
     await reload();
   };
+  // «أخذتها» (29 Dec 2026, the owner): he says he took the suggested cards. They become his cards, and what they
+  // leave him over the ones he held is kept for «رجع لك» (lib/gains.ts), with the cards he held so it can be undone.
+  const takeSuggested = async (wallet) => {
+    const me = await base44.auth.me();
+    const before = { card_wallet: data?.walletSlugs ?? [], card_switch: me.card_switch ?? null };
+    const to = wallet.cards.map((card) => card.slug);
+    const year = Math.round((wallet.net - (wallet.counted ? Math.max(0, wallet.mine) : 0)) * 12);
+    await base44.auth.updateMe({ card_wallet: to, card_switch: { on: todayISO(), year, from: before.card_wallet, to } });
+    await reload();
+    toast.success("حدّثنا بطاقاتك", {
+      description: `صارت المقترحة هي بطاقاتك. رجع لك ${money(year)} بالسنة تقريباً.`,
+      action: { label: "تراجع", onClick: () => base44.auth.updateMe(before).then(reload) },
+    });
+  };
+  const undoTake = async () => {
+    if (!data?.cardSwitch) return;
+    await base44.auth.updateMe({ card_wallet: data.cardSwitch.from, card_switch: null });
+    await reload();
+  };
+  // From «الرئيسية» straight to «وين أدفع؟»: the page is drawn once the cards arrive, so the jump waits for them.
+  const arrived = Boolean(data);
+  useEffect(() => {
+    if (arrived && window.location.hash === "#pay-here") document.getElementById("pay-here")?.scrollIntoView({ block: "start" });
+  }, [arrived]);
   const needle = query.trim();
   const filteredCatalog = needle ? catalog.filter((card) => `${card.name} ${card.issuer} ${card.bank_slug}`.includes(needle)) : catalog;
   const bankCount = new Set(catalog.map((card) => card.issuer)).size;
@@ -483,6 +504,11 @@ function CardsPage() {
                   <Plus className="h-4 w-4" /> أضف بطاقاتك وقارن
                 </button>
               )}
+              {cards.length === 0 && !miles && best.net > 0 && (
+                <button type="button" onClick={() => takeSuggested(best)} className="btn-soft focus-ring mt-2 min-h-[44px] w-full" data-testid="take-suggested">
+                  <Check className="h-4 w-4" aria-hidden="true" /> ما عندي بطاقات، وأخذت المقترحة
+                </button>
+              )}
 
               {cards.length > 0 && (
                 <>
@@ -509,6 +535,21 @@ function CardsPage() {
                         <Wallet tag="اقتراح ريال+" list={best.cards} gain={best.gain} fee={best.fee} net={best.net} miles={miles} unitOf={unitOf} lead testid="wallet-ours" />
                         <Wallet tag="محفظتك" list={cards} gain={best.mineGain} fee={best.mineFee} net={best.mine} miles={miles} unitOf={unitOf} testid="wallet-mine" />
                       </div>
+                      {best.better && !miles && (
+                        <button type="button" onClick={() => takeSuggested(best)} className="btn-dark focus-ring mt-3 min-h-[48px] w-full" data-testid="take-suggested">
+                          <Check className="h-4 w-4" aria-hidden="true" /> أخذت المقترحة، حدّث بطاقاتي
+                        </button>
+                      )}
+                      {!best.better && data.cardSwitch && (
+                        <p className="mt-3 flex flex-wrap items-center justify-between gap-x-3 rounded-[20px] bg-[#FFF6DC] px-4 py-2 text-[12.5px] leading-[1.8] text-ink" data-testid="took">
+                          <span>
+                            أخذت المقترحة {fmtDate(data.cardSwitch.on)}: <b className="num">{money(data.cardSwitch.year)}</b> بالسنة تقريباً.
+                          </span>
+                          <button type="button" onClick={undoTake} className="focus-ring min-h-[44px] rounded-full font-bold text-brand-deep underline underline-offset-4" data-testid="undo-take">
+                            تراجع
+                          </button>
+                        </p>
+                      )}
                     </div>
                   ) : (
                     <p className="mt-3 rounded-[20px] bg-[#FFE9B8] px-4 py-3.5 text-[12px] font-bold leading-[1.9] text-[#8A5A00]" data-testid="compare-none">
@@ -579,6 +620,11 @@ function CardsPage() {
                 </>
               )}
             </section>
+          )}
+
+          {/* 5 — where to pay, with his own cards or the suggested ones */}
+          {data.hasSpend && !miles && best?.pay && (best.cards.length > 0 || data.use.pay.some((row) => row.slug)) && (
+            <PayHere mine={data.use.pay} ours={best.pay} both={cards.length > 0 && best.counted && best.better} />
           )}
 
           {data.hasSpend && (

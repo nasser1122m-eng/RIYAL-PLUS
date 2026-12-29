@@ -7,10 +7,11 @@ import { createServerFn } from "@/app/shim/start";
 import { z } from "zod";
 import { requireUser } from "@/app/lib/auth-middleware";
 import { RATE_KEYS } from "@/app/lib/card-advisor.server";
-import { allocate, feesMonthly, suggestWallet } from "@/app/lib/cards-engine";
+import { allocate, feesMonthly, payGuide, suggestWallet } from "@/app/lib/cards-engine";
 import { termsOf } from "@/app/lib/card-terms";
 import { RATE_MAP, loadCardCatalog } from "@/app/lib/card-products.server";
 import { annualSpendFrom, loadTransactions } from "@/app/lib/spend.server";
+import { cleanCardSwitch } from "@/lib/gains";
 
 const itemsOf = (page) => (Array.isArray(page) ? page : page?.items ?? []);
 const rateOf = (card, key) => Number(card[`reward_${key}`] || 0);
@@ -126,6 +127,16 @@ export const getCardsPage = createServerFn({ method: "GET" })
         return { key: cat.key, spend: round(spend), rate: cat.rate, gain: round(cat.gain), cut: cat.gain < (spend * cat.rate) / 100 - 0.5 };
       });
 
+    /**
+     * «وين أدفع؟» for one set of cards: each place with the card to pay with there, as the page draws it
+     * (lib/cards-engine.js, payGuide).
+     */
+    const payOf = (list) =>
+      payGuide(list, monthly, caps).map((row) => {
+        const card = row.slug ? list.find((item) => item.slug === row.slug) : null;
+        return card ? { ...row, name: card.name, issuer: card.issuer, color: card.color, image: card.image_url } : row;
+      });
+
     /** The best wallet of one kind of return that is counted in riyals, as the page shows it. */
     const walletOf = (kind) => {
       const picked = suggestWallet(catalog, monthly, caps, kind);
@@ -168,6 +179,8 @@ export const getCardsPage = createServerFn({ method: "GET" })
         mineFee: round(use.total) - mineNet,
         counted: mineCounted.length > 0,
         better: net > mineNet,
+        // Where to pay with each of the suggested cards.
+        pay: payOf(picked),
       };
     };
 
@@ -256,11 +269,15 @@ export const getCardsPage = createServerFn({ method: "GET" })
         fees: round(feesMonthly(mine.filter((card) => card.riyal_known))),
         net: round(use.total - feesMonthly(mine.filter((card) => card.riyal_known))),
         capped: use.capped,
+        // Where to pay with each of his own cards.
+        pay: payOf(mine),
       },
       // The best cards for each kind of return he can choose, and how his own compare in the same unit.
       best,
       // How many cards of each kind the catalogue holds, and how many points cards have a published point value.
       kinds: { cashback: count("cashback"), points: count("points"), miles: count("miles"), pointsValued: catalog.filter((card) => card.reward_kind === "points" && card.riyal_known && card.is_active !== false).length },
+      // The suggested cards he said he took, if he did (lib/gains.ts).
+      cardSwitch: cleanCardSwitch(user.card_switch),
       // A kind held back as «قريباً» is not opened, even for someone who chose it before it was held back.
       reward: ["cashback", "points", "miles"].includes(user.card_reward) && !REWARDS_SOON.includes(user.card_reward) ? user.card_reward : "cashback",
       catalog,

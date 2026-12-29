@@ -19,7 +19,7 @@ import { currentUser } from "@/app/api/base44Client";
 import { journeyOf } from "@/app/lib/journey";
 import { SIGN_IN, useAccount } from "@/app/lib/account";
 
-const APP = "/app/cards";
+const APP = "/app/home";
 const STAGE = "#1E161C"; // the site's ink, deepened for the stage
 
 // The two things the app does, each with a picture of the app itself (one example: 6,800 riyals a month of

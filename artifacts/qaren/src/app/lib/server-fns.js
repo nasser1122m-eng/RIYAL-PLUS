@@ -505,6 +505,10 @@ export const switchToAlternative = createServerFn({ method: "POST" })
     await base44.entities.Subscription.update(previous.id, {
       status: "switched",
       notes: `انتقلت إلى ${alternative.name} · توفير ${alternative.savings_per_year} ر.س بالسنة`,
+      // «رجع لك» (lib/gains.ts): the saving as it was counted the day he said he moved, and what he moved to.
+      saved_year: Math.round(Number(alternative.savings_per_year) || 0),
+      switched_on: todayISO(),
+      switched_to: alternative.name,
     });
 
     // Adapted for ريال+: the new row keeps what the catalogue says it is, so its own cheaper plans can be found.

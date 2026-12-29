@@ -16,6 +16,7 @@ import Landing from "@/app/pages/landing";
 import { Privacy, Terms } from "@/app/pages/legal";
 import { SignInPage, SignUpPage } from "@/app/pages/sign";
 import { AccountProvider } from "@/app/lib/account";
+import { Route as Home } from "@/app/pages/home";
 import { Route as Cards } from "@/app/pages/cards";
 import { Route as Subscriptions } from "@/app/pages/subscriptions";
 import { Route as Account, DetailsRoute as AccountDetails } from "@/app/pages/account";
@@ -31,9 +32,10 @@ import { watchPresses } from "@/app/lib/track";
 const FRONT_TITLE = "ريال+: وين تروح فلوسك ووين توفّر";
 const TITLES = { "/": FRONT_TITLE, "/privacy": "الخصوصية · ريال+", "/terms": "الشروط · ريال+", "/app/start": "ابدأ: كم تقدر توفّر؟ · ريال+", "/sign-in": "تسجيل الدخول · ريال+", "/sign-up": "إنشاء حساب · ريال+" };
 
-const PAGES = [Cards, Subscriptions, AccountDetails, Account];
+// 29 Dec 2026, the owner: «الرئيسية» is the app's front door, with the one figure and the steps under it.
+const PAGES = [Home, Cards, Subscriptions, AccountDetails, Account];
 /** Where the app opens. */
-const HOME = "/cards";
+const HOME = "/home";
 // A page file names its address as the design tool did ("/_authed/cards"); the site's address is the rest.
 const pathOf = (page) => page.path.replace(/^\/_authed/, "") || "/";
 
