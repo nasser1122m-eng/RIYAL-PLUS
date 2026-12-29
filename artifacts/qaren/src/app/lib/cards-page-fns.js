@@ -137,9 +137,12 @@ export const getCardsPage = createServerFn({ method: "GET" })
         return card ? { ...row, name: card.name, issuer: card.issuer, color: card.color, image: card.image_url } : row;
       });
 
+    // What he asked of the suggestion (29 Dec 2026): no yearly fee, and one card only. Kept on his device.
+    const wants = { free: Boolean(user.card_wants?.free), one: Boolean(user.card_wants?.one) };
+
     /** The best wallet of one kind of return that is counted in riyals, as the page shows it. */
     const walletOf = (kind) => {
-      const picked = suggestWallet(catalog, monthly, caps, kind);
+      const picked = suggestWallet(catalog, monthly, caps, kind, wants);
       const used = allocate(picked, monthly, caps);
       const net = round(used.total - feesMonthly(picked));
       const list = byCard(used.rows)
@@ -276,6 +279,7 @@ export const getCardsPage = createServerFn({ method: "GET" })
       best,
       // How many cards of each kind the catalogue holds, and how many points cards have a published point value.
       kinds: { cashback: count("cashback"), points: count("points"), miles: count("miles"), pointsValued: catalog.filter((card) => card.reward_kind === "points" && card.riyal_known && card.is_active !== false).length },
+      wants,
       // The suggested cards he said he took, if he did (lib/gains.ts).
       cardSwitch: cleanCardSwitch(user.card_switch),
       // A kind held back as «قريباً» is not opened, even for someone who chose it before it was held back.

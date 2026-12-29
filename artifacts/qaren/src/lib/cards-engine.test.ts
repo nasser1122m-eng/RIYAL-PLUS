@@ -163,3 +163,37 @@ describe("the cards engine: where to pay", () => {
     assert.equal(row.from, 3000);
   });
 });
+
+describe("the cards engine: what he asks of the suggestion", () => {
+  const paid = card("paid-high", { groceries: 10, dining: 10, other: 1 }, 300);
+  const free = card("free-mid", { groceries: 3, dining: 3, other: 1 });
+  const other = card("free-flat", 1.5);
+  const monthly = spend({ groceries: 3000, dining: 2000, other: 4000 });
+
+  it("with no wish, takes the card with a fee when it leaves him more", () => {
+    assert.ok(suggestWallet([paid, free, other], monthly, {}).some((one: { slug: string }) => one.slug === "paid-high"));
+  });
+
+  it("«بدون رسوم سنوية» leaves out every card with a yearly fee", () => {
+    const got = suggestWallet([paid, free, other], monthly, {}, "cashback", { free: true });
+    assert.ok(got.length > 0);
+    assert.ok(got.every((one: { annual_fee: number }) => one.annual_fee === 0));
+  });
+
+  it("«بطاقة وحدة تكفيني» suggests one card, the one that leaves him the most alone", () => {
+    const got = suggestWallet([paid, free, other], monthly, {}, "cashback", { one: true });
+    assert.equal(got.length, 1);
+    const alone = (one: unknown) => allocate([one], monthly, {}).total - feesMonthly([one]);
+    assert.ok([paid, free, other].every((one) => alone(got[0]) >= alone(one) - 0.01));
+  });
+
+  it("both wishes together: one card, with no fee", () => {
+    const got = suggestWallet([paid, free, other], monthly, {}, "cashback", { free: true, one: true });
+    assert.equal(got.length, 1);
+    assert.equal(got[0].annual_fee, 0);
+  });
+
+  it("suggests nothing when every card that pays has a fee", () => {
+    assert.deepEqual(suggestWallet([paid], monthly, {}, "cashback", { free: true }), []);
+  });
+});

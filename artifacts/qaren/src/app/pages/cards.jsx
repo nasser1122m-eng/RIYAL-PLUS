@@ -192,6 +192,12 @@ const REWARDS = [
   { id: "miles", label: "أميال سفر" },
 ];
 
+/** What he can ask of the suggestion (lib/cards-engine.js, suggestWallet). */
+const WANTS = [
+  { id: "free", label: "بدون رسوم سنوية" },
+  { id: "one", label: "بطاقة وحدة تكفيني" },
+];
+
 /** The sum behind a card's figure: what he spends on a kind × the rate = what it pays, then the fee a month. */
 /** A yearly fee as its bank prints it: halalas kept when it has them (287.50), none when it is whole (250). */
 const feeText = (value) => money(value, { decimals: Number.isInteger(Number(value)) ? 0 : 2 });
@@ -257,6 +263,12 @@ function CardsPage() {
   const saveSpend = async (spend) => {
     await base44.auth.updateMe({ card_spend: spend });
     setSpendOpen(false);
+    await reload();
+  };
+  // 29 Dec 2026, the owner: «the two checks where he wants cards without annual fees and 1 card is enough».
+  // What he asks of the suggestion is kept on his device with the rest, and the suggestion is worked out again.
+  const setWant = async (id, value) => {
+    await base44.auth.updateMe({ card_wants: { ...(data?.wants ?? {}), [id]: value } });
     await reload();
   };
   // «أخذتها» (29 Dec 2026, the owner): he says he took the suggested cards. They become his cards, and what they
@@ -374,6 +386,28 @@ function CardsPage() {
                 );
               })}
             </div>
+            {data.hasSpend && (
+              <div className="mt-2.5 grid grid-cols-2 gap-2" role="group" aria-label="شروطك في الاقتراح" data-testid="wants-box">
+                {WANTS.map((option) => {
+                  const on = Boolean(data.wants?.[option.id]);
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setWant(option.id, !on)}
+                      className={cn("focus-ring flex min-h-[46px] items-center gap-2 rounded-full border px-3 text-start text-[12.5px] font-bold leading-[1.35] transition-colors", on ? "border-brand bg-brand-soft text-brand-deep" : "border-ink/10 bg-white text-ink-soft")}
+                      data-testid={`want-${option.id}`}
+                    >
+                      <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-[7px] border", on ? "border-brand bg-brand text-white" : "border-ink/25 bg-white")} aria-hidden="true">
+                        {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                      </span>
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </section>
 
           {/* 2 — the answer: the figure first, then the card or two behind it */}
@@ -381,7 +415,9 @@ function CardsPage() {
             <section className="space-y-3" data-testid="suggested-wallet">
               {best.cards.length === 0 ? (
                 <div className="panel p-5">
-                  <h2 className="text-[15px] font-bold leading-[1.8] text-ink-soft">ما لقينا بطاقة من هذا النوع ترجّع شي على صرفك.</h2>
+                  <h2 className="text-[15px] font-bold leading-[1.8] text-ink-soft" data-testid="no-suggestion">
+                    {data.wants?.free || data.wants?.one ? "ما لقينا بطاقة بهالشروط ترجّع شي على صرفك. جرّب تشيل شرط." : "ما لقينا بطاقة من هذا النوع ترجّع شي على صرفك."}
+                  </h2>
                 </div>
               ) : (
                 <div className="rounded-[30px] bg-ink p-6 text-white">

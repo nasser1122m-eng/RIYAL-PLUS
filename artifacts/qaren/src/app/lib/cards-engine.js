@@ -144,8 +144,13 @@ export const MAX_CARDS = 2;
  * (from nothing, and from the best pair among the eight best single cards), and the better of the two gets one
  * more look: a card is swapped for another, or dropped, whenever the wallet then leaves a riyal more.
  */
-export function suggestWallet(catalog, monthly, caps, kind = "cashback") {
-  const pool = catalog.filter((card) => card.reward_kind === kind && card.riyal_known && card.is_active !== false && card.card_type !== "debit" && RATE_KEYS.some((key) => rateOf(card, key) > 0));
+export function suggestWallet(catalog, monthly, caps, kind = "cashback", wants = {}) {
+  // 29 Dec 2026, the owner: «the two checks where he wants cards without annual fees and 1 card is enough».
+  // `wants.free` leaves out every card with a yearly fee; `wants.one` makes the suggestion a single card.
+  const most = wants.one ? 1 : MAX_CARDS;
+  const pool = catalog.filter(
+    (card) => card.reward_kind === kind && card.riyal_known && card.is_active !== false && card.card_type !== "debit" && RATE_KEYS.some((key) => rateOf(card, key) > 0) && !(wants.free && Number(card.annual_fee || 0) > 0),
+  );
   const seen = new Map();
   const net = (list) => {
     if (!list.length) return 0;
@@ -155,7 +160,7 @@ export function suggestWallet(catalog, monthly, caps, kind = "cashback") {
   };
   const grow = (start) => {
     const picked = [...start];
-    while (picked.length < MAX_CARDS) {
+    while (picked.length < most) {
       const now = net(picked);
       let best = null;
       for (const card of pool) {
@@ -192,7 +197,7 @@ export function suggestWallet(catalog, monthly, caps, kind = "cashback") {
     .slice(0, 8)
     .map((row) => row.card);
   let pair = [];
-  for (let i = 0; i < singles.length; i += 1) for (let j = i + 1; j < singles.length; j += 1) if (net([singles[i], singles[j]]) > net(pair)) pair = [singles[i], singles[j]];
+  if (most >= 2) for (let i = 0; i < singles.length; i += 1) for (let j = i + 1; j < singles.length; j += 1) if (net([singles[i], singles[j]]) > net(pair)) pair = [singles[i], singles[j]];
   let best = [];
   for (const start of [[], pair]) {
     const list = grow(start);
