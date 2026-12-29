@@ -164,7 +164,9 @@ function Coin({ size = 150, alive = false }) {
 /** The way back in for someone who registered before: a guest starts afresh each time (24 Dec 2026). */
 function SignInLine() {
   const account = useAccount();
-  if (!account.open || account.signedIn) return null;
+  // 29 Dec 2026: not while the sign-in service is still answering for a browser that may be a member's: he was
+  // offered «ادخل» as if he were a guest, and pressing it only sent him back to his result.
+  if (!account.open || account.signedIn || !account.loaded) return null;
   return (
     <p className="mt-1 text-center">
       <Link href={SIGN_IN} className={`inline-flex min-h-[44px] items-center text-[12.5px] font-bold text-white/70 underline underline-offset-4 ${focus}`} data-testid="landing-sign-in">

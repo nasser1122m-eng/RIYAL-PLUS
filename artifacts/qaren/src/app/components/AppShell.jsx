@@ -27,6 +27,20 @@ function DeviceData({ className }) {
     window.location.reload();
   };
   const quiet = "focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-1 text-[12px] font-bold text-ink-soft underline underline-offset-4";
+  // 29 Dec 2026: the sign-in service has not answered yet for a browser that may be a member's. Until it does he is
+  // told neither «لهذي الزيارة فقط» nor offered «سجّل»: both are a guest's, and he may not be one.
+  if (account.open && !account.loaded) {
+    return (
+      <div className={cn("text-[12px] leading-[1.8] text-ink-faint", className)} data-testid="device-data" data-keeper="checking">
+        <p className="flex items-center gap-1.5 font-bold text-ink-soft">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-brand" /> أرقامك ما تطلع من جهازك
+        </p>
+        <p className="mt-1" role="status" data-testid="kept-checking">
+          نتأكد من حسابك…
+        </p>
+      </div>
+    );
+  }
   return (
     <div className={cn("text-[12px] leading-[1.8] text-ink-faint", className)} data-testid="device-data" data-keeper={account.signedIn ? "member" : "guest"}>
       <p className="flex items-center gap-1.5 font-bold text-ink-soft">

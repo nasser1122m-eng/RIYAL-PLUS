@@ -76,7 +76,8 @@ function NameStep({ value, onNext }) {
           كمّل بدون اسم
         </button>
         {/* 24 Dec 2026: a guest starts afresh each time; one who registered finds his figures by signing in. */}
-        {account.open && !account.signedIn && (
+        {/* 29 Dec 2026: and only once the sign-in service has answered (see `loaded` in lib/account.jsx). */}
+        {account.open && account.loaded && !account.signedIn && (
           <Link href={`~${SIGN_IN}`} className={`${quiet} inline-flex items-center justify-center`} data-testid="journey-sign-in">
             سجّلت قبل من هذا الجهاز؟ ادخل وترجع أرقامك
           </Link>
@@ -337,7 +338,9 @@ function TotalStep({ name, onOpen, onKeep }) {
   const account = useAccount();
   // 24 Dec 2026, the owner: registering is offered after the result, as a choice. A guest's result lasts for the
   // visit; this is the way to keep it on his device.
-  const keep = account.open && !account.signedIn && (
+  // 29 Dec 2026: only once the sign-in service has answered. A member whose service was slow to answer was offered
+  // «سجّل» here, pressed it, and was sent back to his result (the owner, on the live site).
+  const keep = account.open && account.loaded && !account.signedIn && (
     <button type="button" onClick={onKeep} className={quiet} data-testid="keep-result">
       أو سجّل واحفظ نتيجتك في جهازك
     </button>

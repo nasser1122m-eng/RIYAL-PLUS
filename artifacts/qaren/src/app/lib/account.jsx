@@ -113,7 +113,7 @@ export function AccountProvider({ children }) {
   // inside the site. In that render the form stood outside the provider and the library threw («SignUp can only
   // be used within the <ClerkProvider />»): the page fell over for every guest who pressed «سجّل». The page he is
   // on is read in the render itself now, so the provider is there with the form.
-  const [stays, setStays] = useState(() => Boolean(keeperId()) || onSignPage(path));
+  const [stays, setStays] = useState(() => Boolean(keeperId()) || sessionSeen() || onSignPage(path));
   const wanted = stays || onSignPage(path);
   useEffect(() => {
     if (onSignPage(path)) setStays(true);
@@ -179,6 +179,18 @@ function useOpenAccount() {
  */
 /** Whether the sign-in service's provider is around the page: its forms and hooks throw outside it. */
 export const useSignReady = () => useContext(Mounted);
+
+// The sign-in service leaves a small cookie on this site that says when a session was last made («0» after signing
+// out). 29 Dec 2026: a browser that carries a session but not this site's own mark of a member (cleared storage,
+// say) was treated as a guest's: offered «سجّل», then sent straight back by the service. With the cookie read, the
+// service is asked at once, and he is known for the member he is. Only the cookie's presence is read, never kept.
+function sessionSeen() {
+  try {
+    return /(?:^|;\s*)__client_uat[^=;]*=[1-9]/.test(document.cookie);
+  } catch {
+    return false;
+  }
+}
 
 export function useAccount() {
   const mounted = useContext(Mounted);
