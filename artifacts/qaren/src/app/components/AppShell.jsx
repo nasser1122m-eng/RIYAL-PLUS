@@ -14,8 +14,8 @@ import { cn } from "@/app/lib/utils";
 const NAV = [
   // 29 Dec 2026: the one figure and the steps that bring it back (pages/home.jsx). First, so it sits on the right.
   { to: "/home", label: "الرئيسية", short: "الرئيسية", Icon: House },
-  // 25 Dec 2026: who he is, and his plan for what he spends (pages/account.jsx).
-  { to: "/account", label: "حسابي", short: "حسابي", Icon: UserRound },
+  // 29 Dec 2026, the owner: «اخفي حسابي و حط الحساب حق التسجيل بس صوره فوق يسار». «حسابي» is no longer a
+  // section here; the page is reached from the round mark at the top left (AccountMark, below).
   { to: "/cards", label: "مستشار البطاقات", short: "البطاقات", Icon: CreditCard },
   { to: "/subscriptions", label: "الاشتراكات", short: "الاشتراكات", Icon: Repeat },
 ];
@@ -129,7 +129,10 @@ export default function AppShell({ children }) {
 
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 right-0 z-30 hidden w-[252px] flex-col border-l border-ink/[0.06] bg-white/70 px-5 py-7 backdrop-blur-xl lg:flex">
-        <Brand />
+        <div className="flex items-center justify-between">
+          <Brand />
+          <AccountMark active={isActive("/account")} />
+        </div>
         <nav className="mt-6 flex flex-1 flex-col gap-1.5" aria-label="أقسام ريال+">
           {NAV.map(({ to, label, Icon }) => (
             <Link
@@ -149,8 +152,9 @@ export default function AppShell({ children }) {
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 border-b border-ink/[0.06] bg-canvas/85 px-4 py-3 backdrop-blur-xl lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-ink/[0.06] bg-canvas/85 px-4 py-3 backdrop-blur-xl lg:hidden">
         <Brand />
+        <AccountMark active={isActive("/account")} />
       </header>
 
       <main className="relative z-10 lg:pr-[252px]">
@@ -186,6 +190,31 @@ export default function AppShell({ children }) {
         </div>
       </nav>
     </div>
+  );
+}
+
+/**
+ * The way to «حسابي»: a round mark at the top left, where the registration sits. A member's shows the first letter
+ * of his name; a guest's shows a person, and the page it opens offers him the two ways in.
+ */
+function AccountMark({ active }) {
+  const account = useAccount();
+  const letter = account.signedIn ? Array.from((account.name || account.email || "").trim())[0] : "";
+  return (
+    <Link
+      to="/account"
+      aria-label={account.signedIn ? "حسابي" : "حسابي: سجّل أو ادخل"}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "focus-ring grid h-11 w-11 place-items-center rounded-full border text-[16px] font-black transition-colors",
+        account.signedIn ? "border-transparent bg-brand text-white" : "border-ink/15 bg-white text-ink-soft hover:text-ink",
+        active && "ring-2 ring-brand ring-offset-2 ring-offset-canvas",
+      )}
+      data-testid="account-mark"
+      data-member={account.signedIn ? "1" : "0"}
+    >
+      {letter ? <span aria-hidden="true">{letter.toUpperCase()}</span> : <UserRound className="h-5 w-5" strokeWidth={2.1} aria-hidden="true" />}
+    </Link>
   );
 }
 
