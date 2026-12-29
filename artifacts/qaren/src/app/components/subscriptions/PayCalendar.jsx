@@ -34,7 +34,8 @@ export const dayWord = (iso, today) => {
  * `onOpen(sub)` takes him to that commitment in the list under; `onSetDay(sub, iso)` puts one on a day;
  * `onEdit(sub)` opens its sheet.
  */
-export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit }) {
+/** `between` is drawn under the month and above «الجاي»: the page puts its two buttons for adding there (29 Dec 2026). */
+export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, between = null }) {
   const now = parts(today);
   const [view, setView] = useState({ year: now.year, month: now.month });
   const [sort, setSort] = useState("date");
@@ -164,6 +165,8 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit }) {
           </div>
         )}
       </section>
+
+      {between}
 
       <section className="space-y-2" data-testid="upcoming">
         <div className="flex items-center justify-between gap-3 px-1">

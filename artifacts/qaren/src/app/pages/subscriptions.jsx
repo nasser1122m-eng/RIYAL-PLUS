@@ -10,12 +10,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
 import { useServerFn } from "@/app/shim/start";
-import { ArrowDown, ArrowLeft, ChevronDown, ExternalLink, MapPin, Pencil, Plus } from "lucide-react";
+import { ArrowDown, ArrowLeft, ChevronDown, ExternalLink, MapPin, Pencil, Plus, Scale } from "lucide-react";
 import { toast } from "sonner";
 import Explain from "@/app/components/Explain";
 import PageHeader from "@/app/components/PageHeader";
 import AlternativesDialog, { tipsFor } from "@/app/components/subscriptions/AlternativesDialog";
 import Mark from "@/app/components/subscriptions/Mark";
+import NewCommitmentDialog from "@/app/components/subscriptions/NewCommitmentDialog";
 import PayCalendar from "@/app/components/subscriptions/PayCalendar";
 import ReviewDialog from "@/app/components/subscriptions/ReviewDialog";
 import { COMMITMENT_KINDS } from "@/app/lib/our-engine";
@@ -24,6 +25,8 @@ import SubscriptionEditDialog from "@/app/components/subscriptions/SubscriptionE
 import { base44 } from "@/app/api/base44Client";
 import { fmtDate, money } from "@/app/lib/format";
 import { KIND_ICON } from "@/app/lib/kind-icons";
+import { NEW_KINDS } from "@/lib/new-commitment";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
 import { useServerData } from "@/app/hooks/useServerData";
 import { suggestSavings } from "@/app/lib/savings-fns";
 import { getReviewQueue } from "@/app/lib/server-fns";
@@ -51,7 +54,9 @@ function SubscriptionsPage() {
   const [cheaperFor, setCheaperFor] = useState(null);
   const [editing, setEditing] = useState(null);
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [adding, setAdding] = useState(null); // the kind he tapped
+  const [adding, setAdding] = useState(null); // the kind he tapped, for a commitment he pays now
+  const [planning, setPlanning] = useState(null); // the kind he tapped, for one he means to take on
+  const [picker, setPicker] = useState(null); // "have" | "plan": which of the two buttons opened the kinds
   const [flash, setFlash] = useState(null); // the commitment he came down to from the calendar
   const flashTimer = useRef(null);
   const today = todayIso();
@@ -135,8 +140,7 @@ function SubscriptionsPage() {
     if (target) window.setTimeout(() => openSub(target), 60);
   });
   const setDay = (sub, date) => update(sub, { next_renewal: date }, `حطّينا ${sub.name} على يوم ${fmtDate(date)}`);
-  const dated = active.some((sub) => Boolean(sub.next_renewal));
-  const calendar = active.length > 0 ? <PayCalendar subs={active} today={today} onOpen={openSub} onSetDay={setDay} onEdit={setEditing} /> : null;
+
   const countOf = (kind) => active.filter((sub) => sub.picked_kind === kind).length;
   // The two sides of a saving, a year, as the engine worked it out; for a suggestion kept before the engine
   // said them, from what he pays and the saving.
@@ -167,18 +171,51 @@ function SubscriptionsPage() {
     </div>
   );
 
-  const kinds = (
-      <section className="panel scroll-mt-24 p-5" data-testid="kinds" id="add-commitment">
-        <h2 className="text-[16px] font-extrabold text-ink">{active.length > 0 ? "أضف التزام ثاني" : "وش تدفع كل شهر؟"}</h2>
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {COMMITMENT_KINDS.map((kind) => {
+  // 29 Dec 2026, the owner: the calendar on top, and under it two buttons: «زر يضيف التزاماته الحالية، و زر اذا
+  // يبي يسوي التزام جديد بحياته و يقارن قبلها», and he asked how to make the difference between the two plain.
+  // Each says its time in its name (now, or about to), carries one line of what pressing it does, and has its own
+  // colour and picture. Both open the same sheet of kinds; what follows differs.
+  const addBar = (
+    <section id="add-commitment" className="scroll-mt-24" data-testid="add-bar">
+      {active.length === 0 && <h2 className="mb-3 px-1 text-[17px] font-extrabold text-ink">من وين تبدأ؟</h2>}
+      <div className="grid grid-cols-2 gap-3">
+        <button type="button" onClick={() => setPicker("have")} className="focus-ring flex min-h-[104px] flex-col items-start justify-center gap-1.5 rounded-[24px] bg-brand px-4 py-3.5 text-start text-white shadow-[0_10px_22px_rgba(243,107,79,0.28)]" data-testid="add-have">
+          <span className="flex items-center gap-1.5 text-[15px] font-extrabold">
+            <Plus className="h-[18px] w-[18px] shrink-0" strokeWidth={2.6} aria-hidden="true" /> أدفعه الحين
+          </span>
+          <span className="text-[12px] font-semibold leading-[1.6]">أضف التزام عندك، ونشوف لك أرخص منه</span>
+        </button>
+        <button type="button" onClick={() => setPicker("plan")} className="focus-ring flex min-h-[104px] flex-col items-start justify-center gap-1.5 rounded-[24px] border border-ink/10 bg-white px-4 py-3.5 text-start text-ink shadow-[0_6px_18px_rgba(56,45,54,0.05)]" data-testid="add-plan">
+          <span className="flex items-center gap-1.5 text-[15px] font-extrabold">
+            <Scale className="h-[18px] w-[18px] shrink-0 text-brand-deep" strokeWidth={2.2} aria-hidden="true" /> ناوي أشترك
+          </span>
+          <span className="text-[12px] font-semibold leading-[1.6] text-ink-soft">قبل ما تلتزم: قارن واختر الأرخص</span>
+        </button>
+      </div>
+    </section>
+  );
+  const pickerKinds = picker === "plan" ? COMMITMENT_KINDS.filter((kind) => NEW_KINDS.includes(kind.id)) : COMMITMENT_KINDS;
+  const pickKind = (kind) => {
+    const open = picker === "plan" ? setPlanning : setAdding;
+    setPicker(null);
+    open(kind);
+  };
+  const kindSheet = (
+    <Dialog open={Boolean(picker)} onOpenChange={(value) => !value && setPicker(null)}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-[26px] sm:max-w-[440px]" data-testid="kinds" data-mode={picker ?? ""}>
+        <DialogHeader>
+          <DialogTitle className="text-[18px] font-extrabold tracking-tight">{picker === "plan" ? "وش ناوي تشترك فيه؟" : "وش الالتزام اللي تدفعه؟"}</DialogTitle>
+          <DialogDescription className="text-[12.5px] leading-relaxed">{picker === "plan" ? "اختر النوع، ونرتّب لك الباقات المنشورة من الأرخص." : "اختر نوعه ثم باقتك، ونشوف لك إذا فيه أرخص."}</DialogDescription>
+        </DialogHeader>
+        <div className="grid grid-cols-3 gap-2">
+          {pickerKinds.map((kind) => {
             const Icon = KIND_ICON[kind.id];
-            const count = countOf(kind.id);
+            const count = picker === "have" ? countOf(kind.id) : 0;
             return (
               <button
                 key={kind.id}
                 type="button"
-                onClick={() => setAdding(kind)}
+                onClick={() => pickKind(kind)}
                 className="focus-ring relative flex min-h-[86px] flex-col items-center justify-center gap-2 rounded-[20px] bg-[#FFF4EC] px-1.5 py-3 text-center transition-colors hover:bg-[#FFE9DC]"
                 data-testid={`kind-${kind.id}`}
               >
@@ -191,7 +228,8 @@ function SubscriptionsPage() {
             );
           })}
         </div>
-      </section>
+      </DialogContent>
+    </Dialog>
   );
 
   /** A payment with a cheaper plan: what he pays, the plan the page leads with, its links and its explanation. */
@@ -280,16 +318,12 @@ function SubscriptionsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="الاشتراكات" subtitle="التزاماتك على أيامها، وكم تقدر توفّر منها.">
-        {active.length > 0 && (
-          <button type="button" onClick={() => goTo("add-commitment")} className="btn-soft focus-ring min-h-[44px] gap-1.5" data-testid="add-more">
-            <Plus className="h-4 w-4" aria-hidden="true" /> أضف التزام
-          </button>
-        )}
-      </PageHeader>
+      <PageHeader title="الاشتراكات" subtitle="التزاماتك على أيامها، وكم تقدر توفّر منها." />
 
-      {/* While the list is still being read, the tiles wait: they would jump from here to under the list. */}
-      {active.length === 0 && !loading && kinds}
+      {/* 29 Dec 2026, the owner: «التقويم ابيه فوق و تحته فيه زرين». The calendar leads whenever he has a commitment,
+          dated or not (until then it led only once one was dated, 25 Dec); the two buttons sit right under it. While
+          the list is still being read they wait: they would jump from here to under the calendar. */}
+      {active.length > 0 ? <PayCalendar subs={active} today={today} onOpen={openSub} onSetDay={setDay} onEdit={setEditing} between={addBar} /> : !loading && addBar}
 
       {queue.length > 0 && (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-[30px] border-2 border-[#ffd0c2] bg-[#FFF4EC] p-5">
@@ -352,11 +386,6 @@ function SubscriptionsPage() {
         </section>
       )}
 
-      {/* 25 Dec 2026, a tester added five commitments and said «الالتزامات مو شغال»: what she had added was under
-          an empty calendar (a commitment from the journey has no pay day yet), out of sight. The calendar leads only
-          once a commitment is on it; until then her commitments come first and the calendar waits under them. */}
-      {dated && calendar}
-
       <span id="commitments" className="block scroll-mt-24" aria-hidden="true" />
 
       {sureRows.length > 0 && (
@@ -403,10 +432,6 @@ function SubscriptionsPage() {
         </details>
       )}
 
-      {!dated && calendar}
-
-      {active.length > 0 && kinds}
-
       {!loading && (
         <div className="space-y-3 px-1">
           {subs.length > 0 && (
@@ -433,7 +458,9 @@ function SubscriptionsPage() {
         onOpenChange={(value) => !value && setCheaperFor(null)}
         onSwitched={refresh}
       />
+      {kindSheet}
       <SubscriptionAddDialog kind={adding} onClose={() => setAdding(null)} onSaved={refresh} />
+      <NewCommitmentDialog kind={planning} onClose={() => setPlanning(null)} onSaved={refresh} />
       <SubscriptionEditDialog
         subscription={editing}
         open={Boolean(editing)}
