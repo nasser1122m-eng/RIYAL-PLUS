@@ -19,8 +19,10 @@ export const STEP_EVENTS = {
 
 /** What the site's own counter already counts (lib/journey.js, `count`), under the name the dashboard shows. */
 export const COUNTER_EVENTS = {
-  plus_offer_seen: "6 شاف عرض الـ15",
-  plus_offer_tap: "7 ضغط زر الـ15",
+  // 29 Dec 2026, the owner reading the dashboard: «someone clicked 7 15, what is that». The price in the name stood
+  // beside the step's number. A name carries one number only: its place in the journey.
+  plus_offer_seen: "6 انعرض عليه السعر",
+  plus_offer_tap: "7 ضغط زر الدفع",
   statement_ok: "كشف حساب انقرأ",
   statement_failed: "كشف حساب ما انقرأ",
 };
