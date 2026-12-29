@@ -320,32 +320,7 @@ function SubscriptionsPage() {
     <div className="space-y-5">
       <PageHeader title="الاشتراكات" subtitle="التزاماتك على أيامها، وكم تقدر توفّر منها." />
 
-      {/* 29 Dec 2026, the owner: «التقويم ابيه فوق و تحته فيه زرين». The calendar leads whenever he has a commitment,
-          dated or not (until then it led only once one was dated, 25 Dec); the two buttons sit right under it. While
-          the list is still being read they wait: they would jump from here to under the calendar. */}
-      {active.length > 0 ? <PayCalendar subs={active} today={today} onOpen={openSub} onSetDay={setDay} onEdit={setEditing} between={addBar} /> : !loading && addBar}
-
-      {queue.length > 0 && (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[30px] border-2 border-[#ffd0c2] bg-[#FFF4EC] p-5">
-          <div className="min-w-0">
-            <p className="text-[13px] font-extrabold text-[#B8381C]">
-              {queue.length} {queue.length === 1 ? "دفعة تحتاج" : "دفعات تحتاج"} تأكيدك
-            </p>
-            <p className="mt-1 max-w-[56ch] text-[12px] leading-[1.8] text-ink-soft">جاوب سؤال أو سؤالين، ونشوف لها أرخص.</p>
-          </div>
-          <button type="button" onClick={() => setReviewOpen(true)} className="btn-coral focus-ring shrink-0">
-            جاوب
-          </button>
-        </section>
-      )}
-
-      {loading && subs.length === 0 && (
-        <div className="space-y-4">
-          <div className="h-[170px] animate-pulse rounded-[30px] bg-white/70" />
-          <div className="h-[150px] animate-pulse rounded-[30px] bg-white/70" />
-        </div>
-      )}
-
+      {/* 29 Dec 2026, the owner, with a picture of this panel: «هذي ابيك تحطها فوق التقويم». The two figures lead. */}
       {active.length > 0 && (
         <section className="panel overflow-hidden" data-testid="subs-hero">
           {/* Right to left: the first of the two sits on the right. What he can save is there, beside what he pays. */}
@@ -384,6 +359,32 @@ function SubscriptionsPage() {
             شوف التزاماتك وبدائلها الأرخص <ArrowDown className="h-4 w-4" aria-hidden="true" />
           </button>
         </section>
+      )}
+
+      {/* 29 Dec 2026, the owner: «التقويم ابيه فوق و تحته فيه زرين». The calendar leads whenever he has a commitment,
+          dated or not (until then it led only once one was dated, 25 Dec); the two buttons sit right under it. While
+          the list is still being read they wait: they would jump from here to under the calendar. */}
+      {active.length > 0 ? <PayCalendar subs={active} today={today} onOpen={openSub} onSetDay={setDay} onEdit={setEditing} between={addBar} /> : !loading && addBar}
+
+      {queue.length > 0 && (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[30px] border-2 border-[#ffd0c2] bg-[#FFF4EC] p-5">
+          <div className="min-w-0">
+            <p className="text-[13px] font-extrabold text-[#B8381C]">
+              {queue.length} {queue.length === 1 ? "دفعة تحتاج" : "دفعات تحتاج"} تأكيدك
+            </p>
+            <p className="mt-1 max-w-[56ch] text-[12px] leading-[1.8] text-ink-soft">جاوب سؤال أو سؤالين، ونشوف لها أرخص.</p>
+          </div>
+          <button type="button" onClick={() => setReviewOpen(true)} className="btn-coral focus-ring shrink-0">
+            جاوب
+          </button>
+        </section>
+      )}
+
+      {loading && subs.length === 0 && (
+        <div className="space-y-4">
+          <div className="h-[170px] animate-pulse rounded-[30px] bg-white/70" />
+          <div className="h-[150px] animate-pulse rounded-[30px] bg-white/70" />
+        </div>
       )}
 
       <span id="commitments" className="block scroll-mt-24" aria-hidden="true" />
