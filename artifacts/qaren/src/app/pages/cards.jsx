@@ -6,6 +6,9 @@ import { useEffect, useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
 import { CalendarClock, Check, CreditCard, ExternalLink, Info, Pencil, Plus, Search, Sparkles, Trash2, WifiOff } from "lucide-react";
 import { toast } from "sonner";
+import Count from "@/app/components/Count";
+import GotBack from "@/app/components/GotBack";
+import { readGotBackQuietly } from "@/app/lib/got-back";
 import CardTile from "@/app/components/cards/CardTile";
 import PayHere from "@/app/components/cards/PayHere";
 import Pic from "@/app/components/cards/Pic";
@@ -278,12 +281,32 @@ function CardsPage() {
     const before = { card_wallet: data?.walletSlugs ?? [], card_switch: me.card_switch ?? null };
     const to = wallet.cards.map((card) => card.slug);
     const year = Math.round((wallet.net - (wallet.counted ? Math.max(0, wallet.mine) : 0)) * 12);
+    const was = await readGotBackQuietly();
     await base44.auth.updateMe({ card_wallet: to, card_switch: { on: todayISO(), year, from: before.card_wallet, to } });
     await reload();
-    toast.success("حدّثنا بطاقاتك", {
-      description: `صارت المقترحة هي بطاقاتك. رجع لك ${money(year)} بالسنة تقريباً.`,
-      action: { label: "تراجع", onClick: () => base44.auth.updateMe(before).then(reload) },
-    });
+    const now = await readGotBackQuietly();
+    // 29 Dec 2026, the owner chose this moment: «رجع لك» fills in front of him, from what it was to what it is.
+    toast.custom(
+      (id) => (
+        <GotBack from={was?.year ?? 0} to={now?.year ?? year} whole={now?.whole ?? year} className="w-[min(92vw,360px)] shadow-[0_18px_44px_rgba(56,45,54,0.3)]">
+          <p className="mt-2.5 flex items-center justify-between gap-3 text-[13px] leading-[1.7] text-white/75">
+            <span>صارت المقترحة هي بطاقاتك. الرقم تقريبي.</span>
+            <button
+              type="button"
+              onClick={() => {
+                toast.dismiss(id);
+                base44.auth.updateMe(before).then(reload);
+              }}
+              className="focus-ring-light min-h-[44px] shrink-0 rounded-full px-2 font-bold text-gain underline underline-offset-4"
+              data-testid="toast-undo"
+            >
+              تراجع
+            </button>
+          </p>
+        </GotBack>
+      ),
+      { duration: 7000 },
+    );
   };
   const undoTake = async () => {
     if (!data?.cardSwitch) return;
@@ -427,7 +450,10 @@ function CardsPage() {
                   {miles ? (
                     <p className="num mt-2 text-[34px] font-black leading-none" data-testid="best-miles">{unitOf(best.net)}</p>
                   ) : (
-                    <p className="num mt-2 text-[34px] font-black leading-none text-gain" data-testid="best-net">{money(Math.max(0, best.net))}</p>
+                    <p className="num mt-2 text-[34px] font-black leading-none text-gain" data-testid="best-net" data-value={Math.round(Math.max(0, best.net))}>
+                      {/* When he changes what he asks of the suggestion, the figure moves to its new value. */}
+                      <Count to={Math.max(0, best.net)} format={money} ms={400} />
+                    </p>
                   )}
                   {/* Miles are counted in miles and never turned into riyals: what one is worth depends on the flight. */}
                   <p className="mt-2.5 text-[13px] text-white/60">{miles ? "بالشهر تقريباً · قيمة الميل حسب الرحلة اللي تحجزها" : "بالشهر تقريباً · بعد الرسوم والسقوف"}</p>
@@ -595,18 +621,20 @@ function CardsPage() {
                     </p>
                   )}
 
-                  <div className="mt-3 space-y-2">
+                  {/* 29 Dec 2026: one layer less. Each card was a cream box inside the white panel, with chips inside
+                      it; now a line parts them. */}
+                  <div className="mt-2 divide-y divide-ink/[0.07]">
                     {cards.map((card) => {
                       const used = data.use.cards.find((one) => one.slug === card.slug);
                       return (
-                        <div key={card.slug} className="rounded-[20px] bg-[#FFF4EC] px-3.5 py-3" data-testid="my-card">
+                        <div key={card.slug} className="py-3.5" data-testid="my-card">
                           <div className="flex items-center gap-3">
-                            <Pic card={card} className="h-[46px] shrink-0 drop-shadow-[0_4px_6px_rgba(56,45,54,0.25)]" />
+                            <Pic card={card} className="h-[56px] shrink-0 drop-shadow-[0_4px_6px_rgba(56,45,54,0.25)]" />
                             <div className="min-w-0 flex-1">
                               <p className="line-clamp-2 text-[15px] leading-[1.5] font-bold text-ink">{card.name}</p>
                               <p className="truncate text-[13px] text-ink-faint">{card.issuer}</p>
                             </div>
-                            <button type="button" onClick={() => removeCard(card.slug)} aria-label={`احذف ${card.name}`} className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-ink-soft">
+                            <button type="button" onClick={() => removeCard(card.slug)} aria-label={`احذف ${card.name}`} className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FFF4EC] text-ink-soft">
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
                           </div>

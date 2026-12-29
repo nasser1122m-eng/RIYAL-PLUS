@@ -3,9 +3,11 @@ import { useServerFn } from "@/app/shim/start";
 import { ArrowLeft, CheckCircle2, ExternalLink, Loader2, Sparkles, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import Explain from "@/app/components/Explain";
+import GotBack from "@/app/components/GotBack";
 import { Button } from "@/app/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
 import { fmtDate, money } from "@/app/lib/format";
+import { readGotBackQuietly } from "@/app/lib/got-back";
 import { suggestAlternatives, switchToAlternative } from "@/app/lib/server-fns";
 import { GYMS_NEARBY, HELP_TIPS, MOBILE_PLANS, MOBILE_TIPS, SERVICES, STREAM_TIPS, planLineOf } from "@/lib/subs-catalog";
 import { cycleAdverb } from "@/lib/cycle";
@@ -35,6 +37,8 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
   const [selected, setSelected] = useState(null);
   const [step, setStep] = useState("list");
   const [busy, setBusy] = useState(false);
+  // «رجع لك» before and after «بدّلتها», so its bar fills in front of him (29 Dec 2026).
+  const [back, setBack] = useState(null);
 
   const load = useCallback(async () => {
     if (!subscription) return;
@@ -62,7 +66,10 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
     if (!selected) return;
     setBusy(true);
     try {
+      const was = await readGotBackQuietly();
       await switchFn({ data: { alternativeId: selected.id } });
+      const now = await readGotBackQuietly();
+      setBack(now ? { from: was?.year ?? 0, to: now.year, whole: now.whole } : null);
       setStep("done");
       toast.success("حدّثنا قائمتك", { description: `صرنا نتابع ${selected.name} بدل ${subscription.name}.` });
       onSwitched?.();
@@ -241,7 +248,7 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-[13px] font-bold text-ink-faint">تدفع الحين</p>
-                  <p className="truncate text-[15px] font-semibold text-ink">{subscription.name}</p>
+                  <p className="truncate text-[15px] font-semibold text-ink">{subscription?.name}</p>
                   <p className="num text-[13px] text-ink-soft">{money(currentPrice, { decimals: 2 })} / شهر</p>
                 </div>
                 <ArrowLeft className="h-4 w-4 shrink-0 text-ink-faint" />
@@ -287,14 +294,17 @@ export default function AlternativesDialog({ subscription, open, onOpenChange, o
           </div>
         )}
 
+        {/* 29 Dec 2026: «تم» closes the dialog, and for the moment it takes to close there is no commitment in hand.
+            Reading its name then stopped the whole page («الصفحة ما اشتغلت») for everyone who pressed «بدّلتها» then «تم». */}
         {step === "done" && (
           <div className="mt-2 flex flex-col items-center py-6 text-center">
             <CheckCircle2 className="h-10 w-10 text-mint" />
             <p className="mt-3 text-[17px] font-bold text-ink">حدّثنا قائمتك</p>
             <p className="mt-1 max-w-[34ch] text-[13px] leading-relaxed text-ink-soft">
-              صارت {selected?.name} في قائمتك بدل {subscription.name}، بتوفير تقريبي{" "}
+              صارت {selected?.name} في قائمتك بدل {subscription?.name}، بتوفير تقريبي{" "}
               {money(selected?.savings_per_year || 0)} بالسنة.
             </p>
+            {back && back.to > 0 ? <GotBack from={back.from} to={back.to} whole={back.whole} className="mt-4 w-full" /> : null}
             <Button onClick={() => onOpenChange(false)} className="mt-4 rounded-full px-5">
               تم
             </Button>

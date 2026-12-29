@@ -249,7 +249,9 @@ function SubscriptionsPage() {
         </button>
       </div>
 
-      <div className="mt-3 rounded-[20px] bg-[#FFF4EC] px-4 py-3.5">
+      {/* 29 Dec 2026: one layer less. The suggestion was a cream box inside the white panel, with chips inside it;
+          now a line parts it from what he pays. */}
+      <div className="mt-3.5 border-t border-ink/[0.08] pt-3.5">
         <div className="flex items-center justify-between gap-3">
           <p className="flex min-w-0 items-start gap-1.5 text-[15px] font-bold leading-[1.6] text-ink">
             <ArrowLeft className="mt-1 h-3.5 w-3.5 shrink-0" />

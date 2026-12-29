@@ -117,14 +117,16 @@ export default function AppShell({ children }) {
 
   return (
     <div className="relative min-h-screen bg-canvas">
-      {/* Ambient warm glows */}
+      {/* Ambient warm glows. 29 Dec 2026: they stand still. Drifting, they made the page redraw without stop while
+          nothing on it changed: measured on the build machine, a third of a processor core for as long as the page
+          was open (3.3 s of drawing work in every 10 s). Still, the look is the same and the drawing stops. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed -left-32 -top-40 z-0 h-[480px] w-[480px] rounded-full bg-[#FFC3A8] opacity-60 blur-[70px] [animation:drift_9s_ease-in-out_infinite_alternate]"
+        className="pointer-events-none fixed -left-32 -top-40 z-0 h-[480px] w-[480px] rounded-full bg-[#FFC3A8] opacity-60 blur-[70px]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed -right-36 top-[420px] z-0 h-[380px] w-[380px] rounded-full bg-[#FFD98A] opacity-40 blur-[70px] [animation:drift_11s_ease-in-out_infinite_alternate-reverse]"
+        className="pointer-events-none fixed -right-36 top-[420px] z-0 h-[380px] w-[380px] rounded-full bg-[#FFD98A] opacity-40 blur-[70px]"
       />
 
       {/* Desktop sidebar */}

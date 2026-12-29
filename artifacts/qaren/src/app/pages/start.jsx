@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { AppWindow, ArrowLeft, ArrowRight, Check, Cloud, Dumbbell, FileUp, Gamepad2, Home, Loader2, Lock, MoreHorizontal, Music, Salad, Search, ShieldCheck, Smartphone, Sparkles, Truck, Tv, Wifi, X } from "lucide-react";
+import Count from "@/app/components/Count";
 import Logo from "@/app/components/Logo";
 import SubscriptionAddDialog from "@/app/components/subscriptions/SubscriptionAddDialog";
 import { base44, currentUser } from "@/app/api/base44Client";
@@ -315,23 +316,10 @@ function SubsStep({ onNext }) {
 }
 
 /** A figure that counts up once when it appears. */
+// 29 Dec 2026: the figure is drawn by Count, which holds it between its two ends. This one counted by its own
+// clock and showed «-905» for a frame on the live site before 3,684.
 function Rise({ to }) {
-  const [shown, setShown] = useState(to);
-  useEffect(() => {
-    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (still || typeof requestAnimationFrame === "undefined") return undefined;
-    let frame = 0;
-    const began = performance.now();
-    const step = (now) => {
-      const t = Math.min(1, (now - began) / 1600);
-      setShown(Math.round(to * (1 - (1 - t) ** 3)));
-      if (t < 1) frame = requestAnimationFrame(step);
-    };
-    setShown(0);
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [to]);
-  return <>{n(shown)}</>;
+  return <Count to={to} from={0} ms={1600} format={n} />;
 }
 
 function TotalStep({ name, onOpen, onKeep }) {

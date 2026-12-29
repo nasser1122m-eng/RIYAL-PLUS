@@ -7,7 +7,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@/app/shim/router";
 import { ChevronLeft, CreditCard, Repeat, Store, WifiOff } from "lucide-react";
+import Count from "@/app/components/Count";
 import EmptyState from "@/app/components/EmptyState";
+import { FillBar } from "@/app/components/GotBack";
 import PageHeader from "@/app/components/PageHeader";
 import Pic from "@/app/components/cards/Pic";
 import Mark from "@/app/components/subscriptions/Mark";
@@ -125,7 +127,8 @@ function HomePage() {
           {nothingYet ? "كم يضيع منك بالسنة؟" : totals.year > 0 ? "يضيع منك بالسنة" : gains.year > 0 ? "رجّعت اللي يضيع منك" : "ما لقينا شي يضيع منك"}
         </h2>
         <p className="num mt-2 text-[46px] font-black leading-none text-gain sm:text-[56px]" data-testid="home-year" data-value={totals.year > 0 ? totals.year : gains.year}>
-          {money(totals.year > 0 ? totals.year : gains.year)}
+          {/* It counts up the first time he sees it in a visit, and after that moves from what he last saw. */}
+          <Count to={totals.year > 0 ? totals.year : gains.year} from={0} seen="home.year" format={money} />
         </p>
         <p className="mt-2.5 text-[13px] leading-[1.8] text-white/65">
           {nothingYet
@@ -147,12 +150,13 @@ function HomePage() {
               </Link>
               <a href="#got-back" className="focus-ring-light rounded-[18px] bg-white/10 px-2 py-3" data-testid="home-got-back">
                 <span className="block text-[13px] font-bold text-white/60">رجع لك</span>
-                <span className="num mt-1 block whitespace-nowrap text-[17px] font-black text-[#FFD98A]" data-value={gains.year}>{money(gains.year)}</span>
+                <span className="num mt-1 block whitespace-nowrap text-[17px] font-black text-gain" data-value={gains.year}>
+                  <Count to={gains.year} from={0} seen="home.gain" format={money} />
+                </span>
               </a>
             </div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10" role="img" aria-label={`رجع لك ${money(gains.year)} من ${money(whole)}`}>
-              <i className="block h-full rounded-full bg-[#FFD98A]" style={{ width: `${whole > 0 ? Math.round((gains.year / whole) * 100) : 0}%` }} />
-            </div>
+            {/* The bar fills in front of him: from where he last saw it to where it stands now. */}
+            <FillBar value={gains.year} whole={whole} from={0} seen="home.bar" className="mt-3" label={`رجع لك ${money(gains.year)} من ${money(whole)}`} />
           </>
         )}
         {totals.moreYear > 0 && (
@@ -200,17 +204,37 @@ function HomePage() {
             <span className="text-[13px] font-bold text-ink-faint">الأكبر توفيراً أول</span>
           </div>
           <div className="mt-2 divide-y divide-ink/[0.07]">
-            {steps.map((step) => (
-              <Link key={step.key} to={step.to} className={row} data-testid="home-step" data-sure={step.sure ? "1" : "0"} data-value={step.year}>
-                {step.cards ? (
-                  <span className="flex h-11 w-[58px] shrink-0 items-center justify-center">
-                    {step.cards.slice(0, 2).map((card, index) => (
-                      <Pic key={card.slug} card={card} className={cn("h-[24px] shrink-0 drop-shadow-[0_3px_5px_rgba(56,45,54,0.22)]", index > 0 && "-ms-5")} />
-                    ))}
+            {steps.map((step) =>
+              step.cards ? (
+                // 29 Dec 2026: the cards' own pictures are the most real thing on the page, and they were 24 high.
+                // The step that offers them shows them large, with its figure beside them.
+                <Link key={step.key} to={step.to} className="focus-ring block rounded-[18px] py-3.5" data-testid="home-step" data-sure="1" data-value={step.year}>
+                  <span className="flex items-end justify-between gap-3">
+                    <span className="flex items-center ps-1.5" data-testid="step-cards">
+                      {step.cards.slice(0, 2).map((card, index) => (
+                        <Pic
+                          key={card.slug}
+                          card={card}
+                          className={cn("h-[64px] shrink-0 !rounded-[9px] drop-shadow-[0_8px_12px_rgba(56,45,54,0.28)]", step.cards.length > 1 && (index === 0 ? "-rotate-[4deg]" : "-ms-9 translate-y-1.5 rotate-[3deg]"))}
+                        />
+                      ))}
+                    </span>
+                    <span className="shrink-0 pb-0.5 text-end">
+                      <b className="gain num ms-auto block whitespace-nowrap text-[20px] font-black">{money(step.year)}</b>
+                      <span className="text-[13px] text-ink-faint">بالسنة</span>
+                    </span>
                   </span>
-                ) : (
-                  <span className="flex w-[58px] shrink-0 justify-center"><Mark sub={step.sub} className="h-11 w-11" /></span>
-                )}
+                  <span className="mt-3.5 flex items-center gap-3">
+                    <span className="min-w-0 flex-1">
+                      <b className="block text-[15px] font-extrabold leading-[1.5] text-ink">{step.title}</b>
+                      <span className="mt-0.5 block text-[13px] text-ink-soft">{step.line}</span>
+                    </span>
+                    <ChevronLeft className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
+                  </span>
+                </Link>
+              ) : (
+              <Link key={step.key} to={step.to} className={row} data-testid="home-step" data-sure={step.sure ? "1" : "0"} data-value={step.year}>
+                <span className="flex w-[58px] shrink-0 justify-center"><Mark sub={step.sub} className="h-11 w-11" /></span>
                 <span className="min-w-0 flex-1">
                   <b className="line-clamp-2 text-[15px] font-extrabold leading-[1.5] text-ink">{step.title}</b>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-ink-soft">
@@ -224,7 +248,8 @@ function HomePage() {
                 </span>
                 <ChevronLeft className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
               </Link>
-            ))}
+              ),
+            )}
           </div>
         </section>
       )}
