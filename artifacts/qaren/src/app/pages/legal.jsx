@@ -52,18 +52,18 @@ function Legal({ title, rows, updated }) {
             event.preventDefault();
             window.history.back();
           }}
-          className="focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-4 text-[13px] font-bold shadow-soft"
+          className="focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-4 text-[15px] font-bold shadow-soft"
           data-testid="legal-back"
         >
           <ArrowRight className="h-4 w-4" /> {inside ? "رجوع" : "ريال+"}
         </Link>
         <h1 className="mt-8 text-[36px] font-bold">{title}</h1>
-        <p className="mt-2 text-[13px] text-ink-faint">آخر تحديث: {updated}</p>
+        <p className="mt-2 text-[15px] text-ink-faint">آخر تحديث: {updated}</p>
         <div className="mt-6 space-y-3">
           {rows.map(([head, body]) => (
             <section key={head} className="panel p-6">
-              <h2 className="text-[16px] font-bold">{head}</h2>
-              <p className="mt-2 text-[14.5px] leading-[1.9] text-ink-soft">{body}</p>
+              <h2 className="text-[17px] font-bold">{head}</h2>
+              <p className="mt-2 text-[15px] leading-[1.9] text-ink-soft">{body}</p>
             </section>
           ))}
         </div>

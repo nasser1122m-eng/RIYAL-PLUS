@@ -121,13 +121,13 @@ function HomePage() {
 
       {/* 1 — the one figure */}
       <section className="rounded-[30px] bg-ink p-6 text-white" data-testid="home-figure">
-        <h2 className="text-[13px] font-bold text-[#FFD98A]">
+        <h2 className="text-[15px] font-bold text-[#FFD98A]">
           {nothingYet ? "كم يضيع منك بالسنة؟" : totals.year > 0 ? "يضيع منك بالسنة" : gains.year > 0 ? "رجّعت اللي يضيع منك" : "ما لقينا شي يضيع منك"}
         </h2>
-        <p className="num mt-2 text-[46px] font-black leading-none sm:text-[56px]" data-testid="home-year" data-value={totals.year > 0 ? totals.year : gains.year}>
+        <p className="num mt-2 text-[46px] font-black leading-none text-gain sm:text-[56px]" data-testid="home-year" data-value={totals.year > 0 ? totals.year : gains.year}>
           {money(totals.year > 0 ? totals.year : gains.year)}
         </p>
-        <p className="mt-2.5 text-[12.5px] leading-[1.8] text-white/65">
+        <p className="mt-2.5 text-[13px] leading-[1.8] text-white/65">
           {nothingYet
             ? "اكتب صرفك والتزاماتك، ونحسبها لك."
             : totals.year > 0
@@ -138,16 +138,16 @@ function HomePage() {
           <>
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
               <Link to="/cards" className="focus-ring-light rounded-[18px] bg-white/10 px-2 py-3" data-testid="home-from-cards">
-                <span className="block text-[11.5px] font-bold text-white/60">من البطاقات</span>
-                <span className="num mt-1 block whitespace-nowrap text-[16px] font-black" data-value={totals.cardsYear}>{money(totals.cardsYear)}</span>
+                <span className="block text-[13px] font-bold text-white/60">من البطاقات</span>
+                <span className="num mt-1 block whitespace-nowrap text-[17px] font-black" data-value={totals.cardsYear}>{money(totals.cardsYear)}</span>
               </Link>
               <Link to="/subscriptions" className="focus-ring-light rounded-[18px] bg-white/10 px-2 py-3" data-testid="home-from-subs">
-                <span className="block text-[11.5px] font-bold text-white/60">من الاشتراكات</span>
-                <span className="num mt-1 block whitespace-nowrap text-[16px] font-black" data-value={totals.subsYear}>{money(totals.subsYear)}</span>
+                <span className="block text-[13px] font-bold text-white/60">من الاشتراكات</span>
+                <span className="num mt-1 block whitespace-nowrap text-[17px] font-black" data-value={totals.subsYear}>{money(totals.subsYear)}</span>
               </Link>
               <a href="#got-back" className="focus-ring-light rounded-[18px] bg-white/10 px-2 py-3" data-testid="home-got-back">
-                <span className="block text-[11.5px] font-bold text-white/60">رجع لك</span>
-                <span className="num mt-1 block whitespace-nowrap text-[16px] font-black text-[#FFD98A]" data-value={gains.year}>{money(gains.year)}</span>
+                <span className="block text-[13px] font-bold text-white/60">رجع لك</span>
+                <span className="num mt-1 block whitespace-nowrap text-[17px] font-black text-[#FFD98A]" data-value={gains.year}>{money(gains.year)}</span>
               </a>
             </div>
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10" role="img" aria-label={`رجع لك ${money(gains.year)} من ${money(whole)}`}>
@@ -156,11 +156,11 @@ function HomePage() {
           </>
         )}
         {totals.moreYear > 0 && (
-          <p className="mt-3 text-[12px] leading-[1.8] text-white/65" data-testid="home-more" data-value={totals.moreYear}>
+          <p className="mt-3 text-[13px] leading-[1.8] text-white/65" data-testid="home-more" data-value={totals.moreYear}>
             ومعها لغاية <b className="num text-white">{money(totals.moreYear)}</b> بالسنة لو قبلت بدائل فيها فرق. ما حسبناها في الرقم.
           </p>
         )}
-        {totals.ownUncounted && <p className="mt-2 text-[11.5px] leading-[1.8] text-white/50">بطاقاتك نقاط أو أميال والبنك ما ينشر قيمتها بالريال، فحسبنا الفرق كأنها ما ترجّع ريالات.</p>}
+        {totals.ownUncounted && <p className="mt-2 text-[13px] leading-[1.8] text-white/50">بطاقاتك نقاط أو أميال والبنك ما ينشر قيمتها بالريال، فحسبنا الفرق كأنها ما ترجّع ريالات.</p>}
       </section>
 
       {/* 2 — what to type first, for someone with nothing typed yet */}
@@ -172,8 +172,8 @@ function HomePage() {
               <Link to="/cards" className={row} data-testid="home-add-spend">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-brand-soft text-brand-deep"><CreditCard className="h-5 w-5" aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1">
-                  <b className="block text-[14px] font-extrabold text-ink">اكتب صرفك بالشهر</b>
-                  <span className="text-[12px] text-ink-soft">منه نعرف أفضل بطاقة لك</span>
+                  <b className="block text-[15px] font-extrabold text-ink">اكتب صرفك بالشهر</b>
+                  <span className="text-[13px] text-ink-soft">منه نعرف أفضل بطاقة لك</span>
                 </span>
                 <ChevronLeft className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
               </Link>
@@ -182,8 +182,8 @@ function HomePage() {
               <Link to="/subscriptions" className={row} data-testid="home-add-subs">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-brand-soft text-brand-deep"><Repeat className="h-5 w-5" aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1">
-                  <b className="block text-[14px] font-extrabold text-ink">أضف التزاماتك</b>
-                  <span className="text-[12px] text-ink-soft">جوال، نت، اشتراكات، نادي</span>
+                  <b className="block text-[15px] font-extrabold text-ink">أضف التزاماتك</b>
+                  <span className="text-[13px] text-ink-soft">جوال، نت، اشتراكات، نادي</span>
                 </span>
                 <ChevronLeft className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
               </Link>
@@ -197,7 +197,7 @@ function HomePage() {
         <section className="panel p-5" data-testid="home-steps">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-[17px] font-extrabold text-ink">خطواتك الجاية</h2>
-            <span className="text-[11.5px] font-bold text-ink-faint">الأكبر توفيراً أول</span>
+            <span className="text-[13px] font-bold text-ink-faint">الأكبر توفيراً أول</span>
           </div>
           <div className="mt-2 divide-y divide-ink/[0.07]">
             {steps.map((step) => (
@@ -212,15 +212,15 @@ function HomePage() {
                   <span className="flex w-[58px] shrink-0 justify-center"><Mark sub={step.sub} className="h-11 w-11" /></span>
                 )}
                 <span className="min-w-0 flex-1">
-                  <b className="line-clamp-2 text-[13.5px] font-extrabold leading-[1.5] text-ink">{step.title}</b>
-                  <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11.5px] text-ink-soft">
-                    <span className="truncate">{step.line}</span>
-                    {!step.sure && <span className="chip border border-ink/15 bg-white !px-2 !py-0 !text-[11px] text-ink-soft">فيها فرق</span>}
+                  <b className="line-clamp-2 text-[15px] font-extrabold leading-[1.5] text-ink">{step.title}</b>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-ink-soft">
+                    <span className="line-clamp-2 min-w-0">{step.line}</span>
+                    {!step.sure && <span className="chip border border-ink/15 bg-white !px-2 !py-0 !text-[13px] text-ink-soft">فيها فرق</span>}
                   </span>
                 </span>
                 <span className="shrink-0 text-end">
-                  <b className={cn("num block whitespace-nowrap text-[15px] font-black", step.sure ? "text-brand-deep" : "text-ink")}>{money(step.year)}</b>
-                  <span className="text-[11px] text-ink-faint">بالسنة</span>
+                  <b className={cn("num block whitespace-nowrap text-[15px] font-black", step.sure ? "gain ms-auto" : "text-ink")}>{money(step.year)}</b>
+                  <span className="text-[13px] text-ink-faint">بالسنة</span>
                 </span>
                 <ChevronLeft className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
               </Link>
@@ -235,8 +235,8 @@ function HomePage() {
           <section className="panel flex items-center gap-4 p-5" data-testid="home-pay">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-brand-soft text-brand-deep"><Store className="h-6 w-6" aria-hidden="true" /></span>
             <div className="min-w-0 flex-1">
-              <h2 className="text-[16px] font-extrabold text-ink">بتدفع الحين؟</h2>
-              <p className="mt-0.5 text-[12px] leading-[1.8] text-ink-soft">اختر المكان، ونقول لك أي بطاقة ترجّع أكثر.</p>
+              <h2 className="text-[17px] font-extrabold text-ink">بتدفع الحين؟</h2>
+              <p className="mt-0.5 text-[13px] leading-[1.8] text-ink-soft">اختر المكان، ونقول لك أي بطاقة ترجّع أكثر.</p>
             </div>
             <Link to="/cards#pay-here" className="btn-coral focus-ring min-h-[44px] shrink-0 !px-4" data-testid="home-pay-open">
               وين أدفع
@@ -247,8 +247,8 @@ function HomePage() {
         {/* 5 — his own figures, each leading to where it is changed */}
         {!nothingYet && (
           <section className="panel p-5" data-testid="home-yours">
-            <h2 className="text-[16px] font-extrabold text-ink">أرقامك</h2>
-            <dl className="mt-1 divide-y divide-ink/[0.07] text-[13px]">
+            <h2 className="text-[17px] font-extrabold text-ink">أرقامك</h2>
+            <dl className="mt-1 divide-y divide-ink/[0.07] text-[15px]">
               {[
                 { to: "/cards", label: "صرفك بالشهر", value: page.hasSpend ? money(page.spend.total) : null },
                 { to: "/cards#my-cards", label: "بطاقاتك", value: page.cards.length > 0 ? (page.cards.length === 1 ? "بطاقة وحدة" : page.cards.length === 2 ? "بطاقتين" : `${page.cards.length} بطاقات`) : null },
@@ -272,14 +272,14 @@ function HomePage() {
         <section id="got-back" className="panel scroll-mt-24 p-5" data-testid="got-back">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-[17px] font-extrabold text-ink">رجع لك</h2>
-            <b className="num text-[17px] font-black text-brand-deep" data-value={gains.year}>{money(gains.year)} <span className="text-[11.5px] font-bold text-ink-faint">بالسنة</span></b>
+            <b className="num text-[17px] font-black text-ink" data-value={gains.year}><span className="gain inline-block">{money(gains.year)}</span> <span className="text-[13px] font-bold text-ink-faint">بالسنة</span></b>
           </div>
           <ul className="mt-2 divide-y divide-ink/[0.07]">
             {gains.rows.map((gain) => (
               <li key={gain.key} className="flex items-center justify-between gap-3 py-2.5" data-testid="gain">
                 <div className="min-w-0">
-                  <p className="text-[13px] font-bold leading-[1.6] text-ink">{gain.titleAr}</p>
-                  <p className="text-[11.5px] text-ink-faint">
+                  <p className="text-[15px] font-bold leading-[1.6] text-ink">{gain.titleAr}</p>
+                  <p className="text-[13px] text-ink-faint">
                     {gain.on ? fmtDate(gain.on) : ""}
                     {gain.kind === "cards" && (
                       <button type="button" onClick={undoCards} className="focus-ring ms-2 min-h-[44px] rounded-full font-bold text-brand-deep underline underline-offset-4" data-testid="gain-undo">
@@ -288,11 +288,11 @@ function HomePage() {
                     )}
                   </p>
                 </div>
-                <b className="num shrink-0 text-[14px] font-black text-ink">{money(gain.year)}</b>
+                <b className="num shrink-0 text-[15px] font-black text-ink">{money(gain.year)}</b>
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-[11.5px] leading-[1.8] text-ink-faint">تقدير من الأرقام يوم بدّلت. العائد والسعر الفعلي حسب شروط البنوك والشركات.</p>
+          <p className="mt-2 text-[13px] leading-[1.8] text-ink-faint">تقدير من الأرقام يوم بدّلت. العائد والسعر الفعلي حسب شروط البنوك والشركات.</p>
         </section>
       )}
     </div>

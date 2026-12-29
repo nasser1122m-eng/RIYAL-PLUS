@@ -31,13 +31,13 @@ const focus = "focus-ring-light"; // plain CSS in index.css: the Tailwind form o
 const glass = "rounded-[22px] border border-white/10 bg-white/[0.06]";
 const warm = "bg-gradient-to-l from-[#FF8A6B] to-[#FFD98A] bg-clip-text text-transparent";
 const primary = `btn-coral ${focus} min-h-[58px] w-full text-[17px] shadow-[0_18px_50px_rgba(243,107,79,0.45)] disabled:opacity-35 disabled:shadow-none`;
-const quiet = `${focus} min-h-[48px] w-full rounded-full text-[14px] font-bold text-white/60 underline underline-offset-4`;
+const quiet = `${focus} min-h-[48px] w-full rounded-full text-[15px] font-bold text-white/60 underline underline-offset-4`;
 const KIND_ICON = { mobile: Smartphone, internet: Wifi, gym: Dumbbell, video: Tv, music: Music, delivery: Truck, meals: Salad, help: Home, cloud: Cloud, games: Gamepad2, apps: AppWindow, other: MoreHorizontal };
 
 const Head = ({ title, children }) => (
   <>
     <h1 className="text-[32px] font-bold leading-[1.25]">{title}</h1>
-    {children ? <p className="mt-2 text-[15px] leading-[1.85] text-white/60">{children}</p> : null}
+    {children ? <p className="mt-2 text-[17px] leading-[1.85] text-white/60">{children}</p> : null}
   </>
 );
 
@@ -65,7 +65,7 @@ function NameStep({ value, onNext }) {
         enterKeyHint="next"
         maxLength={30}
         aria-label="اسمك الأول"
-        className={`${glass} mt-7 h-[64px] w-full px-5 text-[22px] font-bold text-[#FFF4EC] focus-ring-light placeholder:font-normal placeholder:text-white/30 focus:border-[#FF9D85]`}
+        className={`${glass} mt-7 h-[64px] w-full px-5 text-[24px] font-bold text-[#FFF4EC] focus-ring-light placeholder:font-normal placeholder:text-white/30 focus:border-[#FF9D85]`}
         data-testid="name"
       />
       <Foot>
@@ -133,7 +133,7 @@ function SpendStep({ name, initial, onNext }) {
           const Icon = meta.Icon;
           return (
             <label key={key} className={`${glass} block px-3.5 py-2.5 focus-within:border-[#FF9D85] focus-within:ring-2 focus-within:ring-[#FFD98A]/70`}>
-              <span className="flex items-center gap-1.5 text-[12px] font-bold text-white/60">
+              <span className="flex items-center gap-1.5 text-[13px] font-bold text-white/60">
                 <Icon className="h-3.5 w-3.5 text-[#FFD98A]" /> {meta.label}
               </span>
               <input
@@ -148,7 +148,7 @@ function SpendStep({ name, initial, onNext }) {
           );
         })}
       </div>
-      <p className="mt-3 text-[13.5px] font-bold text-white/60">
+      <p className="mt-3 text-[15px] font-bold text-white/60">
         المجموع: <span className="num text-[#FFF4EC]" data-testid="spend-total">{n(total)}</span> ريال بالشهر
       </p>
 
@@ -158,13 +158,13 @@ function SpendStep({ name, initial, onNext }) {
             {reading ? <Loader2 className="h-5 w-5 animate-spin" /> : <FileUp className="h-5 w-5" />}
           </span>
           <span className="min-w-0">
-            <span className="block text-[14.5px] font-bold">{reading ? "نقرأ كشفك…" : "أو اقرأ كشف حسابي"}</span>
-            <span className="mt-0.5 block text-[12px] leading-[1.7] text-white/50">ينقرأ في جهازك وما يطلع منه شي. PDF أو Excel أو CSV من تطبيق بنكك.</span>
+            <span className="block text-[15px] font-bold">{reading ? "نقرأ كشفك…" : "أو اقرأ كشف حسابي"}</span>
+            <span className="mt-0.5 block text-[13px] leading-[1.7] text-white/50">ينقرأ في جهازك وما يطلع منه شي. PDF أو Excel أو CSV من تطبيق بنكك.</span>
           </span>
         </button>
         <input ref={file} type="file" hidden accept=".pdf,.xlsx,.csv,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={pick} data-testid="statement-file" />
-        {note ? <p className="mt-3 flex items-start gap-2 text-[12.5px] leading-[1.8] text-[#FFD98A]" data-testid="statement-note"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" /> {note}</p> : null}
-        {error ? <p role="alert" className="mt-3 text-[12.5px] leading-[1.8] text-[#FF9D85]" data-testid="statement-error">{error}</p> : null}
+        {note ? <p className="mt-3 flex items-start gap-2 text-[13px] leading-[1.8] text-[#FFD98A]" data-testid="statement-note"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" /> {note}</p> : null}
+        {error ? <p role="alert" className="mt-3 text-[13px] leading-[1.8] text-[#FF9D85]" data-testid="statement-error">{error}</p> : null}
       </div>
 
       <Foot>
@@ -205,18 +205,18 @@ function CardsStep({ initial, onNext }) {
           onChange={(event) => setQuery(event.target.value)}
           placeholder="اكتب اسم بنكك أو بطاقتك"
           aria-label="ابحث عن بطاقتك"
-          className={`${glass} h-[52px] w-full pl-4 pr-11 text-[16px] font-bold text-[#FFF4EC] focus-ring-light placeholder:font-normal placeholder:text-white/35 focus:border-[#FF9D85]`}
+          className={`${glass} h-[52px] w-full pl-4 pr-11 text-[17px] font-bold text-[#FFF4EC] focus-ring-light placeholder:font-normal placeholder:text-white/35 focus:border-[#FF9D85]`}
           data-testid="wallet-search"
         />
       </div>
 
       <div className={`${glass} mt-3 max-h-[46svh] divide-y divide-white/[0.07] overflow-y-auto px-4`}>
-        {catalog === null && <p className="py-8 text-center text-[13px] text-white/50">نجهّز قائمة البطاقات…</p>}
+        {catalog === null && <p className="py-8 text-center text-[15px] text-white/50">نجهّز قائمة البطاقات…</p>}
         {rows.map((card) => {
           const active = picked.includes(card.slug);
           return (
             <button key={card.slug} type="button" onClick={() => toggle(card.slug)} aria-pressed={active} className={`${focus} flex min-h-[58px] w-full items-center gap-3 rounded-[12px] py-2.5 text-start`} data-testid="wallet-row">
-              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border transition-colors ${active ? "border-brand bg-brand text-white" : "border-white/25 text-transparent"}`}>
+              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border transition-colors ${active ? "border-brand bg-brand text-on-brand" : "border-white/25 text-transparent"}`}>
                 <Check className="h-3.5 w-3.5" />
               </span>
               {card.image_url ? (
@@ -225,15 +225,15 @@ function CardsStep({ initial, onNext }) {
                 <span aria-hidden="true" className="h-[34px] w-[54px] shrink-0 rounded-[5px]" style={{ background: `linear-gradient(135deg, ${card.color} 0%, ${card.color}b3 100%)` }} />
               )}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13.5px] font-bold">{card.name}</span>
-                <span className="block truncate text-[11.5px] text-white/50">
+                <span className="block truncate text-[15px] font-bold">{card.name}</span>
+                <span className="block truncate text-[13px] text-white/50">
                   {card.issuer} · {card.riyal_known ? "كاش باك" : card.miles_program ? "أميال" : "نقاط"}
                 </span>
               </span>
             </button>
           );
         })}
-        {catalog !== null && rows.length === 0 && <p className="py-8 text-center text-[13px] text-white/50">{catalog.length ? "ما لقينا بطاقة بهذا الاسم." : "ما قدرنا نجيب قائمة البطاقات الحين. كمّل، وأضفها بعدين."}</p>}
+        {catalog !== null && rows.length === 0 && <p className="py-8 text-center text-[15px] text-white/50">{catalog.length ? "ما لقينا بطاقة بهذا الاسم." : "ما قدرنا نجيب قائمة البطاقات الحين. كمّل، وأضفها بعدين."}</p>}
       </div>
 
       <Foot>
@@ -278,8 +278,8 @@ function SubsStep({ onNext }) {
           return (
             <button key={kind.id} type="button" onClick={() => setAdding(kind)} className={`${glass} ${focus} relative flex min-h-[86px] flex-col items-center justify-center gap-2 px-1.5 py-3 text-center ${have ? "border-[#FF9D85]/60 bg-[#F36B4F]/15" : ""}`} data-testid={`kind-${kind.id}`}>
               <Icon className="h-[22px] w-[22px] text-[#FFD98A]" strokeWidth={2} />
-              <span className="text-[12px] font-bold leading-[1.4]">{kind.label}</span>
-              {have > 0 && <span className="num absolute end-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-white">{have}</span>}
+              <span className="text-[13px] font-bold leading-[1.4]">{kind.label}</span>
+              {have > 0 && <span className="num absolute end-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[13px] font-bold text-on-brand">{have}</span>}
             </button>
           );
         })}
@@ -290,8 +290,8 @@ function SubsStep({ onNext }) {
           {subs.map((sub) => (
             <li key={sub.id} className="flex items-center gap-3 py-3">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13.5px] font-bold">{sub.name}</p>
-                <p className="num text-[12px] text-white/50">
+                <p className="truncate text-[15px] font-bold">{sub.name}</p>
+                <p className="num text-[13px] text-white/50">
                   {money(sub.amount, { decimals: 2 })} {cyclePer(sub)}
                 </p>
               </div>
@@ -387,7 +387,7 @@ function TotalStep({ name, onOpen, onKeep }) {
   if (!totals) {
     return (
       <div className="grid flex-1 place-items-center">
-        <p className="flex items-center gap-2.5 text-[15px] font-bold text-white/60">
+        <p className="flex items-center gap-2.5 text-[17px] font-bold text-white/60">
           <Loader2 className="h-5 w-5 animate-spin text-[#FFD98A]" /> نحسب كم تقدر توفّر…
         </p>
       </div>
@@ -424,12 +424,12 @@ function TotalStep({ name, onOpen, onKeep }) {
         <p className={`num relative mt-1 text-[82px] font-bold leading-[1.05] ${warm}`} data-testid="total-year" data-value={big}>
           <Rise to={big} />
         </p>
-        <p className="relative text-[19px] font-bold">ريال بالسنة</p>
-        <p className="relative mt-1.5 text-[13.5px] text-white/55">
+        <p className="relative text-[20px] font-bold">ريال بالسنة</p>
+        <p className="relative mt-1.5 text-[15px] text-white/55">
           يعني <span className="num font-bold text-white/80">{n(Math.floor(big / 12))}</span> ريال بالشهر، {onlyMore ? "والفرق مكتوب عند كل بديل." : "وما يتغير عليك شي مهم."}
         </p>
         {!onlyMore && totals.moreYear > 0 && (
-          <p className="relative mt-1.5 text-[13.5px] text-white/55" data-testid="total-more" data-value={totals.moreYear}>
+          <p className="relative mt-1.5 text-[15px] text-white/55" data-testid="total-more" data-value={totals.moreYear}>
             ومعها لغاية <span className="num font-bold text-white/80">{n(totals.moreYear)}</span> ريال لو قبلت بدائل فيها فرق.
           </p>
         )}
@@ -437,17 +437,17 @@ function TotalStep({ name, onOpen, onKeep }) {
 
       <div className="mt-6 grid grid-cols-2 gap-2.5 text-center">
         <div className={`${glass} px-3 py-3.5`} data-testid="from-cards">
-          <p className="text-[12px] font-bold text-white/55">من البطاقات</p>
-          <p className="num mt-1 text-[22px] font-bold" data-value={totals.cardsYear}>{n(totals.cardsYear)}</p>
+          <p className="text-[13px] font-bold text-white/55">من البطاقات</p>
+          <p className="num mt-1 text-[24px] font-bold" data-value={totals.cardsYear}>{n(totals.cardsYear)}</p>
         </div>
         <div className={`${glass} px-3 py-3.5`} data-testid="from-subs">
-          <p className="text-[12px] font-bold text-white/55">من الالتزامات</p>
-          <p className="num mt-1 text-[22px] font-bold" data-value={totals.subsYear}>{n(totals.subsYear)}</p>
+          <p className="text-[13px] font-bold text-white/55">من الالتزامات</p>
+          <p className="num mt-1 text-[24px] font-bold" data-value={totals.subsYear}>{n(totals.subsYear)}</p>
         </div>
       </div>
 
       {totals.lead && (
-        <p className={`${glass} mt-2.5 flex items-start gap-2.5 px-4 py-3.5 text-[13.5px] leading-[1.8]`} data-testid="lead">
+        <p className={`${glass} mt-2.5 flex items-start gap-2.5 px-4 py-3.5 text-[15px] leading-[1.8]`} data-testid="lead">
           <Sparkles className="mt-1 h-4 w-4 shrink-0 text-[#FFD98A]" />
           <span>
             <b>أكبر توفير عندك:</b> {totals.lead.kind === "cards" ? (totals.cardsCount > 1 ? "من بطاقات تناسب صرفك أكثر" : "من بطاقة تناسب صرفك أكثر") : totals.lead.name}، <span className="num font-bold text-[#FFD98A]">{n(totals.lead.year)}</span> ريال بالسنة.
@@ -459,12 +459,12 @@ function TotalStep({ name, onOpen, onKeep }) {
         {inside.map((line) => (
           <li key={line} className={`${glass} flex items-center gap-3 px-4 py-3.5`}>
             {totals.offer ? <Lock className="h-4 w-4 shrink-0 text-white/45" /> : <Check className="h-4 w-4 shrink-0 text-[#FFD98A]" />}
-            <span className="text-[13.5px] font-bold text-white/75">{line}</span>
+            <span className="text-[15px] font-bold text-white/75">{line}</span>
           </li>
         ))}
       </ul>
 
-      {totals.ownUncounted && <p className="mt-3 text-[12px] leading-[1.8] text-white/45">بطاقاتك نقاط أو أميال والبنك ما ينشر قيمتها بالريال، فحسبنا الفرق كأنها ما ترجّع ريالات.</p>}
+      {totals.ownUncounted && <p className="mt-3 text-[13px] leading-[1.8] text-white/45">بطاقاتك نقاط أو أميال والبنك ما ينشر قيمتها بالريال، فحسبنا الفرق كأنها ما ترجّع ريالات.</p>}
 
       <Foot>
         {!totals.offer ? (
@@ -473,12 +473,12 @@ function TotalStep({ name, onOpen, onKeep }) {
               ورّني التفاصيل <ArrowLeft className="h-[18px] w-[18px]" />
             </button>
             {keep}
-            <p className="pt-2.5 text-center text-[12px] leading-[1.8] text-white/40">تقدير من الأرقام اللي كتبتها. العائد والسعر الفعلي حسب شروط البنوك والشركات.</p>
+            <p className="pt-2.5 text-center text-[13px] leading-[1.8] text-white/40">تقدير من الأرقام اللي كتبتها. العائد والسعر الفعلي حسب شروط البنوك والشركات.</p>
           </>
         ) : pressed ? (
           <div className={`${glass} p-5 text-center`} data-testid="not-open-yet">
-            <p className="text-[18px] font-bold">الدفع ما فتح بعد</p>
-            <p className="mt-2 text-[13.5px] leading-[1.85] text-white/65">لأنك من أوائل اللي جرّبوا ريال+، نتيجتك مفتوحة لك بدون مقابل. ما أخذنا منك أي مبلغ ولا بيانات دفع.</p>
+            <p className="text-[20px] font-bold">الدفع ما فتح بعد</p>
+            <p className="mt-2 text-[15px] leading-[1.85] text-white/65">لأنك من أوائل اللي جرّبوا ريال+، نتيجتك مفتوحة لك بدون مقابل. ما أخذنا منك أي مبلغ ولا بيانات دفع.</p>
             <button type="button" onClick={onOpen} className={`${primary} mt-4`} data-testid="open-result">
               ورّني نتيجتي <ArrowLeft className="h-[18px] w-[18px]" />
             </button>
@@ -498,13 +498,13 @@ function TotalStep({ name, onOpen, onKeep }) {
               افتح نتيجتي بـ {PRICE} ريال <ArrowLeft className="h-[18px] w-[18px]" />
             </button>
             {/* the owner's words, under the payment (30 Nov 2026, and again 23 Dec 2026) */}
-            <p className="!mt-3 flex items-center justify-center gap-2.5 rounded-[20px] border border-[#FFD98A]/40 bg-[#FFD98A]/[0.09] px-4 py-3.5 text-[14px] leading-[1.7]" data-testid="guarantee">
+            <p className="!mt-3 flex items-center justify-center gap-2.5 rounded-[20px] border border-[#FFD98A]/40 bg-[#FFD98A]/[0.09] px-4 py-3.5 text-[15px] leading-[1.7]" data-testid="guarantee">
               <ShieldCheck className="h-[22px] w-[22px] shrink-0 text-[#FFD98A]" />
               <span>
                 <b className="text-[#FFD98A]">ضمان ذهبي:</b> إذا ما وفّرنا عليك، ترجع لك فلوسك.
               </span>
             </p>
-            <p className="pt-2.5 text-center text-[12px] leading-[1.8] text-white/40">تقدير من الأرقام اللي كتبتها. العائد والسعر الفعلي حسب شروط البنوك والشركات.</p>
+            <p className="pt-2.5 text-center text-[13px] leading-[1.8] text-white/40">تقدير من الأرقام اللي كتبتها. العائد والسعر الفعلي حسب شروط البنوك والشركات.</p>
           </>
         )}
       </Foot>
@@ -632,7 +632,7 @@ export default function Start() {
               <i key={id} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${index <= step ? "bg-brand" : "bg-white/[0.14]"}`} />
             ))}
           </div>
-          <span className="num w-8 shrink-0 text-end text-[12px] font-bold text-white/45">
+          <span className="num w-8 shrink-0 text-end text-[13px] font-bold text-white/45">
             {step + 1}/{STEPS.length}
           </span>
         </header>

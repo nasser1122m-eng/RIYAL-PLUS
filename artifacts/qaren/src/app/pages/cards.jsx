@@ -35,20 +35,20 @@ function Wallet({ tag, list, gain, fee, net, miles, unitOf, lead, testid }) {
   const shown = list.slice(0, 3);
   return (
     <div className={cn("rounded-[22px] bg-white p-3.5", lead ? "border-2 border-brand" : "border border-ink/[0.08]")} data-testid={testid}>
-      <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold", lead ? "bg-brand-soft text-brand-deep" : "bg-[#FFF4EC] text-ink-soft")}>{tag}</span>
+      <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-[13px] font-bold", lead ? "bg-brand-soft text-brand-deep" : "bg-[#FFF4EC] text-ink-soft")}>{tag}</span>
       <div className="mt-2.5 flex h-[34px] items-center">
         {shown.map((card, index) => (
           <Pic key={card.slug} card={card} className={cn("h-[34px] shrink-0 drop-shadow-[0_3px_5px_rgba(56,45,54,0.22)]", index > 0 && "-ms-5")} />
         ))}
       </div>
-      <p className="mt-1.5 text-[12px] font-bold text-ink">{list.length === 1 ? "بطاقة وحدة" : list.length === 2 ? "بطاقتين" : `${list.length} بطاقات`}</p>
+      <p className="mt-1.5 text-[13px] font-bold text-ink">{list.length === 1 ? "بطاقة وحدة" : list.length === 2 ? "بطاقتين" : `${list.length} بطاقات`}</p>
       {miles ? (
         <p className="mt-2 flex items-baseline justify-between gap-1 border-t border-ink/[0.07] pt-2">
-          <span className="text-[12px] font-bold text-ink">الأميال</span>
-          <b className={cn("num whitespace-nowrap text-[15px] font-black", lead ? "text-brand-deep" : "text-ink")}>{unitOf(Math.max(0, net))}</b>
+          <span className="text-[13px] font-bold text-ink">الأميال</span>
+          <b className={cn("num whitespace-nowrap text-[17px] font-black", lead ? "gain" : "text-ink")}>{unitOf(Math.max(0, net))}</b>
         </p>
       ) : (
-        <dl className="mt-2 text-[12px]">
+        <dl className="mt-2 text-[13px]">
           <div className="flex items-baseline justify-between gap-1 border-t border-ink/[0.07] py-1.5">
             <dt className="text-ink-soft">العائد</dt>
             <dd className="num whitespace-nowrap font-bold text-ink">{money(gain)}</dd>
@@ -59,7 +59,7 @@ function Wallet({ tag, list, gain, fee, net, miles, unitOf, lead, testid }) {
           </div>
           <div className="flex items-baseline justify-between gap-1 border-t border-ink/[0.07] pt-2">
             <dt className="font-bold text-ink">الصافي</dt>
-            <dd className={cn("num whitespace-nowrap text-[15px] font-black", lead ? "text-brand-deep" : "text-ink")}>{money(Math.max(0, net))}</dd>
+            <dd className={cn("num whitespace-nowrap text-[17px] font-black", lead ? "gain" : "text-ink")}>{money(Math.max(0, net))}</dd>
           </div>
         </dl>
       )}
@@ -77,31 +77,31 @@ function DetailsDialog({ card, onClose, onSave }) {
     setOwed(card.owed ? String(card.owed) : "");
     setDueDay(card.dueDay ? String(card.dueDay) : "");
   }, [card]);
-  const field = "h-12 w-full rounded-full border border-transparent bg-[#FFF4EC] px-4 text-[16px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
+  const field = "h-12 w-full rounded-full border border-transparent bg-[#FFF4EC] px-4 text-[17px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
   const day = Number(dueDay);
   const dayOk = dueDay === "" || (Number.isInteger(day) && day >= 1 && day <= 31);
   return (
     <Dialog open={Boolean(card)} onOpenChange={(value) => !value && onClose()}>
       <DialogContent className="rounded-[26px] sm:max-w-[420px]">
         <DialogHeader>
-          <DialogTitle className="text-[18px] font-extrabold tracking-tight">{card?.name}</DialogTitle>
-          <DialogDescription className="text-[12.5px] leading-relaxed">
+          <DialogTitle className="text-[20px] font-extrabold tracking-tight">{card?.name}</DialogTitle>
+          <DialogDescription className="text-[13px] leading-relaxed">
             هذي الأرقام تكتبها أنت من تطبيق بنكك، وتنحفظ في جهازك. كشف الحساب ما يذكرها.
           </DialogDescription>
         </DialogHeader>
-        <label className="mt-1 block text-[12px] font-bold text-ink-soft">
+        <label className="mt-1 block text-[13px] font-bold text-ink-soft">
           حد البطاقة (ر.س)
           <input inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^\d]/g, ""))} className={cn(field, "mt-1.5")} data-testid="card-limit" />
         </label>
-        <label className="block text-[12px] font-bold text-ink-soft">
+        <label className="block text-[13px] font-bold text-ink-soft">
           عليك الحين (ر.س)
           <input inputMode="numeric" value={owed} onChange={(e) => setOwed(e.target.value.replace(/[^\d]/g, ""))} className={cn(field, "mt-1.5")} data-testid="card-owed" />
         </label>
-        <label className="block text-[12px] font-bold text-ink-soft">
+        <label className="block text-[13px] font-bold text-ink-soft">
           يوم السداد من كل شهر (1 إلى 31)
           <input inputMode="numeric" value={dueDay} onChange={(e) => setDueDay(e.target.value.replace(/[^\d]/g, "").slice(0, 2))} className={cn(field, "mt-1.5")} data-testid="card-due" />
         </label>
-        {!dayOk && <p className="rounded-xl bg-rose-soft px-3 py-2 text-[11.5px] font-semibold text-rose">اكتب يوم من 1 إلى 31.</p>}
+        {!dayOk && <p className="rounded-xl bg-rose-soft px-3 py-2 text-[13px] font-semibold text-rose">اكتب يوم من 1 إلى 31.</p>}
         <div className="mt-2 flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>إلغاء</Button>
           <Button
@@ -131,8 +131,8 @@ function SpendDialog({ open, spend, onClose, onSave }) {
     <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-[26px] sm:max-w-[440px]" data-testid="spend-dialog">
         <DialogHeader>
-          <DialogTitle className="text-[18px] font-extrabold tracking-tight">كم تصرف بالشهر</DialogTitle>
-          <DialogDescription className="text-[12.5px] leading-relaxed">
+          <DialogTitle className="text-[20px] font-extrabold tracking-tight">كم تصرف بالشهر</DialogTitle>
+          <DialogDescription className="text-[13px] leading-relaxed">
             رقم تقريبي لكل بند بالريال، واترك اللي ما تصرف عليه فاضي. ما تطلع من جهازك.
           </DialogDescription>
         </DialogHeader>
@@ -142,7 +142,7 @@ function SpendDialog({ open, spend, onClose, onSave }) {
             const Icon = meta.Icon;
             return (
               <label key={key} className="block rounded-[20px] bg-[#FFF4EC] px-3.5 py-2.5">
-                <span className="flex items-center gap-1.5 text-[11.5px] font-bold text-ink-soft">
+                <span className="flex items-center gap-1.5 text-[13px] font-bold text-ink-soft">
                   <Icon className="h-3.5 w-3.5" style={{ color: meta.ink }} /> {meta.label}
                 </span>
                 <input
@@ -150,19 +150,19 @@ function SpendDialog({ open, spend, onClose, onSave }) {
                   placeholder="0"
                   value={values[key] ?? ""}
                   onChange={(event) => setValues((now) => ({ ...now, [key]: event.target.value.replace(/[^\d]/g, "").slice(0, 6) }))}
-                  className="num mt-1 h-9 w-full bg-transparent text-[18px] font-black text-ink outline-none placeholder:text-ink-faint/50"
+                  className="num mt-1 h-9 w-full bg-transparent text-[20px] font-black text-ink outline-none placeholder:text-ink-faint/50"
                   data-testid={`spend-${key}`}
                 />
               </label>
             );
           })}
         </div>
-        <p className="text-[12.5px] font-bold text-ink-soft">
+        <p className="text-[13px] font-bold text-ink-soft">
           المجموع: <span className="num text-ink">{money(total)}</span> بالشهر
         </p>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
           {spend?.source === "typed" ? (
-            <button type="button" onClick={() => onSave(null)} className="focus-ring min-h-[44px] rounded-full text-[12.5px] font-bold text-brand-deep" data-testid="spend-reset">
+            <button type="button" onClick={() => onSave(null)} className="focus-ring min-h-[44px] rounded-full text-[13px] font-bold text-brand-deep" data-testid="spend-reset">
               {spend.statement ? "رجّعها لأرقام كشفي" : "امسح اللي كتبته"}
             </button>
           ) : (
@@ -345,7 +345,7 @@ function CardsPage() {
             {data.hasSpend ? (
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="text-[12.5px] font-bold text-ink-soft">صرفك بالشهر</h2>
+                  <h2 className="text-[13px] font-bold text-ink-soft">صرفك بالشهر</h2>
                   <p className="num mt-0.5 text-[24px] font-black leading-tight text-ink" data-testid="spend-total">{money(data.spend.total)}</p>
                 </div>
                 <button type="button" onClick={() => setSpendOpen(true)} className="btn-soft focus-ring min-h-[44px] shrink-0" data-testid="spend-edit">
@@ -354,7 +354,7 @@ function CardsPage() {
               </div>
             ) : (
               <>
-                <h2 className="text-[19px] font-extrabold text-ink">كم تصرف بالشهر؟</h2>
+                <h2 className="text-[20px] font-extrabold text-ink">كم تصرف بالشهر؟</h2>
                 <button type="button" onClick={() => setSpendOpen(true)} className="btn-coral focus-ring mt-3 min-h-[48px] w-full" data-testid="spend-type">
                   اكتب صرفك
                 </button>
@@ -371,14 +371,14 @@ function CardsPage() {
                     aria-pressed={soon ? undefined : reward === option.id}
                     onClick={() => pickReward(option.id)}
                     className={cn(
-                      "focus-ring min-h-[44px] rounded-full px-2 text-[12.5px] font-bold leading-tight transition-colors",
-                      soon ? "cursor-not-allowed py-1 text-ink-soft" : reward === option.id ? "bg-brand text-white shadow-[0_8px_18px_rgba(243,107,79,0.3)]" : "text-ink-soft",
+                      "focus-ring min-h-[44px] rounded-full px-2 text-[13px] font-bold leading-tight transition-colors",
+                      soon ? "cursor-not-allowed py-1 text-ink-soft" : reward === option.id ? "bg-brand text-on-brand shadow-[0_8px_18px_rgba(243,107,79,0.3)]" : "text-ink-soft",
                     )}
                     data-testid={`reward-${option.id}`}
                   >
                     {option.label}
                     {soon && (
-                      <span className="mt-0.5 block text-[11.5px] font-bold text-brand-deep" data-testid={`reward-${option.id}-soon`}>
+                      <span className="mt-0.5 block text-[13px] font-bold text-ink-faint" data-testid={`reward-${option.id}-soon`}>
                         قريباً
                       </span>
                     )}
@@ -396,10 +396,10 @@ function CardsPage() {
                       type="button"
                       aria-pressed={on}
                       onClick={() => setWant(option.id, !on)}
-                      className={cn("focus-ring flex min-h-[46px] items-center gap-2 rounded-full border px-3 text-start text-[12.5px] font-bold leading-[1.35] transition-colors", on ? "border-brand bg-brand-soft text-brand-deep" : "border-ink/10 bg-white text-ink-soft")}
+                      className={cn("focus-ring flex min-h-[46px] items-center gap-2 rounded-full border px-3 text-start text-[13px] font-bold leading-[1.35] transition-colors", on ? "border-brand bg-brand-soft text-brand-deep" : "border-ink/10 bg-white text-ink-soft")}
                       data-testid={`want-${option.id}`}
                     >
-                      <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-[7px] border", on ? "border-brand bg-brand text-white" : "border-ink/25 bg-white")} aria-hidden="true">
+                      <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-[7px] border", on ? "border-brand bg-brand text-on-brand" : "border-ink/25 bg-white")} aria-hidden="true">
                         {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
                       </span>
                       {option.label}
@@ -415,27 +415,27 @@ function CardsPage() {
             <section className="space-y-3" data-testid="suggested-wallet">
               {best.cards.length === 0 ? (
                 <div className="panel p-5">
-                  <h2 className="text-[15px] font-bold leading-[1.8] text-ink-soft" data-testid="no-suggestion">
+                  <h2 className="text-[17px] font-bold leading-[1.8] text-ink-soft" data-testid="no-suggestion">
                     {data.wants?.free || data.wants?.one ? "ما لقينا بطاقة بهالشروط ترجّع شي على صرفك. جرّب تشيل شرط." : "ما لقينا بطاقة من هذا النوع ترجّع شي على صرفك."}
                   </h2>
                 </div>
               ) : (
                 <div className="rounded-[30px] bg-ink p-6 text-white">
-                  <h2 className="flex items-center gap-1.5 text-[13px] font-bold text-[#FFD98A]">
+                  <h2 className="flex items-center gap-1.5 text-[15px] font-bold text-[#FFD98A]">
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> {miles ? "أفضل بطاقة أميال لك" : best.cards.length === 1 ? "أفضل بطاقة لك" : "أفضل بطاقتين لك"}
                   </h2>
                   {miles ? (
                     <p className="num mt-2 text-[34px] font-black leading-none" data-testid="best-miles">{unitOf(best.net)}</p>
                   ) : (
-                    <p className="num mt-2 text-[34px] font-black leading-none" data-testid="best-net">{money(Math.max(0, best.net))}</p>
+                    <p className="num mt-2 text-[34px] font-black leading-none text-gain" data-testid="best-net">{money(Math.max(0, best.net))}</p>
                   )}
                   {/* Miles are counted in miles and never turned into riyals: what one is worth depends on the flight. */}
-                  <p className="mt-2.5 text-[11.5px] text-white/60">{miles ? "بالشهر تقريباً · قيمة الميل حسب الرحلة اللي تحجزها" : "بالشهر تقريباً · بعد الرسوم والسقوف"}</p>
+                  <p className="mt-2.5 text-[13px] text-white/60">{miles ? "بالشهر تقريباً · قيمة الميل حسب الرحلة اللي تحجزها" : "بالشهر تقريباً · بعد الرسوم والسقوف"}</p>
                 </div>
               )}
 
               {best.cards.length > 0 && reward === "points" && (
-                <p className="rounded-[20px] bg-[#FFE9B8] px-4 py-3 text-[11.5px] font-bold leading-[1.8] text-[#8A5A00]" data-testid="points-note">
+                <p className="rounded-[20px] bg-[#FFE9B8] px-4 py-3 text-[13px] font-bold leading-[1.8] text-[#8A5A00]" data-testid="points-note">
                   نرتّب فقط بطاقات النقاط اللي بنكها ينشر قيمة النقطة بالريال ({data.kinds.pointsValued} من {data.kinds.points}).
                 </p>
               )}
@@ -449,15 +449,15 @@ function CardsPage() {
                       <Pic card={card} className="h-[76px] drop-shadow-[0_8px_12px_rgba(56,45,54,0.22)]" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      {card.keep && <span className="chip mb-1 bg-[#FFE9B8] !px-2.5 !py-0.5 !text-[11.5px] text-[#8A5A00]">عندك</span>}
-                      <h3 className="line-clamp-2 text-[14px] font-extrabold leading-[1.5] text-ink">{card.name}</h3>
+                      {card.keep && <span className="chip mb-1 bg-[#FFE9B8] !px-2.5 !py-0.5 !text-[13px] text-[#8A5A00]">عندك</span>}
+                      <h3 className="line-clamp-2 text-[15px] font-extrabold leading-[1.5] text-ink">{card.name}</h3>
                       {/* One miles card: its figure is the one in the dark box above, so it is not said twice. */}
                       {!miles && (
-                        <p className="mt-1 text-[11.5px] font-bold text-ink-soft" data-testid="card-gain">
-                          <b className="num text-[16px] font-black text-brand-deep">{card.gain.toLocaleString("en-US")} ر.س</b> بالشهر
+                        <p className="mt-1 text-[13px] font-bold text-ink-soft" data-testid="card-gain">
+                          <b className="gain num inline-block text-[17px] font-black">{card.gain.toLocaleString("en-US")} ر.س</b> بالشهر
                         </p>
                       )}
-                      <p className="mt-1 text-[11.5px] leading-[1.7] text-ink-faint">
+                      <p className="mt-1 text-[13px] leading-[1.7] text-ink-faint">
                         {card.issuer}
                         {(miles || reward === "points") && card.program ? ` · ${card.program}` : ""}
                         {" · "}
@@ -468,11 +468,11 @@ function CardsPage() {
                   </div>
                   {card.cats.length > 0 && (
                     <div className="mt-3 flex flex-wrap items-center gap-1.5" data-testid="pay-with">
-                      <span className="text-[11.5px] font-bold text-ink-soft">ادفع فيها:</span>
+                      <span className="text-[13px] font-bold text-ink-soft">ادفع فيها:</span>
                       {card.cats.slice(0, 4).map((key) => {
                         const meta = categoryMeta(key);
                         return (
-                          <span key={key} className="chip !px-2.5 !py-0.5 !text-[11.5px]" style={{ background: meta.tint, color: meta.ink }}>
+                          <span key={key} className="chip !px-2.5 !py-0.5 !text-[13px]" style={{ background: meta.tint, color: meta.ink }}>
                             {meta.label}
                           </span>
                         );
@@ -552,7 +552,7 @@ function CardsPage() {
                     // 25 Dec 2026, a team member: the two wallets side by side, his own and the one suggested, as a whole
                     // and not card by card. No new colour: the site's own orange marks the suggestion.
                     <div className="mt-3" data-testid="compare-box">
-                      <p className="rounded-[20px] bg-brand-soft px-4 py-3.5 text-[14px] font-bold leading-[1.8] text-brand-deep" data-testid="compare-diff">
+                      <p className="rounded-[20px] bg-gain-soft px-4 py-3.5 text-[15px] font-bold leading-[1.8] text-ink" data-testid="compare-diff">
                         {best.better ? (
                           <>
                             تكسب <span className="num">{unitOf(best.net - Math.max(0, best.mine))}</span> زيادة بالشهر لو بدّلت
@@ -577,7 +577,7 @@ function CardsPage() {
                         </button>
                       )}
                       {!best.better && data.cardSwitch && (
-                        <p className="mt-3 flex flex-wrap items-center justify-between gap-x-3 rounded-[20px] bg-[#FFF6DC] px-4 py-2 text-[12.5px] leading-[1.8] text-ink" data-testid="took">
+                        <p className="mt-3 flex flex-wrap items-center justify-between gap-x-3 rounded-[20px] bg-[#FFF6DC] px-4 py-2 text-[13px] leading-[1.8] text-ink" data-testid="took">
                           <span>
                             أخذت المقترحة {fmtDate(data.cardSwitch.on)}: <b className="num">{money(data.cardSwitch.year)}</b> بالسنة تقريباً.
                           </span>
@@ -588,7 +588,7 @@ function CardsPage() {
                       )}
                     </div>
                   ) : (
-                    <p className="mt-3 rounded-[20px] bg-[#FFE9B8] px-4 py-3.5 text-[12px] font-bold leading-[1.9] text-[#8A5A00]" data-testid="compare-none">
+                    <p className="mt-3 rounded-[20px] bg-[#FFE9B8] px-4 py-3.5 text-[13px] font-bold leading-[1.9] text-[#8A5A00]" data-testid="compare-none">
                       {miles
                         ? "ما عندك بطاقة أميال نقارن فيها."
                         : "بطاقاتك تعطي نقاط أو أميال، وبنكها ما ينشر قيمتها بالريال، فما نقدر نقارنها."}
@@ -603,8 +603,8 @@ function CardsPage() {
                           <div className="flex items-center gap-3">
                             <Pic card={card} className="h-[46px] shrink-0 drop-shadow-[0_4px_6px_rgba(56,45,54,0.25)]" />
                             <div className="min-w-0 flex-1">
-                              <p className="truncate text-[13px] font-bold text-ink">{card.name}</p>
-                              <p className="truncate text-[11.5px] text-ink-faint">{card.issuer}</p>
+                              <p className="line-clamp-2 text-[15px] leading-[1.5] font-bold text-ink">{card.name}</p>
+                              <p className="truncate text-[13px] text-ink-faint">{card.issuer}</p>
                             </div>
                             <button type="button" onClick={() => removeCard(card.slug)} aria-label={`احذف ${card.name}`} className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-ink-soft">
                               <Trash2 className="h-3.5 w-3.5" />
@@ -612,16 +612,16 @@ function CardsPage() {
                           </div>
                           {!miles && used && (
                             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                              <span className="text-[11px] font-bold text-ink-soft">استخدمها في:</span>
+                              <span className="text-[13px] font-bold text-ink-soft">استخدمها في:</span>
                               {used.cats.slice(0, 3).map((cat) => {
                                 const meta = categoryMeta(cat.key);
                                 return (
-                                  <span key={cat.key} className="chip !px-2.5 !py-0.5 !text-[11px]" style={{ background: meta.tint, color: meta.ink }}>
+                                  <span key={cat.key} className="chip !px-2.5 !py-0.5 !text-[13px]" style={{ background: meta.tint, color: meta.ink }}>
                                     {meta.label} <span className="num">{cat.rate}%</span>
                                   </span>
                                 );
                               })}
-                              {used.cats.length > 3 && <span className="text-[11px] text-ink-faint">والباقي</span>}
+                              {used.cats.length > 3 && <span className="text-[13px] text-ink-faint">والباقي</span>}
                             </div>
                           )}
                           {!miles && used?.sum?.length > 0 && (
@@ -664,7 +664,7 @@ function CardsPage() {
           )}
 
           {data.hasSpend && (
-            <p className="flex items-start gap-2 px-1 text-[11.5px] leading-[1.9] text-ink-faint">
+            <p className="flex items-start gap-2 px-1 text-[13px] leading-[1.9] text-ink-faint">
               <Info className="mt-1 h-3.5 w-3.5 shrink-0" />
               أرقام تقديرية من النِّسب اللي تنشرها البنوك. العائد الفعلي حسب شروط البنك.
             </p>
@@ -690,10 +690,10 @@ function CardsPage() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="ابحث باسم البطاقة أو البنك"
-                className="h-12 w-full rounded-full border border-transparent bg-[#FFF4EC] pl-4 pr-11 text-[16px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-brand/40"
+                className="h-12 w-full rounded-full border border-transparent bg-[#FFF4EC] pl-4 pr-11 text-[17px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-brand/40"
               />
             </div>
-            <p className="mt-3 px-1 text-[11.5px] font-semibold text-ink-faint">
+            <p className="mt-3 px-1 text-[13px] font-semibold text-ink-faint">
               {filteredCatalog.length} بطاقة من أصل {catalog.length} · {bankCount} جهة إصدار
             </p>
           </div>

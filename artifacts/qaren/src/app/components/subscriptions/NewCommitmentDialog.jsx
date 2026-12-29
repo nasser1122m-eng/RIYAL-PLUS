@@ -71,13 +71,13 @@ export default function NewCommitmentDialog({ kind, onClose, onSaved }) {
     <Dialog open={Boolean(kind)} onOpenChange={(value) => !value && onClose()}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-[26px] sm:max-w-[480px]" data-testid="new-commitment-dialog">
         <DialogHeader>
-          <DialogTitle className="text-[18px] font-extrabold tracking-tight">قبل ما تشترك: {kind?.label}</DialogTitle>
-          <DialogDescription className="text-[12.5px] leading-relaxed">الباقات المنشورة مرتبة من الأرخص بالشهر. الترتيب بالسعر فقط.</DialogDescription>
+          <DialogTitle className="text-[20px] font-extrabold tracking-tight">قبل ما تشترك: {kind?.label}</DialogTitle>
+          <DialogDescription className="text-[13px] leading-relaxed">الباقات المنشورة مرتبة من الأرخص بالشهر. الترتيب بالسعر فقط.</DialogDescription>
         </DialogHeader>
 
         {needs && (
           <div>
-            <p className="text-[12.5px] font-bold text-ink">{needs.askAr}</p>
+            <p className="text-[13px] font-bold text-ink">{needs.askAr}</p>
             <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={needs.askAr}>
               {needs.options.map((option) => (
                 <button
@@ -85,7 +85,7 @@ export default function NewCommitmentDialog({ kind, onClose, onSaved }) {
                   type="button"
                   aria-pressed={asked === option.id}
                   onClick={() => setNeed(option.id)}
-                  className={cn("focus-ring min-h-[44px] rounded-full border px-4 text-[12.5px] font-bold transition-colors", asked === option.id ? "border-brand bg-brand text-white" : "border-ink/10 bg-white text-ink-soft")}
+                  className={cn("focus-ring min-h-[44px] rounded-full border px-4 text-[13px] font-bold transition-colors", asked === option.id ? "border-brand bg-brand text-on-brand" : "border-ink/10 bg-white text-ink-soft")}
                   data-testid={`need-${option.id}`}
                 >
                   {option.labelAr}
@@ -102,38 +102,38 @@ export default function NewCommitmentDialog({ kind, onClose, onSaved }) {
                 <Logo brand={row.brand} kind={kind.id} />
                 <div className="min-w-0 flex-1">
                   {index === 0 && <span className="chip mb-1 bg-[#FFE9B8] !py-0.5 text-[#7A4F00]">الأرخص</span>}
-                  <p className="text-[14px] font-extrabold leading-[1.5] text-ink">{row.titleAr}</p>
-                  {row.lineAr && <p className="mt-0.5 text-[12px] leading-[1.7] text-ink-soft">{row.lineAr}</p>}
+                  <p className="text-[15px] font-extrabold leading-[1.5] text-ink">{row.titleAr}</p>
+                  {row.lineAr && <p className="mt-0.5 text-[13px] leading-[1.7] text-ink-soft">{row.lineAr}</p>}
                 </div>
                 <p className="shrink-0 text-end">
                   <b className="num block whitespace-nowrap text-[17px] font-black leading-[1.3] text-ink">{price(row.monthly)}</b>
-                  <span className="text-[11px] text-ink-faint">بالشهر</span>
+                  <span className="text-[13px] text-ink-faint">بالشهر</span>
                 </p>
               </div>
-              {(!row.payAr.endsWith("بالشهر") || row.payAr.startsWith("من ")) && <p className="mt-2 text-[12px] font-bold text-ink">تدفعها: {row.payAr}</p>}
-              {row.noteAr && <p className="mt-1.5 text-[11.5px] leading-[1.8] text-ink-soft">{row.noteAr}</p>}
+              {(!row.payAr.endsWith("بالشهر") || row.payAr.startsWith("من ")) && <p className="mt-2 text-[13px] font-bold text-ink">تدفعها: {row.payAr}</p>}
+              {row.noteAr && <p className="mt-1.5 text-[13px] leading-[1.8] text-ink-soft">{row.noteAr}</p>}
               <button type="button" onClick={() => add(row)} disabled={Boolean(busy)} className="btn-dark focus-ring mt-2.5 min-h-[46px] w-full" data-testid="new-add">
                 {busy === row.key ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />} اشتركت فيها، أضفها لالتزاماتي
               </button>
               <div className="mt-2 flex gap-2">
                 {row.source && (
-                  <a href={row.source} target="_blank" rel="noopener noreferrer" className="btn-soft focus-ring min-h-[44px] flex-1 !bg-white !px-3 !text-[12.5px]" data-testid="new-source">
+                  <a href={row.source} target="_blank" rel="noopener noreferrer" className="btn-soft focus-ring min-h-[44px] flex-1 !bg-white !px-3 !text-[13px]" data-testid="new-source">
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> صفحة الشركة
                   </a>
                 )}
                 {row.maps && (
-                  <a href={row.maps} target="_blank" rel="noopener noreferrer" className="btn-soft focus-ring min-h-[44px] flex-1 !bg-white !px-3 !text-[12.5px]">
+                  <a href={row.maps} target="_blank" rel="noopener noreferrer" className="btn-soft focus-ring min-h-[44px] flex-1 !bg-white !px-3 !text-[13px]">
                     <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> أقرب فرع لك
                   </a>
                 )}
               </div>
-              <p className="mt-1.5 text-[11px] text-ink-faint">قرأنا السعر {fmtDate(row.readOn)}</p>
+              <p className="mt-1.5 text-[13px] text-ink-faint">قرأنا السعر {fmtDate(row.readOn)}</p>
             </li>
           ))}
-          {rows.length === 0 && <li className="py-6 text-center text-[13px] text-ink-soft">ما عندنا باقة منشورة بهذا الحجم.</li>}
+          {rows.length === 0 && <li className="py-6 text-center text-[15px] text-ink-soft">ما عندنا باقة منشورة بهذا الحجم.</li>}
         </ul>
 
-        <p className="text-[11.5px] leading-[1.9] text-ink-faint">الأسعار من صفحات الشركات يوم قرأناها، والسعر والشروط الفعلية عند الشركة. نقترح بس، والاشتراك تسويه أنت.</p>
+        <p className="text-[13px] leading-[1.9] text-ink-faint">الأسعار من صفحات الشركات يوم قرأناها، والسعر والشروط الفعلية عند الشركة. نقترح بس، والاشتراك تسويه أنت.</p>
       </DialogContent>
     </Dialog>
   );

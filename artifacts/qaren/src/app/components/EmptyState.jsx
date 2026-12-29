@@ -8,7 +8,7 @@ export default function EmptyState({ title, body, action, icon: Icon = Landmark,
         <Icon className="h-7 w-7 text-brand" />
       </span>
       <Heading className="mt-4 text-[20px] font-black tracking-tight text-ink">{title}</Heading>
-      <p className="mt-1.5 max-w-[44ch] text-[13px] leading-[1.8] text-ink-soft">{body}</p>
+      <p className="mt-1.5 max-w-[44ch] text-[15px] leading-[1.8] text-ink-soft">{body}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
   );

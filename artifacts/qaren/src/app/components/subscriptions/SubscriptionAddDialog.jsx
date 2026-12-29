@@ -103,8 +103,8 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
     <Dialog open={Boolean(kind)} onOpenChange={(value) => !value && onClose()}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-[26px] sm:max-w-[440px]" data-testid="add-sub-dialog">
         <DialogHeader>
-          <DialogTitle className="text-[18px] font-extrabold tracking-tight">{kind?.label}</DialogTitle>
-          <DialogDescription className="text-[12.5px] leading-relaxed">
+          <DialogTitle className="text-[20px] font-extrabold tracking-tight">{kind?.label}</DialogTitle>
+          <DialogDescription className="text-[13px] leading-relaxed">
             {picking && "اختر باقتك من القائمة، ونشوف لك إذا فيه أرخص."}
             {!picking && !free && "اكتب كم تدفع، ونشوف لك إذا فيه أرخص."}
             {free && kind?.id === "other" && "اكتب اسمه. إذا عندنا أسعاره نشوف لك أرخص، وإذا ما عندنا نكتبه ونتابعه معك."}
@@ -123,11 +123,11 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
             <div className="max-h-[52vh] space-y-1.5 overflow-y-auto" data-testid="add-sub-matches">
               {shown.map((row) => (
                 <button key={row.key} type="button" onClick={() => pick(row)} className="focus-ring flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl bg-[#FFF4EC] px-3.5 py-2.5 text-start">
-                  <span className="min-w-0 truncate text-[13px] font-bold text-ink">{row.label}</span>
-                  {row.amount != null && <span className="num shrink-0 text-[12.5px] font-bold text-ink-soft">{money(row.amount, { decimals: 2 })}</span>}
+                  <span className="min-w-0 truncate text-[15px] font-bold text-ink">{row.label}</span>
+                  {row.amount != null && <span className="num shrink-0 text-[13px] font-bold text-ink-soft">{money(row.amount, { decimals: 2 })}</span>}
                 </button>
               ))}
-              {shown.length === 0 && <p className="py-5 text-center text-[12px] text-ink-soft">ما لقينا باقة بهذا الاسم.</p>}
+              {shown.length === 0 && <p className="py-5 text-center text-[13px] text-ink-soft">ما لقينا باقة بهذا الاسم.</p>}
             </div>
           </>
         )}
@@ -136,11 +136,11 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
           <>
             {choice && (choices.length > 1 || free) && (
               <button type="button" onClick={() => setChoice(null)} className="focus-ring flex w-full items-center justify-between gap-3 rounded-2xl bg-[#FFF4EC] px-3.5 py-3 text-start" data-testid="add-sub-known">
-                <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-bold text-ink">
+                <span className="flex min-w-0 items-center gap-1.5 text-[15px] font-bold text-ink">
                   <Check className="h-4 w-4 shrink-0 text-[#1F8A5B]" />
                   <span className="truncate">{choice.label}</span>
                 </span>
-                <span className="shrink-0 text-[11.5px] font-bold text-brand-deep">غيّر</span>
+                <span className="shrink-0 text-[13px] font-bold text-brand-deep">غيّر</span>
               </button>
             )}
 
@@ -152,11 +152,11 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
             )}
             {known.length > 0 && (
               <div className="space-y-1.5" data-testid="add-sub-known-matches">
-                <p className="text-[11.5px] font-bold text-ink-soft">نعرف أسعار هذي. اختر اللي عندك:</p>
+                <p className="text-[13px] font-bold text-ink-soft">نعرف أسعار هذي. اختر اللي عندك:</p>
                 {known.map((row) => (
                   <button key={row.key} type="button" onClick={() => pick(row)} className="focus-ring flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl border border-[#F0DCCF] bg-white px-3.5 py-2.5 text-start shadow-soft">
-                    <span className="min-w-0 truncate text-[13px] font-bold text-ink">{row.label}</span>
-                    {row.amount != null && <span className="num shrink-0 text-[12.5px] font-bold text-ink-soft">{money(row.amount, { decimals: 2 })}</span>}
+                    <span className="min-w-0 truncate text-[15px] font-bold text-ink">{row.label}</span>
+                    {row.amount != null && <span className="num shrink-0 text-[13px] font-bold text-ink-soft">{money(row.amount, { decimals: 2 })}</span>}
                   </button>
                 ))}
               </div>
@@ -176,8 +176,8 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
                     type="button"
                     onClick={() => setCycle(option.value)}
                     className={cn(
-                      "min-h-[40px] flex-1 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold transition-all",
-                      cycle === option.value ? "border-brand bg-brand text-white" : "border-ink/[0.08] bg-white text-ink-soft hover:border-ink/20",
+                      "min-h-[40px] flex-1 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-all",
+                      cycle === option.value ? "border-brand bg-brand text-on-brand" : "border-ink/[0.08] bg-white text-ink-soft hover:border-ink/20",
                     )}
                   >
                     {option.label}
@@ -199,7 +199,7 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
                     className="mt-2 h-11 rounded-2xl font-semibold"
                     data-testid="add-sub-months"
                   />
-                  <span className="mt-1.5 block text-[11.5px] leading-[1.7] text-ink-soft">مثلاً اشتراك نادي كل 3 أو 6 شهور. اكتب السعر اللي تدفعه في كل مرة.</span>
+                  <span className="mt-1.5 block text-[13px] leading-[1.7] text-ink-soft">مثلاً اشتراك نادي كل 3 أو 6 شهور. اكتب السعر اللي تدفعه في كل مرة.</span>
                 </label>
               )}
             </div>
@@ -208,7 +208,7 @@ export default function SubscriptionAddDialog({ kind, onClose, onSaved }) {
             <label className="block">
               <span className="eyebrow">متى الدفعة الجاية؟ (اختياري)</span>
               <Input type="date" value={next} onChange={(event) => setNext(event.target.value)} className="mt-2 h-11 rounded-2xl" data-testid="add-sub-next" />
-              <span className="mt-1.5 block text-[11.5px] leading-[1.7] text-ink-soft">عشان يطلع في تقويمك على يومه. وتقدر تحطّه بعدين من التقويم نفسه.</span>
+              <span className="mt-1.5 block text-[13px] leading-[1.7] text-ink-soft">عشان يطلع في تقويمك على يومه. وتقدر تحطّه بعدين من التقويم نفسه.</span>
             </label>
 
             <div className="mt-2 flex justify-end gap-2">

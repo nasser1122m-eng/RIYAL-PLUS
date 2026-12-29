@@ -154,17 +154,17 @@ function SubscriptionsPage() {
     <div key={sub.id} id={`sub-${sub.id}`} className={cn("flex scroll-mt-24 items-center gap-3 rounded-[20px] bg-white px-4 py-3 shadow-[0_6px_18px_rgba(56,45,54,0.05)] transition-shadow", flash === sub.id && "ring-2 ring-brand")} data-flash={flash === sub.id ? "1" : undefined}>
       <Mark sub={sub} quiet={sub.status === "switched" || sub.status === "cancelled"} className="h-10 w-10" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13.5px] font-bold text-ink">{sub.name}</p>
-        <p className="mt-0.5 text-[11px] text-ink-faint">
+        <p className="line-clamp-2 text-[15px] leading-[1.5] font-bold text-ink">{sub.name}</p>
+        <p className="mt-0.5 text-[13px] text-ink-faint">
           {sub.status === "switched" ? "بدّلتها" : sub.status === "cancelled" ? "وقّفتها" : `${cyclePer(sub)} · ${whyNot(sub)}${renewalText(sub)}`}
         </p>
         {sub.status !== "switched" && sub.status !== "cancelled" && tipsFor(sub).tips.length > 0 && (
-          <button type="button" onClick={() => setCheaperFor(sub)} className="focus-ring -mb-1 inline-flex min-h-[44px] items-center text-[12px] font-bold text-brand-deep underline underline-offset-4" data-testid="more-ways">
+          <button type="button" onClick={() => setCheaperFor(sub)} className="focus-ring -mb-1 inline-flex min-h-[44px] items-center text-[13px] font-bold text-brand-deep underline underline-offset-4" data-testid="more-ways">
             طرق ثانية توفّر فيها
           </button>
         )}
       </div>
-      <span className="num shrink-0 text-[13.5px] font-black text-ink">{money(sub.amount, { decimals: 2 })}</span>
+      <span className="num shrink-0 text-[15px] font-black text-ink">{money(sub.amount, { decimals: 2 })}</span>
       <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FFF4EC] text-ink-soft">
         <Pencil className="h-3.5 w-3.5" />
       </button>
@@ -179,17 +179,17 @@ function SubscriptionsPage() {
     <section id="add-commitment" className="scroll-mt-24" data-testid="add-bar">
       {active.length === 0 && <h2 className="mb-3 px-1 text-[17px] font-extrabold text-ink">من وين تبدأ؟</h2>}
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" onClick={() => setPicker("have")} className="focus-ring flex min-h-[104px] flex-col items-start justify-center gap-1.5 rounded-[24px] bg-brand px-4 py-3.5 text-start text-white shadow-[0_10px_22px_rgba(243,107,79,0.28)]" data-testid="add-have">
-          <span className="flex items-center gap-1.5 text-[15px] font-extrabold">
+        <button type="button" onClick={() => setPicker("have")} className="focus-ring flex min-h-[104px] flex-col items-start justify-center gap-1.5 rounded-[24px] bg-brand px-4 py-3.5 text-start text-on-brand shadow-[0_10px_22px_rgba(243,107,79,0.28)]" data-testid="add-have">
+          <span className="flex items-center gap-1.5 text-[17px] font-extrabold">
             <Plus className="h-[18px] w-[18px] shrink-0" strokeWidth={2.6} aria-hidden="true" /> أدفعه الحين
           </span>
-          <span className="text-[12px] font-semibold leading-[1.6]">أضف التزام عندك، ونشوف لك أرخص منه</span>
+          <span className="text-[13px] font-semibold leading-[1.6]">أضف التزام عندك، ونشوف لك أرخص منه</span>
         </button>
         <button type="button" onClick={() => setPicker("plan")} className="focus-ring flex min-h-[104px] flex-col items-start justify-center gap-1.5 rounded-[24px] border border-ink/10 bg-white px-4 py-3.5 text-start text-ink shadow-[0_6px_18px_rgba(56,45,54,0.05)]" data-testid="add-plan">
-          <span className="flex items-center gap-1.5 text-[15px] font-extrabold">
+          <span className="flex items-center gap-1.5 text-[17px] font-extrabold">
             <Scale className="h-[18px] w-[18px] shrink-0 text-brand-deep" strokeWidth={2.2} aria-hidden="true" /> ناوي أشترك
           </span>
-          <span className="text-[12px] font-semibold leading-[1.6] text-ink-soft">قبل ما تلتزم: قارن واختر الأرخص</span>
+          <span className="text-[13px] font-semibold leading-[1.6] text-ink-soft">قبل ما تلتزم: قارن واختر الأرخص</span>
         </button>
       </div>
     </section>
@@ -204,8 +204,8 @@ function SubscriptionsPage() {
     <Dialog open={Boolean(picker)} onOpenChange={(value) => !value && setPicker(null)}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-[26px] sm:max-w-[440px]" data-testid="kinds" data-mode={picker ?? ""}>
         <DialogHeader>
-          <DialogTitle className="text-[18px] font-extrabold tracking-tight">{picker === "plan" ? "وش ناوي تشترك فيه؟" : "وش الالتزام اللي تدفعه؟"}</DialogTitle>
-          <DialogDescription className="text-[12.5px] leading-relaxed">{picker === "plan" ? "اختر النوع، ونرتّب لك الباقات المنشورة من الأرخص." : "اختر نوعه ثم باقتك، ونشوف لك إذا فيه أرخص."}</DialogDescription>
+          <DialogTitle className="text-[20px] font-extrabold tracking-tight">{picker === "plan" ? "وش ناوي تشترك فيه؟" : "وش الالتزام اللي تدفعه؟"}</DialogTitle>
+          <DialogDescription className="text-[13px] leading-relaxed">{picker === "plan" ? "اختر النوع، ونرتّب لك الباقات المنشورة من الأرخص." : "اختر نوعه ثم باقتك، ونشوف لك إذا فيه أرخص."}</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-3 gap-2">
           {pickerKinds.map((kind) => {
@@ -220,9 +220,9 @@ function SubscriptionsPage() {
                 data-testid={`kind-${kind.id}`}
               >
                 <Icon className="h-[22px] w-[22px] text-brand-deep" strokeWidth={2} />
-                <span className="text-[11.5px] font-bold leading-[1.4] text-ink">{kind.label}</span>
+                <span className="text-[13px] font-bold leading-[1.4] text-ink">{kind.label}</span>
                 {count > 0 && (
-                  <span className="num absolute end-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11.5px] font-black text-white">{count}</span>
+                  <span className="num absolute end-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[13px] font-black text-on-brand">{count}</span>
                 )}
               </button>
             );
@@ -238,8 +238,8 @@ function SubscriptionsPage() {
       <div className="flex items-start gap-3">
         <Mark sub={sub} className="h-11 w-11" />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[16px] font-black text-ink">{sub.name}</h3>
-          <p className="mt-0.5 text-[11.5px] text-ink-faint">
+          <h3 className="line-clamp-2 text-[17px] leading-[1.45] font-black text-ink">{sub.name}</h3>
+          <p className="mt-0.5 text-[13px] text-ink-faint">
             تدفع <span className="num font-bold text-ink-soft">{money(sub.amount, { decimals: 2 })}</span> {cyclePer(sub)}
             {renewalText(sub)}
           </p>
@@ -251,22 +251,22 @@ function SubscriptionsPage() {
 
       <div className="mt-3 rounded-[20px] bg-[#FFF4EC] px-4 py-3.5">
         <div className="flex items-center justify-between gap-3">
-          <p className="flex min-w-0 items-start gap-1.5 text-[13.5px] font-bold leading-[1.6] text-brand-deep">
+          <p className="flex min-w-0 items-start gap-1.5 text-[15px] font-bold leading-[1.6] text-ink">
             <ArrowLeft className="mt-1 h-3.5 w-3.5 shrink-0" />
             <span>{best.name}</span>
           </p>
-          <span className="num shrink-0 text-[13px] font-black text-ink" data-testid="alt-price">
+          <span className="num shrink-0 text-[15px] font-black text-ink" data-testid="alt-price">
             {Number(best.price) > 0 ? `${best.from_price ? "من " : ""}${money(best.price, { decimals: 2 })}` : "بدون دفع إضافي"}
           </span>
         </div>
         {best.tier_label && (
           <p className="mt-2" data-testid="tier">
-            <span className={`chip ${best.tier === "close" || best.tier === "less" ? "border border-ink/15 bg-white text-ink-soft" : "bg-brand-soft text-brand-deep"}`}>{best.tier_label}</span>
+            <span className={`chip ${best.tier === "close" || best.tier === "less" ? "border border-ink/15 bg-white text-ink-soft" : "bg-ink/[0.07] text-ink"}`}>{best.tier_label}</span>
           </p>
         )}
         {/* What differs from his own plan stays in sight: a saving is not shown without it. */}
         {best.differs && (
-          <p className="mt-1.5 text-[11.5px] font-bold leading-[1.8] text-ink" data-testid="differs">
+          <p className="mt-1.5 text-[13px] font-bold leading-[1.8] text-ink" data-testid="differs">
             الفرق: {best.differs}.
           </p>
         )}
@@ -276,7 +276,7 @@ function SubscriptionsPage() {
           </span>
         </p>
         {more > 0 && (
-          <p className="mt-1.5 text-[11.5px] leading-[1.8] text-ink-soft" data-testid="more-saving">
+          <p className="mt-1.5 text-[13px] leading-[1.8] text-ink-soft" data-testid="more-saving">
             فيه بديل يوفّر لغاية <span className="num font-bold text-ink">{money(more)}</span> زيادة بالسنة لو قبلت فرق. تلقاه في «البدائل وخطوات التبديل».
           </p>
         )}
@@ -301,7 +301,7 @@ function SubscriptionsPage() {
       <Explain
         className="mt-1"
         beside={
-          <button type="button" onClick={() => setCheaperFor(sub)} className="focus-ring inline-flex min-h-[44px] items-center text-[12.5px] font-bold text-ink-soft underline underline-offset-4" data-testid="how">
+          <button type="button" onClick={() => setCheaperFor(sub)} className="focus-ring inline-flex min-h-[44px] items-center text-[13px] font-bold text-ink-soft underline underline-offset-4" data-testid="how">
             البدائل وخطوات التبديل
           </button>
         }
@@ -326,36 +326,36 @@ function SubscriptionsPage() {
           {/* Right to left: the first of the two sits on the right. What he can save is there, beside what he pays. */}
           <div className="grid grid-cols-2">
             <button type="button" onClick={() => goTo("commitments")} className="focus-ring rounded-ss-[30px] px-3 pb-3 pt-5 text-center" data-testid="hero-saving">
-              <span className="block text-[12px] font-bold text-ink-soft">{opportunities.length > 0 ? "تقدر توفّر بالسنة" : "تقدر توفّر"}</span>
+              <span className="block text-[13px] font-bold text-ink-soft">{opportunities.length > 0 ? "تقدر توفّر بالسنة" : "تقدر توفّر"}</span>
               {opportunities.length > 0 ? (
-                <span className="num mt-1 block whitespace-nowrap text-[27px] font-black leading-[1.2] text-brand-deep sm:text-[34px]" data-testid="subs-saving" data-value={Math.round(savingTotal)}>
+                <span className="num mt-1 block whitespace-nowrap text-[27px] font-black leading-[1.2] gain mx-auto sm:text-[34px]" data-testid="subs-saving" data-value={Math.round(savingTotal)}>
                   {money(savingTotal)}
                 </span>
               ) : (
-                <span className="mt-1.5 block text-[14px] font-extrabold leading-[1.6] text-ink" data-testid="subs-no-saving">
+                <span className="mt-1.5 block text-[15px] font-extrabold leading-[1.6] text-ink" data-testid="subs-no-saving">
                   ما لقينا باقة أرخص
                 </span>
               )}
-              <span className="mt-1 block text-[11.5px] leading-[1.7] text-ink-soft">
+              <span className="mt-1 block text-[13px] leading-[1.7] text-ink-soft">
                 {sureRows.length > 0 ? `من ${sureRows.length === 1 ? "دفعة وحدة" : sureRows.length === 2 ? "دفعتين" : `${sureRows.length} دفعات`}، وما يتغير عليك شي` : opportunities.length > 0 ? "بدون ما تتنازل عن شي" : "من الأسعار اللي عندنا"}
               </span>
             </button>
             <button type="button" onClick={() => goTo("commitments")} className="focus-ring rounded-se-[30px] border-s border-ink/[0.08] px-3 pb-3 pt-5 text-center" data-testid="hero-monthly">
-              <span className="block text-[12px] font-bold text-ink-soft">التزاماتك بالشهر</span>
+              <span className="block text-[13px] font-bold text-ink-soft">التزاماتك بالشهر</span>
               <span className="num mt-1 block whitespace-nowrap text-[27px] font-black leading-[1.2] text-ink sm:text-[34px]" data-testid="subs-monthly" data-value={Math.round(monthlyCost * 100) / 100}>
                 {money(monthlyCost)}
               </span>
-              <span className="mt-1 block text-[11.5px] leading-[1.7] text-ink-soft">
+              <span className="mt-1 block text-[13px] leading-[1.7] text-ink-soft">
                 على {active.length} {active.length === 1 ? "دفعة" : "دفعات"}
               </span>
             </button>
           </div>
           {moreTotal > 0 && (
-            <p className="border-t border-ink/[0.08] px-4 py-2.5 text-center text-[12.5px] leading-[1.8] text-ink-soft" data-testid="subs-more" data-value={Math.round(moreTotal)}>
+            <p className="border-t border-ink/[0.08] px-4 py-2.5 text-center text-[13px] leading-[1.8] text-ink-soft" data-testid="subs-more" data-value={Math.round(moreTotal)}>
               ومعها لغاية <b className="num text-ink">{money(moreTotal)}</b> بالسنة لو قبلت بدائل فيها فرق.
             </p>
           )}
-          <button type="button" onClick={() => goTo("commitments")} className="focus-ring flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-b-[30px] border-t border-ink/[0.08] text-[12.5px] font-bold text-brand-deep" data-testid="hero-down">
+          <button type="button" onClick={() => goTo("commitments")} className="focus-ring flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-b-[30px] border-t border-ink/[0.08] text-[13px] font-bold text-brand-deep" data-testid="hero-down">
             شوف التزاماتك وبدائلها الأرخص <ArrowDown className="h-4 w-4" aria-hidden="true" />
           </button>
         </section>
@@ -369,10 +369,10 @@ function SubscriptionsPage() {
       {queue.length > 0 && (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-[30px] border-2 border-[#ffd0c2] bg-[#FFF4EC] p-5">
           <div className="min-w-0">
-            <p className="text-[13px] font-extrabold text-[#B8381C]">
+            <p className="text-[15px] font-extrabold text-[#B8381C]">
               {queue.length} {queue.length === 1 ? "دفعة تحتاج" : "دفعات تحتاج"} تأكيدك
             </p>
-            <p className="mt-1 max-w-[56ch] text-[12px] leading-[1.8] text-ink-soft">جاوب سؤال أو سؤالين، ونشوف لها أرخص.</p>
+            <p className="mt-1 max-w-[56ch] text-[13px] leading-[1.8] text-ink-soft">جاوب سؤال أو سؤالين، ونشوف لها أرخص.</p>
           </div>
           <button type="button" onClick={() => setReviewOpen(true)} className="btn-coral focus-ring shrink-0">
             جاوب
@@ -391,7 +391,7 @@ function SubscriptionsPage() {
 
       {sureRows.length > 0 && (
         <section className="space-y-3" data-testid="subs-cheaper">
-          <h2 className="px-1 text-[19px] font-extrabold text-ink">
+          <h2 className="px-1 text-[20px] font-extrabold text-ink">
             فيها توفير وما يتغير عليك شي <span className="num text-ink-faint">({sureRows.length})</span>
           </h2>
           {sureRows.map(offer)}
@@ -403,10 +403,10 @@ function SubscriptionsPage() {
       {tradeRows.length > 0 && (
         <section className="space-y-3" data-testid="subs-trade">
           <div className="px-1">
-            <h2 className="text-[19px] font-extrabold text-ink">
+            <h2 className="text-[20px] font-extrabold text-ink">
               فيها توفير لو قبلت فرق <span className="num text-ink-faint">({tradeRows.length})</span>
             </h2>
-            <p className="mt-1 text-[12.5px] leading-[1.8] text-ink-soft">باقة أصغر أو خدمة ثانية. الفرق مكتوب عند كل وحدة، وما حسبناها في الرقم اللي فوق.</p>
+            <p className="mt-1 text-[13px] leading-[1.8] text-ink-soft">باقة أصغر أو خدمة ثانية. الفرق مكتوب عند كل وحدة، وما حسبناها في الرقم اللي فوق.</p>
           </div>
           {tradeRows.map(offer)}
         </section>
@@ -414,7 +414,7 @@ function SubscriptionsPage() {
 
       {rest.length > 0 && (
         <section className="space-y-2" data-testid="subs-rest">
-          <h2 className="px-1 text-[19px] font-extrabold text-ink">
+          <h2 className="px-1 text-[20px] font-extrabold text-ink">
             ما فيها توفير <span className="num text-ink-faint">({rest.length})</span>
           </h2>
           {rest.map(quietRow)}
@@ -423,7 +423,7 @@ function SubscriptionsPage() {
 
       {closed.length > 0 && (
         <details className="panel group p-5" data-testid="subs-closed">
-          <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-full text-[14px] font-extrabold text-ink [&::-webkit-details-marker]:hidden">
+          <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-full text-[15px] font-extrabold text-ink [&::-webkit-details-marker]:hidden">
             <span>
               <span className="num">{closed.length}</span> بدّلتها أو وقّفتها
             </span>
@@ -436,7 +436,7 @@ function SubscriptionsPage() {
       {!loading && (
         <div className="space-y-3 px-1">
           {subs.length > 0 && (
-            <p className="text-[11.5px] leading-[1.9] text-ink-faint">
+            <p className="text-[13px] leading-[1.9] text-ink-faint">
               أرقام تقديرية من أسعار الشركات المنشورة يوم قرأناها، والسعر والشروط الفعلية عند الشركة. نقترح بس، والتبديل تسويه أنت.
             </p>
           )}

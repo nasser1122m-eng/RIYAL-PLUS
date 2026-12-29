@@ -32,22 +32,22 @@ export default function SubscriptionRow({ sub, alternative, onConfirm, onSnooze,
       <div className="flex items-start justify-between gap-2.5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[18px] font-black text-ink">{sub.name}</h3>
+            <h3 className="text-[20px] font-black text-ink">{sub.name}</h3>
             <span className={cn("chip", STATUS_STYLE[sub.status] || STATUS_STYLE.active)}>
               {STATUS_LABEL[sub.status] || sub.status}
             </span>
             {!sub.confirmed && isActive && <span className="chip bg-[#F3E8E1] text-ink-soft">تحتاج مراجعة</span>}
           </div>
-          <p className="mt-1.5 text-[12px] leading-[1.6] text-ink-faint">
+          <p className="mt-1.5 text-[13px] leading-[1.6] text-ink-faint">
             {cycleName(sub)} · {sub.next_renewal ? `يتجدد ${fmtDate(sub.next_renewal)}` : "بدون تاريخ تجديد"}
             {isActive && renewalIn != null && renewalIn >= 0 && ` · بعد ${renewalIn} أيام`}
           </p>
         </div>
         <div className="shrink-0 text-start">
-          <b className="num text-[22px] font-black leading-none text-ink">{money(sub.amount, { decimals: 2 })}</b>
-          <small className="mt-1 block text-[11px] text-ink-faint">{cycleAdverb(sub)}</small>
+          <b className="num text-[24px] font-black leading-none text-ink">{money(sub.amount, { decimals: 2 })}</b>
+          <small className="mt-1 block text-[13px] text-ink-faint">{cycleAdverb(sub)}</small>
           {sub.cycle !== "monthly" && (
-            <small className="num block text-[11px] text-ink-faint">≈ {money(monthlyOf(sub), { decimals: 2 })} شهرياً</small>
+            <small className="num block text-[13px] text-ink-faint">≈ {money(monthlyOf(sub), { decimals: 2 })} شهرياً</small>
           )}
         </div>
       </div>
@@ -55,18 +55,18 @@ export default function SubscriptionRow({ sub, alternative, onConfirm, onSnooze,
       {alternative && isActive && (
         <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[20px] bg-[#FFE9B8] px-3.5 py-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-extrabold text-[#8A5A00]">بديل أرخص جاهز</p>
-            <h4 className="truncate text-[14px] font-extrabold text-ink">{alternative.name}</h4>
-            <small className="num text-[12px] text-ink-soft">
+            <p className="text-[13px] font-extrabold text-[#8A5A00]">بديل أرخص جاهز</p>
+            <h4 className="truncate text-[15px] font-extrabold text-ink">{alternative.name}</h4>
+            <small className="num text-[13px] text-ink-soft">
               {money(alternative.price, { decimals: 2 })} شهرياً بدلاً من {money(monthlyOf(sub), { decimals: 2 })}
             </small>
           </div>
           <div className="flex items-center gap-2">
-            <b className="num text-[13px] font-extrabold text-brand-deep">{money(alternative.savings_per_year)}/سنة</b>
+            <b className="num text-[15px] font-extrabold text-brand-deep">{money(alternative.savings_per_year)}/سنة</b>
             <button
               type="button"
               onClick={() => onFindCheaper(sub)}
-              className="focus-ring rounded-full bg-white px-4 py-2 text-[12.5px] font-bold text-brand-deep shadow-[0_2px_8px_rgba(56,45,54,0.1)] transition-colors hover:bg-brand hover:text-white"
+              className="focus-ring rounded-full bg-white px-4 py-2 text-[13px] font-bold text-brand-deep shadow-[0_2px_8px_rgba(56,45,54,0.1)] transition-colors hover:bg-brand hover:text-on-brand"
             >
               بدّل الآن
             </button>
@@ -94,7 +94,7 @@ export default function SubscriptionRow({ sub, alternative, onConfirm, onSnooze,
           <button
             type="button"
             onClick={() => onFindCheaper(sub)}
-            className="focus-ring flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-[#e55a3d] active:bg-[#d14d32]"
+            className="focus-ring flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-[13px] font-bold text-on-brand transition-colors hover:bg-[#f57c63] active:bg-[#f68c75]"
           >
             <Sparkles className="h-3.5 w-3.5" /> {alternative ? "خيارات أرخص" : "ابحث عن أرخص"}
           </button>
@@ -103,7 +103,7 @@ export default function SubscriptionRow({ sub, alternative, onConfirm, onSnooze,
           <button
             type="button"
             onClick={() => onConfirm(sub)}
-            className="focus-ring flex items-center gap-1.5 rounded-full bg-[#FFF4EC] px-3.5 py-2 text-[12.5px] font-bold text-ink-soft transition-colors hover:bg-[#FFE9B8] hover:text-[#8A5A00]"
+            className="focus-ring flex items-center gap-1.5 rounded-full bg-[#FFF4EC] px-3.5 py-2 text-[13px] font-bold text-ink-soft transition-colors hover:bg-[#FFE9B8] hover:text-[#8A5A00]"
           >
             <Check className="h-3.5 w-3.5" /> تأكيد
           </button>
@@ -112,7 +112,7 @@ export default function SubscriptionRow({ sub, alternative, onConfirm, onSnooze,
           <button
             type="button"
             onClick={() => onConfirm(sub)}
-            className="focus-ring flex items-center gap-1.5 rounded-full bg-[#FFF4EC] px-3.5 py-2 text-[12.5px] font-bold text-ink-soft transition-colors hover:bg-[#FFE9B8] hover:text-[#8A5A00]"
+            className="focus-ring flex items-center gap-1.5 rounded-full bg-[#FFF4EC] px-3.5 py-2 text-[13px] font-bold text-ink-soft transition-colors hover:bg-[#FFE9B8] hover:text-[#8A5A00]"
           >
             <Check className="h-3.5 w-3.5" /> استئناف
           </button>

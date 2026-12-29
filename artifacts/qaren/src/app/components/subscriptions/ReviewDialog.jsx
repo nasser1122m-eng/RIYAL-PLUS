@@ -83,19 +83,19 @@ export default function ReviewDialog({ open, onOpenChange, items = [], bills, on
     <Dialog open={open} onOpenChange={(value) => (value ? onOpenChange(true) : close())}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-[26px] sm:max-w-[540px]">
         <DialogHeader>
-          <DialogTitle className="text-[19px] font-extrabold tracking-tight">تأكيد ما اكتشفناه</DialogTitle>
-          <DialogDescription className="text-[12.5px] leading-relaxed">
+          <DialogTitle className="text-[20px] font-extrabold tracking-tight">تأكيد ما اكتشفناه</DialogTitle>
+          <DialogDescription className="text-[13px] leading-relaxed">
             الخصومات المتكررة واضحة، لكن بعض التفاصيل تحتاج إجابتك — ثم نقترح بديلاً أرخص إن وُجد.
           </DialogDescription>
         </DialogHeader>
 
         {bills?.count > 0 && (
           <div className="rounded-[20px] bg-canvas px-4 py-3">
-            <p className="text-[11px] font-extrabold text-ink-faint">فواتير الشهر</p>
-            <p className="mt-1 text-[12.5px] font-bold text-ink">
+            <p className="text-[13px] font-extrabold text-ink-faint">فواتير الشهر</p>
+            <p className="mt-1 text-[13px] font-bold text-ink">
               {bills.count} فاتورة · {money(bills.total)}
             </p>
-            <p className="mt-1 truncate text-[11px] text-ink-soft">
+            <p className="mt-1 truncate text-[13px] text-ink-soft">
               {bills.rows.map((row) => row.merchant).join(" · ")}
             </p>
           </div>
@@ -103,11 +103,11 @@ export default function ReviewDialog({ open, onOpenChange, items = [], bills, on
 
         {finished ? (
           <div className="space-y-3">
-            <p className="flex items-center gap-2 text-[13px] font-extrabold text-ink">
+            <p className="flex items-center gap-2 text-[15px] font-extrabold text-ink">
               <Check className="h-4 w-4 text-brand" /> تم حفظ إجاباتك
             </p>
             {found.length === 0 ? (
-              <p className="rounded-[20px] bg-canvas px-4 py-3 text-[12px] leading-[1.8] text-ink-soft">
+              <p className="rounded-[20px] bg-canvas px-4 py-3 text-[13px] leading-[1.8] text-ink-soft">
                 لم نجد بديلاً أرخص لهذه الخدمات — أنت على سعر تنافسي، وسنراقب أي زيادة لاحقاً.
               </p>
             ) : (
@@ -115,8 +115,8 @@ export default function ReviewDialog({ open, onOpenChange, items = [], bills, on
                 {found.map((row) => (
                   <div key={row.id} className="flex items-center justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
-                      <p className="truncate text-[12px] font-bold text-ink">{row.name}</p>
-                      <p className="truncate text-[11px] text-ink-soft">
+                      <p className="truncate text-[13px] font-bold text-ink">{row.name}</p>
+                      <p className="truncate text-[13px] text-ink-soft">
                         بديل: {row.alternative} · {money(row.price)} شهرياً
                       </p>
                     </div>
@@ -135,7 +135,7 @@ export default function ReviewDialog({ open, onOpenChange, items = [], bills, on
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex items-center justify-between text-[11px] font-bold text-ink-faint">
+            <div className="flex items-center justify-between text-[13px] font-bold text-ink-faint">
               <span>
                 {index + 1} من {items.length}
               </span>
@@ -145,13 +145,13 @@ export default function ReviewDialog({ open, onOpenChange, items = [], bills, on
             </div>
 
             <div className="rounded-[22px] bg-canvas p-4">
-              <p className="text-[14px] font-extrabold text-ink">{item.name}</p>
-              <p className="num mt-1 text-[22px] font-black text-ink">{money(item.amount)}</p>
-              <p className="mt-1 text-[11.5px] text-ink-soft">الخصم المتكرر الذي وجدناه في كشوفك</p>
+              <p className="text-[15px] font-extrabold text-ink">{item.name}</p>
+              <p className="num mt-1 text-[24px] font-black text-ink">{money(item.amount)}</p>
+              <p className="mt-1 text-[13px] text-ink-soft">الخصم المتكرر الذي وجدناه في كشوفك</p>
             </div>
 
             <div>
-              <p className="text-[11.5px] font-bold text-ink-faint">هل ما زلت تستخدمه؟</p>
+              <p className="text-[13px] font-bold text-ink-faint">هل ما زلت تستخدمه؟</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {[
                   { value: "active", label: "نعم، أستخدمه" },
@@ -162,9 +162,9 @@ export default function ReviewDialog({ open, onOpenChange, items = [], bills, on
                     type="button"
                     onClick={() => setAnswer({ status: option.value })}
                     className={cn(
-                      "rounded-full border px-3.5 py-1.5 text-[12px] font-semibold transition-all",
+                      "rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-all",
                       answer.status === option.value
-                        ? "border-brand bg-brand text-white"
+                        ? "border-brand bg-brand text-on-brand"
                         : "border-ink/[0.08] bg-white text-ink-soft hover:border-ink/20",
                     )}
                   >
@@ -175,7 +175,7 @@ export default function ReviewDialog({ open, onOpenChange, items = [], bills, on
             </div>
 
             <div>
-              <p className="text-[11.5px] font-bold text-ink-faint">كم مرة يُخصم؟</p>
+              <p className="text-[13px] font-bold text-ink-faint">كم مرة يُخصم؟</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {CYCLES.map((option) => (
                   <button
@@ -183,9 +183,9 @@ export default function ReviewDialog({ open, onOpenChange, items = [], bills, on
                     type="button"
                     onClick={() => setAnswer({ cycle: option.value })}
                     className={cn(
-                      "rounded-full border px-3.5 py-1.5 text-[12px] font-semibold transition-all",
+                      "rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-all",
                       answer.cycle === option.value
-                        ? "border-brand bg-brand text-white"
+                        ? "border-brand bg-brand text-on-brand"
                         : "border-ink/[0.08] bg-white text-ink-soft hover:border-ink/20",
                     )}
                   >

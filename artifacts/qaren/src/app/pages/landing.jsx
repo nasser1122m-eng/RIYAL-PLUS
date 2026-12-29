@@ -169,7 +169,7 @@ function SignInLine() {
   if (!account.open || account.signedIn || !account.loaded) return null;
   return (
     <p className="mt-1 text-center">
-      <Link href={SIGN_IN} className={`inline-flex min-h-[44px] items-center text-[12.5px] font-bold text-white/70 underline underline-offset-4 ${focus}`} data-testid="landing-sign-in">
+      <Link href={SIGN_IN} className={`inline-flex min-h-[44px] items-center text-[13px] font-bold text-white/70 underline underline-offset-4 ${focus}`} data-testid="landing-sign-in">
         سجّلت قبل؟ ادخل
       </Link>
     </p>
@@ -193,7 +193,7 @@ function Start({ sticky = false, tabIndex }) {
     <Link
       href={APP}
       tabIndex={tabIndex}
-      className={`btn-coral ${focus} relative w-full overflow-hidden ${sticky ? "min-h-[56px] text-[17px] shadow-[0_14px_40px_rgba(243,107,79,0.45)]" : "min-h-[60px] text-[18px] shadow-[0_20px_56px_rgba(243,107,79,0.55)]"}`}
+      className={`btn-coral ${focus} relative w-full overflow-hidden ${sticky ? "min-h-[56px] text-[17px] shadow-[0_14px_40px_rgba(243,107,79,0.45)]" : "min-h-[60px] text-[20px] shadow-[0_20px_56px_rgba(243,107,79,0.55)]"}`}
       data-testid="try-app"
     >
       <i className="cine-shine pointer-events-none absolute inset-y-0 left-0 w-14 bg-white/25 blur-[10px]" aria-hidden />
@@ -213,14 +213,14 @@ function Reviews() {
           {REVIEWS.map(({ text, name, about }) => (
             <li key={`${name}:${text}`} className={`${glass} flex w-[272px] shrink-0 snap-center flex-col p-5`} data-testid="review">
               <Quote className="h-5 w-5 text-[#FFD98A]" aria-hidden />
-              <blockquote className="mt-3 flex-1 text-[15px] leading-[1.9]">{text}</blockquote>
+              <blockquote className="mt-3 flex-1 text-[17px] leading-[1.9]">{text}</blockquote>
               <footer className="mt-4 flex items-center gap-3 border-t border-white/10 pt-3.5">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#FFD98A] text-[14px] font-bold text-[#382D36]" aria-hidden>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#FFD98A] text-[15px] font-bold text-[#382D36]" aria-hidden>
                   {name.trim().charAt(0)}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[13.5px] font-bold">{name}</p>
-                  {about ? <p className="text-[12px] text-white/50">{about}</p> : null}
+                  <p className="text-[15px] font-bold">{name}</p>
+                  {about ? <p className="text-[13px] text-white/50">{about}</p> : null}
                 </div>
               </footer>
             </li>
@@ -292,13 +292,13 @@ export default function Landing() {
               <br />
               ريالك؟
             </h1>
-            <p className="cine-in relative mx-auto mt-3.5 max-w-[31ch] text-center text-[16px] leading-[1.85] text-white/65 [animation-delay:560ms]">
+            <p className="cine-in relative mx-auto mt-3.5 max-w-[31ch] text-center text-[17px] leading-[1.85] text-white/65 [animation-delay:560ms]">
               اكتب صرفك والتزاماتك، وريال+ يقول لك أفضل بطاقة لك، وأرخص باقة لكل التزام.
             </p>
 
             <div ref={first} className="cine-in relative mt-auto pt-8 [animation-delay:780ms]">
               <Start />
-              <p className="mt-3.5 text-center text-[12.5px] text-white/45">جرّب بدون تسجيل · بدون كلمة مرور البنك</p>
+              <p className="mt-3.5 text-center text-[13px] text-white/45">جرّب بدون تسجيل · بدون كلمة مرور البنك</p>
               <SignInLine />
               <ChevronDown className="cine-cue mx-auto mt-2 h-4 w-4 text-white/40" aria-hidden />
             </div>
@@ -312,7 +312,7 @@ export default function Landing() {
                   <br />
                   <span className={`${warm} inline-block pb-2`}>{title[1]}</span>
                 </h2>
-                <p className="mt-2 text-[15.5px] leading-[1.9] text-white/60">{body}</p>
+                <p className="mt-2 text-[17px] leading-[1.9] text-white/60">{body}</p>
               </Focus>
               <div className="relative mt-10">
                 <i className="absolute left-1/2 top-[46%] h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[36px]" style={{ background: `radial-gradient(circle, ${light}, transparent 66%)` }} aria-hidden />
@@ -320,7 +320,7 @@ export default function Landing() {
                   {/* the picture rises out of the dark: its lower part fades into the stage */}
                   <div className="relative mx-auto w-[262px] overflow-hidden rounded-t-[42px] border-[6px] border-b-0 border-[#0E0A0D] bg-[#FFF4EC] shadow-[0_0_0_1px_rgba(255,255,255,0.08)] [mask-image:linear-gradient(to_bottom,black_58%,transparent_97%)]">
                     <img src={shot} alt={alt} width="390" height="630" loading="lazy" decoding="async" className="block h-auto w-full" />
-                    <span className="absolute left-3 top-3 rounded-full bg-[#1E161C] px-2.5 py-1 text-[11.5px] font-bold text-white">مثال</span>
+                    <span className="absolute left-3 top-3 rounded-full bg-[#1E161C] px-2.5 py-1 text-[13px] font-bold text-white">مثال</span>
                   </div>
                 </Focus>
               </div>
@@ -333,11 +333,11 @@ export default function Landing() {
                 {BASE.map(([n, label]) => (
                   <div key={label} className="px-1">
                     <p className={`num text-[46px] font-bold leading-none ${warm}`}><Count to={n} /></p>
-                    <p className="mt-2.5 text-[12px] text-white/55">{label}</p>
+                    <p className="mt-2.5 text-[13px] text-white/55">{label}</p>
                   </div>
                 ))}
               </div>
-              <p className="mt-6 text-center text-[12px] text-white/40">اللي في قاعدتنا اليوم، من صفحات البنوك والشركات نفسها.</p>
+              <p className="mt-6 text-center text-[13px] text-white/40">اللي في قاعدتنا اليوم، من صفحات البنوك والشركات نفسها.</p>
             </Focus>
           </section>
 
@@ -351,10 +351,10 @@ export default function Landing() {
               {STEPS.map(([title, body], index) => (
                 <li key={title}>
                   <Focus delay={index * 130} className={`${glass} relative flex items-center gap-4 p-5`}>
-                    <span className="num relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-[14px] font-bold text-white shadow-[0_0_24px_rgba(243,107,79,0.6)]">{index + 1}</span>
+                    <span className="num relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-[15px] font-bold text-on-brand shadow-[0_0_24px_rgba(243,107,79,0.6)]">{index + 1}</span>
                     <div>
-                      <h3 className="text-[15.5px] font-bold">{title}</h3>
-                      <p className="mt-1 text-[13.5px] leading-[1.8] text-white/55">{body}</p>
+                      <h3 className="text-[17px] font-bold">{title}</h3>
+                      <p className="mt-1 text-[15px] leading-[1.8] text-white/55">{body}</p>
                     </div>
                   </Focus>
                 </li>
@@ -368,11 +368,11 @@ export default function Landing() {
               <div className="mt-6 space-y-2.5">
                 {FAQ.map(([q, a]) => (
                   <details key={q} className={`group ${glass} px-5 py-1`}>
-                    <summary className={`flex min-h-[54px] cursor-pointer list-none items-center justify-between gap-3 rounded-[20px] text-[14.5px] font-bold [&::-webkit-details-marker]:hidden ${focus}`}>
+                    <summary className={`flex min-h-[54px] cursor-pointer list-none items-center justify-between gap-3 rounded-[20px] text-[15px] font-bold [&::-webkit-details-marker]:hidden ${focus}`}>
                       {q}
                       <Plus className="h-4 w-4 shrink-0 text-[#FFD98A] transition-transform duration-300 group-open:rotate-45" />
                     </summary>
-                    <p className="pb-4 text-[13.5px] leading-[1.9] text-white/60">{a}</p>
+                    <p className="pb-4 text-[15px] leading-[1.9] text-white/60">{a}</p>
                   </details>
                 ))}
               </div>
@@ -391,13 +391,13 @@ export default function Landing() {
               </p>
             </Focus>
             {/* 25 Dec 2026, a team member: the address people write to, at the foot of the front page. */}
-            <p className="relative mt-14 text-[14px] text-white/60" data-testid="contact">
+            <p className="relative mt-14 text-[15px] text-white/60" data-testid="contact">
               للتواصل:{" "}
               <a href="mailto:contact@riyalplus.org" dir="ltr" className={`inline-flex min-h-[44px] items-center font-bold text-white underline underline-offset-4 ${focus}`} data-testid="contact-email">
                 contact@riyalplus.org
               </a>
             </p>
-            <p className="relative mt-2 flex justify-center gap-5 text-[13px] text-white/45">
+            <p className="relative mt-2 flex justify-center gap-5 text-[15px] text-white/45">
               <Link href="/privacy" className={`inline-flex min-h-[44px] min-w-[44px] items-center underline underline-offset-4 ${focus}`}>الخصوصية</Link>
               <Link href="/terms" className={`inline-flex min-h-[44px] min-w-[44px] items-center underline underline-offset-4 ${focus}`}>الشروط</Link>
             </p>

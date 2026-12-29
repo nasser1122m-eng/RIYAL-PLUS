@@ -41,7 +41,7 @@ export default function PayHere({ mine = [], ours = [], both = false }) {
   return (
     <section id="pay-here" className="panel scroll-mt-24 p-5" data-testid="pay-here">
       <h2 className="text-[17px] font-extrabold text-ink">وين أدفع؟</h2>
-      <p className="mt-1 text-[12.5px] leading-[1.8] text-ink-soft">اختر المكان، ونقول لك أي بطاقة ترجّع لك أكثر.</p>
+      <p className="mt-1 text-[13px] leading-[1.8] text-ink-soft">اختر المكان، ونقول لك أي بطاقة ترجّع لك أكثر.</p>
 
       {both && (
         <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-full bg-[#FFF4EC] p-1.5 text-center" role="group" aria-label="أي بطاقات" data-testid="pay-which">
@@ -54,7 +54,7 @@ export default function PayHere({ mine = [], ours = [], both = false }) {
               type="button"
               aria-pressed={which === option.id}
               onClick={() => setWhich(option.id)}
-              className={cn("focus-ring min-h-[44px] rounded-full px-2 text-[12.5px] font-bold transition-colors", which === option.id ? "bg-brand text-white shadow-[0_8px_18px_rgba(243,107,79,0.3)]" : "text-ink-soft")}
+              className={cn("focus-ring min-h-[44px] rounded-full px-2 text-[13px] font-bold transition-colors", which === option.id ? "bg-brand text-on-brand shadow-[0_8px_18px_rgba(243,107,79,0.3)]" : "text-ink-soft")}
               data-testid={`pay-${option.id}`}
             >
               {option.label}
@@ -62,7 +62,7 @@ export default function PayHere({ mine = [], ours = [], both = false }) {
           ))}
         </div>
       )}
-      {!both && side === "ours" && <p className="mt-2 text-[12px] font-bold text-ink-soft">على البطاقات اللي نقترحها لك.</p>}
+      {!both && side === "ours" && <p className="mt-2 text-[13px] font-bold text-ink-soft">على البطاقات اللي نقترحها لك.</p>}
 
       <div className="mt-3 grid grid-cols-4 gap-2" role="group" aria-label="المكان">
         {guide.map((one) => {
@@ -82,7 +82,7 @@ export default function PayHere({ mine = [], ours = [], both = false }) {
               data-testid={`place-${one.key}`}
             >
               <Icon className={cn("h-5 w-5", active ? "text-[#FFD98A]" : "text-brand-deep")} strokeWidth={2} aria-hidden="true" />
-              <span className="text-[11.5px] font-bold leading-[1.35]">{kind.label}</span>
+              <span className="text-[13px] font-bold leading-[1.35]">{kind.label}</span>
             </button>
           );
         })}
@@ -96,7 +96,7 @@ export default function PayHere({ mine = [], ours = [], both = false }) {
             value={typed}
             onChange={(event) => type(event.target.value)}
             placeholder="أو اكتب اسمه: بنده، نون، مطعم"
-            className="h-12 w-full rounded-full border border-transparent bg-[#FFF4EC] pl-4 pr-11 text-[16px] font-semibold text-ink outline-none placeholder:text-[13px] placeholder:font-normal placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-brand/40"
+            className="h-12 w-full rounded-full border border-transparent bg-[#FFF4EC] pl-4 pr-11 text-[17px] font-semibold text-ink outline-none placeholder:text-[13px] placeholder:font-normal placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-brand/40"
             data-testid="pay-place"
           />
         </label>
@@ -106,14 +106,14 @@ export default function PayHere({ mine = [], ours = [], both = false }) {
             inputMode="decimal"
             value={amount}
             onChange={(event) => setAmount(event.target.value.replace(/[^\d.]/g, "").slice(0, 7))}
-            className="num h-9 w-[76px] rounded-full bg-white text-center text-[16px] font-black text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            className="num h-9 w-[76px] rounded-full bg-white text-center text-[17px] font-black text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
             data-testid="pay-amount"
           />
-          <span className="text-[12px] font-bold text-ink-soft">ر.س</span>
+          <span className="text-[13px] font-bold text-ink-soft">ر.س</span>
         </label>
       </div>
       {typed.trim().length >= 2 && !placeCategory(typed) && (
-        <p className="mt-1.5 px-1 text-[12px] text-ink-soft" data-testid="pay-unknown">
+        <p className="mt-1.5 px-1 text-[13px] text-ink-soft" data-testid="pay-unknown">
           ما عرفنا هذا الاسم. اختر نوع المكان من فوق.
         </p>
       )}
@@ -123,29 +123,29 @@ export default function PayHere({ mine = [], ours = [], both = false }) {
           <div className="flex items-center gap-3.5">
             <Pic card={row} className="h-[62px] shrink-0 drop-shadow-[0_6px_10px_rgba(0,0,0,0.35)]" />
             <div className="min-w-0 flex-1">
-              <p className="text-[12px] font-bold text-[#FFD98A]">
+              <p className="text-[13px] font-bold text-[#FFD98A]">
                 {meta.label}: ادفع بهذي
               </p>
-              <p className="mt-0.5 line-clamp-2 text-[14px] font-extrabold leading-[1.5]">{row.name}</p>
-              <p className="text-[11.5px] text-white/60">{row.issuer}</p>
+              <p className="mt-0.5 line-clamp-2 text-[15px] font-extrabold leading-[1.5]">{row.name}</p>
+              <p className="text-[13px] text-white/60">{row.issuer}</p>
             </div>
           </div>
         ) : (
-          <p className="text-[14px] font-bold leading-[1.8]">
+          <p className="text-[15px] font-bold leading-[1.8]">
             ولا بطاقة من {side === "mine" ? "بطاقاتك" : "المقترحة"} ترجّع على «{meta.label}». ادفع بأي وحدة.
           </p>
         )}
         {row.slug && (
           <>
             <p className="mt-3 flex items-baseline justify-between gap-3 border-t border-white/10 pt-3">
-              <span className="text-[12.5px] text-white/70">
+              <span className="text-[13px] text-white/70">
                 يرجع لك من <span className="num font-bold text-white">{n(paid)}</span> ر.س، بنسبة <span className="num font-bold text-white">{n(row.rate)}%</span>
               </span>
               <b className="num whitespace-nowrap text-[26px] font-black leading-none text-[#FFD98A]" data-testid="pay-back" data-value={Math.round(shown * 100) / 100}>
                 {money(shown, { decimals: shown > 0 && shown < 100 && !Number.isInteger(shown) ? 2 : 0 })}
               </b>
             </p>
-            <p className="mt-2 text-[11.5px] leading-[1.9] text-white/60" data-testid="pay-terms">
+            <p className="mt-2 text-[13px] leading-[1.9] text-white/60" data-testid="pay-terms">
               {row.kindCap > 0 && (
                 <>
                   سقف {meta.label} <span className="num">{n(row.kindCap)}</span> ر.س بالشهر.{" "}

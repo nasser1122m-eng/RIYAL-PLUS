@@ -28,12 +28,12 @@ function DeviceData({ className }) {
     clearDeviceData();
     window.location.reload();
   };
-  const quiet = "focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-1 text-[12px] font-bold text-ink-soft underline underline-offset-4";
+  const quiet = "focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-1 text-[13px] font-bold text-ink-soft underline underline-offset-4";
   // 29 Dec 2026: the sign-in service has not answered yet for a browser that may be a member's. Until it does he is
   // told neither «لهذي الزيارة فقط» nor offered «سجّل»: both are a guest's, and he may not be one.
   if (account.open && !account.loaded) {
     return (
-      <div className={cn("text-[12px] leading-[1.8] text-ink-faint", className)} data-testid="device-data" data-keeper="checking">
+      <div className={cn("text-[13px] leading-[1.8] text-ink-faint", className)} data-testid="device-data" data-keeper="checking">
         <p className="flex items-center gap-1.5 font-bold text-ink-soft">
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-brand" /> أرقامك ما تطلع من جهازك
         </p>
@@ -44,7 +44,7 @@ function DeviceData({ className }) {
     );
   }
   return (
-    <div className={cn("text-[12px] leading-[1.8] text-ink-faint", className)} data-testid="device-data" data-keeper={account.signedIn ? "member" : "guest"}>
+    <div className={cn("text-[13px] leading-[1.8] text-ink-faint", className)} data-testid="device-data" data-keeper={account.signedIn ? "member" : "guest"}>
       <p className="flex items-center gap-1.5 font-bold text-ink-soft">
         <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-brand" /> أرقامك ما تطلع من جهازك
       </p>
@@ -65,10 +65,10 @@ function DeviceData({ className }) {
       {asking === "clear" ? (
         <p className="mt-1.5 flex flex-wrap items-center gap-2">
           <span>ينمسح صرفك وبطاقاتك والتزاماتك من هذا الجهاز.</span>
-          <button type="button" onClick={clear} className="focus-ring min-h-[44px] rounded-full bg-rose px-5 text-[12.5px] font-bold text-white" data-testid="clear-data-yes">
+          <button type="button" onClick={clear} className="focus-ring min-h-[44px] rounded-full bg-rose px-5 text-[13px] font-bold text-white" data-testid="clear-data-yes">
             امسح
           </button>
-          <button type="button" onClick={() => setAsking(null)} className="focus-ring min-h-[44px] rounded-full bg-white px-5 text-[12.5px] font-bold text-ink shadow-soft">
+          <button type="button" onClick={() => setAsking(null)} className="focus-ring min-h-[44px] rounded-full bg-white px-5 text-[13px] font-bold text-ink shadow-soft">
             لا
           </button>
         </p>
@@ -101,10 +101,10 @@ function KeepOffer() {
   if (!account.open || account.signedIn || !account.loaded) return null;
   return (
     <aside className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[22px] border border-[#FFD98A] bg-[#FFF6DC] px-4 py-3" data-testid="keep-offer" aria-label="حفظ نتيجتك">
-      <p className="min-w-0 flex-1 text-[13px] leading-[1.8] text-ink">
+      <p className="min-w-0 flex-1 text-[15px] leading-[1.8] text-ink">
         <b>نتيجتك لهذي الزيارة فقط.</b> إذا قفلت الموقع تنمسح.
       </p>
-      <Link to={`~${SIGN_UP}`} className="focus-ring inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 text-[12.5px] font-bold text-white" data-testid="keep-sign-up">
+      <Link to={`~${SIGN_UP}`} className="focus-ring inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-bold text-white" data-testid="keep-sign-up">
         <Save className="h-4 w-4" aria-hidden="true" /> سجّل واحفظها
       </Link>
     </aside>
@@ -139,8 +139,8 @@ export default function AppShell({ children }) {
               key={to}
               to={to}
               className={cn(
-                "focus-ring group flex items-center gap-3 rounded-full px-4 py-3 text-[13.5px] font-bold transition-colors",
-                isActive(to) ? "bg-brand text-white shadow-[0_8px_20px_rgba(243,107,79,0.3)]" : "text-ink-soft hover:bg-[#FFF0E6] hover:text-ink",
+                "focus-ring group flex items-center gap-3 rounded-full px-4 py-3 text-[15px] font-bold transition-colors",
+                isActive(to) ? "bg-brand text-on-brand shadow-[0_8px_20px_rgba(243,107,79,0.3)]" : "text-ink-soft hover:bg-[#FFF0E6] hover:text-ink",
               )}
             >
               <Icon className={cn("h-[18px] w-[18px]", isActive(to) ? "text-white" : "text-ink-faint")} strokeWidth={2.1} />
@@ -164,7 +164,7 @@ export default function AppShell({ children }) {
           {children}
           <footer className="mt-10 border-t border-ink/[0.06] px-1 pt-5">
             <DeviceData className="lg:hidden" />
-            <p className="mt-3 flex gap-4 text-[12px] font-bold text-ink-faint">
+            <p className="mt-3 flex gap-4 text-[13px] font-bold text-ink-faint">
               <Link to="~/privacy" className="focus-ring inline-flex min-h-[44px] min-w-[44px] items-center underline underline-offset-4">الخصوصية</Link>
               <Link to="~/terms" className="focus-ring inline-flex min-h-[44px] min-w-[44px] items-center underline underline-offset-4">الشروط</Link>
             </p>
@@ -179,7 +179,7 @@ export default function AppShell({ children }) {
             <Link
               key={to}
               to={to}
-              className={cn("focus-ring flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-2 text-[12px] font-bold transition-colors", isActive(to) ? "text-brand-deep" : "text-ink-soft")}
+              className={cn("focus-ring flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-2 text-[13px] font-bold transition-colors", isActive(to) ? "text-brand-deep" : "text-ink-soft")}
               aria-current={isActive(to) ? "page" : undefined}
               data-testid={`nav-${to.slice(1)}`}
             >
@@ -206,8 +206,8 @@ function AccountMark({ active }) {
       aria-label={account.signedIn ? "حسابي" : "حسابي: سجّل أو ادخل"}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "focus-ring grid h-11 w-11 place-items-center rounded-full border text-[16px] font-black transition-colors",
-        account.signedIn ? "border-transparent bg-brand text-white" : "border-ink/15 bg-white text-ink-soft hover:text-ink",
+        "focus-ring grid h-11 w-11 place-items-center rounded-full border text-[17px] font-black transition-colors",
+        account.signedIn ? "border-transparent bg-brand text-on-brand" : "border-ink/15 bg-white text-ink-soft hover:text-ink",
         active && "ring-2 ring-brand ring-offset-2 ring-offset-canvas",
       )}
       data-testid="account-mark"

@@ -99,7 +99,7 @@ function Keeper({ path, children }) {
   if (who && !isLoaded && !waited && /^\/app(\/|$)/.test(path)) {
     return (
       <div className="grid min-h-screen place-items-center bg-canvas px-6" role="status" data-testid="account-checking">
-        <p className="text-[14px] font-bold text-ink-soft">نتأكد من حسابك…</p>
+        <p className="text-[15px] font-bold text-ink-soft">نتأكد من حسابك…</p>
       </div>
     );
   }

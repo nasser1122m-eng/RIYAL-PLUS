@@ -27,13 +27,13 @@ function Seal() {
 export default function SubscriptionSummary({ totals, next }) {
   return (
     <section className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
-      <div className="relative overflow-hidden rounded-[34px] bg-brand p-8 text-white shadow-[0_20px_50px_rgba(243,107,79,0.35)] [animation:bloom_2.4s_ease-out_both] sm:p-9">
+      <div className="relative overflow-hidden rounded-[34px] bg-brand p-8 text-on-brand shadow-[0_20px_50px_rgba(243,107,79,0.35)] [animation:bloom_2.4s_ease-out_both] sm:p-9">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-[110px] -left-[60px] h-[300px] w-[300px] rounded-full bg-[radial-gradient(#ffd98a88,transparent_70%)]"
         />
         <Seal />
-        <p className="relative z-10 text-[11.5px] font-extrabold opacity-85">بدائل أرخص</p>
+        <p className="relative z-10 text-[13px] font-extrabold opacity-85">بدائل أرخص</p>
         <p className="num relative z-10 mt-2.5 text-[54px] font-black leading-[1.1] sm:text-[84px]">
           {money(totals.savings)}
         </p>
@@ -49,13 +49,13 @@ export default function SubscriptionSummary({ totals, next }) {
       <div className="grid gap-5">
         <div className="panel flex flex-col justify-center p-7">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-extrabold text-ink-faint">الاشتراكات الشهرية</p>
+            <p className="text-[13px] font-extrabold text-ink-faint">الاشتراكات الشهرية</p>
             <span className="chip bg-brand-soft text-brand-deep">نشطة · {totals.count}</span>
           </div>
           <p className="num mt-2 text-[38px] font-black leading-[1.15] text-ink">
             {money(totals.monthly, { decimals: 2 })}
           </p>
-          <p className="mt-1 text-[13px] text-ink-soft">
+          <p className="mt-1 text-[15px] text-ink-soft">
             ما يعادل <b className="text-ink">{money(totals.annual)}</b> سنوياً
           </p>
         </div>
@@ -63,12 +63,12 @@ export default function SubscriptionSummary({ totals, next }) {
         <div className="panel flex items-center gap-3 p-6">
           <CalendarClock className="h-[22px] w-[22px] shrink-0 text-brand" strokeWidth={2.2} />
           {next ? (
-            <p className="min-w-0 text-[13px] leading-[1.6] text-ink-soft">
+            <p className="min-w-0 text-[15px] leading-[1.6] text-ink-soft">
               <b className="text-ink">{next.name}</b> · {money(next.amount, { decimals: 2 })} ·{" "}
               {next.days <= 0 ? "يتجدد اليوم" : `بعد ${next.days} ${next.days === 1 ? "يوم" : "أيام"}`}
             </p>
           ) : (
-            <p className="min-w-0 text-[13px] leading-[1.6] text-ink-soft">لا يوجد تجديد قادم مسجّل بعد.</p>
+            <p className="min-w-0 text-[15px] leading-[1.6] text-ink-soft">لا يوجد تجديد قادم مسجّل بعد.</p>
           )}
         </div>
       </div>

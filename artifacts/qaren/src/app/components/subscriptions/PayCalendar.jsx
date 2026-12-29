@@ -83,12 +83,12 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
     <>
       <section className="panel p-4 sm:p-5" data-testid="pay-calendar" aria-label={`تقويم ${title}`}>
         <div className="flex items-center justify-between gap-2 px-1">
-          <h2 className="text-[19px] font-extrabold text-ink" data-testid="cal-title">
+          <h2 className="text-[20px] font-extrabold text-ink" data-testid="cal-title">
             {monthName(view.year, view.month)} <span className="num font-semibold text-ink-faint">{view.year}</span>
           </h2>
           <div className="flex items-center">
             {!thisMonth && (
-              <button type="button" onClick={() => setView({ year: now.year, month: now.month })} className="focus-ring min-h-[44px] rounded-full px-3 text-[12.5px] font-bold text-brand-deep" data-testid="cal-today">
+              <button type="button" onClick={() => setView({ year: now.year, month: now.month })} className="focus-ring min-h-[44px] rounded-full px-3 text-[13px] font-bold text-brand-deep" data-testid="cal-today">
                 اليوم
               </button>
             )}
@@ -104,7 +104,7 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
 
         <div className="mt-2 grid grid-cols-7 text-center" aria-hidden="true">
           {WEEK.map((name) => (
-            <span key={name} className="py-1.5 text-[11.5px] font-semibold text-ink-faint">
+            <span key={name} className="py-1.5 text-[13px] font-semibold text-ink-faint">
               {name}
             </span>
           ))}
@@ -132,17 +132,17 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
                 data-today={isToday ? "1" : undefined}
               >
                 {items.length === 0 ? (
-                  <span className={cn("num grid h-9 w-9 place-items-center rounded-full text-[14px]", isToday ? "bg-ink font-bold text-white" : "font-medium text-ink")}>{cell.day}</span>
+                  <span className={cn("num grid h-9 w-9 place-items-center rounded-full text-[15px]", isToday ? "bg-ink font-bold text-white" : "font-medium text-ink")}>{cell.day}</span>
                 ) : (
                   <span className="relative">
                     <Mark sub={items[0]} quiet={passed} className={cn("h-10 w-10", isToday && "ring-2 ring-ink ring-offset-2 ring-offset-white")} />
                     {/* the day's number rides on the mark's corner, with a tick once the day has passed */}
-                    <span className="num absolute -bottom-1.5 -start-1.5 flex h-[19px] min-w-[19px] items-center justify-center gap-0.5 rounded-full bg-white px-1 text-[11.5px] font-bold leading-none text-ink shadow-[0_1px_4px_rgba(56,45,54,0.22)]">
+                    <span className="num absolute -bottom-1.5 -start-1.5 flex h-[19px] min-w-[19px] items-center justify-center gap-0.5 rounded-full bg-white px-1 text-[13px] font-bold leading-none text-ink shadow-[0_1px_4px_rgba(56,45,54,0.22)]">
                       {passed && <Check className="h-2.5 w-2.5 text-[#1F8A5B]" strokeWidth={3.5} aria-hidden="true" data-testid="cal-tick" />}
                       {cell.day}
                     </span>
                     {items.length > 1 && (
-                      <span dir="ltr" className="num absolute -end-1.5 -top-1.5 grid h-[19px] min-w-[19px] place-items-center rounded-full bg-ink px-1 text-[11.5px] font-bold leading-none text-white" data-testid="cal-more">
+                      <span dir="ltr" className="num absolute -end-1.5 -top-1.5 grid h-[19px] min-w-[19px] place-items-center rounded-full bg-ink px-1 text-[13px] font-bold leading-none text-white" data-testid="cal-more">
                         +{items.length - 1}
                       </span>
                     )}
@@ -155,13 +155,13 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
 
         {undated.length > 0 && (
           <div className="mt-3 rounded-[20px] bg-[#FFF4EC] px-4 py-3.5" data-testid="undated">
-            <p className="flex items-center gap-1.5 text-[13px] font-extrabold text-ink">
+            <p className="flex items-center gap-1.5 text-[15px] font-extrabold text-ink">
               <CalendarDays className="h-4 w-4 text-brand-deep" aria-hidden="true" />
               <span>
                 <span className="num">{undated.length}</span> {undated.length === 1 ? "التزام بدون يوم دفع" : "التزامات بدون يوم دفع"}
               </span>
             </p>
-            <p className="mt-1 text-[12px] leading-[1.8] text-ink-soft">اضغط اليوم اللي ينسحب فيه من التقويم، وحطّه عليه.</p>
+            <p className="mt-1 text-[13px] leading-[1.8] text-ink-soft">اضغط اليوم اللي ينسحب فيه من التقويم، وحطّه عليه.</p>
           </div>
         )}
       </section>
@@ -170,12 +170,12 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
 
       <section className="space-y-2" data-testid="upcoming">
         <div className="flex items-center justify-between gap-3 px-1">
-          <h2 className="text-[19px] font-extrabold text-ink">{thisMonth ? "الجاي" : `دفعات ${monthName(view.year, view.month)}`}</h2>
+          <h2 className="text-[20px] font-extrabold text-ink">{thisMonth ? "الجاي" : `دفعات ${monthName(view.year, view.month)}`}</h2>
           {coming.length > 1 && (
             <button
               type="button"
               onClick={() => setSort((value) => (value === "date" ? "amount" : "date"))}
-              className="focus-ring inline-flex min-h-[44px] items-center gap-1 rounded-full bg-white px-3.5 text-[12.5px] font-bold text-ink-soft shadow-[0_4px_14px_rgba(56,45,54,0.06)]"
+              className="focus-ring inline-flex min-h-[44px] items-center gap-1 rounded-full bg-white px-3.5 text-[13px] font-bold text-ink-soft shadow-[0_4px_14px_rgba(56,45,54,0.06)]"
               data-testid="upcoming-sort"
               aria-label={`الترتيب: ${sort === "date" ? "حسب التاريخ" : "حسب المبلغ"}. اضغط للتغيير`}
             >
@@ -186,7 +186,7 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
         </div>
 
         {thisMonth && left.count > 0 && (
-          <p className="px-1 text-[12.5px] text-ink-soft" data-testid="left-this-month" data-value={Math.round(left.sum * 100) / 100}>
+          <p className="px-1 text-[13px] text-ink-soft" data-testid="left-this-month" data-value={Math.round(left.sum * 100) / 100}>
             باقي عليك هذا الشهر <span className="num font-bold text-ink">{money(left.sum, { decimals: 2 })}</span> على <span className="num">{left.count}</span> {left.count === 1 ? "دفعة" : "دفعات"}.
           </p>
         )}
@@ -203,15 +203,15 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
           >
             <Mark sub={sub} className="h-10 w-10" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[14px] font-bold text-ink">{sub.name}</span>
-              <span className="mt-0.5 block text-[12px] text-ink-soft">{dayWord(date, today)}</span>
+              <span className="block truncate text-[15px] font-bold text-ink">{sub.name}</span>
+              <span className="mt-0.5 block text-[13px] text-ink-soft">{dayWord(date, today)}</span>
             </span>
-            <span className="num shrink-0 text-[14px] font-black text-ink">{money(sub.amount, { decimals: 2 })}</span>
+            <span className="num shrink-0 text-[15px] font-black text-ink">{money(sub.amount, { decimals: 2 })}</span>
           </button>
         ))}
 
         {coming.length === 0 && (
-          <p className="rounded-[20px] bg-white px-4 py-4 text-[12.5px] leading-[1.8] text-ink-soft shadow-[0_6px_18px_rgba(56,45,54,0.05)]" data-testid="upcoming-empty">
+          <p className="rounded-[20px] bg-white px-4 py-4 text-[13px] leading-[1.8] text-ink-soft shadow-[0_6px_18px_rgba(56,45,54,0.05)]" data-testid="upcoming-empty">
             {subs.length > undated.length ? (thisMonth ? "ما عليك دفعة خلال الشهر الجاي." : "ما عليك دفعة في هذا الشهر.") : "حط التزاماتك على أيامها في التقويم، وتطلع لك هنا بالترتيب."}
           </p>
         )}
@@ -220,8 +220,8 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
       <Dialog open={Boolean(picked)} onOpenChange={(value) => !value && setPicked(null)}>
         <DialogContent className="max-h-[88vh] overflow-y-auto rounded-[26px] sm:max-w-[420px]" data-testid="day-dialog">
           <DialogHeader>
-            <DialogTitle className="text-[18px] font-extrabold tracking-tight">{picked ? `${weekdayName(picked)}، ${dayMonth(picked)}` : ""}</DialogTitle>
-            <DialogDescription className="text-[12.5px] leading-relaxed">
+            <DialogTitle className="text-[20px] font-extrabold tracking-tight">{picked ? `${weekdayName(picked)}، ${dayMonth(picked)}` : ""}</DialogTitle>
+            <DialogDescription className="text-[13px] leading-relaxed">
               {pickedItems.length > 0 ? "اللي ينسحب عليك هذا اليوم." : "ما عليك دفعة هذا اليوم."}
             </DialogDescription>
           </DialogHeader>
@@ -239,11 +239,11 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
                   className="focus-ring flex min-h-[56px] w-full items-center gap-3 rounded-2xl bg-[#FFF4EC] px-3.5 py-2.5 text-start"
                 >
                   <Mark sub={sub} className="h-9 w-9 bg-white" />
-                  <span className="min-w-0 flex-1 truncate text-[13.5px] font-bold text-ink">{sub.name}</span>
-                  <span className="num shrink-0 text-[13px] font-black text-ink">{money(sub.amount, { decimals: 2 })}</span>
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-ink">{sub.name}</span>
+                  <span className="num shrink-0 text-[15px] font-black text-ink">{money(sub.amount, { decimals: 2 })}</span>
                 </button>
               ))}
-              <p className="text-[12px] leading-[1.8] text-ink-soft">اضغط الالتزام عشان تشوف بديله الأرخص، أو تغيّر يومه من «عدّل».</p>
+              <p className="text-[13px] leading-[1.8] text-ink-soft">اضغط الالتزام عشان تشوف بديله الأرخص، أو تغيّر يومه من «عدّل».</p>
             </div>
           )}
 
@@ -264,8 +264,8 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
                     data-testid="day-put"
                   >
                     <Mark sub={sub} className="h-9 w-9" />
-                    <span className="min-w-0 flex-1 truncate text-[13.5px] font-bold text-ink">{sub.name}</span>
-                    <span className="shrink-0 text-[12px] font-bold text-brand-deep">حطّه هنا</span>
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-ink">{sub.name}</span>
+                    <span className="shrink-0 text-[13px] font-bold text-brand-deep">حطّه هنا</span>
                   </button>
                 ))}
               </div>
@@ -273,7 +273,7 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
           )}
 
           {pickedItems.length === 0 && undated.length === 0 && (
-            <p className="text-[12.5px] leading-[1.9] text-ink-soft">
+            <p className="text-[13px] leading-[1.9] text-ink-soft">
               {subs.length > 0 ? "كل التزاماتك لها يوم. تبي تغيّر يوم التزام؟ افتحه من القائمة تحت واضغط «عدّل»." : "أضف التزاماتك أول، وبعدها حطّها على أيامها."}
             </p>
           )}
@@ -286,7 +286,7 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
                 setPicked(null);
                 onEdit(sub);
               }}
-              className="focus-ring min-h-[44px] self-start rounded-full text-[12.5px] font-bold text-brand-deep underline underline-offset-4"
+              className="focus-ring min-h-[44px] self-start rounded-full text-[13px] font-bold text-brand-deep underline underline-offset-4"
               data-testid="day-edit"
             >
               عدّل {pickedItems[0].name} أو غيّر يومه

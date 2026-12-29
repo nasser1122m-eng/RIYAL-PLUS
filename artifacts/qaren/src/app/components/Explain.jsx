@@ -16,7 +16,7 @@ export default function Explain({ children, className, label = "الشرح", ton
       aria-expanded={open}
       aria-controls={id}
       onClick={() => setOpen((value) => !value)}
-      className={cn("focus-ring inline-flex min-h-[44px] items-center gap-1.5 text-[12.5px] font-bold underline-offset-4", tone === "light" ? "text-brand-deep" : "text-[#FFD98A]")}
+      className={cn("focus-ring inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-bold underline-offset-4", tone === "light" ? "text-brand-deep" : "text-[#FFD98A]")}
       data-testid="explain"
     >
       {open ? "أخفِ الشرح" : label}
@@ -34,7 +34,7 @@ export default function Explain({ children, className, label = "الشرح", ton
         button
       )}
       {open && (
-        <div id={id} className="space-y-2 pb-1 text-[12px] leading-[1.9] text-ink-soft" data-testid="explained">
+        <div id={id} className="space-y-2 pb-1 text-[13px] leading-[1.9] text-ink-soft" data-testid="explained">
           {children}
         </div>
       )}

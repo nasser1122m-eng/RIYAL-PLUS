@@ -44,8 +44,8 @@ export default function WalletDialog({ open, onOpenChange, catalog = [], selecte
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-[26px] sm:max-w-[520px]">
         <DialogHeader>
-          <DialogTitle className="text-[19px] font-extrabold tracking-tight">أضف بطاقاتك</DialogTitle>
-          <DialogDescription className="text-[12.5px] leading-relaxed">
+          <DialogTitle className="text-[20px] font-extrabold tracking-tight">أضف بطاقاتك</DialogTitle>
+          <DialogDescription className="text-[13px] leading-relaxed">
             اكتب اسم بنكك أو بطاقتك، واختر كل بطاقة عندك. نقارنها بالمحفظة اللي نقترحها.
           </DialogDescription>
         </DialogHeader>
@@ -57,7 +57,7 @@ export default function WalletDialog({ open, onOpenChange, catalog = [], selecte
             onChange={(event) => setQuery(event.target.value)}
             placeholder="مثال: الراجحي، الأهلي، كاش باك"
             data-testid="wallet-search"
-            className="h-11 w-full rounded-full border border-transparent bg-[#FFF4EC] pl-4 pr-11 text-[16px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-brand/40"
+            className="h-11 w-full rounded-full border border-transparent bg-[#FFF4EC] pl-4 pr-11 text-[17px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-faint focus-visible:ring-2 focus-visible:ring-brand/40"
           />
         </div>
 
@@ -75,7 +75,7 @@ export default function WalletDialog({ open, onOpenChange, catalog = [], selecte
                 <span
                   className={cn(
                     "grid h-6 w-6 shrink-0 place-items-center rounded-full border transition-colors",
-                    active ? "border-brand bg-brand text-white" : "border-ink/[0.15] bg-white text-transparent",
+                    active ? "border-brand bg-brand text-on-brand" : "border-ink/[0.15] bg-white text-transparent",
                   )}
                 >
                   <Check className="h-3.5 w-3.5" />
@@ -86,15 +86,15 @@ export default function WalletDialog({ open, onOpenChange, catalog = [], selecte
                   <span aria-hidden="true" className="h-[34px] w-[54px] shrink-0 rounded-[5px]" style={{ background: `linear-gradient(135deg, ${card.color} 0%, ${card.color}b3 100%)` }} />
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12.5px] font-bold text-ink">{card.name}</span>
-                  <span className="block truncate text-[11.5px] text-ink-faint">
+                  <span className="block truncate text-[13px] font-bold text-ink">{card.name}</span>
+                  <span className="block truncate text-[13px] text-ink-faint">
                     {card.issuer} · {card.riyal_known ? "كاش باك" : card.miles_program ? "أميال" : "نقاط"} · {card.annual_fee ? `رسوم سنوية ${money(card.annual_fee)}` : "بدون رسوم سنوية"}
                   </span>
                 </span>
               </button>
             );
           })}
-          {rows.length === 0 && <p className="py-6 text-center text-[12px] text-ink-soft">لا بطاقة بهذا الاسم.</p>}
+          {rows.length === 0 && <p className="py-6 text-center text-[13px] text-ink-soft">لا بطاقة بهذا الاسم.</p>}
         </div>
 
         <div className="mt-3 flex justify-end gap-2">
