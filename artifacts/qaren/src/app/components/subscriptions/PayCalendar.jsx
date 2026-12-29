@@ -194,7 +194,7 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
             <button type="button" onClick={remind} className="btn-soft focus-ring min-h-[48px] w-full gap-2" data-testid="remind-add">
               <BellRing className="h-4 w-4" aria-hidden="true" /> ذكّرني قبل كل دفعة
             </button>
-            <p className="mt-2 text-center text-[11.5px] leading-[1.8] text-ink-faint">
+            <p className="mt-2 text-center text-[13px] leading-[1.8] text-ink-faint">
               {dated.length === 1 ? "يضيف التزامك" : dated.length === 2 ? "يضيف التزامين" : dated.length <= 10 ? `يضيف ${dated.length} التزامات` : `يضيف ${dated.length} التزام`} لتقويم جوالك، وينبّهك قبل الموعد بـ{REMIND_DAYS} أيام وفي يومه.
             </p>
           </div>
