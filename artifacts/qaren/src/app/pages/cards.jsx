@@ -206,9 +206,9 @@ const WANTS = [
 /** A yearly fee as its bank prints it: halalas kept when it has them (287.50), none when it is whole (250). */
 const feeText = (value) => money(value, { decimals: Number.isInteger(Number(value)) ? 0 : 2 });
 
-function Sum({ rows, gain, fee, feeRead = false, mine = false }) {
+function Sum({ rows, gain, fee, feeRead = false, feeKnown = true, mine = false }) {
   return (
-    <div data-testid={mine ? "my-sum" : "sum"} data-gain={gain} data-fee={fee || 0}>
+    <div data-testid={mine ? "my-sum" : "sum"} data-gain={gain} data-fee={fee || 0} data-fee-known={feeKnown ? "yes" : "no"}>
       <p className="font-bold text-ink">كيف حسبناها</p>
       <ul className="mt-1 space-y-0.5">
         {rows.map((row) => (
@@ -225,7 +225,11 @@ function Sum({ rows, gain, fee, feeRead = false, mine = false }) {
       </ul>
       <p className="mt-1.5">
         المجموع <span className="num font-bold text-ink">{money(gain)}</span> بالشهر.{" "}
-        {fee ? (
+        {/* 31 Dec 2026, the owner: «Treat null as "not published", not zero». A fee the bank's page does not publish
+            is said to be unknown; it is not taken off the figure, and the card is not called free. */}
+        {!feeKnown ? (
+          <span data-testid="fee-unknown">الرسوم السنوية غير منشورة في صفحة البنك، فما خصمناها من الرقم. اسأل البنك عنها.</span>
+        ) : fee ? (
           <>
             الرسوم السنوية <span className="num">{feeText(fee)}</span>، يعني <span className="num">{money(Math.round(fee / 12))}</span> بالشهر، ومخصومة من {mine ? "رقم «بطاقاتك» فوق" : "الصافي فوق"}.
             {/* 23 Dec 2026: of the fees re-read on the banks' pages, each was printed before VAT in the catalogue.
@@ -319,8 +323,8 @@ function CardsPage() {
   useEffect(() => {
     if (arrived && window.location.hash === "#pay-here") document.getElementById("pay-here")?.scrollIntoView({ block: "start" });
   }, [arrived]);
-  const needle = query.trim();
-  const filteredCatalog = needle ? catalog.filter((card) => `${card.name} ${card.issuer} ${card.bank_slug}`.includes(needle)) : catalog;
+  const needle = query.trim().toLowerCase();
+  const filteredCatalog = needle ? catalog.filter((card) => `${card.name} ${card.issuer} ${card.bank_slug}`.toLowerCase().includes(needle)) : catalog;
   const bankCount = new Set(catalog.map((card) => card.issuer)).size;
   const [reward, setReward] = useState("cashback");
   useEffect(() => {
@@ -483,7 +487,7 @@ function CardsPage() {
                         {card.issuer}
                         {(miles || reward === "points") && card.program ? ` · ${card.program}` : ""}
                         {" · "}
-                        {card.annual_fee ? `رسوم سنوية ${feeText(card.annual_fee)}` : "بدون رسوم سنوية"}
+                        {card.fee_known === false ? "الرسوم السنوية غير منشورة" : card.annual_fee ? `رسوم سنوية ${feeText(card.annual_fee)}` : "بدون رسوم سنوية"}
                         {card.capped ? " · وصلت السقف" : ""}
                       </p>
                     </div>
@@ -593,6 +597,13 @@ function CardsPage() {
                         <Wallet tag="اقتراح ريال+" list={best.cards} gain={best.gain} fee={best.fee} net={best.net} miles={miles} unitOf={unitOf} lead testid="wallet-ours" />
                         <Wallet tag="محفظتك" list={cards} gain={best.mineGain} fee={best.mineFee} net={best.mine} miles={miles} unitOf={unitOf} testid="wallet-mine" />
                       </div>
+                      {/* 31 Dec 2026: a card of his whose bank publishes no yearly fee is counted without one, and the
+                          page says which, so «محفظتك» is not read as cheaper than it is. */}
+                      {!miles && data.use.feeUnknown?.length > 0 && (
+                        <p className="mt-2 text-[13px] leading-[1.8] text-ink-soft" data-testid="mine-fee-unknown">
+                          رسوم {data.use.feeUnknown.join(" و")} السنوية غير منشورة في صفحة البنك، فما دخلت في رسوم محفظتك.
+                        </p>
+                      )}
                       {best.better && !miles && (
                         <button type="button" onClick={() => takeSuggested(best)} className="btn-dark focus-ring mt-3 min-h-[48px] w-full" data-testid="take-suggested">
                           <Check className="h-4 w-4" aria-hidden="true" /> أخذت المقترحة، حدّث بطاقاتي
@@ -650,7 +661,7 @@ function CardsPage() {
                           )}
                           {!miles && used?.sum?.length > 0 && (
                             <Explain>
-                              <Sum rows={used.sum} gain={used.gain} fee={used.annual_fee} feeRead={used.fee_read} mine />
+                              <Sum rows={used.sum} gain={used.gain} fee={used.annual_fee} feeRead={used.fee_read} feeKnown={used.fee_known !== false} mine />
                               {used.note ? (
                                 <p data-testid="my-terms">
                                   <span className="font-bold text-ink">شروط البنك:</span> {used.note} قرأناها من صفحة البنك {fmtDate(used.readOn, { year: "numeric" })}.

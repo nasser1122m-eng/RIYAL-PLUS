@@ -87,13 +87,63 @@ describe("the cards engine: the terms read from the banks' pages", () => {
     assert.equal(CARD_TERMS["stcbank-visa-infinite"].fee, 1150);
   });
 
+  // 31 Dec 2026: read from the page texts saved with the reading of 23 Dec.
+  it("SNB Cashback: the rate goes by the month's purchases on the card, to 200 a month, and nothing on bills", () => {
+    const snb = card("snb-cashback", 0.5);
+    const caps = { "snb-cashback": 200 };
+    assert.equal(total([snb], spend({ groceries: 499 }), caps), 0);
+    assert.equal(total([snb], spend({ groceries: 500 }), caps), 2.5);
+    assert.equal(total([snb], spend({ groceries: 3000, dining: 1900 }), caps), 24.5); // 4,900 at 0.5%
+    assert.equal(total([snb], spend({ groceries: 3000, dining: 2000 }), caps), 50); // 5,000 at 1%
+    assert.equal(total([snb], spend({ groceries: 6000, dining: 3900 }), caps), 99); // 9,900 at 1%
+    // The page's own example: 10,000 a month at 2% is the 200 cap.
+    assert.equal(total([snb], spend({ groceries: 6000, dining: 4000 }), caps), 200);
+    assert.equal(total([snb], spend({ groceries: 30000 }), caps), 200);
+    assert.equal(total([snb], spend({ bills: 30000 }), caps), 0);
+    // It was counted at a flat 0.5%: 60 a month on 12,000, where the bank pays 200.
+    assert.deepEqual(CARD_TERMS["snb-uefa"].tiers, CARD_TERMS["snb-cashback"].tiers);
+  });
+
+  it("SNB Cashback Premium: 11% on fuel to 100, 5% on restaurants and groceries to 200 each, 0.7% on the rest", () => {
+    const premium = card("snb-cashback-premium", { fuel: 11, dining: 5, groceries: 5, international: 2, online: 0.7, shopping: 0.7, travel: 0.7, subscriptions: 0.7, bills: 0.7, other: 0.7 }, 230);
+    assert.equal(total([premium], spend({ fuel: 500 })), 55);
+    assert.equal(total([premium], spend({ fuel: 2000 })), 100);
+    assert.equal(total([premium], spend({ dining: 6000, groceries: 6000 })), 400);
+    assert.equal(total([premium], spend({ other: 10000 })), 70);
+    assert.equal(total([premium], spend({ international: 10000 })), 200);
+    // No cap on the whole card: the caps are a kind's.
+    assert.equal(total([premium], spend({ fuel: 2000, dining: 6000, groceries: 6000, other: 100000 })), 100 + 200 + 200 + 700);
+  });
+
   it("every card whose terms were read names its bank's page and the day it was read", () => {
     for (const [slug, terms] of Object.entries(CARD_TERMS) as [string, { source: string; readOn: string; noteAr: string }][]) {
       assert.match(terms.source, /^https:\/\//, slug);
       assert.match(terms.readOn, /^2026-\d\d-\d\d$/, slug);
       assert.ok(terms.noteAr.length > 20, slug);
     }
-    assert.equal(Object.keys(CARD_TERMS).length, 16);
+    assert.equal(Object.keys(CARD_TERMS).length, 22);
+  });
+});
+
+describe("the cards engine: a fee the bank does not publish", () => {
+  // 31 Dec 2026, the owner: «Treat null as "not published", not zero».
+  const monthly = spend({ groceries: 3000, dining: 2000, other: 2000 });
+  const best = card("best-rate", 3, 0, { fee_known: false });
+  const good = card("good-rate", 2, 0);
+  const paid = card("paid-rate", 2.5, 120);
+
+  it("is never suggested, though its rate is the highest", () => {
+    assert.deepEqual(suggestWallet([best, good], monthly, {}).map((one: { slug: string }) => one.slug), ["good-rate"]);
+    assert.deepEqual(suggestWallet([best], monthly, {}), []);
+  });
+
+  it("is not a card «بدون رسوم سنوية»", () => {
+    assert.deepEqual(suggestWallet([best, good, paid], monthly, {}, "cashback", { free: true }).map((one: { slug: string }) => one.slug), ["good-rate"]);
+  });
+
+  it("and a company's card is not suggested to a person", () => {
+    const company = card("company-card", 5, 0, { audience: "business" });
+    assert.deepEqual(suggestWallet([company, good], monthly, {}).map((one: { slug: string }) => one.slug), ["good-rate"]);
   });
 });
 

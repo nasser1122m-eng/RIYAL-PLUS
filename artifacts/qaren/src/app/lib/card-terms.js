@@ -154,13 +154,86 @@ export const CARD_TERMS = {
     noteAr: "1% على المشتريات المحلية و0.5% دولياً. بدون كاش باك على الوقود والفواتير والاتصالات والجهات الحكومية والتعليم والتأمين وسداد.",
   },
   // SNB: two of the bank's own pages disagree. The older one prints 1.25% local and 1.75% international on a
-  // purchase over 100 riyals, with no cap; the newer one (the catalogue's source) prints «حتى 11%» by kind with a
-  // monthly cap a kind (fuel stations 11% to 100), and could not be read whole today. The catalogue's rate is
-  // left as it is and the card says so.
+  // purchase over 100 riyals, with no cap; the newer one (the catalogue's source) prints a table by kind with a
+  // monthly cap a kind. On 23 Dec the table could not be read whole here and the flat 1.25% was kept.
+  //
+  // 31 Dec 2026: the reading of the banks' pages of 23 Dec (data/cards-research/bank-cards-2026-12-29) holds that
+  // page's text, and the table is in it whole: «محطات البنزين %11 100 · المطاعم المحلية وتطبيقات التوصيل %5 200 ·
+  // السوبرماركت %5 200 · الصيدليات %5 200 · العمليات الدولية (باستثناء اليورو) %2 لا محدود · أخرى %0.7 لا محدود ·
+  // اجمالي قيمة الاسترداد النقدي لامحدود». The catalogue's rates now follow it (0.7% where it held 1.25%), and
+  // the caps a kind are here. Pharmacies are not a kind of ours: they are counted with «أخرى» at 0.7%.
   "snb-cashback-premium": {
     readOn: "2026-12-23",
     source: "https://www.alahli.com/ar/pages/personal-banking/credit-cards/alahli-cashback-premium-credit-card",
-    noteAr: "حسبناها 1.25% محلياً و1.75% دولياً للعملية فوق 100 ر.س. صفحة البنك الجديدة تعرض نسب أعلى لبعض الفئات (حتى 11%) بسقف شهري لكل فئة، وما قدرنا نقرأها كاملة، فتأكد من البنك قبل ما تقدّم.",
+    caps: { fuel: 100, dining: 200, groceries: 200 },
+    noTotal: true,
+    noteAr:
+      "11% على محطات البنزين بسقف 100 ر.س بالشهر، و5% على المطاعم المحلية والسوبرماركت بسقف 200 ر.س لكل فئة، و2% على العمليات الدولية (غير اليورو)، و0.7% على الباقي بدون سقف. تطبيقات التوصيل والصيدليات عليها 5% عند البنك، وحسبناها مع الباقي بـ0.7%، فعائدك ممكن يكون أعلى. صفحة أقدم للبنك تكتب نسب ثانية (1.25% محلياً)، فتأكد من البنك قبل ما تقدّم. الرسوم 200 ر.س + الضريبة بالسنة.",
+  },
+  // The cards below were read from the page texts saved with the reading of 23 Dec 2026 (the owner, 31 Dec 2026:
+  // «check them and update the current data base of cards, engine make sure its runnig very good»).
+  //
+  // SNB Cashback: the rate is set by the month's purchases on the card. «من 0-499: 0% · من 500-4999: 0.5% ·
+  // (5000-9999): 1% · أكثر من 10,000: 2% · الحد الأقصى لقيمة الاسترداد النقدي 200، عند استخدام البطاقة بمبلغ
+  // 10,000 شهريا» (10,000 at 2% is the 200, so the rate is on the whole month, not on the part above a step).
+  // The catalogue held 0.5% flat. Eligible: every purchase and e-payment except SADAD, transfers, withdrawals and
+  // e-wallets. The 20% extra on the cashback of some kinds is left out.
+  "snb-cashback": {
+    readOn: "2026-12-23",
+    source: "https://www.alahli.com/ar/pages/personal-banking/credit-cards/alahli-cashback-credit-card",
+    tierKeys: ["groceries", "dining", "fuel", "online", "shopping", "travel", "international", "subscriptions", "other"],
+    tiers: [
+      { min: 500, rate: 0.5 },
+      { min: 5000, rate: 1 },
+      { min: 10000, rate: 2 },
+    ],
+    zero: ["bills"],
+    noteAr:
+      "النسبة حسب مجموع مشترياتك بالشهر على البطاقة: أقل من 500 ر.س بدون كاش باك، من 500 إلى 4,999 ر.س 0.5%، من 5,000 إلى 9,999 ر.س 1%، ومن 10,000 ر.س 2%، بسقف 200 ر.س بالشهر. سداد الفواتير والتحويلات والمحافظ الإلكترونية ما عليها كاش باك.",
+  },
+  // The same table on the UEFA card's page.
+  "snb-uefa": {
+    readOn: "2026-12-23",
+    source: "https://www.alahli.com/ar/pages/personal-banking/credit-cards/uefa-champions-league-cashback-cc",
+    tierKeys: ["groceries", "dining", "fuel", "online", "shopping", "travel", "international", "subscriptions", "other"],
+    tiers: [
+      { min: 500, rate: 0.5 },
+      { min: 5000, rate: 1 },
+      { min: 10000, rate: 2 },
+    ],
+    zero: ["bills"],
+    noteAr:
+      "النسبة حسب مجموع مشترياتك بالشهر على البطاقة: أقل من 500 ر.س بدون كاش باك، من 500 إلى 4,999 ر.س 0.5%، من 5,000 إلى 9,999 ر.س 1%، ومن 10,000 ر.س 2%، بسقف 200 ر.س بالشهر. سداد الفواتير ما عليه كاش باك.",
+  },
+  // Riyad Bank's Al-Hilal cards: «Minimum cap per transaction to be eligible for cashback is S..R 100». We know
+  // what he spends on a kind in a month, not the size of each purchase, so the rates are counted on all of it and
+  // the card says that purchases under 100 earn nothing. The rates are the catalogue's, and match the page.
+  "riyad-alhilal-platinum-cashback": {
+    readOn: "2026-12-23",
+    source: "https://www.riyadbank.com/al-hilal-mastercard-platinum-credit-card",
+    noteAr:
+      "0.8% على المشتريات المحلية و1% على الأونلاين والدولية (و5% على منصات الألعاب الإلكترونية). الكاش باك على العملية اللي قيمتها 100 ر.س أو أكثر فقط. حسبناها على صرفك كله، فعائدك أقل لو أغلب مشترياتك تحت 100 ر.س. الرسوم 100 ر.س + الضريبة بالسنة.",
+  },
+  "riyad-alhilal-world-elite-cashback": {
+    readOn: "2026-12-23",
+    source: "https://www.riyadbank.com/al-hilal-mastercard-world-elite-credit-card",
+    noteAr:
+      "1.25% على المشتريات المحلية و1.5% على الأونلاين و1.75% على الدولية (و10% على منصات الألعاب الإلكترونية). الكاش باك على العملية اللي قيمتها 100 ر.س أو أكثر فقط. حسبناها على صرفك كله، فعائدك أقل لو أغلب مشترياتك تحت 100 ر.س. الرسوم 1,000 ر.س + الضريبة بالسنة.",
+  },
+  // For existing holders only (the page has no apply button): he can say he holds it, it is not suggested.
+  "riyad-alhilal-world-cashback": {
+    readOn: "2026-12-23",
+    source: "https://www.riyadbank.com/al-hilal-mastercard-world-credit-card",
+    noteAr:
+      "1% على المشتريات المحلية و1.25% على الأونلاين و1.5% على الدولية (و7.5% على منصات الألعاب الإلكترونية). الكاش باك على العملية اللي قيمتها 100 ر.س أو أكثر فقط. حسبناها على صرفك كله، فعائدك أقل لو أغلب مشترياتك تحت 100 ر.س. البطاقة للحاملين الحاليين فقط. الرسوم 350 ر.س + الضريبة بالسنة.",
+  },
+  // Al Rajhi Digital Cashback (prepaid): «% 0.6 Cashback On Domestic Spend, % 1 Cashback On International Spend»,
+  // «Unlimited Cashback with NO CAP», and the page's own question «Can I earn cashback on SADAD? No.»
+  "alrajhi-digital-cashback-prepaid": {
+    readOn: "2026-12-23",
+    source: "https://www.alrajhibank.com.sa/en/Personal/Cards/Prepaid-Cards/Digital-Cashback-Card",
+    zero: ["bills"],
+    noteAr: "0.6% على المشتريات المحلية و1% على الدولية بدون سقف. سداد الفواتير ما عليه كاش باك. البطاقة الأولى بدون رسوم إصدار ولا رسوم سنوية، والبطاقة مسبقة الدفع: تشحنها من حسابك.",
   },
 };
 

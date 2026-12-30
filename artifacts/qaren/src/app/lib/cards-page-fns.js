@@ -59,8 +59,9 @@ export const getCardsPage = createServerFn({ method: "GET" })
       base44.entities.CardProduct.list({ limit: 400 }),
       loadTransactions(base44, { sinceMonths: 4, limit: 3000 }),
     ]);
-    // The yearly fee as the bank's page gives it today, where the catalogue holds it before VAT.
-    const catalog = rawCatalog.map((card) => (termsOf(card.slug)?.fee != null ? { ...card, annual_fee: termsOf(card.slug).fee } : card));
+    // The yearly fee as he pays it: the catalogue's reading of the bank's page (with the 15% added where the page
+    // prints the fee before VAT), or the figure written with the card's terms when we read it there with VAT.
+    const catalog = rawCatalog.map((card) => (termsOf(card.slug)?.fee != null ? { ...card, annual_fee: termsOf(card.slug).fee, fee_known: true, fee_vat: "included" } : card));
     const caps = Object.fromEntries(itemsOf(products).map((p) => [p.slug, Number(p.cashback_max_monthly || 0)]));
 
     // «آخر 90 يوم» ends on the last day his statements reach, not on today.
@@ -81,7 +82,8 @@ export const getCardsPage = createServerFn({ method: "GET" })
     const walletSlugs = Array.isArray(user.card_wallet) ? user.card_wallet : [];
     const details = user.card_details && typeof user.card_details === "object" ? user.card_details : {};
     const mine = catalog.filter((card) => card.slug && walletSlugs.includes(card.slug));
-    const face = (card) => ({ slug: card.slug, name: card.name, issuer: card.issuer, color: card.color, image: card.image_url, annual_fee: Number(card.annual_fee || 0) });
+    // `fee_known: false` is a card whose bank publishes no yearly fee: the page says so, and never «بدون رسوم».
+    const face = (card) => ({ slug: card.slug, name: card.name, issuer: card.issuer, color: card.color, image: card.image_url, annual_fee: Number(card.annual_fee || 0), fee_known: card.fee_known !== false });
 
     const cards = mine.map((card) => {
       const saved = details[card.slug] || {};
@@ -108,10 +110,13 @@ export const getCardsPage = createServerFn({ method: "GET" })
      * as the source, and the bank's form is offered apart when it is a different address.
      */
     const pageOf = (card) => https(raw.get(card.slug)?.source_url) || https(termsOf(card.slug)?.source) || https(card.apply_url);
-    /** The day a card's figures were last read: its terms if we read them, else the catalogue's own reading. */
-    const seenOf = (card) => termsOf(card.slug)?.readOn || String(raw.get(card.slug)?.updated_at || "").slice(0, 10) || null;
-    /** Whether a card's yearly fee is the one its bank's page prints with VAT, not the catalogue's. */
-    const feeReadOf = (card) => termsOf(card.slug)?.fee != null;
+    /** The day a card's figures were last read: the later of its terms' reading and the catalogue's own. */
+    const seenOf = (card) => [termsOf(card.slug)?.readOn, String(raw.get(card.slug)?.updated_at || "").slice(0, 10)].filter(Boolean).sort().pop() || null;
+    /**
+     * Whether a card's yearly fee is known with its VAT: the bank's page prints it with VAT, or before VAT (the 15%
+     * is then added). False when the page does not say, and the page then tells him to check.
+     */
+    const feeReadOf = (card) => termsOf(card.slug)?.fee != null || card.fee_vat === "included" || card.fee_vat === "excluded";
     const termsPageOf = (card) => https(termsOf(card.slug)?.source) || pageOf(card);
     const formOf = (card) => {
       const url = https(card.apply_url);
@@ -258,6 +263,7 @@ export const getCardsPage = createServerFn({ method: "GET" })
             cats: one.cats.map((cat) => ({ ...cat, gain: round(cat.gain) })),
             sum: sumOf(one),
             annual_fee: card?.riyal_known ? Number(card.annual_fee || 0) : 0,
+            fee_known: card ? card.fee_known !== false : true,
             note: termsOf(one.slug)?.noteAr ?? null,
             readOn: termsOf(one.slug)?.readOn ?? null,
             seenOn: card ? seenOf(card) : null,
@@ -268,6 +274,8 @@ export const getCardsPage = createServerFn({ method: "GET" })
         }),
         // His cards with no riyal figure (miles, or points with no published value): named.
         unknown: mine.filter((card) => !card.riyal_known).map((card) => card.name),
+        // His counted cards whose bank publishes no yearly fee: named, because their fee is not in «رسومها».
+        feeUnknown: mine.filter((card) => card.riyal_known && card.fee_known === false).map((card) => card.name),
         total: round(use.total),
         fees: round(feesMonthly(mine.filter((card) => card.riyal_known))),
         net: round(use.total - feesMonthly(mine.filter((card) => card.riyal_known))),

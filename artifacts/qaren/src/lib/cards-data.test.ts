@@ -1,0 +1,130 @@
+// The cards list ships inside the site (app/data/cards.json) and is what «الرئيسية», «البطاقات» and the end of
+// the start are drawn from (30 and 31 Dec 2026). A list that is cut short, that calls an unpublished fee zero, or
+// that points at pictures the site does not hold, breaks those pages for every visitor.
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import data from "../app/data/cards.json";
+// @ts-expect-error plain JavaScript
+import { CARD_TERMS } from "../app/lib/card-terms.js";
+// @ts-expect-error plain JavaScript
+import { feeOf, toAdvisorCard } from "../app/lib/card-products.server.js";
+// @ts-expect-error the engine is plain JavaScript
+import { suggestWallet } from "../app/lib/cards-engine.js";
+
+// The tests are bundled into a folder inside the app before they run (scripts/run-qaren-lib-tests.mjs); run
+// straight from the repository they start one or two folders higher.
+const here = typeof __dirname === "string" ? __dirname : process.cwd();
+const ROOT = [join(here, ".."), process.cwd(), join(process.cwd(), "artifacts", "qaren")].find((dir) => existsSync(join(dir, "public", "assets")));
+const PUBLIC = join(ROOT as string, "public");
+
+type Card = Record<string, any>;
+const cards = (data as { cards: Card[] }).cards;
+const bySlug = new Map(cards.map((card) => [card.slug, card]));
+
+describe("the cards list inside the site", () => {
+  it("says the day its pages were read", () => {
+    assert.match(String((data as any).readOn), /^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("holds each card once, and none of the 156 it had on 9 Dec 2026 is gone", () => {
+    assert.ok(cards.length >= 223, `only ${cards.length} cards`);
+    assert.equal(new Set(cards.map((card) => card.slug)).size, cards.length);
+    assert.equal(new Set(cards.map((card) => String(card.id))).size, cards.length);
+    for (const slug of ["bsf-lifestyle-cashback", "enbd-mazeed-platinum", "sab-cashback-visa", "anb-currencies-digital-card", "snb-cashback", "amex-platinum"]) assert.ok(bySlug.has(slug), `${slug} is gone`);
+  });
+
+  it("is the number the front page prints", () => {
+    const landing = readFileSync(join(ROOT as string, "src", "app", "pages", "landing.jsx"), "utf8");
+    const printed = Number(landing.match(/\[(\d+), "بطاقة في قاعدتنا"\]/)?.[1]);
+    assert.equal(printed, cards.length);
+  });
+
+  it("gives every card what the pages read from it", () => {
+    for (const card of cards) {
+      assert.ok(card.id != null && card.slug && card.nameAr, `a card without id, slug or name: ${card.slug}`);
+      assert.ok(card.bank && card.bank.slug && (card.bank.nameAr || card.bank.shortNameAr), `no bank on ${card.slug}`);
+      assert.ok(["active", "discontinued"].includes(card.status), `status of ${card.slug}`);
+      assert.ok(["credit", "charge", "prepaid", "debit"].includes(card.cardType), `type of ${card.slug}`);
+      assert.ok(card.earnRates == null || typeof card.earnRates === "object", `rates of ${card.slug}`);
+      assert.match(String(card.updatedAt), /^\d{4}-\d{2}-\d{2}/, `read date of ${card.slug}`);
+    }
+  });
+
+  it("never holds an unpublished fee as a number", () => {
+    for (const card of cards) {
+      if (card.annualFee == null) {
+        assert.equal(card.annualFeeVat, null, `${card.slug}: no fee, yet a word on its VAT`);
+        assert.deepEqual(feeOf({ annual_fee: card.annualFee, annual_fee_vat: card.annualFeeVat }), { fee: 0, known: false, vat: null });
+      } else {
+        assert.ok(typeof card.annualFee === "number" && card.annualFee >= 0, `fee of ${card.slug}`);
+        assert.ok(["included", "excluded", "unstated"].includes(card.annualFeeVat), `VAT of ${card.slug}'s fee`);
+        assert.match(String(card.feeReadOn), /^\d{4}-\d{2}-\d{2}$/, `the day ${card.slug}'s fee was read`);
+      }
+    }
+  });
+
+  it("adds the 15% only to a fee its bank prints before VAT", () => {
+    assert.deepEqual(feeOf({ annual_fee: 200, annual_fee_vat: "excluded" }), { fee: 230, known: true, vat: "excluded" });
+    assert.deepEqual(feeOf({ annual_fee: 287.5, annual_fee_vat: "included" }), { fee: 287.5, known: true, vat: "included" });
+    assert.deepEqual(feeOf({ annual_fee: 450, annual_fee_vat: "unstated" }), { fee: 450, known: true, vat: "unstated" });
+    assert.deepEqual(feeOf({ annual_fee: 0, annual_fee_vat: "unstated" }), { fee: 0, known: true, vat: "unstated" });
+    assert.deepEqual(feeOf({ annual_fee: null }), { fee: 0, known: false, vat: null });
+  });
+
+  it("points only at pictures the site holds", () => {
+    const missing = cards.filter((card) => card.imageUrl && !existsSync(join(PUBLIC, String(card.imageUrl).split("?")[0]))).map((card) => card.slug);
+    assert.deepEqual(missing, []);
+  });
+
+  it("has a card for every set of terms on file", () => {
+    for (const slug of Object.keys(CARD_TERMS)) assert.ok(bySlug.has(slug), `terms for ${slug}, which is not in the list`);
+  });
+});
+
+describe("what the engine does with the list", () => {
+  // The catalogue as the pages build it (app/api/base44Client.js, toProduct, then toAdvisorCard).
+  const catalog = cards.map((one) => ({ ...one, earnRates: one.earnRates ?? {} })).map((card) =>
+    toAdvisorCard({
+      id: String(card.id), slug: card.slug, name_ar: card.nameAr, bank_ar: card.bank.shortNameAr, bank_slug: card.bank.slug, card_type: card.cardType, status: card.status,
+      audience: card.audience ?? null, annual_fee: card.annualFee ?? null, annual_fee_vat: card.annualFeeVat ?? null, cashback_max_monthly: card.cashbackMaxMonthly,
+      earn_dining: card.earnRates.dining, earn_travel: card.earnRates.travel, earn_groceries: card.earnRates.groceries, earn_fuel: card.earnRates.fuel, earn_online: card.earnRates.online,
+      earn_shopping: card.earnRates.shopping, earn_international: card.earnRates.international, earn_other: card.earnRates.other,
+      points_program: card.pointsProgram, points_per_riyal: card.pointsPerRiyal, point_value_sar: card.pointValueSar, miles_program: card.milesProgram, miles_per_riyal: card.milesPerRiyal,
+    }),
+  );
+  const caps = Object.fromEntries(cards.map((card) => [card.slug, Number(card.cashbackMaxMonthly || 0)]));
+  const shapes = [
+    { groceries: 1800, dining: 1400, fuel: 500, online: 900, other: 400 },
+    { groceries: 600, dining: 300, fuel: 200, other: 400 },
+    { groceries: 4000, dining: 3500, fuel: 1200, online: 2500, shopping: 2000, travel: 3000, international: 1500, bills: 1500, other: 1800 },
+    { dining: 2500 },
+    { travel: 12000, international: 8000, other: 5000 },
+  ];
+
+  it("never suggests a card with an unpublished fee, a company's card, or one closed to new holders", () => {
+    for (const monthly of shapes) {
+      for (const wants of [{}, { free: true }, { one: true }, { free: true, one: true }]) {
+        for (const card of suggestWallet(catalog, monthly, caps, "cashback", wants)) {
+          const raw = bySlug.get(card.slug) as Card;
+          assert.ok(raw.annualFee != null || CARD_TERMS[card.slug]?.fee != null, `${card.slug} was suggested with no published fee`);
+          assert.notEqual(raw.audience, "business", `${card.slug} is a company's card`);
+          assert.equal(raw.status, "active", `${card.slug} is closed to new holders`);
+          assert.notEqual(raw.cardType, "debit");
+          if ((wants as any).free) assert.equal(card.annual_fee, 0, `${card.slug} has a yearly fee`);
+        }
+      }
+    }
+  });
+
+  it("suggests something on each of the spending shapes", () => {
+    for (const monthly of shapes) assert.ok(suggestWallet(catalog, monthly, caps, "cashback", {}).length > 0, JSON.stringify(monthly));
+  });
+
+  it("counts a card without a published fee as unknown, not free", () => {
+    const unknown = catalog.filter((card) => card.fee_known === false);
+    assert.ok(unknown.length > 0);
+    for (const card of unknown) assert.equal(bySlug.get(card.slug)?.annualFee ?? null, null);
+  });
+});

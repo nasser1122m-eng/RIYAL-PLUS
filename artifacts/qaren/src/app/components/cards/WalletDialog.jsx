@@ -9,6 +9,13 @@ import { cn } from "@/app/lib/utils";
  * Picks the cards the user already holds from the catalog.
  * Adapted for ريال+: each card shows its own picture and what it pays in, and the fee is named.
  */
+
+// 31 Dec 2026: the list grew to cards that pay nothing back (mada cards, wearables) and cards whose bank publishes
+// no yearly fee. Neither is called «كاش باك» or «بدون رسوم سنوية»: what is not published is said to be so.
+const paysBack = (card) => Object.keys(card).some((key) => key.startsWith("reward_") && key !== "reward_kind" && Number(card[key]) > 0);
+const kindOf = (card) => (card.miles_program ? "أميال" : card.points_program ? "نقاط" : paysBack(card) ? "كاش باك" : "بدون عائد منشور");
+const feeOf = (card) => (card.fee_known === false ? "الرسوم غير منشورة" : card.annual_fee ? `رسوم سنوية ${money(card.annual_fee)}` : "بدون رسوم سنوية");
+const tagOf = (card) => (card.audience === "business" ? " · للشركات" : card.is_active === false ? " · للحاملين الحاليين فقط" : "");
 export default function WalletDialog({ open, onOpenChange, catalog = [], selected = [], onSave }) {
   const [picked, setPicked] = useState(selected);
   const [query, setQuery] = useState("");
@@ -22,8 +29,8 @@ export default function WalletDialog({ open, onOpenChange, catalog = [], selecte
   }, [open, selected]);
 
   const rows = useMemo(() => {
-    const needle = query.trim();
-    return catalog.filter((card) => !needle || `${card.name} ${card.issuer}`.includes(needle)).slice(0, 40);
+    const needle = query.trim().toLowerCase();
+    return catalog.filter((card) => !needle || `${card.name} ${card.issuer}`.toLowerCase().includes(needle)).slice(0, 40);
   }, [catalog, query]);
 
   const toggle = (slug) => {
@@ -88,7 +95,8 @@ export default function WalletDialog({ open, onOpenChange, catalog = [], selecte
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-bold text-ink">{card.name}</span>
                   <span className="block truncate text-[13px] text-ink-faint">
-                    {card.issuer} · {card.riyal_known ? "كاش باك" : card.miles_program ? "أميال" : "نقاط"} · {card.annual_fee ? `رسوم سنوية ${money(card.annual_fee)}` : "بدون رسوم سنوية"}
+                    {card.issuer} · {kindOf(card)} · {feeOf(card)}
+                    {tagOf(card)}
                   </span>
                 </span>
               </button>

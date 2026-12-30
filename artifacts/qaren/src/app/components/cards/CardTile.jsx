@@ -15,6 +15,8 @@ export default function CardTile({ card, onEdit }) {
     .sort((a, b) => b.rate - a.rate);
 
   const fee = Number(card.annual_fee || 0);
+  // 31 Dec 2026: a card whose bank publishes no yearly fee is not «بدون رسوم».
+  const feeKnown = card.fee_known !== false;
   const accent = card.color || "#F36B4F";
 
   return (
@@ -51,10 +53,10 @@ export default function CardTile({ card, onEdit }) {
         <span
           className={cn(
             "chip shrink-0 px-2.5 py-1 text-[13px]",
-            fee === 0 ? "bg-mint-soft text-mint" : "bg-ink/[0.06] text-ink-soft",
+            feeKnown && fee === 0 ? "bg-mint-soft text-mint" : "bg-ink/[0.06] text-ink-soft",
           )}
         >
-          {fee === 0 ? "بدون رسوم" : money(fee)}
+          {!feeKnown ? "الرسوم غير منشورة" : fee === 0 ? "بدون رسوم" : money(fee)}
         </span>
       </div>
 

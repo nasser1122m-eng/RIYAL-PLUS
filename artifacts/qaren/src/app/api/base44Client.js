@@ -362,7 +362,7 @@ function localEntity(name) {
 }
 
 /* ------------------------------------------------------------------ */
-/* The card catalogue: public, read from the site's own server         */
+/* The card catalogue: public, the list that ships inside the site     */
 /* ------------------------------------------------------------------ */
 
 const toProduct = (card) => {
@@ -380,7 +380,14 @@ const toProduct = (card) => {
     tier: card.tier,
     is_islamic: card.isIslamic,
     status: card.status,
-    annual_fee: card.annualFee,
+    // A card for companies («business»): shown, never suggested to a person.
+    audience: card.audience ?? null,
+    // The yearly fee as the bank's page prints it; null when the page does not publish one (never read as zero).
+    annual_fee: card.annualFee ?? null,
+    // Whether that figure has VAT in it: "included", "excluded" (15% is added to it), or "unstated".
+    annual_fee_vat: card.annualFeeVat ?? null,
+    // The day the fee was read, when that is not the day of the card's last reading.
+    fee_read_on: card.feeReadOn ?? null,
     first_year_free: card.firstYearFree,
     additional_card_fee: card.additionalCardFee,
     min_salary: card.minSalary,
@@ -421,13 +428,16 @@ const toProduct = (card) => {
 let catalogue = null;
 // 30 Dec 2026, the owner: «صفحة البطاقات و الرئيسيه ما تشتغل عندي», with pictures of both pages as two blank
 // boxes, and an hour later "still not working". Measured on the live site: the database refused the server, so
-// /api/cards answered 500 and every page that needs the cards list had nothing to draw.
-// The list is what any visitor is sent, so a copy of it now ships inside the site (app/data/cards-copy.json, with
-// the day it was taken). The server is asked first and given `SERVER_WAIT`; when it fails, is late or sends no
-// cards, the copy is used and the page opens. `data-cards` on the page says which of the two it was drawn from.
-export const SERVER_WAIT = 4000;
-// The last try, when the copy could not be fetched either: the list is about 38 KB on the wire, so an answer that
-// has not come whole in this long is treated as no answer.
+// /api/cards answered 500 and every page that needs the cards list had nothing to draw. A copy of the list was
+// put inside the site that day, used when the server did not answer.
+//
+// 31 Dec 2026, the owner, with a fresh reading of the banks' pages (222 cards, 21 issuers): «Merge it into our
+// card records by slug ... update the current data base of cards». The database still refused the server and
+// holds the list of November, so the merged list (app/data/cards.json: every card with the day its page was
+// read) is now what the site reads. The server is asked only if that file cannot be fetched, and what it would
+// give is the older list. `data-cards` on the page says which of the two a page was drawn from.
+//
+// The last try: the list is under 60 KB on the wire, so an answer that has not come whole in this long is none.
 export const CATALOGUE_WAIT = 12000;
 const cardsIn = (body) => (Array.isArray(body) ? body : body?.cards ?? body?.items ?? []);
 const drawnFrom = (where) => {
@@ -454,21 +464,21 @@ const askServer = (ms) => {
     })
     .finally(() => clearTimeout(timer));
 };
-/** The copy of the list that ships inside the site: fetched only when the server did not answer. */
-const askCopy = () =>
-  import("@/app/data/cards-copy.json").then((file) => {
+/** The list that ships inside the site, fetched the first time a page needs the cards. */
+const askFile = () =>
+  import("@/app/data/cards.json").then((file) => {
     const cards = cardsIn(file.default ?? file);
-    if (!cards.length) throw new Error("نسخة قائمة البطاقات فاضية");
-    drawnFrom("copy");
+    if (!cards.length) throw new Error("قائمة البطاقات فاضية");
+    drawnFrom("file");
     return cards;
   });
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 function loadCatalogue() {
-  catalogue ??= askServer(SERVER_WAIT)
-    .catch(() => askCopy())
+  catalogue ??= askFile()
     // 24 Dec 2026: asked a second time by itself before giving up. A phone that dropped its signal for a moment
-    // fails both the server and the copy, and answers a moment later.
-    .catch(() => wait(1500).then(() => askServer(CATALOGUE_WAIT)))
+    // fails the first fetch and answers a moment later.
+    .catch(() => wait(1500).then(askFile))
+    .catch(() => askServer(CATALOGUE_WAIT))
     .then((cards) => cards.map(toProduct))
     .catch((error) => {
       catalogue = null; // the next page that needs the cards asks again

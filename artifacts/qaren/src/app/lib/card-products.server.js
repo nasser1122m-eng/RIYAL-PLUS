@@ -59,8 +59,26 @@ function programRate(product) {
   return null;
 }
 
+export const VAT = 0.15;
+
+/**
+ * What a card costs a year, as he pays it.
+ *
+ * 31 Dec 2026, the owner, with the new reading of the banks' pages: «Treat null as "not published", not zero».
+ * A fee the bank's page does not publish is unknown (`known: false`), and is never counted or worded as free.
+ * A fee the page prints before VAT has the 15% added; one printed with VAT, or with no word on VAT, is taken as
+ * printed.
+ */
+export function feeOf(product) {
+  if (product.annual_fee == null || product.annual_fee === "") return { fee: 0, known: false, vat: null };
+  const printed = Number(product.annual_fee) || 0;
+  const vat = product.annual_fee_vat || "unstated";
+  return { fee: vat === "excluded" ? Math.round(printed * (1 + VAT) * 100) / 100 : printed, known: true, vat };
+}
+
 /** Maps a stored catalog product onto the shape the advisor expects. */
 export function toAdvisorCard(product) {
+  const yearly = feeOf(product);
   const card = {
     id: product.id,
     slug: product.slug,
@@ -69,7 +87,14 @@ export function toAdvisorCard(product) {
     name: product.name_ar || product.name_en || product.slug,
     issuer: product.bank_ar || product.bank_en || "",
     network: product.network || null,
-    annual_fee: Number(product.annual_fee || 0),
+    annual_fee: yearly.fee,
+    // false: the bank's page publishes no yearly fee for this card. Its fee is then 0 in every sum only so the sums
+    // stay numbers; the card is not suggested, and no page calls it free.
+    fee_known: yearly.known,
+    // "included" | "excluded" (the 15% is already added in `annual_fee`) | "unstated" | null when there is no fee
+    fee_vat: yearly.vat,
+    // A card for companies: he can say he holds it, it is never suggested to him.
+    audience: product.audience || null,
     color: BANK_COLORS[product.bank_slug] || "#F36B4F",
     perks: product.summary_ar || "",
     is_active: product.status !== "discontinued",

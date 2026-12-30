@@ -46,7 +46,8 @@ const SCENES = [
 // What is in our base today, read from the banks' and companies' own pages.
 const BASE = [
   // 27 Dec 2026: «بطاقة نقارنها» before. While points and miles are held back, the ranking is among cashback cards.
-  [156, "بطاقة في قاعدتنا"],
+  // 31 Dec 2026: 156 before; the reading of 23 Dec added 67 (app/data/cards.json, kept equal by lib/cards-data.test.ts).
+  [223, "بطاقة في قاعدتنا"],
   [21, "بنك وجهة"],
   [91, "باقة بسعرها"],
 ];

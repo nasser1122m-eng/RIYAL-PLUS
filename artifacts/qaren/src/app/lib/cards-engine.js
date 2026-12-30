@@ -148,8 +148,19 @@ export function suggestWallet(catalog, monthly, caps, kind = "cashback", wants =
   // 29 Dec 2026, the owner: «the two checks where he wants cards without annual fees and 1 card is enough».
   // `wants.free` leaves out every card with a yearly fee; `wants.one` makes the suggestion a single card.
   const most = wants.one ? 1 : MAX_CARDS;
+  // 31 Dec 2026, the owner: «Treat null as "not published", not zero». A card whose bank publishes no yearly fee
+  // (`fee_known: false`) is not suggested: what it leaves him after its fee cannot be said, and it is not a card
+  // «بدون رسوم سنوية» either. A card for companies (`audience: "business"`) is not suggested to a person.
   const pool = catalog.filter(
-    (card) => card.reward_kind === kind && card.riyal_known && card.is_active !== false && card.card_type !== "debit" && RATE_KEYS.some((key) => rateOf(card, key) > 0) && !(wants.free && Number(card.annual_fee || 0) > 0),
+    (card) =>
+      card.reward_kind === kind &&
+      card.riyal_known &&
+      card.is_active !== false &&
+      card.fee_known !== false &&
+      card.audience !== "business" &&
+      card.card_type !== "debit" &&
+      RATE_KEYS.some((key) => rateOf(card, key) > 0) &&
+      !(wants.free && Number(card.annual_fee || 0) > 0),
   );
   const seen = new Map();
   const net = (list) => {
