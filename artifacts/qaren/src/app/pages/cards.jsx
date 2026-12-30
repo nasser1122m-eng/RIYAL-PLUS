@@ -16,6 +16,7 @@ import WalletDialog from "@/app/components/cards/WalletDialog";
 import EmptyState from "@/app/components/EmptyState";
 import Explain from "@/app/components/Explain";
 import PageHeader from "@/app/components/PageHeader";
+import Waiting from "@/app/components/Waiting";
 import { base44 } from "@/app/api/base44Client";
 import { Button } from "@/app/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
@@ -338,12 +339,7 @@ function CardsPage() {
     <div className="space-y-5">
       <PageHeader title="مستشار البطاقات" />
 
-      {loading && !data && (
-        <div className="space-y-4" role="status" aria-label="نجهّز قائمة البطاقات">
-          <div className="h-[220px] animate-pulse rounded-[30px] bg-white/70" />
-          <div className="h-[220px] animate-pulse rounded-[30px] bg-white/70" />
-        </div>
-      )}
+      {loading && !data && <Waiting label="نجهّز قائمة البطاقات" />}
 
       {/* 24 Dec 2026: when the cards list did not arrive, the page was left empty under its title, with no word and
           no way to ask again. */}

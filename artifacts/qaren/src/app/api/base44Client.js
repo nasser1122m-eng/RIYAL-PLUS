@@ -419,12 +419,21 @@ const toProduct = (card) => {
 };
 
 let catalogue = null;
-/** One request for the cards list. */
-const askCatalogue = () =>
-  fetch("/api/cards?limit=500", { headers: { accept: "application/json" } }).then((response) => {
-    if (!response.ok) throw new Error("تعذّر تحميل قائمة البطاقات");
-    return response.json();
-  });
+// 30 Dec 2026, the owner: «صفحة البطاقات و الرئيسيه ما تشتغل عندي», with pictures of both pages as two blank
+// boxes. A request the server never answers kept those boxes for good, with no word to the visitor. The list is
+// about 38 KB on the wire, so an answer that has not come whole in this long is treated as no answer.
+export const CATALOGUE_WAIT = 12000;
+/** One request for the cards list, given up after `CATALOGUE_WAIT`. */
+const askCatalogue = () => {
+  const stop = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = stop ? setTimeout(() => stop.abort(), CATALOGUE_WAIT) : null;
+  return fetch("/api/cards?limit=500", { headers: { accept: "application/json" }, signal: stop?.signal })
+    .then((response) => {
+      if (!response.ok) throw new Error("تعذّر تحميل قائمة البطاقات");
+      return response.json();
+    })
+    .finally(() => clearTimeout(timer));
+};
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 function loadCatalogue() {
   // 24 Dec 2026: asked a second time by itself before giving up. A server that is just waking, or a phone that

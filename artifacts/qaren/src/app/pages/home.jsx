@@ -11,6 +11,7 @@ import Count from "@/app/components/Count";
 import EmptyState from "@/app/components/EmptyState";
 import { FillBar } from "@/app/components/GotBack";
 import PageHeader from "@/app/components/PageHeader";
+import Waiting from "@/app/components/Waiting";
 import Pic from "@/app/components/cards/Pic";
 import Mark from "@/app/components/subscriptions/Mark";
 import { base44, currentUser } from "@/app/api/base44Client";
@@ -63,10 +64,7 @@ function HomePage() {
     return (
       <div className="space-y-5">
         <PageHeader title="الرئيسية" />
-        <div className="space-y-4" role="status" aria-label="نحسب خطتك">
-          <div className="h-[250px] animate-pulse rounded-[30px] bg-white/70" />
-          <div className="h-[220px] animate-pulse rounded-[30px] bg-white/70" />
-        </div>
+        <Waiting label="نحسب خطتك" heights={[250, 220]} />
       </div>
     );
   }
