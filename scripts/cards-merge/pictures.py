@@ -18,6 +18,9 @@ NO_PICTURE = {
     "bsf-disc-visa-classic": "the bank's own thumbnail cuts the card",
     "bsf-disc-visa-gold": "the bank's own thumbnail cuts the card",
     "bsf-payday-prepaid": "the bank's own thumbnail cuts the card",
+    # Looked at again on 31 Dec 2026: the bank's advert (a phone showing the Apple Pay logo, four card designs
+    # around it), not one card's face. The site carries no Apple Pay logo.
+    "riyad-level-up-virtual": "the bank's advert: a phone with the Apple Pay logo and four card designs, not the card",
 }
 OTHER_FILE = {  # the file flagged as primary was not the card face; this candidate is
     "bsf-disc-titanium-mastercard": "bsf/bsf-disc-titanium-mastercard-2.png",

@@ -29,10 +29,31 @@ describe("the cards list inside the site", () => {
   });
 
   it("holds each card once, and none of the 156 it had on 9 Dec 2026 is gone", () => {
-    assert.ok(cards.length >= 223, `only ${cards.length} cards`);
+    assert.ok(cards.length >= 213, `only ${cards.length} cards`);
     assert.equal(new Set(cards.map((card) => card.slug)).size, cards.length);
     assert.equal(new Set(cards.map((card) => String(card.id))).size, cards.length);
     for (const slug of ["bsf-lifestyle-cashback", "enbd-mazeed-platinum", "sab-cashback-visa", "anb-currencies-digital-card", "snb-cashback", "amex-platinum"]) assert.ok(bySlug.has(slug), `${slug} is gone`);
+  });
+
+  // 31 Dec 2026, the owner: «the cards with wrong images dont add it». A card the list did not have before, whose
+  // picture in the reading is a person, a banner, an advert or a cut thumbnail and not the card, is left out.
+  it("holds none of the ten cards left out for their picture, and no picture of them", () => {
+    const leftOut = [
+      "alrajhi-swar-pro-wearable",
+      "bsf-corporate-platinum",
+      "bsf-corporate-platinum-low-limit",
+      "bsf-disc-mastercard-gold",
+      "bsf-disc-visa-classic",
+      "bsf-disc-visa-gold",
+      "bsf-payday-prepaid",
+      "gib-meem-go",
+      "riyad-level-up-virtual",
+      "stcbank-business-debit",
+    ];
+    for (const slug of leftOut) {
+      assert.ok(!bySlug.has(slug), `${slug} is in the list`);
+      assert.ok(!existsSync(join(PUBLIC, "assets", "cards", "official", `${slug}.webp`)), `a picture of ${slug} is in the site`);
+    }
   });
 
   it("is the number the front page prints", () => {

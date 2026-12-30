@@ -39,6 +39,23 @@ const ENGINE = {
   "riyad-alhilal-world-cashback": { cashbackRate: 1, cashbackMaxMonthly: null, earnRates: flat(1, { international: 1.5, online: 1.25 }) },
 };
 
+// 31 Dec 2026, the owner, on the pictures that were looked at one by one: «the cards with wrong images dont add it».
+// A card we did not have whose picture in the reading is not the card's own face (a person, a banner, the bank's
+// thumbnail that cuts the card, a phone with several cards) is not added. A card we already had stays, without a
+// picture, as it was: «just the data is the importaint regarding the old Cards».
+const NOT_ADDED = new Set([
+  "alrajhi-swar-pro-wearable",
+  "bsf-corporate-platinum",
+  "bsf-corporate-platinum-low-limit",
+  "bsf-disc-mastercard-gold",
+  "bsf-disc-visa-classic",
+  "bsf-disc-visa-gold",
+  "bsf-payday-prepaid",
+  "gib-meem-go",
+  "riyad-level-up-virtual",
+  "stcbank-business-debit",
+]);
+
 // Cards for companies, not for a person's own spending: kept in the list, never suggested.
 const isBusiness = (card) => (card.categories || []).includes("business") || /\b(corporate|business|purchas(e|ing))\b/i.test(card.nameEn || "");
 const isDiscontinued = (card) => /^discontinued/i.test(String(card.notes || ""));
@@ -47,7 +64,7 @@ const vatOf = (card) => (card.annualFeeIncludesVat === true ? "included" : card.
 const day = (value) => String(value || "").slice(0, 10) || null;
 const bankOf = new Map(ours.map((card) => [card.bank.slug, { bank: card.bank, bankAr: card.bankAr, bankEn: card.bankEn, bankSlug: card.bankSlug }]));
 
-const report = { fee: [], kept: [], type: [], filled: [], changed: [], added: [], notRead: [], lowFee: [], noArabicName: [], engine: Object.keys(ENGINE) };
+const report = { fee: [], kept: [], type: [], filled: [], changed: [], added: [], notAdded: [], notRead: [], lowFee: [], noArabicName: [], engine: Object.keys(ENGINE) };
 const near = (a, b) => Math.abs(Number(a) - Number(b)) < 0.011;
 
 /** The fee fields of a card, from the new record when it publishes one, else from ours. */
@@ -126,6 +143,13 @@ for (const old of ours) {
 
 let nextId = Math.max(...ours.map((card) => Number(card.id) || 0), 999) + 1;
 for (const card of neu.filter((one) => !byOld.has(one.slug)).sort((a, b) => a.slug.localeCompare(b.slug))) {
+  if (NOT_ADDED.has(card.slug)) {
+    // Its number is kept for it: adding it back later must not renumber the cards after it, since a saved
+    // wallet names its cards by number.
+    nextId++;
+    report.notAdded.push(card.slug);
+    continue;
+  }
   const bank = bankOf.get(card.bank);
   if (!bank) throw new Error(`no bank record for ${card.bank} (${card.slug})`);
   const engine = ENGINE[card.slug] || {};
@@ -191,6 +215,7 @@ for (const old of ours) if (!slugs.includes(old.slug)) throw new Error(`lost ${o
 fs.writeFileSync(OUT, JSON.stringify({ readOn: "2026-12-23", mergedOn: "2026-12-31", source: "bank-cards-2026-12-29 (the issuers' own pages, read 23 and 29 Dec 2026), merged into the list of 9 Dec 2026", cards: out }));
 fs.writeFileSync(REPORT, JSON.stringify(report, null, 1));
 const count = (test) => out.filter(test).length;
-console.log(`cards: ${out.length} (ours ${ours.length}, added ${report.added.length}, ours not re-read ${report.notRead.length})`);
+if (report.notAdded.length !== NOT_ADDED.size) throw new Error("a card named in NOT_ADDED is not in the reading");
+console.log(`cards: ${out.length} (ours ${ours.length}, added ${report.added.length}, not added for their picture ${report.notAdded.length}, ours not re-read ${report.notRead.length})`);
 console.log(`fees: changed ${report.fee.length} | ours kept where the new reading has none ${report.kept.length} | not published ${count((c) => c.annualFee == null)} | with VAT ${count((c) => c.annualFeeVat === "included")} | before VAT ${count((c) => c.annualFeeVat === "excluded")} | VAT not stated ${count((c) => c.annualFee != null && c.annualFeeVat === "unstated")}`);
 console.log(`types changed ${report.type.length} | fields filled ${report.filled.length} | fields changed ${report.changed.length} | discontinued ${count((c) => c.status === "discontinued")} | business ${count((c) => c.audience === "business")} | with a picture ${count((c) => c.imageUrl)} | no Arabic name ${report.noArabicName.length}`);

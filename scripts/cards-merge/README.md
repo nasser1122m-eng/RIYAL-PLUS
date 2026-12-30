@@ -12,8 +12,13 @@ node scripts/cards-merge/merge.mjs <the list the site holds> <the reading's card
 ```
 
 `pictures.py` prepared the pictures of the cards that had none (trimmed, at most 640 px, WebP) and wrote
-`pictures.json`; each was looked at first, and twelve were left without a picture because the file was not a card
-face (a person's photo, a banner, a logo, or a thumbnail that cuts the card).
+`pictures.json`; each was looked at first, and thirteen files were not used because they are not a card face (a
+person's photo, a banner, a logo, an advert, or a thumbnail that cuts the card).
+
+The owner's word on those (31 Dec 2026): «the cards with wrong images dont add it». So the ten of them that the
+site did not hold before are not added at all (`NOT_ADDED` in `merge.mjs`): the list has 213 cards, 156 + 57. The
+other three are cards the site already held; they stay, without a picture, as they were. A card left out keeps its
+number, so adding it back later renumbers nothing.
 
 The rules are written at the top of `merge.mjs`. In short: a yearly fee comes from the new reading when it
 publishes one, ours is kept when it does not, and an unpublished fee stays unpublished (never zero); what a card
