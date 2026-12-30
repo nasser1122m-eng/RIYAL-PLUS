@@ -420,27 +420,56 @@ const toProduct = (card) => {
 
 let catalogue = null;
 // 30 Dec 2026, the owner: «صفحة البطاقات و الرئيسيه ما تشتغل عندي», with pictures of both pages as two blank
-// boxes. A request the server never answers kept those boxes for good, with no word to the visitor. The list is
-// about 38 KB on the wire, so an answer that has not come whole in this long is treated as no answer.
+// boxes, and an hour later "still not working". Measured on the live site: the database refused the server, so
+// /api/cards answered 500 and every page that needs the cards list had nothing to draw.
+// The list is what any visitor is sent, so a copy of it now ships inside the site (app/data/cards-copy.json, with
+// the day it was taken). The server is asked first and given `SERVER_WAIT`; when it fails, is late or sends no
+// cards, the copy is used and the page opens. `data-cards` on the page says which of the two it was drawn from.
+export const SERVER_WAIT = 4000;
+// The last try, when the copy could not be fetched either: the list is about 38 KB on the wire, so an answer that
+// has not come whole in this long is treated as no answer.
 export const CATALOGUE_WAIT = 12000;
-/** One request for the cards list, given up after `CATALOGUE_WAIT`. */
-const askCatalogue = () => {
+const cardsIn = (body) => (Array.isArray(body) ? body : body?.cards ?? body?.items ?? []);
+const drawnFrom = (where) => {
+  try {
+    document.documentElement.dataset.cards = where;
+  } catch {
+    // no page to mark
+  }
+};
+/** One request to the server for the cards list, given up after `ms`. An answer with no cards in it is no answer. */
+const askServer = (ms) => {
   const stop = typeof AbortController === "function" ? new AbortController() : null;
-  const timer = stop ? setTimeout(() => stop.abort(), CATALOGUE_WAIT) : null;
+  const timer = stop ? setTimeout(() => stop.abort(), ms) : null;
   return fetch("/api/cards?limit=500", { headers: { accept: "application/json" }, signal: stop?.signal })
     .then((response) => {
       if (!response.ok) throw new Error("تعذّر تحميل قائمة البطاقات");
       return response.json();
     })
+    .then((body) => {
+      const cards = cardsIn(body);
+      if (!cards.length) throw new Error("قائمة البطاقات وصلت فاضية");
+      drawnFrom("server");
+      return cards;
+    })
     .finally(() => clearTimeout(timer));
 };
+/** The copy of the list that ships inside the site: fetched only when the server did not answer. */
+const askCopy = () =>
+  import("@/app/data/cards-copy.json").then((file) => {
+    const cards = cardsIn(file.default ?? file);
+    if (!cards.length) throw new Error("نسخة قائمة البطاقات فاضية");
+    drawnFrom("copy");
+    return cards;
+  });
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 function loadCatalogue() {
-  // 24 Dec 2026: asked a second time by itself before giving up. A server that is just waking, or a phone that
-  // dropped its signal for a moment, fails the first request and answers the second.
-  catalogue ??= askCatalogue()
-    .catch(() => wait(1500).then(askCatalogue))
-    .then((body) => (Array.isArray(body) ? body : body?.cards ?? body?.items ?? []).map(toProduct))
+  catalogue ??= askServer(SERVER_WAIT)
+    .catch(() => askCopy())
+    // 24 Dec 2026: asked a second time by itself before giving up. A phone that dropped its signal for a moment
+    // fails both the server and the copy, and answers a moment later.
+    .catch(() => wait(1500).then(() => askServer(CATALOGUE_WAIT)))
+    .then((cards) => cards.map(toProduct))
     .catch((error) => {
       catalogue = null; // the next page that needs the cards asks again
       throw error;
