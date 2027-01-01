@@ -513,6 +513,16 @@ export interface Alternative {
   keeps?: boolean;
 }
 
+/**
+ * What an option costs by the calendar month: its own monthly price where it carries one, else his year less the
+ * saving, over twelve.
+ *
+ * 1 Jan 2027, the check of every sum: the page printed his payment less a twelfth of the saving, and his payment
+ * is not a month's when his plan is sold by 28 or 30 days. On «ياقوت 3X» (175 every 28 days, 2,281.25 a year) the
+ * row printed 134.40 beside «ليبارا إيزي 130», whose page prints 149.50 a month and whose own line said so.
+ */
+export const optionMonthly = (hisYear: number, yearly: number, monthly?: number | null): number => Math.max(0, round2(monthly ?? (hisYear - yearly) / 12));
+
 /** The cheaper ways «خفّض فواتيرك» knows for a commitment, the biggest saving first. All prices are the companies' own. */
 export function alternativesOf(c: Commitment, all: Commitment[], today: string, paidYear?: number): Alternative[] {
   const out: Alternative[] = [];

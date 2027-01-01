@@ -145,11 +145,26 @@ function tableOf(card, keys, monthly, caps) {
   // What decides between two share-outs that pay the same: a kind that earns is put on a card, and a kind that
   // earns nothing is left off it. Far smaller than a halala, so it never outweighs money.
   const lean = new Float64Array(size);
-  for (let mask = 1; mask < size; mask += 1) {
-    const on = keys.filter((_, bit) => mask & (1 << bit));
-    const got = payOn(card, on, monthly, caps);
-    pay[mask] = got.total;
-    lean[mask] = got.rows.length * 1e-7 - (on.length - got.rows.length) * 1e-8;
+  const terms = termsOf(card.slug);
+  // No rule of this card ties one kind to another (no minimum spend, tiers, kinds he picks, shared cap, cap on the
+  // whole card or block of points): what it pays for a set of kinds is what it pays for each alone, added up. Most
+  // cards are so, and their table needs one sum a kind in place of one a set.
+  const apart = !terms?.minSpend && !terms?.tiers && !terms?.choose && !terms?.groups?.length && !Number((terms?.noTotal ? 0 : cap) || 0) && !blockSarOf(card);
+  if (apart) {
+    const alone = keys.map((key) => payOn(card, [key], monthly, caps));
+    for (let mask = 1; mask < size; mask += 1) {
+      const rest = mask & (mask - 1);
+      const bit = 31 - Math.clz32(mask ^ rest);
+      pay[mask] = pay[rest] + alone[bit].total;
+      lean[mask] = lean[rest] + (alone[bit].rows.length ? 1e-7 : -1e-8);
+    }
+  } else {
+    for (let mask = 1; mask < size; mask += 1) {
+      const on = keys.filter((_, bit) => mask & (1 << bit));
+      const got = payOn(card, on, monthly, caps);
+      pay[mask] = got.total;
+      lean[mask] = got.rows.length * 1e-7 - (on.length - got.rows.length) * 1e-8;
+    }
   }
   // The most the card pays when it may take any of the kinds in a set, and leave the rest.
   const sub = Float64Array.from(pay);
@@ -192,7 +207,7 @@ export function allocate(cards, monthly, caps) {
       let pick = 0;
       for (let set = (0 - mask) & mask; set !== 0; set = (set - mask) & mask) {
         const worth = table.pay[set] + table.lean[set] + best[mask ^ set];
-        if (worth > top + 1e-11) {
+        if (worth > top + 1e-10) {
           top = worth;
           pick = set;
         }
@@ -298,18 +313,24 @@ export function suggestWallet(catalog, monthly, caps, kind = "cashback", wants =
   }
   let two = null;
   if (most >= 2) {
-    for (let i = 0; i < made.length; i += 1) {
-      for (let j = i + 1; j < made.length; j += 1) {
-        const a = made[i].table.pay;
-        const b = made[j].table.sub;
-        let top = 0;
-        for (let set = 0; set < size; set += 1) {
-          const worth = a[set] + b[full ^ set];
-          if (worth > top) top = worth;
-        }
-        const left = top - made[i].fee - made[j].fee;
-        if (!two || left > two.left + 1e-9) two = { list: [made[i].card, made[j].card], left };
+    // Every pair, the most promising first: a pair cannot leave more than its two cards would each leave alone on
+    // all his spending (`most`), so once that is under the best pair found, the pairs after it need no weighing.
+    // Between pairs that leave the same, the one first by its cards' names is kept, whatever order they are met in.
+    const pairs = [];
+    for (let i = 0; i < made.length; i += 1) for (let j = i + 1; j < made.length; j += 1) pairs.push({ i, j, most: made[i].table.sub[full] + made[j].table.sub[full] - made[i].fee - made[j].fee });
+    pairs.sort((a, b) => b.most - a.most || a.i - b.i || a.j - b.j);
+    for (const { i, j, most: ceiling } of pairs) {
+      if (two && ceiling < two.left - 1e-9) break;
+      const a = made[i].table.pay;
+      const b = made[j].table.sub;
+      let top = 0;
+      for (let set = 0; set < size; set += 1) {
+        const worth = a[set] + b[full ^ set];
+        if (worth > top) top = worth;
       }
+      const left = top - made[i].fee - made[j].fee;
+      const first = two && Math.abs(left - two.left) <= 1e-9 && (i < two.i || (i === two.i && j < two.j));
+      if (!two || left > two.left + 1e-9 || first) two = { list: [made[i].card, made[j].card], left, i, j };
     }
   }
   let best = two && two.left >= one.left + 1 ? two : one;

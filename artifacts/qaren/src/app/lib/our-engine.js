@@ -6,7 +6,7 @@
 // (lib/subs-catalog.ts) — never a guessed price.
 import { merchantKey } from "@/lib/daily";
 import { netLabelOf } from "@/lib/brand-mark";
-import { alternativesOf, blank } from "@/lib/commitments";
+import { alternativesOf, blank, optionMonthly } from "@/lib/commitments";
 import { cheapestAtHis, cheapestElsewhere, netBrandOf, operatorOf, talkKind } from "@/lib/negotiate";
 import { catOf, namesToAsk, readRows, summarize } from "@/lib/statement";
 import { aiOn, secondOpinion } from "@/lib/statement-ai";
@@ -312,7 +312,8 @@ export function alternativesFor(subscription, all = []) {
       // A price its company words as «from»: the page says «من», and the saving «لغاية».
       ...(alt.from ? { from_price: true } : {}),
       name: String(alt.titleAr).slice(0, 80),
-      price: Math.max(0, round2(alt.monthly ?? monthly - alt.yearly / 12)),
+      // What the option costs by the calendar month (lib/commitments.ts, optionMonthly): his year less the saving.
+      price: optionMonthly(hisYear, alt.yearly, alt.monthly),
       cycle: "monthly",
       savings_per_year: Math.round(alt.yearly),
       reason: String(alt.lineAr || "").slice(0, 300),

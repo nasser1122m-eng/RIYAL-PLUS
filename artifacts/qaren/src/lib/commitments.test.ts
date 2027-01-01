@@ -27,6 +27,7 @@ import {
   upcoming,
   withCardFees,
   type Commitment,
+  optionMonthly,
 } from "./commitments";
 import { yearOfPlan, MOBILE_PLANS, SERVICES } from "./subs-catalog";
 
@@ -300,4 +301,20 @@ test("how many are left is kept only when it is a whole number a plan could have
   assert.equal(kept(-1), undefined);
   assert.equal(kept(5000), undefined);
   assert.equal(kept("3"), undefined);
+});
+
+// 1 Jan 2027, the owner: «CHECK ALL ALGORTHEMS ... PICTURE PERFECT». Every option of every plan was recomputed from
+// the catalogue's prices; the yearly savings held, and the option's monthly price did not when a plan is sold by days.
+test("an option's monthly price is his year less the saving, not his payment less a twelfth of it", () => {
+  const yaqoot = MOBILE_PLANS.find((p) => p.id === "yaqoot-3x") ?? MOBILE_PLANS.find((p) => p.name === "3X");
+  const lebara = MOBILE_PLANS.find((p) => p.name === "إيزي 130");
+  assert.ok(yaqoot && lebara);
+  const hisYear = yearOfPlan(yaqoot!); // 175 every 28 days: 2,281.25 a year
+  const saving = hisYear - yearOfPlan(lebara!); // Lebara's 149.50 a month: 1,794 a year
+  assert.equal(optionMonthly(hisYear, saving), lebara!.price);
+  // What it printed until then: his payment less a twelfth of the saving.
+  assert.notEqual(Math.round((yaqoot!.price - saving / 12) * 100) / 100, lebara!.price);
+  // An option that carries its own monthly price keeps it, and a figure is never under zero.
+  assert.equal(optionMonthly(1200, 300, 80), 80);
+  assert.equal(optionMonthly(100, 500), 0);
 });

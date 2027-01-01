@@ -852,10 +852,13 @@ function CardsPage() {
           {data.hasSpend && (
             <p className="flex items-start gap-2 px-1 text-[13px] leading-[1.9] text-ink-faint">
               <Info className="mt-1 h-3.5 w-3.5 shrink-0" />
-              أرقام تقديرية من النِّسب اللي تنشرها البنوك. العائد الفعلي حسب شروط البنك.
               {/* 1 Jan 2027, the check of every sum: a bill earns nothing on any card (lib/cards-engine.js, BILLS_EARN),
-                  and someone who typed his bills is told so, or he would look for them on a card. */}
-              {Number(data.spend?.monthly?.bills || 0) > 0 && <span data-testid="bills-note"> الفواتير ما حسبنا عليها عائد: البنوك اللي قرأنا شروطها تستثني سداد الفواتير.</span>}
+                  and someone who typed his bills is told so, or he would look for them on a card. One span, so the
+                  two sentences run on as one paragraph beside the icon. */}
+              <span>
+                أرقام تقديرية من النِّسب اللي تنشرها البنوك. العائد الفعلي حسب شروط البنك.
+                {Number(data.spend?.monthly?.bills || 0) > 0 && <span data-testid="bills-note"> الفواتير ما حسبنا عليها عائد: البنوك اللي قرأنا شروطها تستثني سداد الفواتير.</span>}
+              </span>
             </p>
           )}
         </>

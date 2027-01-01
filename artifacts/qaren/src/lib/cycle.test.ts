@@ -8,6 +8,8 @@ test("a commitment paid every N months comes to its price over N in a month", ()
   assert.equal(perMonth({ cycle: "yearly", amount: 1200 }), 100);
   assert.equal(perMonth({ cycle: "monthly", amount: 50 }), 50);
   assert.equal(perMonth({ amount: 50 }), 50);
+  // A weekly payment is 52 weeks over 12 months, the count the comparison uses for it (1 Jan 2027; it was 4.33).
+  assert.equal(perMonth({ cycle: "weekly", amount: 120 }), 520);
 });
 
 test("a number of months that cannot be kept is counted as monthly, never as zero", () => {

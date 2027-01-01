@@ -35,7 +35,9 @@ export function perMonth(sub: Cycled | null | undefined): number {
   const n = monthsOf(sub);
   if (n) return amount / n;
   if (sub?.cycle === "yearly") return amount / 12;
-  if (sub?.cycle === "weekly") return amount * 4.33;
+  // 52 weeks over 12 months, the count the comparison itself uses for a weekly payment (app/lib/our-engine.js).
+  // Until 1 Jan 2027 this was 4.33, so a weekly payment came to 51.96 weeks here and 52 there.
+  if (sub?.cycle === "weekly") return (amount * 52) / 12;
   return amount;
 }
 
