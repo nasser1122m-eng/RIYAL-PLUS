@@ -37,7 +37,7 @@ export function Track({ progress, period = "month" }) {
 }
 
 export default function HomeBoard({ amount, progress, period, onPeriod, payFrom, next, nextNote, onHow, onPlace, onEdit }) {
-  const shown = period === "year" ? amount.year : amount.month;
+  const shown = period === "month" ? amount.month : amount.year;
   return (
     <div className="rph" data-testid="home-board">
       <div className="rph-grid">
@@ -54,11 +54,12 @@ export default function HomeBoard({ amount, progress, period, onPeriod, payFrom,
               <bdi>{plain(shown)}</bdi> <span>ريال</span>
             </p>
             <div className="rph-switch" role="group" aria-label="الرقم بالشهر أو بالسنة">
-              <button type="button" aria-pressed={period !== "year"} onClick={() => onPeriod("month")} data-testid="period-month">
-                شهري
-              </button>
-              <button type="button" aria-pressed={period === "year"} onClick={() => onPeriod("year")} data-testid="period-year">
+              {/* The year comes first: it is the side the figure opens on (2 Jan 2027). */}
+              <button type="button" aria-pressed={period !== "month"} onClick={() => onPeriod("year")} data-testid="period-year">
                 سنوي
+              </button>
+              <button type="button" aria-pressed={period === "month"} onClick={() => onPeriod("month")} data-testid="period-month">
+                شهري
               </button>
             </div>
             <button type="button" className="rph-formula" onClick={onHow} data-testid="home-how">

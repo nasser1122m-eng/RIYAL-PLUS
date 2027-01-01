@@ -51,7 +51,9 @@ function HomePage() {
   const read = useBoard();
   const theme = useTheme();
   const { full } = useTier();
-  const [period, setPeriod] = useState("month");
+  // 2 Jan 2027, the owner: «make yearly and monthly an option, i want it bigger number». The figure opens on the
+  // year, and the month is the other side of the switch.
+  const [period, setPeriod] = useState("year");
   const [sheet, setSheet] = useState(null); // "how" | "numbers"
   const [place, setPlace] = useState(null);
 
