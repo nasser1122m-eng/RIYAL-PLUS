@@ -11,7 +11,13 @@ import { CARD_TERMS } from "../app/lib/card-terms.js";
 // @ts-expect-error plain JavaScript
 import { feeOf, toAdvisorCard } from "../app/lib/card-products.server.js";
 // @ts-expect-error the engine is plain JavaScript
-import { allocate, banksOf, feesMonthly, suggestWallet, swapsFor } from "../app/lib/cards-engine.js";
+import { allocate, banksOf, feesMonthly, poolOf, suggestWallet, swapsFor } from "../app/lib/cards-engine.js";
+// @ts-expect-error plain JavaScript
+import { POINT_CASH, POINT_CASH_HELD, pointCashOf } from "../app/lib/point-cash.js";
+// @ts-expect-error plain JavaScript
+import { CARD_CONDITIONS, acceptLine } from "../app/lib/card-conditions.js";
+// @ts-expect-error plain JavaScript
+import { lastDayIn, standingWelcome } from "../app/lib/welcome-offer.js";
 
 // The tests are bundled into a folder inside the app before they run (scripts/run-qaren-lib-tests.mjs); run
 // straight from the repository they start one or two folders higher.
@@ -222,5 +228,187 @@ describe("what the engine does with the list", () => {
     const unknown = catalog.filter((card) => card.fee_known === false);
     assert.ok(unknown.length > 0);
     for (const card of unknown) assert.equal(bySlug.get(card.slug)?.annualFee ?? null, null);
+  });
+
+  // 1 Jan 2027, the owner: «now lets do 1,4», then «abn» to the table of what the banks' pages say.
+  const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+  const counted = catalog.filter((card) => card.point_cash);
+
+  it("counts a point in cash only at the value its bank's own page publishes, with the page and the day it was read", () => {
+    // The bank's own site, by the bank's slug in the list.
+    const site: Record<string, string> = { sab: "sab.com", enbd: "emiratesnbd.com.sa", alrajhi: "alrajhibank.com.sa", alinma: "alinma.com", amex: "americanexpress.com.sa", bsf: "bsf.sa" };
+    assert.deepEqual(POINT_CASH.map((one: Card) => one.bank).sort(), ["alinma", "enbd"]);
+    for (const one of POINT_CASH) {
+      assert.equal(hostOf(one.source), site[one.bank], `${one.bank}: ${one.source} is not the bank's own page`);
+      assert.match(one.readOn, /^\d{4}-\d{2}-\d{2}$/);
+      assert.ok(one.sar > 0 && one.sar <= 0.1, `${one.bank}: ${one.sar} riyals a point`);
+      assert.ok(one.nameAr && one.howAr && one.zeroAr);
+      // No bank read gives points on fuel or on bills, so neither is ever counted.
+      assert.ok(one.zero.includes("fuel") && one.zero.includes("bills"), `${one.bank} is counted on fuel or bills`);
+      assert.ok(cards.some((card) => card.bank.slug === one.bank && pointCashOf(card.bank.slug, card.pointsProgram) === one), `${one.bank}: no card of this programme in the list`);
+    }
+    // Read and not counted: each says why, with the bank's own page, and none of them is counted.
+    assert.deepEqual(POINT_CASH_HELD.map((one: Card) => one.bank).sort(), ["alrajhi", "amex", "bsf", "sab"]);
+    for (const one of POINT_CASH_HELD) {
+      assert.equal(hostOf(one.source), site[one.bank], `${one.bank}: ${one.source} is not the bank's own page`);
+      assert.ok(one.why && one.sar > 0);
+      assert.ok(!POINT_CASH.some((counted: Card) => counted.bank === one.bank));
+    }
+    // A programme that is not counted, and another programme of a bank that is, have no cash value.
+    for (const [bank, program] of [["sab", "ICSAB+"], ["alrajhi", "Mokafaa (مكافأة)"], ["amex", "Membership Rewards"], ["bsf", "BSF Jana"], ["albilad", "مكافآت البلاد"], ["aljazira", "مكافآتي"], ["snb", "لك"], ["anb", "anb Rewards"], ["riyad", "Hassad (حصاد)"], ["gib", "ajeeb Rewards (عجيب)"], ["saib", "WooW (وااو)"], ["alinma", "Harrods Rewards"], ["enbd", "Jarir Points"]]) {
+      assert.equal(pointCashOf(bank, program), null, `${bank} ${program}`);
+    }
+  });
+
+  it("weighs 9 points cards in cash, each at its programme's value on what a riyal earns, and nothing on fuel or bills", () => {
+    assert.equal(counted.length, 9);
+    assert.deepEqual([...new Set(counted.map((card) => card.bank_slug))].sort(), ["alinma", "enbd"]);
+    for (const card of counted) {
+      const raw = bySlug.get(card.slug) as Card;
+      const cash = pointCashOf(raw.bank.slug, raw.pointsProgram);
+      assert.equal(card.reward_kind, "points");
+      assert.equal(card.riyal_known, true);
+      assert.equal(card.point_cash.sar, cash.sar);
+      assert.equal(card.point_cash.per_riyal, raw.pointsPerRiyal);
+      const percent = Math.round(raw.pointsPerRiyal * cash.sar * 100 * 100) / 100;
+      assert.equal(card.point_cash.percent, percent);
+      for (const key of ["groceries", "dining", "online", "shopping", "travel", "international", "subscriptions", "other"]) assert.equal(card[`reward_${key}`], percent, `${card.slug} ${key}`);
+      assert.equal(card.reward_fuel, 0, `${card.slug} is paid on fuel`);
+      assert.equal(card.reward_bills, 0, `${card.slug} is paid on bills`);
+      assert.ok(card.point_cash.zero_note);
+      assert.ok(percent > 0 && percent <= 1.1, `${card.slug}: ${percent}% is not a cash value of points`);
+    }
+  });
+
+  it("suggests from 30 cards of 11 banks, and a points card among them is one counted in cash", () => {
+    const pool = poolOf(catalog, "cashback", {});
+    assert.equal(pool.length, 30);
+    assert.equal(new Set(pool.map((card: Card) => card.bank_slug)).size, 11);
+    for (const card of pool) assert.ok(card.reward_kind === "cashback" || card.point_cash, `${card.slug} is suggested with no cash value`);
+    // The programmes read and not counted stay out: their points go by the shop, or their value is not cash.
+    const points = pool.filter((card: Card) => card.reward_kind === "points");
+    assert.deepEqual([...new Set(points.map((card: Card) => card.bank_slug))].sort(), ["alinma", "enbd"]);
+    assert.ok(!pool.some((card: Card) => card.bank_slug === "amex"));
+    assert.ok(!pool.some((card: Card) => /icsab|mokafaa|مكافأة|jana|المسافر/i.test(String(bySlug.get(card.slug)?.pointsProgram || ""))));
+  });
+
+  it("answers the example spending as before, and answers «الإنماء فقط» where it had no answer", () => {
+    const monthly = shapes[0];
+    assert.deepEqual(suggestWallet(catalog, monthly, caps, "cashback", {}).map((card: Card) => card.slug).sort(), ["bsf-lifestyle-cashback", "enbd-mazeed-platinum"]);
+    const alinma = suggestWallet(catalog, monthly, caps, "cashback", { banks: ["alinma"] });
+    assert.ok(alinma.length > 0 && alinma.every((card: Card) => card.bank_slug === "alinma" && card.point_cash));
+    assert.ok(left(alinma, monthly) >= 1);
+  });
+
+  it("«مسبقة الدفع فقط» suggests prepaid cards only, on each of the spending shapes", () => {
+    for (const monthly of shapes) {
+      const wallet = suggestWallet(catalog, monthly, caps, "cashback", { prepaid: true });
+      assert.ok(wallet.length > 0, JSON.stringify(monthly));
+      for (const card of wallet) assert.equal((bySlug.get(card.slug) as Card).cardType, "prepaid", `${card.slug} is not prepaid`);
+    }
+  });
+
+  it("holds the American Express business card as a company's card", () => {
+    assert.equal(bySlug.get("amex-business")?.audience, "business");
+  });
+
+  it("has read who can take each card the suggestion is made from", () => {
+    const pool = poolOf(catalog, "cashback", {}) as Card[];
+    assert.deepEqual(pool.filter((card) => !CARD_CONDITIONS[card.slug]).map((card) => card.slug), []);
+    assert.equal(Object.keys(CARD_CONDITIONS).length, pool.length);
+  });
+
+  // 1 Jan 2027: the cards that joined the suggestion brought their welcome texts with them.
+  it("leaves no ended offer on a card the suggestion is made from", () => {
+    const jan1 = new Date(2027, 0, 1);
+    const pool = poolOf(catalog, "cashback", {}) as Card[];
+    for (const card of pool) {
+      const text = bySlug.get(card.slug)?.welcomeBonusAr ?? null;
+      const last = text ? lastDayIn(text) : null;
+      if (last && last < "2027-01-01") assert.notEqual(standingWelcome(text, jan1), text, `${card.slug} still says an offer that ended ${last}`);
+    }
+    for (const slug of ["alinma-platinum-credit", "alinma-signature-credit", "alinma-infinite-credit"]) {
+      assert.ok(pool.some((card) => card.slug === slug), `${slug} is not in the suggestion`);
+      assert.equal(standingWelcome(bySlug.get(slug)?.welcomeBonusAr, jan1), null, slug);
+    }
+    // An offer with no last day is left as its bank says it.
+    assert.equal(standingWelcome(bySlug.get("alinma-travel-akthr-infinite")?.welcomeBonusAr, jan1), bySlug.get("alinma-travel-akthr-infinite")?.welcomeBonusAr);
+  });
+});
+
+// 1 Jan 2027, the owner: «now lets do 1,4», then «abn»: what each bank's page says about who can take a card.
+describe("what the banks' pages say about who can take a card", () => {
+  const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+  const slugs = Object.keys(CARD_CONDITIONS);
+
+  it("is on file for the 30 cards read, each a card in the list, with its bank's own page and the day it was read", () => {
+    assert.equal(slugs.length, 30);
+    for (const slug of slugs) {
+      const raw = bySlug.get(slug) as Card;
+      const one = CARD_CONDITIONS[slug];
+      assert.ok(raw, `${slug} is not in the list`);
+      assert.equal(hostOf(one.source), hostOf(raw.sourceUrl), `${slug}: ${one.source} is not on the site of the card's own page`);
+      assert.match(one.readOn, /^\d{4}-\d{2}-\d{2}$/);
+      assert.ok(["unpublished", "none", "conflict", "unconfirmed"].includes(one.salary), `${slug}: ${one.salary}`);
+      assert.ok(one.fullAr);
+      if (one.salary === "none") assert.equal(raw.cardType, "prepaid", `${slug}: only a prepaid card was read as asking for no salary`);
+    }
+  });
+
+  // 1 Jan 2027, the evening: Emirates NBD's pages name two incomes for its Infinite cards (20,000 on the card's own
+  // page, 30,000 on its list of cards and its offers page). 30,000 had been written here as the bank's word from
+  // one page. A figure the bank's pages do not agree on is said with both, and no card prints one figure alone.
+  it("prints no salary figure as the bank's word: one card's pages name two, and both are said", () => {
+    const conflicts = slugs.filter((slug) => CARD_CONDITIONS[slug].salary === "conflict");
+    assert.deepEqual(conflicts, ["enbd-infinite"]);
+    for (const slug of slugs) {
+      const one = CARD_CONDITIONS[slug];
+      const text = `${one.shortAr ?? ""} ${one.fullAr}`;
+      if (one.salary === "conflict") {
+        for (const figure of ["20,000", "30,000"]) assert.ok(one.shortAr.includes(figure) && one.fullAr.includes(figure), `${slug} does not say ${figure}`);
+        assert.equal(hostOf(one.also), hostOf(one.source), `${slug}: the second page is not the same bank's`);
+        assert.notEqual(one.also, one.source);
+      } else assert.doesNotMatch(text, /\d[\d,]{3,}/, `${slug} prints a figure`);
+    }
+  });
+
+  it("says in one line what the bank asks for, then what the card's page leaves unsaid about the salary", () => {
+    assert.equal(acceptLine("alrajhi-platinum-cashback-plus"), "حساب جاري في الراجحي. الراتب المطلوب: صفحة البطاقة ما تذكره.");
+    assert.equal(acceptLine("mobilypay-platinum-card"), "تكفي محفظة موبايلي باي.");
+    assert.equal(acceptLine("stcbank-visa-platinum"), "صفحة البطاقة ما تذكر شروط القبول ولا الراتب المطلوب.");
+    // A figure that stands on one page of the bank only is not printed, and is not called unpublished either.
+    assert.equal(CARD_CONDITIONS["enbd-mazeed-platinum"].salary, "unconfirmed");
+    assert.equal(acceptLine("enbd-mazeed-platinum"), "يطلبون شهادة راتب وكشف حساب 6 أشهر. الراتب المطلوب: ما تأكدنا منه، فاسأل البنك.");
+    // No line says what a bank does or does not publish: each speaks of the page that was read.
+    for (const slug of slugs) assert.doesNotMatch(acceptLine(slug) as string, /البنك ما ينشر/, slug);
+    assert.equal(acceptLine("enbd-infinite"), "دخل شهري 20,000 ريال حسب صفحة البطاقة، و30,000 حسب صفحات ثانية للبنك.");
+    assert.equal(acceptLine("a-card-not-read"), null);
+    for (const slug of slugs) assert.ok(acceptLine(slug));
+  });
+});
+
+// 1 Jan 2027: three of Alinma's cards joined the suggestion carrying, as their welcome gift, a free-issue offer
+// whose last day was in November 2026. An offer is said while it stands, and not a day longer.
+describe("a welcome offer is said only while it stands", () => {
+  const jan1 = new Date(2027, 0, 1);
+
+  it("reads the last day a sentence names", () => {
+    assert.equal(lastDayIn("حتى 31 أكتوبر 2026 / 1-30 نوفمبر 2026"), "2026-11-30");
+    assert.equal(lastDayIn("(للبطاقات المصدرة 17 سبتمبر – 30 نوفمبر 2026)"), "2026-11-30");
+    assert.equal(lastDayIn("عرض نوفمبر 2026"), "2026-11-30");
+    assert.equal(lastDayIn("للبطاقات الصادرة في 2026"), "2026-12-31");
+    assert.equal(lastDayIn("حتى 30 فبراير 2027"), "2027-02-28");
+    assert.equal(lastDayIn("خلال 90 يوماً من الإصدار"), null);
+    assert.equal(lastDayIn("2000 نقطة عند إنفاق 12,025 ريال"), null, "an amount is not a year");
+  });
+
+  it("drops an offer from the day after its last day, and keeps what names no day", () => {
+    const offer = "عرض: إصدار مجاني من 1 أكتوبر إلى 31 ديسمبر 2026";
+    assert.equal(standingWelcome(offer, new Date(2026, 11, 31)), offer);
+    assert.equal(standingWelcome(offer, jan1), null);
+    assert.equal(standingWelcome(`75,000 نقطة عند إنفاق 25,000 ريال خلال 90 يوماً من الإصدار. ${offer}`, jan1), "75,000 نقطة عند إنفاق 25,000 ريال خلال 90 يوماً من الإصدار.");
+    assert.equal(standingWelcome("20,000 ميل عند تفعيل البطاقة", jan1), "20,000 ميل عند تفعيل البطاقة");
+    assert.equal(standingWelcome(null, jan1), null);
+    assert.equal(standingWelcome("", jan1), null);
   });
 });

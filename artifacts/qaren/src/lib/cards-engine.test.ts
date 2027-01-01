@@ -4,7 +4,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error the engine is plain JavaScript
-import { PLACE_KEYS, allocate, banksOf, feesMonthly, payGuide, poolOf, suggestWallet, swapsFor } from "../app/lib/cards-engine.js";
+import { BLOCK_MONTHS, PLACE_KEYS, allocate, banksOf, feesMonthly, payGuide, poolOf, suggestWallet, swapsFor } from "../app/lib/cards-engine.js";
 // @ts-expect-error plain JavaScript
 import { CARD_TERMS } from "../app/lib/card-terms.js";
 
@@ -299,6 +299,130 @@ describe("the cards engine: his banks, and the cards he sets aside", () => {
     const pool = poolOf([...catalog, closed, unknown, company, debit, miles], "cashback", {});
     assert.deepEqual(slugs(pool), ["a-grocer", "a-plain", "b-diner", "c-flat"]);
     assert.deepEqual(slugs(poolOf(catalog, "cashback", { free: true, banks: ["bank-a", "bank-c"], skip: ["c-flat"] })), ["a-plain"]);
+  });
+});
+
+// 1 Jan 2027, the owner: «now lets do 1,4», then «abn» to the table of what the banks' pages say: a points card
+// whose bank publishes what a point pays in cash is weighed in riyals beside the cashback cards; and a third wish,
+// «مسبقة الدفع فقط», for someone a bank refused a credit card.
+describe("the cards engine: a points card whose bank says what a point pays in cash", () => {
+  const cash = card("a-cashback", 1, 0, { bank_slug: "bank-a", issuer: "A" });
+  const counted = card("b-points-cash", 1.5, 0, { bank_slug: "bank-b", issuer: "B", reward_kind: "points", point_cash: { sar: 0.005, per_riyal: 3 }, reward_bills: 0 });
+  const valued = card("c-points-travel", 4, 0, { bank_slug: "bank-c", issuer: "C", reward_kind: "points" }); // worth something, but not in cash
+  const unknown = card("d-points-unknown", 4, 0, { bank_slug: "bank-d", issuer: "D", reward_kind: "points", riyal_known: false });
+  const miles = card("e-miles", 4, 0, { bank_slug: "bank-e", issuer: "E", reward_kind: "miles", riyal_known: false, point_cash: { sar: 1, per_riyal: 1 } });
+  const catalog = [cash, counted, valued, unknown, miles];
+  const monthly = spend({ groceries: 3000, dining: 2000, bills: 1000 });
+  const slugs = (list: any[]) => list.map((one) => one.slug).sort();
+
+  it("is weighed with the cashback cards, and a points card without a cash value is not", () => {
+    assert.deepEqual(slugs(poolOf(catalog, "cashback", {})), ["a-cashback", "b-points-cash"]);
+  });
+
+  it("is suggested when it leaves him more, and never a points card whose value is not cash", () => {
+    const got = suggestWallet(catalog, monthly, {}, "cashback", {});
+    assert.ok(got.some((one: any) => one.slug === "b-points-cash"));
+    assert.ok(!got.some((one: any) => ["c-points-travel", "d-points-unknown", "e-miles"].includes(one.slug)));
+  });
+
+  it("earns nothing on a bill, which goes to the card that pays for it", () => {
+    const used = allocate([cash, counted], monthly, {});
+    assert.equal(used.rows.find((row: any) => row.key === "bills")?.slug, "a-cashback");
+    assert.equal(used.rows.find((row: any) => row.key === "groceries")?.slug, "b-points-cash");
+  });
+
+  it("gives its bank a place among the banks he chooses between, and is offered in «بدّلها»", () => {
+    assert.deepEqual(banksOf(catalog, monthly, {}, "cashback", {}).map((bank: any) => bank.slug).sort(), ["bank-a", "bank-b"]);
+    const { rows } = swapsFor(catalog, monthly, {}, "cashback", {}, [cash], "a-cashback");
+    assert.deepEqual(rows.map((row: any) => row.card.slug), ["b-points-cash"]);
+  });
+
+  it("stays a points card: the points kind holds every points card with a riyal value, and no cashback card", () => {
+    assert.deepEqual(slugs(poolOf(catalog, "points", {})), ["b-points-cash", "c-points-travel"]);
+  });
+});
+
+// 1 Jan 2027, the evening: Emirates NBD cashes its points 10,000 at a time (100 riyals). On 160 riyals a month
+// that is 62 months to the first riyal, and the bank may expire points after 36. A figure he cannot cash within
+// a year is not a figure: the card is then counted as paying nothing.
+describe("the cards engine: a points card cashed a block at a time", () => {
+  // A point a riyal, a halala a point, 10,000 points a block: a block is 100 riyals, so 8.34 riyals a month fills one in a year.
+  const block = card("b-block", 1, 0, { bank_slug: "bank-b", issuer: "B", reward_kind: "points", point_cash: { sar: 0.01, per_riyal: 1, block: 10000 } });
+  const low = card("a-low", 0.6, 0, { bank_slug: "bank-a", issuer: "A" });
+  const catalog = [low, block];
+  const slugs = (list: any[]) => list.map((one) => one.slug).sort();
+
+  it("counts a year of points: twelve months", () => {
+    assert.equal(BLOCK_MONTHS, 12);
+  });
+
+  it("pays nothing where a year of his spending does not fill one block, and all of it where it does", () => {
+    assert.equal(total([block], spend({ groceries: 800 })), 0); // 9,600 points a year
+    assert.equal(total([block], spend({ groceries: 834 })), 8.34); // 10,008 points a year
+    assert.equal(total([block], spend({ groceries: 5000 })), 50);
+  });
+
+  it("is not suggested to a small spender, who keeps the card that pays him every month", () => {
+    assert.deepEqual(slugs(suggestWallet(catalog, spend({ groceries: 500, dining: 300 }), {})), ["a-low"]);
+    assert.deepEqual(slugs(suggestWallet(catalog, spend({ groceries: 3000, dining: 2000 }), {})), ["b-block"]);
+  });
+
+  it("is not added to a wallet for the little that would land on it", () => {
+    // The other card pays more for groceries and dining; only 160 riyals of «other» would go on the block card.
+    const strong = card("c-strong", { groceries: 5, dining: 5 }, 0, { bank_slug: "bank-c", issuer: "C" });
+    const monthly = spend({ groceries: 400, dining: 240, other: 160 });
+    const got = suggestWallet([strong, block], monthly, {});
+    assert.deepEqual(slugs(got), ["c-strong"]);
+    const used = allocate([strong, block], monthly, {});
+    assert.ok(used.rows.every((row: any) => row.slug === "c-strong"), JSON.stringify(used.rows));
+    assert.equal(Math.round(used.total * 100) / 100, 32);
+  });
+
+  it("is not offered in «بدّلها», and gives its bank nothing, while it cannot be cashed", () => {
+    const small = spend({ groceries: 500, dining: 300 });
+    assert.deepEqual(swapsFor(catalog, small, {}, "cashback", {}, [low], "a-low").rows, []);
+    assert.equal(banksOf(catalog, small, {}, "cashback", {}).find((bank: any) => bank.slug === "bank-b")?.net, 0);
+    const large = spend({ groceries: 3000, dining: 2000 });
+    assert.deepEqual(swapsFor(catalog, large, {}, "cashback", {}, [low], "a-low").rows.map((row: any) => row.card.slug), ["b-block"]);
+  });
+
+  it("a points card with no block is counted from the first riyal", () => {
+    const free = card("d-no-block", 1, 0, { bank_slug: "bank-d", issuer: "D", reward_kind: "points", point_cash: { sar: 0.01, per_riyal: 1 } });
+    assert.equal(total([free], spend({ groceries: 800 })), 8);
+  });
+});
+
+describe("the cards engine: «مسبقة الدفع فقط»", () => {
+  const credit = card("a-credit", { groceries: 5, dining: 5, other: 1 }, 0, { bank_slug: "bank-a" });
+  const prepaid = card("b-prepaid", 1, 0, { bank_slug: "bank-b", card_type: "prepaid" });
+  const paidPrepaid = card("c-prepaid-fee", 2, 240, { bank_slug: "bank-c", card_type: "prepaid" });
+  const charge = card("d-charge", 3, 0, { bank_slug: "bank-d", card_type: "charge" });
+  const catalog = [credit, prepaid, paidPrepaid, charge];
+  const monthly = spend({ groceries: 3000, dining: 2000, other: 1000 });
+  const slugs = (list: any[]) => list.map((one) => one.slug).sort();
+
+  it("without the wish, a credit card that leaves him more is the answer", () => {
+    assert.ok(suggestWallet(catalog, monthly, {}).some((one: any) => one.slug === "a-credit"));
+  });
+
+  it("keeps only the cards he loads with his own money", () => {
+    assert.deepEqual(slugs(poolOf(catalog, "cashback", { prepaid: true })), ["b-prepaid", "c-prepaid-fee"]);
+    const got = suggestWallet(catalog, monthly, {}, "cashback", { prepaid: true });
+    assert.ok(got.length > 0 && got.every((one: any) => one.card_type === "prepaid"));
+  });
+
+  it("holds with his other wishes: no yearly fee, his banks, a card set aside", () => {
+    assert.deepEqual(slugs(suggestWallet(catalog, monthly, {}, "cashback", { prepaid: true, free: true })), ["b-prepaid"]);
+    assert.deepEqual(slugs(suggestWallet(catalog, monthly, {}, "cashback", { prepaid: true, banks: ["bank-c"] })), ["c-prepaid-fee"]);
+    assert.deepEqual(suggestWallet(catalog, monthly, {}, "cashback", { prepaid: true, banks: ["bank-a"] }), []);
+    assert.ok(!suggestWallet(catalog, monthly, {}, "cashback", { prepaid: true, skip: ["c-prepaid-fee"] }).some((one: any) => one.slug === "c-prepaid-fee"));
+  });
+
+  it("narrows the banks he chooses between and the cards offered in «بدّلها» the same way", () => {
+    assert.deepEqual(banksOf(catalog, monthly, {}, "cashback", { prepaid: true }).map((bank: any) => bank.slug).sort(), ["bank-b", "bank-c"]);
+    const wallet = suggestWallet(catalog, monthly, {}, "cashback", { prepaid: true, one: true });
+    const { rows } = swapsFor(catalog, monthly, {}, "cashback", { prepaid: true }, wallet, wallet[0].slug);
+    assert.ok(rows.every((row: any) => row.card.card_type === "prepaid"));
   });
 });
 

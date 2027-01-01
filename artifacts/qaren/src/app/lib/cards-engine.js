@@ -9,6 +9,16 @@ const round = (n) => Math.round(Number(n) || 0);
 
 const tierOf = (terms, onCard) => (terms?.tiers ? terms.tiers.reduce((found, tier) => (onCard >= tier.min ? tier : found), null) : null);
 
+/**
+ * 1 Jan 2027: some banks cash points a block at a time (Emirates NBD: 10,000 points for 100 riyals, lib/point-cash.js,
+ * `block`). What such a card returns is real only once a block fills. On small spending that is a long wait: 160
+ * riyals a month on a point a riyal is 62 months to the first block, and the bank may expire points after 36. So
+ * a card whose points of one year on what is put on it do not fill one block is counted as paying nothing: it is
+ * not suggested, not offered in «بدّلها», and a card he holds is not said to pay what he cannot cash that year.
+ */
+export const BLOCK_MONTHS = 12;
+const blockSarOf = (card) => Number(card.point_cash?.block || 0) * Number(card.point_cash?.sar || 0);
+
 /** For a card that lets him pick kinds for higher rates: the rate of each kind, the highest going to where he spends most. */
 function chosenRates(card, monthly) {
   const choose = termsOf(card.slug)?.choose;
@@ -95,14 +105,22 @@ export function allocate(cards, monthly, caps) {
         capped.add(card.slug);
       }
     }
-    return { rows, total: rows.reduce((sum, row) => sum + row.gain, 0), capped };
+    // A card cashed a block at a time that does not fill one block in a year on this split pays nothing on it.
+    const short = new Set(
+      counted
+        .filter((card) => blockSarOf(card) > 0)
+        .filter((card) => rows.filter((row) => row.slug === card.slug).reduce((sum, row) => sum + row.gain, 0) * BLOCK_MONTHS < blockSarOf(card))
+        .map((card) => card.slug),
+    );
+    const paid = short.size ? rows.filter((row) => !short.has(row.slug)) : rows;
+    return { rows: paid, total: paid.reduce((sum, row) => sum + row.gain, 0), capped };
   };
   let best = settle(pick);
   // The split by rate is already the best one unless a cap was reached or a card's rate depends on what is put on
   // it; only then is moving a kind worth trying.
   const leans = counted.some((card) => {
     const terms = termsOf(card.slug);
-    return Boolean(terms && (terms.tiers || terms.minSpend || terms.choose));
+    return Boolean(terms && (terms.tiers || terms.minSpend || terms.choose)) || blockSarOf(card) > 0;
   });
   if (counted.length > 1 && (best.capped.size > 0 || leans)) {
     for (let turn = 0; turn < 8; turn += 1) {
@@ -149,13 +167,18 @@ export const MAX_CARDS = 2;
  * when the banks refuse to give this cards». `wants.banks` names the banks he wants cards from (bank slugs; none
  * means every bank), and `wants.skip` the cards he set aside (card slugs): the bank refused him, or he does not
  * want them. A card set aside is never offered again until he brings it back.
+ *
+ * 1 Jan 2027, the owner: «now lets do 1,4», then «abn» to the table of what the banks' pages say. A points card
+ * whose bank publishes what a point pays in cash (`point_cash`, lib/point-cash.js) is weighed with the cashback
+ * cards, at that value: both come back to him as riyals. A points card without a cash value stays out of them.
+ * And `wants.prepaid` keeps only the cards he loads with his own money, for someone a bank refused a credit card.
  */
 export function poolOf(catalog, kind = "cashback", wants = {}) {
   const banks = Array.isArray(wants.banks) && wants.banks.length ? new Set(wants.banks) : null;
   const skip = new Set(Array.isArray(wants.skip) ? wants.skip : []);
   return catalog.filter(
     (card) =>
-      card.reward_kind === kind &&
+      (card.reward_kind === kind || (kind === "cashback" && card.reward_kind === "points" && Boolean(card.point_cash))) &&
       card.riyal_known &&
       card.is_active !== false &&
       card.fee_known !== false &&
@@ -163,6 +186,7 @@ export function poolOf(catalog, kind = "cashback", wants = {}) {
       card.card_type !== "debit" &&
       RATE_KEYS.some((key) => rateOf(card, key) > 0) &&
       !(wants.free && Number(card.annual_fee || 0) > 0) &&
+      !(wants.prepaid && card.card_type !== "prepaid") &&
       !(banks && !banks.has(card.bank_slug)) &&
       !skip.has(card.slug),
   );

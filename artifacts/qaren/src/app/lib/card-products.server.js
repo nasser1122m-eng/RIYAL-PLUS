@@ -3,6 +3,7 @@
  * The advisor works on percentages, so points and miles are converted to an
  * effective cashback percentage before a product enters the mix.
  */
+import { pointCashOf } from "./point-cash.js";
 
 const BANK_COLORS = {
   alrajhi: "#1F6F5C",
@@ -53,10 +54,42 @@ function programRate(product) {
   if (product.points_program) {
     const points = Number(product.points_per_riyal || 0);
     if (points <= 0) return null;
-    const value = Number(product.point_value_sar || 0) || UNKNOWN_POINT_VALUE;
+    // What a point pays in cash, when the bank's page says it (lib/point-cash.js): the lowest value it publishes.
+    const value = Number(pointCashOf(product.bank_slug, product.points_program)?.sar || 0) || Number(product.point_value_sar || 0) || UNKNOWN_POINT_VALUE;
     return Math.round(points * value * 100 * 100) / 100;
   }
   return null;
+}
+
+/**
+ * A points card counted in cash (lib/point-cash.js): its bank publishes what a point pays in cash, a riyal earns
+ * the same points whatever the shop, and the list holds how many. What the page needs to say so beside its figure.
+ * Null for every other card.
+ *
+ * 1 Jan 2027, the owner: «now lets do 1,4», then «abn»: such a card is weighed in riyals beside the cashback cards
+ * (lib/cards-engine.js, poolOf), at that cash value, on what a riyal spent at home earns.
+ */
+function pointCash(product) {
+  if (!product.points_program || product.miles_program) return null;
+  const cash = pointCashOf(product.bank_slug, product.points_program);
+  const perRiyal = Number(product.points_per_riyal || 0);
+  if (!cash || perRiyal <= 0) return null;
+  return {
+    program: cash.nameAr,
+    sar: cash.sar,
+    per_riyal: perRiyal,
+    // What comes back from every 100 riyals, as the engine counts it.
+    percent: Math.round(perRiyal * cash.sar * 100 * 100) / 100,
+    how: cash.howAr,
+    note: cash.noteAr ?? null,
+    // The kinds of spending counted as earning no points, and the words that say why.
+    zero: cash.zero ?? [],
+    zero_note: cash.zeroAr ?? null,
+    // The points the bank cashes at a time, where it cashes them in blocks only (else null).
+    block: cash.block ?? null,
+    source: cash.source,
+    readOn: cash.readOn,
+  };
 }
 
 export const VAT = 0.15;
@@ -79,6 +112,7 @@ export function feeOf(product) {
 /** Maps a stored catalog product onto the shape the advisor expects. */
 export function toAdvisorCard(product) {
   const yearly = feeOf(product);
+  const cash = pointCash(product);
   const card = {
     id: product.id,
     slug: product.slug,
@@ -109,14 +143,21 @@ export function toAdvisorCard(product) {
     // Adapted for ريال+: a cashback card pays riyals we can count. A points or miles card pays in a unit whose
     // riyal value the bank's page does not say, so the cards page puts no riyal figure on it.
     // (A points card whose bank publishes what a point is worth is counted in riyals too.)
-    riyal_known: !product.miles_program && (!product.points_program || Number(product.point_value_sar || 0) > 0),
+    riyal_known: !product.miles_program && (!product.points_program || Boolean(cash) || Number(product.point_value_sar || 0) > 0),
     // What the card pays in: the kind of return he chooses between on the cards page.
     reward_kind: product.miles_program ? "miles" : product.points_program ? "points" : "cashback",
+    // A points card counted in cash, with what the page says beside it; null for every other card.
+    point_cash: cash,
   };
   const flat = programRate(product);
+  // A points card's own numbers a kind are points, never percent: without a rate of its own it pays nothing here.
+  const pointsOnly = Boolean(product.points_program && !product.miles_program);
   for (const [key, field] of Object.entries(RATE_MAP)) {
-    card[`reward_${key}`] = flat ?? Number(product[field] || 0);
+    card[`reward_${key}`] = flat ?? (pointsOnly ? 0 : Number(product[field] || 0));
   }
+  // The kinds of spending its bank gives no points for (or that are not confirmed either way) earn nothing, so
+  // the card's figure is not said higher than it is.
+  if (cash) for (const key of cash.zero) card[`reward_${key}`] = 0;
   return card;
 }
 

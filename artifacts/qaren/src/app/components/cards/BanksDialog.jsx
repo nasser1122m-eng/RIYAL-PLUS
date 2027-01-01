@@ -75,7 +75,7 @@ export default function BanksDialog({ open, onOpenChange, banks = [], selected =
             );
           })}
           <p className="py-3 text-[13px] leading-[1.8] text-ink-faint" data-testid="banks-note">
-            البنوك اللي مو هنا ما عندها الحين بطاقة كاش باك نقدر نحسب عائدها لك.
+            البنوك اللي مو هنا ما عندها الحين بطاقة نقدر نحسب عائدها بالريال: كاش باك، أو نقاط ينشر بنكها قيمتها النقدية.
           </p>
         </div>
 

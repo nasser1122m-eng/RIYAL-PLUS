@@ -1,14 +1,18 @@
 // «مستشار البطاقات»: his cards, where to pay with each, and the wallet ريال+ suggests.
 // The figures are sums of each cashback card's published rate over his spending, under the card's monthly cap
 // and, for the cards whose terms we read (lib/card-terms.js), its minimum spend, tiers and caps a kind.
-// A points or miles card gets no riyal figure: its bank does not publish what a point is worth.
+// A points or miles card gets no riyal figure: its bank does not publish what a point is worth. (1 Jan 2027: a
+// points card whose bank publishes what a point pays in cash is counted in riyals, at that value, and the page
+// says so beside its figure; lib/point-cash.js.)
 // They are estimates: the bank's own terms decide what is paid.
 import { createServerFn } from "@/app/shim/start";
 import { z } from "zod";
 import { requireUser } from "@/app/lib/auth-middleware";
 import { RATE_KEYS } from "@/app/lib/card-advisor.server";
 import { MAX_CARDS, allocate, banksOf, feesMonthly, payGuide, poolOf, suggestWallet, swapsFor } from "@/app/lib/cards-engine";
+import { acceptLine, conditionsOf } from "@/app/lib/card-conditions";
 import { termsOf } from "@/app/lib/card-terms";
+import { standingWelcome } from "@/app/lib/welcome-offer";
 import { RATE_MAP, loadCardCatalog } from "@/app/lib/card-products.server";
 import { annualSpendFrom, loadTransactions } from "@/app/lib/spend.server";
 import { cleanCardSwitch } from "@/lib/gains";
@@ -99,13 +103,33 @@ export const getCardsPage = createServerFn({ method: "GET" })
     const monthly = hasTyped ? typedMonthly : spendMonthly;
     const hasSpend = hasTyped || hasStatement;
 
+    const https = (url) => (/^https:\/\//.test(url || "") ? url : null);
     const walletSlugs = Array.isArray(user.card_wallet) ? user.card_wallet : [];
     const details = user.card_details && typeof user.card_details === "object" ? user.card_details : {};
     const mine = catalog.filter((card) => card.slug && walletSlugs.includes(card.slug));
     // `fee_known: false` is a card whose bank publishes no yearly fee: the page says so, and never «بدون رسوم».
     // `prepaid`: a card loaded with his own money. It is said beside a suggested card and each card offered in its
     // place, because to someone a bank refused a credit card it is the difference that matters.
-    const face = (card) => ({ slug: card.slug, name: card.name, issuer: card.issuer, color: card.color, image: card.image_url, annual_fee: Number(card.annual_fee || 0), fee_known: card.fee_known !== false, prepaid: card.card_type === "prepaid" });
+    // 1 Jan 2027, the owner: «now lets do 1,4», then «abn». `points`: a points card counted in cash, with its
+    // programme, what a riyal earns, what a point pays and the bank's page that says so; null for every other card.
+    // `accept`: what the bank's page says about who can take the card (lib/card-conditions.js), the line beside
+    // the card and the fuller wording with its source; null when that page has not been read.
+    const acceptOf = (slug) => {
+      const one = conditionsOf(slug);
+      return one ? { line: acceptLine(slug), short: one.shortAr, full: one.fullAr, salary: one.salary, source: https(one.source), readOn: one.readOn } : null;
+    };
+    const face = (card) => ({
+      slug: card.slug,
+      name: card.name,
+      issuer: card.issuer,
+      color: card.color,
+      image: card.image_url,
+      annual_fee: Number(card.annual_fee || 0),
+      fee_known: card.fee_known !== false,
+      prepaid: card.card_type === "prepaid",
+      points: card.point_cash ? { ...card.point_cash, source: https(card.point_cash.source) } : null,
+      accept: acceptOf(card.slug),
+    });
 
     const cards = mine.map((card) => {
       const saved = details[card.slug] || {};
@@ -124,7 +148,6 @@ export const getCardsPage = createServerFn({ method: "GET" })
 
     const raw = new Map(itemsOf(products).map((product) => [product.slug, product]));
 
-    const https = (url) => (/^https:\/\//.test(url || "") ? url : null);
     /**
      * Three links a card can carry, and they are not the same thing (23 Dec 2026). Of the 155 «apply» links in the
      * catalogue, 85 are one form shared by several cards of a bank (one of them by thirteen), so the link a visitor
@@ -170,9 +193,11 @@ export const getCardsPage = createServerFn({ method: "GET" })
     // and the cards he set aside (the bank refused him, or he does not want them).
     const bankSlugs = new Set(catalog.map((card) => card.bank_slug));
     const cardSlugs = new Set(catalog.map((card) => card.slug));
+    // 1 Jan 2027 (the owner's «abn» to «رغبة مسبقة الدفع فقط»): only cards he loads with his own money.
     const wants = {
       free: Boolean(user.card_wants?.free),
       one: Boolean(user.card_wants?.one),
+      prepaid: Boolean(user.card_wants?.prepaid),
       banks: namesIn(user.card_wants?.banks).filter((slug) => bankSlugs.has(slug)),
       skip: namesIn(user.card_wants?.skip).filter((slug) => cardSlugs.has(slug)),
     };
@@ -212,7 +237,7 @@ export const getCardsPage = createServerFn({ method: "GET" })
             sum: sumOf(one),
             capped: used.capped.includes(card.slug),
             program: card.points_program || null,
-            welcome: termsOf(card.slug)?.welcomeAr || raw.get(card.slug)?.welcome_bonus_ar || null,
+            welcome: standingWelcome(termsOf(card.slug)?.welcomeAr || raw.get(card.slug)?.welcome_bonus_ar || null),
             note: terms?.noteAr ?? null,
             readOn: terms?.readOn ?? null,
             seenOn: seenOf(card),
@@ -288,7 +313,7 @@ export const getCardsPage = createServerFn({ method: "GET" })
         sum: [],
         capped: false,
         program: card.miles_program || null,
-        welcome: termsOf(card.slug)?.welcomeAr || raw.get(card.slug)?.welcome_bonus_ar || null,
+        welcome: standingWelcome(termsOf(card.slug)?.welcomeAr || raw.get(card.slug)?.welcome_bonus_ar || null),
         note: termsOf(card.slug)?.noteAr ?? null,
         readOn: termsOf(card.slug)?.readOn ?? null,
         seenOn: seenOf(card),

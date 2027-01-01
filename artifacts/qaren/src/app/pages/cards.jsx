@@ -10,9 +10,14 @@
 // year, on what spending), then what he can ask of it (his banks, no yearly fee, one card), then the cards, each
 // with «بدّلها», then «كل بند وبطاقته»: every kind he spends on with the card to pay it with, for whichever cards
 // he ends with. The kinds of return (two of them «قريباً») moved under the answer's own parts.
+//
+// 1 Jan 2027, the owner: «now lets do 1,4», then «abn» to the table of what the banks' pages say. A points card
+// whose bank publishes what a point pays in cash is suggested beside the cashback cards, and says so beside its
+// figure; each card carries what its bank's page says about who can take it («للقبول»), and that the salary it
+// asks for is not published; and «مسبقة الدفع فقط» is a third thing he can ask of the suggestion.
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
-import { ArrowLeftRight, Check, ChevronDown, CreditCard, ExternalLink, Info, Landmark, Pencil, Plus, Search, Sparkles, Trash2, WifiOff } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, CreditCard, ExternalLink, Info, Landmark, Pencil, Plus, Search, Sparkles, Trash2, UserCheck, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import Count from "@/app/components/Count";
 import GotBack from "@/app/components/GotBack";
@@ -32,6 +37,7 @@ import { base44 } from "@/app/api/base44Client";
 import { Button } from "@/app/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
 import { useServerData } from "@/app/hooks/useServerData";
+import { BLOCK_MONTHS } from "@/app/lib/cards-engine";
 import { getCardsPage, REWARDS_SOON } from "@/app/lib/cards-page-fns";
 import { categoryMeta } from "@/app/lib/categories";
 import { fmtDate, money, todayISO } from "@/app/lib/format";
@@ -207,11 +213,53 @@ const REWARDS = [
   { id: "miles", label: "أميال سفر" },
 ];
 
-/** What he can ask of the suggestion (lib/cards-engine.js, suggestWallet). */
+/** What he can ask of the suggestion (lib/cards-engine.js, suggestWallet). `hint` says what the wish means, and
+ *  such a wish takes the whole row. */
 const WANTS = [
   { id: "free", label: "بدون رسوم سنوية" },
   { id: "one", label: "بطاقة وحدة تكفيني" },
+  // 1 Jan 2027 (the owner's «abn»): for someone a bank refused a credit card. A prepaid card is loaded with his
+  // own money, so it asks for no credit limit; what each one does ask for is said on the card («للقبول»).
+  { id: "prepaid", label: "مسبقة الدفع فقط", hint: "تشحنها من رصيدك" },
 ];
+
+/** How many points a riyal earns, in words: «كل ريال يعطيك 3 نقاط», or a hundred riyals when a riyal earns under one. */
+const earnText = (perRiyal) => {
+  const n = Number(perRiyal) || 0;
+  if (n < 1) return `كل 100 ريال تعطيك ${Math.round(n * 100 * 100) / 100} نقطة`;
+  const word = n === 1 ? "نقطة وحدة" : n === 2 ? "نقطتين" : Number.isInteger(n) && n <= 10 ? `${n} نقاط` : `${n} نقطة`;
+  return `كل ريال يعطيك ${word}`;
+};
+
+/** «كل 3 أشهر»: how often a block of points fills. */
+const everyText = (months) => (months <= 1 ? "كل شهر" : months === 2 ? "كل شهرين" : months <= 10 ? `كل ${months} أشهر` : `كل ${months} شهر`);
+/**
+ * The months a block takes to fill on what this card returns a month, rounded up. The card's figure is a whole
+ * riyal, so at the edge it can say a month more than it is: a card is only suggested when a year fills a block
+ * (lib/cards-engine.js, BLOCK_MONTHS), and the answer never says longer than that.
+ */
+const blockEvery = (card) => Math.min(BLOCK_MONTHS, Math.max(1, Math.ceil((card.points.block * card.points.sar) / card.gain)));
+
+/** A points card counted in cash: what a riyal earns, what a point pays, and the bank's page that says so. */
+function PointsHow({ points, issuer }) {
+  return (
+    <p data-testid="points-how">
+      <span className="font-bold text-ink">النقاط:</span> {earnText(points.per_riyal)} من «{points.program}»، والنقطة تسوى <span className="num">{points.sar}</span> ر.س لما تحوّلها نقد ({points.how}).{" "}
+      {points.note ? `${points.note} ` : ""}
+      {points.zero_note}
+      {points.source ? (
+        <>
+          {" "}
+          قرأنا السعر من{" "}
+          <a href={points.source} target="_blank" rel="noreferrer" className="font-bold text-brand-deep underline underline-offset-4" data-testid="points-source">
+            صفحة {issuer}
+          </a>{" "}
+          {fmtDate(points.readOn, { year: "numeric" })}.
+        </>
+      ) : null}
+    </p>
+  );
+}
 
 /** The sum behind a card's figure: what he spends on a kind × the rate = what it pays, then the fee a month. */
 /** A yearly fee as its bank prints it: halalas kept when it has them (287.50), none when it is whole (250). */
@@ -423,7 +471,7 @@ function CardsPage() {
                       ? "ما لقينا بطاقة من البنوك اللي اخترتها ترجّع شي على صرفك. أضف بنك ثاني."
                       : data.skipped?.length
                         ? "ما بقى بطاقة بشروطك ترجّع شي على صرفك. رجّع بطاقة من اللي استبعدتها، أو شيل شرط."
-                        : data.wants?.free || data.wants?.one
+                        : data.wants?.free || data.wants?.one || data.wants?.prepaid
                           ? "ما لقينا بطاقة بهالشروط ترجّع شي على صرفك. جرّب تشيل شرط."
                           : "ما لقينا بطاقة من هذا النوع ترجّع شي على صرفك."}
                   </h2>
@@ -486,7 +534,10 @@ function CardsPage() {
                               </span>
                               <span className="min-w-0 flex-1">
                                 <b className="line-clamp-2 text-[15px] font-bold leading-[1.45]">{card.name}</b>
-                                <span className="block text-[13px] leading-[1.6] text-white/60">{card.issuer}</span>
+                                <span className="block text-[13px] leading-[1.6] text-white/60">
+                                  {card.issuer}
+                                  {card.points ? " · نقاط" : ""}
+                                </span>
                               </span>
                               <ChevronDown className="h-4 w-4 shrink-0 text-[#FFD98A]" aria-hidden="true" />
                               <span className="sr-only">تفاصيلها تحت</span>
@@ -548,13 +599,14 @@ function CardsPage() {
                           type="button"
                           aria-pressed={on}
                           onClick={() => setWant(option.id, !on)}
-                          className={cn("focus-ring flex min-h-[46px] items-center gap-2 rounded-full border px-3 text-start text-[13px] font-bold leading-[1.35] transition-colors", on ? "border-brand bg-brand-soft text-brand-deep" : "border-ink/10 bg-white text-ink-soft")}
+                          className={cn("focus-ring flex min-h-[46px] items-center gap-2 rounded-full border px-3 text-start text-[13px] font-bold leading-[1.35] transition-colors", option.hint && "col-span-2", on ? "border-brand bg-brand-soft text-brand-deep" : "border-ink/10 bg-white text-ink-soft")}
                           data-testid={`want-${option.id}`}
                         >
                           <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-[7px] border", on ? "border-brand bg-brand text-on-brand" : "border-ink/25 bg-white")} aria-hidden="true">
                             {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
                           </span>
                           {option.label}
+                          {option.hint && <span className="ms-auto shrink-0 font-normal text-ink-soft">{option.hint}</span>}
                         </button>
                       );
                     })}
@@ -614,13 +666,28 @@ function CardsPage() {
                       <p className="mt-1 text-[13px] leading-[1.7] text-ink-faint">
                         {card.issuer}
                         {card.prepaid && !String(card.name).includes("مسبقة الدفع") ? " · مسبقة الدفع" : ""}
-                        {(miles || reward === "points") && card.program ? ` · ${card.program}` : ""}
+                        {(miles || reward === "points") && card.program ? ` · ${card.program}` : card.points ? " · نقاط" : ""}
                         {" · "}
                         {card.fee_known === false ? "الرسوم السنوية غير منشورة" : card.annual_fee ? `رسوم سنوية ${feeText(card.annual_fee)}` : "بدون رسوم سنوية"}
                         {card.capped ? " · وصلت السقف" : ""}
                       </p>
                     </div>
                   </div>
+                  {/* 1 Jan 2027: a points card among the riyal answers says, in sight, that its figure is points
+                      counted as cash at the bank's own price, and what that comes to. */}
+                  {!miles && card.points && (
+                    <p className="mt-3 rounded-[16px] bg-[#FFF6DC] px-3.5 py-2 text-[13px] leading-[1.8] text-[#8A5A00]" data-testid="points-cash" data-sar={card.points.sar} data-percent={card.points.percent}>
+                      تعطيك نقاط «{card.points.program}». حسبناها نقد بسعر البنك: <b className="num">{card.points.percent}</b> ريال من كل 100، وبدون البنزين والفواتير.
+                      {/* A bank that cashes points a block at a time: how much a block is, and how often it fills on
+                          what he puts on this card (rounded up, so never sooner than it is). */}
+                      {card.points.block && card.gain > 0 ? (
+                        <span data-testid="points-block" data-months={blockEvery(card)}>
+                          {" "}
+                          تنصرف لك <b className="num">{money(Math.round(card.points.block * card.points.sar))}</b> كل ما جمعت <span className="num">{Number(card.points.block).toLocaleString("en-US")}</span> نقطة: على صرفك {everyText(blockEvery(card))} تقريباً.
+                        </span>
+                      ) : null}
+                    </p>
+                  )}
                   {card.cats.length > 0 && (
                     <div className="mt-3 flex flex-wrap items-center gap-1.5" data-testid="pay-with">
                       <span className="text-[13px] font-bold text-ink-soft">ادفع فيها:</span>
@@ -633,6 +700,16 @@ function CardsPage() {
                         );
                       })}
                     </div>
+                  )}
+                  {/* 1 Jan 2027: who the bank says can take it, as its page publishes it, and that the salary it
+                      asks for is not published. A card whose page we have not read says nothing here. */}
+                  {card.accept && (
+                    <p className="mt-2.5 flex items-start gap-1.5 text-[13px] leading-[1.8] text-ink-soft" data-testid="accept" data-salary={card.accept.salary}>
+                      <UserCheck className="mt-[5px] h-3.5 w-3.5 shrink-0 text-ink-faint" aria-hidden="true" />
+                      <span>
+                        <b className="font-bold text-ink">للقبول:</b> {card.accept.line}
+                      </span>
+                    </p>
                   )}
                   {/* 23 Dec 2026, the owner: a direct link with each suggestion, and its explanation folded under a
                       button. The link is the card's own page at its bank, not the bank's shared form; the explanation is the sum behind the
@@ -668,7 +745,25 @@ function CardsPage() {
                       </p>
                     ) : (
                       <p data-testid="terms">
-                        محسوبة على نِسبها المنشورة في صفحة البنك{card.seenOn ? `، وآخر قراءة لها ${fmtDate(card.seenOn, { year: "numeric" })}` : ""}. شروطها التفصيلية ما راجعناها بعد، فتأكد منها في صفحة البنك.
+                        محسوبة على {card.points ? "نقاطها" : "نِسبها"} المنشورة في صفحة البنك{card.seenOn ? `، وآخر قراءة لها ${fmtDate(card.seenOn, { year: "numeric" })}` : ""}. {card.points ? "باقي شروطها ما راجعناها كلها" : "شروطها التفصيلية ما راجعناها بعد"}، فتأكد منها في صفحة البنك.
+                      </p>
+                    )}
+                    {!miles && card.points && <PointsHow points={card.points} issuer={card.issuer} />}
+                    {card.accept && (
+                      <p data-testid="accept-full">
+                        <span className="font-bold text-ink">شروط القبول حسب البنك:</span> {card.accept.full}
+                        {card.accept.salary === "unpublished" ? " الحد الأدنى للراتب ما تذكره صفحة البطاقة، فاسأل البنك قبل ما تقدّم." : ""}
+                        {card.accept.source ? (
+                          <>
+                            {" "}
+                            قرأناها من{" "}
+                            <a href={card.accept.source} target="_blank" rel="noreferrer" className="font-bold text-brand-deep underline underline-offset-4" data-testid="accept-source">
+                              صفحة البنك
+                            </a>{" "}
+                            {fmtDate(card.accept.readOn, { year: "numeric" })}.
+                          </>
+                        ) : null}{" "}
+                        القبول النهائي عند البنك.
                       </p>
                     )}
                     {card.terms_url && (
@@ -810,13 +905,14 @@ function CardsPage() {
                           {!miles && used?.sum?.length > 0 && (
                             <Explain>
                               <Sum rows={used.sum} gain={used.gain} fee={used.annual_fee} feeRead={used.fee_read} feeKnown={used.fee_known !== false} mine />
+                              {card.points && <PointsHow points={card.points} issuer={card.issuer} />}
                               {used.note ? (
                                 <p data-testid="my-terms">
                                   <span className="font-bold text-ink">شروط البنك:</span> {used.note} قرأناها من صفحة البنك {fmtDate(used.readOn, { year: "numeric" })}.
                                 </p>
                               ) : (
                                 <p data-testid="my-terms">
-                                  محسوبة على نِسبها المنشورة في صفحة البنك{used.seenOn ? `، وآخر قراءة لها ${fmtDate(used.seenOn, { year: "numeric" })}` : ""}. شروطها التفصيلية ما راجعناها بعد، فتأكد منها في صفحة البنك.
+                                  محسوبة على {card.points ? "نقاطها" : "نِسبها"} المنشورة في صفحة البنك{used.seenOn ? `، وآخر قراءة لها ${fmtDate(used.seenOn, { year: "numeric" })}` : ""}. {card.points ? "باقي شروطها ما راجعناها كلها" : "شروطها التفصيلية ما راجعناها بعد"}، فتأكد منها في صفحة البنك.
                                 </p>
                               )}
                               {used.terms_url && (

@@ -228,7 +228,7 @@ function CardsStep({ initial, onNext }) {
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-bold">{card.name}</span>
                 <span className="block truncate text-[13px] text-white/50">
-                  {card.issuer} · {card.riyal_known ? "كاش باك" : card.miles_program ? "أميال" : "نقاط"}
+                  {card.issuer} · {card.miles_program ? "أميال" : card.points_program ? "نقاط" : "كاش باك"}
                 </span>
               </span>
             </button>
