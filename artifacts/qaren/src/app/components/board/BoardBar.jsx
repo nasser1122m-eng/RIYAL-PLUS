@@ -3,7 +3,7 @@
 import { Link } from "@/app/shim/router";
 import { AccountIcon } from "@/app/components/board/icons";
 
-export default function BoardBar({ plan, member = false, accountActive = false }) {
+export default function BoardBar({ plan, onPlan = null, member = false, accountActive = false }) {
   return (
     <div className="rph-bar lg:hidden" data-testid="board-bar">
       {/* The name leads out of the app to the site's front page ("~" is the router's way out of /app). */}
@@ -12,7 +12,12 @@ export default function BoardBar({ plan, member = false, accountActive = false }
         <strong aria-hidden="true">+</strong>
       </Link>
       <div className="rph-grow" />
-      {plan ? (
+      {/* On the free version the plan's name is the way to the full one. */}
+      {plan && onPlan ? (
+        <button type="button" onClick={onPlan} className="rph-plan rph-plan-press" data-testid="plan-state">
+          {plan}
+        </button>
+      ) : plan ? (
         <span className="rph-plan" data-testid="plan-state">
           {plan}
         </span>

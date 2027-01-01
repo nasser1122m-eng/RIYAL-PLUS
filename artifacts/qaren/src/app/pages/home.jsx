@@ -13,9 +13,10 @@ import { useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
 import HomeBoard from "@/app/components/board/HomeBoard";
 import { HowSheet, NumbersSheet, PaySheet } from "@/app/components/board/Sheets";
-import { SETUP, stepView } from "@/app/components/board/StepRow";
+import { SETUP, lockedView, stepView } from "@/app/components/board/StepRow";
 import { boardOf, useBoard } from "@/app/lib/board";
 import { useTheme } from "@/app/lib/theme";
+import { askUpgrade, useTier } from "@/app/lib/tier";
 
 export const Route = createFileRoute("/_authed/home")({
   ssr: false,
@@ -49,6 +50,7 @@ export function BoardFailed({ onRetry }) {
 function HomePage() {
   const read = useBoard();
   const theme = useTheme();
+  const { full } = useTier();
   const [period, setPeriod] = useState("month");
   const [sheet, setSheet] = useState(null); // "how" | "numbers"
   const [place, setPlace] = useState(null);
@@ -59,7 +61,11 @@ function HomePage() {
   const { page } = read;
   const board = boardOf(read);
   // The step to take next: the biggest still to take; with none, what is still to type.
-  const next = board.steps[0] ? stepView(board.steps[0]) : !page.hasSpend ? SETUP.spend : board.active.length === 0 ? SETUP.subs : null;
+  // 21:44, the owner: the free version sees how much, not what. Its step says the figure and opens the offer of the
+  // full version; «وين أدفع؟» answers from the cards he holds, never from the suggested ones.
+  const top = board.steps[0];
+  const next = top ? (full ? stepView(top) : lockedView(top, () => askUpgrade("home"))) : !page.hasSpend ? SETUP.spend : board.active.length === 0 ? SETUP.subs : null;
+  const pay = full ? board.pay : { ...board.pay, ours: [], both: false };
   const nextNote = board.gains.rows.length > 0 ? "طبّقت كل خطواتك. ما بقي شي يضيع منك من الأسعار اللي عندنا." : "بطاقاتك والتزاماتك مناسبة لصرفك من الأسعار اللي عندنا.";
 
   return (
@@ -70,7 +76,7 @@ function HomePage() {
         period={period}
         onPeriod={setPeriod}
         // Whose cards the answer is from: his own when he has added them, the suggested ones until then.
-        payFrom={board.pay.hasMine ? "من بطاقاتي" : board.pay.ours.length > 0 ? "من المقترحة" : ""}
+        payFrom={pay.hasMine ? "من بطاقاتي" : pay.ours.length > 0 ? "من المقترحة" : ""}
         next={next}
         nextNote={nextNote}
         onHow={() => setSheet("how")}
@@ -79,7 +85,7 @@ function HomePage() {
       />
       <HowSheet open={sheet === "how"} onOpenChange={(open) => setSheet(open ? "how" : null)} board={board} period={period} theme={theme} />
       <NumbersSheet open={sheet === "numbers"} onOpenChange={(open) => setSheet(open ? "numbers" : null)} board={board} page={page} theme={theme} />
-      <PaySheet place={place} onOpenChange={(open) => !open && setPlace(null)} pay={board.pay} hasSpend={page.hasSpend} />
+      <PaySheet place={place} onOpenChange={(open) => !open && setPlace(null)} pay={pay} hasSpend={page.hasSpend} full={full} />
     </>
   );
 }

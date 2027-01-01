@@ -104,21 +104,27 @@ export function NumbersSheet({ open, onOpenChange, board, page, theme }) {
   );
 }
 
-/** «وين أدفع؟» at the place he pressed: the same tool as before, with the amount and every other kind of place. */
-export function PaySheet({ place, onOpenChange, pay, hasSpend }) {
-  const ready = hasSpend && (pay.mine.length > 0 || pay.ours.length > 0);
+/**
+ * «وين أدفع؟» at the place he pressed: the same tool as before, with the amount and every other kind of place.
+ * The free version answers from the cards he holds; with none added it asks for them.
+ */
+export function PaySheet({ place, onOpenChange, pay, hasSpend, full = true }) {
+  const ready = hasSpend && (pay.hasMine || pay.ours.length > 0);
+  const needCards = hasSpend && !ready && !full;
   return (
     <Dialog open={Boolean(place)} onOpenChange={onOpenChange}>
       <DialogContent className={frame} data-testid="pay-sheet" data-place={place || ""}>
         <DialogHeader>
           <DialogTitle className="text-[20px] font-extrabold tracking-tight">وين أدفع؟</DialogTitle>
-          <DialogDescription className="text-[13px] leading-relaxed">{ready ? "اختر المكان واكتب المبلغ، ونقول لك أي بطاقة وكم يرجع لك." : "اكتب صرفك بالشهر أول، ومنه نعرف أي بطاقة ترجّع لك أكثر في كل مكان."}</DialogDescription>
+          <DialogDescription className="text-[13px] leading-relaxed">
+            {ready ? "اختر المكان واكتب المبلغ، ونقول لك أي بطاقة وكم يرجع لك." : needCards ? "أضف بطاقاتك اللي معك، ونقول لك أي وحدة تدفع فيها في كل مكان." : "اكتب صرفك بالشهر أول، ومنه نعرف أي بطاقة ترجّع لك أكثر في كل مكان."}
+          </DialogDescription>
         </DialogHeader>
         {ready ? (
           <PayHere key={place} bare start={place} mine={pay.mine} ours={pay.ours} both={pay.both} custom={pay.custom} />
         ) : (
-          <Link to="/cards" className="btn-coral focus-ring min-h-[48px] w-full" data-testid="pay-add-spend">
-            اكتب صرفك
+          <Link to="/cards" className="btn-coral focus-ring min-h-[48px] w-full" data-testid={needCards ? "pay-add-cards" : "pay-add-spend"}>
+            {needCards ? "أضف بطاقاتي" : "اكتب صرفك"}
           </Link>
         )}
       </DialogContent>

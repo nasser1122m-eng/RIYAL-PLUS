@@ -9,10 +9,12 @@ import { CreditCard, House, Repeat, Save, ShieldCheck, Trash2, UserRound } from 
 import Logo from "@/app/components/Logo";
 import BoardBar from "@/app/components/board/BoardBar";
 import Dock from "@/app/components/board/Dock";
+import UpgradeSheet from "@/app/components/board/UpgradeSheet";
 import { clearDeviceData } from "@/app/api/base44Client";
 import { SIGN_IN, SIGN_UP, useAccount } from "@/app/lib/account";
 import { planOf } from "@/app/lib/board";
 import { DARK_OFFERED, useTheme } from "@/app/lib/theme";
+import { askUpgrade, useTier } from "@/app/lib/tier";
 import { cn } from "@/app/lib/utils";
 
 const NAV = [
@@ -126,6 +128,7 @@ export default function AppShell({ children }) {
   const isActive = (to) => pathname.startsWith(to);
   const account = useAccount();
   const theme = useTheme();
+  const tier = useTier();
   const calm = CALM.some(isActive);
   const dark = DARK_OFFERED && calm && theme === "dark";
 
@@ -200,7 +203,7 @@ export default function AppShell({ children }) {
       <main className="lg:pr-[252px]">
         <div className={cn("rp-phone", !calm && "rp-roomy")}>
           {/* The reference's own bar: the name, the plan he is on, and the way to «حسابي». */}
-          <BoardBar plan={planOf(account).label} member={account.signedIn} accountActive={isActive("/account")} />
+          <BoardBar plan={planOf(tier.full).label} onPlan={tier.full ? null : () => askUpgrade("bar")} member={account.signedIn} accountActive={isActive("/account")} />
           {/* «حسابي» carries the two ways in itself. */}
           {!calm && !isActive("/account") && <KeepOffer />}
           {children}
@@ -210,6 +213,8 @@ export default function AppShell({ children }) {
 
       {/* The app's places, at the foot of every page on a phone (1 Jan 2027). */}
       <Dock isActive={isActive} />
+      {/* The offer of the full version, for whatever the free one keeps locked (lib/tier.js). */}
+      <UpgradeSheet />
     </div>
   );
 }

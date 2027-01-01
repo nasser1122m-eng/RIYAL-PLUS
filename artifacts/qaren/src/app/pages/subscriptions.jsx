@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
 import { useServerFn } from "@/app/shim/start";
-import { ArrowDown, ArrowLeft, ChevronDown, ExternalLink, MapPin, Pencil, Plus, Scale } from "lucide-react";
+import { ArrowDown, ArrowLeft, ChevronDown, ExternalLink, Lock, MapPin, Pencil, Plus, Scale } from "lucide-react";
 import { toast } from "sonner";
 import Explain from "@/app/components/Explain";
 import PageHeader from "@/app/components/PageHeader";
@@ -31,6 +31,7 @@ import { useServerData } from "@/app/hooks/useServerData";
 import { suggestSavings } from "@/app/lib/savings-fns";
 import { getReviewQueue } from "@/app/lib/server-fns";
 import { groupAlternatives, monthlyOf, savingsRows, savingsSplit } from "@/app/lib/subscription-metrics";
+import { askUpgrade, useTier } from "@/app/lib/tier";
 import { cn } from "@/app/lib/utils";
 import { daysBetween, nextPayDate, todayIso } from "@/lib/pay-days";
 import { cyclePer } from "@/lib/cycle";
@@ -57,6 +58,8 @@ function SubscriptionsPage() {
   const [adding, setAdding] = useState(null); // the kind he tapped, for a commitment he pays now
   const [planning, setPlanning] = useState(null); // the kind he tapped, for one he means to take on
   const [picker, setPicker] = useState(null); // "have" | "plan": which of the two buttons opened the kinds
+  // The free version or the full one (lib/tier.js).
+  const { full } = useTier();
   const [flash, setFlash] = useState(null); // the commitment he came down to from the calendar
   const flashTimer = useRef(null);
   const today = todayIso();
@@ -159,7 +162,9 @@ function SubscriptionsPage() {
           {sub.status === "switched" ? "بدّلتها" : sub.status === "cancelled" ? "وقّفتها" : `${cyclePer(sub)} · ${whyNot(sub)}${renewalText(sub)}`}
         </p>
         {sub.status !== "switched" && sub.status !== "cancelled" && tipsFor(sub).tips.length > 0 && (
-          <button type="button" onClick={() => setCheaperFor(sub)} className="focus-ring -mb-1 inline-flex min-h-[44px] items-center text-[13px] font-bold text-brand-deep underline underline-offset-4" data-testid="more-ways">
+          // The ways to save are the full version's (21:44, the owner: «the saving is still hidden»).
+          <button type="button" onClick={() => (full ? setCheaperFor(sub) : askUpgrade("subs"))} className="focus-ring -mb-1 inline-flex min-h-[44px] items-center gap-1 text-[13px] font-bold text-brand-deep underline underline-offset-4" data-testid="more-ways">
+            {!full && <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />}
             طرق ثانية توفّر فيها
           </button>
         )}
@@ -230,6 +235,40 @@ function SubscriptionsPage() {
         </div>
       </DialogContent>
     </Dialog>
+  );
+
+  /**
+   * The same payment in the free version (1 Jan 2027, 21:44, the owner: «the saving is still hidden they only see
+   * how much they can save»): what he pays and how much a cheaper plan would save, with the plan itself locked.
+   */
+  const lockedOffer = ({ sub, best }) => (
+    <article key={sub.id} id={`sub-${sub.id}`} className={cn("panel scroll-mt-24 p-5 transition-shadow", flash === sub.id && "ring-2 ring-brand")} data-flash={flash === sub.id ? "1" : undefined} data-testid="locked-offer">
+      <div className="flex items-start gap-3">
+        <Mark sub={sub} className="h-11 w-11" />
+        <div className="min-w-0 flex-1">
+          <h3 className="line-clamp-2 text-[17px] leading-[1.45] font-black text-ink">{sub.name}</h3>
+          <p className="mt-0.5 text-[13px] text-ink-faint">
+            تدفع <span className="num font-bold text-ink-soft">{money(sub.amount, { decimals: 2 })}</span> {cyclePer(sub)}
+            {renewalText(sub)}
+          </p>
+        </div>
+        <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FFF4EC] text-ink-soft">
+          <Pencil className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-ink/[0.08] pt-3.5">
+        <p className="flex items-center gap-1.5 text-[15px] font-bold text-ink">
+          <Lock className="h-3.5 w-3.5 shrink-0 text-ink-faint" aria-hidden="true" /> بديل أرخص
+        </p>
+        <span className="chip bg-[#FFE9B8] text-[#8A5A00]" data-testid="saves" data-value={Math.round(Number(best.savings_per_year) || 0)}>
+          {best.from_price ? "توفّر لغاية" : "توفّر"} <span className="num">{money(best.savings_per_year)}</span> بالسنة
+        </span>
+      </div>
+      <p className="mt-1.5 text-[13px] leading-[1.8] text-ink-soft">اسم البديل وسعره ورابطه في النسخة الكاملة.</p>
+      <button type="button" onClick={() => askUpgrade("subs")} className="btn-soft focus-ring mt-3 min-h-[44px] w-full gap-2" data-testid="unlock-sub">
+        <Lock className="h-3.5 w-3.5" aria-hidden="true" /> افتح البديل
+      </button>
+    </article>
   );
 
   /** A payment with a cheaper plan: what he pays, the plan the page leads with, its links and its explanation. */
@@ -396,7 +435,7 @@ function SubscriptionsPage() {
           <h2 className="px-1 text-[20px] font-extrabold text-ink">
             فيها توفير وما يتغير عليك شي <span className="num text-ink-faint">({sureRows.length})</span>
           </h2>
-          {sureRows.map(offer)}
+          {sureRows.map(full ? offer : lockedOffer)}
         </section>
       )}
 
@@ -408,9 +447,9 @@ function SubscriptionsPage() {
             <h2 className="text-[20px] font-extrabold text-ink">
               فيها توفير لو قبلت فرق <span className="num text-ink-faint">({tradeRows.length})</span>
             </h2>
-            <p className="mt-1 text-[13px] leading-[1.8] text-ink-soft">باقة أصغر أو خدمة ثانية. الفرق مكتوب عند كل وحدة، وما حسبناها في الرقم اللي فوق.</p>
+            <p className="mt-1 text-[13px] leading-[1.8] text-ink-soft">{full ? "باقة أصغر أو خدمة ثانية. الفرق مكتوب عند كل وحدة، وما حسبناها في الرقم اللي فوق." : "باقة أصغر أو خدمة ثانية، وما حسبناها في الرقم اللي فوق."}</p>
           </div>
-          {tradeRows.map(offer)}
+          {tradeRows.map(full ? offer : lockedOffer)}
         </section>
       )}
 

@@ -25,6 +25,7 @@ import GotBack from "@/app/components/GotBack";
 import { readGotBackQuietly } from "@/app/lib/got-back";
 import BanksDialog from "@/app/components/cards/BanksDialog";
 import CardTile from "@/app/components/cards/CardTile";
+import FreeCards from "@/app/components/cards/FreeCards";
 import Pic from "@/app/components/cards/Pic";
 import SwapDialog from "@/app/components/cards/SwapDialog";
 import WalletDialog from "@/app/components/cards/WalletDialog";
@@ -40,6 +41,7 @@ import { BLOCK_MONTHS } from "@/app/lib/cards-engine";
 import { getCardsPage, REWARDS_SOON } from "@/app/lib/cards-page-fns";
 import { categoryMeta } from "@/app/lib/categories";
 import { fmtDate, money, todayISO } from "@/app/lib/format";
+import { askUpgrade, useTier } from "@/app/lib/tier";
 import { cn } from "@/app/lib/utils";
 
 export const Route = createFileRoute("/_authed/cards")({
@@ -314,6 +316,8 @@ function CardsPage() {
   const { data, loading, error, reload } = useServerData(getCardsPage, {});
   const [spendOpen, setSpendOpen] = useState(false);
   const [tab, setTab] = useState("mine");
+  // The free version or the full one (lib/tier.js).
+  const { full } = useTier();
   const [query, setQuery] = useState("");
   const [walletOpen, setWalletOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -618,6 +622,12 @@ function CardsPage() {
                 </div>
               </div>
 
+              {/* 21:44, the owner: «two versions one for free and for who paied». The free one says his own cards in
+                  full and draws the suggestion as dark cards with their figure; the full one is the page as it was. */}
+              {!full && !miles ? (
+                <FreeCards cards={cards} used={data.use.cards} best={best} mineFirst={mineFirst} more={more} onOpen={() => askUpgrade("cards")} />
+              ) : (
+                <>
               {mineFirst && best.cards.length > 0 && (
                 <h2 className="flex flex-wrap items-baseline gap-x-2 px-1 pt-1 text-[17px] font-extrabold text-ink" data-testid="ours-title">
                   <span>
@@ -824,6 +834,8 @@ function CardsPage() {
                 </article>
               ))}
               </div>
+                </>
+              )}
             </section>
           )}
 

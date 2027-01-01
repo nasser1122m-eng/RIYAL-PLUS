@@ -22,3 +22,5 @@ export const WalletIcon = make("M4 5h16q2 0 2 2v11q0 2-2 2H4q-2 0-2-2V7q0-2 2-2Z
 export const BillsIcon = make("M5 21V3h10l4 4v14zM9 9h2M9 13h6m-6 4h6");
 export const TasksIcon = make("M11 6h10M11 12h10M11 18h10M3 5l1.5 2L8 3M3 12l1.5 2L8 10M3 18l1.5 2L8 16");
 export const CheckIcon = make("m5 12.5 4.5 4.5L19 7.5");
+// Not in the reference: drawn in its line for what the free version keeps locked (1 Jan 2027, 21:44).
+export const LockIcon = make("M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3");

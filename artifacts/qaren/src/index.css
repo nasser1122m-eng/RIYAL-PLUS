@@ -645,6 +645,55 @@
 .rp-figure .focus-ring:focus-visible {
   outline-color: #ffda99;
 }
+/* — the free version's locked parts (1 Jan 2027, 21:44, the owner: «black cards with shadow») — */
+/* A suggested card with nothing of what it is: a dark card, its shadow, and a lock. */
+.rp-shadow-card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  aspect-ratio: 1.58;
+  overflow: hidden;
+  border-radius: 9px;
+  color: #ffda99;
+  background: linear-gradient(135deg, #4a3f47, #1c161b 62%, #0f0b0e);
+  box-shadow: 0 10px 16px #1c161b55, 0 2px 4px #1c161b40, inset 0 0.6px 1px #ffffff30;
+}
+.rp-shadow-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 42%, #ffffff12 50%, transparent 58%);
+}
+.rp-shadow-card-sm {
+  width: 63px;
+  border-radius: 7px;
+  box-shadow: 0 4px 7px #10081045, inset 0 0.6px 1px #ffffff30;
+}
+@media (max-width: 370px) {
+  .rp-shadow-card-sm {
+    width: 53px;
+  }
+}
+.rph-job.rph-locked > svg {
+  color: var(--rph-link);
+}
+button.rph-plan-press {
+  position: relative;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  border-radius: 8px;
+}
+button.rph-plan-press::after {
+  content: "";
+  position: absolute;
+  inset: -12px -6px;
+}
+button.rph-plan-press:focus-visible {
+  outline: 3px solid var(--rph-focus);
+  outline-offset: 3px;
+}
+
 /* What a guest is offered over his result. */
 .rp-offer {
   border-radius: 19px;

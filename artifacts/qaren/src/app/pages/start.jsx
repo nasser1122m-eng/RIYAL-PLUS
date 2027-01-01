@@ -322,7 +322,7 @@ function Rise({ to }) {
   return <Count to={to} from={0} ms={1600} format={n} />;
 }
 
-function TotalStep({ name, onOpen, onKeep }) {
+function TotalStep({ name, onOpen, onKeep, onFree }) {
   const account = useAccount();
   // 24 Dec 2026, the owner: registering is offered after the result, as a choice. A guest's result lasts for the
   // visit; this is the way to keep it on his device.
@@ -492,6 +492,21 @@ function TotalStep({ name, onOpen, onKeep }) {
                 <b className="text-[#FFD98A]">ضمان ذهبي:</b> إذا ما وفّرنا عليك، ترجع لك فلوسك.
               </span>
             </p>
+            {/* 1 Jan 2027, 21:44, the owner: «two versions one for free and for who paied». The free way in: he sees how
+                much, what his own cards return and his commitments; what ريال+ suggests stays locked. The choice is
+                counted by its name alone. */}
+            <button
+              type="button"
+              onClick={() => {
+                count("journey_step", { step: "free" });
+                onFree();
+              }}
+              className="focus-ring-light !mt-2 flex min-h-[48px] w-full items-center justify-center rounded-full text-[15px] font-bold text-white/85 underline underline-offset-4"
+              data-testid="go-free"
+            >
+              كمّل بالنسخة المجانية
+            </button>
+            <p className="!mt-0 text-center text-[13px] leading-[1.8] text-white/50" data-testid="free-says">تشوف كم توفّر، وبطاقاتك والتزاماتك. المقترحات تبقى مقفولة.</p>
             <p className="pt-2.5 text-center text-[13px] leading-[1.8] text-white/40">تقدير من الأرقام اللي كتبتها. العائد والسعر الفعلي حسب شروط البنوك والشركات.</p>
           </>
         )}
@@ -574,9 +589,10 @@ export default function Start() {
   // The arrow takes the same road as the browser's Back, so the two never disagree about where he is.
   const back = () => (entryState().rpJourney ? window.history.back() : setStep((value) => Math.max(0, value - 1)));
   // `to` is where he goes with his result open: the cards, or the form that keeps it for him.
-  const open = async (to) => {
+  // `full`: the version he enters on (lib/tier.js). Every way in but «كمّل بالنسخة المجانية» opens the full one.
+  const open = async (to, full = true) => {
     const target = typeof to === "string" ? to : "/home";
-    await base44.auth.updateMe({ journey: { ...journeyOf(currentUser()), unlocked: true, unlocked_at: new Date().toISOString() } });
+    await base44.auth.updateMe({ journey: { ...journeyOf(currentUser()), unlocked: true, unlocked_at: new Date().toISOString(), full: full !== false } });
     // The result takes the journey's place in the browser's history: Back from the result then leaves for the page
     // before the journey, instead of landing on the journey and being sent to the result again (a Back press that
     // did nothing). The journey's own entry is taken out first.
@@ -630,7 +646,7 @@ export default function Start() {
           {step === 1 && <SpendStep name={name} initial={user.card_spend} onNext={(spend) => save({ card_spend: spend }, 2)} />}
           {step === 2 && <CardsStep initial={user.card_wallet} onNext={(slugs) => save({ card_wallet: slugs }, 3)} />}
           {step === 3 && <SubsStep onNext={() => save({}, 4)} />}
-          {step === 4 && <TotalStep name={name} onOpen={open} onKeep={() => open(`~${SIGN_UP}`)} />}
+          {step === 4 && <TotalStep name={name} onOpen={(to) => open(to, true)} onKeep={() => open(`~${SIGN_UP}`)} onFree={() => open("/home", false)} />}
         </main>
       </div>
     </div>

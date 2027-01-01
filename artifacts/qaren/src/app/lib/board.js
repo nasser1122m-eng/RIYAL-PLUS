@@ -37,10 +37,10 @@ export function useBoard() {
 }
 
 /**
- * The plan status the top bar names. The app holds no paid plan today: nobody is charged, so everybody is on the
- * free one. When a paid plan is kept with his account it is read here, and nowhere else.
+ * The plan the top bar names: the free version or the full one (lib/tier.js). Nobody is charged today, so the
+ * full one is not called «مدفوعة»: it is the version, not a payment.
  */
-export const planOf = () => ({ paid: false, label: "خطّة مجانية" });
+export const planOf = (full) => (full ? { full: true, label: "النسخة الكاملة" } : { full: false, label: "خطّة مجانية" });
 
 /** Everything the board says, from what was read. */
 export function boardOf({ page, subs, alternatives, user }) {
