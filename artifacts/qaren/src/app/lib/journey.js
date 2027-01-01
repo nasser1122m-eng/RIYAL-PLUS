@@ -47,6 +47,13 @@ export function monthlyFromStatement(read) {
  * 29 Dec 2026, the owner: a suggestion that costs him something (a smaller plan, another gym) is shown apart and
  * stays out of the big figure. `moreYear` is what those would add; the price is still put on the two together, as
  * it was before the figure was split.
+ *
+ * 2 Jan 2027, the owner, with a picture of the commitments page («تقدر توفّر 0 ر.س» over three plans that save
+ * 3,127 a year between them): «the amount that he can save at the top is 0 and if you look bellow there so many
+ * potesnial in saving, fix it and also at the home screen». The figure the pages lead with is now everything he can
+ * save (`wholeYear`): his cards, the plans that leave him what he has, and the biggest saving of each commitment
+ * that asks him to accept a difference. It is worded «لغاية», and the part that costs him nothing (`year`) is said
+ * beside it wherever the two differ. No saving is counted twice: a commitment adds its biggest option, once.
  */
 export function totalsOf(page, subs = [], alternatives = []) {
   const best = page?.hasSpend ? page.best?.cashback : null;
@@ -59,8 +66,16 @@ export function totalsOf(page, subs = [], alternatives = []) {
   const subsYear = Math.round(split.sure);
   const moreYear = Math.round(split.more);
   const sure = rows.filter((row) => row.sure);
-  const top = sure[0] ? { name: sure[0].sub.name, year: Math.round(Number(sure[0].best.savings_per_year || 0)) } : null;
+  // The biggest single saving of a commitment, whichever kind it is (the rows come the biggest first).
+  const top = rows[0] ? { name: rows[0].sub.name, year: Math.round(Number(rows[0].best.savings_per_year || 0)) } : null;
+  const wholeYear = cardsYear + subsYear + moreYear;
   return {
+    // Everything he can save a year, and the same by the month: the figure the pages lead with.
+    wholeYear,
+    wholeMonth: Math.floor(wholeYear / 12),
+    // From his commitments, of that figure.
+    subsWhole: subsYear + moreYear,
+    // The part of it that asks nothing of him.
     year: cardsYear + subsYear,
     moreYear,
     // Whether the price is put to him (see OFFER_FROM_YEAR).

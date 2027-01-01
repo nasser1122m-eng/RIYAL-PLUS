@@ -12,7 +12,7 @@ export async function readGotBack() {
   const [page, subs, alternatives] = await Promise.all([getCardsPage(), base44.entities.Subscription.list({ limit: 100 }), base44.entities.Alternative.list({ limit: 300 })]);
   const totals = totalsOf(page, itemsOf(subs), itemsOf(alternatives));
   const gains = gainsOf(currentUser().card_switch, itemsOf(subs));
-  return { year: gains.year, whole: totals.year + gains.year };
+  return { year: gains.year, whole: totals.wholeYear + gains.year };
 }
 
 /** The same, and nothing if the device could not be read: the press itself must not fail over a picture. */

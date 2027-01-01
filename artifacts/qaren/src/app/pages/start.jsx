@@ -382,10 +382,12 @@ function TotalStep({ name, onOpen, onKeep, onFree }) {
     );
   }
 
-  // 29 Dec 2026, the owner: the big figure counts only what costs him nothing of what he has; what asks him to
-  // accept a difference is said under it. When there is only the second kind, it is the figure, and worded so.
+  // 29 Dec 2026, the owner: the big figure counted only what costs him nothing of what he has; what asks him to
+  // accept a difference was said under it. 2 Jan 2027, the owner, on a page that read 0 over thousands of savings:
+  // the figure is everything he can save (lib/journey.js, wholeYear), worded «لغاية», and the line under it says
+  // how much of it asks nothing of him.
   const onlyMore = totals.year <= 0 && totals.moreYear > 0;
-  const big = onlyMore ? totals.moreYear : totals.year;
+  const big = totals.wholeYear;
   if (big <= 0) {
     return (
       <>
@@ -409,16 +411,16 @@ function TotalStep({ name, onOpen, onKeep, onFree }) {
       <div className="relative text-center" data-testid="total">
         <i className="cine-breathe pointer-events-none absolute left-1/2 top-[84px] h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(243,107,79,0.5),transparent_66%)] blur-[30px]" aria-hidden />
         <p className="relative text-[17px] font-bold text-white/70">{onlyMore ? (name ? `${name}، لو قبلت بدائل فيها فرق توفّر لغاية` : "لو قبلت بدائل فيها فرق توفّر لغاية") : name ? `${name}، تقدر توفّر لغاية` : "تقدر توفّر لغاية"}</p>
-        <p className={`num relative mt-1 text-[82px] font-bold leading-[1.05] ${warm}`} data-testid="total-year" data-value={big}>
+        <p className={`num relative mt-1 text-[82px] font-bold leading-[1.05] ${warm}`} data-testid="total-year" data-value={big} data-sure={totals.year} data-more={totals.moreYear}>
           <Rise to={big} />
         </p>
         <p className="relative text-[20px] font-bold">ريال بالسنة</p>
         <p className="relative mt-1.5 text-[15px] text-white/55">
-          يعني <span className="num font-bold text-white/80">{n(Math.floor(big / 12))}</span> ريال بالشهر، {onlyMore ? "والفرق مكتوب عند كل بديل." : "وما يتغير عليك شي مهم."}
+          يعني <span className="num font-bold text-white/80">{n(Math.floor(big / 12))}</span> ريال بالشهر{onlyMore ? "، والفرق مكتوب عند كل بديل." : totals.moreYear > 0 ? "." : "، وما يتغير عليك شي مهم."}
         </p>
         {!onlyMore && totals.moreYear > 0 && (
-          <p className="relative mt-1.5 text-[15px] text-white/55" data-testid="total-more" data-value={totals.moreYear}>
-            ومعها لغاية <span className="num font-bold text-white/80">{n(totals.moreYear)}</span> ريال لو قبلت بدائل فيها فرق.
+          <p className="relative mt-1.5 text-[15px] text-white/55" data-testid="total-sure" data-value={totals.year}>
+            منها <span className="num font-bold text-white/80">{n(totals.year)}</span> ريال بدون ما يتغير عليك شي، والباقي ببدائل فيها فرق.
           </p>
         )}
       </div>
@@ -430,7 +432,7 @@ function TotalStep({ name, onOpen, onKeep, onFree }) {
         </div>
         <div className={`${glass} px-3 py-3.5`} data-testid="from-subs">
           <p className="text-[13px] font-bold text-white/55">من الالتزامات</p>
-          <p className="num mt-1 text-[24px] font-bold" data-value={totals.subsYear}>{n(totals.subsYear)}</p>
+          <p className="num mt-1 text-[24px] font-bold" data-value={totals.subsWhole}>{n(totals.subsWhole)}</p>
         </div>
       </div>
 

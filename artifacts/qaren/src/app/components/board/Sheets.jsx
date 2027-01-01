@@ -42,9 +42,19 @@ export function HowSheet({ open, onOpenChange, board, period, theme }) {
             <div className="rph-row" data-testid="how-subs" data-year={totals.subsYear}>
               <span>
                 <b>من الباقات والالتزامات</b>
-                <small>{countWord(totals.subsCount, "بديل واحد أرخص", "بديلين أرخص", "بدائل أرخص")} لنفس الخدمة</small>
+                <small>{countWord(totals.subsCount, "بديل واحد أرخص", "بديلين أرخص", "بدائل أرخص")} لنفس الخدمة، وما يتغير عليك شي</small>
               </span>
               {fig(totals.subsYear)}
+            </div>
+          )}
+          {/* 2 Jan 2027: what asks him to accept a difference is inside the figure now, on a row of its own. */}
+          {totals.moreYear > 0 && (
+            <div className="rph-row" data-testid="how-more" data-year={totals.moreYear}>
+              <span>
+                <b>ببدائل فيها فرق</b>
+                <small>باقة أصغر أو مكان ثاني، والفرق مكتوب عند كل بديل</small>
+              </span>
+              {fig(totals.moreYear)}
             </div>
           )}
           {gains.year > 0 && (
@@ -57,15 +67,10 @@ export function HowSheet({ open, onOpenChange, board, period, theme }) {
             </div>
           )}
           <div className="rph-row rph-total" data-testid="how-total" data-year={board.whole}>
-            <span>توفيرك المتوقّع {per}</span>
+            <span>{totals.moreYear > 0 ? `تقدر توفّر لغاية، ${per}` : `توفيرك المتوقّع ${per}`}</span>
             {fig(board.whole)}
           </div>
         </div>
-        {totals.moreYear > 0 && (
-          <p className="rph-sheet-sub" data-testid="how-more">
-            ومعها لغاية <b><bdi dir="ltr">{plain(totals.moreYear)}</bdi> ر.س</b> بالسنة لو قبلت بدائل فيها فرق. ما حسبناها في الرقم.
-          </p>
-        )}
         {totals.ownUncounted && <p className="rph-sheet-sub">بطاقاتك نقاط أو أميال والبنك ما ينشر قيمتها بالريال، فحسبنا الفرق كأنها ما ترجّع ريالات.</p>}
         <p className="rph-sheet-sub">أرقام تقديرية من النِّسب والأسعار المنشورة. العائد والسعر الفعلي حسب شروط البنوك والشركات.</p>
       </DialogContent>

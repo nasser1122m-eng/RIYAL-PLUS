@@ -111,12 +111,17 @@ function SubscriptionsPage() {
   const monthlyCost = active.reduce((sum, sub) => sum + monthlyOf(sub), 0);
   const bySub = groupAlternatives(alternatives);
   const opportunities = savingsRows(active, bySub);
-  // The figure at the top counts only the plans that leave him what he has; the rest are a second figure.
+  // 29 Dec 2026: the figure at the top counted only the plans that leave him what he has, and the rest were a
+  // second figure under it. 2 Jan 2027, the owner, with a picture of this page reading «تقدر توفّر 0 ر.س» over
+  // three plans that save 3,127 a year: «the amount that he can save at the top is 0 and if you look bellow there
+  // so many potesnial in saving, fix it». The figure at the top is everything he can save from his commitments,
+  // worded «لغاية» where part of it asks him to accept a difference, with the part that asks nothing said under it.
   const sureRows = opportunities.filter((row) => row.sure);
   const tradeRows = opportunities.filter((row) => !row.sure);
   const split = savingsSplit(opportunities);
   const savingTotal = split.sure;
   const moreTotal = split.more;
+  const wholeTotal = Math.round(split.sure) + Math.round(split.more);
   const withPlan = new Set(opportunities.map((row) => row.sub.id));
   const rest = active.filter((sub) => !withPlan.has(sub.id)).sort((a, b) => monthlyOf(b) - monthlyOf(a));
   const closed = subs.filter((sub) => sub.status === "cancelled" || sub.status === "switched");
@@ -367,18 +372,29 @@ function SubscriptionsPage() {
           {/* Right to left: the first of the two sits on the right. What he can save is there, beside what he pays. */}
           <div className="grid grid-cols-2">
             <button type="button" onClick={() => goTo("commitments")} className="focus-ring rounded-ss-[30px] px-3 pb-3 pt-5 text-center" data-testid="hero-saving">
-              <span className="block text-[13px] font-bold text-ink-soft">{opportunities.length > 0 ? "تقدر توفّر بالسنة" : "تقدر توفّر"}</span>
+              <span className="block text-[13px] font-bold text-ink-soft">{opportunities.length === 0 ? "تقدر توفّر" : moreTotal > 0 ? "تقدر توفّر لغاية" : "تقدر توفّر بالسنة"}</span>
               {opportunities.length > 0 ? (
-                <span className="num mt-1 block whitespace-nowrap text-[27px] font-black leading-[1.2] gain mx-auto sm:text-[34px]" data-testid="subs-saving" data-value={Math.round(savingTotal)}>
-                  {money(savingTotal)}
+                <span className="num mt-1 block whitespace-nowrap text-[27px] font-black leading-[1.2] gain mx-auto sm:text-[34px]" data-testid="subs-saving" data-value={wholeTotal} data-sure={Math.round(savingTotal)} data-more={Math.round(moreTotal)}>
+                  {money(wholeTotal)}
                 </span>
               ) : (
                 <span className="mt-1.5 block text-[15px] font-extrabold leading-[1.6] text-ink" data-testid="subs-no-saving">
                   ما لقينا باقة أرخص
                 </span>
               )}
-              <span className="mt-1 block text-[13px] leading-[1.7] text-ink-soft">
-                {sureRows.length > 0 ? `من ${sureRows.length === 1 ? "دفعة وحدة" : sureRows.length === 2 ? "دفعتين" : `${sureRows.length} دفعات`}، وما يتغير عليك شي` : opportunities.length > 0 ? "بدون ما تتنازل عن شي" : "من الأسعار اللي عندنا"}
+              {/* Under it, in a few words: all of it asks nothing of him, or how much of it does, or none of it. */}
+              <span className="mt-1 block text-[13px] leading-[1.7] text-ink-soft" data-testid="subs-saving-note">
+                {opportunities.length === 0 ? (
+                  "من الأسعار اللي عندنا"
+                ) : moreTotal <= 0 ? (
+                  `من ${sureRows.length === 1 ? "دفعة وحدة" : sureRows.length === 2 ? "دفعتين" : `${sureRows.length} دفعات`}، وما يتغير عليك شي`
+                ) : savingTotal > 0 ? (
+                  <>
+                    بالسنة، منها <b className="num text-ink">{money(savingTotal)}</b> بدون ما تتنازل عن شي
+                  </>
+                ) : (
+                  "بالسنة، ببدائل فيها فرق"
+                )}
               </span>
             </button>
             <button type="button" onClick={() => goTo("commitments")} className="focus-ring rounded-se-[30px] border-s border-ink/[0.08] px-3 pb-3 pt-5 text-center" data-testid="hero-monthly">
@@ -391,11 +407,6 @@ function SubscriptionsPage() {
               </span>
             </button>
           </div>
-          {moreTotal > 0 && (
-            <p className="border-t border-ink/[0.08] px-4 py-2.5 text-center text-[13px] leading-[1.8] text-ink-soft" data-testid="subs-more" data-value={Math.round(moreTotal)}>
-              ومعها لغاية <b className="num text-ink">{money(moreTotal)}</b> بالسنة لو قبلت بدائل فيها فرق.
-            </p>
-          )}
           <button type="button" onClick={() => goTo("commitments")} className="focus-ring flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-b-[30px] border-t border-ink/[0.08] text-[13px] font-bold text-brand-deep" data-testid="hero-down">
             شوف التزاماتك وبدائلها الأرخص <ArrowDown className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -447,7 +458,7 @@ function SubscriptionsPage() {
             <h2 className="text-[20px] font-extrabold text-ink">
               فيها توفير لو قبلت فرق <span className="num text-ink-faint">({tradeRows.length})</span>
             </h2>
-            <p className="mt-1 text-[13px] leading-[1.8] text-ink-soft">{full ? "باقة أصغر أو خدمة ثانية. الفرق مكتوب عند كل وحدة، وما حسبناها في الرقم اللي فوق." : "باقة أصغر أو خدمة ثانية، وما حسبناها في الرقم اللي فوق."}</p>
+            <p className="mt-1 text-[13px] leading-[1.8] text-ink-soft">{full ? "باقة أصغر أو خدمة ثانية، والفرق مكتوب عند كل وحدة. توفيرها داخل الرقم اللي فوق." : "باقة أصغر أو خدمة ثانية. توفيرها داخل الرقم اللي فوق."}</p>
           </div>
           {tradeRows.map(full ? offer : lockedOffer)}
         </section>

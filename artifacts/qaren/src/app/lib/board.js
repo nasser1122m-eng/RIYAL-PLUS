@@ -71,8 +71,10 @@ export function boardOf({ page, subs, alternatives, user }) {
   }
   steps.sort((a, b) => Number(b.sure) - Number(a.sure) || b.year - a.year);
   const sure = steps.filter((step) => step.sure);
-  // The full figure: what is still to bring back, with what the steps he took already do.
-  const whole = totals.year + gains.year;
+  // The full figure: everything still to bring back (lib/journey.js, wholeYear: the steps that ask nothing of him
+  // and the ones that ask him to accept a difference), with what the steps he took already do. 2 Jan 2027, the
+  // owner: the figure stood at what asks nothing of him, and read 0 over commitments that save thousands.
+  const whole = totals.wholeYear + gains.year;
   const hasMine = (page.use?.pay ?? []).some((row) => row.slug);
 
   return {
@@ -84,8 +86,10 @@ export function boardOf({ page, subs, alternatives, user }) {
     steps,
     sure,
     whole,
-    amount: { year: whole, month: perMonth(whole) },
-    progress: { done: gains.rows.length, total: gains.rows.length + sure.length, year: gains.year, month: perMonth(gains.year) },
+    // `upTo`: part of the figure asks him to accept a difference, so it is worded «لغاية»; `sure` is the rest.
+    amount: { year: whole, month: perMonth(whole), upTo: totals.moreYear > 0, sure: totals.year + gains.year },
+    // Every step counts towards the figure now, so every step counts in the bar.
+    progress: { done: gains.rows.length, total: gains.rows.length + steps.length, year: gains.year, month: perMonth(gains.year) },
     nothingYet: !page.hasSpend && active.length === 0,
     pay: { mine: page.use?.pay ?? [], ours: best?.pay ?? [], hasMine, both: Boolean(page.cards?.length > 0 && best?.counted && best?.better), custom: Boolean(best?.custom) },
   };

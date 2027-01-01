@@ -44,11 +44,13 @@ export default function HomeBoard({ amount, progress, period, onPeriod, payFrom,
         <div className="rph-primary">
           <section className="rph-hero" aria-labelledby="rph-figure" data-testid="home-figure">
             <img className="rph-orb" src={COIN} alt="" />
-            <h1 className="rph-label" id="rph-figure">
-              توفيرك المتوقّع
+            {/* 2 Jan 2027: the figure holds every saving he can take, so where part of it asks him to accept a
+                difference (a smaller plan, another gym) it is worded as a ceiling. The split is one tap away. */}
+            <h1 className="rph-label" id="rph-figure" data-testid="home-label" data-upto={amount.upTo ? "1" : "0"}>
+              {amount.upTo ? "تقدر توفّر لغاية" : "توفيرك المتوقّع"}
             </h1>
             {/* A figure of seven characters or more («100,000») is set smaller, so it stays beside the coin. */}
-            <p className={plain(shown).length > 6 ? "rph-num rph-num-long" : "rph-num"} data-testid="home-amount" data-month={amount.month} data-year={amount.year} data-value={shown}>
+            <p className={plain(shown).length > 6 ? "rph-num rph-num-long" : "rph-num"} data-testid="home-amount" data-month={amount.month} data-year={amount.year} data-sure={amount.sure ?? amount.year} data-value={shown}>
               <bdi>{plain(shown)}</bdi> <span>ريال</span>
             </p>
             <div className="rph-switch" role="group" aria-label="الرقم بالشهر أو بالسنة">
