@@ -27,6 +27,7 @@ import {
   securityHeaders,
 } from "./middlewares/publicSafety";
 import { clientAddress } from "./middlewares/clientAddress";
+import { registerApplePayDomain } from "./applePayDomain";
 
 const app: Express = express();
 app.disable("x-powered-by");
@@ -61,6 +62,8 @@ app.use(
 app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
 
 app.use(securityHeaders);
+// Apple and Moyasar must be able to fetch the proof before sign-in or SPA routing.
+registerApplePayDomain(app);
 app.use(
   cors({
     credentials: true,
