@@ -12,12 +12,13 @@
 // he ends with. The kinds of return (two of them «قريباً») moved under the answer's own parts.
 //
 // 1 Jan 2027, the owner: «now lets do 1,4», then «abn» to the table of what the banks' pages say. A points card
-// whose bank publishes what a point pays in cash is suggested beside the cashback cards, and says so beside its
-// figure; each card carries what its bank's page says about who can take it («للقبول»), and that the salary it
-// asks for is not published; and «مسبقة الدفع فقط» is a third thing he can ask of the suggestion.
+// whose bank publishes what a point pays in cash is suggested beside the cashback cards, with the word «نقاط»
+// beside its bank; what each bank's page says about who can take a card is under the card's «الشرح» (the same
+// evening, the owner: «too much explaintion under every cards», so none of it is on the card's face); and
+// «مسبقة الدفع فقط» is a third thing he can ask of the suggestion.
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
-import { ArrowLeftRight, Check, ChevronDown, CreditCard, ExternalLink, Info, Landmark, Pencil, Plus, Search, Sparkles, Trash2, UserCheck, WifiOff } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, CreditCard, ExternalLink, Info, Landmark, Pencil, Plus, Search, Sparkles, Trash2, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import Count from "@/app/components/Count";
 import GotBack from "@/app/components/GotBack";
@@ -219,7 +220,7 @@ const WANTS = [
   { id: "free", label: "بدون رسوم سنوية" },
   { id: "one", label: "بطاقة وحدة تكفيني" },
   // 1 Jan 2027 (the owner's «abn»): for someone a bank refused a credit card. A prepaid card is loaded with his
-  // own money, so it asks for no credit limit; what each one does ask for is said on the card («للقبول»).
+  // own money, so it asks for no credit limit; what each one does ask for is said under its «الشرح».
   { id: "prepaid", label: "مسبقة الدفع فقط", hint: "تشحنها من رصيدك" },
 ];
 
@@ -234,18 +235,24 @@ const earnText = (perRiyal) => {
 /** «كل 3 أشهر»: how often a block of points fills. */
 const everyText = (months) => (months <= 1 ? "كل شهر" : months === 2 ? "كل شهرين" : months <= 10 ? `كل ${months} أشهر` : `كل ${months} شهر`);
 /**
- * The months a block takes to fill on what this card returns a month, rounded up. The card's figure is a whole
- * riyal, so at the edge it can say a month more than it is: a card is only suggested when a year fills a block
- * (lib/cards-engine.js, BLOCK_MONTHS), and the answer never says longer than that.
+ * The months a block of points takes to fill on what the card returns a month, rounded up. The card's figure is a
+ * whole riyal, so at the edge it can say a month more than it is: a card is only suggested when a year fills a
+ * block (lib/cards-engine.js, BLOCK_MONTHS), and the answer never says longer than that.
  */
-const blockEvery = (card) => Math.min(BLOCK_MONTHS, Math.max(1, Math.ceil((card.points.block * card.points.sar) / card.gain)));
+const blockEvery = (points, gain) => Math.min(BLOCK_MONTHS, Math.max(1, Math.ceil((points.block * points.sar) / gain)));
 
 /** A points card counted in cash: what a riyal earns, what a point pays, and the bank's page that says so. */
-function PointsHow({ points, issuer }) {
+function PointsHow({ points, issuer, gain = 0 }) {
   return (
-    <p data-testid="points-how">
+    <p data-testid="points-how" data-percent={points.percent}>
       <span className="font-bold text-ink">النقاط:</span> {earnText(points.per_riyal)} من «{points.program}»، والنقطة تسوى <span className="num">{points.sar}</span> ر.س لما تحوّلها نقد ({points.how}).{" "}
       {points.note ? `${points.note} ` : ""}
+      {/* A bank that cashes points a block at a time: how often a block fills on what he puts on this card. */}
+      {points.block && gain > 0 ? (
+        <span data-testid="points-block" data-months={blockEvery(points, gain)}>
+          على صرفك تكمّل <span className="num">{Number(points.block).toLocaleString("en-US")}</span> نقطة {everyText(blockEvery(points, gain))} تقريباً.{" "}
+        </span>
+      ) : null}
       {points.zero_note}
       {points.source ? (
         <>
@@ -673,21 +680,11 @@ function CardsPage() {
                       </p>
                     </div>
                   </div>
-                  {/* 1 Jan 2027: a points card among the riyal answers says, in sight, that its figure is points
-                      counted as cash at the bank's own price, and what that comes to. */}
-                  {!miles && card.points && (
-                    <p className="mt-3 rounded-[16px] bg-[#FFF6DC] px-3.5 py-2 text-[13px] leading-[1.8] text-[#8A5A00]" data-testid="points-cash" data-sar={card.points.sar} data-percent={card.points.percent}>
-                      تعطيك نقاط «{card.points.program}». حسبناها نقد بسعر البنك: <b className="num">{card.points.percent}</b> ريال من كل 100، وبدون البنزين والفواتير.
-                      {/* A bank that cashes points a block at a time: how much a block is, and how often it fills on
-                          what he puts on this card (rounded up, so never sooner than it is). */}
-                      {card.points.block && card.gain > 0 ? (
-                        <span data-testid="points-block" data-months={blockEvery(card)}>
-                          {" "}
-                          تنصرف لك <b className="num">{money(Math.round(card.points.block * card.points.sar))}</b> كل ما جمعت <span className="num">{Number(card.points.block).toLocaleString("en-US")}</span> نقطة: على صرفك {everyText(blockEvery(card))} تقريباً.
-                        </span>
-                      ) : null}
-                    </p>
-                  )}
+                  {/* 1 Jan 2027, 18:30, the owner on the pictures of this build: «WHY THERE ARE TOO MUCH EXPLAINTION UNDER
+                      EVERY CARDS THAT EXACTLY AGAINST WHAT I WANT». A card's face is its name, what it returns, its bank
+                      and fee, and where to pay with it. That its points are counted as cash, and who its bank says
+                      can take it, are said under «الشرح» and nowhere on the face; a points card keeps the one word
+                      «نقاط» beside its bank. */}
                   {card.cats.length > 0 && (
                     <div className="mt-3 flex flex-wrap items-center gap-1.5" data-testid="pay-with">
                       <span className="text-[13px] font-bold text-ink-soft">ادفع فيها:</span>
@@ -700,16 +697,6 @@ function CardsPage() {
                         );
                       })}
                     </div>
-                  )}
-                  {/* 1 Jan 2027: who the bank says can take it, as its page publishes it, and that the salary it
-                      asks for is not published. A card whose page we have not read says nothing here. */}
-                  {card.accept && (
-                    <p className="mt-2.5 flex items-start gap-1.5 text-[13px] leading-[1.8] text-ink-soft" data-testid="accept" data-salary={card.accept.salary}>
-                      <UserCheck className="mt-[5px] h-3.5 w-3.5 shrink-0 text-ink-faint" aria-hidden="true" />
-                      <span>
-                        <b className="font-bold text-ink">للقبول:</b> {card.accept.line}
-                      </span>
-                    </p>
                   )}
                   {/* 23 Dec 2026, the owner: a direct link with each suggestion, and its explanation folded under a
                       button. The link is the card's own page at its bank, not the bank's shared form; the explanation is the sum behind the
@@ -748,7 +735,7 @@ function CardsPage() {
                         محسوبة على {card.points ? "نقاطها" : "نِسبها"} المنشورة في صفحة البنك{card.seenOn ? `، وآخر قراءة لها ${fmtDate(card.seenOn, { year: "numeric" })}` : ""}. {card.points ? "باقي شروطها ما راجعناها كلها" : "شروطها التفصيلية ما راجعناها بعد"}، فتأكد منها في صفحة البنك.
                       </p>
                     )}
-                    {!miles && card.points && <PointsHow points={card.points} issuer={card.issuer} />}
+                    {!miles && card.points && <PointsHow points={card.points} issuer={card.issuer} gain={card.gain} />}
                     {card.accept && (
                       <p data-testid="accept-full">
                         <span className="font-bold text-ink">شروط القبول حسب البنك:</span> {card.accept.full}
@@ -905,7 +892,7 @@ function CardsPage() {
                           {!miles && used?.sum?.length > 0 && (
                             <Explain>
                               <Sum rows={used.sum} gain={used.gain} fee={used.annual_fee} feeRead={used.fee_read} feeKnown={used.fee_known !== false} mine />
-                              {card.points && <PointsHow points={card.points} issuer={card.issuer} />}
+                              {card.points && <PointsHow points={card.points} issuer={card.issuer} gain={used.gain} />}
                               {used.note ? (
                                 <p data-testid="my-terms">
                                   <span className="font-bold text-ink">شروط البنك:</span> {used.note} قرأناها من صفحة البنك {fmtDate(used.readOn, { year: "numeric" })}.

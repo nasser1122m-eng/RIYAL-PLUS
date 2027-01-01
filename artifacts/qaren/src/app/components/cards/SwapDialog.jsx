@@ -13,10 +13,10 @@ const feeOf = (card) => (card.fee_known === false ? "الرسوم غير منش�
 const kindsOf = (keys) => keys.slice(0, 3).map((key) => categoryMeta(key).label).join("، ");
 // A prepaid card is said to be one, unless its own name already says so.
 const prepaidOf = (card) => (card.prepaid && !String(card.name).includes("مسبقة الدفع") ? " · مسبقة الدفع" : "");
-// 1 Jan 2027 (the owner's «abn»): a points card counted as cash is named as one, and each row says what its bank's
-// page asks of whoever takes it, because this is where someone a bank refused chooses the next card.
+// 1 Jan 2027 (the owner's «abn»): a points card counted as cash is named as one, with the one word «نقاط». What
+// its bank asks of whoever takes it is under the card's «الشرح» once he picks it: a line of it on every row here
+// was, in the owner's words the same evening, «too much explaintion under every cards».
 const pointsOf = (card) => (card.points ? " · نقاط" : "");
-const acceptOf = (card) => (card.accept ? card.accept.short ?? "صفحة البطاقة ما تذكر شروط قبولها" : null);
 
 /** `card` is the suggested card he is changing, `net` what the cards leave him now, `other` the card that stays (or null). */
 export default function SwapDialog({ card, net = 0, other = null, onClose, onPick, onAlone }) {
@@ -47,11 +47,6 @@ export default function SwapDialog({ card, net = 0, other = null, onClose, onPic
                   {pointsOf(one)} · {feeOf(one)}
                 </span>
                 {one.cats.length > 0 && <span className="block text-[13px] leading-[1.7] text-ink-soft">تدفع فيها: {kindsOf(one.cats)}</span>}
-                {acceptOf(one) && (
-                  <span className="block text-[13px] leading-[1.7] text-ink-soft" data-testid="swap-accept">
-                    للقبول: {acceptOf(one)}
-                  </span>
-                )}
               </span>
               <span className="shrink-0 text-end">
                 <b className="num block whitespace-nowrap text-[17px] font-black text-ink">{money(one.net)}</b>
@@ -78,7 +73,7 @@ export default function SwapDialog({ card, net = 0, other = null, onClose, onPic
             ما لقينا بطاقة ثانية بشروطك تزيد اللي يرجع لك. جرّب تختار بنوك أكثر، أو تشيل شرط.
           </p>
         )}
-        <p className="text-[13px] leading-[1.8] text-ink-faint">أرقام تقديرية من النِّسب اللي تنشرها البنوك. القبول والعائد حسب شروط البنك. والراتب المطلوب أغلب صفحات البطاقات ما تذكره، فاسأل البنك قبل ما تقدّم.</p>
+        <p className="text-[13px] leading-[1.8] text-ink-faint">أرقام تقديرية من النِّسب اللي تنشرها البنوك. القبول والعائد حسب شروط البنك.</p>
       </DialogContent>
     </Dialog>
   );
