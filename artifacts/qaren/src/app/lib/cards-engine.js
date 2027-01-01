@@ -136,6 +136,39 @@ export const feesMonthly = (list) => list.reduce((sum, card) => sum + Number(car
 export const MAX_CARDS = 2;
 
 /**
+ * The cards a suggestion is made from, for one kind of return and what he asks of it.
+ *
+ * 29 Dec 2026, the owner: «the two checks where he wants cards without annual fees and 1 card is enough».
+ * `wants.free` leaves out every card with a yearly fee (`wants.one` is the number of cards, not the pool).
+ *
+ * 31 Dec 2026, the owner: «Treat null as "not published", not zero». A card whose bank publishes no yearly fee
+ * (`fee_known: false`) is not suggested: what it leaves him after its fee cannot be said, and it is not a card
+ * «بدون رسوم سنوية» either. A card for companies (`audience: "business"`) is not suggested to a person.
+ *
+ * 1 Jan 2027, the owner: «people cant shose the banks they want the cards from, they cant look for other options
+ * when the banks refuse to give this cards». `wants.banks` names the banks he wants cards from (bank slugs; none
+ * means every bank), and `wants.skip` the cards he set aside (card slugs): the bank refused him, or he does not
+ * want them. A card set aside is never offered again until he brings it back.
+ */
+export function poolOf(catalog, kind = "cashback", wants = {}) {
+  const banks = Array.isArray(wants.banks) && wants.banks.length ? new Set(wants.banks) : null;
+  const skip = new Set(Array.isArray(wants.skip) ? wants.skip : []);
+  return catalog.filter(
+    (card) =>
+      card.reward_kind === kind &&
+      card.riyal_known &&
+      card.is_active !== false &&
+      card.fee_known !== false &&
+      card.audience !== "business" &&
+      card.card_type !== "debit" &&
+      RATE_KEYS.some((key) => rateOf(card, key) > 0) &&
+      !(wants.free && Number(card.annual_fee || 0) > 0) &&
+      !(banks && !banks.has(card.bank_slug)) &&
+      !skip.has(card.slug),
+  );
+}
+
+/**
  * Up to MAX_CARDS cards of one kind of return that leave him the most a month after their fees, each one earning
  * its place.
  *
@@ -145,23 +178,9 @@ export const MAX_CARDS = 2;
  * more look: a card is swapped for another, or dropped, whenever the wallet then leaves a riyal more.
  */
 export function suggestWallet(catalog, monthly, caps, kind = "cashback", wants = {}) {
-  // 29 Dec 2026, the owner: «the two checks where he wants cards without annual fees and 1 card is enough».
-  // `wants.free` leaves out every card with a yearly fee; `wants.one` makes the suggestion a single card.
+  // `wants.one` makes the suggestion a single card; the rest of what he asks decides the pool (poolOf).
   const most = wants.one ? 1 : MAX_CARDS;
-  // 31 Dec 2026, the owner: «Treat null as "not published", not zero». A card whose bank publishes no yearly fee
-  // (`fee_known: false`) is not suggested: what it leaves him after its fee cannot be said, and it is not a card
-  // «بدون رسوم سنوية» either. A card for companies (`audience: "business"`) is not suggested to a person.
-  const pool = catalog.filter(
-    (card) =>
-      card.reward_kind === kind &&
-      card.riyal_known &&
-      card.is_active !== false &&
-      card.fee_known !== false &&
-      card.audience !== "business" &&
-      card.card_type !== "debit" &&
-      RATE_KEYS.some((key) => rateOf(card, key) > 0) &&
-      !(wants.free && Number(card.annual_fee || 0) > 0),
-  );
+  const pool = poolOf(catalog, kind, wants);
   const seen = new Map();
   const net = (list) => {
     if (!list.length) return 0;
@@ -217,6 +236,57 @@ export function suggestWallet(catalog, monthly, caps, kind = "cashback", wants =
   best = polish(best);
   // A card that ends with nothing put on it is not suggested, and neither is a wallet that leaves him nothing.
   return net(best) >= 1 ? best : [];
+}
+
+/**
+ * «بدّلها» (1 Jan 2027, the owner: «they cant look for other options when the banks refuse to give this cards»,
+ * and «if they will change the suggested cards how can they optimze based on the spending categuries»): the
+ * cards that can take one card's place in a wallet while the others stay, the one that leaves him the most
+ * first. Each row says what the wallet then leaves a month (`net`), what the new card itself pays (`gain`) and
+ * the kinds that would go on it, the biggest first (`keys`), so he chooses by where he spends; the split is the
+ * wallet's own (allocate), worked out again for every candidate. A card that would have nothing put on it, or
+ * that costs the wallet more than it adds, is not offered. `alone` is what the other cards leave without any
+ * card in its place (null when the card is the only one).
+ */
+export function swapsFor(catalog, monthly, caps, kind, wants, wallet, slug, limit = 8) {
+  const rest = wallet.filter((card) => card.slug !== slug);
+  const taken = new Set(wallet.map((card) => card.slug));
+  const netOf = (list) => (list.length ? allocate(list, monthly, caps).total - feesMonthly(list) : 0);
+  const alone = netOf(rest);
+  const rows = [];
+  for (const card of poolOf(catalog, kind, wants)) {
+    if (taken.has(card.slug)) continue;
+    const list = [...rest, card];
+    const used = allocate(list, monthly, caps);
+    const own = used.rows.filter((row) => row.slug === card.slug).sort((a, b) => b.gain - a.gain);
+    const gain = own.reduce((sum, row) => sum + row.gain, 0);
+    const net = used.total - feesMonthly(list);
+    if (gain <= 0 || net < 1 || net < alone + 1) continue;
+    rows.push({ card, net, gain, keys: own.map((row) => row.key) });
+  }
+  rows.sort((a, b) => b.net - a.net || String(a.card.slug).localeCompare(String(b.card.slug)));
+  return { rows: rows.slice(0, limit), alone: rest.length ? alone : null };
+}
+
+/**
+ * The banks he can choose between, each with what its own best cards leave him a month on his spending (the
+ * wallet the engine would suggest from that bank alone, under the rest of what he asks), the most first. A bank
+ * whose cards would leave him nothing is listed with 0, so he sees why choosing it alone gives no suggestion.
+ */
+export function banksOf(catalog, monthly, caps, kind = "cashback", wants = {}) {
+  const open = { ...wants, banks: [] };
+  const byBank = new Map();
+  for (const card of poolOf(catalog, kind, open)) {
+    const one = byBank.get(card.bank_slug) || { slug: card.bank_slug, name: card.issuer, list: [] };
+    one.list.push(card);
+    byBank.set(card.bank_slug, one);
+  }
+  return [...byBank.values()]
+    .map((bank) => {
+      const picked = suggestWallet(bank.list, monthly, caps, kind, open);
+      return { slug: bank.slug, name: bank.name, cards: bank.list.length, net: picked.length ? allocate(picked, monthly, caps).total - feesMonthly(picked) : 0 };
+    })
+    .sort((a, b) => b.net - a.net || String(a.slug).localeCompare(String(b.slug)));
 }
 
 /** The kinds he pays for at a till or a checkout, in the order «وين أدفع؟» shows them. */

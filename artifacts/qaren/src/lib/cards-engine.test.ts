@@ -4,7 +4,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error the engine is plain JavaScript
-import { PLACE_KEYS, allocate, feesMonthly, payGuide, suggestWallet } from "../app/lib/cards-engine.js";
+import { PLACE_KEYS, allocate, banksOf, feesMonthly, payGuide, poolOf, suggestWallet, swapsFor } from "../app/lib/cards-engine.js";
 // @ts-expect-error plain JavaScript
 import { CARD_TERMS } from "../app/lib/card-terms.js";
 
@@ -245,5 +245,155 @@ describe("the cards engine: what he asks of the suggestion", () => {
 
   it("suggests nothing when every card that pays has a fee", () => {
     assert.deepEqual(suggestWallet([paid], monthly, {}, "cashback", { free: true }), []);
+  });
+});
+
+// 1 Jan 2027, the owner: «people cant shose the banks they want the cards from, they cant look for other options
+// when the banks refuse to give this cards, also if they will change the suggested cards how can they optimze
+// based on the spending categuries».
+describe("the cards engine: his banks, and the cards he sets aside", () => {
+  const grocer = card("a-grocer", { groceries: 5, dining: 1, other: 0.5 }, 120, { bank_slug: "bank-a", issuer: "A" });
+  const diner = card("b-diner", { dining: 6, other: 1 }, 0, { bank_slug: "bank-b", issuer: "B" });
+  const flat = card("c-flat", 1.5, 0, { bank_slug: "bank-c", issuer: "C" });
+  const plain = card("a-plain", 1.2, 0, { bank_slug: "bank-a", issuer: "A" });
+  const catalog = [grocer, diner, flat, plain];
+  const monthly = spend({ groceries: 3000, dining: 2000, other: 1000 });
+  const left = (list: any[]) => Math.round((allocate(list, monthly, {}).total - feesMonthly(list)) * 100) / 100;
+  const slugs = (list: any[]) => list.map((one) => one.slug).sort();
+
+  it("with no bank chosen, the cards of every bank can be suggested", () => {
+    assert.deepEqual(slugs(suggestWallet(catalog, monthly, {}, "cashback", {})), ["a-grocer", "b-diner"]);
+    assert.deepEqual(slugs(suggestWallet(catalog, monthly, {}, "cashback", { banks: [] })), ["a-grocer", "b-diner"]);
+  });
+
+  it("with banks chosen, only their cards are suggested", () => {
+    const one = suggestWallet(catalog, monthly, {}, "cashback", { banks: ["bank-a"] });
+    assert.ok(one.length > 0 && one.every((item: any) => item.bank_slug === "bank-a"));
+    const two = suggestWallet(catalog, monthly, {}, "cashback", { banks: ["bank-b", "bank-c"] });
+    assert.deepEqual(slugs(two), ["b-diner", "c-flat"]);
+    assert.ok(left(two) <= left(suggestWallet(catalog, monthly, {}, "cashback", {})), "fewer banks never leave him more");
+  });
+
+  it("a bank with no card for him gives no suggestion, not another bank's card", () => {
+    assert.deepEqual(suggestWallet(catalog, monthly, {}, "cashback", { banks: ["bank-z"] }), []);
+  });
+
+  it("a card set aside is not suggested again, and the next best takes its place", () => {
+    const got = suggestWallet(catalog, monthly, {}, "cashback", { skip: ["a-grocer"] });
+    assert.ok(!got.some((item: any) => item.slug === "a-grocer"));
+    assert.deepEqual(slugs(got), ["b-diner", "c-flat"]);
+    assert.deepEqual(suggestWallet(catalog, monthly, {}, "cashback", { skip: catalog.map((item) => item.slug) }), []);
+  });
+
+  it("his wishes hold together: his banks, no yearly fee, one card", () => {
+    const got = suggestWallet(catalog, monthly, {}, "cashback", { banks: ["bank-a"], free: true, one: true });
+    assert.deepEqual(slugs(got), ["a-plain"]);
+  });
+
+  it("the pool is what a suggestion is made from, and nothing else", () => {
+    const closed = card("closed", 9, 0, { bank_slug: "bank-a", is_active: false });
+    const unknown = card("unknown-fee", 9, 0, { bank_slug: "bank-a", fee_known: false });
+    const company = card("company", 9, 0, { bank_slug: "bank-a", audience: "business" });
+    const debit = card("debit", 9, 0, { bank_slug: "bank-a", card_type: "debit" });
+    const miles = card("miles", 9, 0, { bank_slug: "bank-a", reward_kind: "miles", riyal_known: false });
+    const pool = poolOf([...catalog, closed, unknown, company, debit, miles], "cashback", {});
+    assert.deepEqual(slugs(pool), ["a-grocer", "a-plain", "b-diner", "c-flat"]);
+    assert.deepEqual(slugs(poolOf(catalog, "cashback", { free: true, banks: ["bank-a", "bank-c"], skip: ["c-flat"] })), ["a-plain"]);
+  });
+});
+
+describe("the cards engine: «بدّلها»", () => {
+  const grocer = card("a-grocer", { groceries: 5, dining: 1, other: 0.5 }, 120, { bank_slug: "bank-a", issuer: "A" });
+  const diner = card("b-diner", { dining: 6, other: 1 }, 0, { bank_slug: "bank-b", issuer: "B" });
+  const flat = card("c-flat", 1.5, 0, { bank_slug: "bank-c", issuer: "C" });
+  const plain = card("a-plain", 1.2, 0, { bank_slug: "bank-a", issuer: "A" });
+  const costly = card("d-costly", 1.6, 2400, { bank_slug: "bank-d", issuer: "D" }); // pays a little more than it costs nobody
+  const fuel = card("e-fuel", { fuel: 10 }, 0, { bank_slug: "bank-e", issuer: "E" }); // pays only where he spends nothing
+  const catalog = [grocer, diner, flat, plain, costly, fuel];
+  const monthly = spend({ groceries: 3000, dining: 2000, other: 1000 });
+  const left = (list: any[]) => allocate(list, monthly, {}).total - feesMonthly(list);
+  const wallet = suggestWallet(catalog, monthly, {}, "cashback", {});
+
+  it("offers the cards that can take a card's place while the other stays, the best first", () => {
+    assert.deepEqual(wallet.map((one: any) => one.slug).sort(), ["a-grocer", "b-diner"]);
+    const { rows, alone } = swapsFor(catalog, monthly, {}, "cashback", {}, wallet, "a-grocer");
+    assert.deepEqual(rows.map((row: any) => row.card.slug), ["c-flat", "a-plain"]);
+    for (const row of rows) {
+      assert.ok(Math.abs(row.net - left([diner, row.card])) < 1e-9, `${row.card.slug}: the figure is not the wallet's own`);
+      assert.ok(row.net <= left(wallet) + 1e-9, `${row.card.slug} beats the suggestion it replaces a card of`);
+      assert.ok(row.net >= alone + 1, `${row.card.slug} adds nothing to the other card alone`);
+    }
+    assert.ok(Math.abs(alone - left([diner])) < 1e-9);
+  });
+
+  it("says which kinds he would pay with each, the biggest first, and what the card itself pays", () => {
+    const { rows } = swapsFor(catalog, monthly, {}, "cashback", {}, wallet, "a-grocer");
+    const row = rows.find((one: any) => one.card.slug === "c-flat");
+    // The diner keeps restaurants (6%); the flat card takes groceries and the rest (1.5% against 0 and 1%).
+    assert.deepEqual(row.keys, ["groceries", "other"]);
+    assert.equal(Math.round(row.gain * 100) / 100, 60);
+  });
+
+  it("never offers a card already in the wallet, one with nothing to put on it, or one that costs more than it adds", () => {
+    for (const slug of ["a-grocer", "b-diner"]) {
+      const got = swapsFor(catalog, monthly, {}, "cashback", {}, wallet, slug).rows.map((row: any) => row.card.slug);
+      assert.ok(!got.includes("a-grocer") && !got.includes("b-diner"), "a card of the wallet is offered");
+      assert.ok(!got.includes("e-fuel"), "a card that pays only where he spends nothing is offered");
+      assert.ok(!got.includes("d-costly"), "a card whose fee is more than it adds is offered");
+    }
+  });
+
+  it("keeps to what he asks: his banks, no yearly fee, the cards set aside", () => {
+    const banks = swapsFor(catalog, monthly, {}, "cashback", { banks: ["bank-a", "bank-b"] }, wallet, "a-grocer").rows.map((row: any) => row.card.slug);
+    assert.deepEqual(banks, ["a-plain"]);
+    const skipped = swapsFor(catalog, monthly, {}, "cashback", { skip: ["c-flat"] }, wallet, "a-grocer").rows.map((row: any) => row.card.slug);
+    assert.deepEqual(skipped, ["a-plain"]);
+  });
+
+  it("for a wallet of one card there is nothing to keep alone, and every other card that pays is offered", () => {
+    const single = suggestWallet(catalog, monthly, {}, "cashback", { one: true });
+    const { rows, alone } = swapsFor(catalog, monthly, {}, "cashback", { one: true }, single, single[0].slug);
+    assert.equal(alone, null);
+    assert.ok(rows.length >= 3 && rows.every((row: any, index: number) => index === 0 || rows[index - 1].net >= row.net));
+    assert.ok(rows.every((row: any) => row.card.slug !== single[0].slug));
+  });
+
+  it("lists no more than it is asked for", () => {
+    assert.equal(swapsFor(catalog, monthly, {}, "cashback", {}, wallet, "a-grocer", 1).rows.length, 1);
+  });
+});
+
+describe("the cards engine: the banks he chooses between", () => {
+  const grocer = card("a-grocer", { groceries: 5, dining: 1, other: 0.5 }, 120, { bank_slug: "bank-a", issuer: "A" });
+  const diner = card("b-diner", { dining: 6, other: 1 }, 0, { bank_slug: "bank-b", issuer: "B" });
+  const flat = card("c-flat", 1.5, 0, { bank_slug: "bank-c", issuer: "C" });
+  const plain = card("a-plain", 1.2, 0, { bank_slug: "bank-a", issuer: "A" });
+  const fuel = card("e-fuel", { fuel: 10 }, 0, { bank_slug: "bank-e", issuer: "E" });
+  const catalog = [grocer, diner, flat, plain, fuel];
+  const monthly = spend({ groceries: 3000, dining: 2000, other: 1000 });
+  const left = (list: any[]) => (list.length ? allocate(list, monthly, {}).total - feesMonthly(list) : 0);
+
+  it("lists each bank once with its cards counted, the one that leaves him the most first", () => {
+    const banks = banksOf(catalog, monthly, {}, "cashback", {});
+    assert.deepEqual(banks.map((bank: any) => [bank.slug, bank.name, bank.cards]), [["bank-a", "A", 2], ["bank-b", "B", 1], ["bank-c", "C", 1], ["bank-e", "E", 1]]);
+    assert.ok(banks.every((bank: any, index: number) => index === 0 || banks[index - 1].net >= bank.net));
+  });
+
+  it("a bank's figure is what choosing that bank alone gives him", () => {
+    for (const bank of banksOf(catalog, monthly, {}, "cashback", {})) {
+      const alone = suggestWallet(catalog, monthly, {}, "cashback", { banks: [bank.slug] });
+      assert.ok(Math.abs(bank.net - left(alone)) < 1e-9, `${bank.slug}: ${bank.net} against ${left(alone)}`);
+    }
+  });
+
+  it("a bank whose cards leave him nothing is listed with nothing", () => {
+    assert.equal(banksOf(catalog, monthly, {}, "cashback", {}).find((bank: any) => bank.slug === "bank-e").net, 0);
+  });
+
+  it("the list is not narrowed by the banks he already chose, and it follows his other wishes", () => {
+    assert.equal(banksOf(catalog, monthly, {}, "cashback", { banks: ["bank-b"] }).length, 4);
+    const free = banksOf(catalog, monthly, {}, "cashback", { free: true });
+    assert.equal(free.find((bank: any) => bank.slug === "bank-a").cards, 1);
+    assert.ok(!banksOf(catalog, monthly, {}, "cashback", { skip: ["b-diner"] }).some((bank: any) => bank.slug === "bank-b"));
   });
 });

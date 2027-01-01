@@ -14,8 +14,11 @@ import { placeCategory } from "@/lib/pay-here";
 
 const n = (value) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(Number(value) || 0);
 
-/** `mine` and `ours` are the guides of his own cards and of the suggested ones; `both` when the two differ. */
-export default function PayHere({ mine = [], ours = [], both = false }) {
+/**
+ * `mine` and `ours` are the guides of his own cards and of the suggested ones; `both` when the two differ.
+ * `custom`: the «suggested» cards are ones he chose himself in place of a suggestion (1 Jan 2027, «بدّلها»).
+ */
+export default function PayHere({ mine = [], ours = [], both = false, custom = false }) {
   const hasMine = mine.some((row) => row.slug);
   const [which, setWhich] = useState("mine");
   const [place, setPlace] = useState("dining");
@@ -47,7 +50,7 @@ export default function PayHere({ mine = [], ours = [], both = false }) {
         <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-full bg-[#FFF4EC] p-1.5 text-center" role="group" aria-label="أي بطاقات" data-testid="pay-which">
           {[
             { id: "mine", label: "بطاقاتي" },
-            { id: "ours", label: "اقتراح ريال+" },
+            { id: "ours", label: custom ? "اختياري" : "اقتراح ريال+" },
           ].map((option) => (
             <button
               key={option.id}
@@ -62,7 +65,7 @@ export default function PayHere({ mine = [], ours = [], both = false }) {
           ))}
         </div>
       )}
-      {!both && side === "ours" && <p className="mt-2 text-[13px] font-bold text-ink-soft">على البطاقات اللي نقترحها لك.</p>}
+      {!both && side === "ours" && <p className="mt-2 text-[13px] font-bold text-ink-soft">{custom ? "على البطاقات اللي اخترتها." : "على البطاقات اللي نقترحها لك."}</p>}
 
       <div className="mt-3 grid grid-cols-4 gap-2" role="group" aria-label="المكان">
         {guide.map((one) => {
@@ -132,7 +135,7 @@ export default function PayHere({ mine = [], ours = [], both = false }) {
           </div>
         ) : (
           <p className="text-[15px] font-bold leading-[1.8]">
-            ولا بطاقة من {side === "mine" ? "بطاقاتك" : "المقترحة"} ترجّع على «{meta.label}». ادفع بأي وحدة.
+            ولا بطاقة من {side === "mine" ? "بطاقاتك" : custom ? "اللي اخترتها" : "المقترحة"} ترجّع على «{meta.label}». ادفع بأي وحدة.
           </p>
         )}
         {row.slug && (

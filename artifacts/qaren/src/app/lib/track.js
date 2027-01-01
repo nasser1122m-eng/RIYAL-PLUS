@@ -41,6 +41,13 @@ export const PRESS_EVENTS = {
   "card-link": "ضغط رابط بنك",
   "alt-link": "ضغط رابط شركة",
   how: "فتح البدائل الأرخص",
+  // 1 Jan 2027: what a visitor asks of the cards suggestion, so the dashboard says whether these are used.
+  "want-banks": "فتح اختيار البنوك",
+  "banks-save": "طبّق اختيار البنوك",
+  "swap-open": "فتح بدائل بطاقة",
+  "swap-row": "بدّل بطاقة",
+  "swap-alone": "بدّل بطاقة",
+  "skip-back": "رجّع بطاقة مستبعدة",
 };
 
 /** An account took this browser: made just now on the sign-up page, or entered. */

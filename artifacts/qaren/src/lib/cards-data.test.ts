@@ -11,7 +11,7 @@ import { CARD_TERMS } from "../app/lib/card-terms.js";
 // @ts-expect-error plain JavaScript
 import { feeOf, toAdvisorCard } from "../app/lib/card-products.server.js";
 // @ts-expect-error the engine is plain JavaScript
-import { suggestWallet } from "../app/lib/cards-engine.js";
+import { allocate, banksOf, feesMonthly, suggestWallet, swapsFor } from "../app/lib/cards-engine.js";
 
 // The tests are bundled into a folder inside the app before they run (scripts/run-qaren-lib-tests.mjs); run
 // straight from the repository they start one or two folders higher.
@@ -135,6 +135,59 @@ describe("what the engine does with the list", () => {
           assert.notEqual(raw.cardType, "debit");
           if ((wants as any).free) assert.equal(card.annual_fee, 0, `${card.slug} has a yearly fee`);
         }
+      }
+    }
+  });
+
+  // 1 Jan 2027, the owner: «people cant shose the banks they want the cards from, they cant look for other options
+  // when the banks refuse to give this cards».
+  const open = (raw: Card) => raw.status === "active" && raw.audience !== "business" && raw.cardType !== "debit" && (raw.annualFee != null || CARD_TERMS[raw.slug]?.fee != null);
+  const left = (list: Card[], monthly: Record<string, number>) => (list.length ? allocate(list, monthly, caps).total - feesMonthly(list) : 0);
+
+  it("gives him a choice of banks, and each bank's figure is what choosing it alone gives", () => {
+    for (const monthly of shapes) {
+      const banks = banksOf(catalog, monthly, caps, "cashback", {});
+      assert.ok(banks.length >= 8, `only ${banks.length} banks to choose between`);
+      assert.equal(new Set(banks.map((bank: Card) => bank.slug)).size, banks.length);
+      const best = left(suggestWallet(catalog, monthly, caps, "cashback", {}), monthly);
+      for (const bank of banks) {
+        const alone = suggestWallet(catalog, monthly, caps, "cashback", { banks: [bank.slug] });
+        assert.ok(alone.every((card: Card) => card.bank_slug === bank.slug), `${bank.slug}: another bank's card`);
+        assert.ok(Math.abs(bank.net - left(alone, monthly)) < 1e-6, `${bank.slug}: listed ${bank.net}, gives ${left(alone, monthly)}`);
+        assert.ok(bank.net <= best + 1, `${bank.slug} alone (${bank.net}) beats the suggestion from every bank (${best})`);
+      }
+    }
+  });
+
+  it("offers other cards in a suggested card's place, each one open to a new holder, none better than the suggestion", () => {
+    for (const monthly of shapes) {
+      for (const wants of [{}, { free: true }, { one: true }]) {
+        const wallet = suggestWallet(catalog, monthly, caps, "cashback", wants);
+        const best = left(wallet, monthly);
+        for (const card of wallet) {
+          const { rows, alone } = swapsFor(catalog, monthly, caps, "cashback", wants, wallet, card.slug);
+          assert.ok(rows.length > 0 || wallet.length > 1, `${JSON.stringify(monthly)}: nothing to offer in place of ${card.slug}`);
+          for (const row of rows) {
+            assert.ok(open(bySlug.get(row.card.slug) as Card), `${row.card.slug} is offered and cannot be suggested`);
+            assert.ok(!wallet.includes(row.card), `${row.card.slug} is already suggested`);
+            assert.ok(row.net <= best + 1, `${row.card.slug} in place of ${card.slug} leaves ${row.net}, over the suggestion's ${best}`);
+            assert.ok(row.keys.length > 0 && row.keys.every((key: string) => Number((monthly as Record<string, number>)[key] || 0) > 0), `${row.card.slug}: kinds he does not spend on`);
+            if ((wants as any).free) assert.equal(row.card.annual_fee, 0);
+          }
+          if (wallet.length === 1) assert.equal(alone, null);
+        }
+      }
+    }
+  });
+
+  it("does not suggest again a card he set aside, whichever it is", () => {
+    for (const monthly of shapes) {
+      const skip: string[] = [];
+      // Set the suggestion aside five times over: each answer is made of cards not set aside before it.
+      for (let turn = 0; turn < 5; turn += 1) {
+        const wallet = suggestWallet(catalog, monthly, caps, "cashback", { skip });
+        assert.ok(wallet.every((card: Card) => !skip.includes(card.slug)), `a card set aside came back: ${wallet.map((card: Card) => card.slug)}`);
+        skip.push(...wallet.map((card: Card) => card.slug));
       }
     }
   });

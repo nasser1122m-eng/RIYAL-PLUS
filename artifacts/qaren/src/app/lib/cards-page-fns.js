@@ -7,7 +7,7 @@ import { createServerFn } from "@/app/shim/start";
 import { z } from "zod";
 import { requireUser } from "@/app/lib/auth-middleware";
 import { RATE_KEYS } from "@/app/lib/card-advisor.server";
-import { allocate, feesMonthly, payGuide, suggestWallet } from "@/app/lib/cards-engine";
+import { MAX_CARDS, allocate, banksOf, feesMonthly, payGuide, poolOf, suggestWallet, swapsFor } from "@/app/lib/cards-engine";
 import { termsOf } from "@/app/lib/card-terms";
 import { RATE_MAP, loadCardCatalog } from "@/app/lib/card-products.server";
 import { annualSpendFrom, loadTransactions } from "@/app/lib/spend.server";
@@ -23,6 +23,26 @@ const pad = (n) => String(n).padStart(2, "0");
  *  point, so only 7 were ranked, and the order of the miles cards was not reviewed. The sums below still run for
  *  both kinds, so emptying this list brings them back as they were. */
 export const REWARDS_SOON = ["points", "miles"];
+
+/** A list of names he chose (banks, cards), as kept on his device: text only, each once, no longer than `max`. */
+const namesIn = (value, max = 60) => (Array.isArray(value) ? [...new Set(value.filter((one) => typeof one === "string" && one))].slice(0, max) : []);
+
+/**
+ * Whole riyals that add up to the whole-riyal total the page shows over them: each figure is its own, rounded
+ * down or up. Rounded one by one, two cards' figures could miss the total they are added to by a riyal, and a
+ * visitor who adds them up would find the page wrong.
+ */
+function wholeTo(values, total) {
+  const out = values.map((value) => Math.floor(value));
+  let left = Math.round(total) - out.reduce((sum, value) => sum + value, 0);
+  const order = values.map((value, index) => [value - Math.floor(value), index]).sort((a, b) => b[0] - a[0]);
+  for (const [, index] of order) {
+    if (left <= 0) break;
+    out[index] += 1;
+    left -= 1;
+  }
+  return out;
+}
 
 /** The next day of the month `day` falls on, from today, and how many days away it is. */
 function nextDue(day) {
@@ -83,7 +103,9 @@ export const getCardsPage = createServerFn({ method: "GET" })
     const details = user.card_details && typeof user.card_details === "object" ? user.card_details : {};
     const mine = catalog.filter((card) => card.slug && walletSlugs.includes(card.slug));
     // `fee_known: false` is a card whose bank publishes no yearly fee: the page says so, and never «بدون رسوم».
-    const face = (card) => ({ slug: card.slug, name: card.name, issuer: card.issuer, color: card.color, image: card.image_url, annual_fee: Number(card.annual_fee || 0), fee_known: card.fee_known !== false });
+    // `prepaid`: a card loaded with his own money. It is said beside a suggested card and each card offered in its
+    // place, because to someone a bank refused a credit card it is the difference that matters.
+    const face = (card) => ({ slug: card.slug, name: card.name, issuer: card.issuer, color: card.color, image: card.image_url, annual_fee: Number(card.annual_fee || 0), fee_known: card.fee_known !== false, prepaid: card.card_type === "prepaid" });
 
     const cards = mine.map((card) => {
       const saved = details[card.slug] || {};
@@ -142,25 +164,50 @@ export const getCardsPage = createServerFn({ method: "GET" })
         return card ? { ...row, name: card.name, issuer: card.issuer, color: card.color, image: card.image_url } : row;
       });
 
-    // What he asked of the suggestion (29 Dec 2026): no yearly fee, and one card only. Kept on his device.
-    const wants = { free: Boolean(user.card_wants?.free), one: Boolean(user.card_wants?.one) };
+    // What he asked of the suggestion, kept on his device. 29 Dec 2026: no yearly fee, and one card only.
+    // 1 Jan 2027, the owner: «people cant shose the banks they want the cards from, they cant look for other
+    // options when the banks refuse to give this cards»: the banks he wants cards from (none chosen: every bank),
+    // and the cards he set aside (the bank refused him, or he does not want them).
+    const bankSlugs = new Set(catalog.map((card) => card.bank_slug));
+    const cardSlugs = new Set(catalog.map((card) => card.slug));
+    const wants = {
+      free: Boolean(user.card_wants?.free),
+      one: Boolean(user.card_wants?.one),
+      banks: namesIn(user.card_wants?.banks).filter((slug) => bankSlugs.has(slug)),
+      skip: namesIn(user.card_wants?.skip).filter((slug) => cardSlugs.has(slug)),
+    };
+    // The cards he chose himself in place of a suggested one («بدّلها»), when he did.
+    const chosen = namesIn(user.card_wants?.pick, MAX_CARDS);
+    const netOf = (list) => (list.length ? allocate(list, monthly, caps).total - feesMonthly(list) : 0);
 
-    /** The best wallet of one kind of return that is counted in riyals, as the page shows it. */
+    /** The wallet of one kind of return that is counted in riyals, as the page shows it: the engine's, or his own choice. */
     const walletOf = (kind) => {
-      const picked = suggestWallet(catalog, monthly, caps, kind, wants);
+      const suggested = suggestWallet(catalog, monthly, caps, kind, wants);
+      // His own choice stands only while each of its cards can still be suggested under what he asks: a card he
+      // then set aside, a bank he then left out, or «بدون رسوم» ticked after it, and the engine's answer returns.
+      const pool = poolOf(catalog, kind, wants);
+      const own = chosen.length > 0 && chosen.length <= (wants.one ? 1 : MAX_CARDS) ? chosen.map((slug) => pool.find((card) => card.slug === slug)) : [];
+      const same = own.length === suggested.length && own.every((card) => card && suggested.includes(card));
+      const custom = own.length > 0 && own.every(Boolean) && !same;
+      const picked = custom ? own : suggested;
       const used = allocate(picked, monthly, caps);
       const net = round(used.total - feesMonthly(picked));
-      const list = byCard(used.rows)
-        .map((one) => {
+      const gathered = byCard(used.rows);
+      // Each card's figure is a whole riyal, and together they are the wallet's own figure.
+      const whole = wholeTo(gathered.map((one) => one.gain), used.total);
+      const list = gathered
+        .map((one, index) => {
           const card = picked.find((item) => item.slug === one.slug);
           const terms = termsOf(card.slug);
+          // «بدّلها»: what can take this card's place while the other stays, and what the other leaves alone.
+          const swaps = swapsFor(catalog, monthly, caps, kind, wants, picked, card.slug);
           return {
             ...face(card),
             page_url: pageOf(card),
             terms_url: termsPageOf(card),
             apply_url: formOf(card),
             keep: walletSlugs.includes(card.slug),
-            gain: round(one.gain),
+            gain: whole[index],
             cats: one.cats.map((cat) => cat.key),
             sum: sumOf(one),
             capped: used.capped.includes(card.slug),
@@ -170,15 +217,27 @@ export const getCardsPage = createServerFn({ method: "GET" })
             readOn: terms?.readOn ?? null,
             seenOn: seenOf(card),
             fee_read: feeReadOf(card),
+            swaps: swaps.rows.map((row) => ({ ...face(row.card), net: round(row.net), gain: round(row.gain), cats: row.keys })),
+            alone: swaps.alone === null ? null : round(swaps.alone),
           };
         })
         .filter((card) => card.gain > 0);
+      // «كل بند وبطاقته»: each kind he spends on, with the card the split gave it and what comes back, the biggest
+      // spending first. The rows are whole riyals that add up to the wallet's figure over them.
+      const kinds = RATE_KEYS.filter((key) => Number(monthly[key] || 0) > 0).sort((a, b) => Number(monthly[b]) - Number(monthly[a]));
+      const planGains = wholeTo(kinds.map((key) => used.rows.find((row) => row.key === key)?.gain ?? 0), used.total);
+      const plan = kinds.map((key, index) => {
+        const row = used.rows.find((one) => one.key === key);
+        const card = row ? picked.find((item) => item.slug === row.slug) : null;
+        return { key, spend: round(monthly[key]), slug: card?.slug ?? null, name: card?.name ?? null, issuer: card?.issuer ?? null, color: card?.color ?? null, image: card?.image_url ?? null, rate: row?.rate ?? 0, gain: card ? planGains[index] : 0 };
+      });
       // 25 Dec 2026: the page sets the two wallets side by side, so each carries what it pays and what it costs a
       // month, not only what is left.
       return {
         unit: "sar",
         cards: list,
         net,
+        year: net * 12,
         gain: round(used.total),
         // What is left is the rounded figure the page already shows; the fee is said so the three add up.
         fee: round(used.total) - net,
@@ -189,6 +248,13 @@ export const getCardsPage = createServerFn({ method: "GET" })
         better: net > mineNet,
         // Where to pay with each of the suggested cards.
         pay: payOf(picked),
+        plan,
+        // True when these are the cards he chose himself; `engine` is then what ريال+ would suggest under the
+        // same wishes, so the page can say what his choice costs him and lead him back.
+        custom,
+        engine: custom ? { net: round(netOf(suggested)), names: suggested.map((card) => card.name) } : null,
+        // When he chose banks: what the suggestion from every bank would leave, under the rest of what he asks.
+        open: wants.banks.length ? round(netOf(suggestWallet(catalog, monthly, caps, kind, { ...wants, banks: [] }))) : null,
       };
     };
 
@@ -235,6 +301,13 @@ export const getCardsPage = createServerFn({ method: "GET" })
     };
 
     const best = { cashback: walletOf("cashback"), points: walletOf("points"), miles: milesBest };
+    // The banks he can choose between for the kind of return the page opens on, each with what its own best cards
+    // leave him a month. A bank he chose stays in the list even when it has no card left for him under his other
+    // wishes (no yearly fee, a card set aside), so it is named on the page and can be un-ticked.
+    const banks = banksOf(catalog, monthly, caps, "cashback", wants).map((bank) => ({ ...bank, net: round(bank.net) }));
+    for (const slug of wants.banks) {
+      if (!banks.some((bank) => bank.slug === slug)) banks.push({ slug, name: catalog.find((card) => card.bank_slug === slug)?.issuer || slug, cards: 0, net: 0 });
+    }
     const count = (kind) => catalog.filter((card) => card.reward_kind === kind && card.is_active !== false).length;
 
     return {
@@ -285,9 +358,12 @@ export const getCardsPage = createServerFn({ method: "GET" })
       },
       // The best cards for each kind of return he can choose, and how his own compare in the same unit.
       best,
+      banks,
+      // The cards he set aside, by name, so each can be brought back.
+      skipped: wants.skip.map((slug) => catalog.find((card) => card.slug === slug)).filter(Boolean).map(face),
       // How many cards of each kind the catalogue holds, and how many points cards have a published point value.
       kinds: { cashback: count("cashback"), points: count("points"), miles: count("miles"), pointsValued: catalog.filter((card) => card.reward_kind === "points" && card.riyal_known && card.is_active !== false).length },
-      wants,
+      wants: { ...wants, pick: chosen },
       // The suggested cards he said he took, if he did (lib/gains.ts).
       cardSwitch: cleanCardSwitch(user.card_switch),
       // A kind held back as «قريباً» is not opened, even for someone who chose it before it was held back.

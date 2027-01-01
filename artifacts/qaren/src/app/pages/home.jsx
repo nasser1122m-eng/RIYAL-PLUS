@@ -100,8 +100,10 @@ function HomePage() {
       key: "cards",
       to: "/cards",
       cards: best.cards,
-      title: best.cards.length === 1 ? `خذ ${best.cards[0].name}` : "خذ البطاقتين المقترحة",
-      line: best.counted ? `${money(best.net)} بالشهر بدل ${money(Math.max(0, best.mine))}` : `ترجّع ${money(best.net)} بالشهر`,
+      // 1 Jan 2027, the owner: «the preview is still bad and not clear for Rugular users». The step named no card
+      // («خذ البطاقتين المقترحة»): which two was only found by opening it. Each card is now named with its bank.
+      title: best.cards.length === 1 ? "خذ هالبطاقة" : "خذ هالبطاقتين",
+      line: best.counted ? `${money(best.net)} بالشهر بدل ${money(Math.max(0, best.mine))}` : `ترجّع ${money(best.net)} بالشهر بعد الرسوم`,
       year: totals.cardsYear,
       sure: true,
     });
@@ -128,7 +130,13 @@ function HomePage() {
           {/* It counts up the first time he sees it in a visit, and after that moves from what he last saw. */}
           <Count to={totals.year > 0 ? totals.year : gains.year} from={0} seen="home.year" format={money} />
         </p>
-        <p className="mt-2.5 text-[13px] leading-[1.8] text-white/65">
+        {/* The year's figure said by the month too: «البطاقات» speaks in months, and the two are the same money. */}
+        {totals.year > 0 && (
+          <p className="mt-3 text-[17px] font-bold" data-testid="home-month" data-value={totals.month}>
+            يعني <span className="num">{money(totals.month)}</span> كل شهر
+          </p>
+        )}
+        <p className={cn("text-[13px] leading-[1.8] text-white/65", totals.year > 0 ? "mt-1" : "mt-2.5")}>
           {nothingYet
             ? "اكتب صرفك والتزاماتك، ونحسبها لك."
             : totals.year > 0
@@ -165,8 +173,9 @@ function HomePage() {
         {totals.ownUncounted && <p className="mt-2 text-[13px] leading-[1.8] text-white/50">بطاقاتك نقاط أو أميال والبنك ما ينشر قيمتها بالريال، فحسبنا الفرق كأنها ما ترجّع ريالات.</p>}
       </section>
 
-      {/* 2 — what to type first, for someone with nothing typed yet */}
-      {(!page.hasSpend || active.length === 0) && (
+      {/* 2 — what to type first, for someone with nothing typed yet. 1 Jan 2027: once there is a step to take, the
+          step comes straight under the figure it brings back, and what is still to type goes after it. */}
+      {steps.length === 0 && (!page.hasSpend || active.length === 0) && (
         <section className="panel p-5" data-testid="home-start">
           <h2 className="text-[17px] font-extrabold text-ink">{nothingYet ? "ابدأ من هنا" : "كمّل أرقامك"}</h2>
           <div className="mt-2 divide-y divide-ink/[0.07]">
@@ -205,29 +214,32 @@ function HomePage() {
             {steps.map((step) =>
               step.cards ? (
                 // 29 Dec 2026: the cards' own pictures are the most real thing on the page, and they were 24 high.
-                // The step that offers them shows them large, with its figure beside them.
+                // 1 Jan 2027: each card is a row of its own, its picture with its name and its bank, so the step
+                // says which cards without being opened; the figure a year stays beside the step's title.
                 <Link key={step.key} to={step.to} className="focus-ring block rounded-[18px] py-3.5" data-testid="home-step" data-sure="1" data-value={step.year}>
-                  <span className="flex items-end justify-between gap-3">
-                    <span className="flex items-center ps-1.5" data-testid="step-cards">
-                      {step.cards.slice(0, 2).map((card, index) => (
-                        <Pic
-                          key={card.slug}
-                          card={card}
-                          className={cn("h-[64px] shrink-0 !rounded-[9px] drop-shadow-[0_8px_12px_rgba(56,45,54,0.28)]", step.cards.length > 1 && (index === 0 ? "-rotate-[4deg]" : "-ms-9 translate-y-1.5 rotate-[3deg]"))}
-                        />
-                      ))}
-                    </span>
-                    <span className="shrink-0 pb-0.5 text-end">
+                  <span className="flex items-start justify-between gap-3">
+                    <b className="pt-1 text-[17px] font-extrabold leading-[1.5] text-ink">{step.title}</b>
+                    <span className="shrink-0 text-end">
                       <b className="gain num ms-auto block whitespace-nowrap text-[20px] font-black">{money(step.year)}</b>
                       <span className="text-[13px] text-ink-faint">بالسنة</span>
                     </span>
                   </span>
-                  <span className="mt-3.5 flex items-center gap-3">
-                    <span className="min-w-0 flex-1">
-                      <b className="block text-[15px] font-extrabold leading-[1.5] text-ink">{step.title}</b>
-                      <span className="mt-0.5 block text-[13px] text-ink-soft">{step.line}</span>
+                  <span className="mt-2.5 block space-y-3" data-testid="step-cards">
+                    {step.cards.slice(0, 2).map((card) => (
+                      <span key={card.slug} className="flex items-center gap-3.5" data-testid="step-card" data-slug={card.slug}>
+                        <Pic card={card} className="h-[52px] shrink-0 !rounded-[8px] drop-shadow-[0_6px_10px_rgba(56,45,54,0.26)]" />
+                        <span className="min-w-0 flex-1">
+                          <b className="line-clamp-2 text-[15px] font-bold leading-[1.5] text-ink">{card.name}</b>
+                          <span className="block text-[13px] text-ink-faint">{card.issuer}</span>
+                        </span>
+                      </span>
+                    ))}
+                  </span>
+                  <span className="mt-3.5 flex items-center justify-between gap-3">
+                    <span className="min-w-0 text-[13px] text-ink-soft">{step.line}</span>
+                    <span className="flex shrink-0 items-center gap-1 text-[13px] font-bold text-brand-deep">
+                      التفاصيل والبدائل <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                     </span>
-                    <ChevronLeft className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
                   </span>
                 </Link>
               ) : (
@@ -247,6 +259,35 @@ function HomePage() {
                 <ChevronLeft className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
               </Link>
               ),
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* What is still to type, after the steps he can already take. */}
+      {steps.length > 0 && (!page.hasSpend || active.length === 0) && (
+        <section className="panel p-5" data-testid="home-start">
+          <h2 className="text-[17px] font-extrabold text-ink">{nothingYet ? "ابدأ من هنا" : "كمّل أرقامك"}</h2>
+          <div className="mt-2 divide-y divide-ink/[0.07]">
+            {!page.hasSpend && (
+              <Link to="/cards" className={row} data-testid="home-add-spend">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-brand-soft text-brand-deep"><CreditCard className="h-5 w-5" aria-hidden="true" /></span>
+                <span className="min-w-0 flex-1">
+                  <b className="block text-[15px] font-extrabold text-ink">اكتب صرفك بالشهر</b>
+                  <span className="text-[13px] text-ink-soft">منه نعرف أفضل بطاقة لك</span>
+                </span>
+                <ChevronLeft className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
+              </Link>
+            )}
+            {active.length === 0 && (
+              <Link to="/subscriptions" className={row} data-testid="home-add-subs">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-brand-soft text-brand-deep"><Repeat className="h-5 w-5" aria-hidden="true" /></span>
+                <span className="min-w-0 flex-1">
+                  <b className="block text-[15px] font-extrabold text-ink">أضف التزاماتك</b>
+                  <span className="text-[13px] text-ink-soft">جوال، نت، اشتراكات، نادي</span>
+                </span>
+                <ChevronLeft className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
+              </Link>
             )}
           </div>
         </section>
