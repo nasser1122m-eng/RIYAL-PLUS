@@ -444,9 +444,6 @@ select[aria-invalid=true]{border-color:var(--accent)}
 .calendar-link b{color:var(--gold)}
 .product-logo{width:37px;height:37px;object-fit:cover;display:block;background:white;border-radius:11px}
 .cal-symbol .product-logo,.cal-logo .product-logo{width:100%;height:100%;border-radius:inherit}
-.open-advisor{margin-bottom:22px}
-.tool-frame{width:100%;height:100%;position:fixed;inset:0;display:block;z-index:1000;border:0;background:#fff4ec}
-body.show-tools{overflow:hidden}
 .bank-list{max-height:50dvh;overflow-y:auto;margin:10px 0 18px}
 .first-name,.due-label{display:block;margin-bottom:16px;font-weight:600}
 .first-name small{display:inline;color:var(--dim);font-weight:400}

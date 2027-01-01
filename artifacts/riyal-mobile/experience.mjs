@@ -1,7 +1,6 @@
 import {MOBILE_PLANS,NET_PLANS,daysOfPlan} from './engines/subs-catalog.js';
 import {brandMarkOf,netLabelOf} from './engines/brand-mark.js';
-import {cards} from './card-bridge.mjs';
-import {summary as baseSummary,initData as initial,planOf,price,num,editDraft,finishEdit,heldIDs} from './model.mjs';
+import {summary as baseSummary,initData as initial,planOf,price,num} from './model.mjs';
 import {savingsRows} from './commitments.mjs';
 
 export const localDay=(d=new Date())=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Riyadh'}).format(d);
@@ -52,7 +51,7 @@ export function summary(p){
  if(!p.extras?.length)return out;
  // Include additional like-for-like savings once. Downgrades and conditional
  // offers are visible in commitments only, never in a paid estimate.
- const extras=p.extras.map(e=>e.previous||e);
+ const extras=p.extras.map(e=>active(e)&&e.previous&&e.savedSure!==false?e.previous:e);
  const rows=savingsRows(extras,localDay()).filter(r=>r.sure&&r.annual>0);
  if(!rows.length)return out;
  const list=out.list.concat(rows.map(r=>({key:'extra-'+r.id,extra:r.id,category:r.name,icon:'doc',year:r.annual,diff:Math.round(r.annual*100)/12,replacement:r.replacement}))).sort((a,b)=>b.year-a.year);
@@ -61,27 +60,4 @@ export function summary(p){
  const remaining=rest.reduce((n,r)=>n+Math.round(r.year*100),0)/12;
  return {...out,list,free,rest,total,remaining,bill:Math.round(remaining*12)>price*100?price:0};
 }
-export const applied=(p,key)=>key.startsWith('extra-')?!!p.extras?.find(r=>'extra-'+r.id===key)?.previous:p.applied.includes(key);
-export function syncTools(s,data){
- const p=editDraft(s);
- const ids=[...new Set(data.ids.filter(k=>Object.hasOwn(cards,k)))];
- p.current=ids[0]||'none';p.owned=ids.slice(1);
- for(const key of ['userName','phone','banks','skip','one','free','onlyOwn','pick','spending','cardDetails','spendPlans','cardSwitch','reward'])if(data[key]!=null||key==='cardSwitch')p[key]=data[key];
- const walletChanged=JSON.stringify(heldIDs(s))!==JSON.stringify(ids);
- const nextSubs=[];
- for(const key of ['mobile','home']){
-  const sub=data.subs.find(sub=>sub.id===key);
-  if(sub?.level&&planOf(key,sub.level)){
-   p.plan[key]={on:true,level:sub.level,amount:String(round(sub.monthly)),day:sub.next_renewal||''};
-  }else if(s.mode!=='cards')p.plan[key].on=false;
- }
- for(const sub of data.subs){
-  if(['mobile','home'].includes(sub.id)&&sub.level&&planOf(sub.id,sub.level))continue;
-  nextSubs.push({...sub,id:['mobile','home'].includes(sub.id)?'s'+sub.id:sub.id});
- }
- p.extras=nextSubs;
- if(p.mode==='cards'&&data.subs.some(x=>['mobile','home'].includes(x.id)))p.mode='both';
- if(p.mode==='plans'&&(walletChanged||p.spending.some((x,i)=>num(x)!==num(s.spending[i]))))p.mode='both';
- if(!ids.length)p.onlyOwn=false;
- return finishEdit(p,s);
-}
+export const applied=(p,key)=>key.startsWith('extra-')?!!p.extras?.find(r=>'extra-'+r.id===key&&active(r)&&r.savedSure!==false)?.previous:p.applied.includes(key);

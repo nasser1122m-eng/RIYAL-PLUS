@@ -1,0 +1,37 @@
+/* Mobile wallet, merchant lookup and account summaries share the app tokens. */
+.wallet-face{background:radial-gradient(ellipse 69% 60% at 50% 17%,#ff91652c,transparent);min-width:0}
+.wallet-face .real-art{width:min(78%,267px);display:flex;margin:16px auto 13px;min-height:116px;transition:transform .2s}
+.wallet-face .fullcard{height:auto;aspect-ratio:1.59}
+.wallet-face .cc-title{font-size:1.1rem}.wallet-bank{text-align:center;margin:2px 0 12px}
+.card-strip,.quote-toggle,.service-pills{display:flex;gap:8px;align-items:stretch;width:100%;margin:12px 0}
+.card-strip{overflow-x:auto;padding:4px 0;scroll-snap-type:x proximity;scrollbar-width:thin}
+.strip-tile{border:1px solid var(--line);border-radius:15px;padding:10px;gap:7px;flex:1 0 39%;min-width:0;background:#ffffff04;scroll-snap-align:start;line-height:1.45}
+.strip-tile[aria-pressed=true]{background:#ff866421;color:var(--gold);border-color:#ff9976b0}
+.strip-tile .mini{width:48px;height:auto;aspect-ratio:1.6}
+.strip-tile span{font-size:.88rem;text-align:start}
+.service-pills{flex-wrap:wrap}.service-pills .pill,.quote-toggle .pill{flex:1;min-width:0;white-space:normal;padding:9px}
+.due-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 19px;border:1px solid var(--line);width:100%;padding:14px 10px;border-radius:18px;background:linear-gradient(100deg,#2d2630,#352a33);margin:14px auto 5px;gap:4px;text-align:center}
+.due-summary small{color:var(--dim)}.due-summary b{display:block;font-size:.955rem;margin-top:3px}.due-summary svg{color:var(--gold)}
+.due-summary span+span{border-right:1px solid var(--line)}
+.wallet-face details{padding-inline:4px}.wallet-face summary{font-size:.94rem;color:var(--sub)}
+.figure-box{border-top:1px solid var(--line);margin-top:17px}.figure-box .row{width:100%;text-align:right;min-height:50px;gap:12px;padding:10px 0}
+.figure-box .row svg{color:var(--gold)}.figure-box .row b{font-size:.97rem}
+.catalog-entry{border-bottom:1px solid var(--line);padding:6px 0;display:grid;gap:0}
+.catalog-entry .row{width:100%;text-align:start;gap:10px;padding:7px 0 0}
+.catalog-entry .row .mini{width:60px}
+.catalog-entry .sectionlink{justify-self:start;margin-inline-start:70px}
+.pick-check{border:1px solid var(--line);display:grid;place-items:center;border-radius:999px;width:31px;height:31px;flex:none}
+.catalog-entry [aria-pressed=true] .pick-check{background:var(--mint);color:var(--bg)}
+.mobile-manager .pickerResults{max-height:49dvh;margin:9px 0 16px}
+.mobile-manager .pickerResults>small{padding:6px 0}
+.mobile-manager #own-count,.cal-credit svg{color:var(--gold)}
+dialog{max-height:90vh;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain}
+dialog[open]{animation:sheet-entry .2s ease-out}
+@keyframes sheet-entry{from{opacity:.5;transform:translateY(16px)}}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+dialog .sheetTitle{margin-bottom:15px}
+.cashier .pills{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.cashier .search{margin-bottom:5px}
+.cal-credit{border-top:1px solid var(--line);padding:16px 0}.cal-credit .cal-payment{width:100%;text-align:right}.cal-credit>small{margin:7px 0}
+.wallet-face .real-art img{filter:drop-shadow(0 7px 9px #0c060d70)}
+@media(max-width:370px){.strip-tile{flex-basis:46%}.due-summary b{font-size:.88rem}.due-summary{padding-inline:6px}.cashier .pill{font-size:.86rem}}
+

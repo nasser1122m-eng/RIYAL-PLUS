@@ -85,12 +85,15 @@ export function reminderFile(subs,today=localDay()){
 let at=null,sorting='date',selected=null;
 export function resetCalendar(){at=null;selected=null;sorting='date'}
 const bell='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4M4 3 2 6M20 3l2 3"/></svg>';
-export function calendarUI({subs,btn,icon,esc,money,pop,toast,refresh,edit,add,setDay,mark,open,today=localDay()}){
+export function calendarUI({subs,cardDues=[],btn,icon,esc,money,pop,toast,refresh,edit,add,setDay,mark,open,today=localDay()}){
  const view=at||parts(today);
  const data=calendarData(subs,today,view,sorting);
  const {cells,current,byDay,dated,undated,coming,total,left,count}=data;
  const month=monthName(view);
+ const creditDays=cardDues.map(x=>({...x,when:monthPayments(x,view.year,view.month)[0]}));
+ const creditRow=x=>btn('wldetail:'+x.cardId,icon('card',21)+'<span class="cal-copy"><strong>'+esc(x.name)+'</strong><small>'+dayTitle(x.when,today)+'</small></span><span class="cal-amt">'+(x.when===x.date&&x.amount?money(x.amount):'الموعد')+'</span>','cal-payment');
  const badge=s=>{
+  if(s.cardId)return icon('card',18);
   if(mark){const html=mark(s);if(html)return html}
   const name=String(s.name||'');
   const kind=/جوال|مفوتر|سوا|شريحة/.test(name)?'mobile':/ألياف|نت|انترنت|إنترنت/.test(name)?'wifi':'doc';
@@ -101,9 +104,9 @@ export function calendarUI({subs,btn,icon,esc,money,pop,toast,refresh,edit,add,s
   'cal-payment',date?`data-date="${date}" data-amount="${Number(s.amount)}"`:'');
  function cell(item){
   if(!item)return '<span aria-hidden="true"></span>';
-  const {iso,day}=item,items=byDay.get(iso)||[];
+  const {iso,day}=item,items=[...(byDay.get(iso)||[]),...creditDays.filter(x=>x.when===iso)];
   const isToday=iso===today,passed=iso<today;
-  const label=dayTitle(iso,today)+'، '+(items.length?items.map(s=>s.name+' '+s.amount+' ريال').join('، '):'ما عليه دفعة');
+  const label=dayTitle(iso,today)+'، '+(items.length?items.map(s=>s.name+(s.cardId?'':' '+s.amount+' ريال')).join('، '):'ما عليه دفعة');
   return btn('calday:'+iso,
    `${items.length?`<span class="cal-symbol">${badge(items[0])}</span>`:''}<span class="cal-num">${day}</span>${items.length>1?`<span class="cal-more" dir="ltr">+${items.length-1}</span>`:''}`,
    'cal-cell'+(isToday?' cal-now':'')+(passed?' cal-old':'')+(items.length?' cal-due':''),
@@ -125,7 +128,8 @@ export function calendarUI({subs,btn,icon,esc,money,pop,toast,refresh,edit,add,s
    ${dated.length?`${btn('calics',bell+'ذكّرني قبل كل دفعة','alt cal-save')}
     <small class="cal-hint">افتح الملف وأضفه لتقويم جوالك للتنبيه قبل الموعد بـ${REMIND_DAYS} أيام وفي يوم الدفع.</small>`:''}
    </section>
-   <section class="cal-upcoming" aria-label="الدفعات القادمة">
+   ${creditDays.length?'<section class="cal-credit"><h2>مواعيد سداد بطاقاتك</h2><small>منفصلة عن مجموع الالتزامات والتذكيرات. نعرض المستحق المدخل لأقرب موعد فقط.</small>'+creditDays.map(creditRow).join('')+'</section>':''}
+   <section class="cal-upcoming"  aria-label="الدفعات القادمة">
     <div class="cal-header"><h2>${current?'الجاي':'دفعات '+month}</h2>${coming.length>1?btn('calsort',(sorting==='date'?'حسب التاريخ':'حسب المبلغ')+icon('down',16),'cal-sort','aria-label="تغيير الترتيب، حاليًا '+(sorting==='date'?'حسب التاريخ':'حسب المبلغ')+'"'):''}</div>
     ${current&&coming.length?'<small>أقرب دفعة لكل التزام خلال ٣١ يومًا</small>':''}
     <div class="cal-list">${coming.map(({sub,date})=>row(sub,date)).join('')||`<small>${dated.length?(current?'ما عليك دفعات خلال ٣١ يومًا.':'ما عليك دفعات هذا الشهر.'):'حدّد تواريخ الدفع عشان تظهر مواعيدك هنا.'}</small>`}</div>
@@ -133,10 +137,10 @@ export function calendarUI({subs,btn,icon,esc,money,pop,toast,refresh,edit,add,s
  }
  function day(iso){
   selected=iso;
-  const items=byDay.get(iso)||[];
+  const items=byDay.get(iso)||[],credit=creditDays.filter(x=>x.when===iso);
   pop(dayTitle(iso,today),`<div class="cal-sheet">
-   <div class="cal-balance"><span>${items.length?'دفعات هذا اليوم':'ما عليك دفعة هذا اليوم'}</span><strong>${items.length?money(sum(items)):''}</strong></div>
-   ${items.map(s=>row(s)).join('')}
+   <div class="cal-balance"><span>${items.length?'دفعات هذا اليوم':credit.length?'سداد البطاقات':'ما عليك دفعة هذا اليوم'}</span><strong>${items.length?money(sum(items)):''}</strong></div>
+   ${items.map(s=>row(s)).join('')}${credit.map(creditRow).join('')}
    ${items.length?'<small>اضغط على الالتزام لمراجعته أو تعديل يوم الدفع.</small>':''}
    ${undated.length?`<h3>حطّ التزام على هذا اليوم</h3>${undated.map(s=>row(s,null,true)).join('')}`:''}
    ${btn('calnew:'+iso,icon('plus',19)+'أضف التزام لهذا اليوم','alt')}

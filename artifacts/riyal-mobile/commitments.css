@@ -35,3 +35,30 @@
 .sub-body #sub-items{max-height:50vh;max-height:50dvh;overflow:auto;overscroll-behavior:contain}
 @media(max-width:355px){.sub-metric,.sub-item{padding:11px}.sub-actions button,.sub-grid button{font-size:.9rem}.sub-actions,.sub-grid{gap:7px}.sub-metric bdi{font-size:1.12rem}}
 
+.sub-actions button{flex-direction:column;gap:1px;min-height:74px}
+.sub-actions b{display:inline-flex;gap:4px;align-items:center}
+.sub-actions small{font-weight:400;font-size:.84rem}
+.sub-actions .primary small{color:#462126}
+.sub-metric small:last-child{font-size:.8rem}
+.sub-metric small bdi{font-size:inherit;color:inherit}
+.sub-metric:nth-child(2) strong,.sub-metric:nth-child(2) strong bdi{color:var(--mint)}
+.sub-more{font-size:.85rem;margin-top:-4px}
+.sub-source,.sub-links{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center}
+.sub-source a,.sub-links a,.sub-links button{display:inline-flex;align-items:center;color:var(--gold);text-decoration:underline;text-underline-offset:4px;min-height:44px;font-size:.89rem}
+.sub-source small{font-size:.8rem}
+.sub-links{margin-bottom:-5px}
+.sub-links:empty{margin:0}
+.sub-source{margin-block:4px}
+.sub-offer{align-items:center;gap:8px}
+.sub-offer b{flex:none;max-width:49%}
+.sub-offer b svg{vertical-align:middle}
+.sub-offer.sub-trade{background:#493537;color:var(--gold)}
+.sub-area .sub-item small,.sub-body .sub-item small{font-size:.86rem;line-height:1.7}
+.sub-body h3{margin-block:16px 6px}
+.sub-body details+details,.sub-area details+details,.sub-history{border-top:1px solid var(--line)}
+.sub-body summary{color:var(--text);padding-block:11px}
+.sub-steps{margin:8px 0 12px;padding-inline-start:22px;color:var(--sub);line-height:1.8;font-size:.94rem}
+.sub-steps li::marker{color:var(--gold);font-weight:bold}
+.sub-history{margin-top:9px;color:var(--mint)}
+.sub-history button{flex:none}
+.sub-select span{text-align:start}

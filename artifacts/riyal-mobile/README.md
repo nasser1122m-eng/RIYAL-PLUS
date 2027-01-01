@@ -23,9 +23,12 @@ Open http://127.0.0.1:8080/ in a browser. The app runs without account credentia
 The fixtures describe the snapshot used for this branch. Review expected amounts against the catalogue whenever product terms change.
 
 
-## Calendar and original tools
 
-- Open the Calendar tab or use `/?tab=calendar` from a dashboard session. The prepared example includes dated subscriptions. Existing profiles keep their own dates. Set dates for any previously undated rows. The due total is the sum of payments scheduled for that month. The average shown in Subscriptions uses annual cost divided by 12. The phone calendar download is an ICS file with reminder instructions. The device handles import and notifications.
-- Use the four-square button for original Home, Cards, Subscriptions, Account, Privacy and Terms. These are built from the Qaren React pages and loaded on demand. The original advisor uses the mobile allocation logic and annualizes before rounding. The guest sandbox has separate storage keys. After finishing the mobile journey, use the save-and-return button to bring supported edits back into the mobile app. An unsaved demo is for exploration.
-- The optional statement reader builds from the existing local parser. Use its sample when testing. The build omits external sign-in, analytics, remote statement analysis and real payments. This preview is scoped to local testing. It cannot synchronize an account with production.
-- Recheck the Vite preview transformations in toolkit-build.mjs when updating the Qaren baseline, especially the original dashboard totals, storage prefixes and statement reader.
+## A single mobile interface
+
+The five main tabs are Home, Cards, Subscriptions, Calendar and My Plan. Every tab and modal uses the current profile. The profile button holds contact details, goals, privacy, terms, session and reset controls. Use the tab query parameters `?tab=wallet`, `?tab=bills`, `?tab=calendar` or `?tab=tasks` from a dashboard session. They preserve unfinished onboarding.
+
+- Cards includes a searchable catalogue, card details, issuer and fee preferences, swaps, exclusions, the original cashback advisor, comparisons and merchant search. The points and miles directory is unranked to match the original product. Manually entered credit amounts are separate from the recurring service total.
+- Subscriptions includes multi-cycle editing, comparisons, links to providers, conditional alternatives, review, history, switching and undo. Calendar reminders use a local ICS download. The phone handles import and notifications. Missing renewal dates are never guessed.
+- My Plan shows savings already applied and remaining. Optional spending targets reuse the original plan functions. Targets do not count towards the paid estimate.
+- The optional statement reader is bundled separately with Vite. It uses the Qaren local parser and loads only when requested. The preview has no external account login, remote analysis or bank connection. Use sample data. Tests cover the guest example, previous stored profiles, card switches and due date handling.

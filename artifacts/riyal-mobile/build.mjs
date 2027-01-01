@@ -1,7 +1,7 @@
-import {toolsBuild} from './toolkit-build.mjs';
+import {readerBuild} from './toolkit-build.mjs';
 import {compileCalendar} from './engine-build.mjs';
 // From this folder use Node >= 24. The browser copy is compiled from the
-// checked-out Qaren sources. The optional tools use the guest-only local adapter.
+// checked-out Qaren sources. The optional statement reader runs on the device.
 import { readFile, writeFile, mkdir, copyFile, cp } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, join } from 'node:path';
@@ -22,9 +22,9 @@ for(const file of ['app/lib/card-advisor.server.js','app/lib/card-products.serve
 }
 await compileCalendar(join(out,'engines'));
 await cp(join(pub,'brands'),join(out,'brands'),{recursive:true});
-const sheets=await Promise.all(['styles.css','calendar.css','commitments.css'].map(n=>readFile(join(here,n),'utf8')));
+const sheets=await Promise.all(['styles.css','calendar.css','commitments.css','advisor.css','account.css','unified.css'].map(n=>readFile(join(here,n),'utf8')));
 await writeFile(join(out,'styles.css'),sheets.join('\n'));
-for(const name of ['calendar','commitments','experience','plan-bridge','card-bridge','model','app']){
+for(const name of ['calendar','commitments','experience','advisor','account','wallet-state','mobile-forms','plan-bridge','card-bridge','model','app']){
  const code=(await readFile(join(here,name+'.mjs'),'utf8'))
    .replaceAll('../qaren/src/app/lib/','./engines/')
    .replaceAll('../qaren/src/lib/','./engines/')
@@ -32,8 +32,8 @@ for(const name of ['calendar','commitments','experience','plan-bridge','card-bri
    .replace(/\.ts(['"])/g,'.js$1')
    .replace(/\.json(['"])\s*with\s*\{[^}]+\}/g,'.js$1')
    .replace(/\.mjs(['"])/g,'.js$1');
- await writeFile(join(out,name+'.js'),code.replace(/(from\s+['"]\.\/[^'"]+\.js)(['"])/g,'$1?v=5$2'));
+ await writeFile(join(out,name+'.js'),code.replace(/(from\s+['"]\.\/[^'"]+\.js)(['"])/g,'$1?v=6$2'));
 }
-if(!process.argv.includes('--ui-only'))await toolsBuild(out);
+if(!process.argv.includes('--ui-only'))await readerBuild(out);
 console.log('Riyal+ mobile built in '+out);
 

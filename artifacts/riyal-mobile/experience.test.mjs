@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initData,subscriptions,summary,syncTools,saveItem} from './experience.mjs';
+import {initData,subscriptions,summary,saveItem} from './experience.mjs';
 import {toggleStep,heldIDs} from './model.mjs';
 import {subStats} from './commitments.mjs';
 import {calendarData} from './calendar.mjs';
@@ -25,17 +25,15 @@ test('plan renewal edit survives applying and undoing a switch',()=>{
  assert.equal(subscriptions(p)[0].next_renewal,'2027-01-19');
 });
 
-test('calendar edits from classic tools update active subscriptions without resetting applied cards',()=>{
+test('editing a subscription date keeps the updated wallet and its savings intact',()=>{
  const p=initData(true);p.finished=true;
  assert.ok(toggleStep(p,'wallet'));
- const ids=heldIDs(p),subs=subscriptions(p);
- subs[0].next_renewal='2027-02-23';
- const result=syncTools(p,{ids,subs,spending:p.spending,pick:[],skip:[],banks:[]});
- assert.deepEqual(heldIDs(result),ids);
- assert.equal(result.plan.mobile.day,'2027-02-23');
- assert.deepEqual(result.applied,['wallet']);
- assert.equal(Math.round(summary(result).total*12),114850);
- assert.equal(syncTools(result,{ids,subs:subs.slice(1)}).plan.mobile.on,false);
+ const ids=heldIDs(p),sub=subscriptions(p)[0];
+ saveItem(p,{...sub,next_renewal:'2027-02-23'});
+ assert.deepEqual(heldIDs(p),ids);
+ assert.equal(p.plan.mobile.day,'2027-02-23');
+ assert.deepEqual(p.applied,['wallet']);
+ assert.equal(Math.round(summary(p).total*12),114850);
 });
 
 test('only same-service extra commitments enter the paid figure and cancellation removes them',()=>{

@@ -10,8 +10,8 @@ import { allocate, feesMonthly, poolOf, suggestWallet, payGuide, rateOn } from '
 const labels = ['بقالة','مطاعم','بنزين','أونلاين وتوصيل','تسوّق','سفر','برا السعودية','اشتراكات','فواتير','أخرى'];
 export const categories = RATE_KEYS.map((key, i) => [key, labels[i]]);
 export const sampleCards = ['sab-cashback-visa','alrajhi-platinum-cashback-plus'];
-const caps = Object.fromEntries(data.cards.map(c => [c.slug, Number(c.cashbackMaxMonthly || 0)]));
-const catalogue = data.cards.map(raw => {
+export const caps = Object.fromEntries(data.cards.map(c => [c.slug, Number(c.cashbackMaxMonthly || 0)]));
+export const catalogue = data.cards.map(raw => {
   // Mirrors the public CardProduct entity in base44Client.js, then the fee overrides in cards-page-fns.js.
   const product = Object.fromEntries(Object.entries(raw).map(([key, value]) => [
     key.replace(/[A-Z]/g, c => '_' + c.toLowerCase()), value

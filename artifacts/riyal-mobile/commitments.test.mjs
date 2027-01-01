@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {subStats,savingsRows,commitmentsUI} from './commitments.mjs';
+import {subStats,savingsRows,commitmentsUI,normalizeImport} from './commitments.mjs';
 const today='2027-01-01';
 const disney={id:'video1',name:'Disney',amount:49.99,cycle:'monthly',picked_kind:'video',status:'active',commit:{ref:{type:'service',service:'disney',plan:'monthly'}},next_renewal:'2027-01-31'};
 const netflix={...disney,id:'video2',name:'Netflix',amount:71,commit:{ref:{type:'service',service:'netflix',plan:'premium'}}};
@@ -35,4 +35,47 @@ test('apply yearly alternative, restore previous charge and date, toggle active 
 test('escaped custom names and empty states',()=>{
  assert.match(setup([{...disney,name:'<tag>'}]).render(),/&lt;tag>/);
  assert.match(setup([]).render(),/أضف أول التزام/);
+});
+test('import uses actual payment cycles for a statement charge',()=>{
+ for(const [every,cycle,n] of [['quarter','months',3],['half','months',6],['four','days',28]]){
+  const row=normalizeImport({name:'جوال',amount:75,cycle:'monthly',commit:{every,amount:210,ref:{type:'mobile',plan:'stc-basic'}}});
+  assert.equal(row.amount,210);
+  assert.equal(row.cycle,cycle);
+  assert.equal(row.every_months||row.every_days,n);
+  assert.equal(row.picked_kind,'mobile');
+ }
+});
+test('unconfirmed statement charges need review before any saving is included',()=>{
+ assert.equal(subStats([{...disney,confirmed:false}],today).sure,0);
+ assert.match(setup([{...disney,confirmed:false}]).render(),/راجع المبلغ/);
+});
+test('do not suggest dropping YouTube Music when it replaces another music app',()=>{
+ const video={...netflix,name:'YouTube',amount:29.99,commit:{ref:{type:'service',service:'youtube',plan:'individual'}}};
+ const music={...netflix,id:'music',name:'Spotify',amount:23.99,picked_kind:'music',commit:{ref:{type:'service',service:'spotify',plan:'standard'}}};
+ assert.equal(savingsRows([video],today).length,1);
+ assert.deepEqual(savingsRows([video,music],today).map(r=>r.id),['music']);
+});
+test('linked plan opens existing step once and keeps direct sources and switching tips',()=>{
+ let body;
+ const mobile={id:'mobile',name:'stc',amount:90,cycle:'monthly',picked_kind:'mobile',commit:{ref:{type:'mobile',plan:'stc-basic'}}};
+ const ui=commitmentsUI({subs:[mobile],info:{list:[{key:'mobile',year:120}]},icon:()=>'',btn:(a,t)=>a+t,esc:String,money:String,pop:(_,html)=>body=html});
+ assert.match(ui.render(),/linked:mobile/);
+ assert.match(ui.overview(),/120/);
+ ui.action('suboffer','mobile');assert.match(body,/step:mobile/);
+ ui.action('subways','mobile');assert.match(body,/طرق ثانية/);assert.match(body,/https:/);
+});
+test('compare alternative gym branches, choose one, then restore prior terms',()=>{
+ let saved,body;
+ const gym={id:'gym1',name:'اشتراك النادي',amount:500,cycle:'monthly',picked_kind:'gym',status:'active'};
+ const ui=commitmentsUI({subs:[gym],icon:()=>'',btn:(a,t)=>a+t,esc:String,money:String,pop:(_,html)=>body=html,save:s=>saved=s});
+ ui.action('subways','gym1');
+ assert.match(body,/maps\/search/);assert.match(body,/suboffer:gym1:1/);
+ ui.action('subapply','gym1',{dataset:{act:'subapply:gym1:1'}});
+ assert.ok(saved.savedYear>0);assert.equal(saved.savedSure,false);
+ assert.match(setup([saved]).render(),/التغييرات المسجّلة/);
+ setup([saved],s=>saved=s).action('subundo','gym1');assert.deepEqual(saved,gym);
+});
+test('30-day calendar rounding does not change the annual saving from a monthly override',()=>{
+ const s={id:'mobile',picked_kind:'mobile',amount:136.97,monthly:138.87,cycle:'days',every_days:30,commit:{ref:{type:'mobile',plan:'salam-74'}}};
+ assert.match(setup([s]).render(),/281\.27/);
 });
