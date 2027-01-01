@@ -499,11 +499,31 @@ function CardsPage() {
                         and the way to add them. */}
                     {mineFirst ? (
                       <>
-                        <h2 className="flex items-center gap-1.5 text-[15px] font-bold text-[#FFD98A]">
-                          <CreditCard className="h-3.5 w-3.5" aria-hidden="true" /> بطاقاتك الحين
-                        </h2>
-                        <p className="mt-3 text-[15px] font-bold text-white/80">ترجّع لك كل شهر</p>
-                        <p className="num mt-1.5 text-[46px] font-black leading-none" data-testid="mine-net" data-value={Math.round(Math.max(0, best.mine))}>
+                        {/* 19:31, the owner: «ابي صورة بطاقته فوق معه برضو». His cards' pictures stand at the top of the
+                            box, beside its title: up to three, one over the edge of the next, and «+2» for the rest.
+                            They sit beside the title and not beside the figure, so the figure keeps its line on a
+                            narrow phone. Their names are in «بطاقاتك» further down, so they are not read out here. */}
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <h2 className="flex items-center gap-1.5 text-[15px] font-bold text-[#FFD98A]">
+                              <CreditCard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> بطاقاتك الحين
+                            </h2>
+                            <p className="mt-3 text-[15px] font-bold text-white/80">ترجّع لك كل شهر</p>
+                          </div>
+                          <div className="flex shrink-0 items-center" data-testid="mine-pics" data-count={Math.min(3, cards.length)} aria-hidden="true">
+                            {cards.slice(0, 3).map((card, index) => (
+                              <span key={card.slug} className={cn("grid h-[44px] w-[68px] place-items-center", index > 0 && "-ms-9")} style={{ zIndex: 3 - index }}>
+                                <Pic card={card} className="h-[44px] max-w-[68px] object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.4)]" />
+                              </span>
+                            ))}
+                            {cards.length > 3 && (
+                              <span dir="ltr" className="num ms-1.5 text-[13px] font-bold text-white/70">
+                                +{cards.length - 3}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <p className="num mt-1.5 whitespace-nowrap text-[46px] font-black leading-none" data-testid="mine-net" data-value={Math.round(Math.max(0, best.mine))}>
                           <Count to={Math.max(0, best.mine)} format={money} ms={400} />
                         </p>
                         {best.better ? (
