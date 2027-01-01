@@ -16,6 +16,7 @@ import { SIGN_IN, SIGN_UP, useAccount } from "@/app/lib/account";
 import { RATE_KEYS } from "@/app/lib/card-advisor.server";
 import { categoryMeta } from "@/app/lib/categories";
 import { money } from "@/app/lib/format";
+import { setTheme, useTheme } from "@/app/lib/theme";
 import { cn } from "@/app/lib/utils";
 import { CUT_CHOICES, capFromCut, cleanPlans, planRows, planSummary, suggestCut } from "@/lib/plans";
 import { cleanSaudiMobile } from "@/lib/phone";
@@ -498,7 +499,35 @@ function Details({ account }) {
   );
 }
 
-function Gate({ title, children }) {
+/**
+ * «المظهر» (1 Jan 2027, the owner: «Make Dark Mode the default and retain Light Mode as an optional setting»).
+ * «الرئيسية» and «خطتي» open dark unless he chooses the light look here. The choice is the device's, so a guest has
+ * it as a member does (lib/theme.js).
+ */
+function Look() {
+  const theme = useTheme();
+  const choices = [
+    { id: "dark", label: "داكن" },
+    { id: "light", label: "فاتح" },
+  ];
+  return (
+    <section className="panel mx-auto mt-4 flex max-w-[560px] items-center justify-between gap-3 px-5 py-4" data-testid="look-setting" data-theme={theme}>
+      <div className="min-w-0">
+        <h2 className="text-[15px] font-extrabold text-ink">المظهر</h2>
+        <p className="text-[13px] leading-[1.8] text-ink-soft">لون «الرئيسية» و«خطتي» على هذا الجهاز.</p>
+      </div>
+      <div className="grid shrink-0 grid-cols-2 gap-1 rounded-full bg-[#FFF4EC] p-1" role="group" aria-label="المظهر">
+        {choices.map((one) => (
+          <button key={one.id} type="button" aria-pressed={theme === one.id} onClick={() => setTheme(one.id)} className={cn("focus-ring min-h-[44px] rounded-full px-4 text-[13px] font-bold transition-colors", theme === one.id ? "bg-ink text-white" : "text-ink-soft")} data-testid={`look-${one.id}`}>
+            {one.label}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Gate({ title, look = false, children }) {
   const account = useAccount();
   return (
     <>
@@ -510,11 +539,12 @@ function Gate({ title, children }) {
       ) : (
         <Guest open={account.open} />
       )}
+      {look && <Look />}
     </>
   );
 }
 
-const AccountPage = () => <Gate title="حسابي">{(account) => <Member account={account} />}</Gate>;
+const AccountPage = () => <Gate title="حسابي" look>{(account) => <Member account={account} />}</Gate>;
 const DetailsPage = () => <Gate title="بياناتي">{(account) => <Details account={account} />}</Gate>;
 
 export const Route = createFileRoute("/_authed/account")({

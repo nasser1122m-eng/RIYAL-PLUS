@@ -452,3 +452,830 @@
     opacity: 0;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   «الرئيسية» و«خطتي»: the board (1 Jan 2027, the owner's reference screen and its written measures).
+   Everything here is scoped: .rp-board is the frame of the two pages, .rph the page inside it, .rp-dock the bar
+   at the foot of every page of the app. Dark is how the board opens when no choice is kept on the device;
+   light is his explicit choice («حسابي» ← «المظهر»), in the site's own cream, ink and orange.
+   The measures are the reference's: gutters clamp(16px, 4.95vw, 24px), the figure's surface 196 px high, and so on.
+   No text is under 13 px (the site's rule): where the reference says 12.88 px this says 13.
+   ───────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.rp-board,
+.rph-sheet {
+  --rph-bg: #19141c;
+  --rph-text: #fff7f1;
+  --rph-sub: #d2c5cb;
+  --rph-mint: #a7eacb;
+  --rph-surface: #2e252f;
+  --rph-surface-line: #ffffff10;
+  --rph-cat: #2c242e;
+  --rph-cat-line: #ffffff0d;
+  --rph-hover: #ff977d8a;
+  --rph-progress: #463b45;
+  --rph-title-sub: #c6b5bf;
+  --rph-link: #ffac93;
+  --rph-edit: #f3ddda;
+  --rph-plan: #efcfb3;
+  --rph-brand: #fff;
+  --rph-round: #ffffff0e;
+  --rph-round-line: #ffffff1a;
+  --rph-chevron: #c6b8c1;
+  --rph-focus: #ffda99;
+  --rph-k0: #fcb76e;
+  --rph-k1: #ff9f8b;
+  --rph-k2: #86d9c7;
+  --rph-k3: #cdb0ff;
+  --rph-sheet: #2c242d;
+  --rph-sheet-line: #ffffff20;
+}
+.rp-board {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  color: var(--rph-text);
+  background: var(--rph-bg);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+.rp-board.rp-light,
+.rph-sheet.rp-light {
+  --rph-bg: #fff4ec;
+  --rph-text: #382d36;
+  --rph-sub: #6b5a64;
+  --rph-mint: #0f7a55;
+  --rph-surface: #ffffff;
+  --rph-surface-line: #382d3612;
+  --rph-cat: #ffffff;
+  --rph-cat-line: #382d3612;
+  --rph-hover: #f36b4f99;
+  --rph-progress: #f3e2d8;
+  --rph-title-sub: #786670;
+  --rph-link: #b8381c;
+  --rph-edit: #382d36;
+  --rph-plan: #6b5a64;
+  --rph-brand: #382d36;
+  --rph-round: #ffffff;
+  --rph-round-line: #382d3626;
+  --rph-chevron: #786670;
+  --rph-focus: #382d36;
+  --rph-k0: #b86a00;
+  --rph-k1: #c8452b;
+  --rph-k2: #0f7f6c;
+  --rph-k3: #6b46c1;
+  --rph-sheet: #ffffff;
+  --rph-sheet-line: #382d3612;
+}
+.rp-board.rp-dark {
+  color-scheme: dark;
+}
+/* The page's glow stands still behind the page, measured on the screen as the reference's is. */
+.rp-board-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 54vw 67vh at 27% 48%, #55283467, transparent 83%), radial-gradient(ellipse 65vw 65vh at 80% -25%, #6e313847, transparent);
+}
+@media (max-width: 760px) {
+  .rp-board-bg {
+    background: radial-gradient(ellipse 95vw 48vh at 50% 28%, #50283370, transparent);
+  }
+}
+.rp-phone {
+  --pad: clamp(16px, 4.95vw, 24px);
+  position: relative;
+  z-index: 10;
+  width: min(100%, 510px);
+  margin: auto;
+  padding: 0 var(--pad) calc(105px + env(safe-area-inset-bottom));
+  min-height: 100vh;
+  min-height: 100svh;
+}
+/* What the frame says of where his figures are kept, under the page: the same words, read on the dark page. */
+.rp-board.rp-dark .rp-foot {
+  --color-ink: #fff7f1;
+  --color-ink-soft: #d2c5cb;
+  --color-ink-faint: #b9aab4;
+  --color-brand-deep: #ffac93;
+  border-color: #ffffff14;
+}
+.rp-board.rp-dark .rp-foot .bg-white {
+  background: #3a303b;
+  box-shadow: none;
+}
+
+/* The app's side menu on a wide screen, beside the dark page. */
+.rp-board.rp-dark .rp-side {
+  --color-ink: #fff7f1;
+  --color-ink-soft: #d2c5cb;
+  --color-ink-faint: #b9aab4;
+  --color-brand-deep: #ffac93;
+  background: #241d26cc;
+  border-color: #ffffff13;
+}
+.rp-board.rp-dark .rp-side nav a:not([aria-current]):hover {
+  background: #ffffff14;
+}
+.rp-board.rp-dark .rp-side [data-testid="device-data"] {
+  background: #2c242d;
+}
+.rp-board.rp-dark .rp-side .bg-white {
+  background: #3a303b;
+}
+
+/* — the bar at the top — */
+.rph-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: max(14px, env(safe-area-inset-top)) 0 15px;
+}
+.rph-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--rph-brand);
+  font-weight: 700;
+  font-size: 1.87rem;
+  line-height: 1.25;
+  border-radius: 12px;
+  position: relative;
+}
+/* The name is 37 px high as drawn; the finger gets 45. */
+.rph-brand::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+.rph-brand strong {
+  display: grid;
+  place-items: center;
+  align-self: flex-start;
+  width: 21px;
+  height: 21px;
+  margin-top: 1px;
+  border-radius: 50%;
+  color: #371c20;
+  background: linear-gradient(140deg, #ffdd99, #ff8360);
+  font: 700 1.26rem/0.98 Arial, sans-serif;
+}
+.rph-grow {
+  flex: 1;
+  min-width: 0;
+}
+.rph-plan {
+  font-size: 0.825rem;
+  line-height: 1.6;
+  color: var(--rph-plan);
+}
+.rph-round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--rph-round);
+  border: 1px solid var(--rph-round-line);
+  color: var(--rph-text);
+  position: relative;
+  transition: background-color 0.16s;
+}
+.rph-round::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+}
+.rp-dark .rph-round:hover {
+  background: #ffffff14;
+}
+
+/* — the page — */
+.rph {
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.rph button,
+.rph a,
+.rph-bar a,
+.rp-dock a {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+:where(.rph) button,
+:where(.rph-sheet) button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: transform 0.16s, background-color 0.16s, border-color 0.16s;
+}
+.rph button:active,
+.rph a.rph-job:active {
+  transform: scale(0.98);
+}
+.rph button:focus-visible,
+.rph a:focus-visible,
+.rph-bar a:focus-visible,
+.rp-dock a:focus-visible {
+  outline: 3px solid var(--rph-focus);
+  outline-offset: 3px;
+}
+.rp-dock a:focus-visible {
+  outline-offset: -3px;
+}
+.rph svg {
+  flex-shrink: 0;
+}
+.rph-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 196px;
+  padding: 23px 21px 62px;
+  border-radius: 26px;
+  border: 1px solid #ffcfad30;
+  color: #fff9f3;
+  background: radial-gradient(ellipse at 10% 40%, #84473d, transparent 64%), linear-gradient(142deg, #5c353e, #35212b);
+  box-shadow: inset 0 1px #ffffff0a, 0 10px 38px #0e080d19;
+}
+.rph-hero::before {
+  content: "";
+  position: absolute;
+  inset: -45% 39% -30% -30%;
+  z-index: -1;
+  border: 1px solid #ffdfbf36;
+  border-radius: 54% 32% 55% 41%;
+  transform: rotate(-28deg);
+  box-shadow: 0 0 0 14px #ffcc9e08, 0 0 0 32px #ffcf9608, 0 0 0 55px #ffebaf08;
+}
+.rph-orb {
+  position: absolute;
+  left: 6%;
+  top: 13%;
+  z-index: -1;
+  width: 28%;
+  max-width: 110px;
+  transform: rotate(-13deg);
+  filter: drop-shadow(2px 8px 8px #36192466);
+}
+.rph-label {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.6;
+  color: #ffe6d7;
+}
+.rph-num {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 9px;
+  max-width: 76%;
+  color: #ffda99;
+  font-size: clamp(2.7rem, 11vw, 3.45rem);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.rph-num span {
+  font-size: 1.13rem;
+}
+.rph-num-long {
+  font-size: clamp(2rem, 8.2vw, 2.55rem);
+  line-height: 1.86;
+}
+.rph-switch {
+  position: absolute;
+  bottom: 18px;
+  right: 18px;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 32px;
+  background: #1d162063;
+}
+.rph-switch button {
+  position: relative;
+  min-height: 34px;
+  padding: 4px 13px;
+  border-radius: 30px;
+  font-size: 0.88rem;
+}
+.rph-switch button[aria-pressed="true"] {
+  background: #fff0e5;
+  color: #39232a;
+  font-weight: 700;
+}
+/* The two look 34 and 38 px high as drawn; the finger gets 44. */
+.rph-switch button::after,
+.rph-formula::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+.rph-formula {
+  position: absolute;
+  bottom: 19px;
+  left: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 38px;
+  font-size: 0.86rem;
+}
+.rph-hero button:focus-visible {
+  outline-color: #ffda99;
+}
+.rph-track,
+.rph-job {
+  padding: 17px;
+  border-radius: 19px;
+  background: var(--rph-surface);
+  border: 1px solid var(--rph-surface-line);
+}
+.rph-track {
+  margin-top: 15px;
+}
+.rph-spread {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rph-spread strong {
+  font-weight: 700;
+  line-height: 1.45;
+}
+.rph-spread span {
+  font-size: 0.9rem;
+  color: var(--rph-sub);
+}
+.rph progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  margin: 12px 0 8px;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--rph-progress);
+}
+.rph progress::-webkit-progress-bar {
+  background: var(--rph-progress);
+}
+.rph progress::-webkit-progress-value {
+  background: var(--rph-mint);
+}
+.rph progress::-moz-progress-bar {
+  background: var(--rph-mint);
+}
+.rph-track small {
+  display: block;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--rph-sub);
+}
+.rph-track small b {
+  font-weight: 700;
+  color: var(--rph-mint);
+}
+.rph-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 30px;
+  margin: 23px 0 12px;
+}
+.rph-title h2 {
+  font-size: 1.24rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.rph-title small {
+  display: block;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--rph-title-sub);
+}
+.rph-link,
+.rph-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--rph-link);
+  border-radius: 12px;
+}
+.rph button.rph-edit {
+  display: flex;
+  margin: 18px auto 6px;
+  padding: 4px 14px;
+  color: var(--rph-edit);
+}
+.rph-cats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.rph-cat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 92px;
+  border-radius: 19px;
+  background: var(--rph-cat);
+  border: 1px solid var(--rph-cat-line);
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+.rph button.rph-cat {
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+.rph-cat span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--rph-k0);
+}
+.rph-cat svg {
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.7;
+}
+.rph-k1 span {
+  color: var(--rph-k1);
+}
+.rph-k2 span {
+  color: var(--rph-k2);
+}
+.rph-k3 span {
+  color: var(--rph-k3);
+}
+.rph-cat:hover,
+.rph-job:hover {
+  border-color: var(--rph-hover);
+}
+.rph-job {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  text-align: right;
+  color: inherit;
+  transition: background 0.19s, border-color 0.16s, transform 0.16s;
+}
+.rph-job strong {
+  display: block;
+  font-size: 1.035rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.rph-job small {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--rph-sub);
+}
+.rph-gain {
+  max-width: 30%;
+  text-align: left;
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--rph-mint);
+}
+.rph-job .rph-gain small {
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.rph-job > svg {
+  color: var(--rph-chevron);
+}
+.rph-job.rph-done > svg {
+  color: var(--rph-mint);
+}
+.rph-quiet {
+  padding: 4px 2px;
+  font-size: 0.875rem;
+  line-height: 1.8;
+  color: var(--rph-sub);
+}
+/* The picture beside a step: the card's own picture or the company's mark, in the place the reference draws its
+   small card (63 px wide, 1.58 to 1). The drawn card below is for the reference's own sample, used in the visual check only. */
+.rph-art {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 63px;
+  aspect-ratio: 1.58;
+}
+.rph-art img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 5px;
+  filter: drop-shadow(0 4px 5px #10081045);
+}
+.rph-art-tile {
+  border-radius: 12px;
+  background: var(--rph-progress);
+  color: var(--rph-link);
+}
+.rph-mini {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: 63px;
+  aspect-ratio: 1.58;
+  overflow: hidden;
+  border-radius: 7px;
+  color: #fff7e9;
+  box-shadow: 0 4px 7px #10081035, inset 0 0.6px 1px #ffffff70;
+}
+.rph-mini::after {
+  content: "";
+  position: absolute;
+  left: -70px;
+  bottom: -58px;
+  width: 90px;
+  height: 90px;
+  border: 1px solid #ffedbfce;
+  border-radius: 40% 60% 47% 70%;
+  box-shadow: 0 0 0 4px #fce0d432, 0 0 0 8px #ffe6b931, 0 0 0 12px #ffe4c120, 0 0 0 16px #ffebbd3d;
+  transform: rotate(35deg);
+}
+.rph-mini i {
+  position: absolute;
+  bottom: 6px;
+  right: 7px;
+  width: 10px;
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(115deg, #d99e5d, #ffeab8);
+}
+.rph-mini b {
+  position: absolute;
+  top: 2px;
+  right: 7px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.rph-jade {
+  background: linear-gradient(120deg, #54a596, #216b64 60%, #0c393e);
+}
+.rph-h1 {
+  margin: 4px 0 14px;
+  font-size: clamp(1.72rem, 6.75vw, 2.05rem);
+  font-weight: 700;
+  line-height: 1.45;
+}
+.rph-stack {
+  display: grid;
+  gap: 10px;
+}
+.rph-under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: -2px 4px 4px;
+  font-size: 0.875rem;
+  color: var(--rph-sub);
+}
+.rph-skeleton {
+  border-radius: 26px;
+  background: var(--rph-surface);
+  border: 1px solid var(--rph-surface-line);
+}
+
+/* — the sheets the page opens — */
+.rph-sheet {
+  background: var(--rph-sheet);
+  color: var(--rph-text);
+  border: 1px solid var(--rph-sheet-line);
+}
+.rph-sheet .rph-sheet-sub {
+  font-size: 0.8125rem;
+  line-height: 1.8;
+  color: var(--rph-sub);
+}
+.rph-sheet .rph-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 0;
+  text-align: right;
+  border-top: 1px solid var(--rph-sheet-line);
+  font-size: 0.9375rem;
+}
+.rph-sheet .rph-row:first-child {
+  border-top: 0;
+}
+.rph-sheet .rph-row b {
+  font-weight: 700;
+}
+.rph-sheet .rph-row small {
+  display: block;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  color: var(--rph-sub);
+}
+.rph-sheet .rph-mintfig {
+  color: var(--rph-mint);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.rph-sheet .rph-total {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.rph-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--rph-progress);
+  color: var(--rph-link);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+/* — the bar at the foot of every page of the app — */
+.rp-dock {
+  --dock-bg: #ffffffeb;
+  --dock-line: #382d360f;
+  --dock-tab: #6b5a64;
+  --dock-on: #b8381c;
+  --dock-mark: #f36b4f;
+  --dock-fill: #f36b4f1f;
+  --rph-focus: #382d36;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--dock-line);
+  background: var(--dock-bg);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: 0 -5px 24px #100c1512;
+}
+.rp-dark .rp-dock {
+  --dock-bg: #241d26f5;
+  --dock-line: #ffffff13;
+  --dock-tab: #bfb0bb;
+  --dock-on: #ff8e72;
+  --dock-mark: #ff8969;
+  --dock-fill: #ff826124;
+  --rph-focus: #ffda99;
+}
+.rp-dock > div {
+  display: flex;
+  justify-content: space-around;
+  width: min(500px, 100%);
+  margin: auto;
+}
+.rp-tab {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 74px;
+  padding: 8px 0;
+  color: var(--dock-tab);
+  font-size: 0.845rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.rp-tab[aria-current] {
+  color: var(--dock-on);
+}
+.rp-tab[aria-current]::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  width: 42px;
+  height: 3px;
+  border-radius: 0 0 50px 50px;
+  background: var(--dock-mark);
+  box-shadow: 0 0 16px #ff8052aa;
+}
+.rp-tab[aria-current] svg {
+  fill: var(--dock-fill);
+}
+
+@media (max-width: 370px) {
+  .rph-mini,
+  .rph-art {
+    width: 53px;
+  }
+}
+@media (max-width: 369px) {
+  .rph-cats {
+    gap: 7px;
+  }
+  .rph-cat,
+  .rph button.rph-cat {
+    min-height: 80px;
+    font-size: 0.88rem;
+  }
+  .rph-cat span {
+    height: 30px;
+  }
+  .rph-job {
+    gap: 6px;
+    padding: 14px 10px;
+  }
+  .rph-job .rph-grow strong {
+    font-size: 0.91rem;
+  }
+  .rph-job small {
+    font-size: 0.8125rem;
+  }
+  .rph-formula {
+    left: 10px;
+    font-size: 0.8125rem;
+  }
+  .rph-switch {
+    right: 10px;
+  }
+  .rph-switch button {
+    padding-inline: 10px;
+  }
+  .rph-num {
+    font-size: 2.45rem;
+  }
+}
+@media (max-height: 745px) and (max-width: 480px) {
+  .rph-title {
+    margin: 15px 0 8px;
+  }
+  .rph-cat,
+  .rph button.rph-cat {
+    min-height: 74px;
+  }
+  .rph-bar {
+    padding-block: 10px;
+  }
+  .rp-tab {
+    min-height: 64px;
+  }
+}
+/* A wide screen keeps the app's side menu; the page sets its two halves side by side. */
+@media (min-width: 1024px) {
+  /* The side menu carries the name and the way to «حسابي» there. */
+  .rph-bar {
+    display: none;
+  }
+  .rp-phone {
+    width: min(100%, 1040px);
+    padding: 44px 36px 64px;
+  }
+  .rph-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .rph-grid .rph-second > .rph-title:first-child {
+    margin-top: 0;
+  }
+  .rph-narrow {
+    max-width: 560px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rph button,
+  .rph-job,
+  .rph-round {
+    transition: none;
+  }
+  .rph button:active,
+  .rph a.rph-job:active {
+    transform: none;
+  }
+}

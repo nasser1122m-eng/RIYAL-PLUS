@@ -3,12 +3,16 @@
 // 24 Dec 2026, the owner: a visitor who has not registered starts afresh each time he opens the site; registering
 // is offered after the result, as a choice, and keeps his figures on this device. So the frame tells a guest that
 // his result lasts for the visit and offers to keep it, and tells a member whose account is keeping it.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@/app/shim/router";
-import { CreditCard, House, Repeat, Save, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { CreditCard, House, ListChecks, Repeat, Save, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import Logo from "@/app/components/Logo";
+import BoardBar from "@/app/components/board/BoardBar";
+import Dock from "@/app/components/board/Dock";
 import { clearDeviceData } from "@/app/api/base44Client";
 import { SIGN_IN, SIGN_UP, useAccount } from "@/app/lib/account";
+import { planOf } from "@/app/lib/board";
+import { useTheme } from "@/app/lib/theme";
 import { cn } from "@/app/lib/utils";
 
 const NAV = [
@@ -18,7 +22,13 @@ const NAV = [
   // section here; the page is reached from the round mark at the top left (AccountMark, below).
   { to: "/cards", label: "مستشار البطاقات", short: "البطاقات", Icon: CreditCard },
   { to: "/subscriptions", label: "الاشتراكات", short: "الاشتراكات", Icon: Repeat },
+  // 1 Jan 2027, the owner's reference for «الرئيسية»: every step, and the ones he took (pages/plan.jsx).
+  { to: "/plan", label: "خطتي", short: "خطتي", Icon: ListChecks },
 ];
+// 1 Jan 2027: the two pages drawn as the owner's reference draws them. They carry their own bar at the top, and
+// open dark unless he chose the light look (lib/theme.js). The other pages keep the look they had.
+const BOARD = ["/home", "/plan"];
+const DARK_GROUND = "#19141c";
 
 /** Says where his figures are kept and for how long, offers to keep them, and clears them when he asks twice. */
 function DeviceData({ className }) {
@@ -114,23 +124,56 @@ function KeepOffer() {
 export default function AppShell({ children }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isActive = (to) => pathname.startsWith(to);
+  const account = useAccount();
+  const theme = useTheme();
+  const board = BOARD.some(isActive);
+  const dark = board && theme === "dark";
+
+  // The ground behind the page (what shows when it is pulled past its ends) follows the page while it is dark.
+  useEffect(() => {
+    if (!dark) return undefined;
+    const root = document.documentElement;
+    const before = { ground: root.style.backgroundColor, scheme: root.style.colorScheme };
+    root.style.backgroundColor = DARK_GROUND;
+    root.style.colorScheme = "dark";
+    return () => {
+      root.style.backgroundColor = before.ground;
+      root.style.colorScheme = before.scheme;
+    };
+  }, [dark]);
+
+  const foot = (
+    <footer className={cn("mt-10 border-t border-ink/[0.06] px-1 pt-5", board && "rp-foot")}>
+      <DeviceData className="lg:hidden" />
+      <p className="mt-3 flex gap-4 text-[13px] font-bold text-ink-faint">
+        <Link to="~/privacy" className="focus-ring inline-flex min-h-[44px] min-w-[44px] items-center underline underline-offset-4">الخصوصية</Link>
+        <Link to="~/terms" className="focus-ring inline-flex min-h-[44px] min-w-[44px] items-center underline underline-offset-4">الشروط</Link>
+      </p>
+    </footer>
+  );
 
   return (
-    <div className="relative min-h-screen bg-canvas">
+    <div className={board ? cn("rp-board", dark ? "rp-dark" : "rp-light") : "relative min-h-screen bg-canvas"} data-theme={board ? (dark ? "dark" : "light") : undefined} data-testid="app-frame">
       {/* Ambient warm glows. 29 Dec 2026: they stand still. Drifting, they made the page redraw without stop while
           nothing on it changed: measured on the build machine, a third of a processor core for as long as the page
           was open (3.3 s of drawing work in every 10 s). Still, the look is the same and the drawing stops. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -left-32 -top-40 z-0 h-[480px] w-[480px] rounded-full bg-[#FFC3A8] opacity-60 blur-[70px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -right-36 top-[420px] z-0 h-[380px] w-[380px] rounded-full bg-[#FFD98A] opacity-40 blur-[70px]"
-      />
+      {dark ? (
+        <div aria-hidden="true" className="rp-board-bg" />
+      ) : (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed -left-32 -top-40 z-0 h-[480px] w-[480px] rounded-full bg-[#FFC3A8] opacity-60 blur-[70px]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed -right-36 top-[420px] z-0 h-[380px] w-[380px] rounded-full bg-[#FFD98A] opacity-40 blur-[70px]"
+          />
+        </>
+      )}
 
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 right-0 z-30 hidden w-[252px] flex-col border-l border-ink/[0.06] bg-white/70 px-5 py-7 backdrop-blur-xl lg:flex">
+      <aside className="rp-side fixed inset-y-0 right-0 z-30 hidden w-[252px] flex-col border-l border-ink/[0.06] bg-white/70 px-5 py-7 backdrop-blur-xl lg:flex">
         <div className="flex items-center justify-between">
           <Brand />
           <AccountMark active={isActive("/account")} />
@@ -140,6 +183,7 @@ export default function AppShell({ children }) {
             <Link
               key={to}
               to={to}
+              aria-current={isActive(to) ? "page" : undefined}
               className={cn(
                 "focus-ring group flex items-center gap-3 rounded-full px-4 py-3 text-[15px] font-bold transition-colors",
                 isActive(to) ? "bg-brand text-on-brand shadow-[0_8px_20px_rgba(243,107,79,0.3)]" : "text-ink-soft hover:bg-[#FFF0E6] hover:text-ink",
@@ -153,44 +197,37 @@ export default function AppShell({ children }) {
         <DeviceData className="rounded-[24px] bg-[#FFF4EC] p-4" />
       </aside>
 
-      {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-ink/[0.06] bg-canvas/85 px-4 py-3 backdrop-blur-xl lg:hidden">
-        <Brand />
-        <AccountMark active={isActive("/account")} />
-      </header>
+      {board ? (
+        <main className="lg:pr-[252px]">
+          <div className="rp-phone">
+            {/* The reference's own bar: the name, the plan he is on, and the way to «حسابي». What a guest is told of
+                his result lasting for the visit, and the way to keep it, stay under the page (DeviceData). */}
+            <BoardBar plan={planOf(account).label} member={account.signedIn} />
+            {children}
+            {foot}
+          </div>
+        </main>
+      ) : (
+        <>
+          {/* Mobile top bar */}
+          <header className="sticky top-0 z-30 flex items-center justify-between border-b border-ink/[0.06] bg-canvas/85 px-4 py-3 backdrop-blur-xl lg:hidden">
+            <Brand />
+            <AccountMark active={isActive("/account")} />
+          </header>
 
-      <main className="relative z-10 lg:pr-[252px]">
-        <div className="mx-auto w-full max-w-[1180px] px-4 pb-28 pt-6 sm:px-6 lg:px-9 lg:pb-16 lg:pt-12">
-          {/* «حسابي» carries the two ways in itself. */}
-          {!isActive("/account") && <KeepOffer />}
-          {children}
-          <footer className="mt-10 border-t border-ink/[0.06] px-1 pt-5">
-            <DeviceData className="lg:hidden" />
-            <p className="mt-3 flex gap-4 text-[13px] font-bold text-ink-faint">
-              <Link to="~/privacy" className="focus-ring inline-flex min-h-[44px] min-w-[44px] items-center underline underline-offset-4">الخصوصية</Link>
-              <Link to="~/terms" className="focus-ring inline-flex min-h-[44px] min-w-[44px] items-center underline underline-offset-4">الشروط</Link>
-            </p>
-          </footer>
-        </div>
-      </main>
+          <main className="relative z-10 lg:pr-[252px]">
+            <div className="mx-auto w-full max-w-[1180px] px-4 pb-28 pt-6 sm:px-6 lg:px-9 lg:pb-16 lg:pt-12">
+              {/* «حسابي» carries the two ways in itself. */}
+              {!isActive("/account") && <KeepOffer />}
+              {children}
+              {foot}
+            </div>
+          </main>
+        </>
+      )}
 
-      {/* Mobile bottom nav */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/[0.06] bg-white/90 px-1.5 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden" aria-label="أقسام ريال+">
-        <div className="flex items-stretch justify-between">
-          {NAV.map(({ to, short, Icon }) => (
-            <Link
-              key={to}
-              to={to}
-              className={cn("focus-ring flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-2 text-[13px] font-bold transition-colors", isActive(to) ? "text-brand-deep" : "text-ink-soft")}
-              aria-current={isActive(to) ? "page" : undefined}
-              data-testid={`nav-${to.slice(1)}`}
-            >
-              <Icon className="h-[21px] w-[21px]" strokeWidth={isActive(to) ? 2.4 : 2} />
-              <span className="w-full truncate text-center">{short}</span>
-            </Link>
-          ))}
-        </div>
-      </nav>
+      {/* The four places, at the foot of every page on a phone (1 Jan 2027). */}
+      <Dock isActive={isActive} />
     </div>
   );
 }

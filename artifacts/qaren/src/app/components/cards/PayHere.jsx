@@ -23,12 +23,14 @@ const n = (value) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }
  * `mine` and `ours` are the guides of his own cards and of the suggested ones; `both` when the two differ.
  * `custom`: the «suggested» cards are ones he chose himself in place of a suggestion (1 Jan 2027, «بدّلها»).
  */
-export default function PayHere({ mine = [], ours = [], both = false, custom = false }) {
+// 1 Jan 2027, the owner's reference for «الرئيسية»: its four places open this tool at the place he pressed (`start`),
+// in a sheet of its own (`bare`: no panel and no fold, the sheet carries the title).
+export default function PayHere({ mine = [], ours = [], both = false, custom = false, start = null, bare = false }) {
   const hasMine = mine.some((row) => row.slug);
-  const [open, setOpen] = useState(() => typeof window !== "undefined" && window.location.hash === "#pay-here");
+  const [open, setOpen] = useState(() => bare || (typeof window !== "undefined" && window.location.hash === "#pay-here"));
   const bodyId = useId();
   const [which, setWhich] = useState("mine");
-  const [place, setPlace] = useState("dining");
+  const [place, setPlace] = useState(start || "dining");
   const [typed, setTyped] = useState("");
   const [amount, setAmount] = useState("300");
 
@@ -49,8 +51,8 @@ export default function PayHere({ mine = [], ours = [], both = false, custom = f
   };
 
   return (
-    <section id="pay-here" className="panel scroll-mt-24 p-5" data-testid="pay-here" data-open={open ? "yes" : "no"}>
-      <h2>
+    <section id={bare ? undefined : "pay-here"} className={bare ? undefined : "panel scroll-mt-24 p-5"} data-testid="pay-here" data-open={open ? "yes" : "no"}>
+      <h2 hidden={bare}>
         <button
           type="button"
           aria-expanded={open}
@@ -68,7 +70,7 @@ export default function PayHere({ mine = [], ours = [], both = false, custom = f
 
       {open && (
         <div id={bodyId} data-testid="pay-body">
-          <p className="text-[13px] leading-[1.8] text-ink-soft">اختر المكان واكتب المبلغ، ونقول لك أي بطاقة وكم يرجع لك.</p>
+          {!bare && <p className="text-[13px] leading-[1.8] text-ink-soft">اختر المكان واكتب المبلغ، ونقول لك أي بطاقة وكم يرجع لك.</p>}
           {both && (
             <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-full bg-[#FFF4EC] p-1.5 text-center" role="group" aria-label="أي بطاقات" data-testid="pay-which">
               {[
