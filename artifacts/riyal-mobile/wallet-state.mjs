@@ -4,7 +4,10 @@ import {nextPayDate} from './engines/pay-days.js';
 import {placeCategory} from './engines/pay-here.js';
 
 export function merchantIndex(name){
- const key=placeCategory(String(name??''));
+ // Explicit delivery app names take priority over a generic store description.
+ const place=String(name??'');
+ if(/(?:^|[\s،-])(?:جاهز|هنقرستيشن|هنقر ستيشن|مرسول|كيتا|jahez|hungerstation|mrsool|keeta)(?=$|[\s،-])/iu.test(place))return 3;
+ const key=placeCategory(place);
  return categories.findIndex(([k])=>k===key);
 }
 export function invalidateStep(p,key){

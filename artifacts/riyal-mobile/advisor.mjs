@@ -73,7 +73,7 @@ function update(p,changes){
 export function advisorUI({p,btn,icon,esc,money,pop,toast,refresh,close,mini}){
  const cost=slug=>cards[slug].fee===null?'الرسوم غير منشورة':cards[slug].fee?money(cards[slug].fee)+' سنويًا':'بدون رسوم سنوية';
  const line=(a,b)=>`<div class="spread rateRow"><span>${a}</span><b>${b}</b></div>`;
- const back=()=>btn('adopen',icon('right',16)+'مستشار البطاقات','link center');
+ const back=()=>btn('adopen',icon('right',16)+'قارن البطاقات','link center');
  const links=id=>{
   const raw=products.get(id),t=termsOf(id);
   const links=[[cards[id].source,'صفحة البطاقة'],[raw.termsUrl,'الشروط'],[t?.source,'شروط العائد'],[raw.applyUrl,'التقديم عند البنك']];
@@ -119,7 +119,7 @@ export function advisorUI({p,btn,icon,esc,money,pop,toast,refresh,close,mini}){
   const improvement=total&&w.gainYear>0&&!applied&&p.mode!=='plans';
   const label=!total?'قارن البطاقات حسب صرفك':applied?'راجع توزيع بطاقاتك':!suggested.list.length?'عدّل تفضيلات البطاقات':
    improvement?money(w.gainYear)+(held.length?' زيادة بالسنة':' عائد سنوي متوقّع'):w.warning?'استكشف خيارات البطاقات':'راجع العائد والبدائل';
-  return btn('adopen',`${icon(improvement?'spark':'card',21)}<span class="grow"><small>مستشار البطاقات</small><strong>${label}</strong></span>${icon('left',17)}`,'adv-strip'+(improvement?' adv-plus':''));
+  return btn('adopen',`${icon(improvement?'spark':'card',21)}<span class="grow"><small>قارن البطاقات</small><strong>${label}</strong></span>${icon('left',17)}`,'adv-strip'+(improvement?' adv-plus':''));
  }
  function filters(){
   const d=advisorData(p),o=d.options;
@@ -217,10 +217,10 @@ export function advisorUI({p,btn,icon,esc,money,pop,toast,refresh,close,mini}){
  }
  function action(a,id){
   const save=(changes,note)=>{
-   update(p,changes);refresh();pop('مستشار البطاقات',content());toast(note);
+   update(p,changes);refresh();pop('قارن البطاقات',content());toast(note);
   };
   switch(a){
-   case 'adopen': pop('مستشار البطاقات',content()); break;
+   case 'adopen': pop('قارن البطاقات',content()); break;
    case 'adfilters':filters();break;
    case 'adclearbanks':document.querySelectorAll('#advisor-filters [name=banks]').forEach(el=>{el.checked=false});break;
    case 'adsavefilters':{
@@ -230,7 +230,7 @@ export function advisorUI({p,btn,icon,esc,money,pop,toast,refresh,close,mini}){
     const banks=[...root.querySelectorAll('[name=banks]:checked')].map(x=>x.value);
     const changes={free:checked('free'),one:checked('one'),onlyOwn:checked('onlyOwn'),banks};
     const same=['free','one','onlyOwn'].every(k=>changes[k]===!!p[k])&&banks.length===(p.banks||[]).length&&banks.every(b=>p.banks.includes(b));
-    if(same)pop('مستشار البطاقات',content());else save({...changes,pick:[]},'تحدّث اقتراح البطاقات');
+    if(same)pop('قارن البطاقات',content());else save({...changes,pick:[]},'تحدّث اقتراح البطاقات');
     break;
    }
    case 'adcard':showCard(id);break;

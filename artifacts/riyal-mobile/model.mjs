@@ -91,6 +91,17 @@ export function finishEdit(draft,p){
  }
  return draft;
 }
+// Keep the same free offer even when the user removes all card gains.
+// Price only the additional, undisclosed annual savings, in whole halalas.
+export function priceBreakdown(list){
+ const free=list.find(r=>r.key==='mobile')||list.find(r=>r.key==='home')||
+  list.filter(r=>r.extra).sort((a,b)=>a.key.localeCompare(b.key))[0]||null;
+ const rest=list.filter(r=>r!==free);
+ const annualHalalas=rows=>rows.reduce((sum,r)=>sum+Math.round(r.year*100),0);
+ const locked=annualHalalas(rest);
+ return {list,free,rest,total:annualHalalas(list)/12,remaining:locked/12,bill:locked>price*100?price:0};
+}
+
 export function summary(profile){
  const p=originalProfile(profile);
  const list=[],bills={},wallet=p.mode==='plans'?null:advise(amounts(p),heldIDs(p),{onlyOwn:p.onlyOwn,free:p.free,one:p.one,banks:p.banks||[],skip:p.skip||[],pick:p.pick||[]});
@@ -108,8 +119,5 @@ export function summary(profile){
   }
  }
  list.sort((a,b)=>b.year-a.year);
- const total=list.reduce((n,item)=>n+item.diff,0);
- const free=list.length>=2?list.at(-1):null,rest=list.filter(it=>it!==free);
- const remaining=total-(free?.diff||0);
- return {list,total,wallet,bills,free,rest,remaining,bill:Math.round(remaining*12)>price*100?price:0};
+ return {...priceBreakdown(list),wallet,bills};
 }

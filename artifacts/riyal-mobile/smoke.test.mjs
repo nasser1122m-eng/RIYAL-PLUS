@@ -65,5 +65,6 @@ test('customer monthly price overrides the list price, no charge below threshold
  assert.equal(summary(p).wallet,null);
  p.plan.mobile.amount='٧٠';assert.equal(summary(p).total,0);
  p.plan.mobile.amount='٨١';assert.equal(summary(p).bill,0);
- p.plan.mobile.amount='٩٠';assert.equal(summary(p).bill,19);
+ p.plan.mobile.amount='٩٠';assert.equal(summary(p).bill,0);
+ assert.equal(summary(p).free.candidate.id,'zain-80');assert.equal(summary(p).remaining,0);
 });

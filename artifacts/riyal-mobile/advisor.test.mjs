@@ -55,7 +55,7 @@ test('blocked cards, no-fee, own-only and single-card filters are never bypassed
 });
 test('cashback source and terms shown, unranked programs excluded from switching gain',()=>{
  const p=initData(true),ui=harness(p),before=summary(p).wallet.gainYear;
- assert.match(ui.render(),/مستشار البطاقات/);
+ assert.match(ui.render(),/قارن البطاقات/);
  ui.action('adcard','bsf-lifestyle-cashback');
  assert.match(ui.html(),/https:\/\/bsf.sa\//);
  assert.match(ui.html(),/287.5/);

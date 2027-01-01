@@ -1,0 +1,82 @@
+/* Direct choices, annual comparisons and a wallet ready for everyday use. */
+.welcome-actions>small{margin:9px 0 0;color:var(--sub)}
+.welcome-actions .demobtn{margin-top:1px;color:#ffbea6}
+.page-home .entryscreen{gap:clamp(13px,3svh,30px)}
+.category-tip{margin:0 1px 6px;line-height:1.65}
+.easy-week{color:#ffba98;min-height:42px;align-self:flex-start;font-size:.95rem;font-weight:500}
+.page-spend .heading{margin-block:15px 14px}
+.page-spend .total{margin:0;padding-block:10px}
+.page-spend .foot{padding-top:9px}
+.preference-block{margin-top:24px}
+.preference-block h2{display:flex;align-items:baseline;gap:9px;font-size:1.1rem}
+.preference-block small{font-weight:400}
+.filters8{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px auto}
+.filter8{flex:1 1 auto;border:1px solid var(--line);border-radius:14px;background:#ffffff06;min-height:44px;font-size:.92rem;padding:6px 8px;gap:3px;color:#eadfe6;white-space:nowrap}
+.filter8[aria-pressed=true],.method8[aria-pressed=true]{border-color:#ff9979;background:#ff915d1c;color:#ffc3a8;font-weight:700}
+.page-preview .shell{padding-top:max(12px,env(safe-area-inset-top))}
+.result8{padding:0 0 5px}
+.result8 .clean-total{padding:clamp(8px,1.6svh,24px) 0 10px;gap:2px}
+.result8 .clean-total .total-label{min-height:0;color:#e4d3db}
+.result8 .total-big{font-size:clamp(2.42rem,12vw,3.27rem);line-height:1.28}
+.result8 .clean-total p{color:#d8c9d2;font-size:.95rem}
+.result8 .filters8{margin:6px auto 14px}
+.compare8,.wallet-guide,.receipt8{border:1px solid #ef977c38;background:linear-gradient(135deg,#352730,#282129);border-radius:21px;padding:14px 16px}
+.compare8 h2,.paid8 h2{font-size:1.04rem;line-height:1.45}
+.compare8 p,.paid8 p{font-size:.9rem;margin-top:3px;line-height:1.5;color:var(--sub)}
+.amount8{color:var(--mint);font-size:1.03rem;text-align:left;flex:none}
+.amount8 small,.wallet-guide .gain small{color:inherit;font-weight:400;font-size:.86rem}
+.compare8 .amount8{display:flex;flex-wrap:wrap;gap:0 5px;align-items:baseline;flex:0 1 auto;justify-content:flex-end}
+.before8{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.before8 div+div{border-right:1px solid var(--line);padding-inline-start:14px}
+.before8 b{display:block;font-size:1.12rem;margin-top:3px}
+.before8 div+div b{color:var(--mint)}
+.gift8{padding:12px 3px;border-bottom:1px solid var(--line)}
+.gift8 .row{gap:9px}.gift8 .row small:first-child{color:var(--mint)}
+.gift8 .row strong{display:block;margin-block:1px}
+.paid8{display:flex;gap:12px;align-items:center;padding:14px 0 8px}
+.lock8{width:39px;height:39px;border-radius:13px;background:#ffbe7913;color:var(--gold);display:grid;place-items:center;flex-shrink:0}
+.no-gain,.no-pay{padding:14px 10px;text-align:center;font-size:.95rem}
+.no-gain{border-radius:17px;background:var(--card)}
+.no-pay{color:var(--mint)}
+.result8>details>summary{color:#e2c8bb;font-size:.95rem}
+.result8 details{scroll-margin-bottom:120px}.result8 .explanation p{margin:10px 0}
+.page-preview .foot:has([data-act=checkout]){padding-top:16px;background:linear-gradient(transparent,var(--bg) 14px)}
+.page-preview .foot .primary{min-height:53px}
+.receipt8>span{display:flex;align-items:center;gap:9px;margin-block:5px}
+.receipt8>span svg{color:var(--mint);flex:none}
+.receipt8 .spread{padding-top:13px;margin-top:15px;border-top:1px solid var(--line)}
+.receipt8 .spread b{color:var(--mint);font-size:1.08rem}
+.receipt8 small{margin-top:5px}
+.methods8{display:flex;gap:10px}
+.method8{flex:1;background:var(--card);border:1px solid var(--line);min-height:55px;border-radius:16px}
+.page-checkout .checkline{margin:20px 0 0}
+.wallet-guide{display:block;width:100%;text-align:start}
+.wallet-guide .how{padding-bottom:9px;gap:5px}
+.wallet-guide .how b{display:flex;flex-wrap:wrap;gap:0 5px;align-items:baseline;justify-content:flex-end}
+.wallet-guide .row{padding-block:10px;border-top:1px solid var(--line)}
+.wallet-guide .row strong{display:block;font-size:1rem}
+.wallet-guide .row small,.proposed-cards .row small:first-of-type{color:#ffcfac;margin-top:2px}
+.wallet-guide .explain-usage{display:block;font-size:.92rem;font-weight:500;color:#ffb191;text-align:center;padding:10px 0 0;border-top:1px solid var(--line)}
+.savings-home .clean-total{padding:12px 0 20px;gap:3px}
+.savings-home .total-label{display:inline-flex}
+.savings-home .home-stack{margin-top:6px}
+.savings-home .sectiontitle{margin-bottom:10px}
+.savings-home .simple-link,.home-stack .calendar-link{min-height:70px}
+@media(max-width:365px){
+ .filters8{gap:4px}.filter8{font-size:.875rem;padding:6px 5px}
+ .compare8,.wallet-guide,.receipt8{padding:12px}
+ .amount8,.wallet-guide .how .gain{font-size:.94rem}
+ .before8{gap:6px}.before8 div+div{padding-inline-start:9px}
+ .compare8 h2,.paid8 h2{font-size:.98rem}
+ .wallet-guide .mini{width:47px}.wallet-guide .row{gap:8px}
+}
+@media(max-height:740px){
+ .page-preview .result8 .clean-total{padding-block:4px}
+ .result8 .filters8{margin:5px auto 10px}
+ .gift8,.paid8{padding-block:9px}
+ .page-home .entryscreen{gap:13px}
+ .welcome-art .art{width:min(81%,32svh)}
+}
+@media(max-height:600px) and (max-width:650px){
+ .welcome-phone .welcome-art .art{width:min(65%,24svh)}
+}

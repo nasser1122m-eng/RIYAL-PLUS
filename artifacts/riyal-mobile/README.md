@@ -30,3 +30,10 @@ The four tabs are Home, Cards, Subscriptions and Calendar. My Plan opens from Ho
 - Subscriptions includes multi-cycle editing, comparisons, links to providers, conditional alternatives, review, history, switching and undo. Calendar reminders use a local ICS download. The phone handles import and notifications. Missing renewal dates are never guessed.
 - My Plan shows savings already applied and remaining. Optional spending targets reuse the original plan functions. Targets do not count towards the paid estimate.
 - The optional statement reader is bundled separately with Vite. It uses the Qaren local parser and loads only when requested. The preview has no external account login, remote analysis or bank connection. Use sample data. Tests cover the guest example, previous stored profiles, card switches and due date handling.
+
+## Version 8
+
+The optional `?trial=8` link uses separate journey storage so a visitor can test a new estimate without replacing their earlier session. Opening the same trial URL again can restore it in this tab or browser if the visitor opted into local saving. There is no server-side purchase or account recovery.
+
+The first available mobile offer stays free across card preferences. The home internet offer takes its place if there is no eligible mobile offer, then an eligible extra subscription. The simulated price applies only when undisclosed annual savings exceed SAR 19. The estimator compares annual net rewards after listed fees and shows the amount above the free recommendation after the price. Weekly estimates use 52/12. Delivery apps share the online category. The bank may classify the actual transaction differently.
+

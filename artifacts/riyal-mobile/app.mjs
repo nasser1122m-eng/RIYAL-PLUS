@@ -1,3 +1,4 @@
+import {createProviderPicker} from './providers.mjs';
 import {advisorUI} from './advisor.mjs';
 import {accountUI,spendingPlan} from './account.mjs';
 import {mobileForms} from './mobile-forms.mjs';
@@ -39,17 +40,20 @@ const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const money=(n,word='ريال')=>`<bdi dir="ltr">${fmt(n)}</bdi> ${word}`;
 const monthValue=r=>r.diff/100,yearValue=r=>r.diff*12/100;
 const btn=(action,title,cls='primary',at='')=>`<button type="button" class="${cls}" data-act="${action}" ${at}>${title}</button>`;
+const providerPicker=createProviderPicker({plans,btn,icon,esc,fmt});
 const tick=`<span class="tick">${icon('done',16)}</span>`;
 const detail=(heading,body,open=false)=>`<details ${open?'open':''}><summary>${heading}${icon('down',18)}</summary><div class="explanation">${body}</div></details>`;
 const steps=()=>[...(s.mode==='plans'?[]:['spend','cards']),...(s.mode==='cards'?[]:['plans'])];
 let s=initData(false),view='home',timer=0,toastTimer=0,calcKind=1,calcAmount='300';
-const storageKey='riyals-real-v3'; // Upgrade existing sessions on read.
+const trial=new URLSearchParams(location.search).get('trial')==='8';
+const storageKey=trial?'riyals-v8-trial':'riyals-real-v3';
+const route=()=>location.pathname+(trial?'?trial=8':''); // Upgrade existing sessions on read.
 function persist(){try{sessionStorage.setItem(storageKey,JSON.stringify({s,view,calcKind,calcAmount,editing,remember,demoProfile:s.finished?null:demoProfile}));if(remember&&s.finished&&!editing)localStorage.setItem(storageKey,JSON.stringify(s))}catch{}}
 function toast(t){clearTimeout(toastTimer);statusMsg.textContent=t;statusMsg.className='on';toastTimer=setTimeout(()=>statusMsg.className='',2400)}
 function go(next,replace=false){
  clearTimeout(timer);sheet.close();view=next;
- if(!replace&&history.state?.view!==view)history.pushState({view},'',location.pathname);
- if(replace)history.replaceState({view},'',location.pathname);
+ if(!replace&&history.state?.view!==view)history.pushState({view},'',route());
+ if(replace)history.replaceState({view},'',route());
  render();persist();window.scrollTo(0,0);
 }
 function error(t,id){
@@ -106,7 +110,7 @@ function bindings(p=profile()){
 const forms=()=>mobileForms({...bindings(),cardLabel,picture,sourceLink,amountInput,statement,selected:k=>selectedCard=k,step:showStep});
 const accounts=()=>accountUI(bindings());
 const advisor=()=>advisorUI(bindings());
-let year=true,selectedCard='',editing=null,activeFilter='all',remember=false;
+let year=true,selectedCard='',editing=null,activeFilter='all',remember=false,keepOnDevice=false;
 const paneNames={home:'الرئيسية',wallet:'بطاقاتي',bills:'اشتراكاتي',calendar:'التقويم',tasks:'خطتي'};
 const isPane=()=>Object.hasOwn(paneNames,view);
 const profile=()=>s.finished?s:demoProfile;
@@ -189,7 +193,7 @@ async function loadFile(file){
  const which=++reading,initiated=view,target=isPane()?profile():s;
  pop('قراءة كشف الحساب','<p>نصنّف مشترياتك على جهازك…</p>');
  try{
-  const module=await import('./toolkit/reader.js?v=7');
+  const module=await import('./toolkit/reader.js?v=8');
   const got=await module.readSpending(file,subscriptions(target));
   got.recurring=got.recurring.map(normalizeImport);
   if(which!==reading||view!==initiated||!sheet.open)return;
@@ -230,24 +234,34 @@ function overview(p,info){
  if(!s.finished)return `<section class="entryscreen">
  <div class="welcome-art">${heroArt()}</div>
  <div class="welcome-copy"><h1>كم تقدر <span class="gradient">توفّر؟</span></h1>
- <p>اكتشف أنسب بطاقة لصرفك،<br>وباقات أوفر لاشتراكاتك.</p></div>
- <div class="welcome-actions">${btn('start','احسب توفيري مجانًا')}${btn('demo','جرّب بمثال جاهز','demobtn')}</div>
+ <p>اعرف بأي بطاقة تدفع،<br>وشوف إذا فيه باقة أوفر.</p></div>
+ <div class="welcome-actions">${btn('start','احسب توفيري مجانًا')}<small>التفاصيل الإضافية بـ19 ريال مرة واحدة</small>${btn('demo','جرّب بمثال جاهز','demobtn')}</div>
  </section>`;
  const {list,total}=info,amount=total*(year?12:1)/100;
- const next=list.find(r=>!applied(p,r.key));
+ const next=list.find(r=>r.card&&!applied(p,r.key))||list.find(r=>!applied(p,r.key));
  return `<section class="savings-home">
  <div class="clean-total">
  ${btn('net','توفيرك المتوقّع '+icon('help',17),'total-label')}
  <div class="total-big"><bdi>${fmt(amount)}</bdi> <span>ريال</span></div>
  <div class="time-switch">${['شهري','سنوي'].map((n,i)=>btn('period:'+i,n,'',`aria-pressed="${Number(year)===i}"`)).join('')}</div>
  </div>
- <div class="sectiontitle"><h2>${next?'خطوتك الجاية':'خطّتك'}</h2>${btn('tab:tasks','خطتي','sectionlink')}</div>
- ${next?actionRow(next):`<div class="panel empty">${icon('done')}${list.length?'طبّقت كل خطواتك.':'ما لقينا بديل أوفر على هالأرقام.'}</div>`}
+ <div class="sectiontitle"><h2>${next?'خطوتك الجاية':'خطّتك'}</h2>${btn('tab:tasks','كل الخطوات','sectionlink')}</div>
+ ${next?(next.card?walletGuide(next):actionRow(next)):`<div class="panel empty">${icon('done')}${list.length?'طبّقت كل خطواتك.':'ما لقينا بديل أوفر على هالأرقام.'}</div>`}
  <div class="home-stack">${p.mode!=='plans'?quickArea():''}${calendarLink(p)}</div>
  </section>`;
 }
+function useCard(w,id){
+ const uses=w.bestRows.filter(x=>x.id===id&&x.amount>0).map(r=>cats[r.k][0]);
+ return uses.length?uses.join('، '):'راجع الشروط والرسوم';
+}
+function walletGuide(r){
+ const w=r.wallet;
+ const names=w.best.map(id=>`<span class="row carduse">${mini(id)}<span class="grow"><strong>${esc(cards[id].name)}</strong><small>${useCard(w,id)}</small></span></span>`).join('');
+ return btn('step:wallet',`<span class="spread how"><strong>${r.has?'استخدم بطاقاتك كذا':'بطاقات تناسب صرفك'}</strong><b class="gain">${money(year?yearValue(r):monthValue(r),'ر.س')}<small>${year?'بالسنة':'بالشهر'}</small></b></span>
+ ${names}<span class="explain-usage">${r.has?'شوف التوزيع':'شوف طريقة الاستخدام والرسوم'}</span>`,'wallet-guide')
+}
 function quickArea(){
- return btn('quick:1',`<span class="simple-icon">${icon('contact',23)}</span><span class="grow"><strong>وين أدفع؟</strong><small>اعرف أفضل بطاقة لهالفاتورة</small></span>${icon('left',17)}`,'row simple-link');
+ return btn('quick:1',`<span class="simple-icon">${icon('contact',23)}</span><span class="grow"><strong>بأي بطاقة أدفع؟</strong><small>اعرف أفضل بطاقة لهالفاتورة</small></span>${icon('left',17)}`,'row simple-link');
 }
 function quoteText(){
  const x=num(calcAmount),p=profile(),ids=quoteIDs(p);
@@ -274,7 +288,7 @@ function updatePlace(){
 }
 function showCalc(){
  const p=profile(),w=summary(p).wallet,another=w?.gainYear>0&&!p.applied.includes('wallet');
- pop('وين أدفع؟',`<div class="cashier"><small>${!s.finished?'مثال ببطاقات من دليل ريال+':another?'قارن العائد بنفس مبلغ الفاتورة':'من بطاقاتك الحالية فقط'}</small>
+ pop('بأي بطاقة أدفع؟',`<div class="cashier"><small>${!s.finished?'مثال ببطاقات من دليل ريال+':another?'قارن العائد بنفس مبلغ الفاتورة':'من بطاقاتك الحالية فقط'}</small>
  ${another?`<div class="quote-toggle">${[['mine','بطاقاتي'],['next','المقترحة']].map(([key,label])=>btn('comparewallet:'+key,label,'pill',`aria-pressed="${whichWallet===key}"`)).join('')}</div>`:''}
  <input id="merchant" type="search" autocomplete="off" value="${esc(place)}" class="search" placeholder="اسم المتجر، مثل بنده أو نون" aria-label="اسم المتجر"><small id="merchant-kind"></small>
  <details class="choose-kind"><summary><span id="picked-category">${cats[calcKind][0]}</span>${icon('down',17)}</summary>
@@ -297,7 +311,7 @@ function displayCard(c,rows=[]){
 
 function actionRow(r){
  const on=applied(profile(),r.key),annual=view==='tasks'||year;
- return btn('step:'+r.key,`${rowPic(r)}<span class="grow"><strong>${on&&r.card?'محفظتك المحدّثة':rowTitle(r)}</strong><small>${on?'تم التطبيق'+(profile().switchedOn?.[r.key]?' · '+esc(profile().switchedOn[r.key]):''):rowSub(r)}</small></span><b class="gain">${money(annual?yearValue(r):monthValue(r),'ر.س')}<small>${annual?'بالسنة':'بالشهر'}</small></b>${icon(on?'done':'left',17)}`,'row job'+(on?' checked':''));
+ return btn('step:'+r.key,`${rowPic(r)}<span class="grow"><strong>${on&&r.card?'بطاقاتك الجديدة':rowTitle(r)}</strong><small>${on?'تم التطبيق'+(profile().switchedOn?.[r.key]?' · '+esc(profile().switchedOn[r.key]):''):rowSub(r)}</small></span><b class="gain">${money(annual?yearValue(r):monthValue(r),'ر.س')}<small>${annual?'بالسنة':'بالشهر'}</small></b>${icon(on?'done':'left',17)}`,'row job'+(on?' checked':''));
 }
 function trackPanel(p,{list,total}){
  const {completed,total:annual,done,remaining}=progressOf(p,{list});
@@ -321,15 +335,15 @@ function showStep(key){
  if(!r)return;
  if(r.extra)return applied(profile(),key)?paymentTools(profile()).subUI.edit(r.extra):paymentTools(profile()).subUI.offer(r.extra);
  const done=profile().applied.includes(key);
- pop(r.card?(done?'توزيع بطاقاتك الحالي':'توزيع بطاقاتك المقترح'):r.category,`<div class="spread stepVal">${rowPic(r)}<b>${money(yearValue(r))} بالسنة</b></div>
- ${r.card?`<div class="proposed-cards">${r.wallet.best.map(id=>cardHeader(cards[id])).join('')}</div>
+ pop(r.card?(done?'بطاقاتك الحالية':'بطاقاتك المقترحة'):r.category,`<div class="spread stepVal">${rowPic(r)}<b>${money(yearValue(r))} بالسنة</b></div>
+ ${r.card?`<div class="proposed-cards">${r.wallet.best.map(id=>`<div class="row carduse">${mini(id)}<div class="grow"><strong>${esc(cards[id].name)}</strong><small>${useCard(r.wallet,id)}</small><small>${fee(cards[id])}</small></div></div>`).join('')}</div>
  ${detail('وين أستخدم كل بطاقة؟',r.wallet.best.map(id=>displayCard(cards[id],r.wallet.bestRows)).join('')+
  '<p class="term">العائد حسب تصنيف التاجر والسقوف. تأكد من الأهلية والرسوم عند البنك.</p>')}
  ${feeDetail(r.wallet)}
  <small>نحسب فرق الرسوم على افتراض الاستغناء عن البطاقات المستبعدة.</small>`:
  `<h3>${esc(r.candidate.name)}</h3><p>${reason(r)}</p><p>${esc(r.note)}</p>${sourceLink(r.candidate)}`}
- ${s.finished&&!done?`<p class="update-info">${r.card?'بعد التأكيد بتظهر في «بطاقاتي» و«وين أدفع؟». تقدر تتراجع.':'عند التأكيد تصير هذه باقتك الحالية في «اشتراكاتي». تقدر تتراجع عن التغيير.'}</p>`:''}
- ${btn('mark:'+key,done?'تراجع عن تطبيق الخطوة':!s.finished?'جرّب تطبيق الخطوة':r.card&&!r.has?'طبّقت تغيير البطاقات':'طبّقت هالخطوة')}
+ ${s.finished&&!done?`<p class="update-info">${r.card?'بعد التأكيد بتظهر في «بطاقاتي» و«بأي بطاقة أدفع؟». تقدر تتراجع.':'إذا غيّرت الباقة عند الشركة، حدّثها هنا.'}</p>`:''}
+ ${btn('mark:'+key,done?'تراجع عن تطبيق الخطوة':!s.finished?'جرّب تطبيق الخطوة':r.card?(r.has?'اعتمد التوزيع':r.wallet.best.length===1?'صدرت البطاقة، أضفها لبطاقاتي':'صدرت البطاقات، أضفها لبطاقاتي'):'غيّرت الباقة، حدّث اشتراكاتي')}
  <small class="safe">التغيير داخل ريال+ فقط. ما يصدر بطاقة ولا يلغيها ولا يغيّر اشتراكك عند الشركة.</small>`)
 }
 function paneHead(text){return `<div class="sectiontitle pagetitle"><h1>${text}</h1>${s.finished?btn('change',icon('edit',16)+'تعديل','sectionlink'):'<small>بيانات مثال</small>'}</div>`}
@@ -372,7 +386,7 @@ function myTasks(p,info){
  ${info.list.length>2?`<div class="pills">${[['all','الكل'],['pending','المتبقية'],['done','المطبّقة']].map(([k,n])=>btn('filter:'+k,n,'pill',`aria-pressed="${activeFilter===k}"`)).join('')}</div>`:''}
  <div class="taskstack">${show.map(actionRow).join('')||'<p class="empty">ما فيه خطوات هنا حاليًا.</p>'}</div>
  ${btn('net','تفاصيل الحسبة','center editlink')}
- ${detail('أهداف الصرف',accounts().goals())}
+ ${detail('خطّط للصرف',accounts().goals())}
  ${detail('أرقامي واشتراكاتي',figures(p))}`;
 }
 function showAccount(){
@@ -450,14 +464,32 @@ function goal(){
 }
 const compareScope=()=>btn('review',icon('tune',16)+(s.mode==='both'?'البطاقات والباقات':s.mode==='cards'?'البطاقات فقط':'الباقات فقط')+icon('down',16),'scope');
 function spending(){
- const fields=cats.map(([name,ic],i)=>`<div class="entry"><span>${icon(ic,18)}${name}</span>${amountInput('spend'+i,s.spending[i],'0',name)}</div>`);
+ const fields=cats.map(([name,ic],i)=>`<div class="entry"><span>${icon(ic,18)}${i===4?'تسوّق بالمحلات':name}</span>${amountInput('spend'+i,s.spending[i],'0',name)}</div>`);
  const more=s.spending.slice(4).filter(x=>num(x)>0).length;
- return `${!editing?compareScope():''}${headline('كم تصرف بالشهر؟','يكفي تقديرك. اترك الفئات اللي ما تستخدمها فاضية.')}
+ return `${!editing?compareScope():''}${headline('كم تصرف بالشهر؟','يكفي تقديرك. احسب كل عملية مرة وحدة.')}
  <div class="spendgrid">${fields.slice(0,4).join('')}</div>
+ <small class="category-tip">دفعت للمطعم مباشرة؟ حطها في «مطاعم». دفعت لتطبيق توصيل؟ حطها في «أونلاين وتوصيل».</small>
+ ${btn('weekly',icon('calendar',17)+'أسهل لك تحسبها بالأسبوع؟','easy-week')}
  <details id="more-spend"><summary>${more?'فئات إضافية ('+more+')':'أضف فئات ثانية'}${icon('down',17)}</summary><div class="spendgrid">${fields.slice(4).join('')}</div></details>
  ${statement()}
  <div class="total spread"><span>مجموعك الشهري</span><strong id="spendsum">${spendSum()}</strong></div>
  ${foot('التالي','next',s.demo?'':btn('fillSpend','استخدم أرقام المثال','link center'))}`;
+}
+function weekForm(){
+ pop('صرف أسبوع عادي',`<p>عبّئ اللي تعرفه، ونحوّله إلى متوسط شهري. الخانات الفاضية ما تغيّر أرقامك.</p>
+ <div class="spendgrid">${cats.slice(0,4).map(([name,ic],i)=>`<div class="entry"><span>${icon(ic,18)}${name}</span>${amountInput('week'+i,'','0',name+' في الأسبوع')}</div>`).join('')}</div>
+ <p id="week-error" class="error" role="alert" hidden></p>
+ ${btn('saveweek','احسب الصرف الشهري')}
+ <small class="safe">نضرب صرف الأسبوع في 52 ونقسمه على 12 شهر.</small>`)
+}
+function saveWeek(){
+ const values=cats.slice(0,4).map((_,i)=>document.getElementById('week'+i).value.trim());
+ const err=document.getElementById('week-error');
+ if(!values.some(Boolean)||values.some(v=>!Number.isFinite(num(v))||num(v)*52/12>999999.99)){
+  err.textContent='أدخل مبلغًا صحيحًا لفئة واحدة على الأقل وراجع باقي المبالغ.';err.hidden=false;return
+ }
+ values.forEach((v,i)=>{if(v)s.spending[i]=String(Math.round(num(v)*5200/12)/100)});
+ sheet.close();renderInPlace();toast('حدّثنا مجموعك الشهري')
 }
 function spendSum(){return money(s.spending.reduce((total,n)=>total+(num(n)||0),0))}
 function matched(query=''){
@@ -470,6 +502,10 @@ function picker(){
  document.getElementById('find').focus({preventScroll:true});
 }
 let preferencesOpen=false;
+function preferenceChips(owned){
+ const items=[['one','بطاقة واحدة'],['free','بدون رسوم'],...(owned?[['onlyOwn','بطاقاتي فقط']]:[])];
+ return `<div class="filters8" role="group" aria-label="تفضيلات البطاقات">${items.map(([k,label])=>btn('flag:'+k,(s[k]?icon('done',14):'')+label,'filter8',`aria-pressed="${!!s[k]}"`)).join('')}</div>`
+}
 function wallet(){
  const held=heldIDs(s);
  return `${headline('وش بطاقاتك؟','اخترها بالاسم، ما نحتاج رقم البطاقة.')}
@@ -477,20 +513,18 @@ function wallet(){
  ${btn('pick',icon('plus',21)+(held.length?'أضف بطاقة ثانية':'ابحث عن بطاقتك'),'alt center')}
  ${held.some(id=>!cards[id].known)?'<p class="caution">بعض البطاقات عائدها أو رسومها غير معروفة، ما بنحسب فرق تبديلها.</p>':''}
  ${!held.length?btn('nocard',`${tick}ما عندي بطاقة بعائد`,'checkline',`aria-pressed="${s.current==='none'}"`):''}
- <details id="custom-options" ${preferencesOpen?'open':''}><summary>البنوك والتفضيلات ${icon('down',17)}</summary>
- ${btn('choosebanks',icon('tune',18)+((s.banks||[]).length?'البنوك المفضّلة · '+s.banks.length:'اختر البنوك المفضّلة'),'setting')}
-${[['free','بدون رسوم سنوية'],['one','بطاقة وحدة تكفيني'],...(held.length?[['onlyOwn','استخدم بطاقاتي فقط']]:[])].map(([k,label])=>btn('flag:'+k,`<span class="switch"><i></i></span>${label}`,'checkline',`aria-pressed="${s[k]}"`)).join('')}
+ <div class="preference-block"><h2>وش يهمّك؟ <small>اختياري</small></h2>
+ ${preferenceChips(held.length>0)}</div>
+ <details id="custom-options" ${preferencesOpen?'open':''}><summary>${(s.banks||[]).length?'بنوك مختارة · '+s.banks.length:'تحديد بنوك معيّنة'} ${icon('down',17)}</summary>
+ ${btn('choosebanks',icon('tune',18)+'اختر البنوك المفضّلة','setting')}
  </details>${foot(s.mode==='both'?'التالي':editing?'حفظ التعديلات':'احسب توفيري')}`;
 }
 function planChoice(){
- return `${s.mode==='plans'&&!editing?compareScope():''}${headline('وش باقتك الحالية؟','اختر الباقة وبنحط لك سعرها. تقدر تعدّل المبلغ.')}
+ return `${s.mode==='plans'&&!editing?compareScope():''}${headline('وش باقتك الحالية؟','اختر الشركة ثم الباقة. تقدر تعدّل السعر.')}
  <div class="stack">${Object.entries(plans).map(([k,p])=>{
  const v=s.plan[k],current=planOf(k,v.level);
  return `<div class="panel plan">${btn('plan:'+k,`${glyph(p.icon)}<strong class="grow">${p.name}</strong><span class="switch"><i></i></span>`,'planbtn',`aria-pressed="${v.on}"`)}
- ${v.on?`<div class="plancontent"><div class="selectwrap">
- <select id="select-${k}" aria-label="اختر ${p.name}" data-package="${k}">
- <option value="">اختر من ${p.levels.length} باقة</option>
- ${p.levels.map(l=>`<option value="${esc(l.id)}" ${l.id===v.level?'selected':''}>${esc(l.name)} · ${fmt(l.cost)} ريال</option>`).join('')}</select>${icon('down',16)}</div>
+ ${v.on?`<div class="plancontent">${providerPicker.render(k,v)}
  ${current?`<div class="entry"><span>المتوسط الشهري</span>${amountInput('plan'+k,v.amount,'0',p.name)}</div><details><summary>التفاصيل وموعد السداد ${icon('down',17)}</summary><small>${esc(current.extra)}</small><small>${esc(current.period)} ${esc(current.conditions||'')}</small><label class="due-label">تاريخ الدفعة القادمة · اختياري<input type="date" data-due="${k}" value="${esc(v.day||'')}"></label>${sourceLink(current)}</details>`:''}</div>`:''}</div>`
  }).join('')}</div>
  <details class="more-lines"><summary>اشتراكات ثانية ${s.extras?.length?`(${s.extras.length})`:''} ${icon('down',17)}</summary>
@@ -505,38 +539,85 @@ function reason(r){
  const w=r.wallet;
  return `صافي العائد السنوي بعد الرسوم يتغيّر من ${money(w.nowAnnual)} إلى ${money(w.nextAnnual)}. الفرق ${money(w.gainYear)} بالسنة.`;
 }
-const rowTitle=r=>r.extra?esc(r.replacement):r.card?(r.has?'رتّب بطاقاتك الحالية':'محفظتك المقترحة'):esc(r.candidate.name);
+const rowTitle=r=>r.extra?esc(r.replacement):r.card?(r.has?'رتّب بطاقاتك الحالية':'غيّر بطاقاتك'):esc(r.candidate.name);
 const rowPic=r=>r.card?mini(r.wallet.best[0]):glyph(r.icon);
 const rowSub=r=>r.extra?esc(r.category):r.card?(r.wallet.best.length===1?'بطاقة واحدة':'بطاقتان')+' · بعد الرسوم المنشورة':`${money(r.candidate.cost)} بدل ${money(r.amount)}`;
+const annualText=n=>money(Math.round(n*100)/100);
+function categoryDeltas(w){
+ const gain=(rows,k)=>rows.filter(r=>r.k===k).reduce((v,r)=>v+r.gain,0);
+ const deltas=cats.map(([name],k)=>({name,d:Math.round((gain(w.bestRows,k)-gain(w.currentRows,k))*100)/100}));
+ return deltas.filter(r=>r.d!==0).sort((a,b)=>b.d-a.d).map(r=>`<div class="spread rateRow"><span>${r.name}</span><b>${money(r.d)} ${r.d>0?'زيادة':''}</b></div>`).join('')||'<p>الفرق من الرسوم السنوية.</p>';
+}
+function walletOffer(w){
+ if(!w)return '';
+ if(w.warning)return `<p class="caution">${esc(w.warning)}</p>`;
+ if(!w.gainYear)return `<p class="no-gain">${w.eligibleCount?'ما لقينا بطاقة أوفر مع هالخيارات.':'ما لقينا بطاقات تطابق خياراتك.'}</p>`;
+ const count=w.best.length===1?'بطاقة واحدة':'بطاقتان';
+ const kept=w.best.filter(id=>heldIDs(s).includes(id)).length;
+ const label=kept===w.best.length?'من بطاقاتك الحالية':kept?'منها بطاقة جديدة':'';
+ const fees=w.nextFees?'رسومها السنوية '+money(w.nextFees):'بدون رسوم سنوية';
+ return `<section class="compare8">
+ <div class="spread"><h2>${count}${label?' · '+label:''}</h2><strong class="amount8">${money(w.gainYear)} <small>زيادة بالسنة</small></strong></div>
+ <p>${fees}${w.nextFees?'، محسوبة في النتيجة.':'.'}</p>
+ <div class="before8"><div><small>صافي عائدك الحالي</small><b>${money(w.nowAnnual)}</b></div><div><small>الصافي مع الخطة</small><b>${money(w.nextAnnual)}</b></div></div>
+ </section>`;
+}
+function giftRow(free){
+ if(!free)return '';
+ const title=rowTitle(free);
+ const extra=free.extra?esc(free.category):money(free.candidate.cost)+' بدل '+money(free.amount)+' بالشهر';
+ return `<section class="gift8"><div class="row">
+ <div class="grow"><small>توصية مجانية</small><strong>${title}</strong><small>${extra}</small></div>
+ <b class="amount8">${annualText(yearValue(free))}<small>بالسنة</small></b>
+ </div></section>`;
+}
 function preview(){
- const {list,total,free,rest,remaining,bill,wallet,bills}=summary(s);
- const warnings=[wallet?.warning,...Object.values(bills).filter(b=>!b.candidate).map(b=>b.note)].filter(Boolean);
- const warn=warnings.length?`<div class="caution">${warnings.map(esc).join(' ')}</div>`:'';
- const kicker=wallet&&!wallet.warning?`<div class="fine">عدد البطاقات المؤهلة للمقارنة حسب تفضيلاتك · ${wallet.eligibleCount}</div>`:'';
- if(!list.length||!bill)return `<div class="spot">${glyph('shield')}<h1>${list.length?'افتح خطتك مجانًا':'ما لقينا فرق يستاهل تدفع عليه'}</h1><p>${list.length?`التوفير الإضافي في السنة ${money(remaining*12/100)}، أقل من سعر الفتح أو يساويه.`:'حسب الأرقام والشروط المتاحة، تقدر تستكشف أدواتك مجانًا.'}</p>${kicker}${warn}</div>${foot('افتح خطتي مجانًا','free')}`;
- const title=free?.card?free.wallet.best.map(id=>esc(cards[id].name)).join(' و'):free?rowTitle(free):'';
- const explain=list.map(r=>r===free?reason(r):`${esc(r.category)} · ${money(yearValue(r))} بالسنة`);
- return `<section class="preview-simple">
- <div class="clean-total">
+ const {list,total,free,rest,remaining,bill,wallet:w,bills}=summary(s);
+ const annual=Math.round(total*12)/100,locked=Math.round(remaining*12)/100;
+ const withCard=rest.some(r=>r.card);
+ const warnings=Object.values(bills).filter(b=>!b.candidate).map(b=>b.note).filter(Boolean);
+ const excluded=w&&w.gainYear&&heldIDs(s).some(id=>!w.best.includes(id));
+ const explanation=`${w&&!w.warning?`<p>قارنّا ${w.eligibleCount} بطاقة حسب تفضيلاتك. ${excluded?'الحسبة تفترض الاستغناء عن البطاقات المستبعدة ورسومها.':''}</p>`:''}
+ ${w?.gainYear?detail('فرق العائد حسب الفئة',`<p>قبل الرسوم السنوية، على صرفك الشهري.</p>${categoryDeltas(w)}`)+feeDetail(w):''}
+ ${w&&num(s.spending[3])?'<p>نحسب طلبات التطبيقات مع الأونلاين. ممكن يختلف العائد حسب تصنيف البنك للتاجر.</p>':''}
+ ${free?`<p>${reason(free)}</p>${sourceLink(free.candidate)}`:''}
+ ${rest.filter(r=>!r.card).map(r=>`<p>${esc(r.category)} · ${annualText(yearValue(r))} بالسنة</p>`).join('')}
+ ${warnings.map(x=>`<p>${esc(x)}</p>`).join('')}
+ ${bill?`<p>الصافي التقديري لأول سنة بعد خصم الـ19 ريال من إجمالي التوفير هو ${annualText(annual-price)}. منه ${annualText(locked-price)} زيادة على الجزء المجاني.</p>`:''}
+ <p>التقدير مبني على ثبات صرفك وشروط الدليل. تأكّد من الأهلية والتغطية والأسعار قبل التغيير.</p>`;
+ const message=withCard?(w.best.length===1?'اسم البطاقة ومتى تستخدمها':'أسماء البطاقات ومتى تستخدم كل وحدة'):'البدائل الأوفر وطريقة التبديل';
+ const more=withCard?'مع حاسبة لكل فاتورة وتقويم للسداد.':'شوف فرق التكلفة ونظّم مواعيد السداد.';
+ return `<section class="result8">
+ <div class="clean-total" aria-live="polite">
  <span class="total-label">${s.demo?'مثال على التوفير السنوي':'توفيرك السنوي المتوقّع'}</span>
- <h1 class="total-big"><bdi>${fmt(total*12/100)}</bdi><span>ريال</span></h1>
- <p>حوالي ${money(total/100)} بالشهر</p>
+ <h1 class="total-big"><bdi>${fmt(annual)}</bdi><span>ريال</span></h1>
+ <p>${annual?'حوالي '+money(total/100)+' بالشهر':'ما لقينا فرق على هالاختيارات'}</p>
  </div>
- ${free?`<div class="free-result"><small>توصية مجانية</small>
- <div class="row">${rowPic(free)}<span class="grow"><strong>${title}</strong><small>${rowSub(free)}</small></span><b>${money(yearValue(free))}<small>بالسنة</small></b></div>
- </div>`:''}
- <div class="result-lock">${icon('lock',21)}<div class="grow"><h2>${free?'باقي التوفير':'خطّتك الشخصية'}</h2>
- <p>${rest.some(r=>r.card)?'شوف البطاقات الأنسب وكيف تستخدمها.':'شوف البدائل الأرخص وخطوات التبديل.'}</p></div>${free?`<b>${money(remaining*12/100)}<small>بالسنة</small></b>`:''}</div>
- ${warn}
- ${detail('كيف حسبناها؟',explain.map(x=>`<p>${x}</p>`).join('')+`<p>صافي التوفير التقديري في أول سنة ${money(total*12/100-price)} بعد تكلفة الفتح. نفترض ثبات الصرف وشروط الجهات.</p>`+(free?.card?free.wallet.best.map(id=>displayCard(cards[id],free.wallet.bestRows)).join(''):free?sourceLink(free.candidate):'')+kicker)}
+ ${w?preferenceChips(heldIDs(s).length>0):''}
+ ${walletOffer(w)}
+ ${giftRow(free)}
+ ${bill?`<div class="paid8"><span class="lock8">${icon('lock',18)}</span><div class="grow"><h2>${message}</h2><p>${withCard&&rest.length>1?'مع بدائل اشتراكاتك وخطوات التبديل.':more}</p></div></div>`:
+ `<p class="no-pay">${!list.length?'تقدر تستخدم الأدوات مجانًا.':locked?'التوفير الإضافي ما يتجاوز 19 ريال، فخطتك مجانية.':'التوصية كاملة لك مجانًا.'}</p>`}
+ ${detail('كيف حسبناها؟',explanation)}
  </section>
- ${foot('افتح خطتي بـ 19 ريال','checkout','مرة واحدة · دفع تجريبي بدون خصم')}`;
+ ${bill?foot('افتح خطتي بـ 19 ريال','checkout','مرة واحدة · دفع تجريبي بدون خصم'):foot('افتح خطتي مجانًا','free')}`;
 }
 function checkout(){
- return `${headline('تأكيد الطلب','دفعة واحدة لفتح خطتك، بدون اشتراك.')}
- <div class="price-row"><span>ريال+ الكامل</span><b>19 ريال</b></div>
+ const {total,remaining,rest}=summary(s);
+ const withCard=rest.some(r=>r.card),withPlans=rest.some(r=>!r.card);
+ const bonus=annualText(remaining*12/100-price);
+ return `${headline('افتح خطتك','19 ريال مرة واحدة، بدون اشتراك.')}
+ <div class="receipt8">
+ <span>${icon('done',18)}${withCard?'أسماء البطاقات وتوزيعها على مشترياتك':'بدائل اشتراكاتك وخطوات التبديل'}</span>
+ ${withPlans&&withCard?`<span>${icon('done',18)}بدائل الاشتراكات المتبقية</span>`:''}
+ <span>${icon('done',18)}${withCard?'حاسبة لكل فاتورة وتقويم للسداد':'تقويم الدفعات وتنظيم الاشتراكات'}</span>
+ <div class="spread"><span>${total>remaining?'صافي التوفير الإضافي':'صافي توفيرك'}</span><b>${bonus}</b></div>
+ <small>تقدير لأول سنة بعد خصم 19 ريال${total>remaining?'، بدون احتساب التوصية المجانية':''}.</small>
+ </div>
  <h2 class="section">طريقة الدفع التجريبية</h2>
- <div class="stack compact">${[['wallet','المحفظة'],['card','بطاقة تجريبية']].map(([id,label])=>btn('method:'+id,`${glyph(id)}<span class="grow"><strong>${label}</strong></span>${tick}`,'option',`aria-pressed="${s.method===id}"`)).join('')}</div>
+ <div class="methods8">${[['wallet','المحفظة'],['card','بطاقة تجريبية']].map(([id,label])=>btn('method:'+id,icon(id,20)+label,'method8',`aria-pressed="${s.method===id}"`)).join('')}</div>
+ ${btn('keepplan',tick+'احفظ خطتي على هذا الجهاز','checkline',`aria-pressed="${keepOnDevice}"`)}
+ <small>${keepOnDevice?'ترجع لخطة التجربة من نفس المتصفح.':'بدون الحفظ، خطتك في هالتبويب فقط.'}</small>
  ${foot(icon('lock',19)+'تأكيد الدفع التجريبي · 19 ريال','pay','محاكاة فقط، ما راح ينخصم منك أي مبلغ.')}`;
 }
 function waitPage(isPay){
@@ -597,7 +678,7 @@ function next(){
   const active=Object.keys(plans).filter(k=>s.plan[k].on);
   if(!active.length){if(s.mode==='both'||s.extras?.length)return finishForm();return error('اختر خدمة واحدة على الأقل أو ارجع لتعديل هدفك.')}
   const missing=active.find(k=>!planOf(k,s.plan[k].level));
-  if(missing)return error('اختر الباقة الحالية من القائمة.','select-'+missing);
+  if(missing)return error('اختر الشركة ثم الباقة، أو تخطَّ الخدمة.','select-'+missing);
   const bad=active.find(k=>!(num(s.plan[k].amount)>0));
   if(bad)return error('اكتب الفاتورة الشهرية بمبلغ صحيح مثل ١٤٩٫٥٠.','plan'+bad);
  }
@@ -609,7 +690,10 @@ function renderInPlace(){
 }
 function act(action,el){
  const [a,id,idx]=action.split(':');
+ if(providerPicker.action(a,id,idx,s))return renderInPlace();
  if(hubAction(a,id,el))return;
+ if(a==='weekly')return weekForm();
+ if(a==='saveweek')return saveWeek();
  if(a==='pick')return picker();
  if(a==='addcard'&&cards[id]){
   if(!s.current||s.current==='none')s.current=id;
@@ -621,25 +705,32 @@ function act(action,el){
   s.current=ids.shift()||'';s.owned=ids;if(!s.current)s.onlyOwn=false;return renderInPlace()
  }
  if(a==='nocard'){s.current='none';s.owned=[];s.onlyOwn=false;return renderInPlace()}
- if(a==='flag'&&['one','free','onlyOwn'].includes(id)){s[id]=!s[id];return renderInPlace()}
+ if(a==='flag'&&['one','free','onlyOwn'].includes(id)){s[id]=!s[id];s.pick=[];renderInPlace();
+  if(view==='preview')document.querySelector('[data-act="flag:'+id+'"]')?.focus({preventScroll:true});
+  return}
  if(['details','help','reset'].includes(a))return modal(a);
  if(a==='close')return sheet.close();
  if(a==='confirm-reset')return clearAll();
  if(a==='back')return back();
  if(a==='start'||a==='demo'){
-  resetCalendar();s=initData(a==='demo');s.directDemo=a==='demo';preferencesOpen=false;editing=null;selectedCard='';calcAmount='300';calcKind=1;return go(s.demo?'preview':'spend');
+  resetCalendar();providerPicker.reset();s=initData(a==='demo');s.directDemo=a==='demo';keepOnDevice=false;year=true;preferencesOpen=false;editing=null;selectedCard='';calcAmount='300';calcKind=1;return go(s.demo?'preview':'spend');
  }
  if(a==='next')return next();
  if(a==='skip'){for(const p of Object.values(s.plan))p.on=false;return finishForm()}
  if(a==='review'){s.directDemo=false;return go('goal')}
- if(a==='checkout'&&view==='preview')return go('checkout');
+ if(a==='checkout'&&view==='preview'&&summary(s).bill)return go('checkout');
+ if(a==='keepplan'){keepOnDevice=!keepOnDevice;return renderInPlace()}
  if(a==='pay'&&view==='checkout'){
+  if(!summary(s).bill)return go('preview',true);
   go('paying');timer=setTimeout(()=>{
    s.paid=true;s.finished=true;s.reference='RP-'+String(Date.now()).slice(-6);
+   if(keepOnDevice){
+    try{localStorage.setItem(storageKey,JSON.stringify(s));remember=true}catch{remember=false;toast('الحفظ غير متاح، خطتك في هالتبويب فقط')}
+   }
    go('success',true)
   },1250);return
  }
- if(a==='free'&&view==='preview'){s.finished=true;return go('home',true)}
+ if(a==='free'&&view==='preview'&&!summary(s).bill){s.finished=true;return go('home',true)}
  if(a==='open'&&s.finished)return go('home',true);
  if(a==='kind'){
   calcKind=Number(id);place='';el.closest('details').open=false;document.getElementById('merchant').value='';updatePlace();persist();return
@@ -704,7 +795,7 @@ try{
  const disk=JSON.parse(localStorage.getItem(storageKey));
  if(saved?.demoProfile?.demo&&restoreProfile(saved.demoProfile))demoProfile=saved.demoProfile;
  if(restoreProfile(saved?.s)){s=saved.s;view=saved.view;calcKind=saved.calcKind;calcAmount=saved.calcAmount;editing=restoreProfile(saved.editing);if(editing)s=editDraft(s);remember=!!disk&&saved.remember;
-  if(view==='paying')view='checkout';if(view==='loading')view='preview';
+  if(view==='paying')view='checkout';if(view==='loading'||(view==='checkout'&&!summary(s).bill))view='preview';
  }else if(disk?.finished&&restoreProfile(disk)){s=disk;remember=true;view='home'}
 }catch{}
 const target=new URLSearchParams(location.search).get('tab');

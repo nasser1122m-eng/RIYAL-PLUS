@@ -2,8 +2,12 @@ import {cards,catalogue,categories} from './card-bridge.mjs';
 import {heldIDs,fold,num,fmt,cats,planOf} from './model.mjs';
 import {summary,localDay} from './experience.mjs';
 import {plans} from './plan-bridge.mjs';
+import {createProviderPicker} from './providers.mjs';
 import {updateCards,parseCardDetails,updateSpending,invalidateStep} from './wallet-state.mjs';
 
+// The form façade is recreated on every event. Keep the open sheet's
+// scratch values separate from saved profiles and calendar calculations.
+const planDrafts=new WeakMap();
 let draftCards=[],query='',showAll=false;
 const el=id=>document.getElementById(id);
 const warn=msg=>{el('form-issue').textContent=msg;el('form-issue').hidden=false;el('form-issue').scrollIntoView({block:'nearest'})};
@@ -50,7 +54,7 @@ export function mobileForms({p,btn,esc,icon,mini,money,pop,refresh,close,toast,c
    ${btn('wlstore:'+id,'حفظ بيانات السداد') }${p.cardDetails?.[id]?btn('wlclear:'+id,'مسح بيانات السداد','center link'):''}`);
  }
  function editSpend(){
-  pop('صرفك الشهري',`<small>عدّل المبالغ أو اقرأ كشفًا على جهازك. التغيير يحدّث اقتراحات البطاقات.</small>${statement()}
+  pop('صرفك الشهري',`<small>احسب كل عملية مرة وحدة. الدفع للمطعم ضمن المطاعم، والدفع لتطبيق توصيل ضمن أونلاين وتوصيل.</small>${statement()}
    <div class="spendgrid">${cats.map(([name,ic],i)=>`<div class="entry"><span>${icon(ic,18)}${name}</span>${amountInput('wlcat'+i,p.spending[i],'0',name)}</div>`).join('')}</div>
    <div class="total spread"><span>مجموعك الشهري</span><strong id="wl-total"></strong></div>${warning}
    ${btn('wlspend','حفظ الصرف') }${btn('wlzero','تصفير الخانات','center link')}`);
@@ -58,24 +62,50 @@ export function mobileForms({p,btn,esc,icon,mini,money,pop,refresh,close,toast,c
  }
  const values=()=>cats.map((_,i)=>el('wlcat'+i).value);
  function sum(){el('wl-total').innerHTML=money(values().reduce((n,v)=>n+(num(v)||0),0))}
- function linked(key,level,day){
+ function linked(key,level){
   if(!Object.hasOwn(plans,key))return;
-  const plan=p.plan[key],base=plans[key],cur=planOf(key,level||plan.level);
-  const same=cur?.id===plan.level&&plan.on;
-  pop(base.name,`<div class="selectwrap"><select id="wl-plan" data-line="${key}" aria-label="اختر ${base.name}">
-   <option value="">اختر من ${base.levels.length} باقة</option>${base.levels.map(l=>`<option value="${esc(l.id)}" ${l===cur?'selected':''}>${esc(l.name)} · ${fmt(l.cost)} ريال</option>`).join('')}</select>${icon('down',16)}</div>
-   ${cur?`<strong>${esc(cur.extra)}</strong><small>سعر الدليل ${esc(cur.period)}</small>${cur.conditions?`<p>${esc(cur.conditions)}</p>`:''}${sourceLink(cur)}`:''}
-   <div class="entry"><span>متوسط الشهر</span>${amountInput('wl-price',same?plan.amount:cur?.cost||'','0','متوسط الشهر')}</div>
-   <label class="due-label">تاريخ الدفعة القادمة<input id="wl-day" type="date" value="${esc(day??plan.day??'')}"></label>
-   ${level&&!same?'<p class="term">إذا نقلت باقتك فعليًا، حدّث السعر والتاريخ. ما نغيّر الاشتراك عند الشركة.</p>':''}
-   ${warning}${btn('wllink:'+key,'حفظ الباقة') }
-   ${plan.on&&plan.level&&p.mode!=='cards'?btn('wlremove:'+key,'إيقاف تتبّع الباقة','link center'):''}`);
+  const plan=p.plan[key],active=plan.on&&p.mode!=='cards';
+  const cur=planOf(key,level||(active?plan.level:''));
+  const v={on:true,level:cur?.id||'',amount:cur&&active&&cur.id===plan.level?plan.amount:String(cur?.cost??''),day:plan.day||''};
+  const editorButton=(a,label,cls,attrs)=>btn('wl'+a,a.endsWith(':skip')?'إلغاء بدون حفظ':label,cls,attrs);
+  const picker=createProviderPicker({plans,btn:editorButton,icon,esc,fmt});
+  planDrafts.set(p,{key,v,picker,prices:new Map()});
+  showLinked();
+ }
+ function rememberLinked(d){
+  d.v.day=el('wl-day')?.value??d.v.day;
+  if(d.v.level){
+   d.v.amount=el('wl-price')?.value??d.v.amount;
+   d.prices.set(d.v.level,d.v.amount);
+  }
+ }
+ function showLinked(){
+  const {key,v,picker}=planDrafts.get(p);
+  const plan=p.plan[key],cur=planOf(key,v.level);
+  const chooser=picker.render(key,v)
+   .replace('<select id="select-'+key+'"','<select id="wl-plan"')
+   .replace('data-package="','data-line="')
+   .replace(/<small>ما نقدر نقارن باقة خارج الدليل[^<]*<\/small>/,'<small>إذا باقتك خارج الدليل، تقدر تضيفها يدويًا من «أضف التزام».</small>');
+  pop(plans[key].name,chooser+
+   (cur?`<strong>${esc(cur.extra)}</strong><small>سعر الدليل ${esc(cur.period)}</small>${cur.conditions?`<p>${esc(cur.conditions)}</p>`:''}${sourceLink(cur)}
+   <div class="entry"><span>متوسط الشهر</span>${amountInput('wl-price',v.amount,'0','متوسط الشهر')}</div>
+   <label class="due-label">تاريخ الدفعة القادمة<input id="wl-day" type="date" value="${esc(v.day)}"></label>
+   ${cur.id!==plan.level?'<p class="term">إذا نقلت باقتك فعليًا، حدّث السعر والتاريخ. ما نغيّر الاشتراك عند الشركة.</p>':''}
+   ${warning}${btn('wllink:'+key,'حفظ الباقة')}`:'')+
+   (plan.on&&plan.level&&p.mode!=='cards'?btn('wlremove:'+key,'إيقاف تتبّع الباقة','link center'):''));
  }
  function action(a,id,elBtn){
   if(a==='managecards')manage();
   else if(a==='catalog')manage(true,true);
   else if(a==='editspend')editSpend();
   else if(a==='linked')linked(id);
+  else if(a==='wlprovider'){
+   const d=planDrafts.get(p),idx=elBtn.dataset.act.split(':')[2];
+   if(!d||d.key!==id)return true;
+   if(idx==='skip'){planDrafts.delete(p);close();return true}
+   rememberLinked(d);
+   if(d.picker.action('provider',id,idx,{plan:{[id]:d.v}}))showLinked();
+  }
   else if(a==='linkedalt'){
    const level=elBtn.dataset.act.split(':')[2];
    if(summary(p).bills[id]?.candidate?.id===level)step(id);else linked(id,level);
@@ -114,12 +144,15 @@ export function mobileForms({p,btn,esc,icon,mini,money,pop,refresh,close,toast,c
   }
   else if(a==='wlstop'){invalidateStep(p,id);p.plan[id]={on:false,level:'',amount:'',day:''};done('أوقفنا تتبّع الباقة')}
   else if(a==='wllink'){
-   const level=el('wl-plan').value,amount=num(el('wl-price').value),day=el('wl-day').value;
+   const d=planDrafts.get(p);
+   if(!d||d.key!==id||!d.v.level||el('wl-plan')?.value!==d.v.level)return true;
+   rememberLinked(d);
+   const {level,day}=d.v,amount=num(d.v.amount);
    if(!planOf(id,level)||!(amount>0)){warn('اختر الباقة وأدخل متوسط الشهر بالريال.');return true}
    if(level!==p.plan[id].level||amount!==num(p.plan[id].amount))invalidateStep(p,id);
    if(p.mode==='cards'){p.mode='both';for(const k of Object.keys(p.plan))p.plan[k].on=false}
    p.plan[id]={on:true,level,amount:String(amount),day};
-   done('تحدّثت الباقة والحسبة والتقويم');
+   planDrafts.delete(p);done('تحدّثت الباقة والحسبة والتقويم');
   }
   else return false;
   return true;
@@ -128,7 +161,15 @@ export function mobileForms({p,btn,esc,icon,mini,money,pop,refresh,close,toast,c
   const {id,value}=e.target;
   if(id==='search-wallet'){query=value;results();el('wallet-results').scrollTop=0}
   else if(id.startsWith('wlcat'))sum();
-  else if(id==='wl-plan'&&e.type==='change')linked(e.target.dataset.line,value,el('wl-day').value);
+  else if(id==='wl-plan'&&e.type==='change'){
+   const d=planDrafts.get(p),key=e.target.dataset.line;
+   if(!d||d.key!==key)return true;
+   rememberLinked(d);
+   const next=planOf(key,value);
+   d.v.level=next?.id||'';
+   d.v.amount=next?(d.prices.get(next.id)??String(next.cost)):'';
+   showLinked();
+  }
   else return false;
   return true;
  }

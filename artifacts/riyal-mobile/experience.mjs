@@ -1,6 +1,6 @@
 import {MOBILE_PLANS,NET_PLANS,daysOfPlan} from './engines/subs-catalog.js';
 import {brandMarkOf,netLabelOf} from './engines/brand-mark.js';
-import {summary as baseSummary,initData as initial,planOf,price,num} from './model.mjs';
+import {summary as baseSummary,initData as initial,planOf,priceBreakdown,num} from './model.mjs';
 import {savingsRows} from './commitments.mjs';
 
 export const localDay=(d=new Date())=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Riyadh'}).format(d);
@@ -55,9 +55,6 @@ export function summary(p){
  const rows=savingsRows(extras,localDay()).filter(r=>r.sure&&r.annual>0);
  if(!rows.length)return out;
  const list=out.list.concat(rows.map(r=>({key:'extra-'+r.id,extra:r.id,category:r.name,icon:'doc',year:r.annual,diff:Math.round(r.annual*100)/12,replacement:r.replacement}))).sort((a,b)=>b.year-a.year);
- const free=list.length>=2?list.at(-1):null,rest=list.filter(it=>it!==free);
- const total=list.reduce((n,r)=>n+Math.round(r.year*100),0)/12;
- const remaining=rest.reduce((n,r)=>n+Math.round(r.year*100),0)/12;
- return {...out,list,free,rest,total,remaining,bill:Math.round(remaining*12)>price*100?price:0};
+ return {...out,...priceBreakdown(list)};
 }
 export const applied=(p,key)=>key.startsWith('extra-')?!!p.extras?.find(r=>'extra-'+r.id===key&&active(r)&&r.savedSure!==false)?.previous:p.applied.includes(key);
