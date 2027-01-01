@@ -18,11 +18,18 @@ const prepaidOf = (card) => (card.prepaid && !String(card.name).includes("مسب
 // was, in the owner's words the same evening, «too much explaintion under every cards».
 const pointsOf = (card) => (card.points ? " · نقاط" : "");
 
-/** `card` is the suggested card he is changing, `net` what the cards leave him now, `other` the card that stays (or null). */
-export default function SwapDialog({ card, net = 0, other = null, onClose, onPick, onAlone }) {
-  const rows = card?.swaps ?? [];
-  const alone = card?.alone ?? null;
-  const differ = (value) => (value === net ? null : value < net ? `أقل بـ${money(net - value)}` : `أكثر بـ${money(value - net)}`);
+/**
+ * `card` is the suggested card he is changing, `net` what the cards leave him now, `other` the card that stays (or null).
+ *
+ * 1 Jan 2027, 19:06, the owner: he «can find other options that are better than his cards». `mine` is what his own
+ * cards leave him a month when they are counted in riyals (else null): the options are then the ones that leave
+ * him more than his cards do, and each says by how much.
+ */
+export default function SwapDialog({ card, net = 0, other = null, mine = null, onClose, onPick, onAlone }) {
+  const rows = (card?.swaps ?? []).filter((one) => mine === null || one.net > mine);
+  const alone = card?.alone !== null && card?.alone !== undefined && (mine === null || card.alone > mine) ? card.alone : null;
+  const differ = (value) =>
+    mine !== null ? `+ ${money(value - mine)}` : value === net ? null : value < net ? `أقل بـ${money(net - value)}` : `أكثر بـ${money(value - net)}`;
   const row = "focus-ring flex w-full items-center gap-3 rounded-[14px] py-3 text-start";
   return (
     <Dialog open={Boolean(card)} onOpenChange={(value) => !value && onClose()}>
@@ -32,6 +39,7 @@ export default function SwapDialog({ card, net = 0, other = null, onClose, onPic
           <DialogDescription className="text-[13px] leading-relaxed">
             البنك رفض طلبك، أو ما تبيها؟ اختر بديل ونرتّب لك وين تدفع فيه.{" "}
             {other ? `الرقم: كم يرجع لك بالشهر بعد الرسوم، مع ${other.name}.` : "الرقم: كم يرجع لك بالشهر بعد الرسوم."}
+            {mine !== null ? " وتحته كم يزيد عن بطاقاتك الحين." : ""}
           </DialogDescription>
         </DialogHeader>
 
@@ -70,7 +78,7 @@ export default function SwapDialog({ card, net = 0, other = null, onClose, onPic
         </div>
         {rows.length === 0 && (
           <p className="rounded-[20px] bg-[#FFF4EC] px-4 py-3.5 text-[13px] font-bold leading-[1.9] text-ink-soft" data-testid="swap-none">
-            ما لقينا بطاقة ثانية بشروطك تزيد اللي يرجع لك. جرّب تختار بنوك أكثر، أو تشيل شرط.
+            {mine !== null ? "ما لقينا بطاقة ثانية بشروطك ترجّع أكثر من بطاقاتك. جرّب تختار بنوك أكثر، أو تشيل شرط." : "ما لقينا بطاقة ثانية بشروطك تزيد اللي يرجع لك. جرّب تختار بنوك أكثر، أو تشيل شرط."}
           </p>
         )}
         <p className="text-[13px] leading-[1.8] text-ink-faint">أرقام تقديرية من النِّسب اللي تنشرها البنوك. القبول والعائد حسب شروط البنك.</p>

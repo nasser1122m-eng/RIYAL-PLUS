@@ -65,10 +65,10 @@ export default function PayHere({ mine = [], ours = [], both = false, custom = f
           </span>
         </button>
       </h2>
-      <p className="text-[13px] leading-[1.8] text-ink-soft">اختر المكان واكتب المبلغ، ونقول لك أي بطاقة وكم يرجع لك.</p>
 
       {open && (
         <div id={bodyId} data-testid="pay-body">
+          <p className="text-[13px] leading-[1.8] text-ink-soft">اختر المكان واكتب المبلغ، ونقول لك أي بطاقة وكم يرجع لك.</p>
           {both && (
             <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-full bg-[#FFF4EC] p-1.5 text-center" role="group" aria-label="أي بطاقات" data-testid="pay-which">
               {[
