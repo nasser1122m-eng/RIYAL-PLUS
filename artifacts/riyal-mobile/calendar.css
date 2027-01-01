@@ -1,0 +1,65 @@
+/* Riyal+ · تقويم الدفعات */
+.cal-panel,.cal-upcoming,.cal-sheet{direction:rtl;font-variant-numeric:tabular-nums;min-width:0}
+.cal-panel{padding:12px 12px 17px;background:linear-gradient(155deg,#372a33 0%,var(--card) 45%);border:1px solid var(--line);border-radius:23px;margin:12px 0 20px}
+.cal-header,.cal-nav,.cal-balance,.cal-payment{display:flex;align-items:center;justify-content:space-between}
+.cal-header{gap:5px;min-height:44px;flex-wrap:wrap}
+.cal-header h2{font-size:1.2rem;line-height:1.4}
+.cal-header h2 bdi{font-weight:400;color:var(--sub)}
+.cal-nav{gap:4px}
+.cal-navbtn,.cal-sort,.cal-reset{min-height:42px;border-radius:100px}
+.cal-navbtn{width:42px;background:#ffffff0d;color:var(--text)}
+.cal-rotate{transform:rotate(180deg);display:flex}
+.cal-navbtn:hover,.cal-sort:hover,.cal-payment:hover{background:#ffffff17}
+.cal-reset{color:var(--gold);padding-inline:8px;font-weight:700;font-size:.9rem}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;margin:0 -6px;row-gap:2px}
+.cal-week{color:var(--sub);font-size:.855rem;padding:12px 0 9px}
+.cal-grid .cal-cell{position:relative;display:grid;place-items:center;min-width:0;min-height:46px;padding:0;isolation:isolate;border-radius:12px}
+.cal-cell:hover{background:#ffffff0c}
+.cal-num{width:34px;height:34px;display:grid;place-items:center;font-size:1rem;border-radius:100%}
+.cal-now .cal-num{background:var(--accent);color:var(--bg);font-weight:700}
+.cal-old:not(.cal-due) .cal-num{color:var(--dim)}
+.cal-logo,.cal-symbol{display:grid;place-items:center;position:relative;flex-shrink:0;overflow:hidden;background:#664035;color:#ffdaa9}
+.cal-symbol{height:33px;width:33px;border-radius:11px;box-shadow:0 1px 4px #170c1b44}
+.cal-logo{height:40px;width:40px;border-radius:13px}
+.cal-logo img,.cal-symbol img{display:block;background:white;object-fit:contain;width:100%;height:100%;position:absolute;inset:0;border-radius:inherit}
+.cal-logo svg,.cal-symbol svg{width:20px;height:20px}
+.cal-old .cal-symbol{opacity:.63}
+.cal-now .cal-symbol{outline:2px solid var(--accent);outline-offset:2px}
+.cal-due .cal-num,.cal-more{position:absolute;bottom:0;inset-inline-start:calc(50% - 19px);min-width:18px;width:auto;padding:0 4px;font-size:.77rem;line-height:1;height:18px;background:var(--text);color:var(--bg);font-weight:700;box-shadow:0 2px 6px #0003}
+.cal-now.cal-due .cal-num{background:var(--accent)}
+.cal-more{display:grid;place-items:center;bottom:auto;top:0;left:calc(50% - 19px);right:auto;background:var(--gold);border-radius:80px;font-size:.73rem}
+.cal-balance{border-top:1px solid var(--line);gap:10px;padding:14px 1px 0;margin:14px 0 0}
+.cal-balance strong{font-size:1.24rem;color:var(--mint);text-align:left;max-width:58%}
+.cal-balance small{color:var(--dim)}
+.cal-panel .cal-save{margin-top:14px;min-height:46px;border-radius:15px;background:#ffba8c0d;border-color:#ffce9f36}
+.cal-save svg{color:var(--gold)}
+.cal-hint{text-align:center;margin:9px 2px 0;color:var(--sub)}
+.cal-prompt{margin-top:14px;background:#ffbd8914;border-radius:15px;padding:12px 14px}
+.cal-prompt strong{color:var(--gold);display:block;margin-bottom:3px}
+.cal-upcoming{margin:12px 0 20px}
+.cal-sort{color:var(--sub);font-size:.9rem;padding-inline:12px;background:#ffffff09}
+.cal-list{display:grid;gap:8px;margin-top:10px}
+.cal-payment,.cal-list>small{border:1px solid var(--line);border-radius:18px;padding:12px;min-height:65px;width:100%;background:var(--card);text-align:start;gap:11px}
+.cal-payment .cal-copy{flex:1;min-width:0}
+.cal-payment strong,.cal-payment small{display:block}
+.cal-payment strong{font-size:1rem}
+.cal-payment .cal-amt{font-weight:700;text-align:left;max-width:39%}
+.cal-amt small{color:var(--gold)}
+.cal-sheet{display:grid;gap:10px}
+.cal-sheet .cal-balance{margin:0;padding:5px 0 7px;border:0}
+.cal-sheet h3,.cal-sheet>.alt{margin-top:8px}
+.cal-sheet .cal-payment{background:#ffffff08}
+@media(max-width:360px){
+ .cal-panel{padding-inline:9px}
+ .cal-header h2{font-size:1.08rem}
+ .cal-nav{gap:2px}
+ .cal-navbtn{width:38px;min-height:38px}
+ .cal-reset{padding-inline:6px}
+ .cal-week{font-size:.79rem}
+ .cal-grid{margin-inline:-5px}
+ .cal-symbol{width:29px;height:29px}
+ .cal-due .cal-num{inset-inline-start:calc(50% - 17px)}
+ .cal-more{left:calc(50% - 17px)}
+ .cal-payment{padding:10px;gap:8px}
+ .cal-logo{width:34px;height:34px}
+}

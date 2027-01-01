@@ -66,7 +66,7 @@ const combine = parts => ({
   capped:parts.flatMap(part=>part.capped),
   assigned:Object.assign({},...parts.map(part=>part.assigned)),
 });
-function splitOf(list, monthly) {
+export function splitOf(list, monthly) {
   const keys=RATE_KEYS.filter(k=>monthly[k]>0);
   if (list.length===1) return single(list[0],keys,monthly);
   const raw=allocate(list,monthly,caps);
@@ -124,13 +124,16 @@ export function advise(spending=[],heldIds=[],options={}) {
   const monthly = monthlyOf(spending);
   const owned = held(heldIds), mine = owned.filter(knownRate);
   const pool = options.onlyOwn ? mine : catalogue;
-  const eligibleCount = poolOf(pool,'cashback',options).length;
+  const eligible = poolOf(pool,'cashback',options);
+  const eligibleCount = eligible.length;
+  const chosen = [...new Set(options.pick||[])].map(id=>eligible.find(c=>c.slug===id));
+  const custom = chosen.length>0 && chosen.length<=(options.one?1:2) && chosen.every(Boolean);
   const used = splitOf(mine, monthly);
   const now = used.total - feesMonthly(mine);
   const warning = owned.some(c=>!cards[c.slug].known)
     ? 'بعض بطاقاتك ما لها عائد محدّد بالريال أو رسوم معلومة، فاستبعدنا فرق تبديل البطاقات من التوفير.'
     : '';
-  const picks = warning || !Object.values(monthly).some(Boolean) ? [] : suggestWallet(pool,monthly,caps,'cashback',options);
+  const picks = warning || !Object.values(monthly).some(Boolean) ? [] : custom ? chosen : suggestWallet(pool,monthly,caps,'cashback',options);
   const suggested = splitOf(picks,monthly);
   const net = suggested.total - feesMonthly(picks);
   // Net annual values are rounded once at display precision. The difference

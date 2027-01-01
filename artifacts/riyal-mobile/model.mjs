@@ -46,7 +46,7 @@ export function toggleStep(p,key){
  if(!p.finished)return false;
  if(p.applied.includes(key)){
   if(!p.before?.[key])return false;
-  setSelection(p,key,p.before[key]);
+  setSelection(p,key,key==='wallet'||!Object.hasOwn(p.plan[key],'day')?p.before[key]:{...p.before[key],day:p.plan[key].day});
   delete p.before[key];
   p.applied=p.applied.filter(k=>k!==key);
   return true;
@@ -55,7 +55,7 @@ export function toggleStep(p,key){
  if(!row)return false;
  const next=row.card
   ?{current:row.wallet.best[0],owned:row.wallet.best.slice(1)}
-  :{on:true,level:row.candidate.id,amount:String(row.candidate.cost)};
+  :{...p.plan[key],on:true,level:row.candidate.id,amount:String(row.candidate.cost)};
  p.before??={};
  p.before[key]=selection(p,key);
  setSelection(p,key,next);
@@ -78,7 +78,7 @@ export function editDraft(p){
  return draft;
 }
 export function finishEdit(draft,p){
- const sameWallet=draft.mode!=='plans' && ['free','one','onlyOwn'].every(k=>draft[k]===p[k]) &&
+ const sameWallet=draft.mode!=='plans' && ['banks','skip','pick'].every(k=>JSON.stringify(p[k]||[])===JSON.stringify(draft[k]||[])) && ['free','one','onlyOwn'].every(k=>draft[k]===p[k]) &&
   amounts(p).every((x,i)=>x===num(draft.spending[i])) &&
   JSON.stringify(heldIDs(p))===JSON.stringify(heldIDs(draft));
  for(const key of p.applied){
@@ -93,7 +93,7 @@ export function finishEdit(draft,p){
 }
 export function summary(profile){
  const p=originalProfile(profile);
- const list=[],bills={},wallet=p.mode==='plans'?null:advise(amounts(p),heldIDs(p),{onlyOwn:p.onlyOwn,free:p.free,one:p.one});
+ const list=[],bills={},wallet=p.mode==='plans'?null:advise(amounts(p),heldIDs(p),{onlyOwn:p.onlyOwn,free:p.free,one:p.one,banks:p.banks||[],skip:p.skip||[],pick:p.pick||[]});
  if(wallet?.gainYear>0&&!wallet.warning){
   const has=wallet.best.every(id=>heldIDs(p).includes(id));
   list.push({key:'wallet',category:'البطاقات',card:true,icon:'card',has,wallet,year:wallet.gainYear,diff:wallet.gainYear*100/12});
