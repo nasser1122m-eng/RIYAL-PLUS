@@ -1,8 +1,8 @@
 // ريال+: the look of the app (1 Jan 2027).
 // 20:24, the owner: «Make Dark Mode the default and retain Light Mode as an optional setting». 20:58, after seeing
 // the two: «i want the light mode, its better, but apply the design to all pages». So the app is light, on every
-// page, in the new design. The dark look is drawn for «الرئيسية» and «خطتي» only (index.css, .rp-dark), so it is
-// not offered: a choice that darkened two pages of five would break the app in two. DARK_OFFERED is the one
+// page, in the new design. The dark look is drawn for «الرئيسية» only (index.css, .rp-dark), so it is
+// not offered: a choice that darkened one page of four would break the app in two. DARK_OFFERED is the one
 // switch that brings it back, with «المظهر» in «حسابي», once the other pages are drawn for it.
 import { useSyncExternalStore } from "react";
 

@@ -1,13 +1,13 @@
-// ريال+: the four places of the app, at the foot of every page on a phone (1 Jan 2027, the owner's reference):
-// from the right «الرئيسية», «بطاقاتي», «باقاتي», «خطتي». The one he is on carries a short line above it.
+// ريال+: the places of the app, at the foot of every page on a phone (1 Jan 2027, the owner's reference): from the
+// right «الرئيسية», «بطاقاتي», «باقاتي». The one he is on carries a short line above it.
+// The reference has a fourth, «خطتي». 21:12, the owner, on seeing it built: «نزل بس شيل خطتي ما يحتاجها».
 import { Link } from "@/app/shim/router";
-import { BillsIcon, HomeIcon, TasksIcon, WalletIcon } from "@/app/components/board/icons";
+import { BillsIcon, HomeIcon, WalletIcon } from "@/app/components/board/icons";
 
 export const DOCK = [
   { to: "/home", short: "الرئيسية", Icon: HomeIcon },
   { to: "/cards", short: "بطاقاتي", Icon: WalletIcon },
   { to: "/subscriptions", short: "باقاتي", Icon: BillsIcon },
-  { to: "/plan", short: "خطتي", Icon: TasksIcon },
 ];
 
 export default function Dock({ isActive }) {

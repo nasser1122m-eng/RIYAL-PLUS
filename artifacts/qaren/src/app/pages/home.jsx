@@ -7,7 +7,8 @@
 // (lib/board.js): the full figure is what his cards and commitments still leave him with what the steps he took
 // already bring back; «تقدّمك» counts those steps; «وين أدفع؟» opens the tool at the place he pressed; the next
 // step is the biggest still to take; «تعديل أرقامي» lists his figures with the way to change each.
-// The list of every step, what he took and «تراجع» moved to «خطتي» (pages/plan.jsx).
+// 21:12, on seeing it built with a fourth page of every step («خطتي»): «نزل بس شيل خطتي ما يحتاجها». That page is
+// gone; each step is found in its own section.
 import { useState } from "react";
 import { createFileRoute } from "@/app/shim/router";
 import HomeBoard from "@/app/components/board/HomeBoard";

@@ -1,6 +1,6 @@
 export default function PageHeader({ title, subtitle, children }) {
   return (
-    // 1 Jan 2027, 20:58 («apply the design to all pages»): the page's name in the size «خطتي» is written in.
+    // 1 Jan 2027, 20:58 («apply the design to all pages»): the page's name in the board's size.
     <header className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div>
         <h1 className="rp-h1 text-ink">{title}</h1>

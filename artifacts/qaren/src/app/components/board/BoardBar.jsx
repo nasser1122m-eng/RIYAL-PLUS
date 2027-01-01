@@ -1,4 +1,4 @@
-// ريال+: the bar at the top of «الرئيسية» and «خطتي» on a phone, as the owner's reference draws it (1 Jan 2027):
+// ريال+: the bar at the top of every page of the app on a phone, as the owner's reference draws it (1 Jan 2027):
 // the name on the right, and on the left the plan he is on and the way to «حسابي».
 import { Link } from "@/app/shim/router";
 import { AccountIcon } from "@/app/components/board/icons";

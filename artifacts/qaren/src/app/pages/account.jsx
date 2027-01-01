@@ -501,7 +501,7 @@ function Details({ account }) {
 
 /**
  * «المظهر» (1 Jan 2027, the owner: «Make Dark Mode the default and retain Light Mode as an optional setting»).
- * «الرئيسية» and «خطتي» open dark unless he chooses the light look here. The choice is the device's, so a guest has
+ * «الرئيسية» opens dark unless he chooses the light look here (not offered today: lib/theme.js, DARK_OFFERED). The choice is the device's, so a guest has
  * it as a member does (lib/theme.js).
  */
 function Look() {
@@ -514,7 +514,7 @@ function Look() {
     <section className="panel mx-auto mt-4 flex max-w-[560px] items-center justify-between gap-3 px-5 py-4" data-testid="look-setting" data-theme={theme}>
       <div className="min-w-0">
         <h2 className="text-[15px] font-extrabold text-ink">المظهر</h2>
-        <p className="text-[13px] leading-[1.8] text-ink-soft">لون «الرئيسية» و«خطتي» على هذا الجهاز.</p>
+        <p className="text-[13px] leading-[1.8] text-ink-soft">لون «الرئيسية» على هذا الجهاز.</p>
       </div>
       <div className="grid shrink-0 grid-cols-2 gap-1 rounded-full bg-[#FFF4EC] p-1" role="group" aria-label="المظهر">
         {choices.map((one) => (

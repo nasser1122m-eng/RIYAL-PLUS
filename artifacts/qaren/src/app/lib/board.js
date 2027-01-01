@@ -1,4 +1,4 @@
-// ريال+: what «الرئيسية» and «خطتي» say, read once for the two of them (1 Jan 2027).
+// ريال+: what «الرئيسية» says, read from his own figures (1 Jan 2027).
 // Nothing here is a new sum. The full figure is what his cards and his commitments still leave him (lib/journey.js,
 // totalsOf) with what the steps he said he took already bring back (lib/gains.ts); the steps are the ones the
 // two sections offer, the biggest first; a month's figure is the year's over twelve, as the pages say it.

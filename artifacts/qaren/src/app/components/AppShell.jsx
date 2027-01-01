@@ -5,7 +5,7 @@
 // his result lasts for the visit and offers to keep it, and tells a member whose account is keeping it.
 import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@/app/shim/router";
-import { CreditCard, House, ListChecks, Repeat, Save, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { CreditCard, House, Repeat, Save, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import Logo from "@/app/components/Logo";
 import BoardBar from "@/app/components/board/BoardBar";
 import Dock from "@/app/components/board/Dock";
@@ -22,14 +22,12 @@ const NAV = [
   // section here; the page is reached from the round mark at the top left (AccountMark, below).
   { to: "/cards", label: "مستشار البطاقات", short: "البطاقات", Icon: CreditCard },
   { to: "/subscriptions", label: "الاشتراكات", short: "الاشتراكات", Icon: Repeat },
-  // 1 Jan 2027, the owner's reference for «الرئيسية»: every step, and the ones he took (pages/plan.jsx).
-  { to: "/plan", label: "خطتي", short: "خطتي", Icon: ListChecks },
 ];
 // 1 Jan 2027, 20:58, the owner: «apply the design to all pages». Every page of the app stands in the frame of his
-// reference: its bar at the top, its gutters, its four places at the foot. «الرئيسية» and «خطتي» are drawn from the
-// reference itself: the phone's width up to a wide screen, and no offer over them (what a guest is told of his
-// result, and the way to keep it, are under the page). They are also the two pages drawn for the dark look.
-const CALM = ["/home", "/plan"];
+// reference: its bar at the top, its gutters, its places at the foot. «الرئيسية» is drawn from the reference
+// itself: the phone's width up to a wide screen, and no offer over it (what a guest is told of his result, and the
+// way to keep it, are under the page). It is also the page drawn for the dark look.
+const CALM = ["/home"];
 const DARK_GROUND = "#19141c";
 
 /** Says where his figures are kept and for how long, offers to keep them, and clears them when he asks twice. */
@@ -210,7 +208,7 @@ export default function AppShell({ children }) {
         </div>
       </main>
 
-      {/* The four places, at the foot of every page on a phone (1 Jan 2027). */}
+      {/* The app's places, at the foot of every page on a phone (1 Jan 2027). */}
       <Dock isActive={isActive} />
     </div>
   );

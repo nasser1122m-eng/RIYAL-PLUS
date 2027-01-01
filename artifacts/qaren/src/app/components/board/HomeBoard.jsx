@@ -2,7 +2,6 @@
 // year; how far he has come; «وين أدفع؟» in four places; the step to take next; and the way back to his figures.
 // This file only draws. What it says is handed to it (pages/home.jsx reads his own figures; the visual check hands
 // it the reference's sample), so no figure is written here.
-import { Link } from "@/app/shim/router";
 import StepRow from "@/app/components/board/StepRow";
 import { BagIcon, BasketIcon, DiningIcon, FuelIcon, HelpIcon, SlidersIcon } from "@/app/components/board/icons";
 import { plain } from "@/app/lib/board";
@@ -84,11 +83,10 @@ export default function HomeBoard({ amount, progress, period, onPeriod, payFrom,
             ))}
           </div>
 
+          {/* The reference has «كل الخطوات» here, leading to «خطتي». 21:12, the owner: «شيل خطتي ما يحتاجها». Each step is
+              found in its own section: his cards in «بطاقاتي», his commitments in «باقاتي». */}
           <div className="rph-title">
             <h2>خطوتك الجاية</h2>
-            <Link to="/plan" className="rph-link" data-testid="home-all-steps">
-              كل الخطوات
-            </Link>
           </div>
           {next ? <StepRow step={next} period={period} testid="home-next" /> : <p className="rph-quiet" data-testid="home-no-step">{nextNote}</p>}
 
