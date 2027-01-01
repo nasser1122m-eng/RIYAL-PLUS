@@ -197,7 +197,9 @@ export const getCardsPage = createServerFn({ method: "GET" })
     const wants = {
       free: Boolean(user.card_wants?.free),
       one: Boolean(user.card_wants?.one),
-      prepaid: Boolean(user.card_wants?.prepaid),
+      // 1 Jan 2027, 19:58: «مسبقة الدفع فقط» went off the page with everything the owner did not name. A visitor who
+      // ticked it between 18:43 and then has no way to untick it, so it is not applied; the engine still knows it.
+      prepaid: false,
       banks: namesIn(user.card_wants?.banks).filter((slug) => bankSlugs.has(slug)),
       skip: namesIn(user.card_wants?.skip).filter((slug) => cardSlugs.has(slug)),
     };

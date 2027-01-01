@@ -6,7 +6,7 @@
 // come to in a year (lib/gains.ts). Nothing here is a new sum: every figure is the one its own page shows.
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@/app/shim/router";
-import { ChevronLeft, CreditCard, Repeat, Store, WifiOff } from "lucide-react";
+import { ChevronLeft, CreditCard, Repeat, WifiOff } from "lucide-react";
 import Count from "@/app/components/Count";
 import EmptyState from "@/app/components/EmptyState";
 import { FillBar } from "@/app/components/GotBack";
@@ -304,21 +304,9 @@ function HomePage() {
         </section>
       )}
 
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        {/* 4 — at the till */}
-        {page.hasSpend && best?.pay && (
-          <section className="panel flex items-center gap-4 p-5" data-testid="home-pay">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-brand-soft text-brand-deep"><Store className="h-6 w-6" aria-hidden="true" /></span>
-            <div className="min-w-0 flex-1">
-              <h2 className="text-[17px] font-extrabold text-ink">بتدفع الحين؟</h2>
-              <p className="mt-0.5 text-[13px] leading-[1.8] text-ink-soft">اختر المكان، ونقول لك أي بطاقة ترجّع أكثر.</p>
-            </div>
-            <Link to="/cards#pay-here" className="btn-coral focus-ring min-h-[44px] shrink-0 !px-4" data-testid="home-pay-open">
-              وين أدفع
-            </Link>
-          </section>
-        )}
-
+      <div className="grid items-start gap-5">
+        {/* 1 Jan 2027, 19:58: «بتدفع الحين؟ وين أدفع» stood here and led to a part of «البطاقات» the owner took off that
+            page («remove everything not neccesery»). */}
         {/* 5 — his own figures, each leading to where it is changed */}
         {!nothingYet && (
           <section className="panel p-5" data-testid="home-yours">
@@ -326,7 +314,7 @@ function HomePage() {
             <dl className="mt-1 divide-y divide-ink/[0.07] text-[15px]">
               {[
                 { to: "/cards", label: "صرفك بالشهر", value: page.hasSpend ? money(page.spend.total) : null },
-                { to: "/cards#my-cards", label: "بطاقاتك", value: page.cards.length > 0 ? (page.cards.length === 1 ? "بطاقة وحدة" : page.cards.length === 2 ? "بطاقتين" : `${page.cards.length} بطاقات`) : null },
+                { to: "/cards", label: "بطاقاتك", value: page.cards.length > 0 ? (page.cards.length === 1 ? "بطاقة وحدة" : page.cards.length === 2 ? "بطاقتين" : `${page.cards.length} بطاقات`) : null },
                 { to: "/subscriptions", label: "التزاماتك بالشهر", value: active.length > 0 ? money(monthly) : null },
               ].map((item) => (
                 <Link key={item.label} to={item.to} className="focus-ring flex min-h-[48px] items-center justify-between gap-3 rounded-[14px]">
