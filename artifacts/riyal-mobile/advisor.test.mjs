@@ -70,6 +70,16 @@ test('cashback source and terms shown, unranked programs excluded from switching
 test('unknown starting portfolio suppresses the switch button and empty spending offers editing',()=>{
  const p=initData(true);p.current=catalogue.find(x=>x.reward_kind==='miles').slug;
  const ui=harness(p);
- assert.doesNotMatch(ui.render(),/step:wallet/);
- p.spending=p.spending.map(()=>'');assert.match(ui.render(),/editspend/);
+ ui.action('adopen');assert.doesNotMatch(ui.html(),/step:wallet/);
+ p.spending=p.spending.map(()=>'');ui.action('adopen');assert.match(ui.html(),/editspend/);
+});
+
+test('the wallet strip offers one entry point and keeps details inside the sheet',()=>{
+ const p=initData(true),ui=harness(p),strip=ui.render();
+ assert.deepEqual(strip.match(/\[[^\]]+\]/g),['[adopen]']);
+ assert.match(strip,/1028.5/);
+ ui.action('adopen');
+ for(const action of ['adfilters','adcard:','admath','adalts','adprograms','step:wallet'])assert.ok(ui.html().includes('['+action));
+ ui.action('adskip',advisorData(p).suggested.list[0].slug);
+ assert.match(ui.html(),/adskips/);
 });

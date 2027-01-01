@@ -22,11 +22,9 @@ Open http://127.0.0.1:8080/ in a browser. The app runs without account credentia
 
 The fixtures describe the snapshot used for this branch. Review expected amounts against the catalogue whenever product terms change.
 
-
-
 ## A single mobile interface
 
-The five main tabs are Home, Cards, Subscriptions, Calendar and My Plan. Every tab and modal uses the current profile. The profile button holds contact details, goals, privacy, terms, session and reset controls. Use the tab query parameters `?tab=wallet`, `?tab=bills`, `?tab=calendar` or `?tab=tasks` from a dashboard session. They preserve unfinished onboarding.
+The four tabs are Home, Cards, Subscriptions and Calendar. My Plan opens from Home or the profile menu. The example goes directly to the preview. A personal estimate starts with four visible spend categories, then asks about cards and plans. Other categories and advanced preferences are expandable. Every tab and modal uses the current profile. The profile button holds contact details, goals, privacy, terms, session and reset controls. Use the tab query parameters `?tab=wallet`, `?tab=bills`, `?tab=calendar` or `?tab=tasks` from a dashboard session. They preserve unfinished onboarding.
 
 - Cards includes a searchable catalogue, card details, issuer and fee preferences, swaps, exclusions, the original cashback advisor, comparisons and merchant search. The points and miles directory is unranked to match the original product. Manually entered credit amounts are separate from the recurring service total.
 - Subscriptions includes multi-cycle editing, comparisons, links to providers, conditional alternatives, review, history, switching and undo. Calendar reminders use a local ICS download. The phone handles import and notifications. Missing renewal dates are never guessed.

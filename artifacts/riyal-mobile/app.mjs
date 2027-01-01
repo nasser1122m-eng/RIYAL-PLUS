@@ -41,7 +41,7 @@ const monthValue=r=>r.diff/100,yearValue=r=>r.diff*12/100;
 const btn=(action,title,cls='primary',at='')=>`<button type="button" class="${cls}" data-act="${action}" ${at}>${title}</button>`;
 const tick=`<span class="tick">${icon('done',16)}</span>`;
 const detail=(heading,body,open=false)=>`<details ${open?'open':''}><summary>${heading}${icon('down',18)}</summary><div class="explanation">${body}</div></details>`;
-const steps=()=>['goal',...(s.mode==='plans'?[]:['spend','cards']),...(s.mode==='cards'?[]:['plans'])];
+const steps=()=>[...(s.mode==='plans'?[]:['spend','cards']),...(s.mode==='cards'?[]:['plans'])];
 let s=initData(false),view='home',timer=0,toastTimer=0,calcKind=1,calcAmount='300';
 const storageKey='riyals-real-v3'; // Upgrade existing sessions on read.
 function persist(){try{sessionStorage.setItem(storageKey,JSON.stringify({s,view,calcKind,calcAmount,editing,remember,demoProfile:s.finished?null:demoProfile}));if(remember&&s.finished&&!editing)localStorage.setItem(storageKey,JSON.stringify(s))}catch{}}
@@ -71,7 +71,7 @@ const foot=(msg,action='next',hint='')=>`<div class="foot"><p id="error" class="
 function top(){
  const i=steps().indexOf(view),length=steps().length;
  const hasBack=!['success','loading','paying','report'].includes(view);
- return `<div class="top">${hasBack?btn('back',icon('right',22),'round','aria-label="رجوع"'):brand()}${i!==-1?`<div class="prog" aria-label="الخطوة ${i+1} من ${length}">${steps().map((_,k)=>`<i class="${k<=i?'lit':''}"></i>`).join('')}</div><span class="count"><bdi>${i+1} / ${length}</bdi></span>`:badge()}</div>`;
+ return `<div class="top">${hasBack?btn('back',icon('right',22),'round','aria-label="رجوع"'):brand()}${i!==-1?`<div class="prog" aria-label="الخطوة ${i+1} من ${length}">${steps().map((_,k)=>`<i class="${k<=i?'lit':''}"></i>`).join('')}</div><span class="count"><bdi>${i+1} / ${length}</bdi></span>`:view==='preview'?btn('review',icon('edit',17)+'تعديل الأرقام','sectionlink'):badge()}</div>`;
 }
 function bankCard(isMain){
  return `<div dir="ltr" class="artcard ${isMain?'front':'rear'}">
@@ -106,7 +106,7 @@ function bindings(p=profile()){
 const forms=()=>mobileForms({...bindings(),cardLabel,picture,sourceLink,amountInput,statement,selected:k=>selectedCard=k,step:showStep});
 const accounts=()=>accountUI(bindings());
 const advisor=()=>advisorUI(bindings());
-let year=false,selectedCard='',editing=null,activeFilter='all',remember=false;
+let year=true,selectedCard='',editing=null,activeFilter='all',remember=false;
 const paneNames={home:'الرئيسية',wallet:'بطاقاتي',bills:'اشتراكاتي',calendar:'التقويم',tasks:'خطتي'};
 const isPane=()=>Object.hasOwn(paneNames,view);
 const profile=()=>s.finished?s:demoProfile;
@@ -134,7 +134,7 @@ function paymentTools(p){
   const item=subs.find(x=>x.id===id);
   if(item)save({...item,next_renewal:iso,commit:{...item.commit,next:iso}});
  };
- const opts={subs,applied:p.applied,info:summary(p),btn,icon,esc,money,pop,refresh,mark,save,toast,remove,close:closed};
+ const opts={subs,dashboard:isPane(),applied:p.applied,info:summary(p),btn,icon,esc,money,pop,refresh,mark,save,toast,remove,close:closed};
  const subUI=commitmentsUI(opts);
  const calUI=calendarUI({...opts,subs:shown,setDay,edit:id=>id.startsWith("cc-")?forms().action("wldetail",id.slice(3)):subUI.edit(id),cardDues:dues(p,localDay()),add:subUI.add});
  return {subUI,calUI,subs};
@@ -148,9 +148,8 @@ function monthPage(p){
 }
 function billsPage(p,info){
  const {subUI}=paymentTools(p);
- return `<div class="sectiontitle pagetitle"><h1>اشتراكاتي</h1>${btn('tab:calendar',icon('calendar',18)+'التقويم','sectionlink')}</div>
+ return `<div class="sectiontitle pagetitle"><h1>اشتراكاتي</h1></div>
  ${subUI.overview()}
- ${Object.keys(plans).some(k=>!info.bills[k])?`<div class="service-pills">${Object.keys(plans).filter(k=>!info.bills[k]).map(k=>btn('linked:'+k,icon(plans[k].icon,18)+'أضف '+plans[k].name,'pill')).join('')}</div>`:''}
  ${subUI.render()}`;
 }
 function calendarLink(p){
@@ -190,7 +189,7 @@ async function loadFile(file){
  const which=++reading,initiated=view,target=isPane()?profile():s;
  pop('قراءة كشف الحساب','<p>نصنّف مشترياتك على جهازك…</p>');
  try{
-  const module=await import('./toolkit/reader.js?v=6');
+  const module=await import('./toolkit/reader.js?v=7');
   const got=await module.readSpending(file,subscriptions(target));
   got.recurring=got.recurring.map(normalizeImport);
   if(which!==reading||view!==initiated||!sheet.open)return;
@@ -214,46 +213,41 @@ function applyRead(){
 
 
 function tabBar(){
- const items=[['home','home'],['wallet','card'],['bills','sim'],['calendar','calendar'],['tasks','list']];
- return `<nav class="dock" aria-label="القائمة الرئيسية"><div>${items.map(([key,ic])=>btn('tab:'+key,icon(ic,23)+paneNames[key],'tab',view===key?'aria-current="page"':'')).join('')}</div></nav>`
+ const items=[['home','home'],['wallet','card'],['bills','doc'],['calendar','calendar']];
+ return `<nav class="dock" aria-label="القائمة الرئيسية"><div>${items.map(([key,ic])=>btn('tab:'+key,icon(ic,23)+paneNames[key],'tab',(view===key||view==='tasks'&&key==='home')?'aria-current="page"':'')).join('')}</div></nav>`
 }
 function dashboard(){
  const p=profile(),info=summary(p),guest=!s.finished;
- return `<div class="phone"><div class="appbar">
- ${brand()}<div class="grow"></div><span class="planstate">${guest?(p.userName?'هلا '+esc(p.userName)+' · مثال':'وضع التجربة'):p.userName?'هلا '+esc(p.userName):s.paid?'ريال+ الكامل':'خطّة مجانية'}</span>${btn('account',icon('person',20),'round','aria-label="حسابي والإعدادات"')}
+ const welcome=guest&&view==='home';
+ const state=welcome?'':(guest||p.demo)?'مثال تجريبي':p.userName?'هلا '+esc(p.userName):'';
+ return `<div class="phone ${welcome?'welcome-phone':''}"><div class="appbar">
+ ${brand()}<div class="grow"></div>${state?`<span class="planstate">${state}</span>`:''}
+ ${btn('account',icon('person',20),'round','aria-label="حسابي والإعدادات"')}
  </div><main class="viewport">${view==='home'?overview(p,info):view==='wallet'?myWallet(p):view==='bills'?billsPage(p,info):view==='calendar'?monthPage(p):myTasks(p,info)}</main>
- ${guest&&view!=='home'?`<div class="mini-start">${btn('start','خصّص تجربتك مجانًا','primary')}</div>`:''}
  ${tabBar()}</div>`;
 }
 function overview(p,info){
- const guest=!s.finished,{list,total}=info,amount=total*(year?12:1)/100;
+ if(!s.finished)return `<section class="entryscreen">
+ <div class="welcome-art">${heroArt()}</div>
+ <div class="welcome-copy"><h1>كم تقدر <span class="gradient">توفّر؟</span></h1>
+ <p>اكتشف أنسب بطاقة لصرفك،<br>وباقات أوفر لاشتراكاتك.</p></div>
+ <div class="welcome-actions">${btn('start','احسب توفيري مجانًا')}${btn('demo','جرّب بمثال جاهز','demobtn')}</div>
+ </section>`;
+ const {list,total}=info,amount=total*(year?12:1)/100;
  const next=list.find(r=>!applied(p,r.key));
- return `<div class="dashgrid"><div class="primarycol">
- ${guest?`<section class="hero-app open-hero">
- <div class="artwindow">${heroArt()}</div>
- <div class="lead"><h1>كم تقدر <span class="gradient">توفّر؟</span></h1>
- <p>اعرف أنسب بطاقة وباقة لصرفك.</p></div>
- <div class="hero-actions">${btn('start','احسب توفيري مجانًا')}${btn('demo',icon('spark',18)+'جرّب بأرقام جاهزة','demobtn')}</div>
- </section>`:`<section class="hero-app balance">
- <img class="orb" src="coin.svg" alt=""><div class="balanceLabel">توفير الخطة المتوقّع</div>
- <div class="balnum"><bdi>${fmt(amount)}</bdi> <span>ريال</span></div>
- <div class="smSwitch">${['شهري','سنوي'].map((n,i)=>btn('period:'+i,n,'',`aria-pressed="${Number(year)===i}"`)).join('')}</div>
- ${btn('net',icon('help',16)+'كيف حسبناها؟','formula')}
- </section>`}
- ${guest?'':trackPanel(p,info)+calendarLink(p)}
- </div><div class="secondcol">
- ${p.mode!=='plans'?quickArea():''}
- <div class="sectiontitle"><h2>${guest?'اكتشف ريال+':next?'خطوتك الجاية':'خطّتك'}</h2>${guest?'':btn('tab:tasks','كل الخطوات','sectionlink')}</div>
- ${guest?`<div class="guestLinks">${btn('tab:wallet',`<span class="stacked">${heldIDs(p).length?heldIDs(p).slice(0,2).map(mini).join(''):icon('card',26)}</span><b>بطاقاتي</b><small>قارن العوائد</small>`,'samplelink') }${btn('tab:bills',`<span class="simcard">${icon('sim',28)}</span><b>باقاتي</b><small>قارن الأسعار</small>`,'samplelink')}</div>`
- :next?actionRow(next):`<div class="panel empty">${icon('done')}${list.length?'طبّقت كل خطواتك. عدّل أرقامك إذا تغيّر صرفك.':'ما لقينا فرصة أوفر ضمن خياراتك الحالية.'}</div>`}
- ${guest?calendarLink(p):''}
- ${guest?'':figures(p)}
- ${guest?`<div class="guestnote">${icon('shield',16)} بيانات ريال+ · بدون ربط بنكي أو خصم</div>`:btn('change',icon('tune',18)+'تعديل أرقامي','center editlink')}
- </div></div>`;
+ return `<section class="savings-home">
+ <div class="clean-total">
+ ${btn('net','توفيرك المتوقّع '+icon('help',17),'total-label')}
+ <div class="total-big"><bdi>${fmt(amount)}</bdi> <span>ريال</span></div>
+ <div class="time-switch">${['شهري','سنوي'].map((n,i)=>btn('period:'+i,n,'',`aria-pressed="${Number(year)===i}"`)).join('')}</div>
+ </div>
+ <div class="sectiontitle"><h2>${next?'خطوتك الجاية':'خطّتك'}</h2>${btn('tab:tasks','خطتي','sectionlink')}</div>
+ ${next?actionRow(next):`<div class="panel empty">${icon('done')}${list.length?'طبّقت كل خطواتك.':'ما لقينا بديل أوفر على هالأرقام.'}</div>`}
+ <div class="home-stack">${p.mode!=='plans'?quickArea():''}${calendarLink(p)}</div>
+ </section>`;
 }
 function quickArea(){
- return `<div class="sectiontitle"><h2>وين أدفع؟</h2><small>${btn('quick:1',icon('calc',17)+'اسم المتجر','sectionlink')}</small></div>
- <div class="categories">${cats.slice(0,4).map(([label,ic],k)=>btn('quick:'+k,`<span>${icon(ic,25)}</span>${catShort[k]}`,`category k${k}`)).join('')}</div>`
+ return btn('quick:1',`<span class="simple-icon">${icon('contact',23)}</span><span class="grow"><strong>وين أدفع؟</strong><small>اعرف أفضل بطاقة لهالفاتورة</small></span>${icon('left',17)}`,'row simple-link');
 }
 function quoteText(){
  const x=num(calcAmount),p=profile(),ids=quoteIDs(p);
@@ -275,7 +269,7 @@ function updatePlace(){
  const k=merchantIndex(place);
  const known=!place.trim()||k>=0;
  sheet.querySelectorAll('[data-act^="kind:"]').forEach(b=>b.setAttribute('aria-pressed',String(known&&b.dataset.act==='kind:'+calcKind)));
- document.getElementById('merchant-kind').textContent=place.trim()&&k>=0?'الفئة المتوقعة · '+cats[k][0]:'';
+ document.getElementById('picked-category').textContent=known?'الفئة · '+cats[calcKind][0]:'اختر الفئة';
  document.getElementById('quote').innerHTML=quoteText();
 }
 function showCalc(){
@@ -283,9 +277,10 @@ function showCalc(){
  pop('وين أدفع؟',`<div class="cashier"><small>${!s.finished?'مثال ببطاقات من دليل ريال+':another?'قارن العائد بنفس مبلغ الفاتورة':'من بطاقاتك الحالية فقط'}</small>
  ${another?`<div class="quote-toggle">${[['mine','بطاقاتي'],['next','المقترحة']].map(([key,label])=>btn('comparewallet:'+key,label,'pill',`aria-pressed="${whichWallet===key}"`)).join('')}</div>`:''}
  <input id="merchant" type="search" autocomplete="off" value="${esc(place)}" class="search" placeholder="اسم المتجر، مثل بنده أو نون" aria-label="اسم المتجر"><small id="merchant-kind"></small>
- <div class="pills">${cats.map(([name,ic],i)=>btn('kind:'+i,icon(ic,17)+(catShort[i]||name),'pill',`aria-pressed="${i===calcKind}"`)).join('')}</div>
+ <details class="choose-kind"><summary><span id="picked-category">${cats[calcKind][0]}</span>${icon('down',17)}</summary>
+ <div class="pills">${cats.map(([name,ic],i)=>btn('kind:'+i,icon(ic,17)+(catShort[i]||name),'pill',`aria-pressed="${i===calcKind}"`)).join('')}</div></details>
  <div class="entry"><span>قيمة الفاتورة</span>${amountInput('amount',calcAmount,'300','قيمة الفاتورة')}</div>
- <div id="quote" aria-live="polite">${quoteText()}</div></div>${s.finished?btn('close','تم'):btn('start','جرّب مع بطاقاتك')}`);updatePlace()
+ <div id="quote" aria-live="polite">${quoteText()}</div></div>${btn('close','تم')}`);updatePlace()
 }
 function sourceLink(item){
  return `<div class="src">${item?.readOn?`<span>تاريخ الدليل <bdi>${esc(item.readOn)}</bdi></span>`:''}${/^https:\/\//.test(item?.source)?`<a href="${esc(item.source)}" target="_blank" rel="noopener noreferrer">المصدر الرسمي</a>`:''}</div>`
@@ -293,15 +288,16 @@ function sourceLink(item){
 const ccCount=Object.keys(cards).length;
 const fee=c=>c.fee===null?'الرسوم غير محدّدة':c.fee?`رسوم سنوية ${money(c.fee)}`:'بدون رسوم سنوية';
 const cardLabel=c=>`<strong>${esc(c.name)}</strong><small>${esc(c.detail)} · ${fee(c)}</small>`;
+const cardHeader=c=>`<div class="row">${mini(c.id)}<div class="grow">${cardLabel(c)}</div></div>`;
 function displayCard(c,rows=[]){
- return `<div class="issuer"><div class="row">${mini(c.id)}<div class="grow">${cardLabel(c)}</div></div>
+ return `<div class="issuer">${cardHeader(c)}
  ${rows.filter(r=>r.id===c.id).map(r=>`<div class="spread rateRow"><span>${cats[r.k][0]} · <bdi>${fmt(r.rate)}%</bdi><small>صرف ${money(r.amount)}${r.amount*r.rate/100 > r.gain+.005?' · بعد السقف':''}</small></span><b>${money(r.gain)}</b></div>`).join('')}
  ${c.terms?`<p class="term">${esc(c.terms)}</p>`:''}${sourceLink(c)}</div>`
 }
 
 function actionRow(r){
- const on=applied(profile(),r.key);
- return btn('step:'+r.key,`${rowPic(r)}<span class="grow"><strong>${on&&r.card?'محفظتك المحدّثة':rowTitle(r)}</strong><small>${on?'تم التطبيق'+(profile().switchedOn?.[r.key]?' · '+esc(profile().switchedOn[r.key]):''):rowSub(r)}</small></span><b class="gain">${money(monthValue(r),'ر.س')}<small>بالشهر</small></b>${icon(on?'done':'left',17)}`,'row job'+(on?' checked':''));
+ const on=applied(profile(),r.key),annual=view==='tasks'||year;
+ return btn('step:'+r.key,`${rowPic(r)}<span class="grow"><strong>${on&&r.card?'محفظتك المحدّثة':rowTitle(r)}</strong><small>${on?'تم التطبيق'+(profile().switchedOn?.[r.key]?' · '+esc(profile().switchedOn[r.key]):''):rowSub(r)}</small></span><b class="gain">${money(annual?yearValue(r):monthValue(r),'ر.س')}<small>${annual?'بالسنة':'بالشهر'}</small></b>${icon(on?'done':'left',17)}`,'row job'+(on?' checked':''));
 }
 function trackPanel(p,{list,total}){
  const {completed,total:annual,done,remaining}=progressOf(p,{list});
@@ -326,11 +322,13 @@ function showStep(key){
  if(r.extra)return applied(profile(),key)?paymentTools(profile()).subUI.edit(r.extra):paymentTools(profile()).subUI.offer(r.extra);
  const done=profile().applied.includes(key);
  pop(r.card?(done?'توزيع بطاقاتك الحالي':'توزيع بطاقاتك المقترح'):r.category,`<div class="spread stepVal">${rowPic(r)}<b>${money(yearValue(r))} بالسنة</b></div>
- ${r.card?`<strong>${done?'بطاقاتك المستخدمة الآن':r.has?'من البطاقات اللي معك':'يتطلب تغيير محفظتك'}</strong>
- <p>${reason(r)}</p>${feeDetail(r.wallet)}${r.wallet.best.map(id=>displayCard(cards[id],r.wallet.bestRows)).join('')}
- <p class="term">العائد حسب تصنيف التاجر والسقوف. نحسب فرق الرسوم على افتراض الاستغناء عن أي بطاقة مستبعدة. تأكد من الأهلية والرسوم عند البنك.</p>`:
+ ${r.card?`<div class="proposed-cards">${r.wallet.best.map(id=>cardHeader(cards[id])).join('')}</div>
+ ${detail('وين أستخدم كل بطاقة؟',r.wallet.best.map(id=>displayCard(cards[id],r.wallet.bestRows)).join('')+
+ '<p class="term">العائد حسب تصنيف التاجر والسقوف. تأكد من الأهلية والرسوم عند البنك.</p>')}
+ ${feeDetail(r.wallet)}
+ <small>نحسب فرق الرسوم على افتراض الاستغناء عن البطاقات المستبعدة.</small>`:
  `<h3>${esc(r.candidate.name)}</h3><p>${reason(r)}</p><p>${esc(r.note)}</p>${sourceLink(r.candidate)}`}
- ${s.finished&&!done?`<p class="update-info">${r.card?'عند التأكيد نستخدم البطاقات أعلاه في «بطاقاتي» و«وين أدفع؟». تقدر ترجع لمحفظتك السابقة.':'عند التأكيد تصير هذه باقتك الحالية في «اشتراكاتي». تقدر تتراجع عن التغيير.'}</p>`:''}
+ ${s.finished&&!done?`<p class="update-info">${r.card?'بعد التأكيد بتظهر في «بطاقاتي» و«وين أدفع؟». تقدر تتراجع.':'عند التأكيد تصير هذه باقتك الحالية في «اشتراكاتي». تقدر تتراجع عن التغيير.'}</p>`:''}
  ${btn('mark:'+key,done?'تراجع عن تطبيق الخطوة':!s.finished?'جرّب تطبيق الخطوة':r.card&&!r.has?'طبّقت تغيير البطاقات':'طبّقت هالخطوة')}
  <small class="safe">التغيير داخل ريال+ فقط. ما يصدر بطاقة ولا يلغيها ولا يغيّر اشتراكك عند الشركة.</small>`)
 }
@@ -345,22 +343,22 @@ function myWallet(p){
  const due=dues(p,localDay()).find(x=>x.cardId===selectedCard);
  const date=due?.date?new Date(due.date+'T12:00:00Z').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'long',timeZone:'Asia/Riyadh'}):'';
  const gain=rows.filter(r=>r.id===selectedCard).reduce((v,r)=>v+r.gain,0);
- return `<div class="sectiontitle pagetitle"><h1>بطاقاتي</h1>${btn('managecards',icon('plus',17)+(ids.length?'إدارة البطاقات':'أضف بطاقة'),'sectionlink')}</div>
- ${done?`<div class="live-note">${icon('done',18)}<span>محفظتك المحدّثة مستخدمة في «وين أدفع؟»</span>${btn('mark:wallet','تراجع','link')} </div>`:''}
+ return `<div class="sectiontitle pagetitle"><h1>بطاقاتي</h1>${btn('managecards',icon('plus',17)+(ids.length?'إدارة':'أضف بطاقة'),'sectionlink')}</div>
+ ${done?`<div class="live-note">${icon('done',18)}<span>تحدّثت محفظتك</span>${btn('mark:wallet','تراجع','link')} </div>`:''}
  ${c?`<section class="wallet-face">
  ${btn('adcard:'+c.id,picture(c,true),'real-art',`aria-label="مزايا ${esc(c.name)}"`)}
  <h2 class="cc-title">${esc(c.name)}</h2><small class="wallet-bank">${esc(c.bank)} · ${esc(c.detail)}</small>
  ${ids.length>1?`<div class="card-strip" aria-label="بطاقاتي الحالية">${ids.map(id=>btn('choose:'+id,mini(id)+`<span>${esc(cards[id].bank)}</span>`,'strip-tile',`aria-label="${esc(cards[id].name)}" aria-pressed="${id===selectedCard}"`)).join('')}</div>`:''}
- ${btn('wldetail:'+c.id,`<span><small>المتاح</small><b>${available!==null?money(available,'ر.س'):'أضف الحد'}</b></span><span><small>عليك</small><b>${d.at||d.owed?money(d.owed||0,'ر.س'):'—'}</b></span><span><small>السداد</small><b>${date||'حدّد يوم'}</b></span>${icon('edit',17)}`,'due-summary','aria-label="تعديل الحد الائتماني والمبلغ المستحق ويوم السداد"')}
+ ${!d.limit&&!d.owed&&!d.dueDay?'':btn('wldetail:'+c.id,`<span><small>المتاح</small><b>${available!==null?money(available,'ر.س'):'أضف الحد'}</b></span><span><small>عليك</small><b>${d.at||d.owed?money(d.owed||0,'ر.س'):'—'}</b></span><span><small>السداد</small><b>${date||'حدّد يوم'}</b></span>${icon('edit',17)}`,'due-summary','aria-label="تعديل الحد الائتماني والمبلغ المستحق ويوم السداد"')}
  ${d.owed>d.limit&&d.limit>0?'<small class="caution">المستحق أعلى من الحد الائتماني المدخل.</small>':''}
- ${detail('العائد الشهري قبل الرسوم · '+fmt(gain)+' ريال',displayCard(c,rows)+(gain?'':'<p class="term">ما خصّصنا فئة بعائد لهذي البطاقة.</p>')+btn('adcard:'+c.id,'المزايا والشروط','sectionlink'))}
+ ${detail('تفاصيل البطاقة والسداد',btn('wldetail:'+c.id,icon('edit',17)+'الحد والمستحق ويوم السداد','setting')+`<p>العائد الشهري قبل الرسوم · ${money(gain)}</p>`+displayCard(c,rows)+(gain?'':'<p class="term">ما خصّصنا فئة بعائد لهذي البطاقة.</p>')+btn('adcard:'+c.id,'المزايا والشروط','sectionlink'))}
  </section>`:`<div class="panel empty">${icon('card')}أضف بطاقاتك عشان تعرف وين تدفع بكل بطاقة.${btn('managecards','اختر بطاقاتك','alt center')}</div>`}
  ${done&&ad?btn('step:wallet','راجع توزيع البطاقات الجديد','alt center'):''}
  ${done&&prev.length?detail('بطاقاتي السابقة',prev.map(id=>`<div class="row">${mini(id)}<div class="grow">${cardLabel(cards[id])}</div></div>`).join('')+'<p class="term">أضفها من إدارة البطاقات إذا احتفظت فيها.</p>'):''}
  ${advisor().render()}
  ${quickArea()}
  ${rows.length?detail('كل بند وبطاقته',rows.map(r=>btn('quick:'+r.k,`${mini(r.id)}<span class="grow"><b>${cats[r.k][0]}</b><small>${esc(cards[r.id].name)}</small></span><b>${fmt(r.rate)}٪</b>`,'row wallet-row')).join('')):''}
- ${btn('catalog',icon('card',19)+'تصفّح كل البطاقات · '+ccCount,'alt center')}`;
+ <div class="wallet-more">${btn('editspend',icon('edit',17)+'عدّل صرفك','sectionlink')}${btn('catalog',icon('card',17)+'دليل البطاقات','sectionlink')}</div>`;
 }
 function figures(p){
  const spend=amounts(p).reduce((x,y)=>x+(y||0),0),bills=subStats(subscriptions(p)).monthly,goals=spendingPlan(p).totals;
@@ -368,18 +366,19 @@ function figures(p){
  ${[['editspend','bag','صرفك بالشهر',spend?money(spend):'أضف صرفك'],['tab:wallet','card','بطاقاتك',heldIDs(p).length||'أضف بطاقة'],['tab:bills','doc','متوسط الالتزامات',bills?money(bills):'أضف التزام']].map(([key,ic,label,n])=>btn(key,icon(ic,18)+`<span class="grow">${label}</span><b>${n}</b>`,'row')).join('')}</section>`;
 }
 function myTasks(p,info){
- const show=info.list.filter(r=>activeFilter==='all'||applied(p,r.key)===(activeFilter==='done'));
- return `${paneHead('خطتي')}${trackPanel(p,info)}
+ const show=info.list.filter(r=>info.list.length<=2||activeFilter==='all'||applied(p,r.key)===(activeFilter==='done'));
+ return `<div class="sectiontitle pagetitle"><h1>خطتي</h1>${btn('tab:home','الرئيسية','sectionlink')}</div>${trackPanel(p,info)}
  ${info.wallet?.warning?`<div class="caution">${esc(info.wallet.warning)}</div>`:''}
- <div class="pills">${[['all','الكل'],['pending','المتبقية'],['done','المطبّقة']].map(([k,n])=>btn('filter:'+k,n,'pill',`aria-pressed="${activeFilter===k}"`)).join('')}</div>
+ ${info.list.length>2?`<div class="pills">${[['all','الكل'],['pending','المتبقية'],['done','المطبّقة']].map(([k,n])=>btn('filter:'+k,n,'pill',`aria-pressed="${activeFilter===k}"`)).join('')}</div>`:''}
  <div class="taskstack">${show.map(actionRow).join('')||'<p class="empty">ما فيه خطوات هنا حاليًا.</p>'}</div>
- ${btn('net',icon('calc',18)+'تفاصيل الحسبة','center editlink')}
- ${btn('editspend',icon('tune',18)+'تعديل الصرف الشهري','alt center')}
- ${accounts().goals()}`;
+ ${btn('net','تفاصيل الحسبة','center editlink')}
+ ${detail('أهداف الصرف',accounts().goals())}
+ ${detail('أرقامي واشتراكاتي',figures(p))}`;
 }
 function showAccount(){
  pop('إعدادات ريال+',`<div class="settings">
  ${s.finished?btn('change',icon('tune')+'تعديل أرقامي وبطاقاتي','setting'):btn('start',icon('tune')+'خصّص التطبيق','setting')}
+ ${btn('tab:tasks',icon('list')+'خطتي','setting')}
  ${accounts().summary()}
  ${btn('privacy',icon('shield')+'الخصوصية','setting')}
  ${btn('terms',icon('doc')+'شروط التجربة','setting')}
@@ -444,18 +443,21 @@ function hubAction(a,id,el){
 }
 
 function goal(){
- const opts=[['both','spark','البطاقات والباقات','شوف كل فرص التوفير في مكان واحد'],['cards','card','البطاقات فقط','قارن الكاش باك حسب صرفك'],['plans','mobile','الباقات فقط','راجع فاتورة الجوال وإنترنت البيت']];
- return `${headline('وين ودّك توفّر؟',s.demo?'جهّزنا لك مثالًا. تقدر تعدّل أي رقم أو اختيار.':'اختر اللي يهمك، وبنسألك عن التفاصيل اللي نحتاجها فقط.')}
- <label class="first-name">اسمك الأول <small>اختياري</small><input id="first-name" type="text" maxlength="30" value="${esc(s.userName||'')}" placeholder="وش نسمّيك؟"></label>
- <div class="stack">${opts.map(([id,ic,h,d])=>btn('mode:'+id,`${glyph(ic)}<span class="grow"><strong>${h}</strong><small>${d}</small></span>${tick}`,'option',`aria-pressed="${s.mode===id}"`)).join('')}</div>
- <p class="note">${icon('doc',20)}<span>${editing?(s.paid?'تعديل بياناتك يعيد حساب القسم اللي غيّرته فقط، بدون دفع إضافي.':'بنحدّث معاينة القسم اللي غيّرته. فتح كل الفرص اختياري بـ 19 ريال.'):'جرّب مجانًا. افتح الخطة الكاملة بـ 19 ريال، دفعة واحدة.'}</span></p>${foot('التالي')}${editing?btn('cancelEdit','إلغاء التعديل','center link'):''}`;
+ const opts=[['both','spark','البطاقات والباقات'],['cards','card','البطاقات فقط'],['plans','mobile','الباقات فقط']];
+ return `${headline('وش تبي تقارن؟','اختر اللي يناسبك.')}
+ <div class="stack">${opts.map(([id,ic,label])=>btn('mode:'+id,`${glyph(ic)}<span class="grow"><strong>${label}</strong></span>${icon('left',18)}`,'option',`aria-pressed="${s.mode===id}"`)).join('')}</div>
+ ${editing?btn('cancelEdit','إلغاء التعديل','center link'):''}`;
 }
+const compareScope=()=>btn('review',icon('tune',16)+(s.mode==='both'?'البطاقات والباقات':s.mode==='cards'?'البطاقات فقط':'الباقات فقط')+icon('down',16),'scope');
 function spending(){
- return `${headline('كم تصرف بالشهر؟','اكتب تقديرك بالريال واترك الباقي فاضي. احسب كل عملية مرة واحدة.')}
+ const fields=cats.map(([name,ic],i)=>`<div class="entry"><span>${icon(ic,18)}${name}</span>${amountInput('spend'+i,s.spending[i],'0',name)}</div>`);
+ const more=s.spending.slice(4).filter(x=>num(x)>0).length;
+ return `${!editing?compareScope():''}${headline('كم تصرف بالشهر؟','يكفي تقديرك. اترك الفئات اللي ما تستخدمها فاضية.')}
+ <div class="spendgrid">${fields.slice(0,4).join('')}</div>
+ <details id="more-spend"><summary>${more?'فئات إضافية ('+more+')':'أضف فئات ثانية'}${icon('down',17)}</summary><div class="spendgrid">${fields.slice(4).join('')}</div></details>
  ${statement()}
- <div class="spendgrid">${cats.map(([name,ic],i)=>`<div class="entry"><span>${icon(ic,18)}${name}</span>${amountInput('spend'+i,s.spending[i],'0',name)}</div>`).join('')}</div>
  <div class="total spread"><span>مجموعك الشهري</span><strong id="spendsum">${spendSum()}</strong></div>
- ${s.demo?'':btn('fillSpend','استخدم مبالغ تجريبية','link center')}${foot('التالي','next','ما نحتاج كشف حسابك')}`;
+ ${foot('التالي','next',s.demo?'':btn('fillSpend','استخدم أرقام المثال','link center'))}`;
 }
 function spendSum(){return money(s.spending.reduce((total,n)=>total+(num(n)||0),0))}
 function matched(query=''){
@@ -467,20 +469,21 @@ function picker(){
  pop('أضف بطاقة',`<input id="find" class="search" type="search" placeholder="ابحث باسم البنك أو البطاقة" aria-label="اسم البنك أو البطاقة" autocomplete="off"><div class="pickerResults" id="matches">${matched()}</div>`);
  document.getElementById('find').focus({preventScroll:true});
 }
+let preferencesOpen=false;
 function wallet(){
  const held=heldIDs(s);
- return `${headline('وش البطاقات اللي معك؟',`اختر من دليل فيه ${ccCount} بطاقة. نقدر نقارن العوائد اللي لها قيمة معروفة بالريال. ما نطلب رقم البطاقة.`)}
+ return `${headline('وش بطاقاتك؟','اخترها بالاسم، ما نحتاج رقم البطاقة.')}
  <div class="stack">${held.map(id=>`<div class="panel row">${mini(id)}<div class="grow">${cardLabel(cards[id])}</div>${btn('drop:'+id,icon('close',18),'round',`aria-label="إزالة ${esc(cards[id].name)}"`)}</div>`).join('')}</div>
  ${btn('pick',icon('plus',21)+(held.length?'أضف بطاقة ثانية':'ابحث عن بطاقتك'),'alt center')}
  ${held.some(id=>!cards[id].known)?'<p class="caution">بعض البطاقات عائدها أو رسومها غير معروفة، ما بنحسب فرق تبديلها.</p>':''}
  ${!held.length?btn('nocard',`${tick}ما عندي بطاقة بعائد`,'checkline',`aria-pressed="${s.current==='none'}"`):''}
- <h3 class="section">تفضيلاتك</h3>
+ <details id="custom-options" ${preferencesOpen?'open':''}><summary>البنوك والتفضيلات ${icon('down',17)}</summary>
  ${btn('choosebanks',icon('tune',18)+((s.banks||[]).length?'البنوك المفضّلة · '+s.banks.length:'اختر البنوك المفضّلة'),'setting')}
 ${[['free','بدون رسوم سنوية'],['one','بطاقة وحدة تكفيني'],...(held.length?[['onlyOwn','استخدم بطاقاتي فقط']]:[])].map(([k,label])=>btn('flag:'+k,`<span class="switch"><i></i></span>${label}`,'checkline',`aria-pressed="${s[k]}"`)).join('')}
- ${foot(s.mode==='both'?'التالي':editing?'حفظ التعديلات':'احسب توفيري','next','التوصيات حسب بيانات البنوك المحفوظة في دليل ريال+')}`;
+ </details>${foot(s.mode==='both'?'التالي':editing?'حفظ التعديلات':'احسب توفيري')}`;
 }
 function planChoice(){
- return `${headline('وش باقتك الحالية؟','نعرض متوسط تكلفة الشهر، حتى لو تتجدّد الباقة كل ٢٨ أو ٣٠ يوم. إذا عدّلت المبلغ، أدخل المتوسط الشهري.')}
+ return `${s.mode==='plans'&&!editing?compareScope():''}${headline('وش باقتك الحالية؟','اختر الباقة وبنحط لك سعرها. تقدر تعدّل المبلغ.')}
  <div class="stack">${Object.entries(plans).map(([k,p])=>{
  const v=s.plan[k],current=planOf(k,v.level);
  return `<div class="panel plan">${btn('plan:'+k,`${glyph(p.icon)}<strong class="grow">${p.name}</strong><span class="switch"><i></i></span>`,'planbtn',`aria-pressed="${v.on}"`)}
@@ -488,15 +491,13 @@ function planChoice(){
  <select id="select-${k}" aria-label="اختر ${p.name}" data-package="${k}">
  <option value="">اختر من ${p.levels.length} باقة</option>
  ${p.levels.map(l=>`<option value="${esc(l.id)}" ${l.id===v.level?'selected':''}>${esc(l.name)} · ${fmt(l.cost)} ريال</option>`).join('')}</select>${icon('down',16)}</div>
- ${current?`<strong>${esc(current.extra)}</strong><small>سعر الدليل ${esc(current.period)}</small>
- ${current.conditions?`<small>${esc(current.conditions)}</small>`:''}
- <div class="entry"><span>المتوسط الشهري</span>${amountInput('plan'+k,v.amount,'0',p.name)}</div><label class="due-label">تاريخ الدفعة القادمة · اختياري<input type="date" data-due="${k}" value="${esc(v.day||'')}"></label>${sourceLink(current)}`:''}</div>`:''}</div>`
+ ${current?`<div class="entry"><span>المتوسط الشهري</span>${amountInput('plan'+k,v.amount,'0',p.name)}</div><details><summary>التفاصيل وموعد السداد ${icon('down',17)}</summary><small>${esc(current.extra)}</small><small>${esc(current.period)} ${esc(current.conditions||'')}</small><label class="due-label">تاريخ الدفعة القادمة · اختياري<input type="date" data-due="${k}" value="${esc(v.day||'')}"></label>${sourceLink(current)}</details>`:''}</div>`:''}</div>`
  }).join('')}</div>
- <div class="more-lines"><h2>التزامات ثانية</h2>
+ <details class="more-lines"><summary>اشتراكات ثانية ${s.extras?.length?`(${s.extras.length})`:''} ${icon('down',17)}</summary>
  ${(s.extras||[]).map(sub=>btn('subedit:'+sub.id,`${mark(sub)}<span class="grow">${esc(sub.name)}</span>${money(sub.amount)}`,'row wallet-row')).join('')}
- ${btn('subadd',icon('plus',18)+'أضف اشتراك أو التزام','alt center')}</div>
- ${s.mode==='both'?btn('skip','تخطَّ باقات الجوال والإنترنت','link center'):''}
- ${foot(editing?'حفظ التعديلات':'احسب توفيري مجانًا')}`;
+ ${btn('subadd',icon('plus',18)+'أضف اشتراك أو التزام','alt center')}</details>
+ ${foot(editing?'حفظ التعديلات':'احسب توفيري مجانًا')}
+ ${s.mode==='both'?btn('skip','تخطَّ الباقات','link center'):''}`;
 }
 function reason(r){
  if(r.extra)return `بدل ${esc(r.category)}، قارن ${esc(r.replacement)}. فرق السنة ${money(r.year)}.`;
@@ -512,39 +513,39 @@ function preview(){
  const warnings=[wallet?.warning,...Object.values(bills).filter(b=>!b.candidate).map(b=>b.note)].filter(Boolean);
  const warn=warnings.length?`<div class="caution">${warnings.map(esc).join(' ')}</div>`:'';
  const kicker=wallet&&!wallet.warning?`<div class="fine">عدد البطاقات المؤهلة للمقارنة حسب تفضيلاتك · ${wallet.eligibleCount}</div>`:'';
- if(!list.length||!bill)return `<div class="spot">${glyph('shield')}<h1>${list.length?'افتح خطتك مجانًا':'ما لقينا فرق يستاهل تدفع عليه'}</h1><p>${list.length?`التوفير الإضافي في السنة ${money(remaining*12/100)}، أقل من سعر الفتح أو يساويه.`:'حسب الأرقام والشروط المتاحة، تقدر تستكشف أدواتك مجانًا.'}</p>${kicker}${warn}</div>${foot('افتح خطتي مجانًا','free')}${btn('review','عدّل الأرقام','link center')}`;
- return `<div class="estimate"><h1>فرصتك السنوية التقديرية</h1><div class="metric"><bdi>${fmt(total*12/100)}</bdi> <span>ريال</span></div>
- <p>${money(total/100)} بالشهر قبل تكلفة الفتح</p>${btn('review',icon('edit',16)+' تعديل اختياراتي','link')}</div>
- ${free?`<div class="panel sample"><div class="spread"><span class="em">${icon('spark',18)}توصية لك</span><span class="tag">مجانًا</span></div>
- <div class="row">${rowPic(free)}<div class="grow"><strong>${free.card?free.wallet.best.map(id=>esc(cards[id].name)).join(' و'):rowTitle(free)}</strong><small>${rowSub(free)}</small></div></div>
- <div class="spread diff"><span>${money(monthValue(free))} بالشهر</span><b>${money(yearValue(free))} بالسنة</b></div>${detail('كيف حسبناها؟',reason(free)+(free.card?free.wallet.best.map(id=>displayCard(cards[id],free.wallet.bestRows)).join(''):(free.extra?'':sourceLink(free.candidate))))}</div>`:
- `<div class="panel sample"><div class="em">${icon('spark')}كيف حسبناها؟</div><p>${list[0].card||list[0].extra?reason(list[0]):`لقينا باقة بمتوسط ${money(list[0].candidate.cost)} بدل ${money(list[0].amount)} شهريًا.`}</p></div>`}
- <div class="spread more"><h2>${free?'باقي فرصك':'داخل التطبيق'}</h2>${free?`<b>${money(remaining*12/100)} بالسنة</b>`:''}</div>
- <div class="locked">${rest.map(r=>`<div class="row">${glyph(r.icon)}<div class="grow"><strong>${r.card?(r.has?'توزيع بطاقاتك':'البطاقات المقترحة مع الرسوم'):`بديل ${esc(r.category)}`}</strong><small>${money(monthValue(r))} شهريًا</small></div>${icon('lock',18)}</div>`).join('')}</div>
- ${warn}${kicker}
- <div class="note">${icon('doc',19)}<span>أسماء البدائل ومصادرها وخطواتك${s.mode!=='plans'?' وحاسبة «وين أدفع؟»':''}.</span></div>
- ${detail('وش يبقى لك بعد الـ 19 ريال؟',`صافي أول سنة ${money(total*12/100-price)} بعد تكلفة الفتح.${free?` منه ${money(yearValue(free))} من توصيتك المجانية و${money(remaining*12/100-price)} صافي التوصيات المدفوعة.`:''} نفترض ثبات الصرف والشروط وتطبيق الخطة كاملة. تحقق من السعر والرسوم والأهلية لدى الجهة.`)}
- ${foot('افتح ريال+ بالكامل بـ 19 ريال','checkout','دفعة واحدة · بدون اشتراك · تجربة بدون خصم')}`;
+ if(!list.length||!bill)return `<div class="spot">${glyph('shield')}<h1>${list.length?'افتح خطتك مجانًا':'ما لقينا فرق يستاهل تدفع عليه'}</h1><p>${list.length?`التوفير الإضافي في السنة ${money(remaining*12/100)}، أقل من سعر الفتح أو يساويه.`:'حسب الأرقام والشروط المتاحة، تقدر تستكشف أدواتك مجانًا.'}</p>${kicker}${warn}</div>${foot('افتح خطتي مجانًا','free')}`;
+ const title=free?.card?free.wallet.best.map(id=>esc(cards[id].name)).join(' و'):free?rowTitle(free):'';
+ const explain=list.map(r=>r===free?reason(r):`${esc(r.category)} · ${money(yearValue(r))} بالسنة`);
+ return `<section class="preview-simple">
+ <div class="clean-total">
+ <span class="total-label">${s.demo?'مثال على التوفير السنوي':'توفيرك السنوي المتوقّع'}</span>
+ <h1 class="total-big"><bdi>${fmt(total*12/100)}</bdi><span>ريال</span></h1>
+ <p>حوالي ${money(total/100)} بالشهر</p>
+ </div>
+ ${free?`<div class="free-result"><small>توصية مجانية</small>
+ <div class="row">${rowPic(free)}<span class="grow"><strong>${title}</strong><small>${rowSub(free)}</small></span><b>${money(yearValue(free))}<small>بالسنة</small></b></div>
+ </div>`:''}
+ <div class="result-lock">${icon('lock',21)}<div class="grow"><h2>${free?'باقي التوفير':'خطّتك الشخصية'}</h2>
+ <p>${rest.some(r=>r.card)?'شوف البطاقات الأنسب وكيف تستخدمها.':'شوف البدائل الأرخص وخطوات التبديل.'}</p></div>${free?`<b>${money(remaining*12/100)}<small>بالسنة</small></b>`:''}</div>
+ ${warn}
+ ${detail('كيف حسبناها؟',explain.map(x=>`<p>${x}</p>`).join('')+`<p>صافي التوفير التقديري في أول سنة ${money(total*12/100-price)} بعد تكلفة الفتح. نفترض ثبات الصرف وشروط الجهات.</p>`+(free?.card?free.wallet.best.map(id=>displayCard(cards[id],free.wallet.bestRows)).join(''):free?sourceLink(free.candidate):'')+kicker)}
+ </section>
+ ${foot('افتح خطتي بـ 19 ريال','checkout','مرة واحدة · دفع تجريبي بدون خصم')}`;
 }
-
 function checkout(){
- return `${headline('إتمام الطلب','افتح خطّتك الشخصية بكامل تفاصيلها')}
- <div class="notice">${icon('shield')}<span><strong>محاكاة دفع فقط</strong><small>ما راح نخصم منك أي مبلغ أو نطلب بيانات بطاقتك.</small></span></div>
- <div class="panel invoice"><div class="spread"><span>فتح التطبيق كاملًا</span><span>19 ريال</span></div>
- <div class="spread"><span>التجديد التلقائي</span><span>بدون اشتراك</span></div>
- <div class="spread"><strong>الإجمالي التجريبي</strong><b>19 ريال</b></div></div>
+ return `${headline('تأكيد الطلب','دفعة واحدة لفتح خطتك، بدون اشتراك.')}
+ <div class="price-row"><span>ريال+ الكامل</span><b>19 ريال</b></div>
  <h2 class="section">طريقة الدفع التجريبية</h2>
- <div class="stack compact">${[['wallet','المحفظة التجريبية','دفع بضغطة واحدة'],['card','بطاقة تجريبية','•••• 4826']].map(([id,label,sub])=>btn('method:'+id,`${glyph(id)}<span class="grow"><strong>${label}</strong><small><bdi>${sub}</bdi></small></span>${tick}`,'option',`aria-pressed="${s.method===id}"`)).join('')}</div>
- ${foot(icon('lock',19)+'تأكيد الدفع التجريبي · 19 ريال','pay','الدفع محاكاة فقط، بدون تجديد أو اشتراك')}
- ${btn('back','إلغاء والعودة للنتيجة','link center')}`;
+ <div class="stack compact">${[['wallet','المحفظة'],['card','بطاقة تجريبية']].map(([id,label])=>btn('method:'+id,`${glyph(id)}<span class="grow"><strong>${label}</strong></span>${tick}`,'option',`aria-pressed="${s.method===id}"`)).join('')}</div>
+ ${foot(icon('lock',19)+'تأكيد الدفع التجريبي · 19 ريال','pay','محاكاة فقط، ما راح ينخصم منك أي مبلغ.')}`;
 }
 function waitPage(isPay){
  return `<div class="spot" role="status"><div class="loader"><img src="coin.svg" alt=""></div><h1>${isPay?'جارٍ تأكيد الدفع التجريبي':'نحسبها على أرقامك'}</h1><p>${isPay?'لا يوجد خصم حقيقي.':'نقارن خياراتك ونرتّبها من الأكبر توفيرًا.'}</p></div>`;
 }
 function success(){
- return `<div class="spot"><div class="done">${icon('done',44)}</div><h1>تمّ الدفع التجريبي</h1><p>فتحت الخطة الكاملة. ما انخصم منك أي مبلغ.</p></div>
- <div class="panel receipt"><div class="spread"><span>رقم الطلب التجريبي</span><bdi>${s.reference}</bdi></div><div class="spread"><span>طريقة الدفع</span><span>${s.method==='wallet'?'المحفظة':'البطاقة'} التجريبية</span></div><div class="spread"><strong>قيمة الفتح</strong><b>19 ريال</b></div></div>${foot('ادخل التطبيق','open','تقدر تحفظ تجربتك على الجهاز من الإعدادات')}`;
+ return `<div class="spot"><div class="done">${icon('done',44)}</div><h1>خطتك جاهزة</h1><p>تم الدفع التجريبي بدون خصم.</p></div>${foot('شوف خطتي','open')}`;
 }
+
 function render(){
  document.body.className='page-'+view;
  if(isPane()){document.body.className+=' appmode';app.innerHTML=dashboard();return}
@@ -566,7 +567,7 @@ function modal(action){
 function clearAll(){
  resetCalendar();demoProfile=makeDemo();
  try{for(const k of Object.keys(sessionStorage))if(k.startsWith('rp5mobile.'))sessionStorage.removeItem(k)}catch{}
- remember=false;editing=null;year=false;activeFilter='all';selectedCard='';try{localStorage.removeItem(storageKey)}catch{}
+ remember=false;editing=null;year=true;activeFilter='all';selectedCard='';try{localStorage.removeItem(storageKey)}catch{}
  s=initData(false);calcAmount='300';calcKind=1;go('home',true);
 }
 function back(){
@@ -574,7 +575,7 @@ function back(){
  if(s.finished){go('home',true);return}
  if(view==='paying'){go('checkout',true);return}
  if(view==='checkout'){go('preview',true);return}
- if(view==='preview'||view==='loading'){go(steps().at(-1),true);return}
+ if(view==='preview'||view==='loading'){go(s.directDemo?'home':steps().at(-1),true);return}
  const idx=steps().indexOf(view);go(idx<=0?'home':steps()[idx-1],true)
 }
 function finishForm(){
@@ -587,6 +588,7 @@ function finishForm(){
 function next(){
  if(view==='spend'){
   const k=s.spending.findIndex(x=>!Number.isFinite(num(x)));
+  if(k>=4)document.getElementById('more-spend').open=true;
   if(k>=0)return error('راجع المبلغ. مثال صحيح ١٥٠٠ أو 1500.50','spend'+k);
   if(!s.spending.some(v=>num(v)>0))return error('اكتب مبلغًا في فئة واحدة على الأقل.','spend0');
  }
@@ -603,7 +605,7 @@ function next(){
  if(i===path.length-1)finishForm();else go(path[i+1])
 }
 function renderInPlace(){
- const y=window.scrollY;render();document.querySelector('.page')?.classList.add('no-motion');window.scrollTo(0,y);persist();
+ const y=window.scrollY;if(view==='cards')preferencesOpen=!!document.getElementById('custom-options')?.open;render();document.querySelector('.page')?.classList.add('no-motion');window.scrollTo(0,y);persist();
 }
 function act(action,el){
  const [a,id,idx]=action.split(':');
@@ -625,11 +627,11 @@ function act(action,el){
  if(a==='confirm-reset')return clearAll();
  if(a==='back')return back();
  if(a==='start'||a==='demo'){
-  resetCalendar();s=a==='demo'?{...editDraft(demoProfile),finished:false}:initData(false);editing=null;selectedCard='';calcAmount='300';calcKind=1;return go('goal');
+  resetCalendar();s=initData(a==='demo');s.directDemo=a==='demo';preferencesOpen=false;editing=null;selectedCard='';calcAmount='300';calcKind=1;return go(s.demo?'preview':'spend');
  }
  if(a==='next')return next();
  if(a==='skip'){for(const p of Object.values(s.plan))p.on=false;return finishForm()}
- if(a==='review')return go('goal');
+ if(a==='review'){s.directDemo=false;return go('goal')}
  if(a==='checkout'&&view==='preview')return go('checkout');
  if(a==='pay'&&view==='checkout'){
   go('paying');timer=setTimeout(()=>{
@@ -640,10 +642,10 @@ function act(action,el){
  if(a==='free'&&view==='preview'){s.finished=true;return go('home',true)}
  if(a==='open'&&s.finished)return go('home',true);
  if(a==='kind'){
-  calcKind=Number(id);place='';document.getElementById('merchant').value='';updatePlace();persist();return
+  calcKind=Number(id);place='';el.closest('details').open=false;document.getElementById('merchant').value='';updatePlace();persist();return
  }
- if(a==='mode'){s.mode=id;if(id==='plans'&&!s.plan.home.on&&!s.plan.mobile.on)s.plan.mobile.on=true;}
- if(a==='fillSpend')s.spending=[...sampleSpend];
+ if(a==='mode'){s.mode=id;if(id==='plans'&&!s.plan.home.on&&!s.plan.mobile.on)s.plan.mobile.on=true;return go(steps()[0],true)}
+ if(a==='fillSpend'){s.spending=[...sampleSpend];renderInPlace();document.getElementById('more-spend').open=true;return}
 
  if(a==='plan')s.plan[id].on=!s.plan[id].on;
  if(a==='method')s.method=id;
@@ -686,7 +688,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(e.key!=='Enter'||e.target.tagName!=='INPUT')return;
- e.preventDefault();const fields=Array.from(document.querySelectorAll('input')),k=fields.indexOf(e.target);
+ e.preventDefault();const fields=Array.from((sheet.open?sheet:document).querySelectorAll('input:not([disabled])')).filter(n=>n.getClientRects().length),k=fields.indexOf(e.target);
  if(k<fields.length-1)fields[k+1].focus();else e.target.blur();
 });
 window.addEventListener('popstate',()=>{

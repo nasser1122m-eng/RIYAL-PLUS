@@ -1,12 +1,6 @@
 /* Riyal+ commitments. Buttons and currency reuse the mobile shell. */
-.sub-top,.sub-actions,.sub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
-.sub-metric{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:right;border-radius:19px;padding:14px;background:var(--card);border:1px solid var(--line);min-width:0}
-.sub-metric:first-child{background:linear-gradient(135deg,#613739,#3a2831);border-color:#ffa5784a}
-.sub-metric strong{font-size:1.1rem;line-height:1.4}
-.sub-metric bdi{color:var(--gold);font-size:1.28rem}
+.sub-actions,.sub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
 .sub-area{scroll-margin-top:72px;margin-block:14px 26px}
-.sub-area h2{display:flex;align-items:center;gap:9px;margin:23px 0 10px}
-.sub-area h2 small{min-width:25px;color:var(--gold);border-radius:10px;padding:2px 7px;background:#ffbb8b1a;text-align:center}
 .sub-item{min-width:0;border:1px solid var(--line);padding:15px;border-radius:18px;background:var(--card);margin:12px 0;scroll-margin-top:82px}
 .sub-head,.sub-spread,.sub-select,.sub-offer{display:flex;align-items:center;text-align:right;gap:10px;justify-content:space-between}
 .sub-head{min-width:0;justify-content:flex-start}
@@ -33,16 +27,6 @@
 .sub-select+.sub-select{border-top:1px solid var(--line)}
 .sub-select svg{color:var(--gold)}
 .sub-body #sub-items{max-height:50vh;max-height:50dvh;overflow:auto;overscroll-behavior:contain}
-@media(max-width:355px){.sub-metric,.sub-item{padding:11px}.sub-actions button,.sub-grid button{font-size:.9rem}.sub-actions,.sub-grid{gap:7px}.sub-metric bdi{font-size:1.12rem}}
-
-.sub-actions button{flex-direction:column;gap:1px;min-height:74px}
-.sub-actions b{display:inline-flex;gap:4px;align-items:center}
-.sub-actions small{font-weight:400;font-size:.84rem}
-.sub-actions .primary small{color:#462126}
-.sub-metric small:last-child{font-size:.8rem}
-.sub-metric small bdi{font-size:inherit;color:inherit}
-.sub-metric:nth-child(2) strong,.sub-metric:nth-child(2) strong bdi{color:var(--mint)}
-.sub-more{font-size:.85rem;margin-top:-4px}
 .sub-source,.sub-links{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center}
 .sub-source a,.sub-links a,.sub-links button{display:inline-flex;align-items:center;color:var(--gold);text-decoration:underline;text-underline-offset:4px;min-height:44px;font-size:.89rem}
 .sub-source small{font-size:.8rem}
@@ -62,3 +46,35 @@
 .sub-history{margin-top:9px;color:var(--mint)}
 .sub-history button{flex:none}
 .sub-select span{text-align:start}
+.sub-top{margin:20px 0 18px;text-align:center}
+.sub-top>strong{display:block;font-size:1.05rem;line-height:1.35;margin:3px 0 5px}
+.sub-top>strong bdi{font-size:clamp(2.2rem,10vw,3.1rem);letter-spacing:-.03em}
+.sub-sure{color:var(--mint)}
+.sub-actions{margin-bottom:18px}
+.sub-actions button{min-height:46px;font-size:.96rem;gap:4px;padding:10px 5px}
+.sub-lines{background:var(--card);padding-inline:14px;border-radius:20px}
+.sub-line{display:flex;align-items:center;width:100%;text-align:right;gap:10px;min-height:77px;padding-block:12px;scroll-margin-top:80px}
+.sub-line+.sub-line{border-top:1px solid var(--line)}
+.sub-line>svg{color:var(--dim)}
+.sub-avatar{flex:none;border-radius:13px;width:38px;height:38px;color:var(--gold);background:#ffffff0c;display:grid;place-items:center;overflow:hidden}
+.sub-avatar .product-logo{border-radius:inherit;width:100%;height:100%;object-fit:cover}
+.sub-name{min-width:0;flex:1}
+.sub-name strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.5;overflow:hidden;white-space:normal;text-align:right;overflow-wrap:anywhere}
+.sub-price{flex:none;text-align:left;max-width:43%}
+.sub-line small{font-size:.77rem;margin-top:2px;line-height:1.45}
+.sub-price b{font-size:.98rem}
+.sub-price small{font-size:.74rem}
+.sub-report{margin-top:10px;padding-inline:4px}
+.sub-report h3{margin:18px 0 6px;color:var(--text)}
+.sub-report summary{font-size:.92rem}
+.sub-focus>.alt{margin:16px 0 4px}
+.sub-focus>.sub-head{margin-bottom:8px}
+@media(max-width:355px){
+ .sub-actions button,.sub-grid button{font-size:.88rem}
+ .sub-actions,.sub-grid,.sub-line{gap:7px}
+ .sub-lines{padding-inline:10px}
+ .sub-line strong,.sub-line b{font-size:.9rem}
+ .sub-avatar{height:33px;width:33px}
+ .sub-line small{font-size:.72rem}
+ .sub-item{padding:11px}
+}

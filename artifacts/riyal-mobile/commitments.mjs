@@ -170,7 +170,7 @@ function suggestions(s,subs,today){
  return out;
 }
 let draft,iso,options,reclass;
-export function commitmentsUI({subs=[],applied=[],info,btn,icon,esc,money,pop,toast,refresh,close,save,remove,mark}){
+export function commitmentsUI({subs=[],dashboard=false,applied=[],info,btn,icon,esc,money,pop,toast,refresh,close,save,remove,mark}){
  const today=todayIso(),find=id=>subs.find(x=>x.id===id);
  const link=(url,label)=>/^https:\/\//.test(url||'')?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`:'';
  const source=x=>`<div class="sub-source">${link(x.source,'صفحة العرض')}${link(x.maps,'أقرب فرع')}${x.readOn?`<small>تاريخ الدليل <bdi>${esc(x.readOn)}</bdi></small>`:''}</div>`;
@@ -184,46 +184,68 @@ export function commitmentsUI({subs=[],applied=[],info,btn,icon,esc,money,pop,to
  function overview(){
   const total=rows.reduce((n,x)=>n+annual(x.sub),0);
   const sure=rows.reduce((n,{offers,sub})=>n+(offers[0]?.sure?(linkedStep(sub)?.year||offers[0].year):0),0);
-  const more=rows.reduce((n,{offers})=>n+Math.max(0,...offers.map(x=>x.year-(offers[0]?.sure?offers[0].year:0))),0);
-  return `<section class="sub-top">${btn('suball',`<small>متوسط الشهر</small><strong>${money(round(total/12))}</strong><small>${money(round(total))} بالسنة</small>`,'sub-metric')}${btn('suball',`<small>توفير سنوي متاح</small><strong>${money(round(sure))}</strong><small>بنفس مستوى الخدمة</small>`,'sub-metric')}</section>
-  ${more>0?`<small class="sub-more">حتى ${money(round(more))} إضافية بالسنة إذا قبلت اختلافات في الخدمة أو الشروط. ما حسبناها ضمن التوفير.</small>`:''}`;
+  return `<section class="sub-top">
+   <small>متوسط التزاماتك بالشهر</small>
+   <strong>${money(round(total/12))}</strong>
+   ${sure>0?`<small class="sub-sure">تقدر توفّر ${money(round(sure))} بالسنة بنفس الخدمة</small>`:''}
+  </section>`;
  }
  function tips(s){
   const list=tipsFor(s);
   return `${kindOf(s)==='gym'?`<div class="sub-source">${link(GYMS_NEARBY,'كل النوادي القريبة منك')}</div>`:''}
   ${list.length?`<h3>طرق ثانية توفّر فيها</h3>${list.map(t=>`<details><summary>${esc(t.titleAr)}${icon('down',16)}</summary><p>${esc(t.bodyAr)}</p><div class="sub-source">${t.sources.map(x=>link(x.url,x.labelAr)).join('')}<small>${esc(t.readOn||'')}</small></div></details>`).join('')}`:''}`;
  }
+ function dueText(s){
+  const next=nextPayment(s,today);
+  if(!next)return '';
+  if(next===today)return 'اليوم';
+  return new Date(next+'T12:00:00Z').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'long',year:next.slice(0,4)!==today.slice(0,4)?'numeric':undefined,timeZone:'Asia/Riyadh'});
+ }
  function row(s,offers=[]){
-  const next=nextPayment(s,today),o=offers[0],step=linkedStep(s),done=step&&applied.includes(s.id);
-  const plan=planInfo(s);
-  const lesson=tipsFor(s).length||kindOf(s)==='gym';
-  const nextText=next?new Date(next+'T12:00:00Z').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'long',year:next.slice(0,4)!==today.slice(0,4)?'numeric':undefined,timeZone:'Asia/Riyadh'}):'';
-  return `<article class="sub-item" id="sub-${esc(s.id)}">
-   <div class="sub-spread">${head(s)}${btn(editKey(s),icon('edit',18),'round',`aria-label="عدّل ${esc(s.name)}"`)}</div>
-   ${active(s)?`<small>${next?`الدفعة القادمة · ${nextText}`:btn('subedit:'+s.id,'حدّد تاريخ الدفع','sub-txt')}${period(s)!=='شهري'?` · متوسط الشهر ${money(round(annual(s)/12))}`:''}</small>`:'<small>متوقف</small>'}
-   ${active(s)&&s.confirmed===false?btn('subedit:'+s.id,'راجع المبلغ والتكرار من كشفك','sub-txt'):''}
+  const o=offers[0],next=dueText(s),done=s.previous||applied.includes(s.id);
+  const when=active(s)?[period(s),next].filter(Boolean).join(' · '):'متوقف';
+  const hint=!active(s)?'':s.confirmed===false?'راجع المبلغ':done?'تم التغيير':
+   o?.sure?`وفّر ${money(o.year)} بالسنة`:o?'بديل بشروط مختلفة':'';
+  return btn('subopen:'+s.id,`<span class="sub-avatar">${mark?.(s)||icon('doc',19)}</span>
+    <span class="sub-name"><strong dir="auto">${esc(s.name)}</strong><small>${when}</small></span>
+    <span class="sub-price"><b>${money(s.amount)}</b>${hint?`<small class="${o?.sure||done?'sub-sure':''}">${hint}</small>`:''}</span>
+    ${icon('left',15)}`,'sub-line',`id="sub-${esc(s.id)}" aria-haspopup="dialog"`);
+ }
+ function openRow(s){
+  const list=optionsFor(s),o=list[0],step=linkedStep(s),done=step&&applied.includes(s.id);
+  const nextText=dueText(s),plan=planInfo(s),lesson=tipsFor(s).length||kindOf(s)==='gym';
+  pop('تفاصيل الالتزام',`<div class="sub-body sub-focus">
+   ${head(s)}
+   ${active(s)?`<div class="sub-spread"><small>الدفعة الجاية</small>${btn('subedit:'+s.id,nextText||'حدّد تاريخ الدفع','sub-txt')}</div>
+   ${period(s)!=='شهري'?`<div class="sub-spread"><small>متوسط الشهر</small><b>${money(round(annual(s)/12))}</b></div>`:''}`:'<small>متوقف</small>'}
    ${s.previous||done?`<div class="sub-spread sub-history"><small>${s.previous?`سابقًا · ${esc(s.previous.name)}<br>`:''}فرق سنوي ${money(done?step.year:s.savedYear)}</small>${btn((done?'mark:':'subundo:')+s.id,'تراجع','sub-txt')}</div>`:''}
    ${o?`${btn('suboffer:'+s.id,`<span>${o.sure?'بنفس الخدمة':'بشروط مختلفة'} · ${esc(o.next.name)}</span><b>${o.next.from?'حتى ':''}${money(o.year)} بالسنة ${icon('left',15)}</b>`,'sub-offer'+(o.sure?'':' sub-trade'))}
    ${!o.sure?`<small>${esc(o.note)}</small>`:''}`:
-   active(s)&&!s.previous&&!done?`<small>${refOf(s)?'ما لقينا بديل أوفر يناسبها.':'ما عندنا مقارنة لسعر هذا الالتزام.'}</small>`:''}
-   ${active(s)?`<div class="sub-links">${offers.length||lesson||plan?btn('subways:'+s.id,offers.length?'البدائل وخطوات التبديل':lesson?'طرق ثانية توفّر فيها':'تفاصيل الباقة','sub-txt'):''}
+   active(s)&&!s.previous&&!done&&s.confirmed!==false?`<small>${refOf(s)?'ما لقينا بديل أوفر يناسبها.':'ما عندنا مقارنة لسعر هذا الالتزام.'}</small>`:''}
+   ${active(s)?`<div class="sub-links">${list.length||lesson||plan?btn('subways:'+s.id,list.length?'البدائل وخطوات التبديل':lesson?'طرق ثانية توفّر فيها':'تفاصيل الباقة','sub-txt'):''}
    ${o?link(o.next.source,'صفحة العرض'):''}${o?link(o.next.maps,'أقرب فرع'):''}
    ${!refOf(s)&&!s.previous?btn('submatch:'+s.id,'حدّد الباقة','sub-txt'):''}</div>`:''}
-  </article>`;
+   ${btn(editKey(s),icon('edit',17)+(s.confirmed===false?'راجع المبلغ والتكرار من كشفك':active(s)?'تعديل الالتزام':'تعديل أو إعادة تفعيل'),'alt')}
+  </div>`);
  }
  function render(){
   const stopped=subs.filter(s=>!active(s)),total=rows.reduce((n,row)=>n+annual(row.sub),0);
+  const more=rows.reduce((n,{offers})=>n+Math.max(0,...offers.map(x=>x.year-(offers[0]?.sure?offers[0].year:0))),0);
   const breakdown=Object.keys(labels).map(k=>[k,rows.filter(x=>kindOf(x.sub)===k).reduce((n,x)=>n+annual(x.sub),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
-  const groups=[['توفير بنفس الخدمة',rows.filter(x=>x.offers[0]?.sure)],['بدائل بشروط مختلفة',rows.filter(x=>x.offers[0]&&!x.offers[0].sure)],['باقي التزاماتي',rows.filter(x=>!x.offers.length)]];
   const history=subs.filter(s=>s.previous||applied.includes(s.id));
-  return `<section class="sub-area" id="sub-list"><div class="sub-actions">${btn('subadd',`<b>${icon('plus',18)} أضف التزام</b><small>أدفعه حاليًا</small>`,'primary')}${btn('subplan','<b>ناوي أشترك</b><small>قارن قبل ما تدفع</small>','alt')}</div>
-  ${rows.length?`<details><summary>توزيع التزاماتك الشهرية ${icon('down',17)}</summary>
-  ${breakdown.map(([k,n])=>`<div class="sub-spread"><span>${labels[k]}</span><b>${money(round(n/12))}</b></div><progress max="${total}" value="${n}"></progress>`).join('')}</details>`:''}
-  ${history.length?`<details><summary>التغييرات المسجّلة (${history.length}) ${icon('down',16)}</summary>
-   ${history.map(s=>`<div class="sub-spread sub-history"><span>${s.previous?esc(s.previous.name)+' ← ':''}${active(s)?esc(s.name):'إلغاء الاشتراك'}<small>${money(s.savedYear||linkedStep(s)?.year||0)} بالسنة حسب اختياراتك</small></span>${btn((linked(s)?'mark:':'subundo:')+s.id,'تراجع','sub-txt')}</div>`).join('')}</details>`:''}
-  ${groups.map(([name,items])=>items.length?`<h2>${name} <small>${items.length}</small></h2>${items.map(x=>row(x.sub,x.offers)).join('')}`:'').join('')||'<p class="fine">أضف أول التزام لك وحدّد تاريخ سحبه عشان يظهر في تقويمك.</p>'}
-  ${stopped.length?`<details><summary>المتوقفة (${stopped.length}) ${icon('down',16)}</summary>${stopped.map(s=>row(s)).join('')}</details>`:''}
-  <small class="fine">نحسب الأسبوع على ٥٢ دفعة بالسنة ودورات ٢٨ و٣٠ يومًا على ٣٦٥ يومًا. تأكد من السعر وشروط الاشتراك عند المزوّد.</small></section>`;
+  return `<section class="sub-area" id="sub-list">
+  <div class="sub-actions">${btn('subadd',icon('plus',18)+'أضف التزام','primary')}${btn('subplan','قارن قبل الاشتراك','alt')}</div>
+  ${rows.length?`<div class="sub-lines">${rows.map(x=>row(x.sub,x.offers)).join('')}</div>`:'<p class="fine">أضف أول التزام وحدّد موعده عشان يظهر في تقويمك.</p>'}
+  ${subs.length?`<details class="sub-report"><summary>${history.length||stopped.length?'تفاصيل التكاليف والسجل':'تفاصيل التكاليف'} ${icon('down',16)}</summary>
+   ${rows.length?`<div class="sub-spread"><strong>التكلفة السنوية</strong><b>${money(round(total))}</b></div>
+   ${more>0?`<small>حتى ${money(round(more))} إضافية بالسنة إذا قبلت اختلافات في الخدمة أو الشروط. ما حسبناها ضمن التوفير.</small>`:''}
+   <h3>توزيع التزاماتك الشهرية</h3>
+   ${breakdown.map(([k,n])=>`<div class="sub-spread"><span>${labels[k]}</span><b>${money(round(n/12))}</b></div><progress max="${total}" value="${n}"></progress>`).join('')}
+   <small class="fine">نحسب الأسبوع على ٥٢ دفعة بالسنة ودورات ٢٨ و٣٠ يومًا على ٣٦٥ يومًا. تأكد من السعر وشروط الاشتراك عند المزوّد.</small>`:''}
+   ${history.length?`<h3>التغييرات المسجّلة (${history.length})</h3>
+   ${history.map(s=>`<div class="sub-spread sub-history"><span>${s.previous?esc(s.previous.name)+' ← ':''}${active(s)?esc(s.name):'إلغاء الاشتراك'}<small>${money(s.savedYear||linkedStep(s)?.year||0)} بالسنة حسب اختياراتك</small></span>${btn((linked(s)?'mark:':'subundo:')+s.id,'تراجع','sub-txt')}</div>`).join('')}`:''}
+   ${stopped.length?`<h3>المتوقفة (${stopped.length})</h3>${stopped.map(s=>row(s)).join('')}`:''}
+  </details>`:''}</section>`;
  }
  function ways(id){
   const s=find(id);if(!s)return;
@@ -254,7 +276,16 @@ export function commitmentsUI({subs=[],applied=[],info,btn,icon,esc,money,pop,to
  const field=(key)=>document.getElementById('sub-'+key);
 
  function picker(planning=false){
-  pop(planning?'قارن قبل ما تشترك':'وش الالتزام؟',`<div class="sub-grid">${(planning?NEW_KINDS:Object.keys(labels)).map(k=>btn((planning?'subcompare:':'subkind:')+k,labels[k],'alt')).join('')}</div>`);
+  const keys=planning?NEW_KINDS:Object.keys(labels);
+  const primary=dashboard&&!planning&&!reclass&&!iso?['mobile','home'].filter(k=>!subs.some(s=>s.id===k&&active(s))):[];
+  const choices=keys.map(k=>{
+   const key=k==='internet'?'home':k;
+   const addPrimary=primary.includes(key);
+   const title=addPrimary?plans[key].name:labels[k];
+   return btn(addPrimary?'linked:'+key:(planning?'subcompare:':'subkind:')+k,title,'alt');
+  }).join('');
+  pop(planning?'قارن قبل ما تشترك':'وش الالتزام؟',`<div class="sub-grid">${choices}</div>
+   ${primary.length?`<div class="sub-links">${primary.map(key=>btn('subkind:'+(key==='home'?'internet':key),key==='home'?'خط إنترنت إضافي':'خط جوال إضافي','sub-txt')).join('')}</div>`:''}`);
  }
  function add(date){reclass=null;iso=date||'';picker()}
  function compare(kind,want=NEEDS[kind]?.start){
@@ -322,6 +353,7 @@ export function commitmentsUI({subs=[],applied=[],info,btn,icon,esc,money,pop,to
   if(!a.startsWith('sub'))return false;
   const s=find(id);
   if(a==='subadd')add();
+  else if(a==='subopen'&&s)openRow(s);
   else if(a==='submatch'&&s){reclass=s;iso=s.next_renewal||'';picker()}
   else if(a==='suball')field('list')?.scrollIntoView({block:'start'});
   else if(a==='subplan'){reclass=null;iso='';picker(true)}

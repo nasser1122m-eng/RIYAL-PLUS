@@ -86,38 +86,40 @@ export function advisorUI({p,btn,icon,esc,money,pop,toast,refresh,close,mini}){
  };
  const cardRow=(id,subtitle,action)=>btn(action,`${mini(id)}<span class="grow"><strong>${esc(titleOf(id))}</strong><small>${subtitle}</small></span>${icon('left',16)}`,'adv-row');
  function content(){
-  const d=advisorData(p);
-  const {suggested:s,wallet:w,held,options,custom,open,automatic}=d;
-  const prefs=[options.banks.length?options.banks.map(bankName).join('، '):'كل البنوك',options.free&&'بدون رسوم',options.one&&'بطاقة واحدة',options.onlyOwn&&'بطاقاتي فقط'].filter(Boolean).join(' · ');
-  const old=p.applied?.includes('wallet');
+  const {total,suggested:s,wallet:w,held,options:o,custom,open,automatic,eligible}=advisorData(p);
   const compared=held.length&&!w.warning;
-  const amount=s.annual;
   const same=held.length===s.list.length&&s.list.every(c=>held.includes(c.slug));
-  const heading=same?(old?'بطاقاتك بعد التغيير':'محفظتك الحالية'):custom?'اختيارك':'المحفظة المقترحة';
+  const heading=same?'صافي محفظتك السنوي':custom?'صافي اختيارك السنوي':'صافي المقترح السنوي';
+  const canSwitch=w.gainYear>0&&!p.applied?.includes('wallet')&&p.mode!=='plans';
+  const prefs=[o.banks.length===1?bankName(o.banks[0]):o.banks.length?o.banks.length+' بنوك':'',o.free&&'بدون رسوم',o.one&&'بطاقة واحدة',o.onlyOwn&&'بطاقاتي فقط'].filter(Boolean).join(' · ');
+  const options=[
+   custom&&btn('adreset','اقتراح ريال+ · '+money(automatic.annual)+' سنويًا','sectionlink'),
+   !!o.banks.length&&open.annual>s.annual&&btn('adall','كل البنوك · '+money(open.annual)+' سنويًا','sectionlink'),
+   !!o.skip.length&&btn('adskips','المستبعدة ('+o.skip.length+')','sectionlink'),
+   btn('adprograms','دليل النقاط والأميال','sectionlink')
+  ].filter(Boolean).join('');
   return `<div class="adv-box">
-    ${btn('adfilters',`${icon('tune',18)}<span class="grow">${esc(prefs)}</span>${icon('down',16)}`,'adv-filters')}
-    ${!d.total?`<p>أضف صرفك الشهري عشان نختار لك البطاقات الأنسب.</p>${btn('editspend','أدخل صرفك','alt')}`:
-    !s.list.length?`<p>${d.eligible.length?'ما لقينا بطاقة تعطيك عائدًا مناسبًا بعد الرسوم.':'ما فيه بطاقة تنطبق عليها اختياراتك.'}</p>${btn('adfilters','عدّل الشروط','alt')}`:
-    `<div class="adv-totals">
-     <div><small>${heading}</small><b>${money(amount,'ر.س')}</b></div>
-     ${compared&&!same?`<div><small>محفظتك الحالية</small><b>${money(w.nowAnnual,'ر.س')}</b></div>`:''}
-    </div>
-    <small>صافي الكاش باك السنوي بعد الرسوم</small>
-    ${w.warning?`<small class="adv-warning">${esc(w.warning)}</small>`:compared&&!same&&amount<=w.nowAnnual?`<small class="adv-warning">${amount<w.nowAnnual?'بطاقاتك الحالية تعطيك '+money(w.nowAnnual-amount)+' أكثر بالسنة.':'نفس صافي محفظتك الحالية.'}</small>`:''}
+   ${!total?`<p>أدخل صرفك الشهري عشان نختار البطاقات المناسبة.</p>${btn('editspend','أدخل صرفك')}`:
+   !s.list.length?`<p>${eligible.length?'ما لقينا عائدًا مناسبًا بعد الرسوم.':'ما فيه بطاقة تنطبق عليها اختياراتك.'}</p>`:
+   `<div class="adv-total"><small>${heading} بعد الرسوم</small><b>${money(s.annual)}</b></div>
+    ${w.warning?`<small class="adv-warning">${esc(w.warning)}</small>`:compared&&!same?`<small>بطاقاتك الحالية · ${money(w.nowAnnual)} بالسنة</small>`:''}
     ${s.list.map(c=>{
-      const sub=s.rows.filter(r=>r.slug===c.slug&&r.gain>0).sort((a,b)=>b.gain-a.gain).map(r=>names.get(r.key));
-      return cardRow(c.slug,esc((held.includes(c.slug)?'معك · ':'')+(sub.slice(0,3).join('، ')||c.issuer)+(sub.length>3?' +'+(sub.length-3):'')),'adcard:'+c.slug);
+     const sub=s.rows.filter(r=>r.slug===c.slug&&r.gain>0).sort((a,b)=>b.gain-a.gain).map(r=>names.get(r.key));
+     return cardRow(c.slug,esc((held.includes(c.slug)?'معك · ':'')+(sub.slice(0,2).join('، ')||c.issuer)+(sub.length>2?' +'+(sub.length-2):'')),'adcard:'+c.slug);
     }).join('')}
-    <div class="adv-buttons">${btn('admath',icon('calc',17)+'الحسبة','alt')}${btn('adalts','بدّل بطاقة','alt')}</div>
-    ${w.gainYear>0&&!old&&p.mode!=='plans'?btn('step:wallet',(compared?'وفّر ':'راجع عائد ')+money(w.gainYear)+' بالسنة','primary adv-primary'):''}`}
-    ${custom?btn('adreset','ارجع لاقتراح ريال+ · '+money(automatic.annual)+' سنويًا','link center'):''}
-    ${options.banks.length&&open.annual>amount?btn('adall','كل البنوك تعطيك '+money(open.annual)+' سنويًا','link center'):''}
-    ${options.skip.length?btn('adskips','بطاقات مستبعدة ('+options.skip.length+')','link center'):''}
-    <div class="adv-footer"><small>${d.eligible.length} بطاقة للمقارنة</small>${btn('adprograms','النقاط والأميال','sectionlink')}</div>
-   </div>`;
+    ${canSwitch?btn('step:wallet',compared?'راجع فرق '+money(w.gainYear)+' سنويًا':'راجع الاقتراح','primary adv-primary'):''}
+    <div class="adv-buttons">${btn('admath','كيف حسبناها؟','sectionlink')}${btn('adalts','بدّل بطاقة','sectionlink')}</div>`}
+   ${btn('adfilters',icon('tune',17)+'<span class="grow">'+esc(prefs||'البنوك والتفضيلات')+'</span>'+icon('left',16),'adv-filters')}
+   <div class="adv-footer">${options}</div>
+  </div>`;
  }
  function render(){
-  return `<section class="adv" aria-label="مستشار البطاقات"><div class="sectiontitle"><h2>مستشار البطاقات</h2>${btn('editspend','عدّل الصرف','sectionlink')}</div>${content()}</section>`;
+  const {total,wallet:w,suggested,held}=advisorData(p);
+  const applied=p.applied?.includes('wallet');
+  const improvement=total&&w.gainYear>0&&!applied&&p.mode!=='plans';
+  const label=!total?'قارن البطاقات حسب صرفك':applied?'راجع توزيع بطاقاتك':!suggested.list.length?'عدّل تفضيلات البطاقات':
+   improvement?money(w.gainYear)+(held.length?' زيادة بالسنة':' عائد سنوي متوقّع'):w.warning?'استكشف خيارات البطاقات':'راجع العائد والبدائل';
+  return btn('adopen',`${icon(improvement?'spark':'card',21)}<span class="grow"><small>مستشار البطاقات</small><strong>${label}</strong></span>${icon('left',17)}`,'adv-strip'+(improvement?' adv-plus':''));
  }
  function filters(){
   const d=advisorData(p),o=d.options;
@@ -130,7 +132,7 @@ export function advisorUI({p,btn,icon,esc,money,pop,toast,refresh,close,mini}){
    ${check('free',o.free,'بدون رسوم سنوية')+check('one',o.one,'تكفيني بطاقة واحدة')}
    ${d.held.length?check('onlyOwn',o.onlyOwn,'من بطاقاتي فقط'):''}
    <div class="sectiontitle"><h3>من أي بنك؟</h3>${btn('adclearbanks','كل البنوك','sectionlink')}</div>
-   <small>اختر بنكًا أو أكثر، أو اتركها فارغة للجميع. الرقم هو صافي العائد السنوي من هذا البنك وحده حسب تفضيلاتك المحفوظة.</small>
+   <small>صافي السنة لكل بنك حسب تفضيلاتك المحفوظة. اتركها فارغة للجميع.</small>
    ${banks.map(b=>check('banks',o.banks.includes(b.slug),b.name,b.slug,b.count?money(b.annual):'غير متاح')).join('')}
    ${p.applied?.includes('wallet')?'<small class="adv-warning">إذا غيّرت التفضيلات، نبدأ المقارنة من بطاقاتك الحالية وينتهي خيار التراجع عن التغيير السابق.</small>':''}
    ${btn('adsavefilters','طبّق التفضيلات','primary adv-save')}
@@ -215,7 +217,7 @@ export function advisorUI({p,btn,icon,esc,money,pop,toast,refresh,close,mini}){
  }
  function action(a,id){
   const save=(changes,note)=>{
-   update(p,changes);close();refresh();toast(note);
+   update(p,changes);refresh();pop('مستشار البطاقات',content());toast(note);
   };
   switch(a){
    case 'adopen': pop('مستشار البطاقات',content()); break;
@@ -228,7 +230,7 @@ export function advisorUI({p,btn,icon,esc,money,pop,toast,refresh,close,mini}){
     const banks=[...root.querySelectorAll('[name=banks]:checked')].map(x=>x.value);
     const changes={free:checked('free'),one:checked('one'),onlyOwn:checked('onlyOwn'),banks};
     const same=['free','one','onlyOwn'].every(k=>changes[k]===!!p[k])&&banks.length===(p.banks||[]).length&&banks.every(b=>p.banks.includes(b));
-    if(same)close();else save({...changes,pick:[]},'تحدّث اقتراح البطاقات');
+    if(same)pop('مستشار البطاقات',content());else save({...changes,pick:[]},'تحدّث اقتراح البطاقات');
     break;
    }
    case 'adcard':showCard(id);break;

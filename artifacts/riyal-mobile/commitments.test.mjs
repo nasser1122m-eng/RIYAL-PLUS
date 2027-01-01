@@ -59,7 +59,8 @@ test('linked plan opens existing step once and keeps direct sources and switchin
  let body;
  const mobile={id:'mobile',name:'stc',amount:90,cycle:'monthly',picked_kind:'mobile',commit:{ref:{type:'mobile',plan:'stc-basic'}}};
  const ui=commitmentsUI({subs:[mobile],info:{list:[{key:'mobile',year:120}]},icon:()=>'',btn:(a,t)=>a+t,esc:String,money:String,pop:(_,html)=>body=html});
- assert.match(ui.render(),/linked:mobile/);
+ assert.match(ui.render(),/subopen:mobile/);assert.doesNotMatch(ui.render(),/linked:mobile/);
+ ui.action('subopen','mobile');assert.match(body,/linked:mobile/);
  assert.match(ui.overview(),/120/);
  ui.action('suboffer','mobile');assert.match(body,/step:mobile/);
  ui.action('subways','mobile');assert.match(body,/طرق ثانية/);assert.match(body,/https:/);
@@ -78,4 +79,22 @@ test('compare alternative gym branches, choose one, then restore prior terms',()
 test('30-day calendar rounding does not change the annual saving from a monthly override',()=>{
  const s={id:'mobile',picked_kind:'mobile',amount:136.97,monthly:138.87,cycle:'days',every_days:30,commit:{ref:{type:'mobile',plan:'salam-74'}}};
  assert.match(setup([s]).render(),/281\.27/);
+});
+test('secondary details open on tap, while the dashboard shows one monthly cost and compact rows',()=>{
+ let body;
+ const ui=commitmentsUI({subs:[netflix,disney],icon:()=>'',btn:(a,t)=>a+t,esc:String,money:String,pop:(_,html)=>body=html});
+ assert.match(ui.overview(),/120\.99/);
+ assert.doesNotMatch(ui.overview(),/1451.88/);
+ assert.match(ui.render(),/subopen:video1/);
+ assert.doesNotMatch(ui.render(),/subedit:|suboffer:|https:/);
+ ui.action('subopen','video1');
+ assert.match(body,/subedit:video1/);assert.match(body,/suboffer:video1/);
+});
+test('linked primary services and extra lines stay accessible, without changing onboarding or dated calendar additions',()=>{
+ let body;
+ const make=(dashboard,subs=[])=>commitmentsUI({dashboard,subs,icon:()=>'',btn:(a,t)=>a+t,esc:String,money:String,pop:(_,html)=>body=html});
+ make(true).add();assert.match(body,/linked:home/);assert.match(body,/linked:mobile/);assert.match(body,/subkind:mobile/);assert.match(body,/subkind:internet/);
+ make(true,[{id:'mobile',amount:90}]).add();assert.doesNotMatch(body,/linked:mobile/);assert.match(body,/linked:home/);
+ make(false).add();assert.doesNotMatch(body,/linked:/);assert.match(body,/subkind:mobile/);
+ make(true).add('2027-01-03');assert.doesNotMatch(body,/linked:/);
 });
