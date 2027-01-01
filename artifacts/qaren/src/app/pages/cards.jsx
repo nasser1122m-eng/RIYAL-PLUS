@@ -746,10 +746,12 @@ function CardsPage() {
                       and fee, and where to pay with it. That its points are counted as cash, and who its bank says
                       can take it, are said under «الشرح» and nowhere on the face; a points card keeps the one word
                       «نقاط» beside its bank. */}
+                  {/* 1 Jan 2027, the check of every sum: every kind the figure counts on this card is named (four were
+                      shown and the rest left unsaid), with the kinds paid with it only to reach its bank's threshold. */}
                   {card.cats.length > 0 && (
-                    <div className="mt-3 flex flex-wrap items-center gap-1.5" data-testid="pay-with">
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5" data-testid="pay-with" data-kinds={[...card.cats, ...(card.fills ?? [])].join(",")}>
                       <span className="text-[13px] font-bold text-ink-soft">ادفع فيها:</span>
-                      {card.cats.slice(0, 4).map((key) => {
+                      {[...card.cats, ...(card.fills ?? [])].map((key) => {
                         const meta = categoryMeta(key);
                         return (
                           <span key={key} className="chip !px-2.5 !py-0.5 !text-[13px]" style={{ background: meta.tint, color: meta.ink }}>
@@ -782,6 +784,11 @@ function CardsPage() {
                     }
                   >
                     {card.sum.length > 0 && <Sum rows={card.sum} gain={card.gain} fee={card.annual_fee} feeRead={card.fee_read} />}
+                    {card.fills?.length > 0 && (
+                      <p data-testid="fills-note">
+                        <span className="font-bold text-ink">ادفع بها كذلك {card.fills.map((key) => categoryMeta(key).label).join(" و")}:</span> ما ترجّع عليها، لكنها توصّلك حد الصرف اللي تبدأ منه نِسب البطاقة.
+                      </p>
+                    )}
                     {card.welcome && (
                       <p data-testid="welcome">
                         <span className="font-bold text-ink">هدية ترحيبية حسب البنك:</span> {card.welcome} ما حسبناها ضمن العائد الشهري.
@@ -846,6 +853,9 @@ function CardsPage() {
             <p className="flex items-start gap-2 px-1 text-[13px] leading-[1.9] text-ink-faint">
               <Info className="mt-1 h-3.5 w-3.5 shrink-0" />
               أرقام تقديرية من النِّسب اللي تنشرها البنوك. العائد الفعلي حسب شروط البنك.
+              {/* 1 Jan 2027, the check of every sum: a bill earns nothing on any card (lib/cards-engine.js, BILLS_EARN),
+                  and someone who typed his bills is told so, or he would look for them on a card. */}
+              {Number(data.spend?.monthly?.bills || 0) > 0 && <span data-testid="bills-note"> الفواتير ما حسبنا عليها عائد: البنوك اللي قرأنا شروطها تستثني سداد الفواتير.</span>}
             </p>
           )}
         </>

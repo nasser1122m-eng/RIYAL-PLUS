@@ -174,9 +174,15 @@ export default function PayHere({ mine = [], ours = [], both = false, custom = f
                   </b>
                 </p>
                 <p className="mt-2 text-[13px] leading-[1.9] text-white/60" data-testid="pay-terms">
+                  {/* A kind that earns nothing on this card but takes it over its bank's threshold (lib/cards-engine.js, fills). */}
+                  {row.fill && (
+                    <span data-testid="pay-fill">
+                      ما ترجّع على «{meta.label}»، لكن ادفع بها: توصّلك حد الصرف اللي تبدأ منه نِسب البطاقة.{" "}
+                    </span>
+                  )}
                   {row.kindCap > 0 && (
                     <>
-                      سقف {meta.label} <span className="num">{n(row.kindCap)}</span> ر.س بالشهر.{" "}
+                      {row.sharedCap ? `سقف ${meta.label} مع باقي مشترياتك المحلية` : `سقف ${meta.label}`} <span className="num">{n(row.kindCap)}</span> ر.س بالشهر.{" "}
                     </>
                   )}
                   {row.cardCap > 0 && (

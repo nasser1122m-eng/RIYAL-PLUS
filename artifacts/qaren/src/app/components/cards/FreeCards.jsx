@@ -45,10 +45,12 @@ export default function FreeCards({ cards, used, best, mineFirst, more, onOpen }
                       </p>
                     </div>
                   </div>
+                  {/* Every kind the figure counts on this card, each with its rate; then the kinds paid with it only to
+                      reach its bank's threshold (they earn nothing there, so they carry no rate). */}
                   {one?.cats?.length > 0 && (
                     <div className="mt-3 flex flex-wrap items-center gap-1.5" data-testid="my-pay-in">
                       <span className="text-[13px] font-bold text-ink-soft">ادفع فيها:</span>
-                      {one.cats.slice(0, 4).map((cat) => {
+                      {one.cats.map((cat) => {
                         const meta = categoryMeta(cat.key);
                         return (
                           <span key={cat.key} className="chip !px-2.5 !py-0.5 !text-[13px]" style={{ background: meta.tint, color: meta.ink }}>
@@ -56,7 +58,14 @@ export default function FreeCards({ cards, used, best, mineFirst, more, onOpen }
                           </span>
                         );
                       })}
-                      {one.cats.length > 4 && <span className="text-[13px] text-ink-faint">والباقي</span>}
+                      {(one.fills ?? []).map((key) => {
+                        const meta = categoryMeta(key);
+                        return (
+                          <span key={key} className="chip !px-2.5 !py-0.5 !text-[13px]" style={{ background: meta.tint, color: meta.ink }} data-testid="my-fill">
+                            {meta.label}
+                          </span>
+                        );
+                      })}
                     </div>
                   )}
                 </article>

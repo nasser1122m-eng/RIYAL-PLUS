@@ -19,130 +19,209 @@ const tierOf = (terms, onCard) => (terms?.tiers ? terms.tiers.reduce((found, tie
 export const BLOCK_MONTHS = 12;
 const blockSarOf = (card) => Number(card.point_cash?.block || 0) * Number(card.point_cash?.sar || 0);
 
-/** For a card that lets him pick kinds for higher rates: the rate of each kind, the highest going to where he spends most. */
-function chosenRates(card, monthly) {
-  const choose = termsOf(card.slug)?.choose;
-  if (!choose) return null;
-  const ranked = choose.keys.filter((key) => Number(monthly[key] || 0) > 0).sort((a, b) => Number(monthly[b]) - Number(monthly[a]));
-  return Object.fromEntries(ranked.map((key, index) => [key, choose.rates[index] ?? 0]).filter(([, rate]) => rate > 0));
-}
+/**
+ * 1 Jan 2027, the owner: «CHECK ALL ALGORTHEMS ... PICTURE PERFECT». An independent calculator that tries every
+ * wallet and every way of sharing his spending between its cards was set against this file on thousands of
+ * spending patterns. It found the answers here never too high, and too low in four ways, all mended below:
+ *
+ *  1. The share-out was found by moving one kind at a time, and stopped short where two kinds had to move
+ *     together to reach a bank's threshold. On 358 wallets of two cards it paid less than the best share-out in
+ *     40 (26 riyals a month on average, 127 at most); on his own cards that made «بطاقاتك» too low and «تقدر
+ *     تزيد» too high. It is now exact: every share-out is weighed (a table a card, then the best of them).
+ *  2. The suggestion was grown card by card and could miss the best pair (18 of 98 everyday patterns, 20 riyals
+ *     a month on average). Every single card and every pair is now weighed.
+ *  3. A card that lets him pick kinds for higher rates (`choose`) gave the highest rate to the kind he spends most
+ *     on in all, even when that kind was paid with another card of the wallet, or when a cap made another order
+ *     pay more. The rates now go to the kinds put on the card, in the order that pays most.
+ *  4. A kind the bank excludes (`zero`) was counted towards the card's minimum spend and its tiers. It no longer
+ *     is. And a kind that earns nothing on a card is put on it only when that takes the card over a threshold;
+ *     such a kind is named (`fills`), so the page can say it must be paid with that card too.
+ *
+ * And one rule changed with them: a bill («فواتير») earns nothing on any card. The catalogue has no rate for
+ * bills; they were given the rate of «أخرى». Every card whose terms were read for it excludes bill payments
+ * (SADAD, utilities, government), so counting the others at the «أخرى» rate said more than their banks' pages do.
+ */
+export const BILLS_EARN = false;
 
-/** What a card pays for a kind, in percent, when `onCard` riyals a month are spent on it. */
-export function rateOn(card, key, onCard, monthly) {
+/** A kind the card's bank pays nothing for, and does not count towards what must be spent on the card. */
+const excluded = (card, terms, key) => Boolean(terms?.zero?.includes(key)) || Boolean(card.point_cash?.zero?.includes(key)) || (!BILLS_EARN && key === "bills");
+
+/**
+ * What a card pays for a kind, in percent, when `onCard` riyals a month are spent on it. `chosen` is the rate of
+ * each kind he picked on a card that lets him pick (`choose`); without it such a kind is at the card's plain rate.
+ */
+export function rateOn(card, key, onCard, monthly, chosen = null) {
   if (!card.riyal_known) return 0;
   const terms = termsOf(card.slug);
+  if (excluded(card, terms, key)) return 0;
   if (!terms) return rateOf(card, key);
-  if (terms.zero?.includes(key)) return 0;
   if (terms.minSpend && onCard < terms.minSpend) return 0;
   if (terms.tiers && terms.tierKeys.includes(key)) return tierOf(terms, onCard)?.rate ?? 0;
-  const chosen = terms.choose ? chosenRates(card, monthly)?.[key] : null;
-  return chosen ?? terms.rates?.[key] ?? rateOf(card, key);
+  return chosen?.[key] ?? terms.rates?.[key] ?? rateOf(card, key);
+}
+
+/** Every order of a short list (the kinds he can pick on a card: three at most, so six orders). */
+function ordersOf(list) {
+  if (list.length <= 1) return [list];
+  const out = [];
+  list.forEach((item, index) => {
+    for (const rest of ordersOf(list.filter((_, at) => at !== index))) out.push([item, ...rest]);
+  });
+  return out;
 }
 
 /**
- * Each kind of spending goes to the card that pays most for it, counting what each card asks for: a card's rate
- * can depend on how much is put on it, so the split is settled over a few passes. A kind stops at its own cap,
- * and a card's total at its monthly cap.
+ * What one card pays in a month for the kinds put on it (`keys`), under everything its bank ties to it: the
+ * minimum spend, the tiers, the kinds he picks, the cap of a kind, the cap of the card, and the block its points
+ * are cashed in. `rows` are the kinds that earn, `fills` the ones that earn nothing but count towards what is
+ * spent on the card, `landed` what is spent on it.
+ */
+function payOn(card, keys, monthly, caps) {
+  const none = { rows: [], fills: [], total: 0, capped: false, landed: 0 };
+  if (!card.riyal_known || !keys.length) return none;
+  const terms = termsOf(card.slug);
+  const counts = keys.filter((key) => !excluded(card, terms, key));
+  const landed = counts.reduce((sum, key) => sum + Number(monthly[key]), 0);
+  const tier = tierOf(terms, landed);
+  const tiered = (key) => Boolean(terms?.tiers && terms.tierKeys.includes(key));
+  // The kinds he can pick for higher rates, among the ones put on this card: the order his spending gives first,
+  // then every other order, and the one that pays most is kept.
+  const open = terms?.choose ? terms.choose.keys.filter((key) => counts.includes(key) && !tiered(key)).sort((a, b) => Number(monthly[b]) - Number(monthly[a])) : [];
+  const picks = open.length ? ordersOf(open).map((order) => Object.fromEntries(order.map((key, index) => [key, terms.choose.rates[index] ?? 0]).filter(([, rate]) => rate > 0))) : [null];
+  let best = null;
+  for (const chosen of picks) {
+    const rows = [];
+    let capped = false;
+    for (const key of counts) {
+      const rate = rateOn(card, key, landed, monthly, chosen);
+      if (rate <= 0) continue;
+      const spend = Number(monthly[key]);
+      let gain = (spend * rate) / 100;
+      // The cap of a kind: the tier's when the kind is one of the tier's, else the card's own for that kind.
+      const kindCap = Number((tier?.cap && tiered(key) ? tier.cap : terms?.caps?.[key]) || 0);
+      if (kindCap > 0 && gain > kindCap) {
+        gain = kindCap;
+        capped = true;
+      }
+      rows.push({ key, spend: round(spend), slug: card.slug, rate, gain });
+    }
+    // A cap several kinds share (`groups`: Al Rajhi's «Other Local Spend» pays 0.5% to 200 a month between them):
+    // what those kinds pay together is cut to it, each in proportion.
+    for (const group of terms?.groups ?? []) {
+      const shared = rows.filter((row) => group.keys.includes(row.key) && !tiered(row.key));
+      const sum = shared.reduce((all, row) => all + row.gain, 0);
+      if (Number(group.cap) > 0 && sum > group.cap) {
+        for (const row of shared) row.gain = (row.gain * group.cap) / sum;
+        capped = true;
+      }
+    }
+    let total = rows.reduce((sum, row) => sum + row.gain, 0);
+    const cap = Number(tier?.total || (terms?.noTotal ? 0 : caps[card.slug]) || 0);
+    if (cap > 0 && total > cap) {
+      for (const row of rows) row.gain = (row.gain * cap) / total;
+      total = cap;
+      capped = true;
+    }
+    if (!best || total > best.total + 1e-9) best = { rows, total, capped };
+  }
+  // A card cashed a block at a time that does not fill one block in a year on what is put on it pays nothing.
+  if (blockSarOf(card) > 0 && best.total * BLOCK_MONTHS < blockSarOf(card)) return { ...none, landed };
+  const earning = new Set(best.rows.map((row) => row.key));
+  return { ...best, fills: counts.filter((key) => !earning.has(key)), landed };
+}
+
+// The table of one card on one spending: what it pays for every set of kinds put on it. Kept while the same
+// spending is being worked on (a page asks for the same card many times: the suggestion, each bank, each swap).
+const tables = new WeakMap();
+function tableOf(card, keys, monthly, caps) {
+  let byCard = tables.get(monthly);
+  if (!byCard) tables.set(monthly, (byCard = new WeakMap()));
+  const cap = Number(caps[card.slug] || 0);
+  const id = keys.join("|");
+  const kept = byCard.get(card);
+  if (kept && kept.cap === cap && kept.id === id) return kept;
+  const size = 1 << keys.length;
+  const pay = new Float64Array(size);
+  // What decides between two share-outs that pay the same: a kind that earns is put on a card, and a kind that
+  // earns nothing is left off it. Far smaller than a halala, so it never outweighs money.
+  const lean = new Float64Array(size);
+  for (let mask = 1; mask < size; mask += 1) {
+    const on = keys.filter((_, bit) => mask & (1 << bit));
+    const got = payOn(card, on, monthly, caps);
+    pay[mask] = got.total;
+    lean[mask] = got.rows.length * 1e-7 - (on.length - got.rows.length) * 1e-8;
+  }
+  // The most the card pays when it may take any of the kinds in a set, and leave the rest.
+  const sub = Float64Array.from(pay);
+  for (let bit = 0; bit < keys.length; bit += 1) for (let mask = 0; mask < size; mask += 1) if (mask & (1 << bit) && sub[mask ^ (1 << bit)] > sub[mask]) sub[mask] = sub[mask ^ (1 << bit)];
+  const made = { cap, id, pay, lean, sub };
+  byCard.set(card, made);
+  return made;
+}
+
+/**
+ * Each kind of spending goes to one card of the wallet, or to none, so that the wallet pays the most it can in a
+ * month under every condition its banks set. Every share-out is weighed: what each card pays for each set of
+ * kinds is worked out once, and the best way of dealing the kinds between the cards is then found exactly.
  *
  * 23 Dec 2026: the split by rate alone sent a kind to the card with the highest rate even when that card had
- * already reached its cap, and broke a tie by the order the cards came in. The same two cards then paid 934 a
- * month as «بطاقاتك» and 1,294 as «محفظة ريال+», and the page called its own wallet better than the very same
- * cards. So after the split by rate, a kind is moved to another card whenever the wallet as a whole then pays
- * more, and the cards are weighed in one fixed order whatever order they came in.
+ * already reached its cap, and broke a tie by the order the cards came in. The cards are weighed in one fixed
+ * order whatever order they came in. 1 Jan 2027: the search that moved one kind at a time is replaced by the
+ * exact one (see the note above).
+ *
+ * `rows` are the kinds that earn, each with its card; `fills` the kinds put on a card only to take it over a
+ * threshold; `landed` what is spent on each card; `capped` the cards a cap cut.
  */
 export function allocate(cards, monthly, caps) {
   const keys = RATE_KEYS.filter((key) => Number(monthly[key] || 0) > 0);
   const counted = cards.filter((card) => card.riyal_known).sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
-  if (!counted.length || !keys.length) return { rows: [], total: 0, capped: [] };
-  const all = keys.reduce((sum, key) => sum + Number(monthly[key]), 0);
-  const onOf = (pick) => Object.fromEntries(counted.map((card) => [card.slug, keys.reduce((sum, key) => sum + (pick[key] === card.slug ? Number(monthly[key]) : 0), 0)]));
-  // First pass: as if everything went on each card; then on what really lands on it.
-  let on = Object.fromEntries(counted.map((card) => [card.slug, all]));
-  let pick = {};
-  for (let pass = 0; pass < 5; pass += 1) {
-    const next = {};
-    for (const key of keys) {
-      const spend = Number(monthly[key]);
-      let best = null;
-      for (const card of counted) {
-        const total = pick[key] === card.slug || pass === 0 ? on[card.slug] : on[card.slug] + spend;
-        const rate = rateOn(card, key, total, monthly);
-        if (!best || rate > best.rate || (rate === best.rate && pick[key] === card.slug)) best = { slug: card.slug, rate };
-      }
-      next[key] = best.slug;
-    }
-    pick = next;
-    on = onOf(pick);
-  }
-  /** What a split pays in a month, with every cap applied. */
-  const settle = (split) => {
-    const landed = onOf(split);
-    const capped = new Set();
-    const rows = [];
-    for (const key of keys) {
-      const card = counted.find((one) => one.slug === split[key]);
-      const rate = rateOn(card, key, landed[card.slug], monthly);
-      if (rate <= 0) continue;
-      const spend = Number(monthly[key]);
-      let gain = (spend * rate) / 100;
-      const terms = termsOf(card.slug);
-      const tier = tierOf(terms, landed[card.slug]);
-      // The cap of a kind: the tier's when the kind is one of the tier's, else the card's own for that kind.
-      const kindCap = Number((tier?.cap && terms.tierKeys.includes(key) ? tier.cap : terms?.caps?.[key]) || 0);
-      if (kindCap > 0 && gain > kindCap) {
-        gain = kindCap;
-        capped.add(card.slug);
-      }
-      rows.push({ key, spend: round(spend), slug: card.slug, rate, gain });
-    }
-    for (const card of counted) {
-      const terms = termsOf(card.slug);
-      const cap = Number(tierOf(terms, landed[card.slug])?.total || (terms?.noTotal ? 0 : caps[card.slug]) || 0);
-      const own = rows.filter((row) => row.slug === card.slug);
-      const total = own.reduce((sum, row) => sum + row.gain, 0);
-      if (cap > 0 && total > cap) {
-        for (const row of own) row.gain = (row.gain * cap) / total;
-        capped.add(card.slug);
-      }
-    }
-    // A card cashed a block at a time that does not fill one block in a year on this split pays nothing on it.
-    const short = new Set(
-      counted
-        .filter((card) => blockSarOf(card) > 0)
-        .filter((card) => rows.filter((row) => row.slug === card.slug).reduce((sum, row) => sum + row.gain, 0) * BLOCK_MONTHS < blockSarOf(card))
-        .map((card) => card.slug),
-    );
-    const paid = short.size ? rows.filter((row) => !short.has(row.slug)) : rows;
-    return { rows: paid, total: paid.reduce((sum, row) => sum + row.gain, 0), capped };
-  };
-  let best = settle(pick);
-  // The split by rate is already the best one unless a cap was reached or a card's rate depends on what is put on
-  // it; only then is moving a kind worth trying.
-  const leans = counted.some((card) => {
-    const terms = termsOf(card.slug);
-    return Boolean(terms && (terms.tiers || terms.minSpend || terms.choose)) || blockSarOf(card) > 0;
-  });
-  if (counted.length > 1 && (best.capped.size > 0 || leans)) {
-    for (let turn = 0; turn < 8; turn += 1) {
-      let moved = false;
-      for (const key of keys) {
-        for (const card of counted) {
-          if (card.slug === pick[key]) continue;
-          const next = { ...pick, [key]: card.slug };
-          const got = settle(next);
-          if (got.total > best.total + 0.005) {
-            pick = next;
-            best = got;
-            moved = true;
-          }
+  if (!counted.length || !keys.length) return { rows: [], total: 0, capped: [], fills: [], landed: {} };
+  const size = 1 << keys.length;
+  const full = size - 1;
+  // best[mask]: the most the cards weighed so far pay between them for the kinds in `mask` (any of them left out).
+  let best = new Float64Array(size);
+  const took = [];
+  for (const card of counted) {
+    const table = tableOf(card, keys, monthly, caps);
+    const next = new Float64Array(size);
+    const choice = new Int32Array(size);
+    for (let mask = 0; mask < size; mask += 1) {
+      // Every set of kinds this card could take out of `mask`, the empty one first: it takes a set only when
+      // the wallet then pays more.
+      let top = best[mask];
+      let pick = 0;
+      for (let set = (0 - mask) & mask; set !== 0; set = (set - mask) & mask) {
+        const worth = table.pay[set] + table.lean[set] + best[mask ^ set];
+        if (worth > top + 1e-11) {
+          top = worth;
+          pick = set;
         }
       }
-      if (!moved) break;
+      next[mask] = top;
+      choice[mask] = pick;
     }
+    best = next;
+    took.push(choice);
+  }
+  const rows = [];
+  const fills = [];
+  const capped = [];
+  const landed = {};
+  let left = full;
+  for (let index = counted.length - 1; index >= 0; index -= 1) {
+    const card = counted[index];
+    const set = took[index][left];
+    left ^= set;
+    const got = payOn(card, keys.filter((_, bit) => set & (1 << bit)), monthly, caps);
+    rows.push(...got.rows);
+    for (const key of got.fills) fills.push({ key, slug: card.slug });
+    if (got.capped && got.rows.length) capped.push(card.slug);
+    landed[card.slug] = got.landed;
   }
   // Rows keep what is really paid, to the halala: a figure is rounded once, where it is shown. Rounded a row, ten
-  // kinds drifted a couple of riyals from the total the page showed under them.
-  return { rows: best.rows, total: best.total, capped: [...best.capped] };
+  // kinds drifted a couple of riyals from the total the page showed under them. They go in the order of the kinds.
+  rows.sort((a, b) => keys.indexOf(a.key) - keys.indexOf(b.key));
+  return { rows, total: rows.reduce((sum, row) => sum + row.gain, 0), capped: capped.sort(), fills, landed };
 }
 
 export const feesMonthly = (list) => list.reduce((sum, card) => sum + Number(card.annual_fee || 0), 0) / 12;
@@ -197,69 +276,57 @@ export function poolOf(catalog, kind = "cashback", wants = {}) {
  * its place.
  *
  * 23 Dec 2026: built card by card from the best single card alone, the wallet could miss a pair that pays more
- * together (on 25,000 a month of travel a pair left 692 where the wallet left 617). So it is now built twice
- * (from nothing, and from the best pair among the eight best single cards), and the better of the two gets one
- * more look: a card is swapped for another, or dropped, whenever the wallet then leaves a riyal more.
+ * together (on 25,000 a month of travel a pair left 692 where the wallet left 617). It was then built twice and
+ * polished. 1 Jan 2027: that still missed the best pair on some spending (see the note at the top), so every
+ * single card and every pair of the pool is now weighed, each at its best share-out. A pair is the answer only
+ * when it leaves him a riyal a month more than the best single card; a wallet that leaves him under a riyal is
+ * no answer.
  */
 export function suggestWallet(catalog, monthly, caps, kind = "cashback", wants = {}) {
   // `wants.one` makes the suggestion a single card; the rest of what he asks decides the pool (poolOf).
   const most = wants.one ? 1 : MAX_CARDS;
-  const pool = poolOf(catalog, kind, wants);
-  const seen = new Map();
-  const net = (list) => {
-    if (!list.length) return 0;
-    const id = list.map((card) => card.slug).sort().join("|");
-    if (!seen.has(id)) seen.set(id, allocate(list, monthly, caps).total - feesMonthly(list));
-    return seen.get(id);
-  };
-  const grow = (start) => {
-    const picked = [...start];
-    while (picked.length < most) {
-      const now = net(picked);
-      let best = null;
-      for (const card of pool) {
-        if (picked.includes(card)) continue;
-        const gain = net([...picked, card]) - now;
-        if (!best || gain > best.gain) best = { card, gain };
-      }
-      if (!best || best.gain < 1) break;
-      picked.push(best.card);
-    }
-    return picked;
-  };
-  const polish = (start) => {
-    let picked = [...start];
-    for (let turn = 0; turn < 6 && picked.length; turn += 1) {
-      const now = net(picked);
-      let better = null;
-      for (let i = 0; i < picked.length; i += 1) {
-        const rest = picked.filter((_, j) => j !== i);
-        for (const trial of [rest, ...pool.filter((card) => !picked.includes(card)).map((card) => [...rest, card])]) {
-          const left = net(trial);
-          if (left >= now + 1 && (!better || left > better.left)) better = { list: trial, left };
-        }
-      }
-      if (!better) break;
-      picked = better.list;
-    }
-    return picked;
-  };
-  const singles = pool
-    .map((card) => ({ card, left: net([card]) }))
-    .filter((row) => row.left >= 1)
-    .sort((a, b) => b.left - a.left || String(a.card.slug).localeCompare(String(b.card.slug)))
-    .slice(0, 8)
-    .map((row) => row.card);
-  let pair = [];
-  if (most >= 2) for (let i = 0; i < singles.length; i += 1) for (let j = i + 1; j < singles.length; j += 1) if (net([singles[i], singles[j]]) > net(pair)) pair = [singles[i], singles[j]];
-  let best = [];
-  for (const start of [[], pair]) {
-    const list = grow(start);
-    if (net(list) > net(best) + 0.5) best = list;
+  const pool = poolOf(catalog, kind, wants).sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
+  const keys = RATE_KEYS.filter((key) => Number(monthly[key] || 0) > 0);
+  if (!pool.length || !keys.length) return [];
+  const full = (1 << keys.length) - 1;
+  const size = full + 1;
+  const made = pool.map((card) => ({ card, table: tableOf(card, keys, monthly, caps), fee: Number(card.annual_fee || 0) / 12 }));
+  let one = null;
+  for (const row of made) {
+    const left = row.table.sub[full] - row.fee;
+    if (!one || left > one.left + 1e-9) one = { list: [row.card], left };
   }
-  best = polish(best);
-  // A card that ends with nothing put on it is not suggested, and neither is a wallet that leaves him nothing.
-  return net(best) >= 1 ? best : [];
+  let two = null;
+  if (most >= 2) {
+    for (let i = 0; i < made.length; i += 1) {
+      for (let j = i + 1; j < made.length; j += 1) {
+        const a = made[i].table.pay;
+        const b = made[j].table.sub;
+        let top = 0;
+        for (let set = 0; set < size; set += 1) {
+          const worth = a[set] + b[full ^ set];
+          if (worth > top) top = worth;
+        }
+        const left = top - made[i].fee - made[j].fee;
+        if (!two || left > two.left + 1e-9) two = { list: [made[i].card, made[j].card], left };
+      }
+    }
+  }
+  let best = two && two.left >= one.left + 1 ? two : one;
+  // More than two cards (MAX_CARDS is two today): a card is added while it leaves him a riyal more.
+  const netOf = (list) => allocate(list, monthly, caps).total - feesMonthly(list);
+  while (best.list.length >= 2 && best.list.length < most) {
+    let more = null;
+    for (const card of pool) {
+      if (best.list.includes(card)) continue;
+      const left = netOf([...best.list, card]);
+      if (left >= best.left + 1 && (!more || left > more.left)) more = { list: [...best.list, card], left };
+    }
+    if (!more) break;
+    best = more;
+  }
+  // A wallet that leaves him nothing is not suggested.
+  return best.left >= 1 ? best.list : [];
 }
 
 /**
@@ -326,9 +393,12 @@ export const PLACE_KEYS = ["groceries", "dining", "fuel", "online", "shopping", 
 export function payGuide(cards, monthly, caps) {
   const used = allocate(cards, monthly, caps);
   const counted = cards.filter((card) => card.riyal_known).sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
-  const landed = Object.fromEntries(counted.map((card) => [card.slug, used.rows.filter((row) => row.slug === card.slug).reduce((sum, row) => sum + Number(monthly[row.key] || 0), 0)]));
+  const landed = Object.fromEntries(counted.map((card) => [card.slug, Number(used.landed[card.slug] || 0)]));
   return PLACE_KEYS.map((key) => {
     const row = used.rows.find((one) => one.key === key);
+    // A kind that earns nothing on its card but takes it over a threshold: he pays it with that card all the same.
+    const fill = used.fills.find((one) => one.key === key);
+    if (!row && fill) return { key, slug: fill.slug, rate: 0, fill: true, kindCap: 0, cardCap: 0, from: 0, capped: false };
     let slug = row?.slug ?? null;
     let rate = row?.rate ?? 0;
     if (!row) {
@@ -344,11 +414,16 @@ export function payGuide(cards, monthly, caps) {
     const terms = termsOf(slug);
     const tier = tierOf(terms, landed[slug]);
     const tiered = Boolean(terms?.tiers && terms.tierKeys.includes(key));
+    // A cap this kind shares with others (`groups`) is the most it can pay too, where it has no cap of its own.
+    const shared = Number((!tiered && terms?.groups?.find((group) => group.keys.includes(key))?.cap) || 0);
+    const own = Number((tier?.cap && tiered ? tier.cap : terms?.caps?.[key]) || 0);
     return {
       key,
       slug,
       rate,
-      kindCap: Number((tier?.cap && tiered ? tier.cap : terms?.caps?.[key]) || 0),
+      kindCap: own || shared,
+      // true: the cap is one several kinds share, and the page says so.
+      sharedCap: !own && shared > 0,
       cardCap: Number(tier?.total || (terms?.noTotal ? 0 : caps[slug]) || 0),
       // What must be spent on the card in a month before this rate is paid.
       from: Number(terms?.minSpend || (tiered ? terms.tiers[0].min : 0) || 0),

@@ -236,6 +236,9 @@ export const getCardsPage = createServerFn({ method: "GET" })
             keep: walletSlugs.includes(card.slug),
             gain: whole[index],
             cats: one.cats.map((cat) => cat.key),
+            // Kinds that earn nothing on this card but are paid with it to take it over its bank's threshold
+            // (lib/cards-engine.js, `fills`): the page names them, or the figure would lean on a step it never says.
+            fills: used.fills.filter((fill) => fill.slug === card.slug).map((fill) => fill.key),
             sum: sumOf(one),
             capped: used.capped.includes(card.slug),
             program: card.points_program || null,
@@ -361,6 +364,7 @@ export const getCardsPage = createServerFn({ method: "GET" })
             ...one,
             gain: round(one.gain),
             cats: one.cats.map((cat) => ({ ...cat, gain: round(cat.gain) })),
+            fills: use.fills.filter((fill) => fill.slug === one.slug).map((fill) => fill.key),
             sum: sumOf(one),
             annual_fee: card?.riyal_known ? Number(card.annual_fee || 0) : 0,
             fee_known: card ? card.fee_known !== false : true,

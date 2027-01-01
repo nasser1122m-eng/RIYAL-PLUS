@@ -52,8 +52,8 @@ describe("the cards engine: where each kind goes", () => {
   });
 
   it("a card with no riyal figure is left out, and no spending means no rows", () => {
-    assert.deepEqual(allocate([card("miles", 3, 0, { riyal_known: false })], monthly, {}), { rows: [], total: 0, capped: [] });
-    assert.deepEqual(allocate([plain], spend({}), {}), { rows: [], total: 0, capped: [] });
+    assert.deepEqual(allocate([card("miles", 3, 0, { riyal_known: false })], monthly, {}), { rows: [], total: 0, capped: [], fills: [], landed: {} });
+    assert.deepEqual(allocate([plain], spend({}), {}), { rows: [], total: 0, capped: [], fills: [], landed: {} });
   });
 });
 
@@ -118,10 +118,11 @@ describe("the cards engine: the terms read from the banks' pages", () => {
   it("every card whose terms were read names its bank's page and the day it was read", () => {
     for (const [slug, terms] of Object.entries(CARD_TERMS) as [string, { source: string; readOn: string; noteAr: string }][]) {
       assert.match(terms.source, /^https:\/\//, slug);
-      assert.match(terms.readOn, /^2026-\d\d-\d\d$/, slug);
+      assert.match(terms.readOn, /^202[67]-\d\d-\d\d$/, slug);
       assert.ok(terms.noteAr.length > 20, slug);
     }
-    assert.equal(Object.keys(CARD_TERMS).length, 22);
+    // 22 until 1 Jan 2027; the check of every sum added the SAB noon card and six cards with one published cashback.
+    assert.equal(Object.keys(CARD_TERMS).length, 29);
   });
 });
 
@@ -325,9 +326,10 @@ describe("the cards engine: a points card whose bank says what a point pays in c
     assert.ok(!got.some((one: any) => ["c-points-travel", "d-points-unknown", "e-miles"].includes(one.slug)));
   });
 
-  it("earns nothing on a bill, which goes to the card that pays for it", () => {
+  it("earns nothing on a bill, as no card does, and takes the kinds it pays most for", () => {
+    // 1 Jan 2027, the check of every sum: a bill earns nothing on any card (see the last suite of this file).
     const used = allocate([cash, counted], monthly, {});
-    assert.equal(used.rows.find((row: any) => row.key === "bills")?.slug, "a-cashback");
+    assert.equal(used.rows.find((row: any) => row.key === "bills"), undefined);
     assert.equal(used.rows.find((row: any) => row.key === "groceries")?.slug, "b-points-cash");
   });
 
@@ -519,5 +521,102 @@ describe("the cards engine: the banks he chooses between", () => {
     const free = banksOf(catalog, monthly, {}, "cashback", { free: true });
     assert.equal(free.find((bank: any) => bank.slug === "bank-a").cards, 1);
     assert.ok(!banksOf(catalog, monthly, {}, "cashback", { skip: ["b-diner"] }).some((bank: any) => bank.slug === "bank-b"));
+  });
+});
+
+// 1 Jan 2027, the owner: «CHECK ALL ALGORTHEMS ... PICTURE PERFECT». An independent calculator that tries every
+// wallet and every share-out was set against the engine; these are the ways it found the engine short, each held
+// here with figures small enough to check by hand. (The calculator itself: verify/h5/audit/oracle.cjs.)
+describe("the cards engine: every share-out and every pair is weighed", () => {
+  it("two kinds move together to reach a bank's threshold", () => {
+    // The Riyad card pays 5% on restaurants, groceries and fuel from 2,500 a month on the card, and nothing under.
+    // 1,500 + 1,500 reach it together; moved one at a time, neither did, and the wallet was paid by the plain card.
+    const riyad = card("riyad-visa-signature-cashback-islamic", { groceries: 5, dining: 5, fuel: 5 });
+    const plain = card("plain", 1);
+    const monthly = spend({ groceries: 1500, dining: 1500 });
+    const used = allocate([riyad, plain], monthly, { "riyad-visa-signature-cashback-islamic": 500 });
+    assert.equal(Math.round(used.total * 100) / 100, 150);
+    assert.ok(used.rows.every((row: any) => row.slug === "riyad-visa-signature-cashback-islamic"));
+  });
+
+  it("a kind that earns nothing on a card is put on it only to take it over a threshold, and is named", () => {
+    // 2,000 of restaurants is under the 2,500; with 600 of shopping on the card (which the card pays nothing for)
+    // it is over: 5% of 2,000 is 100, capped at 100 a kind. Without the threshold to reach, shopping is left off.
+    const riyad = card("riyad-visa-signature-cashback-islamic", { groceries: 5, dining: 5, fuel: 5 });
+    const under = allocate([riyad], spend({ dining: 2000, shopping: 600 }), { "riyad-visa-signature-cashback-islamic": 500 });
+    assert.equal(Math.round(under.total), 100);
+    assert.deepEqual(under.fills, [{ key: "shopping", slug: "riyad-visa-signature-cashback-islamic" }]);
+    assert.equal(under.landed["riyad-visa-signature-cashback-islamic"], 2600);
+    const over = allocate([riyad], spend({ dining: 3000, shopping: 600 }), { "riyad-visa-signature-cashback-islamic": 500 });
+    assert.deepEqual(over.fills, []);
+    // With a second card that pays for shopping, the fill is weighed against what it would earn there.
+    const plain = card("plain", 1);
+    const both = allocate([riyad, plain], spend({ dining: 2000, shopping: 600 }), { "riyad-visa-signature-cashback-islamic": 500 });
+    assert.equal(Math.round(both.total), 100); // 100 on the Riyad card with shopping as its fill, against 20 + 6 on the plain one
+    assert.deepEqual(both.fills, [{ key: "shopping", slug: "riyad-visa-signature-cashback-islamic" }]);
+  });
+
+  it("a kind the bank excludes does not count towards the card's minimum spend", () => {
+    // Mazeed asks for 1,000 a month on the card and pays nothing for fuel. 800 of restaurants with 500 of fuel is
+    // 800 towards the minimum, not 1,300: nothing is paid. With 300 of shopping as well it is 1,100, and 10% of 800 is paid.
+    const mazeed = card("enbd-mazeed-platinum", { groceries: 5, dining: 10, fuel: 0.5, shopping: 0.5 });
+    assert.equal(allocate([mazeed], spend({ dining: 800, fuel: 500 }), {}).total, 0);
+    const reached = allocate([mazeed], spend({ dining: 800, fuel: 500, shopping: 300 }), {});
+    assert.equal(Math.round(reached.total * 100) / 100, 81.5);
+    assert.equal(reached.landed["enbd-mazeed-platinum"], 1100);
+  });
+
+  it("the kinds he picks on a card are the ones put on it, in the order that pays most", () => {
+    // BSF Lifestyle: 10% on one kind and 3% on two, of restaurants, groceries and travel, 250 a month a kind.
+    const bsf = card("bsf-lifestyle-cashback", 0.5);
+    const mazeed = card("enbd-mazeed-platinum", { groceries: 5, dining: 10, travel: 2 });
+    // Restaurants are his biggest kind, and Mazeed pays 10% for them: the BSF card's 10% then goes to groceries.
+    const both = allocate([bsf, mazeed], spend({ dining: 2000, groceries: 1800 }), { "bsf-lifestyle-cashback": 250 });
+    assert.equal(both.rows.find((row: any) => row.key === "groceries")?.rate, 10);
+    assert.equal(Math.round(both.total), 200 + 180);
+    // Alone, with both kinds over the cap at 10%: the 10% goes to the smaller and the 3% to the bigger (250 + 150),
+    // not the other way round (250 + 75).
+    const alone = allocate([bsf], spend({ groceries: 5000, dining: 2500 }), { "bsf-lifestyle-cashback": 250 });
+    assert.equal(Math.round(alone.total), 400);
+    assert.equal(alone.rows.find((row: any) => row.key === "dining")?.rate, 10);
+  });
+
+  it("the best pair is found when neither of its cards is the best alone", () => {
+    const solo = card("solo", 2, 0);
+    const food = card("food", { groceries: 6, dining: 6 });
+    const rest = card("rest", { travel: 6, shopping: 6, other: 6 });
+    const monthly = spend({ groceries: 2000, dining: 2000, travel: 2000, shopping: 2000, other: 2000 });
+    assert.deepEqual(suggestWallet([solo, food, rest], monthly, {}, "cashback", {}).map((one: any) => one.slug).sort(), ["food", "rest"]);
+    // And a second card is added only when it leaves him a riyal more than the best single card.
+    const twin = card("twin", 2.005, 0);
+    assert.deepEqual(suggestWallet([solo, twin], spend({ other: 1000 }), {}, "cashback", {}).map((one: any) => one.slug), ["twin"]);
+  });
+
+  it("a cap several kinds share is cut between them", () => {
+    // Al Rajhi's Cashback Plus: «Other Local Spend 0.5%, 200 monthly». 30,000 of shopping and 30,000 of «أخرى» would
+    // pay 150 each; between them they pay 200, 100 each. Restaurants keep their own cap beside it.
+    const rajhi = card("alrajhi-signature-cashback-plus", { dining: 10, groceries: 5, shopping: 0.5, other: 0.5, international: 2 });
+    const used = allocate([rajhi], spend({ shopping: 30000, other: 30000, dining: 1000 }), { "alrajhi-signature-cashback-plus": 500 });
+    assert.equal(Math.round(used.total * 100) / 100, 300);
+    assert.equal(Math.round(used.rows.find((row: any) => row.key === "shopping").gain * 100) / 100, 100);
+    assert.deepEqual(used.capped, ["alrajhi-signature-cashback-plus"]);
+    const guide = payGuide([rajhi], spend({ shopping: 30000, other: 30000, dining: 1000 }), { "alrajhi-signature-cashback-plus": 500 });
+    assert.equal(guide.find((row: any) => row.key === "shopping")?.kindCap, 200);
+    assert.equal(guide.find((row: any) => row.key === "shopping")?.sharedCap, true);
+    assert.equal(guide.find((row: any) => row.key === "dining")?.sharedCap, false);
+  });
+
+  it("a card whose page publishes one cashback on every purchase is counted when he holds it, and is not suggested", () => {
+    // STC Bank's Signature debit card: 1% on all purchases on the page, no rate a kind in the catalogue.
+    const debit = card("stcbank-signature-debit", 0, 500, { card_type: "debit" });
+    assert.equal(Math.round(allocate([debit], spend({ groceries: 3000, other: 2000 }), {}).total), 50);
+    assert.deepEqual(poolOf([debit], "cashback", {}), []);
+  });
+
+  it("a bill earns nothing on any card", () => {
+    const any = card("any", 2);
+    assert.equal(allocate([any], spend({ bills: 3000 }), {}).total, 0);
+    assert.equal(Math.round(allocate([any], spend({ bills: 3000, other: 1000 }), {}).total), 20);
+    assert.equal(payGuide([any], spend({ bills: 3000, other: 1000 }), {}).find((row: any) => row.key === "other")?.rate, 2);
   });
 });

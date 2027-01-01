@@ -5,9 +5,11 @@
 //   minSpend  what must be spent on the card in a month before any cashback is paid
 //   tiers     for `tierKeys`, the rate by what is spent on the card in a month (under the first tier: nothing)
 //   caps      the most a kind pays back in a month, in riyals
-//   zero      kinds the bank pays nothing for
+//   zero      kinds the bank pays nothing for (they do not count towards minSpend or the tiers either)
 //   tiers[].cap / .total   the cap a kind and the cap on the whole card that go with that tier
-//   choose    the card lets him pick kinds for higher rates: `rates` go to `keys` by how much he spends on each
+//   choose    the card lets him pick kinds for higher rates: `rates` go to the `keys` put on the card, in the order
+//             that pays most (1 Jan 2027; until then by how much he spends on each in all)
+//   groups    a cap several kinds share: `keys` pay `cap` riyals a month between them at most
 //   noTotal   the catalogue's monthly cap on the whole card does not apply (the bank caps a kind instead)
 //   rates     the rate of a kind as the bank's page gives it today, where the catalogue's one rate is not it
 //   fee       the yearly fee as the bank's page gives it today (with VAT), where the catalogue's is before VAT
@@ -28,8 +30,14 @@ export const CARD_TERMS = {
   "alrajhi-platinum-cashback-plus": {
     readOn: "2026-12-10",
     source: "https://www.alrajhibank.com.sa/en/Personal/Cards/Cashback-Cards/Platinum-Cashback-Plus-Card",
-    caps: { dining: 200, groceries: 200 },
-    noteAr: "5% على المطاعم والسوبرماركت و10% على تطبيقات توصيل الطعام، بسقف 200 ر.س بالشهر لكل فئة و500 للبطاقة. حسبنا التوصيل ضمن الأونلاين بـ0.5%، فعائدك ممكن يكون أعلى.",
+    // 1 Jan 2027, the check of every sum, from the reading of the bank's page of 23 Dec 2026: «Other Local Spend
+    // 0.5%, 200 monthly», «Other International Spend 2%, 200 monthly», and the page's own question on SADAD («no
+    // cashback on SADAD»). The two caps were not counted: on more than 40,000 a month of other local spending, or
+    // 10,000 of international, the card was said to pay more than its bank pays.
+    caps: { dining: 200, groceries: 200, international: 200 },
+    groups: [{ keys: ["fuel", "online", "shopping", "travel", "subscriptions", "other"], cap: 200 }],
+    zero: ["bills"],
+    noteAr: "5% على المطاعم والسوبرماركت و10% على تطبيقات توصيل الطعام، بسقف 200 ر.س بالشهر لكل فئة و500 للبطاقة. الباقي 0.5% محلياً و2% دولياً، كل واحد بسقف 200 ر.س بالشهر، وسداد الفواتير بدون كاش باك. حسبنا التوصيل ضمن الأونلاين بـ0.5%، فعائدك ممكن يكون أعلى.",
   },
   "bsf-lifestyle-cashback": {
     readOn: "2026-12-10",
@@ -41,7 +49,7 @@ export const CARD_TERMS = {
     // catalogue holds 250, and says the fee is waived on 20,000 of retail spending in twelve months. The waiver is
     // told, not counted.
     fee: 287.5,
-    noteAr: "تختار كل شهر فئة بـ10% وفئتين بـ3% وفئتين بـ2% (من: مطاعم، بقالة، سفر، علاج، تعليم) بسقف 250 ر.س للفئة، و0.5% على الباقي. حسبناها على أعلى صرفك: الأعلى 10% والاثنتين بعدها 3%. الرسوم السنوية بالصفحة 287.5 ر.س شاملة الضريبة، والبنك يعفي منها إذا صرفت 20,000 ر.س على البطاقة في 12 شهر، وما حسبنا الإعفاء.",
+    noteAr: "تختار كل شهر فئة بـ10% وفئتين بـ3% وفئتين بـ2% (من: مطاعم، بقالة، سفر، علاج، تعليم) بسقف 250 ر.س للفئة، و0.5% على الباقي. حسبناها على أفضل اختيار لصرفك: الـ10% للفئة اللي ترجّع لك فيها أكثر، والـ3% للفئتين بعدها. الرسوم السنوية بالصفحة 287.5 ر.س شاملة الضريبة، والبنك يعفي منها إذا صرفت 20,000 ر.س على البطاقة في 12 شهر، وما حسبنا الإعفاء.",
   },
   "enbd-mazeed-platinum": {
     readOn: "2026-12-10",
@@ -108,7 +116,9 @@ export const CARD_TERMS = {
     readOn: "2026-12-23",
     source: "https://www.alrajhibank.com.sa/en/Personal/Cards/Cashback-Cards/Signature-Cashback-Plus-Card",
     caps: { dining: 200, groceries: 200 },
-    noteAr: "10% على المطاعم وتطبيقات توصيل الطعام و5% على السوبرماركت، بسقف 200 ر.س بالشهر لكل فئة و500 للبطاقة. الباقي 0.5% محلياً و2% دولياً. حسبنا التوصيل ضمن الأونلاين بـ0.5%، فعائدك ممكن يكون أعلى.",
+    // 1 Jan 2027, the check of every sum: the «other local 0.5% to 200» of the comment above was not counted.
+    groups: [{ keys: ["fuel", "online", "shopping", "travel", "subscriptions", "other"], cap: 200 }],
+    noteAr: "10% على المطاعم وتطبيقات توصيل الطعام و5% على السوبرماركت، بسقف 200 ر.س بالشهر لكل فئة و500 للبطاقة. الباقي 0.5% محلياً بسقف 200 ر.س بالشهر، و2% دولياً. حسبنا التوصيل ضمن الأونلاين بـ0.5%، فعائدك ممكن يكون أعلى.",
   },
   "mobilypay-signature-card": {
     // The programme page: from 15 June 2026 groceries, restaurants, clothing and some other kinds of shop pay 0.8%
@@ -117,17 +127,26 @@ export const CARD_TERMS = {
     // 280 + 15% VAT «until October 31, 2026». Both dates have passed, so the note says to confirm.
     readOn: "2026-12-23",
     source: "https://mobilypay.sa/en/cashback.html",
-    rates: { groceries: 0.8, dining: 0.8, shopping: 0.8 },
+    // 1 Jan 2027, the check of every sum, the programme page read again (a stored copy): the Signature pays 0.80% for
+    // «taxi, transport, grocery, clothing, restaurants, gifts, beauty, car rental, discount stores, insurance,
+    // education, and cosmetics» and 0.70% for quick service restaurants. «أخرى» was counted at the 1.5% of the
+    // unlisted shops though most of what it holds is on that list, and restaurants at 0.8% though fast food is 0.7%:
+    // each kind is now counted at the lowest rate the page gives its shops.
+    rates: { groceries: 0.8, dining: 0.7, shopping: 0.8, other: 0.8 },
     zero: ["fuel", "bills"],
     fee: 322,
-    noteAr: "1.5% محلياً و2% دولياً، لكن البقالة والمطاعم والملابس 0.8%، والوقود والفواتير والجهات الحكومية بدون كاش باك. صفحة العرض مكتوب فيها إنه ساري حتى 30 نوفمبر 2026، فتأكد من موبايلي باي إنه مستمر. الرسوم 280 ر.س + الضريبة.",
+    noteAr: "1.5% محلياً و2% دولياً، لكن البقالة والملابس وأغلب «أخرى» (تاكسي، تعليم، تأمين، تجميل) 0.8% والمطاعم 0.7% إلى 0.8%، والوقود والفواتير والجهات الحكومية بدون كاش باك. صفحة العرض مكتوب فيها إنه ساري حتى 30 نوفمبر 2026، فتأكد من موبايلي باي إنه مستمر. الرسوم 280 ر.س + الضريبة.",
   },
   "mobilypay-platinum-card": {
     readOn: "2026-12-23",
     source: "https://mobilypay.sa/en/cashback.html",
-    rates: { groceries: 0.75, dining: 0.75, shopping: 0.55 },
+    // 1 Jan 2027, the same reading: the Platinum pays 0.75% for grocery, restaurants and cosmetics, 0.55% for taxi,
+    // transport, clothing, gifts and car rental, 0.50% for quick service restaurants, 0.25% for insurance, education
+    // and care & beauty, 0.15% for variety and discount stores. Restaurants are counted at the fast-food rate and
+    // «أخرى» at 0.25%, the lowest the page gives the services it holds.
+    rates: { groceries: 0.75, dining: 0.5, shopping: 0.55, other: 0.25 },
     zero: ["fuel", "bills"],
-    noteAr: "1% محلياً و1.5% دولياً، لكن البقالة والمطاعم 0.75% والملابس 0.55%، والوقود والفواتير والاتصالات والجهات الحكومية بدون كاش باك. صفحة العرض مكتوب فيها إنه ساري حتى 30 نوفمبر 2026، فتأكد من موبايلي باي إنه مستمر.",
+    noteAr: "1% محلياً و1.5% دولياً، لكن البقالة 0.75% والمطاعم 0.5% إلى 0.75% والملابس 0.55% وأغلب «أخرى» (تعليم، تأمين، تجميل) 0.25%، والوقود والفواتير والاتصالات والجهات الحكومية بدون كاش باك. صفحة العرض مكتوب فيها إنه ساري حتى 30 نوفمبر 2026، فتأكد من موبايلي باي إنه مستمر.",
   },
   // STC Bank's credit card terms (a stored copy, undated): local 1.5% / 1.25% / 1%, and no cashback on fuel,
   // utilities, government, telecom, education, insurance, transport, SADAD or wallet top-ups. The yearly fee is
@@ -234,6 +253,61 @@ export const CARD_TERMS = {
     source: "https://www.alrajhibank.com.sa/en/Personal/Cards/Prepaid-Cards/Digital-Cashback-Card",
     zero: ["bills"],
     noteAr: "0.6% على المشتريات المحلية و1% على الدولية بدون سقف. سداد الفواتير ما عليه كاش باك. البطاقة الأولى بدون رسوم إصدار ولا رسوم سنوية، والبطاقة مسبقة الدفع: تشحنها من حسابك.",
+  },
+  // 1 Jan 2027, the owner: «CHECK ALL ALGORTHEMS ... PICTURE PERFECT». The bank's page, read today: «Earn 1% Cashback
+  // on your domestic and EEA purchases», «2% unlimited Cashback on your international purchases», and «Domestic
+  // Point of sales transactions in the following merchant categories will earn 75% less cashback»: the list names
+  // grocery stores and supermarkets, eating places and restaurants, quick service restaurants, ready-to-wear and
+  // family clothing, variety stores, gift shops, cosmetics, education, taxis, transport, insurance, laundry and
+  // more; «Utility bills / SADAD payments» are not eligible. The catalogue's 1% on groceries, restaurants, shopping
+  // and «أخرى» said four times what the page pays in a shop: they are counted at 0.25%.
+  "sab-noon-visa": {
+    readOn: "2027-01-01",
+    source: "https://www.sab.com/en/personal/compare-credit-cards/sab-noon-visa-credit-card/",
+    rates: { groceries: 0.25, dining: 0.25, shopping: 0.25, other: 0.25 },
+    zero: ["bills"],
+    noteAr: "1% على المشتريات المحلية و2% على الدولية (و10% على منصات نون كرصيد نون). لكن الشراء من المحل في فئات يسمّيها البنك، منها السوبرماركت والمطاعم والملابس والتعليم، يرجّع أقل بـ75%، فحسبناها 0.25%. الفواتير وسداد بدون كاش باك.",
+  },
+  // 1 Jan 2027, the same check: cards whose page publishes one cashback on every purchase, which the catalogue holds
+  // as a headline figure and no rate a kind. Held, they were counted as paying nothing, so «تقدر تزيد» was said
+  // higher than it is for their holders. They are counted now at the page's figure (reading of 23 Dec 2026); the
+  // pages captured print no cap and no list of exclusions, and the note says so. None of them is suggested on this
+  // reading alone (lib/cards-engine.js, poolOf weighs the catalogue's own rates).
+  "stcbank-classic-debit": {
+    readOn: "2026-12-23",
+    source: "https://stcbank.com.sa/en/web/guest/cards",
+    rates: { groceries: 0.5, dining: 0.5, fuel: 0.5, online: 0.5, shopping: 0.5, travel: 0.5, international: 0.5, subscriptions: 0.5, other: 0.5 },
+    noteAr: "0.5% كاش باك على كل المشتريات حسب صفحة مقارنة البطاقات. الصفحة ما تذكر سقف ولا الفئات المستثناة، فتأكد من البنك.",
+  },
+  "stcbank-platinum-debit": {
+    readOn: "2026-12-23",
+    source: "https://stcbank.com.sa/en/web/guest/cards",
+    rates: { groceries: 0.7, dining: 0.7, fuel: 0.7, online: 0.7, shopping: 0.7, travel: 0.7, international: 0.7, subscriptions: 0.7, other: 0.7 },
+    noteAr: "0.7% كاش باك على كل المشتريات حسب صفحة مقارنة البطاقات. الصفحة ما تذكر سقف ولا الفئات المستثناة، فتأكد من البنك.",
+  },
+  "stcbank-signature-debit": {
+    readOn: "2026-12-23",
+    source: "https://stcbank.com.sa/en/web/guest/cards",
+    rates: { groceries: 1, dining: 1, fuel: 1, online: 1, shopping: 1, travel: 1, international: 1, subscriptions: 1, other: 1 },
+    noteAr: "1% كاش باك على كل المشتريات حسب صفحة مقارنة البطاقات. الصفحة ما تذكر سقف ولا الفئات المستثناة، فتأكد من البنك.",
+  },
+  "alinmapay-signature-prepaid": {
+    readOn: "2026-12-23",
+    source: "https://www.alinmapay.com.sa/Individual",
+    rates: { groceries: 1.4, dining: 1.4, fuel: 1.4, online: 1.4, shopping: 1.4, travel: 1.4, international: 1.4, subscriptions: 1.4, other: 1.4 },
+    noteAr: "1.4% كاش باك على كل المشتريات حسب صفحة الإنماء باي. الصفحة ما تذكر سقف ولا الفئات المستثناة، فتأكد منهم.",
+  },
+  "alinmapay-platinum-prepaid": {
+    readOn: "2026-12-23",
+    source: "https://www.alinmapay.com.sa/Individual",
+    rates: { groceries: 0.7, dining: 0.7, fuel: 0.7, online: 0.7, shopping: 0.7, travel: 0.7, international: 0.7, subscriptions: 0.7, other: 0.7 },
+    noteAr: "0.7% كاش باك على كل المشتريات حسب صفحة الإنماء باي. الصفحة ما تذكر سقف ولا الفئات المستثناة، فتأكد منهم.",
+  },
+  "urpay-signature-card": {
+    readOn: "2026-12-23",
+    source: "https://urpay.com.sa/en/cards-terms-conditions",
+    rates: { groceries: 0.75, dining: 0.75, fuel: 0.75, online: 0.75, shopping: 0.75, travel: 0.75, international: 2, subscriptions: 0.75, other: 0.75 },
+    noteAr: "0.75% كاش باك على المشتريات المحلية و2% على الدولية حسب شروط بطاقات urpay. الشروط ما تذكر سقف، فتأكد منهم.",
   },
 };
 
