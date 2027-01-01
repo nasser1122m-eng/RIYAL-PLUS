@@ -16,7 +16,7 @@ import { SIGN_IN, SIGN_UP, useAccount } from "@/app/lib/account";
 import { RATE_KEYS } from "@/app/lib/card-advisor.server";
 import { categoryMeta } from "@/app/lib/categories";
 import { money } from "@/app/lib/format";
-import { setTheme, useTheme } from "@/app/lib/theme";
+import { DARK_OFFERED, setTheme, useTheme } from "@/app/lib/theme";
 import { cn } from "@/app/lib/utils";
 import { CUT_CHOICES, capFromCut, cleanPlans, planRows, planSummary, suggestCut } from "@/lib/plans";
 import { cleanSaudiMobile } from "@/lib/phone";
@@ -539,7 +539,8 @@ function Gate({ title, look = false, children }) {
       ) : (
         <Guest open={account.open} />
       )}
-      {look && <Look />}
+      {/* Offered once every page is drawn for the dark look (lib/theme.js). */}
+      {look && DARK_OFFERED && <Look />}
     </>
   );
 }

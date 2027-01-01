@@ -12,7 +12,7 @@ import Dock from "@/app/components/board/Dock";
 import { clearDeviceData } from "@/app/api/base44Client";
 import { SIGN_IN, SIGN_UP, useAccount } from "@/app/lib/account";
 import { planOf } from "@/app/lib/board";
-import { useTheme } from "@/app/lib/theme";
+import { DARK_OFFERED, useTheme } from "@/app/lib/theme";
 import { cn } from "@/app/lib/utils";
 
 const NAV = [
@@ -25,9 +25,11 @@ const NAV = [
   // 1 Jan 2027, the owner's reference for «الرئيسية»: every step, and the ones he took (pages/plan.jsx).
   { to: "/plan", label: "خطتي", short: "خطتي", Icon: ListChecks },
 ];
-// 1 Jan 2027: the two pages drawn as the owner's reference draws them. They carry their own bar at the top, and
-// open dark unless he chose the light look (lib/theme.js). The other pages keep the look they had.
-const BOARD = ["/home", "/plan"];
+// 1 Jan 2027, 20:58, the owner: «apply the design to all pages». Every page of the app stands in the frame of his
+// reference: its bar at the top, its gutters, its four places at the foot. «الرئيسية» and «خطتي» are drawn from the
+// reference itself: the phone's width up to a wide screen, and no offer over them (what a guest is told of his
+// result, and the way to keep it, are under the page). They are also the two pages drawn for the dark look.
+const CALM = ["/home", "/plan"];
 const DARK_GROUND = "#19141c";
 
 /** Says where his figures are kept and for how long, offers to keep them, and clears them when he asks twice. */
@@ -110,7 +112,7 @@ function KeepOffer() {
   const account = useAccount();
   if (!account.open || account.signedIn || !account.loaded) return null;
   return (
-    <aside className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[22px] border border-[#FFD98A] bg-[#FFF6DC] px-4 py-3" data-testid="keep-offer" aria-label="حفظ نتيجتك">
+    <aside className="rp-offer mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3" data-testid="keep-offer" aria-label="حفظ نتيجتك">
       <p className="min-w-0 flex-1 text-[15px] leading-[1.8] text-ink">
         <b>نتيجتك لهذي الزيارة فقط.</b> إذا قفلت الموقع تنمسح.
       </p>
@@ -126,8 +128,8 @@ export default function AppShell({ children }) {
   const isActive = (to) => pathname.startsWith(to);
   const account = useAccount();
   const theme = useTheme();
-  const board = BOARD.some(isActive);
-  const dark = board && theme === "dark";
+  const calm = CALM.some(isActive);
+  const dark = DARK_OFFERED && calm && theme === "dark";
 
   // The ground behind the page (what shows when it is pulled past its ends) follows the page while it is dark.
   useEffect(() => {
@@ -143,7 +145,7 @@ export default function AppShell({ children }) {
   }, [dark]);
 
   const foot = (
-    <footer className={cn("mt-10 border-t border-ink/[0.06] px-1 pt-5", board && "rp-foot")}>
+    <footer className="rp-foot mt-10 border-t border-ink/[0.06] px-1 pt-5">
       <DeviceData className="lg:hidden" />
       <p className="mt-3 flex gap-4 text-[13px] font-bold text-ink-faint">
         <Link to="~/privacy" className="focus-ring inline-flex min-h-[44px] min-w-[44px] items-center underline underline-offset-4">الخصوصية</Link>
@@ -153,7 +155,7 @@ export default function AppShell({ children }) {
   );
 
   return (
-    <div className={board ? cn("rp-board", dark ? "rp-dark" : "rp-light") : "relative min-h-screen bg-canvas"} data-theme={board ? (dark ? "dark" : "light") : undefined} data-testid="app-frame">
+    <div className={cn("rp-board", dark ? "rp-dark" : "rp-light")} data-theme={dark ? "dark" : "light"} data-testid="app-frame">
       {/* Ambient warm glows. 29 Dec 2026: they stand still. Drifting, they made the page redraw without stop while
           nothing on it changed: measured on the build machine, a third of a processor core for as long as the page
           was open (3.3 s of drawing work in every 10 s). Still, the look is the same and the drawing stops. */}
@@ -197,34 +199,16 @@ export default function AppShell({ children }) {
         <DeviceData className="rounded-[24px] bg-[#FFF4EC] p-4" />
       </aside>
 
-      {board ? (
-        <main className="lg:pr-[252px]">
-          <div className="rp-phone">
-            {/* The reference's own bar: the name, the plan he is on, and the way to «حسابي». What a guest is told of
-                his result lasting for the visit, and the way to keep it, stay under the page (DeviceData). */}
-            <BoardBar plan={planOf(account).label} member={account.signedIn} />
-            {children}
-            {foot}
-          </div>
-        </main>
-      ) : (
-        <>
-          {/* Mobile top bar */}
-          <header className="sticky top-0 z-30 flex items-center justify-between border-b border-ink/[0.06] bg-canvas/85 px-4 py-3 backdrop-blur-xl lg:hidden">
-            <Brand />
-            <AccountMark active={isActive("/account")} />
-          </header>
-
-          <main className="relative z-10 lg:pr-[252px]">
-            <div className="mx-auto w-full max-w-[1180px] px-4 pb-28 pt-6 sm:px-6 lg:px-9 lg:pb-16 lg:pt-12">
-              {/* «حسابي» carries the two ways in itself. */}
-              {!isActive("/account") && <KeepOffer />}
-              {children}
-              {foot}
-            </div>
-          </main>
-        </>
-      )}
+      <main className="lg:pr-[252px]">
+        <div className={cn("rp-phone", !calm && "rp-roomy")}>
+          {/* The reference's own bar: the name, the plan he is on, and the way to «حسابي». */}
+          <BoardBar plan={planOf(account).label} member={account.signedIn} accountActive={isActive("/account")} />
+          {/* «حسابي» carries the two ways in itself. */}
+          {!calm && !isActive("/account") && <KeepOffer />}
+          {children}
+          {foot}
+        </div>
+      </main>
 
       {/* The four places, at the foot of every page on a phone (1 Jan 2027). */}
       <Dock isActive={isActive} />

@@ -584,6 +584,74 @@
   background: #3a303b;
 }
 
+/* — every page of the app in the same look (1 Jan 2027, 20:58, the owner: «apply the design to all pages») — */
+/* The pages with lists and cards use the screen's width from a tablet up; the two drawn from the reference stay a phone wide. */
+@media (min-width: 640px) {
+  .rp-phone.rp-roomy {
+    width: min(100%, 1040px);
+  }
+}
+/* A page's name. */
+.rp-h1 {
+  font-size: clamp(1.72rem, 6.75vw, 2.05rem);
+  font-weight: 700;
+  line-height: 1.45;
+}
+/* The white surfaces: the board's own (19 px corners, a thin line, no shadow). */
+.rp-board .panel,
+.rp-board .panel-quiet {
+  border-radius: 19px;
+  border: 1px solid var(--rph-surface-line);
+  box-shadow: none;
+}
+.rp-board .panel {
+  background: var(--rph-surface);
+}
+/* A page's leading figures: the surface the home's figure stands on. */
+.rp-figure {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 26px;
+  border: 1px solid #ffcfad30;
+  color: #fff9f3;
+  background: radial-gradient(ellipse at 10% 40%, #84473d, transparent 64%), linear-gradient(142deg, #5c353e, #35212b);
+  box-shadow: inset 0 1px #ffffff0a, 0 10px 38px #0e080d19;
+}
+.rp-figure::before {
+  content: "";
+  position: absolute;
+  inset: -45% 39% -30% -30%;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid #ffdfbf36;
+  border-radius: 54% 32% 55% 41%;
+  transform: rotate(-28deg);
+  box-shadow: 0 0 0 14px #ffcc9e08, 0 0 0 32px #ffcf9608, 0 0 0 55px #ffebaf08;
+}
+/* One written for a white ground: its words and lines are read on the dark surface. */
+.rp-figure-light {
+  --color-ink: #fff9f3;
+  --color-ink-soft: #f1d9d0;
+  --color-ink-faint: #d9bfb8;
+  --color-brand-deep: #ffc2ae;
+}
+.rp-figure-light .gain {
+  background: none;
+  color: #ffda99;
+  padding: 0;
+  box-shadow: none;
+}
+.rp-figure .focus-ring:focus-visible {
+  outline-color: #ffda99;
+}
+/* What a guest is offered over his result. */
+.rp-offer {
+  border-radius: 19px;
+  border: 1px solid var(--rph-surface-line);
+  background: var(--rph-surface);
+}
+
 /* — the bar at the top — */
 .rph-bar {
   display: flex;

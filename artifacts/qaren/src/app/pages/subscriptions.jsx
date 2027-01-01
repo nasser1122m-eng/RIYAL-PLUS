@@ -324,7 +324,7 @@ function SubscriptionsPage() {
 
       {/* 29 Dec 2026, the owner, with a picture of this panel: «هذي ابيك تحطها فوق التقويم». The two figures lead. */}
       {active.length > 0 && (
-        <section className="panel overflow-hidden" data-testid="subs-hero">
+        <section className="rp-figure rp-figure-light" data-testid="subs-hero">
           {/* Right to left: the first of the two sits on the right. What he can save is there, beside what he pays. */}
           <div className="grid grid-cols-2">
             <button type="button" onClick={() => goTo("commitments")} className="focus-ring rounded-ss-[30px] px-3 pb-3 pt-5 text-center" data-testid="hero-saving">

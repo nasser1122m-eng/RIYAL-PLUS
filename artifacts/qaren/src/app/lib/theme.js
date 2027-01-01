@@ -1,6 +1,9 @@
-// ريال+: the look he chose, kept on his device (1 Jan 2027, the owner: «Make Dark Mode the default and retain Light
-// Mode as an optional setting»). With nothing kept the board opens dark; «فاتح» is his own choice, made in «حسابي».
-// It is a setting of the device, not one of his figures: clearing his figures leaves it as it is.
+// ريال+: the look of the app (1 Jan 2027).
+// 20:24, the owner: «Make Dark Mode the default and retain Light Mode as an optional setting». 20:58, after seeing
+// the two: «i want the light mode, its better, but apply the design to all pages». So the app is light, on every
+// page, in the new design. The dark look is drawn for «الرئيسية» and «خطتي» only (index.css, .rp-dark), so it is
+// not offered: a choice that darkened two pages of five would break the app in two. DARK_OFFERED is the one
+// switch that brings it back, with «المظهر» in «حسابي», once the other pages are drawn for it.
 import { useSyncExternalStore } from "react";
 
 const KEY = "rp.theme";
@@ -16,8 +19,10 @@ export function savedTheme() {
   }
 }
 
-/** The look to draw: his choice, or dark when he has made none. */
-export const getTheme = () => savedTheme() ?? "dark";
+export const DARK_OFFERED = false;
+
+/** The look to draw: light, unless dark is offered and he chose it. */
+export const getTheme = () => (DARK_OFFERED && savedTheme() === "dark" ? "dark" : "light");
 
 export function setTheme(value) {
   try {
@@ -37,4 +42,4 @@ const watch = (tell) => {
   };
 };
 
-export const useTheme = () => useSyncExternalStore(watch, getTheme, () => "dark");
+export const useTheme = () => useSyncExternalStore(watch, getTheme, () => "light");

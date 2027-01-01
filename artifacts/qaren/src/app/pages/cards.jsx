@@ -469,7 +469,7 @@ function CardsPage() {
               بطاقتين لك», with what he spends in a box of its own above it. */}
           {data.hasSpend && best && (
             <section className="space-y-3" data-testid="suggested-wallet">
-              <div className="rounded-[30px] bg-ink p-6 text-white" data-testid="answer" data-custom={best.custom ? "yes" : "no"}>
+              <div className="rp-figure p-6 text-white" data-testid="answer" data-custom={best.custom ? "yes" : "no"}>
                 {best.cards.length === 0 ? (
                   <h2 className="text-[17px] font-bold leading-[1.8]" data-testid="no-suggestion">
                     {data.wants?.banks?.length
