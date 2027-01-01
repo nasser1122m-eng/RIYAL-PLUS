@@ -114,6 +114,8 @@ function HomePage() {
   steps.sort((a, b) => Number(b.sure) - Number(a.sure) || b.year - a.year);
   const sureSteps = steps.filter((step) => step.sure).length;
   const whole = totals.year + gains.year;
+  // How many of the figure's parts hold something: what his cards leave him, what his commitments do, what came back.
+  const parts = [totals.cardsYear, totals.subsYear, gains.year].filter((value) => value > 0).length;
   const nothingYet = !page.hasSpend && active.length === 0;
   const name = String(user.full_name || "").trim().split(/\s+/)[0];
 
@@ -143,28 +145,37 @@ function HomePage() {
               ? `ترجّعها بـ${stepsWord(sureSteps)}، وما يتغير عليك شي مهم.`
               : "بطاقاتك والتزاماتك مناسبة لصرفك من الأسعار اللي عندنا."}
         </p>
-        {!nothingYet && (
-          <>
-            <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+        {/* 1 Jan 2027 (the owner's «okay do it» to «أقل تكرار»): the three boxes stood here always. With his cards
+            as the only saving, the figure was on the page three times (above, in «من البطاقات», in the step),
+            beside two boxes of «0 ر.س» and an empty bar. A box now shows when it holds something, and the row
+            when two of them do: one box alone is the figure above it, said again. */}
+        {!nothingYet && parts > 1 && (
+          <div className={cn("mt-4 grid gap-2 text-center", parts === 2 ? "grid-cols-2" : "grid-cols-3")} data-testid="home-parts" data-count={parts}>
+            {totals.cardsYear > 0 && (
               <Link to="/cards" className="focus-ring-light rounded-[18px] bg-white/10 px-2 py-3" data-testid="home-from-cards">
                 <span className="block text-[13px] font-bold text-white/60">من البطاقات</span>
                 <span className="num mt-1 block whitespace-nowrap text-[17px] font-black" data-value={totals.cardsYear}>{money(totals.cardsYear)}</span>
               </Link>
+            )}
+            {totals.subsYear > 0 && (
               <Link to="/subscriptions" className="focus-ring-light rounded-[18px] bg-white/10 px-2 py-3" data-testid="home-from-subs">
                 <span className="block text-[13px] font-bold text-white/60">من الاشتراكات</span>
                 <span className="num mt-1 block whitespace-nowrap text-[17px] font-black" data-value={totals.subsYear}>{money(totals.subsYear)}</span>
               </Link>
+            )}
+            {gains.year > 0 && (
               <a href="#got-back" className="focus-ring-light rounded-[18px] bg-white/10 px-2 py-3" data-testid="home-got-back">
                 <span className="block text-[13px] font-bold text-white/60">رجع لك</span>
                 <span className="num mt-1 block whitespace-nowrap text-[17px] font-black text-gain" data-value={gains.year}>
                   <Count to={gains.year} from={0} seen="home.gain" format={money} />
                 </span>
               </a>
-            </div>
-            {/* The bar fills in front of him: from where he last saw it to where it stands now. */}
-            <FillBar value={gains.year} whole={whole} from={0} seen="home.bar" className="mt-3" label={`رجع لك ${money(gains.year)} من ${money(whole)}`} />
-          </>
+            )}
+          </div>
         )}
+        {/* The bar is «رجع لك» drawn, so it waits until something has come back. It fills in front of him: from
+            where he last saw it to where it stands now. */}
+        {!nothingYet && gains.year > 0 && <FillBar value={gains.year} whole={whole} from={0} seen="home.bar" className="mt-3" label={`رجع لك ${money(gains.year)} من ${money(whole)}`} />}
         {totals.moreYear > 0 && (
           <p className="mt-3 text-[13px] leading-[1.8] text-white/65" data-testid="home-more" data-value={totals.moreYear}>
             ومعها لغاية <b className="num text-white">{money(totals.moreYear)}</b> بالسنة لو قبلت بدائل فيها فرق. ما حسبناها في الرقم.

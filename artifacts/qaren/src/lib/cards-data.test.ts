@@ -3,7 +3,7 @@
 // that points at pictures the site does not hold, breaks those pages for every visitor.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import data from "../app/data/cards.json";
 // @ts-expect-error plain JavaScript
@@ -97,6 +97,28 @@ describe("the cards list inside the site", () => {
   it("points only at pictures the site holds", () => {
     const missing = cards.filter((card) => card.imageUrl && !existsSync(join(PUBLIC, String(card.imageUrl).split("?")[0]))).map((card) => card.slug);
     assert.deepEqual(missing, []);
+  });
+
+  // 1 Jan 2027: the 148 cards the list had before the merge pointed at PNG files of 1012 x 638, 310 KB each on
+  // average and up to 1.3 MB, for a picture drawn 76 px high: the two suggested cards alone were 952 KB of a
+  // first visit. Each now points at a light copy (scripts/cards-pictures/lighten.py); the heaviest is 99 KB.
+  it("points only at light pictures, each named with its own weight", () => {
+    for (const card of cards) {
+      if (!card.imageUrl) continue;
+      const [path, query] = String(card.imageUrl).split("?");
+      assert.match(path, /^\/assets\/cards\/(light|official)\/[a-z0-9-]+\.webp$/, `${card.slug} points at ${path}; scripts/cards-pictures/lighten.py makes the light copy`);
+      const bytes = statSync(join(PUBLIC, path)).size;
+      assert.ok(bytes <= 120 * 1024, `the picture of ${card.slug} is ${Math.round(bytes / 1024)} KB`);
+      // The address carries the file's weight, so a picture that is made again is fetched again by a browser that holds the old one.
+      assert.equal(query, `v=${bytes}`, `${card.slug}: the address says ${query}, the file is ${bytes} bytes`);
+    }
+  });
+
+  it("keeps the original of every picture it made a light copy of", () => {
+    const light = cards.filter((card) => String(card.imageUrl || "").startsWith("/assets/cards/light/"));
+    assert.ok(light.length >= 148, `only ${light.length} cards point at a light copy`);
+    const gone = light.filter((card) => !existsSync(join(PUBLIC, String(card.imageUrl).split("?")[0].replace("/light/", "/official/").replace(/\.webp$/, ".png")))).map((card) => card.slug);
+    assert.deepEqual(gone, []);
   });
 
   it("has a card for every set of terms on file", () => {

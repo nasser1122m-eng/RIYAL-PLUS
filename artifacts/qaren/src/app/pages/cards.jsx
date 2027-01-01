@@ -307,6 +307,12 @@ function CardsPage() {
   };
   // A card set aside is brought back, and the engine answers again with it among the rest.
   const bringBack = (slug) => saveWants({ skip: (data?.wants?.skip ?? []).filter((one) => one !== slug), pick: [] });
+  // The answer names its cards (1 Jan 2027); a press on one takes him down to that card on the page. The page's
+  // address is left as it is, so «رجوع» still leaves the page in one press.
+  const showCard = (slug) => {
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    document.getElementById(`card-${slug}`)?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  };
   // «أخذتها» (29 Dec 2026, the owner): he says he took the suggested cards. They become his cards, and what they
   // leave him over the ones he held is kept for «رجع لك» (lib/gains.ts), with the cards he held so it can be undone.
   const takeSuggested = async (wallet) => {
@@ -437,24 +443,58 @@ function CardsPage() {
                       {/* With his banks chosen, «أفضل» is the best of theirs, and the title says so. */}
                       {!miles && !best.custom && chosenBanks.length > 0 && <span data-testid="answer-banks">{chosenBanks.length <= 2 ? ` من ${chosenBanks.map((bank) => bank.name).join(" و")}` : " من بنوكك"}</span>}
                     </h2>
-                    {miles ? (
-                      <p className="num mt-2 text-[34px] font-black leading-none" data-testid="best-miles">{unitOf(best.net)}</p>
-                    ) : (
-                      <>
-                        <p className="mt-3 text-[15px] font-bold text-white/80">يرجع لك كل شهر</p>
-                        <p className="num mt-1.5 text-[46px] font-black leading-none text-gain" data-testid="best-net" data-value={Math.round(Math.max(0, best.net))}>
-                          {/* When he changes what he asks of the suggestion, the figure moves to its new value. */}
-                          <Count to={Math.max(0, best.net)} format={money} ms={400} />
+                    <div className="md:flex md:items-end md:justify-between md:gap-8">
+                      <div className="min-w-0">
+                        {miles ? (
+                          <p className="num mt-2 text-[34px] font-black leading-none" data-testid="best-miles">{unitOf(best.net)}</p>
+                        ) : (
+                          <>
+                            <p className="mt-3 text-[15px] font-bold text-white/80">يرجع لك كل شهر</p>
+                            <p className="num mt-1.5 text-[46px] font-black leading-none text-gain" data-testid="best-net" data-value={Math.round(Math.max(0, best.net))}>
+                              {/* When he changes what he asks of the suggestion, the figure moves to its new value. */}
+                              <Count to={Math.max(0, best.net)} format={money} ms={400} />
+                            </p>
+                            <p className="mt-3 text-[17px] font-bold" data-testid="best-year" data-value={Math.max(0, best.year)}>
+                              يعني <span className="num">{money(Math.max(0, best.year))}</span> بالسنة
+                            </p>
+                          </>
+                        )}
+                        {/* Miles are counted in miles and never turned into riyals: what one is worth depends on the flight. */}
+                        <p className="mt-1 text-[13px] leading-[1.8] text-white/60">
+                          {miles ? "بالشهر تقريباً · قيمة الميل حسب الرحلة اللي تحجزها" : best.cards.length === 1 ? "تقريباً، بعد رسوم البطاقة وسقوف البنك." : "تقريباً، بعد رسوم البطاقتين وسقوف البنك."}
                         </p>
-                        <p className="mt-3 text-[17px] font-bold" data-testid="best-year" data-value={Math.max(0, best.year)}>
-                          يعني <span className="num">{money(Math.max(0, best.year))}</span> بالسنة
-                        </p>
-                      </>
-                    )}
-                    {/* Miles are counted in miles and never turned into riyals: what one is worth depends on the flight. */}
-                    <p className="mt-1 text-[13px] leading-[1.8] text-white/60">
-                      {miles ? "بالشهر تقريباً · قيمة الميل حسب الرحلة اللي تحجزها" : best.cards.length === 1 ? "تقريباً، بعد رسوم البطاقة وسقوف البنك." : "تقريباً، بعد رسوم البطاقتين وسقوف البنك."}
-                    </p>
+                      </div>
+                      {/* 1 Jan 2027 (the owner's «okay do it» to «البطاقتين في أول شاشة»): on a phone the figure
+                          stood alone on the first screen, and the cards it speaks of began under it, out of sight
+                          (the first at 708 px of 844). Each is now named in the answer itself, its picture with its
+                          name and its bank: under the figure on a phone, beside it on a wider screen. A press
+                          takes him down to the card, where its own figure, its bank's page and «بدّلها» are. */}
+                      <ul className="mt-4 space-y-2 md:mt-0 md:w-[300px] md:shrink-0" data-testid="answer-cards">
+                        {best.cards.map((card) => (
+                          <li key={card.slug}>
+                            <button
+                              type="button"
+                              onClick={() => showCard(card.slug)}
+                              className="focus-ring-light flex min-h-[56px] w-full items-center gap-3 rounded-[18px] bg-white/10 px-3 py-2 text-start"
+                              data-testid="answer-card"
+                              data-slug={card.slug}
+                            >
+                              {/* The slot has the picture's size before it arrives, so the name beside it does not jump.
+                                  The name is written beside it, so the picture is not read out a second time. */}
+                              <span className="grid h-[40px] w-[64px] shrink-0 place-items-center" aria-hidden="true">
+                                <Pic card={card} className="h-[40px] max-w-[64px] object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.35)]" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <b className="line-clamp-2 text-[15px] font-bold leading-[1.45]">{card.name}</b>
+                                <span className="block text-[13px] leading-[1.6] text-white/60">{card.issuer}</span>
+                              </span>
+                              <ChevronDown className="h-4 w-4 shrink-0 text-[#FFD98A]" aria-hidden="true" />
+                              <span className="sr-only">تفاصيلها تحت</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </>
                 )}
                 <div className="mt-4 flex items-center justify-between gap-3 rounded-[18px] bg-white/10 py-1 pe-1.5 ps-4">
@@ -557,7 +597,7 @@ function CardsPage() {
               {/* 3 — the cards. Two sit side by side on a wide screen, one under the other on a phone. */}
               <div className={cn("grid items-start gap-3", best.cards.length > 1 && "lg:grid-cols-2")}>
               {best.cards.map((card) => (
-                <article key={card.slug} className="panel p-4" data-testid="suggested-card" data-slug={card.slug}>
+                <article key={card.slug} id={`card-${card.slug}`} className="panel scroll-mt-24 p-4" data-testid="suggested-card" data-slug={card.slug}>
                   <div className="flex items-center gap-3.5">
                     <div className="grid h-[96px] w-[136px] shrink-0 place-items-center rounded-[20px] bg-[#FFF4EC]">
                       <Pic card={card} className="h-[76px] drop-shadow-[0_8px_12px_rgba(56,45,54,0.22)]" />
