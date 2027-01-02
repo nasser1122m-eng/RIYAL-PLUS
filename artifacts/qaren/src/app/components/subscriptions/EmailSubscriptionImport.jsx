@@ -10,10 +10,10 @@ export default function EmailSubscriptionImport({ dark = false, compact = false,
     <>
       {compact ? (
         <button type="button" data-testid="email-import" aria-haspopup="dialog"
-          aria-label="فحص Gmail لاكتشاف الاشتراكات" onClick={() => setOpen(true)}
+          aria-label="فحص Gmail لاكتشاف الاشتراكات، بدعوة فقط" onClick={() => setOpen(true)}
           className="focus-ring inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#FFE6DA] px-3.5 text-[15px] font-extrabold text-brand-deep">
           <MailSearch size={18} aria-hidden="true" />
-          <span>فحص <bdi>Gmail</bdi></span>
+          <span>فحص <bdi>Gmail</bdi><span className="block text-[11px] leading-4">بدعوة فقط</span></span>
         </button>
       ) : (
         <button type="button" aria-haspopup="dialog" data-testid="email-import" onClick={() => setOpen(true)}
@@ -24,7 +24,7 @@ export default function EmailSubscriptionImport({ dark = false, compact = false,
           </span>
           <span className="flex-1">
             <span className="block text-[17px] font-extrabold">اكتشف اشتراكاتك من Gmail</span>
-            <span className={dark ? "text-[13px] text-white/80" : "text-[13px] text-ink-soft"}>اربط حساب Google واحد أو أكثر</span>
+            <span className={dark ? "text-[13px] text-white/80" : "text-[13px] text-ink-soft"}>نسخة تجريبية للحسابات المدعوّة فقط</span>
           </span>
           <ChevronLeft size={18} aria-hidden="true" />
         </button>
@@ -34,6 +34,7 @@ export default function EmailSubscriptionImport({ dark = false, compact = false,
           <DialogHeader className="ps-7 text-start sm:text-start">
             <DialogTitle className="text-[20px] font-extrabold">اشتراكاتك من Gmail</DialogTitle>
             <DialogDescription className="text-[13px] leading-6 text-ink-soft">
+              <strong className="block text-brand-deep">الفحص متاح حاليًا لحسابات Google المدعوّة فقط. تقدر تضيف اشتراكاتك يدويًا في أي وقت.</strong>
               نبحث عن إيصالاتك ورسائل التجديد، وأنت تختار الاشتراكات اللي تبي تضيفها.
             </DialogDescription>
           </DialogHeader>
