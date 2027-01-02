@@ -132,3 +132,20 @@ test("USD conversion is rounded once in halalas and SAR is never converted twice
   assert.equal(amountInSar("74.96", "SAR"), 74.96);
   assert.equal(amountInSar("1.001", "USD"), null);
 });
+
+test("a partial Claude charge can be reviewed, converted and saved without retyping an amount or date", () => {
+  const item = read(inbox("Your receipt from Anthropic", "Remaining time on Claude Max. Amount paid USD 23.58."));
+  const draft = suggestedDetails(item);
+  assert.deepEqual([draft.unit, draft.amount, draft.cycle, draft.next], ["USD","23.58","monthly","2027-05-06"]);
+  const saved = validateSelection([item], { [item.id]: draft }, []).rows[0]!;
+  assert.deepEqual([saved.originalUsd, saved.amount, saved.next, saved.renewalEstimated, saved.amountEstimated],
+    [23.58, 88.43, "2027-05-06", true, true]);
+  const corrected = reviewedDetails(item, { ...draft, amount:"25.00" });
+  assert.equal(corrected?.amountEstimated, undefined);
+  assert.equal(corrected?.amount, 93.75);
+  assert.equal(changeCycle(item, draft, "yearly").next, "2028-04-06");
+  const previous = {manual:true, status:"active", cycle:"yearly", amount:375, originalUsd:100, next_renewal:"2027-12-30"};
+  const update = suggestedDetails(item, previous);
+  assert.deepEqual([update.unit, update.amount, update.cycle, update.next], ["USD","100","yearly","2027-12-30"]);
+  assert.equal(reviewedDetails(item, update)?.amountEstimated, undefined);
+});

@@ -14,6 +14,7 @@ export interface Reminded extends Paid {
   name?: string | null;
   amount?: number | string | null;
   originalUsd?: number;
+  amountEstimated?: boolean;
 }
 
 /** Days ahead of a payment that the first alert rings. */
@@ -49,7 +50,7 @@ export function paysIcs(subs: Reminded[], today: string): string | null {
     if (!next || !anchor) return;
     const usd = sub.originalUsd ? `${sum(sub.originalUsd)} USD ≈ ` : "";
     const estimate = estimatedRenewal(sub, next) ? " · موعد تقديري" : "";
-    const title = text(`${String(sub.name || "التزام").trim()}: ${usd}${sum(sub.amount)} ر.س${estimate} (ريال+)`);
+    const title = text(`${String(sub.name || "التزام").trim()}: ${usd}${sum(sub.amount)} ر.س${sub.amountEstimated ? " · مبلغ تقديري" : ""}${estimate} (ريال+)`);
     events.push(
       "BEGIN:VEVENT",
       `UID:rp-pay-${String(sub.id ?? index)}@riyalplus.org`,

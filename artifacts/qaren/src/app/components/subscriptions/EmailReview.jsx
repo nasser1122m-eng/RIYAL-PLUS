@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { base44 } from "@/app/api/base44Client";
 import { manualSubscription } from "@/app/lib/our-engine";
 import { projectedRenewal } from "@/lib/email-subscriptions";
+import { switchUnit } from "@/lib/subscription-money";
 import { alreadyAdded, billingLabels, suggestedDetails, validateSelection, changeCycle, updateTarget, amountInSar } from "@/lib/email-review";
 
 const statusLabels = { active: "غالبًا نشط", trial: "فترة تجريبية", review: "يحتاج تأكيدك", cancelled: "ملغي أو منتهي", uncertain: "يحتاج تأكيد" };
@@ -39,14 +40,16 @@ function Candidate({ item, existing, draft, edit }) {
   const sar = price.currency === "USD" && amountInSar(String(price.amount), "USD");
   const converted = draft?.unit === "USD" && amountInSar(draft.amount, "USD");
   const foreign = price.amount != null && !["SAR","USD"].includes(price.currency);
-  const savedCycle = target && !item.cycle ? suggestedDetails(item, target).cycle : "";
-  const displayCycle = draft?.cycle ?? (item.cycle || savedCycle);
+  const provisional = item.cycleSource === "estimate";
+  const savedCycle = target && (!item.cycle || provisional) && target.cycle ? suggestedDetails(item, target).cycle : "";
+  const displayCycle = draft?.cycle ?? (savedCycle || item.cycle);
+  const partial = item.partialCharge && !item.renewalPrice;
+  const draftSar = draft && amountInSar(draft.amount, draft.unit);
   const expected = displayCycle ? projectedRenewal(item, displayCycle) : item.next;
   const changed = item.renewalPrice && item.amount && (item.amount !== price.amount || item.currency !== price.currency);
   const hasEstimate = expected && !item.next && item.forecast;
   function changeCurrency(unit) {
-    const value = unit === "SAR" ? converted : price.currency === "USD" ? price.amount : null;
-    edit({ ...draft, unit, amount: value ? String(value) : "" });
+    edit(switchUnit(draft, unit, price.currency === "USD" ? price.amount : null));
   }
   return (
     <li data-testid="email-result" className="min-w-0 rounded-[20px] border border-ink/10 bg-white p-3.5">
@@ -71,7 +74,7 @@ function Candidate({ item, existing, draft, edit }) {
           </span>
           {!!sar && <span className="block font-bold text-ink-soft">حوالي <bdi>{sar.toFixed(2)}</bdi> ر.س قبل رسوم البطاقة</span>}
           {!!changed && <span className="block text-ink-soft">السعر القادم حسب الإشعار · آخر مبلغ <bdi dir="ltr">{item.amount} {item.currency}</bdi></span>}
-          {item.partialCharge && !item.renewalPrice && <span className="block font-bold text-brand-deep">هذه دفعة جزئية. راجع سعر التجديد الكامل قبل الإضافة.</span>}
+          {partial && <span className="block font-bold text-brand-deep">قد تكون الدفعة جزئية. مبلغ التجديد الكامل ممكن يختلف.</span>}
           {item.conflictingDates ? <span className="block font-bold text-brand-deep">تاريخ التجديد في الرسالة يختلف عن الفاتورة. تأكد من حسابك قبل الإضافة.</span> : expected ? (
             <span className="my-2 block rounded-xl bg-[#F8F4F0] px-3 py-2" data-testid="email-projection">
               <span className="block font-semibold text-ink-soft">{item.next ? "التجديد القادم · مذكور في الرسالة" : "التجديد المتوقع · تقديري"}</span>
@@ -82,7 +85,8 @@ function Candidate({ item, existing, draft, edit }) {
             {item.forecast && !item.cycle ? "اختر دورة الدفع لنحسب موعد التجديد المتوقع." : "ما لقينا تاريخ تجديد واضح."}
           </span>}
           {savedCycle && displayCycle === savedCycle && <span className="block text-ink-soft">دورة الدفع من تقويمك</span>}
-          {item.cycleSource && displayCycle === item.cycle && <span className="block text-ink-soft">
+          {provisional && !savedCycle && displayCycle === "monthly" && <span className="block text-ink-soft">قدّرنا الدورة بشهر. تقدر تعدّلها قبل الحفظ.</span>}
+          {item.cycleSource && !provisional && displayCycle === item.cycle && <span className="block text-ink-soft">
             {item.cycleSource === "history" ? "الدورة من تكرار الدفعات" : item.cycleSource === "plan" ? "الدورة حسب نوع الباقة" : "الدورة من فترة الفاتورة"}
           </span>}
           <span className="block text-ink-soft" data-testid="email-basis">
@@ -110,6 +114,16 @@ function Candidate({ item, existing, draft, edit }) {
           {!draft.updateId && <label className="col-span-2">اسم الاشتراك
             <input className={field} dir="auto" maxLength={60} value={draft.name} onChange={e => edit({ ...draft, name: e.target.value })} />
           </label>}
+          {draftSar && draft.estimatedSar === draftSar && (
+            <p className="col-span-2 text-brand-deep" data-testid="email-estimated-price">استخدمنا آخر دفعة كتقدير. عدّلها إذا كان سعر التجديد مختلف.</p>
+          )}
+          {partial && !draft.amount && !foreign && price.amount > 0 && (
+            <button type="button" className="focus-ring col-span-2 min-h-11 font-bold text-brand-deep"
+              onClick={() => edit({...draft, amount:String(price.amount), unit:price.currency, previousUsd:undefined,
+                estimatedSar:amountInSar(String(price.amount),price.currency)})}>
+              استخدم آخر دفعة كتقدير · <bdi dir="ltr">{price.amount} {price.currency}</bdi>
+            </button>
+          )}
           <label className="min-w-0">قيمة الدفعة
             <input className={field} type="number" dir="ltr" inputMode="decimal" step="0.01" min="0.01" value={draft.amount}
               onChange={e => edit({ ...draft, amount: e.target.value })} data-testid="email-amount" />
@@ -121,7 +135,8 @@ function Candidate({ item, existing, draft, edit }) {
             </select>
           </label>
           {draft.unit === "USD" && <p data-testid="email-sar-estimate" className="col-span-2 font-medium text-ink-soft">
-            {converted ? <>ينحفظ بحوالي <bdi>{converted.toFixed(2)}</bdi> ر.س · </> : null}الدولار بـ 3.75 ر.س قبل رسوم البطاقة.
+            {converted ? <strong className="block text-[17px] text-ink">يعادل <bdi>{converted.toFixed(2)}</bdi> ر.س تلقائيًا</strong> : null}
+            كل دولار = 3.75 ر.س قبل رسوم البطاقة.
           </p>}
           <label className="col-span-2">دورة الدفع
             <select className={field} value={draft.cycle} onChange={e => edit(changeCycle(item, draft, e.target.value))} data-testid="email-cycle">
@@ -179,7 +194,7 @@ export default function EmailReview({ items, existing, drafts, setDrafts, onClos
         const original = latest.find(sub => sub.id === row.updateId);
         updates.push({
           id: row.updateId, amount:fresh.amount, cycle:fresh.cycle, every_months:fresh.every_months,
-          originalUsd:fresh.originalUsd, next_renewal:fresh.next_renewal,
+          originalUsd:fresh.originalUsd, amountEstimated:fresh.amountEstimated, next_renewal:fresh.next_renewal,
           renewalEstimated:fresh.renewalEstimated, renewalAnchorDay:fresh.renewalAnchorDay,
           commit: { ...original.commit, ...fresh.commit },
         });

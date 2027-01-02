@@ -15,7 +15,7 @@ export type EmailSuggestion = {
   forecast?: Forecast;
   partialCharge?: boolean;
   conflictingDates?: boolean;
-  cycleSource?: "period" | "plan" | "history";
+  cycleSource?: "period" | "plan" | "history" | "estimate";
   renewalPrice?: { amount: number; currency: string };
   id: string;
   name: string;
@@ -109,28 +109,39 @@ function service(from: string, subject: string, body: string) {
   return { name: label[0]!.toUpperCase() + label.slice(1), serviceId: null };
 }
 
-const currencyToken = /(?<![a-z])(?:SAR|USD|AED|EUR|GBP|KWD|BHD|OMR|QAR|CAD|AUD|INR|EGP|TRY|JPY|CHF)(?![a-z])|ريال(?:ا)?(?: سعودي)?|ر\.?\s?س\.?|درهم|دولار|﷼|⃁|\$|€|£/;
+const currencyToken = /(?<![a-z])(?:USD?\s?\$|US dollars?\b|(?:SAR|USD|AED|EUR|GBP|KWD|BHD|OMR|QAR|CAD|AUD|INR|EGP|TRY|JPY|CHF)(?![a-z]))|ريال(?:ا)?(?: سعودي)?|ر\.?\s?س\.?|درهم|دولار|﷼|⃁|\$|€|£/;
 const numberToken = /(?:\d{1,3}(?:,\d{3})+|\d{1,7})(?:\.\d{1,3})?/;
 const amounts = new RegExp(
   "(" + currencyToken.source + ")\\s*(" + numberToken.source + ")(?![\\d.,]\\d|\\d)|" +
   "(?<![\\d.,])(" + numberToken.source + ")\\s*(" + currencyToken.source + ")", "gi",
 );
 
+// In flattened receipt tables a date may be adjacent to the total, e.g.
+// "Date paid Mar 6, 2028 USD 23.50". Keep the year out of the suffix match.
+const receiptMonth = /(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]{0,6}\.?|يناير|فبراير|مارس|ابريل|مايو|يونيو|يوليو|اغسطس|سبتمبر|اكتوبر|نوفمبر|ديسمبر/;
+const receiptDate = new RegExp(
+  String.raw`\b(?:20\d\d[./-]\d{1,2}[./-]\d{1,2}|\d{1,2}[./-]\d{1,2}[./-]20\d\d)\b` +
+  String.raw`|(?<![a-zء-ي0-9])(?:(?:${receiptMonth.source})[ -]\d{1,2}(?:st|nd|rd|th)?|\d{1,2}[ -](?:${receiptMonth.source}))[,،]?[ -]20\d\d\b`, "g",
+);
+
 function money(text: string) {
+  text = text.replace(receiptDate, " ");
   const found = [];
   for (const match of text.matchAll(amounts)) {
     const token = (match[1] ?? match[4])!;
     const amount = Number((match[2] ?? match[3])!.replaceAll(",", ""));
     if (!Number.isFinite(amount) || amount > 999999) continue;
     const currency = /ريال|ر\.?\s?س|﷼|⃁/.test(token) ? "SAR"
-      : /دولار|\$/.test(token) ? "USD" : token === "€" ? "EUR" : token === "£" ? "GBP"
+      : /دولار|\$|us dollars?/i.test(token) ? "USD" : token === "€" ? "EUR" : token === "£" ? "GBP"
       : token === "درهم" ? "AED" : token.toUpperCase();
     const before = text.slice(Math.max(0, match.index! - 60), match.index);
     if (/(?:\bvat|tax|subtotal|discount|save|ضريبه|خصم|وفر)[\s:0-9%.-]{0,10}$/.test(before) &&
         !/تم خصم[\s:.-]*$/.test(before)) continue;
     // Prefer a settled amount over a quoted total, list price or future bill.
     const future = /\b(?:will|would|may|might|to|going to|you['’]ll) be charged[\s:.-]*$|سيتم (?:خصم|دفع|سداد)(?: مبلغ)?[\s:.-]*$/.test(before);
-    const paid = !future && /(?:\b(?:total paid|amount paid|charged|payment received|paid today)|اجمالي المدفوع|المبلغ المدفوع|تم (?:خصم|سداد|دفع)(?: مبلغ)?)[\s:.-]*$/.test(before);
+    const after = text.slice(match.index! + match[0].length, match.index! + match[0].length + 48);
+    const paid = !future && (/(?:\b(?:total paid|amount paid(?: date paid payment method)?|charged|payment received|paid today)|اجمالي المدفوع|المبلغ المدفوع|تم (?:خصم|سداد|دفع)(?: مبلغ)?)[\s:.-]*$/.test(before) ||
+      /^\s*(?:usd |sar )?paid (?:on|in full)\b/.test(after));
     const total = /(?:\btotal(?: due)?|اجمالي|المبلغ)[\s:.-]*$/.test(before);
     found.push({ amount, currency, score: paid ? 3 : total ? 2 : 1 });
   }
@@ -140,6 +151,13 @@ function money(text: string) {
   if (!first || best.some(f => first.amount !== f.amount || first.currency !== f.currency)) return null;
   // Explicit zero is different from an unknown amount. The caller withholds payment evidence.
   return { amount: first.amount, currency: first.currency };
+}
+
+function partialPayment(text: string) {
+  // A policy about a hypothetical cancellation can appear on every receipt.
+  // Only remove conditional mentions, keeping any actual proration line.
+  const details = text.replace(/\b(?:(?:may|might|could) (?:include |be )|(?:will not|won['’]t|cannot) be |if you cancel,? [^.!?;]{0,45}?)pro-?rat(?:ed|ion)\b/g, "");
+  return /\b(?:pro-?rat(?:ed|ion)|remaining time|unused time|partial (?:month|credit)|plan change)\b|بالتناسب|باقي الفتره|الفتره المتبقيه/.test(details);
 }
 
 // The amount collected and an upcoming price can differ after a promotion.
@@ -247,7 +265,7 @@ function receiptFacts(raw: string | undefined, id: "chatgpt" | "claude" | undefi
   const product = tier ? (isClaude ? "claude " : "chatgpt ") + tier : "";
   const paidOn = paymentDate(text);
   const period = servicePeriod(text);
-  const partial = /\b(?:prorat(?:ed|ion)|pro-rated|remaining time|unused time|partial credit)\b/.test(text);
+  const partial = partialPayment(text);
   return { product, tier, paidOn, period, partial, cycle:cycleOf(text), price:money(text), due:renewalDate(text) };
 }
 
@@ -320,10 +338,14 @@ function inspect(message: EmailMessage, today: string) {
   const trialEnd = trialLabel ? dateOf(text.slice(trialLabel.index + trialLabel[0].length, trialLabel.index + trialLabel[0].length + 50)) : null;
   const trialStarted = /\b(?:trial (?:has |has been |is )?(?:started|activated|active|begun)|(?:activated|started) your (?:free )?trial)\b|(?:بدات|تم تفعيل) (?:فتره )?(?:ال)?تجرب/.test(text);
   const statedCycle = cycleOf(subject) ?? cycleOf(body) ?? pdf?.cycle ?? null;
-  const partial = !!pdf?.partial || /\b(?:prorat(?:ed|ion)|pro-rated|remaining time|unused time|partial (?:month|credit)|plan change)\b|بالتناسب|باقي الفتره|الفتره المتبقيه/.test(text);
+  const partial = !!pdf?.partial || partialPayment(text);
   const period = !trial && !cancelled && !failed && (subscription || receipt) ? (servicePeriod(text) ?? pdf?.period ?? null) : null;
   const tier = aiProof ? messageTier ?? pdf?.tier : undefined;
-  const covered = !partial && period ? periodCycle(period.start, period.end) : null;
+  // A plan adjustment can still include a complete service month. Never
+  // treat a short prorated window as the customer's next billing interval.
+  const fullMonth = !!period && ai?.id === "claude" && aiProof === "receipt" &&
+    cycleDeadline(period.start, "monthly") === period.end && period.start <= today;
+  const covered = period && (!partial || fullMonth) ? periodCycle(period.start, period.end) : null;
   // Only named monthly-only web plans. Never infer a tier from the price.
   const monthlyPlan = !store && !partial && !trial && !promotion && !period && !/\b(?:year|annual|annually|quarter|biweekly)\b|سنوي/.test(text) &&
     (aiProof === "receipt" || aiProof === "subscription") &&
@@ -363,8 +385,18 @@ function inspect(message: EmailMessage, today: string) {
     !/\b(?:order|shipment|booking|reservation|pay later|installment|one[ -]off|single purchase|amount due|unpaid|refunded|transfer)\b|طلبك|شحنتك|قسط|اقساط|حواله|حجزك|دفعه واحده/.test(text);
   const paidOn = purchase ? paymentDate(text) ?? pdf?.paidOn ?? null : null;
   const upcomingPrice = !trial && !failed && !cancelled ? futurePrice(text) : undefined;
+  // A recent direct Claude subscription charge can suggest a monthly schedule
+  // for review. Keep that guess out of cancellation, activity and history checks.
+  // A bare Anthropic receipt or the amount alone does not identify a plan.
+  const claudeEstimate = !store && ai?.id === "claude" && aiProof === "receipt" &&
+    purchase && !!price && !cycle && !period && !due && !conflictingDates &&
+    !trial && !promotion && !mailingList &&
+    // A plan adjustment can name the old Pro tier before the new plan.
+    // An ordinary Pro receipt alone cannot distinguish annual from monthly.
+    (partial || tier === "max" || (!tier && !/كلود برو/.test(text))) &&
+    !/\b(?:annual(?:ly)?|year(?:s|ly)?|quarter(?:ly)?|weeks?|biweekly|weekly|months|one[ -]time|extra usage|credit pack|gift card)\b|سنوي|سنه|اشهر|اسبوع|كل عام|دفعه واحده/.test(text);
   return { ...product, status, price, zeroCost, date, next, cycle, explicit, pairCandidate, tier, due, trialEnd, trialStarted, failed, restart,
-    paidOn, period, partial, conflictingDates, cycleSource, upcomingPrice, purchase, activation, automatic, aiProof, review, subscription, receivedAt: message.receivedAt ?? 0 };
+    paidOn, period, partial, conflictingDates, cycleSource, claudeEstimate, upcomingPrice, purchase, activation, automatic, aiProof, review, subscription, receivedAt: message.receivedAt ?? 0 };
 }
 
 type Evidence = NonNullable<ReturnType<typeof inspect>>;
@@ -478,7 +510,7 @@ function supportingEvidence(rows: Evidence[], latest: Evidence, inferred: Return
     // arrival of a separate activation email within this same cycle.
     if ((!forecast || (forecast.source !== "period" &&
         (row.period || row.paidOn && forecast.source !== "payment")))) {
-      if (!row.partial && row.period && row.period.start <= today && row.period.end >= today &&
+      if (row.period && (!row.partial || row.cycleSource === "period") && row.period.start <= today && row.period.end >= today &&
           periodCycle(row.period.start, row.period.end) === cycle) {
         forecast = { from: row.period.start, source: "period", asOf: today };
       } else if (!row.period && !latest.partial && !row.partial && (row.purchase || row.activation || row.restart)) {
@@ -558,7 +590,8 @@ export function summarizeEmails(messages: ParsedEmail[], today = todayInRiyadh()
       (!event.cycle || !previous.cycle || previous.cycle === event.cycle);
     const latest = settled ? previous : event;
     const support = supportingEvidence(rows, latest, inferred, today);
-    const cycle = support.cycle ?? (settled ? event.cycle : null);
+    let cycle = support.cycle ?? (settled ? event.cycle : null);
+    let cycleSource: EmailSuggestion["cycleSource"] = support.cycleSource;
     const price = latest.status === "cancelled" ? rows.find(row => row.price)?.price : support.price;
     const age = latest.date ? (Date.parse(today) - Date.parse(latest.date)) / day : null;
     const interval = cycle ? spans[cycle] : 31;
@@ -583,7 +616,15 @@ export function summarizeEmails(messages: ParsedEmail[], today = todayInRiyadh()
     const basis = status === "active" ? proof : status === "review" ? latest.review : null;
     const paymentNoticeDate = status === "active" ? support.paymentNoticeDate : null;
     const next = status === "cancelled" || !upcoming || latest.conflictingDates ? null : support.next;
-    const forecast = status === "active" && !next && !latest.due && !latest.conflictingDates ? support.forecast : undefined;
+    let forecast = status === "active" && !next && !latest.due && !latest.conflictingDates ? support.forecast : undefined;
+    // Only estimate after resolving explicit dates and the billing history. A
+    // partial payment may give us a date to suggest, never a verified next price.
+    if (status === "active" && latest.claudeEstimate && !cycle && !support.next && dated &&
+        !current.some(row => row.cycle && row.cycle !== "monthly" && row.date && cycleDeadline(row.date, row.cycle) >= today)) {
+      forecast ??= { from: dated, asOf: today, source: latest.paidOn ? "payment" : "delivery" };
+      cycle = "monthly";
+      cycleSource = "estimate";
+    }
     const renewalPrice = status === "active" ? support.renewalPrice : undefined;
     const key = JSON.stringify([latest.name, status, price?.amount, price?.currency, cycle, next, renewalPrice, latest.partial, latest.conflictingDates]);
     const existing = results.get(key);
@@ -606,7 +647,7 @@ export function summarizeEmails(messages: ParsedEmail[], today = todayInRiyadh()
         amount: price?.amount ?? null,
         cycle, next, status, basis, paymentNoticeDate,
         ...(latest.partial && {partialCharge:true}), ...(latest.conflictingDates && {conflictingDates:true}),
-        ...(support.cycleSource && { cycleSource: support.cycleSource }),
+        ...(cycleSource && { cycleSource }),
         ...(forecast && { forecast }), ...(renewalPrice && { renewalPrice }),
         accounts: [account], count: rows.length, lastDate: latest.date,
       });

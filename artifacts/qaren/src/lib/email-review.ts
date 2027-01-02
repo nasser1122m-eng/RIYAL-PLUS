@@ -1,14 +1,15 @@
 import { projectedRenewal, type EmailSuggestion } from "./email-subscriptions";
+import { amountInSar, savedPayment, sourceUsd, type PaymentInput } from "./subscription-money";
 import { SERVICES } from "./subs-catalog";
+export { amountInSar } from "./subscription-money";
 
 export const billingLabels = {
   monthly: "شهري", yearly: "سنوي", weekly: "أسبوعي", quarterly: "كل 3 شهور",
   halfyearly: "كل 6 شهور", four: "كل 28 يوم",
 };
-export type Draft = {
+export type Draft = PaymentInput & {
   name: string;
-  amount: string;
-  unit?: "USD" | "SAR";
+  estimatedSar?: number;
   cycle: keyof typeof billingLabels | "";
   next: string;
   editedDate?: boolean;
@@ -18,32 +19,32 @@ export type Draft = {
 type Existing = {
   name?: string; status: string; commit?: {ref?: {service?: string}};
   id?: string; updated_date?: string; manual?: boolean; next_renewal?: string;
-  amount?: number; cycle?: string; every_months?: number;
+  amount?: number; originalUsd?: number; amountEstimated?: boolean; cycle?: string; every_months?: number;
 };
-// Saudi Central Bank reference rate. Round once to the nearest halala,
-// keeping the original USD amount instead of converting it on every render.
-export function amountInSar(value: string, unit: Draft["unit"]) {
-  if (!/^\d{1,7}(?:\.\d{1,2})?$/.test(value)) return null;
-  const cents = Math.round(Number(value) * 100);
-  if (!cents) return null;
-  return (unit === "USD" ? Math.round(cents * 375 / 100) : cents) / 100;
-}
-
 export function suggestedDetails(item: EmailSuggestion, current?: Existing): Draft {
   const {currency, amount} = item.renewalPrice ?? item;
   const unit = currency === "USD" ? "USD" : "SAR";
-  const known = (!item.partialCharge || !!item.renewalPrice) && amount != null && amount > 0 && currency === unit;
+  const supported = currency === unit && amount != null && amount > 0 && amountInSar(String(amount), unit) != null;
+  const partial = !!item.partialCharge && !item.renewalPrice;
+  const saved = savedPayment(current);
+  // Preserve a known recurring price on a rescan. A partial receipt with a
+  // monthly estimate can seed a new draft, never a confirmed renewal price.
+  const useReceipt = supported && (!partial || (item.status === "active" && !!item.cycle && !saved.amount));
+  const payment: PaymentInput = useReceipt ? {unit, amount: String(amount)} :
+    saved.amount ? saved : {unit, amount: ""};
+  const estimate = useReceipt ? partial : current?.amountEstimated;
   const previousCycle = current?.cycle === "months" ?
     ({3:"quarterly", 6:"halfyearly"} as const)[current.every_months as 3 | 6] : current?.cycle;
-  const cycle = item.cycle ?? (previousCycle && Object.hasOwn(billingLabels, previousCycle) ?
-    previousCycle as keyof typeof billingLabels : "");
-  const estimated = cycle && projectedRenewal(item, cycle);
-  const saved = current?.next_renewal;
-  const keepDate = saved && !item.next && (!item.forecast || saved >= item.forecast.asOf);
+  const savedCycle = previousCycle && Object.hasOwn(billingLabels, previousCycle) ?
+    previousCycle as keyof typeof billingLabels : "";
+  const cycle = item.cycleSource === "estimate" && savedCycle ? savedCycle : item.cycle ?? savedCycle;
+  const projected = cycle && projectedRenewal(item, cycle);
+  const savedDate = current?.next_renewal;
+  const keepDate = savedDate && !item.next && (!item.forecast || savedDate >= item.forecast.asOf);
   return {
-    name: current?.name ?? item.name, cycle, unit: known ? unit : "SAR",
-    next: item.next || (keepDate ? saved : estimated) || "",
-    amount: known ? String(amount) : current?.amount ? String(current.amount) : "",
+    name: current?.name ?? item.name, cycle, ...payment,
+    next: item.next || (keepDate ? savedDate : projected) || "",
+    ...(estimate && {estimatedSar:amountInSar(payment.amount, payment.unit) ?? undefined}),
     ...(current?.id && {updateId:current.id, version:current.updated_date}),
   };
 }
@@ -80,15 +81,17 @@ export function reviewedDetails(item: EmailSuggestion, draft: Draft) {
     new Date(draft.next).toISOString().slice(0, 10) !== draft.next)) return null;
   const months = cycle === "quarterly" ? 3 : cycle === "halfyearly" ? 6 : null;
   const service = name === item.name && SERVICES.find(s => s.id === item.serviceId);
-  const plans = service ? service.plans.filter(p => !p.from &&
+  const plans = service && draft.estimatedSar !== amount ? service.plans.filter(p => !p.from &&
     (cycle === "monthly" ? p.price === amount : cycle === "yearly" && p.yearly === amount)) : [];
   const ref = service && plans.length === 1 ? { type: "service", service: service.id, plan: plans[0]!.id } : null;
+  const originalUsd = sourceUsd(draft);
   const forecast = item.forecast;
   const scheduled = !!draft.next && !draft.editedDate && draft.next === projectedRenewal(item,cycle);
   const estimated = scheduled && !!forecast && !item.next;
   const anchorDay = estimated ? Number(forecast.from.slice(8)) : 0;
   return {
-    ...(draft.unit === "USD" && {originalUsd:Number(draft.amount)}),
+    ...(originalUsd && {originalUsd}),
+    ...(draft.estimatedSar === amount && {amountEstimated:true}),
     ...(scheduled && {renewalEstimated:estimated}),
     ...(estimated && anchorDay > Number(draft.next.slice(8)) && {renewalAnchorDay:anchorDay}),
     ...(draft.updateId && {updateId:draft.updateId}),
@@ -135,7 +138,8 @@ export function retainDrafts(previous: EmailSuggestion[], updated: EmailSuggesti
     const match = updated.find(after =>
       before.name === after.name && before.status === after.status && before.amount === after.amount &&
       before.currency === after.currency && before.next === after.next && before.cycle === after.cycle &&
-      before.forecast?.from === after.forecast?.from &&
+      before.forecast?.from === after.forecast?.from && before.partialCharge === after.partialCharge &&
+      before.cycleSource === after.cycleSource &&
       before.renewalPrice?.currency === after.renewalPrice?.currency && before.renewalPrice?.amount === after.renewalPrice?.amount &&
       before.accounts.some(account => after.accounts.includes(account)));
     if (match) retained[match.id] = draft;

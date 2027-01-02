@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/app/components/ui/input";
 import { base44 } from "@/app/api/base44Client";
 import { cn } from "@/app/lib/utils";
+import { amountInSar, savedPayment, sourceUsd, switchUnit } from "@/lib/subscription-money";
 import { estimatedRenewal, nextPayDate, todayIso } from "@/lib/pay-days";
 import { cleanMonths, cycleName, MAX_MONTHS, MIN_MONTHS, monthsOf } from "@/lib/cycle";
 
@@ -18,7 +19,9 @@ const CYCLES = [
 const FOUR_WEEK_CYCLES = [...CYCLES, { value: "four", label: cycleName({ cycle: "four" }) }];
 
 export default function SubscriptionEditDialog({ subscription, open, onOpenChange, onSaved }) {
-  const [amount, setAmount] = useState("");
+  const [payment, setPayment] = useState(() => savedPayment(subscription));
+  const inUsd = payment.unit === "USD";
+  const price = amountInSar(payment.amount, payment.unit);
   const [cycle, setCycle] = useState("monthly");
   const [months, setMonths] = useState("");
   const [renewal, setRenewal] = useState("");
@@ -31,7 +34,7 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
 
   useEffect(() => {
     if (!subscription) return;
-    setAmount(String(subscription.amount ?? ""));
+    setPayment(savedPayment(subscription));
     setCycle(subscription.cycle || "monthly");
     setMonths(String(monthsOf(subscription) ?? ""));
     setRenewal(calendarDate || "");
@@ -53,9 +56,8 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
   };
 
   const save = async () => {
-    const price = Number(amount);
-    if (!Number.isFinite(price) || price <= 0) {
-      toast.error("أدخل مبلغاً أكبر من صفر");
+    if (!price || price >= 10000000) {
+      toast.error("تأكّد من المبلغ واكتب منزلتين عشريتين كحد أقصى");
       return;
     }
     const everyMonths = cycle === "months" ? cleanMonths(months) : null;
@@ -72,7 +74,8 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
         // Keep the original anchor on unrelated edits, including after a short month.
         next_renewal: sameDate ? subscription.next_renewal : renewal || undefined,
         ...(!sameDate && { renewalEstimated: undefined, renewalAnchorDay: undefined }),
-        ...((!sameCycle || price !== Number(subscription.amount)) && { originalUsd: undefined }),
+        originalUsd: sourceUsd(payment),
+        ...(price !== Number(subscription.amount) && { amountEstimated: undefined }),
       });
       toast.success(`تم تحديث ${subscription.name}`);
       onOpenChange(false);
@@ -86,7 +89,7 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="rounded-[26px] sm:max-w-[420px]">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-[26px] sm:max-w-[420px]">
         <DialogHeader>
           <DialogTitle className="text-[20px] font-extrabold tracking-tight">{subscription?.name}</DialogTitle>
           <DialogDescription className="text-[13px]">
@@ -94,22 +97,31 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
           </DialogDescription>
         </DialogHeader>
 
-        <label className="block">
-          <span className="eyebrow">المبلغ (ر.س)</span>
-          {subscription?.originalUsd > 0 && sameCycle && Number(amount) === Number(subscription.amount) && (
-            <span className="mt-1 block text-[13px] text-ink-soft">
-              المبلغ الأصلي <bdi dir="ltr">{subscription.originalUsd.toFixed(2)} USD</bdi>، والقيمة بالريال تقريبية.
-            </span>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="min-w-0">
+            <span className="eyebrow">قيمة الدفعة</span>
+            <Input type="number" dir="ltr" step="0.01" inputMode="decimal" min="0.01"
+              data-testid="edit-sub-amount" value={payment.amount}
+              onChange={event => setPayment({ ...payment, amount:event.target.value })}
+              className="mt-2 h-11 rounded-2xl font-semibold" />
+          </label>
+          <label className="min-w-0">
+            <span className="eyebrow">العملة</span>
+            <select className="focus-ring mt-2 block h-11 w-full rounded-2xl border border-ink/15 bg-white px-2 text-[15px] font-semibold"
+              data-testid="edit-sub-currency" value={payment.unit} onChange={event => setPayment(switchUnit(payment, event.target.value, subscription?.originalUsd))}>
+              <option value="SAR">ريال سعودي</option>
+              <option value="USD">دولار أمريكي</option>
+            </select>
+          </label>
+          {inUsd && !!price && (
+            <p className="col-span-2 text-[13px] text-ink-soft" data-testid="edit-sub-sar">
+              يعادل <bdi>{price.toFixed(2)}</bdi> ر.س تلقائيًا قبل رسوم البطاقة.
+            </p>
           )}
-          <Input
-            type="number"
-            step="0.01"
-            inputMode="decimal"
-            value={amount}
-            onChange={(event) => setAmount(event.target.value)}
-            className="mt-2 h-11 rounded-2xl font-semibold"
-          />
-        </label>
+          {subscription?.amountEstimated && price === subscription.amount && (
+            <p className="col-span-2 text-[13px] text-brand-deep">تقدير من آخر دفعة. ممكن يختلف مبلغ التجديد.</p>
+          )}
+        </div>
 
         <div className="mt-3">
           <span className="eyebrow">دورة الفوترة</span>

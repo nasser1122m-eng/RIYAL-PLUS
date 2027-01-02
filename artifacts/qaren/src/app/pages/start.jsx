@@ -19,11 +19,21 @@ import { RATE_KEYS } from "@/app/lib/card-advisor.server";
 import { loadCardCatalog } from "@/app/lib/card-products.server";
 import { getCardsPage } from "@/app/lib/cards-page-fns";
 import { categoryMeta } from "@/app/lib/categories";
-import { money } from "@/app/lib/format";
+import { fmtDate, money } from "@/app/lib/format";
+import { estimatedRenewal, nextPayDate, todayIso } from "@/lib/pay-days";
 import { PRICE, STEPS, count, journeyOf, monthlyFromStatement, totalsOf } from "@/app/lib/journey";
 import { COMMITMENT_KINDS, readStatementFile } from "@/app/lib/our-engine";
 import { suggestSavings } from "@/app/lib/savings-fns";
 import { cyclePer } from "@/lib/cycle";
+
+function ImportedRenewal({ sub }) {
+  if (typeof sub.renewalEstimated !== "boolean") return null;
+  const next = nextPayDate(sub, todayIso());
+  if (!next) return null;
+  return <p className="text-[13px] text-white/75">
+    {estimatedRenewal(sub, next) ? "التجديد المتوقع" : "التجديد حسب البريد"} · <time dateTime={next}>{fmtDate(next, { year: "numeric" })}</time>
+  </p>;
+}
 
 const STAGE = "#1E161C";
 const itemsOf = (page) => (Array.isArray(page) ? page : page?.items ?? []);
@@ -294,9 +304,12 @@ function SubsStep({ onNext }) {
             <li key={sub.id} className="flex items-center gap-3 py-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-bold">{sub.name}</p>
-                <p className="num text-[13px] text-white/50">
+                <p className="num text-[13px] text-white/75">
+                  {sub.amountEstimated && "مبلغ تقديري · "}
+                  {sub.originalUsd > 0 && <><bdi dir="ltr">{sub.originalUsd.toFixed(2)} USD</bdi> ≈ </>}
                   {money(sub.amount, { decimals: 2 })} {cyclePer(sub)}
                 </p>
+                <ImportedRenewal sub={sub} />
               </div>
               <button type="button" onClick={() => remove(sub)} aria-label={`احذف ${sub.name}`} className={`${focus} grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 text-white/70`}>
                 <X className="h-4 w-4" />

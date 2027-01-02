@@ -27,6 +27,7 @@ export function PaymentAmount({ sub, inline = false }) {
   const usd = sub.originalUsd;
   return (
     <span className={inline ? "font-bold text-ink-soft" : "shrink-0 text-end text-[15px] font-black text-ink"}>
+      {sub.amountEstimated && <span className="text-[13px] font-semibold text-brand-deep">مبلغ تقديري </span>}
       {usd > 0 && <bdi dir="ltr" className="num" data-testid="original-usd">{usd.toFixed(2)} USD</bdi>}
       <span className={cn("num", usd > 0 && !inline && "mt-0.5 block text-[13px] font-semibold text-ink-soft")}>{usd > 0 ? " ≈ " : ""}{sar}</span>
     </span>
@@ -164,7 +165,7 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, act
             const isToday = cell.iso === today;
             const passed = cell.iso < today;
             const says = items.length
-              ? `${dayMonth(cell.iso)}: ${items.map((sub) => `${sub.name} ${sub.originalUsd ? sub.originalUsd + " USD ≈ " : ""}${money(sub.amount, { decimals: 2 })} ${renewalLabel(sub, cell.iso)}`).join("، ")}${passed ? "، مرّ موعدها" : ""}`
+              ? `${dayMonth(cell.iso)}: ${items.map((sub) => `${sub.name} ${sub.amountEstimated ? "مبلغ تقديري " : ""}${sub.originalUsd ? sub.originalUsd + " USD ≈ " : ""}${money(sub.amount, { decimals: 2 })} ${renewalLabel(sub, cell.iso)}`).join("، ")}${passed ? "، مرّ موعدها" : ""}`
               : `${dayMonth(cell.iso)}${isToday ? "، اليوم" : ""}: ما عليه دفعة`;
             return (
               <button
