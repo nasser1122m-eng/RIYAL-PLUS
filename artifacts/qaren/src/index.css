@@ -1396,3 +1396,11 @@ button.rph-plan-press:focus-visible {
     transform: none;
   }
 }
+
+/* 2 Jan 2027: the page reaches the edges of an iPhone's screen (viewport-fit=cover, index.html), so that a bar fixed
+   to the bottom can pad itself clear of the home indicator. Held on its side, the page keeps clear of the notch;
+   upright both insets are zero and nothing moves. */
+body {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
