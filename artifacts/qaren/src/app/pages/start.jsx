@@ -11,6 +11,7 @@ import { AppWindow, ArrowLeft, ArrowRight, Check, Cloud, Dumbbell, FileUp, Gamep
 import Count from "@/app/components/Count";
 import Logo from "@/app/components/Logo";
 import SubscriptionAddDialog from "@/app/components/subscriptions/SubscriptionAddDialog";
+import EmailSubscriptionImport from "@/app/components/subscriptions/EmailSubscriptionImport";
 import { base44, currentUser } from "@/app/api/base44Client";
 import { SIGN_IN, SIGN_UP, useAccount } from "@/app/lib/account";
 import { entryState, pushMark } from "@/app/lib/back";
@@ -271,6 +272,7 @@ function SubsStep({ onNext }) {
   return (
     <>
       <Head title="وش تدفع كل شهر؟">اختر التزاماتك واشتراكاتك وباقة كل واحد، ونشوف لك أرخص.</Head>
+      <EmailSubscriptionImport dark onSaved={load} />
 
       <div className="mt-6 grid grid-cols-3 gap-2">
         {COMMITMENT_KINDS.map((kind) => {

@@ -7,12 +7,13 @@
  * Only what he named the commitment and what he pays are written in it.
  */
 import { monthsOf } from "./cycle";
-import { nextPayDate, parts, type Paid } from "./pay-days";
+import { estimatedRenewal, nextPayDate, parts, renewalDay, type Paid } from "./pay-days";
 
 export interface Reminded extends Paid {
   id?: string | number | null;
   name?: string | null;
   amount?: number | string | null;
+  originalUsd?: number;
 }
 
 /** Days ahead of a payment that the first alert rings. */
@@ -27,9 +28,12 @@ const sum = (value: unknown): string => {
 };
 
 /** How the event repeats. A day past the 28th falls on the month's last day where the month is shorter. */
-function rule(sub: Reminded, day: number): string {
+function rule(sub: Reminded, day: number, month: number): string {
   if (sub.cycle === "weekly") return "FREQ=WEEKLY";
-  if (sub.cycle === "yearly") return "FREQ=YEARLY";
+  if (sub.cycle === "four") return "FREQ=WEEKLY;INTERVAL=4";
+  if (sub.cycle === "yearly") return month === 1 && day === 29
+    ? "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1"
+    : "FREQ=YEARLY";
   const every = monthsOf(sub);
   const late = day > 28 ? `;BYMONTHDAY=${Array.from({ length: day - 27 }, (_, i) => 28 + i).join(",")};BYSETPOS=-1` : "";
   return `FREQ=MONTHLY${every ? `;INTERVAL=${every}` : ""}${late}`;
@@ -43,14 +47,16 @@ export function paysIcs(subs: Reminded[], today: string): string | null {
     const next = nextPayDate(sub, today);
     const anchor = parts(sub.next_renewal);
     if (!next || !anchor) return;
-    const title = text(`${String(sub.name || "التزام").trim()}: ${sum(sub.amount)} ر.س (ريال+)`);
+    const usd = sub.originalUsd ? `${sum(sub.originalUsd)} USD ≈ ` : "";
+    const estimate = estimatedRenewal(sub, next) ? " · موعد تقديري" : "";
+    const title = text(`${String(sub.name || "التزام").trim()}: ${usd}${sum(sub.amount)} ر.س${estimate} (ريال+)`);
     events.push(
       "BEGIN:VEVENT",
       `UID:rp-pay-${String(sub.id ?? index)}@riyalplus.org`,
       `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${compact(next)}`,
       `DTEND;VALUE=DATE:${compact(dayAfter(next))}`,
-      `RRULE:${rule(sub, anchor.day)}`,
+      `RRULE:${rule(sub, renewalDay(sub, anchor), anchor.month)}`,
       `SUMMARY:${title}`,
       "TRANSP:TRANSPARENT",
       "BEGIN:VALARM",

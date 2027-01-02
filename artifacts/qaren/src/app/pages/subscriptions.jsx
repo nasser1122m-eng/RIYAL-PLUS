@@ -17,11 +17,12 @@ import PageHeader from "@/app/components/PageHeader";
 import AlternativesDialog, { tipsFor } from "@/app/components/subscriptions/AlternativesDialog";
 import Mark from "@/app/components/subscriptions/Mark";
 import NewCommitmentDialog from "@/app/components/subscriptions/NewCommitmentDialog";
-import PayCalendar from "@/app/components/subscriptions/PayCalendar";
+import PayCalendar, { PaymentAmount, renewalLabel } from "@/app/components/subscriptions/PayCalendar";
 import ReviewDialog from "@/app/components/subscriptions/ReviewDialog";
 import { COMMITMENT_KINDS } from "@/app/lib/our-engine";
 import SubscriptionAddDialog from "@/app/components/subscriptions/SubscriptionAddDialog";
 import SubscriptionEditDialog from "@/app/components/subscriptions/SubscriptionEditDialog";
+import EmailSubscriptionImport from "@/app/components/subscriptions/EmailSubscriptionImport";
 import { base44 } from "@/app/api/base44Client";
 import { fmtDate, money } from "@/app/lib/format";
 import { KIND_ICON } from "@/app/lib/kind-icons";
@@ -129,7 +130,8 @@ function SubscriptionsPage() {
   const renewalText = (sub) => {
     const next = nextPayDate(sub, today);
     if (!next) return "";
-    return daysBetween(today, next) === 0 ? " · ينسحب اليوم" : ` · ينسحب ${fmtDate(next)}`;
+    const when = daysBetween(today, next) === 0 ? "اليوم" : fmtDate(next);
+    return ` · ${renewalLabel(sub, next) || "ينسحب"} ${when}`;
   };
 
   /** From the calendar to a commitment in the list under it, marked for a moment so he sees which. */
@@ -147,7 +149,7 @@ function SubscriptionsPage() {
     const target = subs.find((sub) => `#sub-${sub.id}` === window.location.hash);
     if (target) window.setTimeout(() => openSub(target), 60);
   });
-  const setDay = (sub, date) => update(sub, { next_renewal: date }, `حطّينا ${sub.name} على يوم ${fmtDate(date)}`);
+  const setDay = (sub, date) => update(sub, { next_renewal: date, renewalEstimated: undefined, renewalAnchorDay: undefined }, `حطّينا ${sub.name} على يوم ${fmtDate(date)}`);
 
   const countOf = (kind) => active.filter((sub) => sub.picked_kind === kind).length;
   // The two sides of a saving, a year, as the engine worked it out; for a suggestion kept before the engine
@@ -174,7 +176,7 @@ function SubscriptionsPage() {
           </button>
         )}
       </div>
-      <span className="num shrink-0 text-[15px] font-black text-ink">{money(sub.amount, { decimals: 2 })}</span>
+      <PaymentAmount sub={sub} />
       <button type="button" onClick={() => setEditing(sub)} aria-label={`عدّل ${sub.name}`} className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FFF4EC] text-ink-soft">
         <Pencil className="h-3.5 w-3.5" />
       </button>
@@ -253,7 +255,7 @@ function SubscriptionsPage() {
         <div className="min-w-0 flex-1">
           <h3 className="line-clamp-2 text-[17px] leading-[1.45] font-black text-ink">{sub.name}</h3>
           <p className="mt-0.5 text-[13px] text-ink-faint">
-            تدفع <span className="num font-bold text-ink-soft">{money(sub.amount, { decimals: 2 })}</span> {cyclePer(sub)}
+            تدفع <PaymentAmount sub={sub} inline /> {cyclePer(sub)}
             {renewalText(sub)}
           </p>
         </div>
@@ -284,7 +286,7 @@ function SubscriptionsPage() {
         <div className="min-w-0 flex-1">
           <h3 className="line-clamp-2 text-[17px] leading-[1.45] font-black text-ink">{sub.name}</h3>
           <p className="mt-0.5 text-[13px] text-ink-faint">
-            تدفع <span className="num font-bold text-ink-soft">{money(sub.amount, { decimals: 2 })}</span> {cyclePer(sub)}
+            تدفع <PaymentAmount sub={sub} inline /> {cyclePer(sub)}
             {renewalText(sub)}
           </p>
         </div>
@@ -413,10 +415,13 @@ function SubscriptionsPage() {
         </section>
       )}
 
-      {/* 29 Dec 2026, the owner: «التقويم ابيه فوق و تحته فيه زرين». The calendar leads whenever he has a commitment,
-          dated or not (until then it led only once one was dated, 25 Dec); the two buttons sit right under it. While
-          the list is still being read they wait: they would jump from here to under the calendar. */}
-      {active.length > 0 ? <PayCalendar subs={active} today={today} onOpen={openSub} onSetDay={setDay} onEdit={setEditing} between={addBar} /> : !loading && addBar}
+      {(!loading || active.length > 0) && (
+        <PayCalendar
+          subs={active} today={today} onOpen={openSub} onSetDay={setDay} onEdit={setEditing}
+          action={<EmailSubscriptionImport compact onSaved={refresh} />}
+          between={addBar}
+        />
+      )}
 
       {queue.length > 0 && (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-[30px] border-2 border-[#ffd0c2] bg-[#FFF4EC] p-5">

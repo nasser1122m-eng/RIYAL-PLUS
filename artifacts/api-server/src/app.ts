@@ -244,6 +244,8 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
     if (!missing && parts[0] === "learn" && parts.length === 2) missing = !(ARTICLE_SLUGS as readonly string[]).includes(decodeURIComponent(parts[1]));
     res.status(missing ? 404 : 200);
     res.setHeader("Cache-Control", "no-cache");
+    // The Gmail OAuth popup returns its result directly to the opening page.
+    res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
     res.type("html").send(pageShell(`${req.protocol}://${req.get("host") ?? ""}`));
   });
   logger.info({ webDistDir }, "Serving the website from this server");

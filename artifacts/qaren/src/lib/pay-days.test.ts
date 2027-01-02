@@ -33,6 +33,16 @@ test("a weekly commitment falls on its weekday, every week", () => {
   assert.deepEqual(dates, ["2026-12-03", "2026-12-10", "2026-12-17", "2026-12-24", "2026-12-31"]);
 });
 
+test("four-week renewals stay 28 days apart across months and years, including before the anchor", () => {
+  const sub = { cycle: "four", next_renewal: "2027-01-02" };
+  assert.deepEqual(payDatesIn(sub, 2026, 11), ["2026-12-05"]);
+  assert.deepEqual(payDatesIn(sub, 2027, 0), ["2027-01-02", "2027-01-30"]);
+  assert.equal(nextPayDate(sub, "2026-12-06"), "2027-01-02");
+  assert.equal(nextPayDate(sub, "2027-01-02"), "2027-01-02");
+  assert.equal(nextPayDate(sub, "2027-01-31"), "2027-02-27");
+  assert.equal(nextPayDate({ cycle: "four", next_renewal: "2028-02-01" }, "2028-02-02"), "2028-02-29");
+});
+
 test("a commitment with no date, or a date that is not one, is on no day", () => {
   assert.deepEqual(payDatesIn({ cycle: "monthly" }, 2026, 11), []);
   assert.deepEqual(payDatesIn({ cycle: "monthly", next_renewal: "" }, 2026, 11), []);
@@ -116,4 +126,24 @@ test("a commitment paid every three months falls on its day in every third month
 
 test("every eighteen months is still found, past the thirteen months a yearly one needs", () => {
   assert.equal(nextPayDate({ cycle: "months", every_months: 18, next_renewal: "2026-12-01" }, "2026-12-02"), "2028-06-01");
+});
+
+test("an imported February renewal retains the longer month billing day", () => {
+  const sub = { cycle: "monthly", next_renewal: "2027-02-28", renewalAnchorDay: 31, renewalEstimated: true };
+  assert.deepEqual(payDatesIn(sub, 2027, 1), ["2027-02-28"]);
+  assert.equal(nextPayDate(sub, "2027-03-01"), "2027-03-31");
+  assert.equal(nextPayDate(sub, "2027-04-01"), "2027-04-30");
+  assert.deepEqual(payDatesIn(sub, 2028, 1), ["2028-02-29"]);
+  assert.equal(nextPayDate({...sub, next_renewal:"2027-02-25"}, "2027-03-01"), "2027-03-25");
+  assert.equal(nextPayDate({...sub, renewalAnchorDay:91}, "2027-03-01"), "2027-03-28");
+});
+
+test("an explicit next renewal is the first expected charge, including weekly and four-week cycles", () => {
+  const sub = { cycle: "monthly", next_renewal: "2027-02-28", renewalEstimated: false };
+  assert.equal(nextPayDate(sub, "2027-01-27"), "2027-02-28");
+  assert.deepEqual(payDatesIn(sub, 2027, 0), []);
+  assert.deepEqual(payDatesIn({...sub, cycle:"weekly"}, 2027, 1), ["2027-02-28"]);
+  assert.deepEqual(payDatesIn({...sub, cycle:"four", next_renewal:"2027-01-29"}, 2027, 0), ["2027-01-29"]);
+  assert.equal(nextPayDate({...sub, cycle:"yearly", renewalAnchorDay:29}, "2027-03-01"), "2028-02-29");
+  assert.equal(nextPayDate({...sub, cycle:"months", every_months:3, renewalAnchorDay:30}, "2027-03-01"), "2027-05-30");
 });

@@ -327,6 +327,18 @@ function localEntity(name) {
       if (!updated) throw new Error("لم نجد هذا العنصر");
       return updated;
     },
+    // Save a reviewed import atomically, even if it contains existing rows.
+    async saveReviewed(additions, updates) {
+      const patches = new Map(updates.map(row => [row.id, row]));
+      const rows = load(name).map(row => {
+        const patch = patches.get(row.id);
+        if (!patch) return row;
+        patches.delete(row.id);
+        return { ...row, ...patch, updated_date: now() };
+      });
+      if (patches.size) throw new Error("تعذّر تحديث الاشتراك");
+      save(name, [...rows, ...additions.map(stamp)]);
+    },
     async bulkUpdate(list) {
       const byId = new Map((list ?? []).map((item) => [item.id, item]));
       save(

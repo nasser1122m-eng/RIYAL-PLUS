@@ -12,6 +12,7 @@ export interface Cycled {
 }
 
 export const EVERY_MONTHS = "months";
+const FOUR_WEEKS = "كل 28 يوم";
 export const MIN_MONTHS = 2;
 export const MAX_MONTHS = 36;
 
@@ -38,6 +39,7 @@ export function perMonth(sub: Cycled | null | undefined): number {
   // 52 weeks over 12 months, the count the comparison itself uses for a weekly payment (app/lib/our-engine.js).
   // Until 1 Jan 2027 this was 4.33, so a weekly payment came to 51.96 weeks here and 52 there.
   if (sub?.cycle === "weekly") return (amount * 52) / 12;
+  if (sub?.cycle === "four") return (amount * 13) / 12;
   return amount;
 }
 
@@ -49,6 +51,7 @@ export function everyMonthsWords(n: number): string {
 
 /** The cycle as a name: «شهري», «سنوي», «كل 3 شهور». */
 export function cycleName(sub: Cycled | null | undefined): string {
+  if (sub?.cycle === "four") return FOUR_WEEKS;
   const n = monthsOf(sub);
   if (n) return everyMonthsWords(n);
   return sub?.cycle === "yearly" ? "سنوي" : sub?.cycle === "weekly" ? "أسبوعي" : "شهري";
@@ -56,6 +59,7 @@ export function cycleName(sub: Cycled | null | undefined): string {
 
 /** After a price: «بالشهر», «بالسنة», «كل 3 شهور». */
 export function cyclePer(sub: Cycled | null | undefined): string {
+  if (sub?.cycle === "four") return FOUR_WEEKS;
   const n = monthsOf(sub);
   if (n) return everyMonthsWords(n);
   return sub?.cycle === "yearly" ? "بالسنة" : sub?.cycle === "weekly" ? "بالأسبوع" : "بالشهر";
@@ -63,6 +67,7 @@ export function cyclePer(sub: Cycled | null | undefined): string {
 
 /** As an adverb: «شهرياً», «سنوياً», «كل 3 شهور». */
 export function cycleAdverb(sub: Cycled | null | undefined): string {
+  if (sub?.cycle === "four") return FOUR_WEEKS;
   const n = monthsOf(sub);
   if (n) return everyMonthsWords(n);
   return sub?.cycle === "yearly" ? "سنوياً" : sub?.cycle === "weekly" ? "أسبوعياً" : "شهرياً";

@@ -14,6 +14,9 @@ const basePath = process.env.BASE_PATH || "/";
 // search-engine files to it so the site works on one origin, as in production.
 const apiTarget = process.env.API_URL || "http://localhost:5000";
 
+// Keep the Gmail consent popup able to return its response to the opener.
+const browserHeaders = { "Cross-Origin-Opener-Policy": "same-origin-allow-popups" };
+
 export default defineConfig({
   base: basePath,
   plugins: [react(), tailwindcss()],
@@ -28,6 +31,7 @@ export default defineConfig({
     emptyOutDir: true,
   },
   server: {
+    headers: browserHeaders,
     port,
     host: "0.0.0.0",
     allowedHosts: true,
@@ -41,6 +45,7 @@ export default defineConfig({
     },
   },
   preview: {
+    headers: browserHeaders,
     port,
     host: "0.0.0.0",
     allowedHosts: true,

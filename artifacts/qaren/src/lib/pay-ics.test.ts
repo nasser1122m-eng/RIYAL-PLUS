@@ -48,3 +48,20 @@ test("a commitment with no day is left out, the rest are kept", () => {
   assert.equal(ics.split("BEGIN:VEVENT").length - 1, 1);
   assert.match(ics, /DTSTART;VALUE=DATE:20261229/);
 });
+
+test("calendar exports retain the USD price and indicate estimated renewals, including February clamps", () => {
+  const file = paysIcs([{name:"Plan", amount:75, originalUsd:20, cycle:"monthly",
+    next_renewal:"2027-02-28", renewalAnchorDay:31, renewalEstimated:true}], "2027-01-31")!;
+  assert.match(file, /DTSTART;VALUE=DATE:20270228/);
+  assert.match(file, /RRULE:FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1/);
+  assert.match(file, /SUMMARY:Plan: 20 USD ≈ 75 ر\.س · موعد تقديري/);
+});
+
+test("four-week reminders and leap year subscriptions keep the same rhythm as the calendar", () => {
+  const file = paysIcs([
+    {name:"28 days",cycle:"four",next_renewal:"2027-02-15"},
+    {name:"Leap day",cycle:"yearly",next_renewal:"2027-02-28",renewalAnchorDay:29},
+  ], "2027-02-01")!;
+  assert.match(file, /RRULE:FREQ=WEEKLY;INTERVAL=4\r\n/);
+  assert.match(file, /RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1\r\n/);
+});

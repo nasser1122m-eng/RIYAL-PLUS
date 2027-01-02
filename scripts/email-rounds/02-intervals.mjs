@@ -1,0 +1,31 @@
+const item = (label, text, cycle, next = null) => ({
+  label, messages: [{ date: "2027-04-07", from: "billing@netflix.com", subject: "Netflix subscription renewed", text }],
+  expected: { name: "Netflix", status: "active", cycle, next },
+});
+export default [
+  item("Arabic recurring month", "رسوم باقة Netflix في كل شهر. تم سداد ٤٩ ريال.", "monthly"),
+  item("One month coding", "Amount paid USD 14.99 / mo.", "monthly"),
+  item("Every calendar month", "Your plan renews every calendar month for SAR 40.", "monthly"),
+  item("Billed once a month", "You pay once a month. Total SAR 34. Next billing date: May 2, 2027.", "monthly", "2027-05-02"),
+  item("Arabic billed by month", "تم تجديد الباقة بمبلغ ٣٩ ر.س في الشهر.", "monthly"),
+  item("Arabic monthly subscription", "تاريخ التجديد التالي ٧ مايو ٢٠٢٧. تجديد شهري ٣٥ ريال.", "monthly", "2027-05-07"),
+  item("Every two fortnights", "Charged every four weeks. Next payment will be on 5 May 2027.", "four", "2027-05-05"),
+  item("Annual role", "Your yearly plan is charged once a year. Payment received SAR 400.", "yearly"),
+  item("Six-month cycle", "Payment received SAR 200 for six months.", "halfyearly"),
+  item("Arabic quarter", "تم خصم مبلغ ١٢٠ ريال كل ثلاثة أشهر.", "quarterly"),
+  item("Ambiguous printed day stays unknown", "Your payment of SAR 49 is monthly. Next payment 05/06/2027.", "monthly"),
+  item("No guesses from plausible price", "Amount paid $20.00.", null),
+  item("Annual upsell separate from billing", "Your monthly subscription renewed for USD 15. Switch to annual billing and save!", "monthly"),
+  item("Equivalent monthly rate", "Plan costs $12.00/month billed annually.", "yearly"),
+  item("Arabic equivalent monthly rate", "الفوترة سنوية بسعر ١٧ دولار في الشهر", "yearly"),
+  item("Arabic bimonthly unsupported", "تجدد اشتراكك كل شهرين", null),
+  item("Conflicting options", "Monthly or annual subscription? Here are your options.", null),
+  item("Conflicting payment terms", "Your subscription is charged monthly or billed yearly.", null),
+  item("Annual with monthly credits", "Annual subscription. You get monthly credits.", "yearly"),
+  item("Free trial duration separate from billing", "Pay monthly. Get a free trial for 1 week.", "monthly"),
+  item("Arabic billing", "يتم تحصيل الرسوم شهرياً", "monthly"),
+  item("Monthly with future switch", "Your subscription is billed monthly and will switch to yearly in July.", "monthly"),
+  item("Annual with worded rate", "Plan costs USD 17 per month, billed annually.", "yearly"),
+  // A trial without a chosen billing cycle contradicts the renewal subject.
+  { ...item("No schedule from trial duration", "Your free trial lasts 1 month. You haven't chosen a billing cycle.", null), expected: null },
+];

@@ -8,6 +8,7 @@
  *   monthly  the same day of every month (the 31st falls on a short month's last day)
  *   yearly   that day, in that month, every year
  *   weekly   that weekday, every week
+ *   four     every 28 days from the renewal date
  *
  * A commitment with no date is on no day: the page asks him for it and guesses nothing.
  * Dates are plain "YYYY-MM-DD" strings throughout, so a phone's time zone never moves a payment by a day.
@@ -20,6 +21,10 @@ export interface Paid {
   /** With cycle "months": the number of months between two payments (lib/cycle.ts). */
   every_months?: number | null;
   next_renewal?: string | null;
+  /** Absent for a manually assigned day. False means the message gave this date. */
+  renewalEstimated?: boolean;
+  /** Original day before clamping a renewal to a short month. */
+  renewalAnchorDay?: number;
 }
 
 export interface Cell {
@@ -52,31 +57,53 @@ export function parts(value: string | null | undefined): { year: number; month: 
 /** Today on the visitor's own clock, as "YYYY-MM-DD". */
 export const todayIso = (now: Date = new Date()): string => isoOf(now.getFullYear(), now.getMonth(), now.getDate());
 
+/** Only use a saved billing day if it agrees with the first renewal after clamping. */
+export function renewalDay(sub: Paid, anchor: NonNullable<ReturnType<typeof parts>>): number {
+  const day = sub.renewalAnchorDay;
+  if (day == null || !Number.isInteger(day) || day < 1 || day > 31) return anchor.day;
+  if (sub.cycle === "yearly" && day > daysIn(2000, anchor.month)) return anchor.day;
+  return Math.min(day, daysIn(anchor.year, anchor.month)) === anchor.day ? day : anchor.day;
+}
+
+export function estimatedRenewal(sub: Paid, date: string): boolean {
+  return typeof sub.renewalEstimated === "boolean" && (sub.renewalEstimated || date !== sub.next_renewal);
+}
+
 /** The days of one month on which a commitment is paid, earliest first. */
 export function payDatesIn(sub: Paid, year: number, month: number): string[] {
   const anchor = parts(sub.next_renewal);
   if (!anchor) return [];
+  // A parsed next charge is a lower bound. Keep manual recurring calendars bidirectional.
+  const imported = typeof sub.renewalEstimated === "boolean";
+  if (imported && (year < anchor.year || (year === anchor.year && month < anchor.month))) return [];
   const last = daysIn(year, month);
-  if (sub.cycle === "yearly") return anchor.month === month ? [isoOf(year, month, Math.min(anchor.day, last))] : [];
+  const billingDay = Math.min(renewalDay(sub, anchor), last);
+  if (sub.cycle === "yearly") return anchor.month === month ? [isoOf(year, month, billingDay)] : [];
   // 25 Dec 2026: «كل N شهور» falls on its day in every Nth month counted from the day he gave, before it and after.
   const every = monthsOf(sub);
   if (every) {
     const apart = (year - anchor.year) * 12 + (month - anchor.month);
-    return ((apart % every) + every) % every === 0 ? [isoOf(year, month, Math.min(anchor.day, last))] : [];
+    return ((apart % every) + every) % every === 0 ? [isoOf(year, month, billingDay)] : [];
   }
-  if (sub.cycle === "weekly") {
-    const weekday = weekdayOf(anchor.year, anchor.month, anchor.day);
+  if (sub.cycle === "weekly" || sub.cycle === "four") {
+    const interval = sub.cycle === "four" ? 28 : 7;
+    const apart = daysBetween(isoOf(year, month, 1), isoOf(anchor.year, anchor.month, anchor.day));
+    const first = 1 + ((apart % interval) + interval) % interval;
     const out: string[] = [];
-    for (let day = 1; day <= last; day++) if (weekdayOf(year, month, day) === weekday) out.push(isoOf(year, month, day));
+    for (let day = first; day <= last; day += interval) {
+      const date = isoOf(year, month, day);
+      if (!imported || date >= sub.next_renewal!) out.push(date);
+    }
     return out;
   }
-  return [isoOf(year, month, Math.min(anchor.day, last))];
+  return [isoOf(year, month, billingDay)];
 }
 
 /** The next day a commitment is paid, on `today` or after it; null when it has no date. */
 export function nextPayDate(sub: Paid, today: string): string | null {
   const from = parts(today);
   if (!from || !parts(sub.next_renewal)) return null;
+  if (typeof sub.renewalEstimated === "boolean" && sub.next_renewal! >= today) return sub.next_renewal!;
   // thirteen months reach a yearly payment whichever month it falls in
   for (let step = 0; step <= Math.max(13, (monthsOf(sub) ?? 0) + 1); step++) {
     const month = (from.month + step) % 12;

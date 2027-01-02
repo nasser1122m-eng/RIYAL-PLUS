@@ -359,10 +359,13 @@ export const COMMITMENT_KINDS = [
   { id: "other", label: "غير ذلك", priced: false },
 ];
 
-const EVERY_OF = { monthly: "month", yearly: "year", weekly: "week" };
+const EVERY_OF = { monthly: "month", yearly: "year", weekly: "week", four: "four" };
 
 /** A commitment he typed himself, as a row of «الاشتراكات». `choice` is one of commitmentChoices(), or null for a name of his own. */
-export function manualSubscription({ name, amount, cycle = "monthly", everyMonths = null, next = null, choice = null, kind = null }) {
+export function manualSubscription({
+  name, amount, cycle = "monthly", everyMonths = null, next = null, choice = null, kind = null,
+  originalUsd, renewalEstimated, renewalAnchorDay,
+}) {
   const clean = String(name || "").trim().slice(0, 60);
   // «كل N شهور»: three, six and twelve are cycles the comparison knows; any other number is weighed by what it
   // comes to in a month. The row itself keeps the price and the number he typed.
@@ -377,6 +380,10 @@ export function manualSubscription({ name, amount, cycle = "monthly", everyMonth
     cycle,
     ...(months ? { every_months: months } : {}),
     next_renewal: next || undefined,
+    // All totals stay in SAR. Retain only the reviewed price and schedule metadata.
+    ...(Number.isFinite(originalUsd) && originalUsd > 0 ? { originalUsd } : {}),
+    ...(next && typeof renewalEstimated === "boolean" ? { renewalEstimated } : {}),
+    ...(next && Number.isInteger(renewalAnchorDay) && renewalAnchorDay >= 1 && renewalAnchorDay <= 31 ? { renewalAnchorDay } : {}),
     category: choice?.category ?? "bills",
     kind: choice?.category === "subscriptions" ? "sub" : "bill",
     status: "active",

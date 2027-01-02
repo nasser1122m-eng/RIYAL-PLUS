@@ -6,7 +6,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/app/components/ui/input";
 import { base44 } from "@/app/api/base44Client";
 import { cn } from "@/app/lib/utils";
-import { cleanMonths, MAX_MONTHS, MIN_MONTHS, monthsOf } from "@/lib/cycle";
+import { estimatedRenewal, nextPayDate, todayIso } from "@/lib/pay-days";
+import { cleanMonths, cycleName, MAX_MONTHS, MIN_MONTHS, monthsOf } from "@/lib/cycle";
 
 const CYCLES = [
   { value: "monthly", label: "شهري" },
@@ -14,6 +15,7 @@ const CYCLES = [
   { value: "weekly", label: "أسبوعي" },
   { value: "months", label: "أخرى" },
 ];
+const FOUR_WEEK_CYCLES = [...CYCLES, { value: "four", label: cycleName({ cycle: "four" }) }];
 
 export default function SubscriptionEditDialog({ subscription, open, onOpenChange, onSaved }) {
   const [amount, setAmount] = useState("");
@@ -21,13 +23,18 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
   const [months, setMonths] = useState("");
   const [renewal, setRenewal] = useState("");
   const [busy, setBusy] = useState(false);
+  const calendarDate = subscription && typeof subscription.renewalEstimated === "boolean"
+    ? nextPayDate(subscription, todayIso()) : subscription?.next_renewal;
+  const sameCycle = cycle === (subscription?.cycle || "monthly") &&
+    (cycle !== "months" || cleanMonths(months) === monthsOf(subscription));
+  const sameDate = sameCycle && renewal === (calendarDate || "");
 
   useEffect(() => {
     if (!subscription) return;
     setAmount(String(subscription.amount ?? ""));
     setCycle(subscription.cycle || "monthly");
     setMonths(String(monthsOf(subscription) ?? ""));
-    setRenewal(subscription.next_renewal || "");
+    setRenewal(calendarDate || "");
   }, [subscription?.id, open]);
 
   const stopped = subscription?.status === "cancelled" || subscription?.status === "switched";
@@ -62,7 +69,10 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
         amount: price,
         cycle,
         every_months: everyMonths ?? undefined,
-        next_renewal: renewal || undefined,
+        // Keep the original anchor on unrelated edits, including after a short month.
+        next_renewal: sameDate ? subscription.next_renewal : renewal || undefined,
+        ...(!sameDate && { renewalEstimated: undefined, renewalAnchorDay: undefined }),
+        ...((!sameCycle || price !== Number(subscription.amount)) && { originalUsd: undefined }),
       });
       toast.success(`تم تحديث ${subscription.name}`);
       onOpenChange(false);
@@ -86,6 +96,11 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
 
         <label className="block">
           <span className="eyebrow">المبلغ (ر.س)</span>
+          {subscription?.originalUsd > 0 && sameCycle && Number(amount) === Number(subscription.amount) && (
+            <span className="mt-1 block text-[13px] text-ink-soft">
+              المبلغ الأصلي <bdi dir="ltr">{subscription.originalUsd.toFixed(2)} USD</bdi>، والقيمة بالريال تقريبية.
+            </span>
+          )}
           <Input
             type="number"
             step="0.01"
@@ -98,14 +113,15 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
 
         <div className="mt-3">
           <span className="eyebrow">دورة الفوترة</span>
-          <div className="mt-2 flex gap-2">
-            {CYCLES.map((option) => (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {(subscription?.cycle === "four" ? FOUR_WEEK_CYCLES : CYCLES).map((option) => (
               <button
                 key={option.value}
                 type="button"
                 onClick={() => setCycle(option.value)}
                 className={cn(
                   "flex-1 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-all",
+                  option.value === "four" && "basis-full",
                   cycle === option.value
                     ? "border-brand bg-brand text-on-brand"
                     : "border-ink/[0.08] bg-white text-ink-soft hover:border-ink/20",
@@ -143,7 +159,11 @@ export default function SubscriptionEditDialog({ subscription, open, onOpenChang
             className="mt-2 h-11 rounded-2xl"
             data-testid="edit-sub-next"
           />
-          <span className="mt-1.5 block text-[13px] leading-[1.7] text-ink-soft">على هذا اليوم يطلع الالتزام في تقويمك، وفي كل دفعة بعده.</span>
+          <span className="mt-1.5 block text-[13px] leading-[1.7] text-ink-soft">
+            {sameDate && renewal && typeof subscription?.renewalEstimated === "boolean"
+              ? estimatedRenewal(subscription, renewal) ? "موعد تقديري حسب دورة الاشتراك. عدّله إذا اختلف عن فاتورتك." : "موعد التجديد حسب البريد."
+              : "على هذا اليوم يطلع الالتزام في تقويمك، وفي كل دفعة بعده."}
+          </span>
         </label>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2">

@@ -7,6 +7,8 @@
     "dev": "vite --config vite.config.ts --host 0.0.0.0",
     "build": "vite build --config vite.config.ts",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
+    "test:email-rounds": "node ../../scripts/evaluate-email-rounds.mjs",
+    "test:email-detection": "node ../../scripts/evaluate-email-detection.mjs",
     "test:lib": "node ../../scripts/run-qaren-lib-tests.mjs",
     "test:compare-browser": "playwright test --config playwright.config.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"

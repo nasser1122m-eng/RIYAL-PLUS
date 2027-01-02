@@ -15,7 +15,23 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DATE_LOCALE, money } from "@/app/lib/format";
 import Mark, { hasLogo } from "@/app/components/subscriptions/Mark";
 import { cn } from "@/app/lib/utils";
-import { daysBetween, monthGrid, nextPayDate, parts, payDatesIn, shiftMonth } from "@/lib/pay-days";
+import { daysBetween, estimatedRenewal, monthGrid, nextPayDate, parts, payDatesIn, shiftMonth } from "@/lib/pay-days";
+
+export function renewalLabel(sub, date) {
+  if (typeof sub.renewalEstimated !== "boolean") return "";
+  return estimatedRenewal(sub, date) ? "موعد تقديري" : "الموعد حسب البريد";
+}
+
+export function PaymentAmount({ sub, inline = false }) {
+  const sar = money(sub.amount, { decimals: 2 });
+  const usd = sub.originalUsd;
+  return (
+    <span className={inline ? "font-bold text-ink-soft" : "shrink-0 text-end text-[15px] font-black text-ink"}>
+      {usd > 0 && <bdi dir="ltr" className="num" data-testid="original-usd">{usd.toFixed(2)} USD</bdi>}
+      <span className={cn("num", usd > 0 && !inline && "mt-0.5 block text-[13px] font-semibold text-ink-soft")}>{usd > 0 ? " ≈ " : ""}{sar}</span>
+    </span>
+  );
+}
 
 const WEEK = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
 const asDate = (iso) => new Date(`${iso}T00:00:00Z`);
@@ -37,7 +53,7 @@ export const dayWord = (iso, today) => {
  * `onEdit(sub)` opens its sheet.
  */
 /** `between` is drawn under the month and above «الجاي»: the page puts its two buttons for adding there (29 Dec 2026). */
-export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, between = null }) {
+export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, action = null, between = null }) {
   const now = parts(today);
   const [view, setView] = useState({ year: now.year, month: now.month });
   const [sort, setSort] = useState("date");
@@ -104,7 +120,16 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
   return (
     <>
       <section className="panel p-4 sm:p-5" data-testid="pay-calendar" aria-label={`تقويم ${title}`}>
-        <div className="flex items-center justify-between gap-2 px-1">
+        {action && (
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.07] pb-3">
+            <h2 className="flex items-center gap-2 text-[17px] font-extrabold text-ink">
+              <CalendarDays className="h-5 w-5 text-brand-deep" aria-hidden="true" />
+              تقويم الدفعات
+            </h2>
+            {action}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
           <h2 className="text-[20px] font-extrabold text-ink" data-testid="cal-title">
             {monthName(view.year, view.month)} <span className="num font-semibold text-ink-faint">{view.year}</span>
           </h2>
@@ -139,7 +164,7 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
             const isToday = cell.iso === today;
             const passed = cell.iso < today;
             const says = items.length
-              ? `${dayMonth(cell.iso)}: ${items.map((sub) => `${sub.name} ${money(sub.amount, { decimals: 2 })}`).join("، ")}${passed ? "، مرّ موعدها" : ""}`
+              ? `${dayMonth(cell.iso)}: ${items.map((sub) => `${sub.name} ${sub.originalUsd ? sub.originalUsd + " USD ≈ " : ""}${money(sub.amount, { decimals: 2 })} ${renewalLabel(sub, cell.iso)}`).join("، ")}${passed ? "، مرّ موعدها" : ""}`
               : `${dayMonth(cell.iso)}${isToday ? "، اليوم" : ""}: ما عليه دفعة`;
             return (
               <button
@@ -160,7 +185,7 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
                     <Mark sub={items[0]} quiet={passed} className={cn("h-10 w-10", isToday && "ring-2 ring-ink ring-offset-2 ring-offset-white")} />
                     {/* the day's number rides on the mark's corner, with a tick once the day has passed */}
                     <span className="num absolute -bottom-1.5 -start-1.5 flex h-[19px] min-w-[19px] items-center justify-center gap-0.5 rounded-full bg-white px-1 text-[13px] font-bold leading-none text-ink shadow-[0_1px_4px_rgba(56,45,54,0.22)]">
-                      {passed && <Check className="h-2.5 w-2.5 text-[#1F8A5B]" strokeWidth={3.5} aria-hidden="true" data-testid="cal-tick" />}
+                      {passed && !items.some((sub) => estimatedRenewal(sub, cell.iso)) && <Check className="h-2.5 w-2.5 text-[#1F8A5B]" strokeWidth={3.5} aria-hidden="true" data-testid="cal-tick" />}
                       {cell.day}
                     </span>
                     {items.length > 1 && (
@@ -203,7 +228,7 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
 
       {between}
 
-      <section className="space-y-2" data-testid="upcoming">
+      {subs.length > 0 && <section className="space-y-2" data-testid="upcoming">
         <div className="flex items-center justify-between gap-3 px-1">
           <h2 className="text-[20px] font-extrabold text-ink">{thisMonth ? "الجاي" : `دفعات ${monthName(view.year, view.month)}`}</h2>
           {coming.length > 1 && (
@@ -239,9 +264,12 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
             <Mark sub={sub} className="h-10 w-10" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[15px] font-bold text-ink">{sub.name}</span>
-              <span className="mt-0.5 block text-[13px] text-ink-soft">{dayWord(date, today)}</span>
+              <span className="mt-0.5 block text-[13px] text-ink-soft">
+                {dayWord(date, today)}
+                {renewalLabel(sub, date) && <span className="block" data-testid="renewal-source">{renewalLabel(sub, date)}</span>}
+              </span>
             </span>
-            <span className="num shrink-0 text-[15px] font-black text-ink">{money(sub.amount, { decimals: 2 })}</span>
+            <PaymentAmount sub={sub} />
           </button>
         ))}
 
@@ -250,7 +278,7 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
             {subs.length > undated.length ? (thisMonth ? "ما عليك دفعة خلال الشهر الجاي." : "ما عليك دفعة في هذا الشهر.") : "حط التزاماتك على أيامها في التقويم، وتطلع لك هنا بالترتيب."}
           </p>
         )}
-      </section>
+      </section>}
 
       <Dialog open={Boolean(picked)} onOpenChange={(value) => !value && setPicked(null)}>
         <DialogContent className="max-h-[88vh] overflow-y-auto rounded-[26px] sm:max-w-[420px]" data-testid="day-dialog">
@@ -274,8 +302,11 @@ export default function PayCalendar({ subs, today, onOpen, onSetDay, onEdit, bet
                   className="focus-ring flex min-h-[56px] w-full items-center gap-3 rounded-2xl bg-[#FFF4EC] px-3.5 py-2.5 text-start"
                 >
                   <Mark sub={sub} className="h-9 w-9 bg-white" />
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-ink">{sub.name}</span>
-                  <span className="num shrink-0 text-[15px] font-black text-ink">{money(sub.amount, { decimals: 2 })}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-bold text-ink">{sub.name}</span>
+                    <span className="block text-[13px] text-ink-soft">{renewalLabel(sub, picked)}</span>
+                  </span>
+                  <PaymentAmount sub={sub} />
                 </button>
               ))}
               <p className="text-[13px] leading-[1.8] text-ink-soft">اضغط الالتزام عشان تشوف بديله الأرخص، أو تغيّر يومه من «عدّل».</p>

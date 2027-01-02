@@ -12,6 +12,14 @@ test("a commitment paid every N months comes to its price over N in a month", ()
   assert.equal(perMonth({ cycle: "weekly", amount: 120 }), 520);
 });
 
+test("a four-week renewal has thirteen payments a year and a distinct label", () => {
+  const sub = { cycle: "four", amount: 120 };
+  assert.equal(perMonth(sub), 130);
+  assert.equal(cycleName(sub), "كل 28 يوم");
+  assert.equal(cyclePer(sub), "كل 28 يوم");
+  assert.equal(cycleAdverb(sub), "كل 28 يوم");
+});
+
 test("a number of months that cannot be kept is counted as monthly, never as zero", () => {
   assert.equal(monthsOf({ cycle: "months", every_months: 0 }), null);
   assert.equal(monthsOf({ cycle: "months" }), null);
