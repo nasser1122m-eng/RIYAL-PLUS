@@ -218,7 +218,7 @@ export default function EmailScan({ onClose, onSaved }) {
         <>
           <p role="status" className="flex items-center justify-center gap-2 py-4"><Loader2 size={19} className="animate-spin" />{busy}</p>
           {busy === WAITING_FOR_GOOGLE && (
-            <p className="text-center text-ink-soft">إذا ظهرت صفحة خطأ في Google، أغلقها واضغط إيقاف الفحص، ثم حاول مرة ثانية.</p>
+            <p className="text-center text-ink-soft">إذا منع Google الربط، أغلق نافذته واضغط «إيقاف الفحص». تقدر تكمّل بدون ربط البريد.</p>
           )}
           {progress && <ScanProgress progress={progress} count={matchCount} />}
           <button type="button" data-testid="gmail-pause" className="btn-soft" onClick={cancel}>

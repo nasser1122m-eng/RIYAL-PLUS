@@ -4,7 +4,7 @@ On the subscriptions page, select **فحص Gmail** beside **تقويم الدف�
 
 ## Set up Google
 
-The website currently offers an invitation-only pilot. Google enforces the test audience. Keep the invitation notice in `EmailSubscriptionImport.jsx` until public access is verified and available.
+The live site's Google audience is **External / In production**. This removes the test account list. It does not verify the app. Keep the unverified access notice in `EmailSubscriptionImport.jsx` until Google approves the requested Gmail scope. Before approval, Google may warn or block users and applies a project lifetime cap of 100 users for unapproved scopes. Manual entry remains available.
 
 1. In the Riyal+ Google Cloud project, enable Gmail API. Configure Google Auth Platform branding, the audience and test users. For private testing leave publishing status at Testing. Request only `https://www.googleapis.com/auth/gmail.readonly` for access to message text. Gmail metadata alone cannot provide the full receipts or the search used here.
 2. Create a **Web application** client. Register the exact JavaScript origin of the preview, including its port. For localhost testing use `http://localhost` and `http://localhost:49172`. For a preview opened at `http://127.0.0.1:49172`, register that origin too. The popup token model needs no server callback.
