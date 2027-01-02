@@ -246,7 +246,13 @@ if (existsSync(path.join(webDistDir, "index.html"))) {
     res.setHeader("Cache-Control", "no-cache");
     // The Gmail OAuth popup returns its result directly to the opening page.
     res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
-    res.type("html").send(pageShell(`${req.protocol}://${req.get("host") ?? ""}`));
+    const origin = `${req.protocol}://${req.get("host") ?? ""}`;
+    let html = pageShell(origin);
+    // The public Search Console ownership tag belongs only to the registered production homepage.
+    if (req.path === "/" && origin.toLowerCase() === "https://www.riyalplus.org") {
+      html = html.replace("</head>", '<meta name="google-site-verification" content="E_dixCOJ_6PENdKmVXn6ZV8CgVLqDZLWKtAYjjTCkx4" /></head>');
+    }
+    res.type("html").send(html);
   });
   logger.info({ webDistDir }, "Serving the website from this server");
 }
